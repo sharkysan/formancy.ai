@@ -56,12 +56,12 @@ export interface Rows {
  * rule's hidden, required or disabled state in, so a removed row's state cannot leak onto the row
  * that comes to stand where it stood. Returns what it dropped, which the engine redraws.
  */
-export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeaterAt: (wire: string) => RepeaterNode | undefined): string[] {
+export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeaters: ReadonlyMap<string, RepeaterNode>): string[] {
   const dropped: string[] = []
   for (const set of sets) {
     for (const wire of [...set]) {
       const bracket = wire.indexOf('[')
-      const repeater = bracket === -1 ? undefined : repeaterAt(wire.slice(0, bracket))
+      const repeater = bracket === -1 ? undefined : repeaters.get(wire.slice(0, bracket))
       if (repeater === undefined) continue
       const index = Number(wire.slice(bracket + 1, wire.indexOf(']', bracket)))
       if (index >= rows.count(repeater)) {

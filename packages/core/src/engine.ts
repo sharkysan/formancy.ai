@@ -471,6 +471,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const hiddenWires = new Set<string>()
   const disabledWires = new Set<string>()
   const requiredWires = new Set<string>()
+  /** What a `visible` rule hides and its hiding clears: a computed rule writes nothing there while it is hidden (0247). */
+  const clearedWires = new Set<string>()
   // Inherited: what a rule hides or disables, it hides or disables whole — a group with
   // the fields in it, a repeater with its rows (0184). A page walked past hides too, on its own.
   const hiddenAt = (path: Path): boolean => withinAny(hiddenWires, path) || skips.hides(path)
@@ -524,6 +526,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // ------------------------------------------------------------ rule running
 
   let applyingRules = false
+  /** A value handed over — a draft, a prefill, the replay — has no default filled, even where its first settling shows a field again (0197). */
+  let handed = options.initialValue !== undefined
   /** Errors track edits LIVE only after the first validation: a pristine form
    *  must not shout while the user types their first answer, but a corrected
    *  field must not keep wearing yesterday's error either. */
@@ -564,15 +568,17 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return [...entry.row!.repeater.path, index, ...entry.row!.memberPath]
   }
 
+  /** How many places the rules run in: a row rule once for each row, so a chain down the rows is counted link by link. */
+  const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined ? 1 : rows.count(entry.row.repeater)), 0)
+
   /**
-   * A pass of every rule, over the answers as the pass began. One that changed them — a default
-   * filled or a list topped up as a field was shown, an answer cleared as one was hidden — runs
-   * again, because its own rules read them before the change (0247). A chain of rules, each reading
-   * what the one before it changed, settles a link a pass, so as many passes again as there are
-   * rules settle every form whose rules do not reach, through each other, what they change
+   * A pass of every rule, over the answers as the pass began. One that changed them — a field shown, with what is
+   * computed in it, an answer cleared as one was hidden, a list topped up — runs again, since its rules read them before
+   * the change (0247). A chain, each rule reading what the one before it changed, settles a link a pass, so a pass again
+   * for each place the rules run in settles every form whose rules do not reach, through each other, what they change
    * themselves; one that does stops there instead of running forever.
    */
-  function applyRules(passes = compiledRules.length): void {
+  function applyRules(pass = 0): void {
     if (compiledRules.length === 0 || applyingRules) return
     applyingRules = true
     let again = false
@@ -588,7 +594,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
             const outcome = evaluate(entry.program, bag, { capabilities })
             // A computed rule that cannot evaluate (half-filled inputs) writes nothing; the previous value stands until the inputs make sense.
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined) {
+            if (stored !== undefined && !withinAny(clearedWires, entry.targetPath)) {
               store.set(entry.targetPath, stored.value)
               bag[topSegment(entry.rule.target)] = readBack(topSegment(entry.rule.target))
             }
@@ -599,7 +605,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           rows.of(repeater).forEach((row, index) => {
             const outcome = evaluate(entry.program, rowBag(bag, repeater, row, index), { capabilities })
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined) store.set(instancePath(entry, index), stored.value)
+            if (stored !== undefined && !withinAny(clearedWires, instancePath(entry, index))) store.set(instancePath(entry, index), stored.value)
           })
           bag[topSegment(repeater.wire)] = readBack(topSegment(repeater.wire))
         }
@@ -617,13 +623,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
               metaChanged.push(wire)
               if (visible) {
                 hiddenWires.delete(wire)
+                clearedWires.delete(wire)
                 shown.push(wire)
-                again = reopened(store, def, path) || again
+                if (!handed) reopened(store, def, path)
+                again = true
               } else {
                 hiddenWires.add(wire)
-                if (def?.clearOnHide !== false && store.get(path) !== undefined) {
+                if (def?.clearOnHide !== false) {
+                  clearedWires.add(wire)
+                  if (store.get(path) !== undefined) again = true
                   store.remove(path)
-                  again = true
                 }
               }
             }
@@ -658,14 +667,14 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           if (under && !hiddenAt(repeater.path)) again = rows.topUp(repeater) || again
         }
 
-        metaChanged.push(...pruneStale([hiddenWires, disabledWires, requiredWires], rows, (wire) => repeaterByWire.get(wire)))
+        metaChanged.push(...pruneStale([hiddenWires, clearedWires, disabledWires, requiredWires], rows, repeaterByWire))
       })
 
       invalidate(withContents(metaChanged))
     } finally {
       applyingRules = false
     }
-    if (again && passes > 0) applyRules(passes - 1)
+    if (again && pass < runs()) applyRules(pass + 1)
   }
 
   /** A container's change is its contents' too: hiding a group hides every field in it. */
@@ -918,6 +927,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   // The first pass: initial visibility and computed values, before anyone asks.
   applyRules()
+  handed = false
   // Which pages are live, before anybody has typed: a form that opens on a page
   // the answers already walk past would open on an empty step.
   applySkips()

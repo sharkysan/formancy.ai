@@ -86,8 +86,8 @@ describe('visibility rules', () => {
 /**
  * An answer a hiding clears is read by the rules reading it, in the answer that hid it (0247). A pass
  * reads the answers as it began, so it runs again over what it cleared — a pass for each link of a
- * chain — and stops when nothing changes, or when every rule has had a pass to settle the one it
- * reads.
+ * chain — and stops when nothing changes, or after one more pass for each place a rule runs, a row
+ * rule once for each row.
  */
 describe('an answer a hiding clears, read by the rules reading it', () => {
   const linked = (fields: unknown[], rules: unknown[]): FormSchema =>
@@ -154,6 +154,138 @@ describe('an answer a hiding clears, read by the rules reading it', () => {
     const replay = createFormEngine({ schema, initialValue: { phone: '1', email: 'a@b.ch' }, capabilities: FIXED_CLOCK, mode: 'server' })
     expect(replay.value()).toEqual({})
     expect([replay.getFieldSnapshot(['phone']).visible, replay.getFieldSnapshot(['email']).visible]).toEqual([true, true])
+  })
+
+  test('a value handed over fills no default into a field its settling shows again, which nobody sent', () => {
+    // The replay, a draft and a prefill are filled with nothing (0197, hazard A10). A pass run again
+    // over a clear that refilled a field it showed stored the default as an answer the client never gave.
+    const schema = linked(
+      [
+        { key: 'phone', type: 'text', default: '000' },
+        { key: 'email', type: 'text' },
+      ],
+      [
+        { target: 'phone', kind: 'visible', cel: "email == null || email == ''" },
+        { target: 'email', kind: 'visible', cel: "phone == null || phone == ''" },
+      ],
+    )
+    const replay = createFormEngine({ schema, initialValue: { phone: '1', email: 'a@b.ch' }, capabilities: FIXED_CLOCK, mode: 'server' })
+
+    expect(replay.value()).toEqual({})
+    expect(replay.submission()).toEqual({})
+  })
+
+  test('residual: a form whose rules loop stops where its last pass left it, and the replay of what it sends stops elsewhere', () => {
+    // Pinned as it is (SAFETY-ANALYSIS A2, arc42 §11), as it was before the pass ran again over a
+    // clear: each field shown only while the other is empty, both with a default. The browser
+    // accepts with both hidden; the replay, starting from the empty value it is sent, shows both and
+    // refuses a field the browser does not show. A change that makes the two agree flips this.
+    const schema = linked(
+      [
+        { key: 'phone', type: 'text', default: '000', required: true },
+        { key: 'email', type: 'text', default: 'a@b' },
+      ],
+      [
+        { target: 'phone', kind: 'visible', cel: "email == null || email == ''" },
+        { target: 'email', kind: 'visible', cel: "phone == null || phone == ''" },
+      ],
+    )
+    const browser = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    const replay = createFormEngine({ schema, initialValue: JSON.parse(JSON.stringify(browser.value())) as unknown, capabilities: FIXED_CLOCK, mode: 'server' })
+
+    expect(browser.getFieldSnapshot(['phone']).visible).toBe(false)
+    expect(browser.submit().ok).toBe(true)
+    expect(replay.getFieldSnapshot(['phone']).visible).toBe(true)
+    expect(replay.submit()).toMatchObject({ ok: false, errors: { phone: ['required'] } })
+  })
+
+  test('a chain of hidings down the rows of a list, a link a row, settles however many rows there are', () => {
+    // The bound counts a row rule once for each row: counted once in all, it stopped a chain of
+    // five rows two links in — in the browser after the untick, in the replay elsewhere — and the
+    // replay refused a field the browser did not show.
+    const schema = linked(
+      [
+        { key: 'start', type: 'checkbox' },
+        { key: 'items', type: 'repeater', minItems: 5, fields: [{ key: 'a', type: 'text', required: true, default: 'go' }] },
+      ],
+      [{ target: 'items[].a', kind: 'visible', cel: "index == 0 ? start == true : ('a' in items[index - 1] && items[index - 1].a == 'go')" }],
+    )
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    const shown = (each: ReturnType<typeof createFormEngine>): boolean[] => [0, 1, 2, 3, 4].map((row) => each.getFieldSnapshot(['items', row, 'a']).visible)
+    const replayOf = (): ReturnType<typeof createFormEngine> =>
+      createFormEngine({ schema, initialValue: JSON.parse(JSON.stringify(engine.value())) as unknown, capabilities: FIXED_CLOCK, mode: 'server' })
+
+    engine.setValue(['start'], true)
+    expect(shown(engine)).toEqual([true, true, true, true, true])
+    expect(shown(replayOf())).toEqual([true, true, true, true, true])
+
+    engine.setValue(['start'], false)
+    expect(shown(engine)).toEqual([false, false, false, false, false])
+    expect(engine.submit().ok).toBe(true)
+    expect(shown(replayOf())).toEqual([false, false, false, false, false])
+    expect(replayOf().submit().ok).toBe(true)
+  })
+})
+
+/**
+ * A computed field a `visible` rule hides, and its hiding clears, holds nothing while it is hidden
+ * (0247, hazard A4). A pass run again over the clear computed it again into the branch just hidden,
+ * and the server stored it; and in the browser any later pass did, so the value sent carried it.
+ */
+describe('a computed field in a branch a rule hides and clears', () => {
+  const schema = {
+    specVersion: '5',
+    id: 'visa',
+    title: 'Visa',
+    model: {
+      fields: [
+        { key: 'needsVisa', type: 'checkbox' },
+        { key: 'nights', type: 'number' },
+        { key: 'visa', type: 'group', fields: [{ key: 'fee', type: 'number' }] },
+        { key: 'kept', type: 'number', clearOnHide: false },
+      ],
+    },
+    logic: {
+      rules: [
+        { target: 'visa', kind: 'visible', cel: 'needsVisa == true' },
+        { target: 'visa.fee', kind: 'computed', cel: '60.0' },
+        { target: 'kept', kind: 'visible', cel: 'needsVisa == true' },
+        { target: 'kept', kind: 'computed', cel: 'nights == null ? 0.0 : nights * 10.0' },
+      ],
+    },
+  } as FormSchema
+  const replayOf = (value: unknown) =>
+    createFormEngine({ schema, initialValue: JSON.parse(JSON.stringify(value)) as unknown, capabilities: FIXED_CLOCK, mode: 'server' })
+
+  test('is not stored by the server, from a value that hides it', () => {
+    expect(replayOf({ needsVisa: false }).submission()).toEqual({ needsVisa: false, kept: 0 })
+  })
+
+  test('is not written by a later answer in the browser, so the value sent does not carry it', () => {
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    engine.setValue(['needsVisa'], true)
+    expect(engine.value()).toMatchObject({ visa: { fee: 60 } })
+    engine.setValue(['needsVisa'], false)
+    engine.setValue(['nights'], 2)
+
+    expect(engine.value()).toEqual({ needsVisa: false, nights: 2, kept: 20 })
+  })
+
+  test('is computed in the answer that shows it again, not the next', () => {
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    engine.setValue(['needsVisa'], true)
+
+    expect(engine.getFieldSnapshot(['visa', 'fee']).value).toBe(60)
+    expect(engine.value()).toEqual(replayOf(engine.value()).value())
+  })
+
+  test('control: one whose hiding keeps its answer goes on being computed, as the replay computes it', () => {
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    engine.setValue(['nights'], 3)
+
+    expect(engine.getFieldSnapshot(['kept']).visible).toBe(false)
+    expect(engine.value()).toMatchObject({ kept: 30 })
+    expect(replayOf(engine.value()).value()).toMatchObject({ kept: 30 })
   })
 })
 
