@@ -67,12 +67,14 @@ export function filled(fields: readonly FieldDef[], held: Readonly<Record<string
 /*
  * A field shown again after its hiding cleared it opens as it opened the first time: with its
  * default, as a repeater opens again with its minimum (0023). One that kept its answer, or holds
- * one again, is left alone. The engine runs its rules again over any field shown (0247).
+ * one again, is left alone. True when it wrote one, so the rules run again over it.
  */
-export function reopened(store: ValueStore, def: FieldDef | undefined, path: Path): void {
-  if (def === undefined || def.clearOnHide === false || store.get(path) !== undefined) return
+export function reopened(store: ValueStore, def: FieldDef | undefined, path: Path): boolean {
+  if (def === undefined || def.clearOnHide === false || store.get(path) !== undefined) return false
   const fresh = filled([def], {})[def.key]
-  if (fresh !== undefined) store.set(path, fresh)
+  if (fresh === undefined) return false
+  store.set(path, fresh)
+  return true
 }
 
 /** Whether the field would take its own default as an answer — by the check every answer gets (0197). */

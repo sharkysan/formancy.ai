@@ -205,6 +205,7 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
         { target: 'more', kind: 'visible', cel: "extra == 'Bern'" },
         { target: 'reason', kind: 'visible', cel: "notes != 'X123'" },
         { target: 'fee', kind: 'computed', cel: "notes == 'X123' ? 60.0 : 0.0" },
+        { target: 'fee', kind: 'visible', cel: 'fee > 0.0' },
         { target: 'confirm', kind: 'required', cel: "notes != 'X123'" },
       ],
     ),

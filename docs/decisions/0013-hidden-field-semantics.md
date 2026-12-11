@@ -3,7 +3,7 @@
 - **Status:** accepted; for a page the answers walk past, whose answers are left out of what is
   stored and kept in the value while it is away, narrowed by
   [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md); a computed field in a
-  branch whose hiding clears it is written nothing while it is hidden, and a rule reading a cleared
+  branch whose hiding clears it keeps nothing while it is hidden, and a rule reading a cleared
   answer reads it cleared in the same answer, since
   [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)
 - **Date:** 2026-09-19

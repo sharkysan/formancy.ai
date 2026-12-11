@@ -471,7 +471,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const hiddenWires = new Set<string>()
   const disabledWires = new Set<string>()
   const requiredWires = new Set<string>()
-  /** What a `visible` rule hides and its hiding clears: a computed rule writes nothing there while it is hidden (0247). */
+  /** What a `visible` rule hides and its hiding clears. A hidden branch carries no data (A4): what a pass computes there its rules read, and it keeps none (0247). */
   const clearedWires = new Set<string>()
   // Inherited: what a rule hides or disables, it hides or disables whole — a group with
   // the fields in it, a repeater with its rows (0184). A page walked past hides too, on its own.
@@ -568,13 +568,13 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return [...entry.row!.repeater.path, index, ...entry.row!.memberPath]
   }
 
-  /** How many places the rules run in: a row rule once for each row, so a chain down the rows is counted link by link. */
-  const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined ? 1 : rows.count(entry.row.repeater)), 0)
+  /** Where the rules run: a row rule once a row, so a chain down the rows settles; on the server once, since the rows are the client's to choose (0247). */
+  const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined || mode === 'server' ? 1 : rows.count(entry.row.repeater)), 0)
 
   /**
-   * A pass of every rule, over the answers as the pass began. One that changed them — a field shown, with what is
-   * computed in it, an answer cleared as one was hidden, a list topped up — runs again, since its rules read them before
-   * the change (0247). A chain, each rule reading what the one before it changed, settles a link a pass, so a pass again
+   * A pass of every rule, over the answers as the pass began. One that changed them — an answer cleared as a field was
+   * hidden, a default filled or a list topped up as one was shown — runs again, since its rules read them before the
+   * change (0247). A chain, each rule reading what the one before it changed, settles a link a pass, so a pass again
    * for each place the rules run in settles every form whose rules do not reach, through each other, what they change
    * themselves; one that does stops there instead of running forever.
    */
@@ -594,7 +594,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
             const outcome = evaluate(entry.program, bag, { capabilities })
             // A computed rule that cannot evaluate (half-filled inputs) writes nothing; the previous value stands until the inputs make sense.
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined && !withinAny(clearedWires, entry.targetPath)) {
+            if (stored !== undefined) {
               store.set(entry.targetPath, stored.value)
               bag[topSegment(entry.rule.target)] = readBack(topSegment(entry.rule.target))
             }
@@ -605,7 +605,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           rows.of(repeater).forEach((row, index) => {
             const outcome = evaluate(entry.program, rowBag(bag, repeater, row, index), { capabilities })
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined && !withinAny(clearedWires, instancePath(entry, index))) store.set(instancePath(entry, index), stored.value)
+            if (stored !== undefined) store.set(instancePath(entry, index), stored.value)
           })
           bag[topSegment(repeater.wire)] = readBack(topSegment(repeater.wire))
         }
@@ -625,8 +625,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 hiddenWires.delete(wire)
                 clearedWires.delete(wire)
                 shown.push(wire)
-                if (!handed) reopened(store, def, path)
-                again = true
+                if (!handed) again = reopened(store, def, path) || again
               } else {
                 hiddenWires.add(wire)
                 if (def?.clearOnHide !== false) {
@@ -668,6 +667,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         }
 
         metaChanged.push(...pruneStale([hiddenWires, clearedWires, disabledWires, requiredWires], rows, repeaterByWire))
+        for (const wire of clearedWires) if (store.get(parsePath(wire)) !== undefined) store.remove(parsePath(wire))
       })
 
       invalidate(withContents(metaChanged))

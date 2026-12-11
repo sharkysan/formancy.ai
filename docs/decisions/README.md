@@ -96,7 +96,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0010](0010-canonical-hash.md) | Canonically serialise and hash every schema | accepted |
 | [0011](0011-declared-renames.md) | Field keys are identity; renames are declared | accepted |
 | [0012](0012-pages-scope-nothing.md) | Pages scope nothing; groups and repeaters scope paths | accepted |
-| [0013](0013-hidden-field-semantics.md) | Specify what happens to a hidden field's answer | accepted; for a page the answers walk past narrowed by 0246; a computed field in a branch it clears holds nothing while hidden, 0247 |
+| [0013](0013-hidden-field-semantics.md) | Specify what happens to a hidden field's answer | accepted; for a page the answers walk past narrowed by 0246; a computed field in a branch it clears keeps nothing while hidden, 0247 |
 | [0014](0014-presentation-sections.md) | Keep words and arrangement in optional sections | accepted |
 | [0015](0015-diff-before-server.md) | Build `diffSchemas` before there is data to corrupt | accepted |
 | [0041](0041-repeater-row-identity.md) | A repeater row carries its own identity | accepted |

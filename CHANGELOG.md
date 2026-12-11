@@ -19,18 +19,20 @@ computed from it stayed, and a `required` it switched stayed switched, while the
 what the browser sent started without the answer: the browser refused what the server accepted, or
 sent what the server refused, and where the cleared answer had hidden a required field, the error
 came back on a field the browser did not show, leaving the person nothing to answer. A pass that
-clears an answer, or shows a field, now runs again, as one that fills a default or tops a list up
-did, at most once more for each place a rule runs — a row rule once for each row
+clears an answer now runs again, as one that fills a default or tops a list up did, at most once more
+for each place a rule runs — in the browser a row rule once for each row, on the server each rule
+once, since a client chooses the rows it sends
 ([0247](docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)). A chain settles
 within that; a form whose rules reach what they change themselves — a field shown only while it does
 not hold its own default — stops there rather than running forever, and nothing refuses one at
-publish. Those re-runs after a default or a top-up had no bound before. Three things change with it.
-**A computed field in a branch a `visible` rule hides and clears now holds nothing while it is
-hidden**: the browser computed it again at the next answer and sent it, and a draft kept it (hazard
-A4); a rule reading it reads it empty, and one with `clearOnHide: false` is computed on as before. **A
-value handed over — a draft, a prefill, the server's replay — is filled with no default while it first
-settles**, a field it shows again included (A10). From the upgrade, what a cleared answer decided is
-undone in the answer that cleared it; responses stored before keep what they were stored with.
+publish. Those re-runs after a default or a top-up had no bound before. Two things change with it.
+**A computed field in a branch a `visible` rule hides and clears no longer stays in the value**: the
+rules of a pass still read what it computes, and the pass removes it before it ends, where the
+browser kept it from the next answer on and sent it, and a draft kept it (hazard A4); one with
+`clearOnHide: false` keeps what is computed into it, as before. **A value handed over — a draft, a
+prefill, the server's replay — is filled with no field's default while it first settles**, a field
+it shows again included (A10). From the upgrade, what a cleared answer decided is undone in the
+answer that cleared it; responses stored before keep what they were stored with.
 
 **Fixed: a page a `skip` rule walks past had its answers stored**, in every release since `0.3.0`,
 the first with a `skip` rule — measured on 2026-11-26 against `main` and read from `0.3.0`'s code; no

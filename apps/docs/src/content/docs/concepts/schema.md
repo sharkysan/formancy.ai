@@ -365,13 +365,13 @@ cannot carry data. Off, the answer is kept and returns when the field reappears.
 
 A rule reading the removed answer reads it removed in the same answer: a field it
 showed is hidden with it, a value computed from it is computed without it, in the
-browser as on the server. A computed field in a branch its hiding clears holds
-nothing while it is hidden, and is computed again when it is shown. A chain of
-hidings settles at once. A form whose rules reach what they change themselves — a
-field shown only while it does not hold its own default — stops after one more
-re-evaluation for each place its rules run in (a row rule once for each row), in
-whichever state that leaves, and the server may judge that state differently, so
-write the condition on something else
+browser as on the server. A computed field in a branch its hiding clears is
+still computed, and read by the rules, but holds nothing in the value while it
+is hidden. A chain of hidings settles at once. A form whose rules reach what they
+change themselves — a field shown only while it does not hold its own default —
+stops after a bounded number of re-evaluations, in whichever state that leaves,
+and the server may judge that state differently, so write the condition on
+something else
 ([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 
 It lives on the **model** rather than in logic because it decides the shape of

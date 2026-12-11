@@ -164,15 +164,16 @@ the pass again for it. In the browser whatever the cleared answer decided stayed
 replay started without it, both ways round: the browser refused what the server accepted, or
 accepted and sent what the server refused — and where the cleared answer had hidden a required
 field, **the error was on a field the browser did not show, which left the person nothing to
-answer**. A pass that clears an answer, or shows a field, now runs again, as one that fills a default or
-tops a list up did, at most once more for each place a rule runs, a row rule once for each row
-([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)). Verified by *a
-rule reading an answer a hiding clears in the same pass* in `replay.test.ts`, four cases that each
-failed against the engine before, by the eighth form the walks take — answers a hiding clears and a
-default refills, read by rules that show, hide, compute and require by them — which failed against
-it within its first few walks, and by *an answer a hiding clears, read by the rules reading it* in
-`packages/core/src/engine-logic.test.ts`, which holds a chain a link a row down five rows to the
-count of each row.
+answer**. A pass that clears an answer now runs again, as one that fills a default or tops a list up did, at
+most once more for each place a rule runs: in the browser a row rule once for each row, on the server
+each rule once, since what a browser sends is settled already and the rows of anything else are the
+client's to choose ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
+Verified by *a rule reading an answer a hiding clears in the same pass* in `replay.test.ts`, four
+cases that each failed against the engine before, by the eighth form the walks take — answers a
+hiding clears and a default refills, read by rules that show, hide, compute and require by them —
+which failed against it within its first few walks, and by *an answer a hiding clears, read by the
+rules reading it* in `packages/core/src/engine-logic.test.ts`, which holds a chain a link a row down
+five rows to the count of each row, and the replay of forty rows to the passes of five.
 
 *Residual:* **a form whose rules reach, through each other, what they change themselves stops at
 that bound**, in whichever state its last pass left, which its rules do not agree with, and the
@@ -186,6 +187,13 @@ while the other is unanswered reach each other the same way — and every publis
 Kept as debt (arc42 §11), and pinned as it is by *residual: a form whose rules loop* in
 `engine-logic.test.ts`; *stops rather than running forever* there fails out of stack without the
 bound.
+
+*Residual:* **a value no browser sent is judged after a pass for each rule, not settled.** Where its
+form has a chain down the rows of a list, a row a full settling would hide can still show, and be
+stored with, the answer the client put there — as before the change, when the replay ran one pass.
+Counting the rows on the server too would settle it, at a cost the client sets: a chain down 400
+rows took 20.5 s to settle that way, against 0.3 s, measured 2026-12-11. Pinned as it is by *the
+replay of a value no browser sent* in `engine-logic.test.ts`.
 
 ### A3. A calculated value is supplied by the client rather than computed
 
@@ -320,11 +328,9 @@ responses never migrate, and nothing here finds them for the operator.
 
 Until 2026-12-11, in the browser, a computed field a `visible` rule hides was written again by the
 next pass that re-ran its rule, and was in the value the browser sent, and in a draft, while it
-stayed hidden; measured on 2026-11-26 against `main`. The replay hid it in its one pass, after
-computing it; once a pass came to run again over the clear, the measured replay computed it again
-into the hidden branch and the server stored it. A computed rule now writes nothing into a branch a
-`visible` rule hides and whose hiding clears it, until it is shown again, when the pass runs again
-to compute it; one with `clearOnHide: false` is computed on, as the replay computes it
+stayed hidden; measured on 2026-11-26 against `main`. What a pass computes into a branch a `visible`
+rule hides and whose hiding clears it is now read by the rules of that pass and removed before the
+pass ends, in the browser as on the replay; one with `clearOnHide: false` keeps it
 ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)). Verified by *a
 computed field in a branch a rule hides and clears* in `packages/core/src/engine-logic.test.ts`. A
 skipped page's computed fields are left out of what is stored with the rest of the page.
@@ -801,10 +807,17 @@ field would refuse, with the check every answer gets, so a default cannot be an 
 server rejects ([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)). Verified by
 `packages/core/src/default.test.ts` (nothing handed in is filled; a refused default keeps the
 form from opening) and `packages/server-core/src/submitting.test.ts` (a response without the
-answer, or with no data, is stored without it). A value handed over is filled with no default
-while it first settles, a field its settling hides and shows again included
+answer, or with no data, is stored without it). No field's default is filled into a value handed
+over while it first settles, a field its settling hides and shows again included
 ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), verified by *a
 value handed over fills no default* in `packages/core/src/engine-logic.test.ts`.
+
+*Residual:* **a list handed over with fewer rows than its `minItems` is topped up, and the rows added
+take their fields' defaults**, the server's replay included: measured on 2026-12-11, the replay of
+`{ "items": [] }` for a list with `minItems: 1` stores a row holding the default of its field, an
+answer the response never sent. The engine tops every list up when it opens, whatever it was handed
+([0023](../decisions/0023-model-properties-in-engine.md)); nothing here refuses such a body instead. Not
+fixed with 0247, which found it.
 
 Not on a page the answers walk past, where a default would be an answer to a question nobody was
 asked: a new form's defaults, and a list's first rows, on a page skipped from the start are left

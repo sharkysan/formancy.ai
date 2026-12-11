@@ -98,8 +98,8 @@ A specified behaviour, not an emergent one
 - `clearOnHide`, default `true`, decides whether its answer is pruned — a group's and a
   repeater's for everything inside them. A rule reading the pruned answer reads it pruned in the
   answer that hid it: the pass runs again over a clear, as over a default filled, at most once more
-  for each place a rule runs. A computed rule writes nothing into a branch whose hiding prunes it
-  until it is shown again
+  for each place a rule runs. What a computed rule writes into a branch whose hiding prunes it, the
+  rules of that pass read, and the pass prunes again before it ends
   ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 - A page the answers walk past hides each field, group and list on it the same way, and leaves
   it out of what a response stores (`submission()`), each by its own `clearOnHide`, while the
