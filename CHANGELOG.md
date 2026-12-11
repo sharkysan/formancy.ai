@@ -25,11 +25,14 @@ once, since a client chooses the rows it sends
 ([0247](docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)). A chain settles
 within that; a form whose rules reach what they change themselves — a field shown only while it does
 not hold its own default — stops there rather than running forever, and nothing refuses one at
-publish. Those re-runs after a default or a top-up had no bound before. Two things change with it.
+publish. Those re-runs after a default or a top-up had no bound before. Three things change with it.
 **A computed field in a branch a `visible` rule hides and clears no longer stays in the value**: the
 rules of a pass still read what it computes, and the pass removes it before it ends, where the
 browser kept it from the next answer on and sent it, and a draft kept it (hazard A4); one with
-`clearOnHide: false` keeps what is computed into it, as before. **A value handed over — a draft, a
+`clearOnHide: false` keeps what is computed into it, as before. **An answer a host's `setValue`
+puts into a field a rule hides and clears, or that a row carries as it is moved into a place whose
+field is hidden, is removed in that answer**, and what it decided is undone with it, as for an answer
+handed in when the form opens; it stayed in the value before, and the replay decided without it. **A value handed over — a draft, a
 prefill, the server's replay — is filled with no field's default while it first settles**, a field
 it shows again included (A10). From the upgrade, what a cleared answer decided is undone in the
 answer that cleared it; responses stored before keep what they were stored with.

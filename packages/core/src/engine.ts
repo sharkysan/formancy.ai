@@ -573,15 +573,15 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   /**
    * A pass of every rule, over the answers as the pass began. One that changed them — an answer cleared as a field was
-   * hidden, a default filled or a list topped up as one was shown — runs again, since its rules read them before the
-   * change (0247). A chain, each rule reading what the one before it changed, settles a link a pass, so a pass again
-   * for each place the rules run in settles every form whose rules do not reach, through each other, what they change
+   * hidden, a default filled or a list topped up as one was shown, or one a host or a moved row put where a hiding
+   * cleared, which the pass reads and removes — runs again (0247). A chain settles a link a pass, so a pass again for
+   * each place the rules run in settles every form whose rules do not reach, through each other, what they change
    * themselves; one that does stops there instead of running forever.
    */
   function applyRules(pass = 0): void {
     if (compiledRules.length === 0 || applyingRules) return
     applyingRules = true
-    let again = false
+    let again = [...clearedWires].some((wire) => store.get(parsePath(wire)) !== undefined)
     try {
       const capabilities: Capabilities = captureCapabilities(capabilitySource!)
       const bag = buildBag()

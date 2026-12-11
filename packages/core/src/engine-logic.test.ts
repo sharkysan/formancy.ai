@@ -123,6 +123,61 @@ describe('an answer a hiding clears, read by the rules reading it', () => {
     expect(engine.submit().ok).toBe(true)
   })
 
+  /** The browser's verdict and readings beside those of the server's replay of what it would send. */
+  const sideBySide = (schema: FormSchema, engine: ReturnType<typeof createFormEngine>, key: string): unknown[] => {
+    const replay = createFormEngine({ schema, initialValue: JSON.parse(JSON.stringify(engine.value())) as unknown, capabilities: FIXED_CLOCK, mode: 'server' })
+    return [engine, replay].map((each) => [each.getFieldSnapshot([key]).visible, each.submit()])
+  }
+
+  test('an answer a host sets into a field a hiding cleared is cleared in that answer, and nothing decided by it stays decided', () => {
+    // A hidden branch keeps nothing, so the pass removes it — after its rules have read it. Not run
+    // again over that, the browser hid a required field by the answer it had just removed, and
+    // accepted; the replay, handed the value without it, showed the field and refused it.
+    const schema = linked(
+      [
+        { key: 'hasDetails', type: 'checkbox' },
+        { key: 'notes', type: 'text' },
+        { key: 'extra', type: 'text', required: true },
+      ],
+      [
+        { target: 'notes', kind: 'visible', cel: 'hasDetails == true' },
+        { target: 'extra', kind: 'visible', cel: "notes != 'X123'" },
+      ],
+    )
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+
+    engine.setValue(['notes'], 'X123')
+
+    expect(engine.value()).toEqual({})
+    const refused = [true, { ok: false, errors: { extra: ['required'] } }]
+    expect(sideBySide(schema, engine, 'extra')).toMatchObject([refused, refused])
+  })
+
+  test('an answer a row carries into a place its rule hides is cleared in that move, and nothing decided by it stays decided', () => {
+    // Which rows' fields are hidden is kept by place, so the row moved into the first place finds it
+    // hidden and cleared already, and the pass removes the answer it carried after reading it: the
+    // browser hid the required flag by it and accepted, while the replay showed the flag and refused.
+    const schema = linked(
+      [
+        { key: 'items', type: 'repeater', fields: [{ key: 'x', type: 'text' }] },
+        { key: 'flag', type: 'text', required: true },
+      ],
+      [
+        { target: 'items[].x', kind: 'visible', cel: 'index != 0' },
+        { target: 'flag', kind: 'visible', cel: "!items.exists(r, 'x' in r && r.x == 'v')" },
+      ],
+    )
+    const engine = createFormEngine({ schema, initialValue: { items: [{}, {}] }, capabilities: FIXED_CLOCK })
+    engine.setValue(['items', 1, 'x'], 'v')
+    expect(engine.getFieldSnapshot(['flag']).visible).toBe(false)
+
+    engine.moveRow(['items'], 1, 0)
+
+    expect(engine.getFieldSnapshot(['items', 0, 'x']).value).toBeUndefined()
+    const refused = [true, { ok: false, errors: { flag: ['required'] } }]
+    expect(sideBySide(schema, engine, 'flag')).toMatchObject([refused, refused])
+  })
+
   test('a rule reading what its own hiding clears, against a default that brings it back, stops rather than running forever', () => {
     // Hidden by its default, cleared, shown again empty, given its default again: a pass run again
     // for every clear, with no bound, never returns from building this engine.

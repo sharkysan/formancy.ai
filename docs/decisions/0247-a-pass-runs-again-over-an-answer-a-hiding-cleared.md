@@ -16,7 +16,10 @@
   passes for forty rows as for five, which fails when the server counts the rows; a rule reading what
   its own hiding clears, against a default that refills it, stops, which fails out of stack without a
   bound; a value handed over is filled with no default its settling shows again, which fails when it
-  is; and two questions each shown while the other is unanswered settle. And *a computed field in a
+  is; two questions each shown while the other is unanswered settle; and an answer a host sets into a
+  field a hiding cleared, and one a row carries into a place its rule hides, are cleared in that
+  answer with what they decided undone, each failing when a pass that began with one does not run
+  again. And *a computed field in a
   branch a rule hides and clears*: not stored by the server, not carried by the value a later answer
   leaves, shown once its own rule finds it holds something, and, with `clearOnHide: false`, computed
   on as the replay computes it — each failing when its part of the decision is taken out.
@@ -39,7 +42,7 @@ server refused, and where the cleared answer had hidden a required field, the er
 the browser did not show, which left the person nothing to answer. A form that opens with a default
 on a field hidden from the start read the default before the first pass cleared it.
 
-Three versions were built before this one, and each was measured wrong by review on 2026-12-11.
+Four versions were built before this one, and each was measured wrong by review on 2026-12-11.
 The first ran the pass again over a clear, bounded by the number of rules. Its pass run again
 computed a value into the branch the pass before had hidden and cleared, so the server stored it
 (hazard A4) — the browser had always done so at the next answer, and sent it; a row rule runs once
@@ -49,13 +52,19 @@ default, an answer nobody sent (hazard A10). The second wrote nothing into a hid
 shown only while it is more than nothing, hidden while it was nought, was never computed again and
 never shown, while the replay computed it, showed it and asked for the card it made required. The
 third counted the rows on the server too, where they are the client's to choose: a chain down
-400 rows a client sent took 20.5 s to settle, against 0.3 s now, measured 2026-12-11.
+400 rows a client sent took 20.5 s to settle, against 0.3 s now, measured 2026-12-11. The fourth
+removed what a hidden branch held at the end of the pass, after its rules had read it, and ran
+nothing again over that: an answer a host set into a hidden field, or that a row carried as it was
+moved into a place whose field was hidden, decided what the browser showed and was gone from what
+it sent, so the replay decided otherwise — where the version before agreed, both reading it.
 
 ## Decision
 
 **A pass that changed the answers runs again**: one that cleared an answer as it hid a field, as
-one that filled a default or topped a list up did. A field hidden with nothing in it changes nothing
-a rule reads and runs nothing again.
+one that filled a default or topped a list up did; and one that began with an answer in a field a
+hiding cleared — set there by a host, or carried by a row moved into a place whose field is hidden —
+which it reads and then removes. A field hidden with nothing in it changes nothing a rule reads and
+runs nothing again.
 
 **At most once more for each place a rule runs.** In the browser a rule at the top counts once and
 a row rule once for each row, counted again before each pass, since a list topped up gains rows. A
@@ -63,15 +72,15 @@ chain of rules, each reading what the one before it changed, settles one link a 
 settle every form whose rules do not reach, through each other, what they change themselves. A form
 whose rules do would otherwise never return — a field shown only while it does not hold its own
 default is hidden, cleared, shown empty and refilled, for ever — so it stops where its last pass
-left it. **On the server each rule counts once**, rows or none: what a browser sends is settled
-already, so its replay needs one pass, and the rows of a value no browser sent are not allowed to buy
-it passes.
+left it. **On the server each rule counts once**, rows or none: what a browser sends has settled
+already, so its replay needs no pass for each row — the walks find it agreeing within that bound —
+and the rows of a value no browser sent are not allowed to buy it passes.
 
-**What a pass computes into a branch a `visible` rule hides, and whose hiding clears it, the rules
-of that pass read, and the branch keeps none of it**: the pass removes it again before it ends. A
-hidden branch carries no data, and a rule reading a computed field still reads what it computes,
-hidden or not, as it always did. One whose hiding keeps its answer, `clearOnHide: false`, keeps what
-is computed into it.
+**A branch a `visible` rule hides, and whose hiding clears it, keeps nothing a pass finds or puts
+there**: the rules of the pass read what it computes into it, and what a host or a moved row put
+there, and the pass removes it before it ends. A hidden branch carries no data, and a rule reading
+a computed field still reads what it computes, hidden or not, as it always did. One whose hiding
+keeps its answer, `clearOnHide: false`, keeps what is computed or set into it.
 
 **A value handed over is filled with no field's default while it first settles**, a field its
 settling shows again included ([0197](0197-a-default-is-where-something-fresh-starts.md)): a draft,
@@ -101,11 +110,12 @@ stores. No form is refused at publish that was not before, so there is no breaki
   refused by the replay with an error on the required one, which it shows. So it was before. Such a
   form is not refused, because the refusal would also refuse forms that settle (below). A residual
   of hazard A2, pinned as it is, and a row in arc42 §11.
-- **The core bundle grows by 0.139 kB**, to 17.890 of its 18 kB, measured 2026-12-11.
+- **The core bundle grows by 0.151 kB**, to 17.902 of its 18 kB, measured 2026-12-11.
 - **From the upgrade, a field shown by an answer that a hiding clears is hidden with it**, a value
   computed from it is computed without it, and a `required` it switched is switched back, in the
-  same answer rather than the next; and a computed field a rule hides and clears is in no value
-  the browser sends. On the server the replay of a submission the browser of an earlier release sent
+  same answer rather than the next; a computed field a rule hides and clears is in no value the
+  browser sends; and an answer a host's `setValue` puts into a field a rule hides and clears is
+  removed in that answer, as one handed in when the form opens always was. On the server the replay of a submission the browser of an earlier release sent
   can decide otherwise than that browser did, which is the disagreement this ends; a response stored
   before keeps what it was stored with.
 
@@ -133,10 +143,11 @@ return from building its engine; measured, it ran out of stack.
 outran it in the browser. **Count the rows on the server too**, the third: a client chooses them.
 
 **Write nothing into a branch a rule hides and clears**, the second version: a computed field whose
-own `visible` rule reads it could never be shown again, above.
+own `visible` rule reads it could never be shown again, above. **Remove what such a branch holds
+without running again**, the fourth: what the pass had decided by it stayed decided.
 
 **Stop when a state repeats.** Exact where the bound is a count, at the price of keeping every
-state a settling passed through, in a bundle with 0.110 kB of its budget left, for forms that loop
+state a settling passed through, in a bundle with 0.098 kB of its budget left, for forms that loop
 either way.
 
 **Warn at publish about a hiding that reads, through other rules, what it clears.** It would name

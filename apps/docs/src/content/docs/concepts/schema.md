@@ -367,7 +367,8 @@ A rule reading the removed answer reads it removed in the same answer: a field i
 showed is hidden with it, a value computed from it is computed without it, in the
 browser as on the server. A computed field in a branch its hiding clears is
 still computed, and read by the rules, but holds nothing in the value while it
-is hidden. A chain of hidings settles at once. A form whose rules reach what they
+is hidden; so does a field a host's `setValue` writes into while it is hidden.
+A chain of hidings settles at once. A form whose rules reach what they
 change themselves — a field shown only while it does not hold its own default —
 stops after a bounded number of re-evaluations, in whichever state that leaves,
 and the server may judge that state differently, so write the condition on
