@@ -96,7 +96,10 @@ A specified behaviour, not an emergent one
   ([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)). The same holds for
   `disabled`.
 - `clearOnHide`, default `true`, decides whether its answer is pruned — a group's and a
-  repeater's for everything inside them.
+  repeater's for everything inside them. A rule reading the pruned answer reads it pruned in the
+  answer that hid it: the pass runs again over a clear, as over a default filled, at most as many
+  times again as there are rules
+  ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 - A page the answers walk past hides each field, group and list on it the same way, and leaves
   it out of what a response stores (`submission()`), each by its own `clearOnHide`, while the
   value keeps it: every rule reads it, the server's replay judges it as the browser did, and

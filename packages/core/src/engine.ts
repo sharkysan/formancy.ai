@@ -21,7 +21,7 @@ import { getAt, setAt } from './value.js'
 import { refusedRule } from './rule-refusal.js'
 import { ruleMessages } from './rule-messages.js'
 import { optionOrders } from './option-order.js'
-import { createRows, repeaterViolations } from './rows.js'
+import { createRows, pruneStale, repeaterViolations } from './rows.js'
 import type { RepeaterNode } from './rows.js'
 import { createSkips } from './skips.js'
 import { bagType, readNullListAsNoRows, topLevelDataFields } from './top-level-fields.js'
@@ -564,30 +564,18 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return [...entry.row!.repeater.path, index, ...entry.row!.memberPath]
   }
 
-  /** Drop per-instance metadata for rows that no longer exist, so a removed
-   *  row's hidden/required state cannot leak onto a future row. */
-  function pruneStaleInstances(): string[] {
-    const dropped: string[] = []
-    for (const set of [hiddenWires, disabledWires, requiredWires]) {
-      for (const wire of [...set]) {
-        const bracket = wire.indexOf('[')
-        if (bracket === -1) continue
-        const repeater = repeaterByWire.get(wire.slice(0, bracket))
-        if (!repeater) continue
-        const index = Number(wire.slice(bracket + 1, wire.indexOf(']', bracket)))
-        if (index >= rows.count(repeater)) {
-          set.delete(wire)
-          dropped.push(wire)
-        }
-      }
-    }
-    return dropped
-  }
-
-  function applyRules(): void {
+  /**
+   * A pass of every rule, over the answers as the pass began. One that changed them — a default
+   * filled or a list topped up as a field was shown, an answer cleared as one was hidden — runs
+   * again, because its own rules read them before the change (0247). A chain of rules, each reading
+   * what the one before it changed, settles a link a pass, so as many passes again as there are
+   * rules settle every form whose rules do not reach, through each other, what they change
+   * themselves; one that does stops there instead of running forever.
+   */
+  function applyRules(passes = compiledRules.length): void {
     if (compiledRules.length === 0 || applyingRules) return
     applyingRules = true
-    let seeded = false
+    let again = false
     try {
       const capabilities: Capabilities = captureCapabilities(capabilitySource!)
       const bag = buildBag()
@@ -630,10 +618,13 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
               if (visible) {
                 hiddenWires.delete(wire)
                 shown.push(wire)
-                seeded = reopened(store, def, path) || seeded
+                again = reopened(store, def, path) || again
               } else {
                 hiddenWires.add(wire)
-                if (def?.clearOnHide !== false) store.remove(path)
+                if (def?.clearOnHide !== false && store.get(path) !== undefined) {
+                  store.remove(path)
+                  again = true
+                }
               }
             }
           } else {
@@ -664,18 +655,17 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         for (const repeater of repeaters) {
           rows.adopt(repeater)
           const under = shown.some((wire) => repeater.wire === wire || repeater.wire.startsWith(`${wire}.`))
-          if (under && !hiddenAt(repeater.path)) seeded = rows.topUp(repeater) || seeded
+          if (under && !hiddenAt(repeater.path)) again = rows.topUp(repeater) || again
         }
 
-        metaChanged.push(...pruneStaleInstances())
+        metaChanged.push(...pruneStale([hiddenWires, disabledWires, requiredWires], rows, (wire) => repeaterByWire.get(wire)))
       })
 
       invalidate(withContents(metaChanged))
     } finally {
       applyingRules = false
     }
-    // The rows just seeded are rows like any other, and their own rules run now.
-    if (seeded) applyRules()
+    if (again && passes > 0) applyRules(passes - 1)
   }
 
   /** A container's change is its contents' too: hiding a group hides every field in it. */

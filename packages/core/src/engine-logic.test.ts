@@ -83,6 +83,80 @@ describe('visibility rules', () => {
   })
 })
 
+/**
+ * An answer a hiding clears is read by the rules reading it, in the answer that hid it (0247). A pass
+ * reads the answers as it began, so it runs again over what it cleared — a pass for each link of a
+ * chain — and stops when nothing changes, or when every rule has had a pass to settle the one it
+ * reads.
+ */
+describe('an answer a hiding clears, read by the rules reading it', () => {
+  const linked = (fields: unknown[], rules: unknown[]): FormSchema =>
+    ({ specVersion: '5', id: 'linked', title: 'Linked', model: { fields }, logic: { rules } }) as FormSchema
+
+  test('a chain of hidings, each clearing the answer that shows the next, settles in the answer that started it', () => {
+    // Four passes after the untick: a pass that ran once, or ran again only for a default filled,
+    // left everything after the first link shown, and the last field holding the form up.
+    const schema = linked(
+      [
+        { key: 'start', type: 'checkbox' },
+        { key: 'a', type: 'text' },
+        { key: 'b', type: 'text' },
+        { key: 'c', type: 'text' },
+        { key: 'd', type: 'text', required: true },
+      ],
+      [
+        { target: 'a', kind: 'visible', cel: 'start == true' },
+        { target: 'b', kind: 'visible', cel: "a == 'go'" },
+        { target: 'c', kind: 'visible', cel: "b == 'go'" },
+        { target: 'd', kind: 'visible', cel: "c == 'go'" },
+      ],
+    )
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    engine.setValue(['start'], true)
+    for (const key of ['a', 'b', 'c']) engine.setValue([key], 'go')
+    expect(engine.getFieldSnapshot(['d']).visible).toBe(true)
+
+    engine.setValue(['start'], false)
+
+    expect(engine.value()).toEqual({ start: false })
+    expect(['a', 'b', 'c', 'd'].map((key) => engine.getFieldSnapshot([key]).visible)).toEqual([false, false, false, false])
+    expect(engine.submit().ok).toBe(true)
+  })
+
+  test('a rule reading what its own hiding clears, against a default that brings it back, stops rather than running forever', () => {
+    // Hidden by its default, cleared, shown again empty, given its default again: a pass run again
+    // for every clear, with no bound, never returns from building this engine.
+    const schema = linked([{ key: 'code', type: 'text', default: 'x' }], [{ target: 'code', kind: 'visible', cel: "code != 'x'" }])
+
+    expect(() => createFormEngine({ schema, capabilities: FIXED_CLOCK })).not.toThrow()
+  })
+
+  test('control: two questions each shown while the other is unanswered are a form, not a loop', () => {
+    // Why a hiding that reads what another clears is bounded rather than refused: refusing it would
+    // refuse this, which settles.
+    const schema = linked(
+      [
+        { key: 'phone', type: 'text' },
+        { key: 'email', type: 'text' },
+      ],
+      [
+        { target: 'phone', kind: 'visible', cel: "email == null || email == ''" },
+        { target: 'email', kind: 'visible', cel: "phone == null || phone == ''" },
+      ],
+    )
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    engine.setValue(['phone'], '044 000 00 00')
+
+    expect(engine.getFieldSnapshot(['email']).visible).toBe(false)
+    expect(engine.value()).toEqual({ phone: '044 000 00 00' })
+    // Both handed over at once, as a server could be sent them: each hides the other, both are
+    // cleared, and the pass run again shows both, empty.
+    const replay = createFormEngine({ schema, initialValue: { phone: '1', email: 'a@b.ch' }, capabilities: FIXED_CLOCK, mode: 'server' })
+    expect(replay.value()).toEqual({})
+    expect([replay.getFieldSnapshot(['phone']).visible, replay.getFieldSnapshot(['email']).visible]).toEqual([true, true])
+  })
+})
+
 describe('computed rules', () => {
   test('a computed field follows its inputs, through a chain, in one settled pass', () => {
     const engine = engineWith()

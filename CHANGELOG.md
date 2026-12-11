@@ -10,6 +10,23 @@ later.
 
 ## Unreleased
 
+**Fixed: a rule reading an answer that a hiding cleared decided as though it were still there**, in
+every release through `0.14.0` — found on 2026-11-27 by the random walks of hazard A2 and read from
+`0.1.0`'s engine; no release between was run. The rules of a pass read the answers as the pass
+began, and a `visible` rule's clear reached the store, not what the pass read, so nothing read it
+until the next answer. In the browser a field the cleared answer showed stayed shown, a value
+computed from it stayed, and a `required` it switched stayed switched, while the server's replay of
+what the browser sent started without the answer: the browser refused what the server accepted, or
+sent what the server refused, and where the cleared answer had hidden a required field, the error
+came back on a field the browser did not show, leaving the person nothing to answer. A pass that
+clears an answer now runs again, as one that fills a default or tops a list up did, at most as many
+times again as there are rules
+([0247](docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)): a chain settles
+within that, and a form whose rules reach what they change themselves — a field shown only while it
+does not hold its own default — stops there rather than running forever; nothing refuses one at
+publish. From the upgrade, what a cleared answer decided is undone in the answer that cleared it;
+responses stored before keep what they were stored with.
+
 **Fixed: a page a `skip` rule walks past had its answers stored**, in every release since `0.3.0`,
 the first with a `skip` rule — measured on 2026-11-26 against `main` and read from `0.3.0`'s code; no
 release between was run. A skipped page's fields were hidden from validation, as

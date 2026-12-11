@@ -51,6 +51,28 @@ export interface Rows {
   id(repeater: RepeaterNode, index: number): string
 }
 
+/*
+ * The instance wires of rows that no longer exist, dropped from each set the engine keeps a row
+ * rule's hidden, required or disabled state in, so a removed row's state cannot leak onto the row
+ * that comes to stand where it stood. Returns what it dropped, which the engine redraws.
+ */
+export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeaterAt: (wire: string) => RepeaterNode | undefined): string[] {
+  const dropped: string[] = []
+  for (const set of sets) {
+    for (const wire of [...set]) {
+      const bracket = wire.indexOf('[')
+      const repeater = bracket === -1 ? undefined : repeaterAt(wire.slice(0, bracket))
+      if (repeater === undefined) continue
+      const index = Number(wire.slice(bracket + 1, wire.indexOf(']', bracket)))
+      if (index >= rows.count(repeater)) {
+        set.delete(wire)
+        dropped.push(wire)
+      }
+    }
+  }
+  return dropped
+}
+
 // The comments on code below are block comments rather than JSDoc: this module is the
 // package's own, and nothing outside it reads them.
 export function createRows(store: ValueStore, interaction: InteractionState, written: (repeater: RepeaterNode) => boolean): Rows {

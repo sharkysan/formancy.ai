@@ -363,6 +363,14 @@ When a rule hides a field, what happens to what the person already typed?
 On (the default), the answer is removed from the submission, so a hidden branch
 cannot carry data. Off, the answer is kept and returns when the field reappears.
 
+A rule reading the removed answer reads it removed in the same answer: a field it
+showed is hidden with it, a value computed from it is computed without it, in the
+browser as on the server. A chain of hidings settles at once. A form whose rules
+reach what they change themselves — a field shown only while it does not hold its
+own default — stops after as many re-evaluations as it has rules, in whichever
+state that leaves, so write the condition on something else
+([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
+
 It lives on the **model** rather than in logic because it decides the shape of
 the stored data, and the server applies the same reading it does — stripping
 values under branches *its own* evaluation says are hidden.

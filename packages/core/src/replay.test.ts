@@ -15,9 +15,10 @@ import type { Path } from './path.js'
  * rows exist. The server builds an engine once, in server mode, from exactly what `value()` handed
  * over. If the two disagree about the verdict, an error, a page, what is stored or what a field
  * shows, the person was judged by one form and the response by another — hazard A2, which the one
- * engine build (0006) answers only for the same road. Three defects in one week were that
+ * engine build (0006) answers only for the same road. Four defects in two weeks were that
  * disagreement by another road: a skipped page that hid with a rule's switch, a computed rule
- * ordered by top-level names, and a skipped page's answers left out of what was judged (0246).
+ * ordered by top-level names, a skipped page's answers left out of what was judged (0246), and a
+ * rule reading an answer a hiding cleared in the same pass, which these walks found (0247).
  *
  * So the road is chosen at random. Each walk applies what a person could do — an answer to a
  * field that is shown, enabled and theirs to give, a row added or removed where the buttons
@@ -31,11 +32,7 @@ const page = (key: string, fields: unknown[]): unknown => ({ key, type: 'page', 
 const form = (id: string, fields: unknown[], rules: unknown[]): FormSchema =>
   ({ specVersion: '5', id, title: id, model: { fields }, logic: { rules } }) as FormSchema
 
-/**
- * Each form holds one road the engine has got wrong, or one next to it. One road is left out of
- * them, because the engine still gets it wrong: a rule reading an answer that a hiding clears in the
- * same pass. It is pinned below as debt, and joins these forms when it is fixed.
- */
+/** Each form holds one road the engine has got wrong, or one next to it. */
 const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
   {
     name: 'a visa page walked past, a field shown and a fee computed by what it holds',
@@ -186,6 +183,32 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
       ],
     ),
   },
+  {
+    // Text and ticks only: a computed rule reading a number a hiding empties would reach A3's
+    // residual, which the walks leave out (below). The default is filled each time the notes are
+    // shown again, and the pass that filled it runs again for the rules reading it.
+    name: 'answers a hiding clears and a default refills, read by rules that show, hide, compute and require by them',
+    schema: form(
+      'cleared',
+      [
+        { key: 'hasDetails', type: 'checkbox', label: 'Add details' },
+        { key: 'notes', type: 'text', label: 'Notes', default: 'X123' },
+        { key: 'extra', type: 'text', label: 'Extra', required: true },
+        { key: 'more', type: 'text', label: 'More', required: true },
+        { key: 'reason', type: 'text', label: 'Reason', required: true },
+        { key: 'fee', type: 'number', label: 'Fee' },
+        { key: 'confirm', type: 'checkbox', label: 'Confirm' },
+      ],
+      [
+        { target: 'notes', kind: 'visible', cel: 'hasDetails == true' },
+        { target: 'extra', kind: 'visible', cel: "notes == 'X123'" },
+        { target: 'more', kind: 'visible', cel: "extra == 'Bern'" },
+        { target: 'reason', kind: 'visible', cel: "notes != 'X123'" },
+        { target: 'fee', kind: 'computed', cel: "notes == 'X123' ? 60.0 : 0.0" },
+        { target: 'confirm', kind: 'required', cel: "notes != 'X123'" },
+      ],
+    ),
+  },
 ]
 
 /**
@@ -315,9 +338,9 @@ const canonical = (value: unknown): string =>
  * Where the two disagree, as lines a failure prints. None is allowed. SAFETY-ANALYSIS A3 names one
  * disagreement by design — a computed rule whose inputs are emptied keeps in the browser what it
  * last wrote, while the replay computes nothing — and no form here can reach it: no answer a walk
- * gives empties a computed rule's input, and a row is added with its quantity's default. Allowing
- * it instead let a computed field a pass behind in the browser, which is a defect, through as the
- * same thing (#358's, measured 2026-11-27).
+ * gives and no hiding empties a number a computed rule reads, and a row is added with its
+ * quantity's default. Allowing it instead let a computed field a pass behind in the browser, which
+ * is a defect, through as the same thing (#358's, measured 2026-11-27).
  */
 function disagreements(browser: ReturnType<typeof readings>, replay: ReturnType<typeof readings>): string[] {
   const lines: string[] = []
@@ -363,24 +386,28 @@ describe('the replay of what the browser hands over, by random roads', () => {
 })
 
 /**
- * Debt: a rule reading an answer that a hiding clears in the same pass (SAFETY-ANALYSIS A2,
- * arc42 §11). Found by the walks above on 2026-11-27, against `main`.
- *
- * The rules of a pass read the answers as the pass began. A `visible` rule that hides a field
- * clears its answer in the store, not in what the pass reads — so the order the rules run in does
- * not matter — and nothing runs the pass again for it until the next answer, unless the same pass
- * filled a default or topped a list up to its minimum rows, which runs it again. In the browser whatever the cleared answer decided stays
- * decided; the replay starts without the answer. Both ways round: what it showed stays shown and
- * required and what it computed stays, so the browser refuses what the server accepts; a `required`
- * it switched off stays off, or what it hid stays hidden, so the browser accepts what the server
- * refuses — on a field it shows as optional, or, where it hid the field, on one it does not show. The cases assert the disagreement as it is, so that the fix is seen: it
- * flips them, and the road joins the forms.
+ * A rule reading an answer that a hiding clears in the same pass (0247), the road the walks above
+ * found on 2026-11-27. The rules of a pass read the answers as the pass began, and a `visible`
+ * rule's clear reaches the store, not what the pass reads; so the pass runs again over the answer
+ * cleared, as it does over a default filled or a list topped up. Without that, whatever the cleared
+ * answer decided stayed decided in the browser while the replay started without it — both ways
+ * round, and in one of them the server refused what the browser sent, with an error on a field the
+ * browser did not show.
  */
-describe('debt: a rule reading an answer a hiding clears in the same pass', () => {
+describe('a rule reading an answer a hiding clears in the same pass', () => {
   const replayOf = (schema: FormSchema, browser: FormEngine): FormEngine =>
     createFormEngine({ schema, initialValue: JSON.parse(JSON.stringify(browser.value())) as unknown, capabilities, mode: 'server' })
 
-  test('a field shown by the cleared answer stays shown, and holds the form up, in the browser only', () => {
+  /** Ticks the box, gives the answer it shows, then unticks it, which hides the answer and clears it. */
+  const clearedBy = (schema: FormSchema): FormEngine => {
+    const browser = createFormEngine({ schema, capabilities })
+    browser.setValue(['hasDetails'], true)
+    browser.setValue(['notes'], 'X123')
+    browser.setValue(['hasDetails'], false)
+    return browser
+  }
+
+  test('a field the cleared answer showed is hidden with it, so the browser does not refuse what the server accepts', () => {
     const schema = form(
       'details',
       [
@@ -393,45 +420,39 @@ describe('debt: a rule reading an answer a hiding clears in the same pass', () =
         { target: 'extra', kind: 'visible', cel: "notes == 'X123'" },
       ],
     )
-    const browser = createFormEngine({ schema, capabilities })
-    browser.setValue(['hasDetails'], true)
-    browser.setValue(['notes'], 'X123')
-    browser.setValue(['hasDetails'], false)
+    const browser = clearedBy(schema)
     const replay = replayOf(schema, browser)
 
     expect(browser.value()).toEqual({ hasDetails: false })
-    expect(browser.getFieldSnapshot(['extra']).visible).toBe(true)
-    expect(browser.submit()).toMatchObject({ ok: false, errors: { extra: ['required'] } })
+    expect(browser.getFieldSnapshot(['extra']).visible).toBe(false)
+    expect(browser.submit().ok).toBe(true)
     expect(replay.getFieldSnapshot(['extra']).visible).toBe(false)
     expect(replay.submit().ok).toBe(true)
   })
 
-  test('a value computed from the cleared answer stays, in the browser only', () => {
+  test('a value computed from the cleared answer is computed without it, so the browser shows what the server stores', () => {
     const schema = form(
       'fee',
       [
-        { key: 'agreed', type: 'checkbox', label: 'Agreed' },
-        { key: 'passport', type: 'text', label: 'Passport' },
+        { key: 'hasDetails', type: 'checkbox', label: 'Add details' },
+        { key: 'notes', type: 'text', label: 'Notes' },
         { key: 'fee', type: 'number', label: 'Fee' },
       ],
       [
-        { target: 'passport', kind: 'visible', cel: 'agreed == true' },
-        { target: 'fee', kind: 'computed', cel: "passport == 'X123' ? 60.0 : 0.0" },
+        { target: 'notes', kind: 'visible', cel: 'hasDetails == true' },
+        { target: 'fee', kind: 'computed', cel: "notes == 'X123' ? 60.0 : 0.0" },
       ],
     )
-    const browser = createFormEngine({ schema, capabilities })
-    browser.setValue(['agreed'], true)
-    browser.setValue(['passport'], 'X123')
-    browser.setValue(['agreed'], false)
+    const browser = clearedBy(schema)
     const replay = replayOf(schema, browser)
 
-    expect(browser.value()).toEqual({ agreed: false, fee: 60 })
-    expect(replay.value()).toEqual({ agreed: false, fee: 0 })
+    expect(browser.value()).toEqual({ hasDetails: false, fee: 0 })
+    expect(replay.value()).toEqual({ hasDetails: false, fee: 0 })
   })
 
-  test('a field the cleared answer hid stays hidden, and the server refuses what the browser sent', () => {
-    // The direction that costs the person: the browser accepts and sends, and the server answers
-    // with an error on a field the browser does not show, so there is nothing for them to answer.
+  test('a field the cleared answer hid is shown again, so the browser refuses what the server would, on a field it shows', () => {
+    // The direction that cost the person: the browser accepted and sent, and the server answered
+    // with an error on a field the browser did not show, so there was nothing for them to answer.
     const schema = form(
       'withdrawn',
       [
@@ -444,20 +465,17 @@ describe('debt: a rule reading an answer a hiding clears in the same pass', () =
         { target: 'extra', kind: 'visible', cel: "notes != 'X123'" },
       ],
     )
-    const browser = createFormEngine({ schema, capabilities })
-    browser.setValue(['hasDetails'], true)
-    browser.setValue(['notes'], 'X123')
-    browser.setValue(['hasDetails'], false)
+    const browser = clearedBy(schema)
     const replay = replayOf(schema, browser)
 
-    expect(browser.getFieldSnapshot(['extra']).visible).toBe(false)
-    expect(browser.submit().ok).toBe(true)
+    expect(browser.getFieldSnapshot(['extra']).visible).toBe(true)
+    expect(browser.submit()).toMatchObject({ ok: false, errors: { extra: ['required'] } })
     expect(replay.submit()).toMatchObject({ ok: false, errors: { extra: ['required'] } })
   })
 
-  test('a field the cleared answer made optional stays optional, and the server refuses it empty', () => {
-    // The same direction, on a field the browser does show: the person can answer it once the
-    // server says so, which is why A2 tells the two apart.
+  test('a field the cleared answer made optional is required again, so the browser refuses it empty as the server does', () => {
+    // The same direction, on a field the browser did show: the person could answer it once the
+    // server said so, which is why A2 told the two apart.
     const schema = form(
       'optional',
       [
@@ -470,14 +488,11 @@ describe('debt: a rule reading an answer a hiding clears in the same pass', () =
         { target: 'extra', kind: 'required', cel: "notes != 'X123'" },
       ],
     )
-    const browser = createFormEngine({ schema, capabilities })
-    browser.setValue(['hasDetails'], true)
-    browser.setValue(['notes'], 'X123')
-    browser.setValue(['hasDetails'], false)
+    const browser = clearedBy(schema)
     const replay = replayOf(schema, browser)
 
-    expect(browser.getFieldSnapshot(['extra'])).toMatchObject({ visible: true, required: false })
-    expect(browser.submit().ok).toBe(true)
+    expect(browser.getFieldSnapshot(['extra'])).toMatchObject({ visible: true, required: true })
+    expect(browser.submit()).toMatchObject({ ok: false, errors: { extra: ['required'] } })
     expect(replay.submit()).toMatchObject({ ok: false, errors: { extra: ['required'] } })
   })
 })
