@@ -32,7 +32,8 @@ browser kept it from the next answer on and sent it, and a draft kept it (hazard
 `clearOnHide: false` keeps what is computed into it, as before. **An answer a host's `setValue`
 puts into a field a rule hides and clears, or that a row carries as it is moved into a place whose
 field is hidden, is removed in that answer**, and what it decided is undone with it, as for an answer
-handed in when the form opens; it stayed in the value before, and the replay decided without it. **A value handed over — a draft, a
+handed in when the form opens. Before, it stayed in the value the browser sent and decided what the
+form showed, and the server, deciding by it as well, stored the response without it. **A value handed over — a draft, a
 prefill, the server's replay — is filled with no field's default while it first settles**, a field
 it shows again included (A10). From the upgrade, what a cleared answer decided is undone in the
 answer that cleared it; responses stored before keep what they were stored with.

@@ -56,7 +56,8 @@ third counted the rows on the server too, where they are the client's to choose:
 removed what a hidden branch held at the end of the pass, after its rules had read it, and ran
 nothing again over that: an answer a host set into a hidden field, or that a row carried as it was
 moved into a place whose field was hidden, decided what the browser showed and was gone from what
-it sent, so the replay decided otherwise — where the version before agreed, both reading it.
+it sent, so the replay decided otherwise — where `main` agreed, the browser and its one-pass replay
+both reading it.
 
 ## Decision
 

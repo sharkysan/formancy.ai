@@ -79,7 +79,10 @@ Only its rule writes a computed field. A value typed into it, set on it with
 server the request body — is not kept, so what is stored is always what the rule
 wrote. While the expression cannot be evaluated, because an input it reads is
 still empty, the rule writes nothing: the field keeps the value the rule wrote
-last, or stays empty.
+last, or stays empty. In a branch a rule hides and clears it keeps nothing from
+one answer to the next, so there it is empty, and read empty, while its rule
+writes nothing
+([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 
 The field snapshot says so with `readOnly`, and both renderers draw the text,
 paragraph, number, date, time and date-and-time controls with `readonly`, which
