@@ -10,6 +10,34 @@ later.
 
 ## Unreleased
 
+**Fixed: a rule reading an answer that a hiding cleared decided as though it were still there**, in
+every release through `0.14.0` — found on 2026-11-27 by the random walks of hazard A2 and read from
+`0.1.0`'s engine; no release between was run. The rules of a pass read the answers as the pass
+began, and a `visible` rule's clear reached the store, not what the pass read, so nothing read it
+until the next answer. In the browser a field the cleared answer showed stayed shown, a value
+computed from it stayed, and a `required` it switched stayed switched, while the server's replay of
+what the browser sent started without the answer: the browser refused what the server accepted, or
+sent what the server refused, and where the cleared answer had hidden a required field, the error
+came back on a field the browser did not show, leaving the person nothing to answer. A pass that
+clears an answer now runs again, as one that fills a default or tops a list up did, at most once more
+for each place a rule runs — in the browser a row rule once for each row, on the server each rule
+once, since a client chooses the rows it sends
+([0247](docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)). A chain settles
+within that; a form whose rules reach what they change themselves — a field shown only while it does
+not hold its own default — stops there rather than running forever, and nothing refuses one at
+publish. Those re-runs after a default or a top-up had no bound before. Three things change with it.
+**A computed field in a branch a `visible` rule hides and clears no longer stays in the value**: the
+rules of a pass still read what it computes, and the pass removes it before it ends, where the
+browser kept it from the next answer on and sent it, and a draft kept it (hazard A4); one with
+`clearOnHide: false` keeps what is computed into it, as before. **An answer a host's `setValue`
+puts into a field a rule hides and clears, or that a row carries as it is moved into a place whose
+field is hidden, is removed in that answer**, and what it decided is undone with it, as for an answer
+handed in when the form opens. Before, it stayed in the value the browser sent and decided what the
+form showed, and the server, deciding by it as well, stored the response without it. **A value handed over — a draft, a
+prefill, the server's replay — is filled with no field's default while it first settles**, a field
+it shows again included (A10). From the upgrade, what a cleared answer decided is undone in the
+answer that cleared it; responses stored before keep what they were stored with.
+
 **Fixed: a page a `skip` rule walks past had its answers stored**, in every release since `0.3.0`,
 the first with a `skip` rule — measured on 2026-11-26 against `main` and read from `0.3.0`'s code; no
 release between was run. A skipped page's fields were hidden from validation, as

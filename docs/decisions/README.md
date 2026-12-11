@@ -96,7 +96,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0010](0010-canonical-hash.md) | Canonically serialise and hash every schema | accepted |
 | [0011](0011-declared-renames.md) | Field keys are identity; renames are declared | accepted |
 | [0012](0012-pages-scope-nothing.md) | Pages scope nothing; groups and repeaters scope paths | accepted |
-| [0013](0013-hidden-field-semantics.md) | Specify what happens to a hidden field's answer | accepted; for a page the answers walk past narrowed by 0246 |
+| [0013](0013-hidden-field-semantics.md) | Specify what happens to a hidden field's answer | accepted; for a page the answers walk past narrowed by 0246; a computed field in a branch it clears keeps nothing while hidden, 0247 |
 | [0014](0014-presentation-sections.md) | Keep words and arrangement in optional sections | accepted |
 | [0015](0015-diff-before-server.md) | Build `diffSchemas` before there is data to corrupt | accepted |
 | [0041](0041-repeater-row-identity.md) | A repeater row carries its own identity | accepted |
@@ -347,3 +347,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md) | A computed rule depends on the fields it reads, not on their top-level names | accepted |
 | [0243](0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md) | Every page of the site's own build is sent as static HTML, and the browser takes it over as it was sent | accepted |
 | [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md) | A skipped page's answers are left out of what is stored, not out of what is judged | accepted |
+| [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md) | A pass runs again over an answer a hiding cleared, at most once more for each place a rule runs | accepted |
