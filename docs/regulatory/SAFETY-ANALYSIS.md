@@ -826,7 +826,10 @@ pass hides now gives back the rows it was topped up with and is topped up when i
 that pass cleared from a value handed over is given back where its field ends shown and empty
 ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)); the
 lists are still topped up before that pass, now in one write, so its rules read every shown list
-with its first rows, where one at a time a pass between two read the later list empty.
+with its first rows, where one at a time a pass between two read the later list empty. *Residual:*
+an answer hidden while a list the settling hid and showed again is still short, and shown once the
+list is topped up, is cleared and not given back; the walks found no value a browser sends that
+takes that road, and a prefill or a body no browser sent can.
 Verified by *a list a rule hides as the form opens is given its first rows when it is shown* in
 `packages/core/src/repeater.test.ts` — the replay, the draft, the answer hidden as the form opens
 and the hidden kept list each failed against the engine before, and a rule reading every shown

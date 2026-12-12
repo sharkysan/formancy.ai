@@ -112,8 +112,8 @@ rows.
   form opens, as it would about an answer typed; before, the answer was lost and nothing was asked.
 - **A list hidden and shown again while a value handed over settles is read, until it settles, with
   what is left of it**, and topped up after: an answer a rule hides by it in between, and shows again
-  once it is topped up, is cleared and not given back. The walks found no browser's value that takes
-  that road; a draft or a body naming such a list short can.
+  once it is topped up, is cleared and not given back. The walks found no value the browser sends
+  that takes that road; a prefill or a body no browser sent, naming such a list short, can.
 - **A body no browser sent, with a list shown and short of its minimum, is still topped up with
   rows holding its fields' defaults rather than refused** — 0184's choice, an answer the response
   never gave (SAFETY-ANALYSIS A10). Refusing it would be a breaking change for an integrator that
