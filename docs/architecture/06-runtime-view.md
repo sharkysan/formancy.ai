@@ -781,15 +781,20 @@ browser: use-sourced-options.ts, sourced-options.ts        host's OptionsSources
 ───────────────────────────────────────────────────        ─────────────────────       ──────
 a select, or a list of ticks, names optionsSource "pickup-points"
   sources[name]?  none ──▶ options.unavailable where the chooser would be, nothing asked
-  values stored ──▶ resolve({ kind: 'labels', values: [the unnamed] }) ───▶  their names
-                     once per value, in one request, disabled or not
+  optionsReads ──▶ optionsAnswers (spec): what each read field holds, in this field's row,
+                   keyed as written, the unanswered left out; {} for none. Held while every
+                   answer is the same value, so a touch or a same-value write asks nothing
+  values stored ──▶ resolve({ kind: 'labels', values: [the unnamed],
+                              answers: as they are now }) ─────────────▶  their names
+                     once per value, in one request, disabled or not,
+                     and not again when an answer changes
                      refused or failed ──▶ the value itself is shown
-  the search, when drawn and whenever what it asks changes:
+  the search, when drawn and whenever what it asks changes, an answer read among it:
     the generation moves, the search before it is aborted  ───▶  signal.aborted
     disabled by a rule ──▶ nothing asked: not busy, no failure, nothing said
     query under minQueryLength ──▶ nothing asked, rows emptied
     the source's debounce, then busy
-    resolve({ kind: 'search', source, path, query,
+    resolve({ kind: 'search', source, path, query, answers,
               locale, limit: maxRows, signal })            ───▶  every row, or a page:
                                                             ◀───  { options, more, withheld? }
     an older generation's answer ──▶ dropped; busy stays the newer search's
@@ -806,10 +811,11 @@ POST /f/:path/submissions ──────────────────
                                                                          no sources configured ──▶ none asked
                                                                          sourcedAnswers, from the schema:
                                                                            each value of a list answer;
-                                                                           a hidden field's cleared already
+                                                                           a hidden field's cleared already;
+                                                                           its answers, by optionsAnswers
                                                                          a name not configured ──▶ 503
                                                                          members absent ──▶ that source unchecked
-                                                         members(values) ◀── once per source
+                                                members(values, answers) ◀── once per source and answers
                                                          throws ────────▶ 503 source_unavailable
                                                          names some ────▶ 422 { path: ["option"] }
                                                                          ▼ nothing written before here
@@ -873,6 +879,21 @@ test imports a composition root — so the image as shipped is that deployment: 
 receives is stored with no source asked about it. A deployment wanting the check composes
 `createApp` itself, with `optionsSources` beside its storage.
 
+**A list may be narrowed by other answers, and both sides are told the same ones.** A field's
+`optionsReads` names the answers its source is told; `optionsAnswers` in `@formancy/spec` works them
+out, in the field's own row, and both renderers and `sourcedAnswers` on the server call it, so the
+search the person saw and the check the server makes ask the source one question
+([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). Each
+renderer subscribes to exactly the fields read — `useSyncExternalStore` over `engine.subscribeField`
+in React, a signal set from the same subscriptions in Angular — and keeps the object it last handed
+out while every answer in it is the same value, so the search's dependency changes only when what
+the source is told does. A change asks again, after the debounce, and aborts the search before it;
+a `labels` request reads the answers once and does not follow them. The server groups the sourced
+answers by source and by the answers' canonical form, and asks `members(values, answers)` once for
+each group; an adapter that ignores the answers checks its whole list. A value chosen before an
+answer changed stays in the field until somebody chooses again, and the server checks it against
+the list for the answers submitted.
+
 **A list of ticks asks as the select and the typeahead do.** A `selectboxes` may name a source since
 spec 3, and the server checks every value in its answer
 ([0085](../decisions/0085-a-tag-picker-is-a-widget-and-a-widget-has-a-version.md)).
@@ -889,9 +910,9 @@ Held by each renderer's `selectboxes-source.test`, by the same case names
 ([0215](../decisions/0215-a-list-of-ticks-draws-its-sources-rows.md)).
 
 The browser half is held by each renderer's `options-source.test`, near-copies with the same case
-names, since the conformance driver cannot supply a source; the server half by
-`packages/server-core/src/options-membership.test.ts`, and the publish refusal by its cases in
-`use-cases.test.ts`.
+names, since the conformance driver cannot supply a source, and the answers by each renderer's
+`options-reads.test`; the server half by `packages/server-core/src/options-membership.test.ts`, and
+the publish refusal by its cases in `use-cases.test.ts`.
 
 ## 6.17 Checking the answers before they are sent
 

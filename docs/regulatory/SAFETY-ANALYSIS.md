@@ -775,6 +775,14 @@ while a refusal leaves the draft holding the answers.
 - **The answer may stop being readable.** A document with `options` carries value→label
   forever in an immutable record; a source is under no such obligation, and recording the
   label would change what the field collects.
+- **A `members` that ignores the answers checks against the whole list.** Where a field reads
+  other answers (below), a deployment's adapter is handed them and nothing makes it read them; one
+  that does not accepts a value from the list for other answers — a canton of another country, a
+  room of another building — as before the answers were passed.
+- **A choice is not cleared when the answers that narrowed it change.** The browser keeps a canton
+  chosen under one country after the country changes, and shows it under the new one until somebody
+  chooses again; only the server's check at submission refuses it, and only where `members` reads
+  the answers.
 
 *And every page is opened.* Until 2026-11-27 the walk that finds the sourced answers took a page
 for a group: it looked for the page's key in the answers, found nothing, and asked the source about
@@ -787,6 +795,20 @@ it ([0246](../decisions/0246-a-skipped-pages-answers-are-left-out-of-what-is-sto
 `packages/server-core/src/options-membership.test.ts` (*is checked like any other, because a page is
 no segment of its path*) and `use-cases.test.ts` (*and still refuses an answer there that its list
 does not offer*).
+
+*And a list narrowed by other answers is checked narrowed.* A field may name, in `optionsReads`, the
+other answers its source is told, so its list is the cantons of the country chosen or the rooms of
+the building in its row ([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+Asked with the values alone, `members` checked a value against the whole list, so a canton of
+another country, chosen and then left standing when the country changed, was a member. `members`
+is now handed the answers too, worked out by `optionsAnswers` in `@formancy/spec` from the value the
+replay judged — the function both renderers' searches are told with — so the value is checked
+against the list the person was shown, once for each source and each set of answers, and refused
+with `option` where the adapter reads them. The validator refuses an entry with no row to read or no
+answer of its own, so no field is told an answer the server would read differently. Verified by
+`packages/server-core/src/options-membership.test.ts` (*a source told the answers its field reads*),
+`packages/spec/src/options-reads.test.ts`, `packages/spec/src/options-reads-errors.test.ts`, and
+each renderer's `options-reads` test.
 
 *And the name is looked up among the deployment's own.* Through 0.6.0 the lookup read
 `optionsSources[name]`, so a source named `constructor` was found in every object's prototype: a

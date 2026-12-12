@@ -43,6 +43,12 @@ the documents.
   `validate` rule for the author to write
   ([0250](docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). An engine
   before it refuses such a document as a cycle.
+- `optionsReads` on a `select` or `selectboxes` with an `optionsSource`: the data paths of other
+  answers its source is told, written as a rule's target is. Every request to the source carries
+  them as `answers`, keyed as written, from the field's own row, and the server's `members` is asked
+  with the same answers. A source that reads nothing from `answers` offers what it offered before,
+  and an adapter's `members` that ignores its second argument checks what it checked before
+  ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
 answers it was given, whether a person typed them or kept what a rule suggested.

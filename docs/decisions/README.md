@@ -187,7 +187,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0074](0074-a-table-child-may-span.md) | A table child may span | accepted |
 | [0075](0075-a-datagrid-is-drawn-not-tabulated.md) | A datagrid is drawn, not tabulated | accepted |
 | [0076](0076-an-answer-is-one-of-the-options.md) | An answer is one of the options | accepted |
-| [0077](0077-options-may-come-from-a-named-source.md) | Options may come from a named source | accepted; what a source may answer beyond its rows, and what a sourced control says and when, decided by 0177 |
+| [0077](0077-options-may-come-from-a-named-source.md) | Options may come from a named source | accepted; what a source may answer beyond its rows, and what a sourced control says and when, decided by 0177; what a source is told of other answers, and what `members` is asked with, decided by 0252 |
 | [0078](0078-a-grid-row-is-flat.md) | A grid row is flat | accepted |
 | [0079](0079-a-host-is-undone-without-a-stylesheet.md) | A host element is undone without a stylesheet | accepted; the builder's hosts, left boxes, undone by 0174 |
 | [0080](0080-a-choice-control-dresses-its-own-states.md) | A choice control dresses its own states | accepted |
@@ -352,3 +352,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md) | A field can suggest a value until somebody answers it, and spec 7 opens for it | accepted; its refusal of two suggestions reading each other, and its field released for good, superseded in part by 0250; its first-pass residual superseded in part by 0251, which closes it |
 | [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md) | Two suggestions that read each other are a pair, the one loop a form may have | accepted |
 | [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md) | A computed rule that cannot be worked out holds nothing | accepted |
+| [0252](0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md) | A list from a source can be told the answers it depends on | accepted |

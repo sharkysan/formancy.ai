@@ -10,6 +10,34 @@ later.
 
 ## Unreleased
 
+**Added: a list from a source can be told the answers it depends on**, the cantons of the country
+chosen, the rooms of the building named in the same row. A sourced `select` or `selectboxes` may
+carry `optionsReads` in spec 7, the data paths of the other answers its source is told, written as
+a rule's target is — `country`, `address.country`, `sites[].building` — and every `OptionsRequest`
+now carries `answers`, keyed by each entry as written, from the field's own row, with a field nobody
+answered left out and `{}` for a field reading nothing. A source was told nothing of the other
+answers, so a host that wanted a narrowed list read the engine from its own `resolve`: its list was
+not asked for again when the country changed, and the server, which has no engine, checked a value
+against the whole list and stored a canton of another country as a member. The search now asks again
+when an answer it reads changes, and aborts the one in flight; the names of what is stored are asked
+once, with the answers as they were. **The server asks `members(values, answers)`**, with the
+answers worked out by the same function from what was submitted, once for each source and set of
+answers, so a value is checked against the list the person was shown; **an adapter that ignores the
+second argument checks against its whole list, as before**. The validator refuses an entry naming
+no field, a group, a repeater, a static field, the field itself, or a field in the rows of a
+repeater the reader is not in, each in its own words, in English, German and French
+([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). **A
+choice is not cleared yet when an answer that narrowed it changes**: the list offers the new
+country's cantons, the old canton stays chosen, and a source reading the answers refuses it at
+submission with `option`. **A host that builds an `OptionsRequest` itself**, in a test, now gives
+`answers`, and each entry `sourcedAnswers` returns carries them; a host's `resolve` and `members`
+compile unchanged. An `optionsReads` without an `optionsSource` is said as `shape.required`, and so,
+from the same mapping, is a rule's `message` without a `code`, which was ajv's untranslated English.
+The spec reference now shows a list's ceiling and that it repeats nothing, beside its floor. The
+playground's *Where to collect it* reads a new *Area to collect it in*, and its source offers the
+points in the area chosen. The spec barrel measures 19.870 kB brotli with it and React's
+17.100 kB; `@formancy/core` does not move.
+
 **Fixed: a computed rule that could not be worked out kept what it last wrote, in the browser
 only**, in every release through `0.14.0`, read from `0.1.0`'s and `0.14.0`'s engines. **A computed
 field now empties while an input it reads is empty**, and fills again once the input is answered:
