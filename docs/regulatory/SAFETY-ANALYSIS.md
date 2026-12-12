@@ -194,13 +194,17 @@ reached by a value a new form starts with.
 Two suggestions reading each other are a pair
 ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and the replay owns
 neither of them as it owns no suggested field, so it stores both as the browser sent them, one worked
-out from the other there. The walks' form *two numbers suggested from each other, typed either way
-round, one hidden and shown again, and read by a fee* holds a pair, the hiding of one of the two, a
-fee computed from the other and a requirement; the browser and the replay agreed over it at the
-suite's runs and twice at 4,000 walks on 2026-12-12. It has not been seen failing, and it is weaker
-than it looks: in a walk one of the pair is always worked out from the other, so a replay that
-worked either out again would store the same figure. What it holds is that a pair settles alike on
-both sides beside a hiding, a fee and a requirement.
+out from the other there. The walks' form *two numbers suggested from each other, neither the inverse
+of the other, one in a group hidden and shown again, read by a fee and a requirement* holds a pair
+that is not one quantity in two units, so that worked out again from the other, either field comes
+out otherwise than the browser left it. A rate moves the later field, a hiding of its group clears
+it, a fee reads both and a requirement the earlier, and the form is walked from a draft as well as
+from a new form. Against an engine whose replay owns the later field of a pair it fails, measured on
+2026-12-12, with a one-step walk from a draft and with a two-step walk from a new form, each as
+fast-check shrank it; against this engine its walks agreed at 300 runs and once at 4,000 the same
+day. The form it replaced, litres and cubic metres, could not fail: one of the two
+was always worked out from the other, so a replay working either out again stored the same figure,
+and against that engine every walk passed.
 
 *Residual:* **a form whose rules reach, through each other, what they change themselves stops at
 that bound**, in whichever state its last pass left, which its rules do not agree with, and the
@@ -1701,6 +1705,16 @@ engine before refused as a cycle.
   body an integrator posts owns neither field, so two figures that disagree are stored as sent. That
   they agree is a `validate` rule for the author to write; nothing writes it for them, and the
   description of `suggest` in the schema says so.
+- **Emptying one field of a pair leaves the other at its last conversion, and that is submitted as
+  an answer.** Two litres worked out to eight glasses, then the litres emptied, and
+  `{ "litres": null, "glasses": 8 }` is sent: a rule over an empty field cannot be evaluated, and
+  writes nothing (0189). An author who wants the other emptied too writes each rule to suggest
+  nothing for nothing, `litres == null ? dyn(null) : litres * 4.0`, which `logic.md` shows and the
+  playground's pair uses. Pinned by *leaves the other at its last conversion, which is sent as an
+  answer, pinned as it is* in `suggest.test.ts`, which fails against an engine that empties a
+  suggested field whose rule cannot be evaluated; the guard is held by *but a pair whose rules
+  suggest nothing for nothing, `dyn(null)`, empties the other* there, which fails against one that
+  writes no `null` a rule returns.
 - **A field shown again is filled again**, including for somebody who had answered it before it
   was hidden, since the hiding cleared that answer. Of a pair both shown again by two rules in one
   pass, the one shown last is the rule's, not the later — both were cleared, so it is written from

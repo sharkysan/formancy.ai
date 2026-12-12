@@ -32,8 +32,8 @@ const page = (key: string, fields: unknown[]): unknown => ({ key, type: 'page', 
 const form = (id: string, fields: unknown[], rules: unknown[]): FormSchema =>
   ({ specVersion: '5', id, title: id, model: { fields }, logic: { rules } }) as FormSchema
 
-/** Each form holds one road the engine has got wrong, or one next to it. */
-const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
+/** Each form holds one road the engine has got wrong, or one next to it; one with `drafts` is walked from a draft too, as well as from a new form. */
+const forms: ReadonlyArray<{ name: string; schema: FormSchema; drafts?: true }> = [
   {
     name: 'a visa page walked past, a field shown and a fee computed by what it holds',
     schema: form(
@@ -253,25 +253,32 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
     },
   },
   {
-    // Two suggestions reading each other (0250): in the browser one of the two is the rule's at a
-    // time and typing either takes the other back; in the replay neither is, which agrees only
-    // because both are sent as answers. A hiding clears the later, so it is shown again and filled
-    // from the earlier, and a fee reads the earlier, which a hiding never empties (A3's residual).
-    name: 'two numbers suggested from each other, typed either way round, one hidden and shown again, and read by a fee',
+    // Two suggestions reading each other (0250), and not one quantity in two units: worked out again
+    // from the other, either field comes out otherwise than the browser left it, so a replay that
+    // owned either would store another value than the browser sent. In the browser one of the two is
+    // the rule's at a time and typing either takes the other back; in the replay neither is, which
+    // agrees only because both are sent as answers. A rate moves the later while it is the rule's, a
+    // hiding of its group clears it and showing the group fills it again, a fee reads both and a
+    // requirement the earlier. Walked from a new form and from a draft, which owns neither.
+    name: 'two numbers suggested from each other, neither the inverse of the other, one in a group hidden and shown again, read by a fee and a requirement',
+    drafts: true,
     schema: {
       ...form(
-        'converted',
+        'paired',
         [
           { key: 'show', type: 'checkbox', label: 'Show' },
-          { key: 'litres', type: 'number', label: 'Litres' },
-          { key: 'cubic', type: 'number', label: 'Cubic metres', required: true },
+          { key: 'rate', type: 'number', label: 'Rate' },
+          { key: 'a', type: 'number', label: 'A' },
+          { key: 'g', type: 'group', label: 'G', fields: [{ key: 'b', type: 'number', label: 'B', required: true }] },
           { key: 'fee', type: 'number', label: 'Fee' },
+          { key: 'note', type: 'text', label: 'Note' },
         ],
         [
-          { target: 'cubic', kind: 'suggest', cel: 'litres / 1000.0' },
-          { target: 'litres', kind: 'suggest', cel: 'cubic * 1000.0' },
-          { target: 'cubic', kind: 'visible', cel: 'show == true' },
-          { target: 'fee', kind: 'computed', cel: 'litres > 2000.0 ? 60.0 : 0.0' },
+          { target: 'g.b', kind: 'suggest', cel: '(a == null ? 0.0 : a) * 3.0 + (rate == null ? 0.0 : rate)' },
+          { target: 'a', kind: 'suggest', cel: 'has(g.b) ? g.b * 2.0 : 0.0' },
+          { target: 'g', kind: 'visible', cel: 'show == true' },
+          { target: 'fee', kind: 'computed', cel: '(a == null ? 0.0 : a) + (has(g.b) ? g.b : 0.0)' },
+          { target: 'note', kind: 'required', cel: 'a > 10.0' },
         ],
       ),
       specVersion: '7',
@@ -349,6 +356,25 @@ function walksOf(walk: { leaves: Leaf[]; lists: Path[] }): fc.Arbitrary<Step[]> 
   // `size: 'max'` because fast-check's default size keeps an array to ten, well short of the
   // roads the forms are named for.
   return fc.array(step, { minLength: 1, maxLength: 30, size: 'max' })
+}
+
+/**
+ * A draft to start a walk from: some answers from each field's pool, none for a field a computed rule
+ * writes, which a browser would not send as an answer. Rows are not drafted.
+ */
+function draftsOf(walk: { leaves: Leaf[] }, schema: FormSchema): fc.Arbitrary<Record<string, unknown>> {
+  const computed = new Set((schema.logic?.rules ?? []).filter((rule) => rule.kind === 'computed').map((rule) => rule.target))
+  const leaves = walk.leaves.filter((leaf) => leaf.row === undefined && !computed.has(leaf.path.join('.')))
+  return fc.tuple(...leaves.map((leaf) => fc.option(fc.constantFrom(...leaf.pool), { nil: undefined }))).map((values) => {
+    const draft: Record<string, unknown> = {}
+    leaves.forEach((leaf, index) => {
+      if (values[index] === undefined) return
+      let holder = draft
+      for (const key of leaf.path.slice(0, -1)) holder = (holder[key as string] ??= {}) as Record<string, unknown>
+      holder[leaf.path.at(-1) as string] = values[index]
+    })
+    return draft
+  })
 }
 
 /** What a person could do now, or nothing: a field hidden, disabled or computed takes no answer, a row no button offers is not added. */
@@ -429,14 +455,15 @@ function disagreements(browser: ReturnType<typeof readings>, replay: ReturnType<
 }
 
 describe('the replay of what the browser hands over, by random roads', () => {
-  for (const { name, schema } of forms) {
+  for (const { name, schema, drafts } of forms) {
     test(
       name,
       () => {
         const walk = walkable(schema.model.fields)
+        const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
         fc.assert(
-          fc.property(walksOf(walk), (road) => {
-            const browser = createFormEngine({ schema, capabilities })
+          fc.property(walksOf(walk), start, (road, draft) => {
+            const browser = createFormEngine({ schema, capabilities, ...(draft === undefined ? {} : { initialValue: draft }) })
             for (const step of road) take(browser, walk, step)
             // What reaches the server is a JSON body, not the browser's own object.
             const sent = JSON.parse(JSON.stringify(browser.value())) as unknown

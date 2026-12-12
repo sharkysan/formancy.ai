@@ -494,6 +494,8 @@ describe('a suggestion that reaches what it changes itself', () => {
 })
 
 /** Litres and cubic metres, each suggested from the other (0250), and a note to type elsewhere. */
+const numbers = (...keys: string[]): FieldDef[] => keys.map((key) => ({ key, type: 'number' }))
+
 const pairForm = formWith(
   [
     { key: 'litres', type: 'number' },
@@ -656,9 +658,39 @@ describe('two suggestions reading each other fill each other, whichever is typed
   })
 })
 
-describe('a field of a pair shown again after its hiding cleared it', () => {
-  const numbers = (...keys: string[]): FieldDef[] => keys.map((key) => ({ key, type: 'number' }))
+describe('one of a pair emptied', () => {
+  test('leaves the other at its last conversion, which is sent as an answer, pinned as it is', () => {
+    // A rule over an empty field cannot be evaluated and writes nothing (0189), so the other keeps
+    // what it was worked out to: litres emptied, the cubic metres converted from them stay and are
+    // submitted beside no litres. Pinned so that changing it is a decision: an engine that emptied
+    // the other on a rule it could not evaluate would fail here, and the page saying so would be wrong.
+    const engine = engineFor(pairForm)
+    engine.setValue(['litres'], 2000)
+    engine.setValue(['litres'], null)
 
+    expect(engine.submission()).toEqual({ litres: null, cubic: 2 })
+  })
+
+  test('but a pair whose rules suggest nothing for nothing, `dyn(null)`, empties the other', () => {
+    // The way an author keeps no stale conversion, which `logic.md` and the playground show: a
+    // result of `null` is written as an emptied number is. An engine that wrote no `null` a rule
+    // returned would keep the 2 here, and the page would be offering an author a guard that guards
+    // nothing. A plain `null` branch is refused by the type check, so `dyn` it is.
+    const schema = formWith(numbers('litres', 'cubic'), [
+      { target: 'cubic', kind: 'suggest', cel: 'litres == null ? dyn(null) : litres / 1000.0' },
+      { target: 'litres', kind: 'suggest', cel: 'cubic == null ? dyn(null) : cubic * 1000.0' },
+    ])
+    const engine = engineFor(schema)
+    engine.setValue(['litres'], 2000)
+    engine.setValue(['litres'], null)
+    expect(engine.submission()).toEqual({ litres: null, cubic: null })
+    engine.setValue(['cubic'], 3)
+    engine.setValue(['cubic'], null)
+    expect(engine.submission()).toEqual({ litres: null, cubic: null })
+  })
+})
+
+describe('a field of a pair shown again after its hiding cleared it', () => {
   test('is filled from the other, which is let go', () => {
     // Taken back beside a partner that was the rule's, both were: each written from the other on
     // every pass, the pair counted up with each keystroke anywhere in the form.

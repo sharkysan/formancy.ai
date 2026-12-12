@@ -174,8 +174,8 @@ two units, where a person types whichever figure they have and expects the other
 { "target": "litres", "kind": "suggest", "cel": "cubic * 1000.0" }
 ```
 
-Whichever of the two somebody types, the other is filled from it — every time, even if it was
-answered before: litres typed, then cubic metres, and the litres are worked out from the cubic metres,
+Whichever of the two somebody types a figure into, the other is filled from it — every time, even if
+it was answered before: litres typed, then cubic metres, and the litres are worked out from the cubic metres,
 over what was typed there. That is the point of a pair, since the figure typed last is the one meant,
 and the one exception to an answered suggestion staying the person's. Only one of the two is filled
 at a time, so they cannot write each other round; in a new form it is the later of the two in the
@@ -192,6 +192,18 @@ What a pair does not do:
 - **A pair handed in with both values keeps both**, agreeing or not. A resumed draft, a prefill and
   the server's replay fill neither, so two figures that disagree are stored as they were sent. That
   they agree is a `validate` rule for you to write, within whatever rounding the units need.
+- **Emptying one field leaves the other at its last conversion**, and that is sent as an answer:
+  litres emptied, the cubic metres worked out from them stay. A rule over an empty field cannot be
+  evaluated, and one that cannot be evaluated writes nothing. For the other to be emptied too, have
+  each rule suggest nothing for nothing; a plain `null` branch is refused by the type check, and
+  `dyn(null)` passes it:
+
+  ```jsonc
+  { "target": "cubic", "kind": "suggest", "cel": "litres == null ? dyn(null) : litres / 1000.0" }
+  { "target": "litres", "kind": "suggest", "cel": "cubic == null ? dyn(null) : cubic * 1000.0" }
+  ```
+
+  In a new form that writes `null` into the later field, where the plain rule leaves it absent.
 - **Typing a field with the value it already holds fills the other at the next change**, not at
   once: nothing changed, so no pass runs.
 

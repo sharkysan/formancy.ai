@@ -572,9 +572,12 @@ export const STARTER_SCHEMA = {
       { target: 'wantedBy', kind: 'suggest', cel: "string(today() + duration('168h')).substring(0, 10)" },
       // A pair (0250): each of the two drinks fields is suggested from the other, the one loop a
       // form may have. Only one of them is filled at a time, so they never write each other round;
-      // two figures handed in that disagree are both kept, since a draft owns neither.
-      { target: 'drinksGlasses', kind: 'suggest', cel: 'drinksLitres * 4.0' },
-      { target: 'drinksLitres', kind: 'suggest', cel: 'drinksGlasses / 4.0' },
+      // two figures handed in that disagree are both kept, since a draft owns neither. Each suggests
+      // nothing for nothing, so emptying one empties the other rather than leave it at the last
+      // conversion: a rule over an empty field writes nothing, and a plain `null` branch is refused
+      // by the type check, which `dyn` passes.
+      { target: 'drinksGlasses', kind: 'suggest', cel: 'drinksLitres == null ? dyn(null) : drinksLitres * 4.0' },
+      { target: 'drinksLitres', kind: 'suggest', cel: 'drinksGlasses == null ? dyn(null) : drinksGlasses / 4.0' },
       // A rule reading a LIST answer. Untouched, `extras` is `[]` rather than
       // null, which is why this is false before the first tick instead of
       // failing and showing the field it was meant to hide.

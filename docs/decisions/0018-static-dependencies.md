@@ -1,7 +1,9 @@
 # 0018 — Extract dependencies statically and reject cycles at save time
 
 - **Status:** accepted; its graph's nodes made fields, and its "cannot be expressed" corrected, by
-  [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md)
+  [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md); its "a form that can loop is never
+  persisted", for two suggestions reading each other alone in their loop, superseded in part by
+  [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md)
 - **Date:** 2026-09-19
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/core/src/graph.test.ts` — "rejects a cycle with the

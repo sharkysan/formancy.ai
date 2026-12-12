@@ -33,7 +33,9 @@ reading it back, a pair with a longer loop through it, two pairs sharing a field
 pair is alone is asked of the whole form before the engine orders it, and a form without a pair is
 ordered and refused as before. **A pair handed in with both values keeps both**, agreeing or not: a
 draft, a prefill or the server's replay fills neither, so that they agree is a `validate` rule for
-the author to write. Pairs in groups are allowed; spec 7 is unchanged but for the description of
+the author to write. **Emptying one leaves the other at its last conversion**, sent as an answer,
+since a rule over an empty field writes nothing; rules that suggest nothing for nothing,
+`litres == null ? dyn(null) : litres / 1000.0`, empty the other too. Pairs in groups are allowed; spec 7 is unchanged but for the description of
 `suggest`, and the playground's order form converts drinks between litres and glasses
 ([0250](docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). `@formancy/core`
 measures 18.666 kB brotli with it, past the 18.5 kB budget it had, so the budget rises to 19 kB: the

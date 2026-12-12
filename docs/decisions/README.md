@@ -109,7 +109,7 @@ record whose only enforcement is "we remember" says so plainly.
 |---|---|---|
 | [0016](0016-cel.md) | Use CEL for conditional logic and calculations | accepted |
 | [0017](0017-expression-facade.md) | Wrap the CEL implementation behind our own facade | accepted |
-| [0018](0018-static-dependencies.md) | Extract dependencies statically and reject cycles at save time | accepted; its graph's nodes made fields, and its "a path computed at run time cannot be expressed" corrected, by 0240 |
+| [0018](0018-static-dependencies.md) | Extract dependencies statically and reject cycles at save time | accepted; its graph's nodes made fields, and its "a path computed at run time cannot be expressed" corrected, by 0240; its "a form that can loop is never persisted", for two suggestions reading each other alone in their loop, superseded in part by 0250 |
 | [0019](0019-injected-capabilities.md) | Inject the clock and randomness; never read them ambiently | accepted |
 | [0020](0020-identity-stable-snapshots.md) | Make snapshot identity the reactivity contract | accepted |
 | [0021](0021-engine-owns-aria.md) | The engine owns element ids and ARIA composition | accepted; which element carries a field's control id, which it left to each renderer, decided by 0186 |

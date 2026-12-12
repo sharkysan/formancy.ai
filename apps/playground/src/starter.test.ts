@@ -227,4 +227,23 @@ describe('the starter schema', () => {
       expect(engine.getFieldSnapshot([other]).value, other).toBe(converted / 2)
     }
   })
+
+  test('a pair it demonstrates empties one field when the other is emptied, rather than keep a stale conversion', () => {
+    // A rule over an empty field writes nothing, so a plain pair keeps the last conversion beside an
+    // emptied field and sends it as an answer (0250). The demo is what an author copies, so it shows
+    // the guard that empties the other, `dyn(null)` for nothing, in both of its rules.
+    expect(pairs.length).toBeGreaterThan(0)
+
+    for (const [one, other] of pairs) {
+      for (const [typed, emptied] of [
+        [one, other],
+        [other, one],
+      ] as const) {
+        const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY })
+        engine.setValue([typed], 2)
+        engine.setValue([typed], null)
+        expect(engine.getFieldSnapshot([emptied]).value ?? null, `${emptied} after ${typed} was emptied`).toBeNull()
+      }
+    }
+  })
 })

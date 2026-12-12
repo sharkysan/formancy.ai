@@ -101,23 +101,22 @@ describe('what logic.md says a dependency is', () => {
 })
 
 describe('the pair logic.md shows', () => {
-  /** The rules of the page's pair, as its example lists them. */
-  function pairRules(): { target: string; kind: 'suggest'; cel: string }[] {
+  /** The rules of each pair the page's section shows, in its order: the pair, then the one that empties the other. */
+  function pairs(): Array<Array<{ target: string; kind: 'suggest'; cel: string }>> {
     const from = page.indexOf('### Two suggestions that read each other are a pair')
+    const to = page.indexOf('\n## ', from)
     expect(from, 'the section on a pair is gone from logic.md').toBeGreaterThan(-1)
-    const block = /```jsonc\n([\s\S]*?)```/.exec(page.slice(from))?.[1] ?? ''
-    return block
-      .split('\n')
-      .filter((line) => line.startsWith('{'))
-      .map((line) => JSON.parse(line) as { target: string; kind: 'suggest'; cel: string })
+    return [...page.slice(from, to).matchAll(/```jsonc\n([\s\S]*?)```/g)].map(([, block]) =>
+      block!
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith('{'))
+        .map((line) => JSON.parse(line) as { target: string; kind: 'suggest'; cel: string }),
+    )
   }
 
-  test('opens, and whichever of its two fields is typed fills the other', () => {
-    // A pair is the one loop a form may have; a page offering one the engine refused as a cycle, or
-    // one whose second field never follows the first, sends an author to write a form that does not
-    // do what the page says. Each typed figure is worked back from the other, so any conversion and
-    // its inverse pass, and a field left unfilled or filled once and never again fails.
-    const rules = pairRules()
+  /** A form of the pair's two fields, in the order its rules name them, and an engine for it. */
+  function opened(rules: Array<{ target: string; kind: 'suggest'; cel: string }>): { first: string; second: string; schema: FormSchema } {
     expect(rules.map((rule) => rule.kind)).toEqual(['suggest', 'suggest'])
     const [first, second] = rules.map((rule) => rule.target) as [string, string]
     const schema: FormSchema = {
@@ -127,6 +126,15 @@ describe('the pair logic.md shows', () => {
       model: { fields: [first, second].map((key) => ({ key, type: 'number' })) },
       logic: { rules },
     }
+    return { first, second, schema }
+  }
+
+  test('opens, and whichever of its two fields is typed fills the other', () => {
+    // A pair is the one loop a form may have; a page offering one the engine refused as a cycle, or
+    // one whose second field never follows the first, sends an author to write a form that does not
+    // do what the page says. Each typed figure is worked back from the other, so any conversion and
+    // its inverse pass, and a field left unfilled or filled once and never again fails.
+    const { first, second, schema } = opened(pairs()[0]!)
     expect(engineRefusal(schema)).toBeUndefined()
     const engine = createFormEngine({ schema, capabilities: CLOCK })
     const read = (key: string): number => engine.getFieldSnapshot([key]).value as number
@@ -138,5 +146,31 @@ describe('the pair logic.md shows', () => {
     expect(read(first)).toBeCloseTo(6000)
     engine.setValue([first], 1000)
     expect(read(second)).toBeCloseTo(converted / 2)
+  })
+
+  test('and the pair it offers for emptying empties the other field, whichever is emptied, where the plain one does not', () => {
+    // The page tells an author that a plain pair keeps the last conversion beside an emptied field,
+    // and offers rules that empty the other. Both claims are the engine's to keep: a guard that
+    // the type check refused, or that left the conversion, would send an author to a fix that
+    // does not fix, and a plain pair that emptied the other would make the warning wrong.
+    const all = pairs()
+    expect(all.length, 'logic.md shows no pair that empties the other').toBeGreaterThan(1)
+    for (const [rules, empties] of [
+      [all[0]!, false],
+      [all[1]!, true],
+    ] as const) {
+      const { first, second, schema } = opened(rules)
+      expect(engineRefusal(schema)).toBeUndefined()
+      for (const [typed, other] of [
+        [first, second],
+        [second, first],
+      ] as const) {
+        const engine = createFormEngine({ schema, capabilities: CLOCK })
+        engine.setValue([typed], 2000)
+        engine.setValue([typed], null)
+        const left = engine.getFieldSnapshot([other]).value ?? null
+        expect(left === null, `${other} after ${typed} was emptied, ${empties ? 'guarded' : 'plain'}`).toBe(empties)
+      }
+    }
   })
 })

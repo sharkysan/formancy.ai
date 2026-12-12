@@ -584,11 +584,13 @@ describe('every other loop through a suggestion is refused, as one among compute
 })
 
 describe('a form with no pair', () => {
-  test('is ordered and refused as it was before pairs, whichever of its rules are suggestions', () => {
+  test('is ordered and refused alike whichever of its rules are suggestions, as though all were computed', () => {
     // A pair found where there is none drops an edge: a rule runs before what it reads, or a loop is
     // accepted. Over random rules on top-level fields and on fields of a group, loops among them,
     // marking any of them suggestions changes neither the order nor the loop a form is refused
-    // with, so long as no two suggestions read each other.
+    // with, so long as no two suggestions read each other. This compares this code with itself, the
+    // same rules all computed; that computed rules are ordered as they were before pairs is held by
+    // the cases above, which pinned main's orders and traces and did not change (0250).
     const fields = ['a', 'b', 'c', 'g', 'g.x', 'g.y']
     const targets = ['a', 'b', 'c', 'g.x', 'g.y']
     const outcome = (rules: readonly Computation[]): unknown => {

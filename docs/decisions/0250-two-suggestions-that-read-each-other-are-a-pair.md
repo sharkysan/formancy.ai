@@ -11,42 +11,71 @@
   - **`packages/core/src/computed-order.test.ts`.** *Two suggestions reading each other, alone in
     their loop* — accepted, the earlier in the model run first however the document lists the rules,
     in a group or across two, and two pairs sharing no field both pairs — fails against an order that
-    drops the later field's edge instead of the earlier's. *Every other loop through a suggestion is
+    drops the later field's edge instead of the earlier's, and *in a group, or across two* against one
+    that takes "earlier" from the document's order. *Every other loop through a suggestion is
     refused* holds a ring of three, a suggestion and a computed rule reading each other, a pair with
     a longer loop through the edge it would drop, a field a computed rule writes beside a suggestion,
     and two pairs sharing a field: the longer loop and the two pairs fail against an order that drops
-    the edge before asking the whole graph whether the pair is alone; the two pairs alone fail against
-    one that excuses, in that question, a field paired with the pair's earlier one; and the computed
-    rule beside a suggestion fails against one that counts a field a suggestion when any rule on it
-    is. *A form with no pair is ordered and refused as it was before pairs*, a property over random
-    rules on top-level fields and a group's fields, loops among them, fails against one that pairs
-    two suggestions of which only one reads the other.
-  - **`packages/core/src/suggest.test.ts`**, *two suggestions reading each other fill each other,
-    whichever is typed (0250)* and *a field of a pair shown again after its hiding cleared it*.
-    Against an engine that owns both of a pair, the pair that starts from nothing counts up in a new
-    form and the three cases of a field shown again fail; against one that takes nothing back on
-    typing, seven cases fail, *every time*, the draft, the groups, the same value typed and the fee
-    reading the pair among them; against one that takes a field back when it is shown without letting
-    its partner go, the three cases of a field shown again; against one keeping the earlier of two
-    taken at once, the new form and the group shown again; and against one that takes back the
-    partners of a write holding both, *a write holding both answers both* among five. *A pair with a
-    longer loop through it* holds the engine to asking the whole graph, and *a pair in a repeater's
-    rows* opens and writes neither, where the engine before refused it as a loop.
-  - **`packages/core/src/replay.test.ts`**, the form *two numbers suggested from each other, typed
-    either way round, one hidden and shown again, and read by a fee*: the browser and the replay
-    agreed over its walks at 300 runs, and twice at 4,000, on 2026-12-12. It has not been shown
-    failing. In a walk one of the pair is always worked out from the other, so a replay that worked
-    either out again would get the same figure; what the form holds is that the pair, a hiding, a fee
-    and a requirement settle alike on both sides.
+    the edge before asking the whole graph whether the pair is alone; the two pairs alone against one
+    that excuses, in that question, a field paired with the pair's earlier one; and the computed rule
+    beside a suggestion, and the suggestion and computed rule reading each other, against one that
+    counts a field a suggestion when any rule on it is. *A form with no pair is ordered and refused
+    alike whichever of its rules are suggestions*, a property over random rules on top-level fields
+    and a group's fields, loops among them, fails against one that pairs two suggestions of which only
+    one reads the other. That property compares this code with itself; that a form with no pair is
+    ordered as before is held by the cases of 0240 in the file, whose expectations did not change,
+    and was measured once against `main` on 2026-12-12: of 30,000 random forms over top-level fields,
+    groups, rows and rows in a group, the 29,125 in which no pair was found were ordered and refused
+    exactly as `main` did, and `main` refused every one that held a pair.
+  - **`packages/core/src/suggest.test.ts`**, under *two suggestions reading each other fill each
+    other, whichever is typed (0250)*, *a field of a pair shown again after its hiding cleared it* and
+    *one of a pair emptied*:
+    - against an engine that owns both of a pair, *in a new form only the later is the rule's*, *is
+      filled from the other, which is let go*, *and when both are shown again at once, in a group*
+      and *but shown by two rules in one pass* fail;
+    - against one that takes nothing back on typing, *every time*, the new form, *and typing one
+      there fills the other*, *in groups, as at the top level*, *typing a field with the value it
+      already holds takes the other back*, *a computed rule reading one of the two reads what the pair
+      wrote* and *is filled from the other, which is let go*;
+    - against one that takes a field back when it is shown without letting its partner go, the
+      cases of a field shown again; against one keeping the earlier of two taken at once, the new
+      form and the pair shown again at once in a group;
+    - against one that, for a write holding both, takes back the partner of each, *a write holding
+      both answers both, and takes neither back*;
+    - against one whose replay owns the later of a pair, *in a value handed over, in server mode,
+      neither is the rule's*;
+    - against one handed the top-level names alone, as the order was before pairs, the groups, *a
+      write holding both*, the pair shown again at once in a group and *a pair in a repeater's rows*,
+      which opens and writes neither, where the engine before refused it as a loop;
+    - against one that empties a suggested field whose rule cannot be evaluated, *leaves the other at
+      its last conversion, which is sent as an answer, pinned as it is*; and against one that writes
+      no `null` a rule returns, *but a pair whose rules suggest nothing for nothing, `dyn(null)`,
+      empties the other*.
+
+    *A pair with a longer loop through it* holds the engine to asking the whole graph. Two changes
+    to `suggestions.ts` pass every test and change nothing a person can do: taking back, for a write
+    holding both, the partner of a field the write did not reach — there is none — and taking a
+    partner back without letting go of its own partner, which is the field just written, already let
+    go, since two pairs share no field.
+  - **`packages/core/src/replay.test.ts`**, the form *two numbers suggested from each other, neither
+    the inverse of the other, one in a group hidden and shown again, read by a fee and a requirement*,
+    walked from a draft as well as from a new form. Against an engine whose replay owns the later
+    field of a pair it fails, measured 2026-12-12, with a one-step walk from a draft and a two-step
+    walk from a new form, each as fast-check shrank it; against this engine the walks agreed at 300
+    runs and once at 4,000 the same day. It replaced a litres-and-cubic-metres form,
+    which could not fail: one of the two was always worked out from the other, so a replay working
+    either out again stored the same figure.
   - The **`suggested-pair` conformance fixture**, under React, Angular and Material, fails against
     the engine before this change with `Dependency cycle: litres -> glasses -> litres`; *demonstrates
-    a pair* in `apps/playground/src/starter.test.ts` failed before the demo held one; *two suggestions
-    reading each other are a pair, handed back rather than refused as a loop* in
-    `packages/builder-core/src/authoring.test.ts` fails against the engine before; and *the pair
-    logic.md shows* in `apps/docs/src/logic-dependencies.test.ts` builds the pair the page shows and
-    types it both ways, and fails against the engine before. `packages/spec/src/suggest-errors.test.ts` and `packages/builder-core/src/logic.test.ts`
-    hold, as controls that passed before as after, that neither the validator nor the builders
-    refuse a suggestion reading one that reads it back.
+    a pair* in `apps/playground/src/starter.test.ts` failed before the demo held one, and *a pair it
+    demonstrates empties one field when the other is emptied* before its rules suggested nothing for
+    nothing; *two suggestions reading each other are a pair, handed back rather than refused as a
+    loop* in `packages/builder-core/src/authoring.test.ts` fails against the engine before; and *the
+    pair logic.md shows* in `apps/docs/src/logic-dependencies.test.ts` builds the pairs the page
+    shows, types them both ways and empties each field, and fails against the engine before and
+    against a guard on the page that writes `0.0` for nothing. `packages/spec/src/suggest-errors.test.ts`
+    and `packages/builder-core/src/logic.test.ts` hold, as controls that passed before as after, that
+    neither the validator nor the builders refuse a suggestion reading one that reads it back.
 
 ## Context
 
@@ -121,13 +150,21 @@ pair.
   nothing, and a conversion shows nothing either way. Pinned as it is.
 - **Typing a field with the value it already holds fills its partner at the next change**, not at
   once: the store hears no change, so no pass runs. Pinned as it is.
+- **Emptying one field of a pair leaves the other at its last conversion**, and that is sent as an
+  answer: two litres worked out to eight glasses, the litres emptied, and
+  `{ "litres": null, "glasses": 8 }` is submitted. A rule over an empty field cannot be evaluated,
+  and writes nothing (0189), as for any suggestion that stops evaluating (SAFETY-ANALYSIS A10). An
+  author who wants the other emptied writes each rule to suggest nothing for nothing,
+  `litres == null ? dyn(null) : litres * 4.0` — a plain `null` branch is refused by the type check —
+  which `concepts/logic.md` shows and the playground's pair uses; in a new form that writes `null`
+  into the later field. Pinned as it is.
 - **A refused form is named by the first loop the walk meets**, which for a pair with a longer loop
   through it is the pair's own, `a -> b -> a`: a loop the author can break, though not the one that
   made the pair not alone.
 - **Core grows by 0.312 kB, to 18.666 kB brotli, measured 2026-12-12, which was past the 18.5 kB
   §9.3 gave it**, and *hold every budget they have* in `apps/docs/src/bundles.test.ts` failed on it.
-  Of that, finding the pairs is 0.17 kB and keeping one of each owned 0.09 kB, measured by taking
-  each out alone. The owner chose to raise the budget to 19 kB rather than shrink code that has
+  Taken out alone, measured 2026-12-12 against 18.679 kB, finding the pairs is 0.181 kB and keeping
+  one of each owned 0.100 kB. Compressed together, the two do not add up to what the pair costs. The owner chose to raise the budget to 19 kB rather than shrink code that has
   nothing to do with pairs to make room, so 0.334 kB is left; the figure is chosen, rounded up
   rather than set at what the pair measured, as 0208 says a raise is.
   `engine.ts` does not grow.
