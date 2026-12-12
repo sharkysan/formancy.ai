@@ -10,6 +10,31 @@ later.
 
 ## Unreleased
 
+**Fixed: a list a rule hid was given its first rows before any rule had run, and the rules decided
+by them**, in every release through `0.14.0` — measured on 2026-12-11 against `main` and read from
+`0.1.0`'s engine; no release between was run. The engine topped every list up to its `minItems`
+before the first pass, whatever it was handed and whether or not a rule hid it. Where a rule read
+the list while it was hidden — a reason asked for only while there are no children, the children's
+list shown only once somebody has some — the server's replay of what the browser sent read the rows
+it added, hid the reason, cleared it and refused the response for want of the reason the person
+gave: every such response was refused. A draft of it opened with the reason cleared, and a hidden
+list with `clearOnHide: false` stored the rows it was given, though nobody saw them. A list the
+first pass hides now gives back the rows it was topped up with and is given its first rows when it
+is shown ([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md));
+what that pass cleared from a value handed over — a draft, a prefill, the replay — is given back as
+it was handed where its field ends shown and empty, and a field given back that has a check asks it
+as the form opens. **Fixed with it: the lists were topped up one at a time while the rules already
+ran**, so a pass between two top-ups read the later list empty, and a rule erring over its row kept
+what it computed over none — a form could ask for a field the server's replay never shows; measured
+on 2026-12-12 against `main`. They are topped up in one write now. `@formancy/core` measures 18.1 kB brotli
+with it, and its budget rises from 18 to 18.5 kB, a figure chosen to let the fix in. A short
+submission whose list is shown is still topped up rather than refused, as
+[0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. **Fixed with it: a
+list shown while its page was walked past met the person below its minimum** when the page was
+walked into, and refused the form — nothing topped it up then, and a skip held it back as it was
+shown; measured on 2026-12-12 against `main`. A skip no longer holds a list back. From the upgrade, a
+list a rule hides as the form opens holds no rows in `value()` or a draft until it is shown.
+
 **Fixed: a rule reading an answer that a hiding cleared decided as though it were still there**, in
 every release through `0.14.0` — found on 2026-11-27 by the random walks of hazard A2 and read from
 `0.1.0`'s engine; no release between was run. The rules of a pass read the answers as the pass

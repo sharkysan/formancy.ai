@@ -16,7 +16,7 @@ import type { Path } from './path.js'
 import { createValueStore } from './store.js'
 import { computedTargets, staticTargets, withinTarget, withoutValuesAt } from './computed-targets.js'
 import { computedWriter } from './computed-value.js'
-import { filled, refusedDefault, reopened } from './defaults.js'
+import { filled, putBack, refusedDefault, reopened } from './defaults.js'
 import { getAt, setAt } from './value.js'
 import { refusedRule } from './rule-refusal.js'
 import { ruleMessages } from './rule-messages.js'
@@ -526,8 +526,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // ------------------------------------------------------------ rule running
 
   let applyingRules = false
-  /** A value handed over — a draft, a prefill, the replay — has no default filled, even where its first settling shows a field again (0197). */
-  let handed = options.initialValue !== undefined
+  /** A value handed over — a draft, a prefill, the replay — as handed, while it first settles: it has no default filled (0197). */
+  let handed: unknown = options.initialValue !== undefined && store.root()
+  const keptAside = new Map<Path, unknown>() // What a hiding clears of it as it settles, as it was handed, to put back (0248).
   /** Errors track edits LIVE only after the first validation: a pristine form
    *  must not shout while the user types their first answer, but a corrected
    *  field must not keep wearing yesterday's error either. */
@@ -572,11 +573,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined || mode === 'server' ? 1 : rows.count(entry.row.repeater)), 0)
 
   /**
-   * A pass of every rule, over the answers as the pass began. One that changed them — an answer cleared as a field was
-   * hidden, a default filled or a list topped up as one was shown, or one a host or a moved row put where a hiding
-   * cleared, which the pass reads and removes — runs again (0247). A chain settles a link a pass, so a pass again for
-   * each place the rules run in settles every form whose rules do not reach, through each other, what they change
-   * themselves; one that does stops there instead of running forever.
+   * A pass of every rule, over the answers as the pass began. One that changed them — an answer cleared as a field was hidden, a
+   * default filled or a list topped up as one was shown, or one a host or a moved row put where a hiding cleared, which the pass
+   * reads and removes — runs again (0247). A chain settles a link a pass, so a pass again for each place the rules run in settles
+   * every form whose rules do not reach, through each other, what they change themselves; one that does stops there instead.
    */
   function applyRules(pass = 0): void {
     if (compiledRules.length === 0 || applyingRules) return
@@ -631,6 +631,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 if (def?.clearOnHide !== false) {
                   clearedWires.add(wire)
                   if (store.get(path) !== undefined) again = true
+                  if (getAt(handed, path) !== undefined) keptAside.set(path, getAt(handed, path))
                   store.remove(path)
                 }
               }
@@ -663,7 +664,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         for (const repeater of repeaters) {
           rows.adopt(repeater)
           const under = shown.some((wire) => repeater.wire === wire || repeater.wire.startsWith(`${wire}.`))
-          if (under && !hiddenAt(repeater.path)) again = rows.topUp(repeater) || again
+          if (under && !handed && !withinAny(hiddenWires, repeater.path)) again = rows.topUp(repeater) || again
         }
 
         metaChanged.push(...pruneStale([hiddenWires, clearedWires, disabledWires, requiredWires], rows, repeaterByWire))
@@ -915,18 +916,17 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   let visibleErrorsCache: ReadonlyArray<{ path: string; codes: readonly string[] }> | undefined
   let visibleErrorsCacheVersion = -1
 
-  // minItems is a MODEL property, so the engine honours it rather than each renderer seeding rows
-  // in a mount effect — which is both duplicated work and, under React StrictMode's double-invoked
-  // effects, a source of extra rows nobody asked for.
-  for (const repeater of repeaters) {
-    // Adopt first: a seeded row must not be handed an id that rows already in
-    // the data are using.
-    rows.adopt(repeater)
-    rows.topUp(repeater)
-  }
-
+  // minItems is the engine's to honour, not a renderer's mount effect (0023); a row is adopted first, so a seeded one takes no id in use.
+  store.transact(() => {
+    for (const repeater of repeaters) rows.adopt(repeater)
+    for (const repeater of repeaters) rows.topUp(repeater, true)
+  })
   // The first pass: initial visibility and computed values, before anyone asks.
   applyRules()
+  // A list that pass hides holds what it was handed; an answer a list read long cost is given back; a list then shown is topped up (0248).
+  putBack(store, rows.untopped, (path) => withinAny(hiddenWires, path) && store.get(path) !== undefined)
+  putBack(store, keptAside, (path) => !withinAny(hiddenWires, path) && store.get(path) === undefined)
+  for (const repeater of repeaters) if (!withinAny(hiddenWires, repeater.path)) rows.topUp(repeater)
   handed = false
   // Which pages are live, before anybody has typed: a form that opens on a page
   // the answers already walk past would open on an empty step.

@@ -111,8 +111,8 @@ export const SCHEMA_WORDS_DE: SchemaWords = {
   'How many points one answer may carry across all its strokes. An unbounded point list is a payload amplifier, so this has a ceiling like everything else here.':
     'Wie viele Punkte eine Antwort über alle Striche hinweg enthalten darf. Eine unbegrenzte Punktliste vervielfacht die Datenmenge, also hat auch sie eine Obergrenze wie alles andere hier.',
   'Minimum rows': 'Mindestanzahl Zeilen',
-  'How many rows the form opens with and will not go below: no row is removed past it, and a repeater a rule hid opens with it again. A repeater that promises one row shows one empty row, not an add button and a shrug.':
-    'Mit wie vielen Zeilen das Formular beginnt und unter wie viele es nicht fällt: Darunter wird keine Zeile entfernt, und eine Wiederholung, die eine Regel verborgen hat, beginnt wieder damit. Eine Wiederholung, die eine Zeile verspricht, zeigt eine leere Zeile – nicht einen Hinzufügen-Knopf und ein Achselzucken.',
+  'How many rows the form opens with and will not go below: no row is removed past it, and a repeater a rule hides opens with them when it is shown. A repeater that promises one row shows one empty row, not an add button and a shrug.':
+    'Mit wie vielen Zeilen das Formular beginnt und unter wie viele es nicht fällt: Darunter wird keine Zeile entfernt, und eine Wiederholung, die eine Regel verbirgt, beginnt damit, sobald sie gezeigt wird. Eine Wiederholung, die eine Zeile verspricht, zeigt eine leere Zeile – nicht einen Hinzufügen-Knopf und ein Achselzucken.',
   'Maximum rows': 'Höchstanzahl Zeilen',
   'How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused.':
     'Wie viele Zeilen die Wiederholung haben darf. Darüber hinaus wird kein Hinzufügen-Knopf angeboten, und eine Einsendung mit mehr Zeilen wird abgewiesen.',

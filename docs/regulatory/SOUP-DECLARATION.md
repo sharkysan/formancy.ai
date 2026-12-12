@@ -527,8 +527,8 @@ the browser or in the server's replay. A submission with more rows than allowed,
 rows were required, was stored, and a rule aimed at a repeater failed open where validation
 fails closed. Found on 2026-10-18 and recorded before it was fixed. Fixed in `0.6.0`: a repeater
 is validated as a field is, the engine refuses a row added or removed past a bound, and neither
-renderer offers the button. **A short submission is still topped up** with empty rows, as the
-browser opens the form, so `minItems` refuses it only where a field in those rows is required.
+renderer offers the button. **A short submission is still topped up** with empty rows where the
+list is shown, as the browser opens the form, so `minItems` refuses it only where a field in those rows is required.
 Hazard A1 in [`SAFETY-ANALYSIS.md`](SAFETY-ANALYSIS.md), and
 [0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md).
 

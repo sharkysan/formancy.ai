@@ -114,7 +114,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0020](0020-identity-stable-snapshots.md) | Make snapshot identity the reactivity contract | accepted |
 | [0021](0021-engine-owns-aria.md) | The engine owns element ids and ARIA composition | accepted; which element carries a field's control id, which it left to each renderer, decided by 0186 |
 | [0022](0022-fail-open-fail-closed.md) | Fail open on metadata, fail closed on validation | accepted |
-| [0023](0023-model-properties-in-engine.md) | Model properties are honoured by the engine, not by renderers | accepted; the removal below `minItems` it left to the renderers, refused by 0184 |
+| [0023](0023-model-properties-in-engine.md) | Model properties are honoured by the engine, not by renderers | accepted; the removal below `minItems` it left to the renderers, refused by 0184; a list a rule hides is topped up when it is shown, 0248 |
 | [0181](0181-a-computed-value-is-the-engines.md) | A computed value is the engine's: nothing else writes it, and its control is read-only | accepted; every other control drawn as before, superseded in part by 0216 |
 | [0184](0184-a-repeater-is-validated-as-a-field-is.md) | A repeater is validated as a field is, and no row is added or removed past its bounds | accepted |
 | [0185](0185-an-answer-is-what-the-value-holds-as-its-own.md) | An answer is what the value holds as its own, and `__proto__` names none | accepted |
@@ -348,3 +348,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0243](0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md) | Every page of the site's own build is sent as static HTML, and the browser takes it over as it was sent | accepted |
 | [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md) | A skipped page's answers are left out of what is stored, not out of what is judged | accepted |
 | [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md) | A pass runs again over an answer a hiding cleared, at most once more for each place a rule runs | accepted |
+| [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md) | A list a rule hides as the form opens is given its first rows when it is shown | accepted |

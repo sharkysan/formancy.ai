@@ -81,7 +81,9 @@ day later ([0055](../../../../../docs/decisions/0055-files-are-claimed.md)).
 repeater uses: "how many" is one question however it is asked. An empty list is
 not an answer, so `required` is what makes a choice compulsory rather than a
 minimum of one. On a repeater they bound its rows, with the same codes: it opens
-with `minItems` rows and offers no button to remove one below it, offers no add
+with `minItems` rows — one a rule hides, when it is shown
+([0248](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md))
+— and offers no button to remove one below it, offers no add
 button at `maxItems` and says it is full where that button was
 ([0220](../../../../../docs/decisions/0220-a-full-repeater-says-so.md)), and refuses a submission
 with more; `required` on a repeater

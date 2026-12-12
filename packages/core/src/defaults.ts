@@ -77,6 +77,22 @@ export function reopened(store: ValueStore, def: FieldDef | undefined, path: Pat
   return true
 }
 
+/*
+ * What the opening of a form changed and should not have, put back where `where` says, in one
+ * write, and then forgotten (0248): the rows a list its first pass hides was topped up with, which
+ * nobody was shown, and an answer that pass cleared by reading them where its field ends shown.
+ */
+export function putBack(store: ValueStore, kept: Map<Path, unknown>, where: (path: Path) => boolean): void {
+  store.transact(() => {
+    for (const [path, value] of kept) {
+      if (!where(path)) continue
+      if (value === undefined) store.remove(path)
+      else store.set(path, value)
+    }
+  })
+  kept.clear()
+}
+
 /** Whether the field would take its own default as an answer — by the check every answer gets (0197). */
 export function acceptsDefault(def: FieldDef): boolean {
   return def.default === undefined || modelViolations(def, def.default).length === 0

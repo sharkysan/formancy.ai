@@ -215,6 +215,468 @@ describe('minItems', () => {
 })
 
 /**
+ * A list is topped up to its minimum once the first pass has said which lists a `visible` rule
+ * hides, and a hidden one when it is shown (0248). Topped up before any rule had run, a hidden
+ * list's rows were read by the rules of that first pass, which decided by rows the person never had.
+ */
+describe('a list a rule hides as the form opens is given its first rows when it is shown', () => {
+  /** Rules read the clock only through what is handed in; these read none of it. */
+  const capabilities = { now: () => 1_726_000_000_000, today: () => '2026-09-19', random: () => 0.5 }
+  const kids = {
+    specVersion: '5',
+    id: 'kids',
+    title: 'Kids',
+    model: {
+      fields: [
+        { key: 'hasKids', type: 'checkbox' },
+        { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+        { key: 'reason', type: 'text', required: true },
+      ],
+    },
+    logic: {
+      rules: [
+        { target: 'kids', kind: 'visible', cel: 'hasKids == true' },
+        { target: 'reason', kind: 'visible', cel: 'size(kids) == 0' },
+      ],
+    },
+  } as FormSchema
+
+  test('the replay of what the browser sends accepts it, and stores the answer the rows it added hid', () => {
+    // The replay topped the hidden list up, so its first pass hid the reason by a row nobody added
+    // and cleared it, and the next one showed it again, empty: every response saying there are no
+    // children was refused for want of the reason it gave.
+    const engine = createFormEngine({ schema: kids, capabilities })
+    engine.setValue(['hasKids'], false)
+    engine.setValue(['reason'], 'none')
+    expect(engine.submit().ok).toBe(true)
+
+    const replay = createFormEngine({ schema: kids, initialValue: JSON.parse(JSON.stringify(engine.value())) as unknown, mode: 'server', capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.submission()).toEqual({ hasKids: false, reason: 'none' })
+  })
+
+  test('a draft of it opens with the answer it was saved with', () => {
+    // The same first pass in the browser: the draft opened with the reason cleared.
+    const engine = createFormEngine({ schema: kids, initialValue: { hasKids: false, reason: 'none' }, capabilities })
+
+    expect(engine.value()).toEqual({ hasKids: false, reason: 'none' })
+    expect(engine.getFieldSnapshot(['reason']).visible).toBe(true)
+  })
+
+  test('control: the list is given its first rows when it is shown', () => {
+    // Topped up nowhere, a list a rule shows would open below its minimum.
+    const engine = createFormEngine({ schema: kids, initialValue: { hasKids: false, reason: 'none' }, capabilities })
+    expect(engine.rowCount(['kids'])).toBe(0)
+
+    engine.setValue(['hasKids'], true)
+
+    expect(engine.rowCount(['kids'])).toBe(1)
+  })
+
+  test('control: one on a page the answers walk past is given its rows, there when the page is walked into', () => {
+    // Only a `visible` rule holds a list back (0246 keeps a skipped page's first rows). Held back by
+    // a skip as well, once a computed field written at opening walks past the page, the list would be
+    // topped up neither then nor when the page is walked into, and meet the person below its minimum.
+    const paged = {
+      specVersion: '5',
+      id: 'paged',
+      title: 'Paged',
+      model: {
+        fields: [
+          {
+            key: 'first',
+            type: 'page',
+            fields: [
+              { key: 'charged', type: 'checkbox' },
+              { key: 'stamp', type: 'number' },
+            ],
+          },
+          { key: 'second', type: 'page', fields: [{ key: 'fees', type: 'repeater', minItems: 1, fields: [{ key: 'amount', type: 'number' }] }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'stamp', kind: 'computed', cel: '1.0' },
+          { target: 'second', kind: 'skip', cel: 'charged != true' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({ schema: paged, capabilities })
+    expect(engine.rowCount(['fees'])).toBe(1)
+
+    engine.setValue(['charged'], true)
+
+    expect(engine.rowCount(['fees'])).toBe(1)
+  })
+
+  test('a list shown but handed over short is read with its rows, and what its rows show keeps its answer', () => {
+    // Topped up only after a pass that clears what it hides, a short list would hide the school by
+    // the rows it did not have yet, clear the answer, and show it again empty: the replay would refuse
+    // what it accepts, and a prefill open without the school it names.
+    const school = {
+      specVersion: '5',
+      id: 'school',
+      title: 'School',
+      model: {
+        fields: [
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+          { key: 'school', type: 'text', required: true },
+        ],
+      },
+      logic: { rules: [{ target: 'school', kind: 'visible', cel: 'size(kids) > 0' }] },
+    } as FormSchema
+    const replay = createFormEngine({ schema: school, initialValue: { school: 'Bern' }, mode: 'server', capabilities })
+    const prefilled = createFormEngine({ schema: school, initialValue: { school: 'Bern' }, capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.getFieldSnapshot(['school']).value).toBe('Bern')
+    expect(prefilled.getFieldSnapshot(['school'])).toMatchObject({ visible: true, value: 'Bern' })
+  })
+
+  test('a field its rows show is not cleared and filled again as the form opens, so nothing is checked', async () => {
+    // Read short before a top-up, the list would hide the address and clear its default, and the
+    // top-up show it again and write the default back: a write that asks the deployment's check at
+    // open, about an answer nobody gave.
+    const asked: unknown[] = []
+    const checked = {
+      specVersion: '5',
+      id: 'checked',
+      title: 'Checked',
+      model: {
+        fields: [
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+          { key: 'email', type: 'text', default: 'a@b.ch' },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'email', kind: 'visible', cel: 'size(kids) > 0' },
+          { target: 'email', kind: 'check', check: 'not-taken', code: 'taken', runsOn: 'both' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({
+      schema: checked,
+      capabilities,
+      checks: {
+        'not-taken': async ({ value }) => {
+          asked.push(value)
+          return undefined
+        },
+      },
+    })
+    await engine.settle()
+
+    expect(engine.getFieldSnapshot(['email'])).toMatchObject({ visible: true, value: 'a@b.ch' })
+    expect(asked).toEqual([])
+  })
+
+  test('an answer the form hides as it opens decides no list, and what it hid keeps its answer', () => {
+    // The children's list, topped up before the rules ran, hid the reason and cleared it, though the
+    // answer that shows the list is to a question hidden as the form opens: the replay refused the
+    // response for want of the reason. Were clears held back while the form settles, that answer
+    // would decide the list instead. With a list whose hiding keeps its rows, a new form kept a row
+    // nobody was shown.
+    const chained = (clearOnHide: boolean) =>
+      ({
+        specVersion: '5',
+        id: 'chained',
+        title: 'Chained',
+        model: {
+          fields: [
+            { key: 'adult', type: 'checkbox' },
+            { key: 'hasKids', type: 'checkbox', default: true },
+            { key: 'kids', type: 'repeater', minItems: 1, clearOnHide, fields: [{ key: 'name', type: 'text', default: 'Kim' }] },
+            { key: 'reason', type: 'text', required: true },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'hasKids', kind: 'visible', cel: 'adult == true' },
+            { target: 'kids', kind: 'visible', cel: 'hasKids == true' },
+            { target: 'reason', kind: 'visible', cel: 'size(kids) == 0' },
+          ],
+        },
+      }) as FormSchema
+    const replay = createFormEngine({ schema: chained(true), initialValue: { hasKids: true, reason: 'none' }, mode: 'server', capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.submission()).toEqual({ reason: 'none' })
+    expect(createFormEngine({ schema: chained(false), capabilities }).value()).toEqual({})
+  })
+
+  test('a computed field in a group the form hides as it opens is not checked', async () => {
+    // Were clears held back while the form settles, the value computed into the hidden group would
+    // ask the deployment's check about an answer nobody gave.
+    const asked: unknown[] = []
+    const grouped = {
+      specVersion: '5',
+      id: 'grouped',
+      title: 'Grouped',
+      model: {
+        fields: [
+          { key: 'show', type: 'checkbox' },
+          { key: 'g', type: 'group', fields: [{ key: 'code', type: 'text' }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'g', kind: 'visible', cel: 'show == true' },
+          { target: 'g.code', kind: 'computed', cel: "'X1'" },
+          { target: 'g.code', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({
+      schema: grouped,
+      capabilities,
+      checks: {
+        known: async ({ value }) => {
+          asked.push(value)
+          return undefined
+        },
+      },
+    })
+    await engine.settle()
+
+    expect(asked).toEqual([])
+  })
+
+  test('one shown while its page is walked past has its rows when the page is walked into', () => {
+    // Nothing tops a list up as its page is walked into, and the list shown while its page was
+    // skipped was not topped up either: it met the person below its minimum and refused the form,
+    // whether its hiding cleared it or kept it.
+    for (const clearOnHide of [true, false]) {
+      const paged = {
+        specVersion: '5',
+        id: 'paged',
+        title: 'Paged',
+        model: {
+          fields: [
+            {
+              key: 'first',
+              type: 'page',
+              fields: [
+                { key: 'charged', type: 'checkbox' },
+                { key: 'hasFees', type: 'checkbox' },
+              ],
+            },
+            { key: 'second', type: 'page', fields: [{ key: 'fees', type: 'repeater', minItems: 1, clearOnHide, fields: [{ key: 'amount', type: 'number' }] }] },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'fees', kind: 'visible', cel: 'hasFees == true' },
+            { target: 'second', kind: 'skip', cel: 'charged != true' },
+          ],
+        },
+      } as FormSchema
+      const engine = createFormEngine({ schema: paged, capabilities })
+      engine.setValue(['hasFees'], true)
+
+      engine.setValue(['charged'], true)
+
+      expect([clearOnHide, engine.rowCount(['fees']), engine.submit().ok]).toEqual([clearOnHide, 1, true])
+    }
+  })
+
+  test('a rule reads every shown list with its first rows as the form opens', () => {
+    // Read before its top-up, the list would be empty, so every fee would count as paid and the
+    // receipt be asked for; over the row the top-up writes, the same rule errs and keeps what it had.
+    // The browser would ask for a receipt the server's replay of its answers never shows. Topped up
+    // one at a time, the lists are read by a pass between, the fees before theirs.
+    const fees = {
+      specVersion: '5',
+      id: 'fees',
+      title: 'Fees',
+      model: {
+        fields: [
+          { key: 'members', type: 'repeater', minItems: 1, fields: [{ key: 'n', type: 'text' }] },
+          { key: 'fees', type: 'repeater', minItems: 1, fields: [{ key: 'amount', type: 'number' }] },
+          { key: 'allPaid', type: 'checkbox' },
+          { key: 'receipt', type: 'text', required: true },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'allPaid', kind: 'computed', cel: 'fees.all(f, f.amount > 0.0)' },
+          { target: 'receipt', kind: 'visible', cel: 'allPaid == true' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({ schema: fees, capabilities })
+
+    expect(engine.getFieldSnapshot(['receipt']).visible).toBe(false)
+    expect(engine.submit().ok).toBe(true)
+  })
+
+  test('an answer shown by a list that another list shows keeps what it was handed', () => {
+    // Topped up one at a time, the children's list was topped up while the members, still empty, hid
+    // it, and shown once they were it was read empty, which hid the school and cleared it, after the
+    // answers were given back: the replay refused the school it was sent, and a prefill lost it.
+    const chain = {
+      specVersion: '5',
+      id: 'chain',
+      title: 'Chain',
+      model: {
+        fields: [
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+          { key: 'members', type: 'repeater', minItems: 1, fields: [{ key: 'n', type: 'text' }] },
+          { key: 'school', type: 'text', required: true },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'kids', kind: 'visible', cel: 'size(members) > 0' },
+          { target: 'school', kind: 'visible', cel: 'size(kids) > 0' },
+        ],
+      },
+    } as FormSchema
+    const replay = createFormEngine({ schema: chain, initialValue: { school: 'Bern' }, mode: 'server', capabilities })
+    const prefilled = createFormEngine({ schema: chain, initialValue: { school: 'Bern' }, capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(prefilled.getFieldSnapshot(['school'])).toMatchObject({ visible: true, value: 'Bern' })
+  })
+
+  test('a value computed as the form opens and cleared by a hiding is not given back', () => {
+    // Given back what the store held when it was cleared, a computed field took a value its own rule
+    // wrote over the rows a hidden list was topped up with, and kept it when the rule, over the list
+    // as it was handed, could not compute: the receipt it decides was asked for, and the server
+    // stored a value its rules never compute. Only a rule writes a computed value (0181).
+    const stale = {
+      specVersion: '5',
+      id: 'stale',
+      title: 'Stale',
+      model: {
+        fields: [
+          { key: 'hasB', type: 'checkbox' },
+          { key: 'b', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'x', type: 'text' }] },
+          { key: 'y', type: 'number' },
+          { key: 'c', type: 'number' },
+          { key: 'receipt', type: 'text', required: true },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'b', kind: 'visible', cel: 'hasB == true' },
+          { target: 'c', kind: 'computed', cel: 'size(b) > 0 ? 1.0 : y * 2.0' },
+          { target: 'c', kind: 'visible', cel: 'size(b) == 0' },
+          { target: 'receipt', kind: 'visible', cel: 'c == 1.0' },
+        ],
+      },
+    } as FormSchema
+    const replay = createFormEngine({ schema: stale, initialValue: {}, mode: 'server', capabilities })
+
+    expect(replay.getFieldSnapshot(['c']).value).toBeUndefined()
+    expect(replay.getFieldSnapshot(['receipt']).visible).toBe(false)
+  })
+
+  test('a list another list shows as the form opens keeps the rows it was handed', () => {
+    // Read before its top-up, the first list would hide the second, which loses its rows to the
+    // hiding; shown again, it would be topped up with an empty row, and the replay store that, not Kim.
+    const listed = {
+      specVersion: '5',
+      id: 'listed',
+      title: 'Listed',
+      model: {
+        fields: [
+          { key: 'members', type: 'repeater', minItems: 1, fields: [{ key: 'n', type: 'text' }] },
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+        ],
+      },
+      logic: { rules: [{ target: 'kids', kind: 'visible', cel: 'size(members) > 0' }] },
+    } as FormSchema
+    const replay = createFormEngine({ schema: listed, initialValue: { kids: [{ name: 'Kim' }] }, mode: 'server', capabilities })
+
+    expect(replay.getFieldSnapshot(['kids', 0, 'name']).value).toBe('Kim')
+    expect(replay.rowCount(['kids'])).toBe(1)
+  })
+
+  test('a list shown once a hidden list gives its rows up keeps the rows it was handed', () => {
+    // The hidden list, read with the row it was topped up with, hides the second, whose hiding clears
+    // its rows. Topped up as it is shown again while the value settles, or shown again only after its
+    // rows are given back, it would hold an empty row instead, and the replay refuse the name sent.
+    const pair = {
+      specVersion: '5',
+      id: 'pair',
+      title: 'Pair',
+      model: {
+        fields: [
+          { key: 'hasB', type: 'checkbox' },
+          { key: 'b', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'x', type: 'text' }] },
+          { key: 'a', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text', required: true }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'b', kind: 'visible', cel: 'hasB == true' },
+          { target: 'a', kind: 'visible', cel: 'size(b) == 0' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({ schema: pair, capabilities })
+    engine.setValue(['a', 0, 'name'], 'Ann')
+    expect(engine.submit().ok).toBe(true)
+
+    const replay = createFormEngine({ schema: pair, initialValue: JSON.parse(JSON.stringify(engine.value())) as unknown, mode: 'server', capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.submission()).toEqual(engine.submission())
+  })
+
+  test('a list the opening hides and then shows, as a hidden list gives its rows up, opens with its first rows', () => {
+    // Topped up nowhere while a value handed over first settles, so that a list it clears can be
+    // given back what it held, a list that settling shows was left below its minimum.
+    const shown = {
+      specVersion: '5',
+      id: 'shown',
+      title: 'Shown',
+      model: {
+        fields: [
+          { key: 'hasC', type: 'checkbox' },
+          { key: 'c', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'x', type: 'text' }] },
+          { key: 'b', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'y', type: 'text' }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'c', kind: 'visible', cel: 'hasC == true' },
+          { target: 'b', kind: 'visible', cel: 'size(c) == 0' },
+        ],
+      },
+    } as FormSchema
+    const draft = createFormEngine({ schema: shown, initialValue: {}, capabilities })
+
+    expect(draft.getFieldSnapshot(['b']).visible).toBe(true)
+    expect(draft.rowCount(['b'])).toBe(1)
+  })
+
+  test('one whose hiding keeps its answers holds no rows nobody saw while it is hidden', () => {
+    // Its hiding keeps what it holds, so the rows given to it before the rules ran were kept with
+    // it, and stored, though nobody was shown them.
+    const kept = {
+      ...kids,
+      model: {
+        fields: [
+          { key: 'hasKids', type: 'checkbox' },
+          { key: 'kids', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'name', type: 'text', default: 'Kim' }] },
+        ],
+      },
+      logic: { rules: [{ target: 'kids', kind: 'visible', cel: 'hasKids == true' }] },
+    } as FormSchema
+    const engine = createFormEngine({ schema: kept, capabilities })
+
+    expect(engine.value()).toEqual({})
+
+    engine.setValue(['hasKids'], true)
+
+    expect(engine.getFieldSnapshot(['kids', 0, 'name']).value).toBe('Kim')
+  })
+})
+
+/**
  * A row needs an identity that is not its position, because its position is not
  * stable: removing row 0 renumbers every row after it. Renderers keyed by index
  * therefore move focus to the wrong control and animate the wrong element, and
