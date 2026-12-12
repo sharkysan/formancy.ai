@@ -11,8 +11,9 @@ import { injectEngine } from './provide.js'
  * One engine subscription per field read, because the engine wakes a field's listeners only
  * when that field changed: a keystroke elsewhere never reaches the search. The value is worked
  * out by `optionsAnswers` from `engine.value()`, the value the server's replay reads them from
- * too, and the signal compares by `sameOptionsAnswers`, so a read field that was only touched or
- * validated is no change and asks the source nothing (0252).
+ * too, and the signal compares by `sameOptionsAnswers`, by what the answers hold, so a read field
+ * that was only touched or validated, or set again to what it held, is no change and asks the
+ * source nothing (0252).
  *
  * The path is read once. A field component reads its path once when it is created, and a row
  * that moves recreates every control in it, since `formancy-repeater` tracks a row's fields by

@@ -24,11 +24,13 @@ export interface OptionsAnswersBinding {
  * `useSyncExternalStore`, one subscription per field read, because the engine wakes a field's
  * listeners only when that field changed: a keystroke elsewhere never reaches the search. The
  * snapshot is worked out by `optionsAnswers` from `engine.value()`, the value the server's replay
- * reads them from too, and it keeps its identity while the values are the same, so a read field
- * that was only touched or validated asks the source nothing (0252).
+ * reads them from too, and it keeps its identity while they hold the same, so a read field that
+ * was only touched or validated, or set again to what it held, asks the source nothing (0252).
  *
- * Built again when the field's path changes: a row moved keeps its component and takes a new
- * index, and its answers are then its new row's.
+ * Built again when the field's path changes, though it does not change today: a row's controls
+ * are keyed by their positional wire (`form.tsx`), so the controls of a moved row remount. The path
+ * stays a dependency so that a control kept across a move, were that keying to change, reads its
+ * new row.
  */
 export function useOptionsAnswers(reads: readonly string[] | undefined, path: string): OptionsAnswersBinding {
   const engine = useFormEngine()

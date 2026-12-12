@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { render } from '@testing-library/angular'
+import { render, screen, within } from '@testing-library/angular'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { createFormEngine } from '@formancy/core'
@@ -192,5 +192,140 @@ describe('a sourced field that reads other answers', () => {
     await settle()
 
     expect(asked['cantons']!.filter((request) => request.kind === 'labels')).toHaveLength(1)
+  })
+})
+
+describe('a sourced field in a row that moves or goes', () => {
+  /** The last search each field asked, by its path: what each row's list is narrowed by now. */
+  const latest = (requests: readonly OptionsRequest[]): Record<string, unknown> =>
+    Object.fromEntries(searches(requests).map((request) => [request.path, request.answers]))
+
+  test('tells a row moved its new row’s answers, and asks with them when they change', async () => {
+    // After a move each row's list is narrowed by its own row's building, and a change to it asks
+    // again. A control here keeps the path it was created at and listens to that row's fields, so
+    // each path's search reads its own row whether `formancy-repeater` recreates a moved row's
+    // controls, as it does, or keeps them; a binding that worked its answers out once, when the
+    // control was created, asks nothing when the moved row's building changes.
+    const { sources, asked } = recording()
+    const { engine, settle } = await mount(sources, { country: 'CH', sites: [{ building: 'B1' }, { building: 'B2' }] })
+    await until(settle, () => {
+      expect(Object.keys(latest(asked['rooms']!)).sort()).toEqual(['sites[0].room', 'sites[1].room'])
+    })
+
+    engine.moveRow(['sites'], 0, 1)
+    await until(settle, () => {
+      expect(latest(asked['rooms']!)).toEqual({
+        'sites[0].room': { 'sites[].building': 'B2', country: 'CH' },
+        'sites[1].room': { 'sites[].building': 'B1', country: 'CH' },
+      })
+    })
+
+    engine.setValue(['sites', 1, 'building'], 'B9')
+    await until(settle, () => {
+      expect(latest(asked['rooms']!)['sites[1].room']).toEqual({ 'sites[].building': 'B9', country: 'CH' })
+    })
+  })
+
+  test('tells the row after a removed one its new row’s answers', async () => {
+    // Row 1 becomes row 0. Bound to the wire it had, its room would read `sites[1].building`,
+    // which no longer exists, and offer the rooms of no building at all.
+    const { sources, asked } = recording()
+    const { engine, settle } = await mount(sources, { country: 'CH', sites: [{ building: 'B1' }, { building: 'B2' }] })
+    await until(settle, () => {
+      expect(Object.keys(latest(asked['rooms']!)).sort()).toEqual(['sites[0].room', 'sites[1].room'])
+    })
+
+    engine.removeRow(['sites'], 0)
+    await until(settle, () => {
+      expect(searches(asked['rooms']!).at(-1)).toMatchObject({ path: 'sites[0].room', answers: { 'sites[].building': 'B2', country: 'CH' } })
+    })
+
+    engine.setValue(['sites', 0, 'building'], 'B7')
+    await until(settle, () => {
+      expect(searches(asked['rooms']!).at(-1)).toMatchObject({ path: 'sites[0].room', answers: { 'sites[].building': 'B7', country: 'CH' } })
+    })
+  })
+
+  test('tells a row of a datagrid moved its new row’s answers, and asks with them when they change', async () => {
+    // A datagrid draws a row's fields in cells, by another template from the plain rows': the
+    // same failure there would pass every case above.
+    const { sources, asked } = recording()
+    const grid = structuredClone(SCHEMA)
+    const sites = grid.model.fields.find((field) => field.key === 'sites')!
+    ;(sites as { widget?: string }).widget = 'datagrid'
+    const engine = createFormEngine({ schema: grid, initialValue: { country: 'CH', sites: [{ building: 'B1' }, { building: 'B2' }] } })
+    const view = await render(FormancyForm, {
+      providers: [provideZonelessChangeDetection(), provideFormancy(engine), provideFormancyOptionsSources(sources)],
+    })
+    const settle = (): Promise<void> => view.fixture.whenStable()
+    await settle()
+    expect(view.container.querySelector('[data-formancy-part="datagrid"]')).not.toBeNull()
+    await until(settle, () => {
+      expect(Object.keys(latest(asked['rooms']!)).sort()).toEqual(['sites[0].room', 'sites[1].room'])
+    })
+
+    engine.moveRow(['sites'], 0, 1)
+    await until(settle, () => {
+      expect(latest(asked['rooms']!)).toEqual({
+        'sites[0].room': { 'sites[].building': 'B2', country: 'CH' },
+        'sites[1].room': { 'sites[].building': 'B1', country: 'CH' },
+      })
+    })
+
+    engine.setValue(['sites', 0, 'building'], 'B8')
+    await until(settle, () => {
+      expect(latest(asked['rooms']!)['sites[0].room']).toEqual({ 'sites[].building': 'B8', country: 'CH' })
+    })
+  })
+
+  test('asks again when the group holding a read field is written whole', async () => {
+    // A host restoring an address writes `address` as one object. A binding woken only by a write
+    // to `address.region` itself would miss it, and the cantons stay narrowed by the region before.
+    const { sources, asked } = recording()
+    const { engine, settle } = await mount(sources, { country: 'CH' })
+    await until(settle, () => {
+      expect(searches(asked['cantons']!)).toHaveLength(1)
+    })
+
+    engine.setValue(['address'], { region: 'Alps' })
+    await until(settle, () => {
+      expect(searches(asked['cantons']!).at(-1)?.answers).toEqual({ country: 'CH', 'address.region': 'Alps' })
+    })
+  })
+})
+
+describe('the rows on screen when an answer changes', () => {
+  test('are none of those asked for with the old answers, before the new search answers', async () => {
+    // Until the new country's list arrived, the old country's cantons stayed in the list, and a
+    // person could choose Zürich under Germany from rows nobody would offer them any more. A
+    // change of the query keeps the rows through its search: they are still the answer to what
+    // the list is narrowed by.
+    const asked: OptionsRequest[] = []
+    const sources: OptionsSources = {
+      ...recording().sources,
+      cantons: {
+        debounceMs: 0,
+        resolve: (request: OptionsRequest) => {
+          asked.push(request)
+          if (request.kind === 'labels') return Promise.resolve([])
+          // Germany's never answers, so whatever is on screen after the change is what was there.
+          return request.answers['country'] === 'CH' ? Promise.resolve([{ value: 'ZH', label: 'Zürich' }]) : new Promise<never>(() => undefined)
+        },
+      },
+    }
+    const { engine, settle } = await mount(sources, { country: 'CH' })
+    const canton = screen.getByRole('combobox', { name: 'Canton' })
+    await until(settle, () => {
+      expect(within(canton).queryByRole('option', { name: 'Zürich' })).not.toBeNull()
+    })
+
+    engine.setValue(['country'], 'DE')
+    await settle()
+    expect(within(canton).queryByRole('option', { name: 'Zürich' })).toBeNull()
+
+    await until(settle, () => {
+      expect(searches(asked).at(-1)?.answers).toEqual({ country: 'DE' })
+    })
+    expect(within(canton).queryByRole('option', { name: 'Zürich' })).toBeNull()
   })
 })
