@@ -89,7 +89,15 @@ where it cannot, so a value kept in the browser would be one the server never
 stores, and a rule reading it would judge by another value there
 ([0251](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)).
 For a total that counts an empty input as nothing, say so in the rule:
-`(qty == null ? 0.0 : qty) * 10.0`. In a branch a rule hides and clears, a
+`(qty == null ? 0.0 : qty) * 10.0`.
+
+A rule reading a computed field reads it empty while it is, as on a form nobody
+has touched yet. `total > 100.0` cannot be evaluated then, and a `visible` rule
+that cannot be evaluated shows its field, as
+[What it tolerates at runtime](#what-it-tolerates-at-runtime) says: a field
+hidden while the total was 50 is shown again once the quantity is emptied, and
+asked for if it is required. Where it should stay hidden while there is no
+total, say so: `total != null && total > 100.0`. In a branch a rule hides and clears, a
 computed field keeps nothing from one answer to the next, so there it is empty,
 and read empty
 ([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
@@ -156,9 +164,14 @@ pass then runs again over the cleared field
 and every rule decides as the replay does: a rule that can be evaluated over the emptied field from
 what it reads, and a computed rule that cannot holds nothing
 ([0251](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)),
-so the browser stores nothing worked out from a suggestion it never sends, or from a default in the
-same branch. A suggestion's own result that errors, or that is not an answer the field holds, is not
-written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
+so no computed rule keeps a value worked out from a suggestion the browser never sends, or from a
+default in the same branch. A suggestion outside the branch that reads into it keeps what it wrote
+from the cleared value, as any suggestion that stops being evaluated does, and a computed field
+worked out from that suggestion keeps its value too: a group hidden as the form opens with
+`'X123'` as its default, a suggestion copying it and a fee of 60 worked out from the copy store
+both. The suggestion is sent as an answer and stored as sent, so the server stores the same, though
+nobody gave it. A suggestion's own result that errors, or that is not an answer the field holds, is
+not written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
 
 A suggestion is ordered with the computed rules, so a total computed from a suggested value is
 computed after it in the same pass, and a loop through a suggestion is refused like any other, but

@@ -26,7 +26,13 @@ An emptied input was one road to it; a group hidden as a new form opens, with a 
 suggestion in it, a group typed into and then hidden, a result of the wrong shape after a good one
 and a host writing a whole group were others, and a repeater a rule computes whole kept its rows the
 same way. `value()` loses the key rather than holding `null`. For a total that counts an empty input
-as nothing, say so in the rule, `(qty == null ? 0.0 : qty) * 10.0`, as `concepts/logic.md` shows. On
+as nothing, say so in the rule, `(qty == null ? 0.0 : qty) * 10.0`, as `concepts/logic.md` shows.
+**A rule reading a computed value reads it empty while an input is**, as on an untouched form, and
+fails as its kind fails: a field shown by `total > 100.0`, hidden while the total was 50, is shown
+again once the quantity is emptied, and asked for if it is required, where it stayed hidden by the
+50 kept; the server decides the same. Say what an empty total means to it,
+`total != null && total > 100.0`. A form whose computed value hides what it is worked out from,
+which stopped still in a wrong state, now turns over with each answer given elsewhere in it. On
 the server, a body no browser sends with an answer in a branch its own rules hide no longer stores a
 value worked out from the answer it strips; responses stored before keep what they were stored with.
 **A suggestion is unchanged**: one that cannot be worked out keeps its last value, which is sent as

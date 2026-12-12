@@ -114,8 +114,10 @@ A specified behaviour, not an emergent one
   ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
   In the pass that hides it, the form's first among them, the suggestion is written and read before
   the hiding clears it, as a default is, and the pass runs again over the cleared field; a computed
-  rule that cannot then be evaluated holds nothing, so no value worked out from it outlives the
-  hiding ([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)).
+  rule that cannot then be evaluated holds nothing
+  ([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)). A
+  suggestion outside the branch that read it keeps what it wrote, which is sent as an answer and
+  stored as sent, and so is what is worked out from it.
 - A page the answers walk past hides each field, group and list on it the same way, and leaves
   it out of what a response stores (`submission()`), each by its own `clearOnHide`, while the
   value keeps it: every rule reads it, the server's replay judges it as the browser did, and

@@ -73,6 +73,9 @@ describe('the snapshot says which fields a rule writes', () => {
 describe('a value set on a computed field does not take', () => {
   // The case that stood: `price * qty` cannot be evaluated while `qty` is empty, so the
   // rule wrote nothing and the typed 999 was the field's value until `qty` was answered.
+  // Since 0251 the pass a write starts removes what its rule cannot work out, so this case and
+  // the two after it hold what the field ends up with, and would pass if `setValue` let the 999
+  // in; the last two hold the refusal itself.
   test('while the expression cannot be evaluated', () => {
     const engine = build()
 
@@ -104,12 +107,68 @@ describe('a value set on a computed field does not take', () => {
 
     expect(engine.getFieldSnapshot(['items', 0, 'lineTotal']).value).toBeUndefined()
   })
+
+  // A set the pass then undoes is not a set refused: the field holds the 999 until the pass
+  // runs, and every listener is told it first. A host saving on each change saves the 999, and
+  // one drawing the field flashes it. Refused, nothing changes and nobody is woken.
+  test('and wakes nobody, even where the rule can be worked out', () => {
+    const engine = build({ price: 2.0, qty: 3.0 })
+    const told: unknown[] = []
+    let woken = 0
+    engine.subscribeField(['total'], () => told.push(engine.getFieldSnapshot(['total']).value))
+    engine.subscribe(() => woken++)
+
+    engine.setValue(['total'], 999)
+
+    expect([told, woken]).toEqual([[], 0])
+    expect(engine.value()).toEqual({ price: 2, qty: 3, total: 6 })
+  })
+
+  // A host may write from a listener, and the engine tells its listeners what a pass changed
+  // while the pass still runs; a write then starts no pass of its own. A 999 let in there is
+  // undone by nothing and sent as the total, which the replay would not store.
+  test('nor one made while a pass is telling what it changed, which no pass follows to undo', () => {
+    const shown: FormSchema = {
+      specVersion: '1',
+      id: 'told',
+      title: 'Told',
+      model: {
+        fields: [
+          { key: 'qty', type: 'number' },
+          { key: 'total', type: 'number' },
+          { key: 'note', type: 'text' },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'total', kind: 'computed', cel: 'qty * 10.0' },
+          { target: 'note', kind: 'visible', cel: 'qty == 3.0' },
+        ],
+      },
+    }
+    const engine = createFormEngine({ schema: shown, capabilities: FIXED_CLOCK, initialValue: { qty: 3 } })
+    let armed = true
+    engine.subscribeField(['note'], () => {
+      if (!armed || engine.getFieldSnapshot(['note']).visible) return
+      armed = false
+      engine.setValue(['total'], 999)
+    })
+
+    engine.setValue(['qty'], null)
+
+    expect(armed).toBe(false)
+    expect(engine.value()).toEqual({ qty: null })
+  })
 })
 
 describe('a value handed in for a computed field is not its value', () => {
   // The initial value is a draft being resumed, a host's prefill or — on the server — the
   // request body. A computed field's value in it was either recomputed, or kept as sent
   // when the expression could not be evaluated: a total nobody computed, stored as one.
+  // Since 0251 the first pass writes or removes every computed value, so these cases hold what
+  // is stored and no longer that a handed value is dropped before the pass: a rule reads it only
+  // where the order lets a read come before the write, and *a total sent in the body is not
+  // read* in `engine-logic.test.ts` holds the drop there.
   test('it is dropped, and the rule computes from the answers it reads', () => {
     expect(build({ total: 999 }).value()).toEqual({})
     expect(build({ price: 2.0, qty: 3.0, total: 999 }).value()).toEqual({ price: 2, qty: 3, total: 6 })

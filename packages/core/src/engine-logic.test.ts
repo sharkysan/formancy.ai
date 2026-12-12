@@ -254,6 +254,33 @@ describe('an answer a hiding clears, read by the rules reading it', () => {
     expect(replay.submit()).toMatchObject({ ok: false, errors: { phone: ['required'] } })
   })
 
+  test('residual: a computed value that hides what it is worked out from turns over with every answer elsewhere', () => {
+    // Pinned as it is (SAFETY-ANALYSIS A2, arc42 §11). The fee is worked out from a default in a
+    // group shown only while there is no fee. Before 0251 it stopped at the fee and kept it, the
+    // group hidden, wrong and still; now each answer anywhere in the form starts a pass that turns
+    // it over, the fee removed and the group shown with its default, or the fee worked out from it
+    // and the group hidden again. A change that settles it flips this.
+    const schema = linked(
+      [
+        { key: 'x', type: 'text' },
+        { key: 'g', type: 'group', fields: [{ key: 'n', type: 'number', default: 2 }] },
+        { key: 'fee', type: 'number' },
+      ],
+      [
+        { target: 'fee', kind: 'computed', cel: 'g.n * 2.0' },
+        { target: 'g', kind: 'visible', cel: 'fee == null' },
+      ],
+    )
+    const engine = createFormEngine({ schema, capabilities: FIXED_CLOCK })
+    const states = [engine.value()]
+    for (const answer of ['a', 'b', 'c']) {
+      engine.setValue(['x'], answer)
+      states.push(engine.value())
+    }
+
+    expect(states).toEqual([{ fee: 4 }, { x: 'a', g: { n: 2 } }, { x: 'b', fee: 4 }, { x: 'c', g: { n: 2 } }])
+  })
+
   /** Each row's field shown while the row before holds its default: a chain a link a row. */
   const downTheRows = linked(
     [
@@ -836,6 +863,30 @@ describe('a row rule in a repeater inside a group reading a list inside a group 
 
     expect(xs(engine.value(), ['order', 'lines'])).toEqual([3, 7])
     expect(xs(replayed(schema, engine.value()), ['order', 'lines'])).toEqual([3, undefined])
+  })
+
+  test('a total sent in the body is not read, even by the rule the order lets read before it is computed', () => {
+    // The replay drops what a body sends for a computed field before its first pass (0181). Since
+    // 0251 that pass writes or removes each computed value before anything else reads it, so the drop
+    // shows only where the order lets a read come first: here, the row before read a pass behind.
+    // Kept, the 100 sent for every row was read by the second, and the replay stored 105, a total
+    // worked out from a number the sender chose. Whether the order is fixed or not, nothing sent is
+    // read: the second row holds nothing, a pass behind, or 8. The rows carry their ids, as a browser
+    // sends them; rows without one are given one first, a write that runs the replay a pass more.
+    const schema = inGroup([x('index == 0 ? item.qty * 1.0 : order.lines[index - 1].x + item.qty')])
+    const sent = {
+      order: {
+        lines: [
+          { _id: 'r1', qty: 3, x: 100 },
+          { _id: 'r2', qty: 5, x: 100 },
+        ],
+      },
+    }
+
+    expect([
+      [3, undefined],
+      [3, 8],
+    ]).toContainEqual(xs(replayed(schema, sent), ['order', 'lines']))
   })
 
   test('control: at the top level the same rules are refused, as they were on main', () => {

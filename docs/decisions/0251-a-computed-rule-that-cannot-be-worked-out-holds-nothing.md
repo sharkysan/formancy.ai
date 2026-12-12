@@ -17,20 +17,34 @@
     good one; a row member emptied, which empties its own row's total and no other; a receipt
     required while the fee is above nothing, which the browser refused and the replay accepted; and
     a chain, `fee = qty * 10.0` and `total = fee + 5.0`, emptied link by link in the one pass that
-    emptying `qty` starts. Beside them *once an input it reads is emptied,
-    and the total has emptied with it*, which replaced *the value the rule wrote last stays* and
-    still sets `999` on the emptied total, and *and holds no row once its expression cannot be
-    evaluated, after it could*, for a repeater a rule computes whole. Each failed against the
-    engine before. Against one that removes without reading the value back into what the pass reads,
-    the receipt and the chain fail; against one that removes at the top level and keeps in a row,
-    the row member.
+    emptying `qty` starts. Beside them *once an input it reads is emptied, and the total has emptied
+    with it*, which replaced *the value the rule wrote last stays*, and *and holds no row once its
+    expression cannot be evaluated, after it could*, for a repeater a rule computes whole. Each
+    failed against the engine before. Against one that removes without reading the value back into
+    what the pass reads, the receipt and the chain fail; against one that removes at the top level
+    and keeps in a row, the row member.
+  - **Two guards of 0181 this left passing for the wrong reason, and what holds them now.** A pass
+    now removes what it cannot work out, so a value set on a computed field, or handed in for one,
+    is undone by the next pass whether or not it was refused, and the cases 0181 named hold what the
+    field ends up with rather than the refusal. Measured on 2026-12-12: an engine whose `setValue`
+    lets a computed field through passed every core test, and one that keeps a value handed in for
+    one passed all but three pinned as A5's debt. *And wakes nobody, even where the rule can be
+    worked out* in `computed-targets.test.ts`, where such an engine told every listener 999 before
+    the pass undid it, and *nor one made while a pass is telling what it changed, which no pass
+    follows to undo*, where a host writing from a listener while the pass runs left the 999 to be
+    sent, fail against the first. The second shows only where the order lets a read come before the
+    write: *a total sent in the body is not read, even by the rule the order lets read before it is
+    computed* in `engine-logic.test.ts`, where the replay stored a total worked out from the 100
+    sent, fails against it. Once the order is fixed, nothing a test can see is left to the drop.
   - **`packages/core/src/suggest.test.ts`**, *in a branch the first pass hides*, the residual
     0249 pinned with `{ "fee": 60 }` in the browser and `{}` on the replay, now inverted to `{}` on
     both; and **`packages/core/src/default.test.ts`**, *in a branch the first pass hides leaves no
     value computed from it*, the same with a `default`. Both failed against the engine before. As
     controls, *a suggestion that stops evaluating keeps the last value it wrote* in the first file,
     and 0250's *leaves the other at its last conversion*, passed before as after, and fail against an
-    engine that removes a suggestion's value too.
+    engine that removes a suggestion's value too; so does *a suggestion outside it that read into it
+    keeps what it wrote*, where a copy of the hidden default and a fee worked out from the copy are
+    stored by the browser and the replay alike.
   - **`packages/core/src/replay.test.ts`**: `null` among the answers a walk gives a number, which
     alone made the payment page, the rows of a list in a group and the two numbers suggested from
     each other fail against the engine before, each within its first walks, and a new form, *a group hidden as the form opens, its default and suggestion read by rules that
@@ -49,8 +63,9 @@
     drawn empty, then answers it again; under the React driver against the engine before it failed
     with *step 6 (expectValue) failed: values differ*. *What logic.md says a computed field holds
     while an input it reads is empty* in `apps/docs/src/list-totals.test.ts` runs the plain rule and
-    the rule the page offers for counting an empty input as nothing, and fails against the engine
-    before and against a page whose offered rule does not guard.
+    the rule the page offers for counting an empty input as nothing, and *a field shown by the total
+    comes back while it is empty* the plain condition on the total and the one the page offers; each
+    fails against the engine before and against a page whose offered rule does not guard.
 
 ## Context
 
@@ -126,6 +141,21 @@ browser, which SAFETY-ANALYSIS A5 keeps as debt.
   reads is, and not while digits are typed, which is what the `calculated-value` fixture's *never
   briefly wrong* had promised. An author who wants an empty input counted as nothing says so in the
   rule, `(qty == null ? 0.0 : qty) * 10.0`, which `concepts/logic.md` shows.
+- **A rule reading a computed value reads it empty while an input is**, as on a form nobody has
+  touched, so one that cannot be evaluated over the empty value fails as its kind fails. A `visible`
+  rule shows its field and a `required` one requires nothing: measured on 2026-12-12, a field shown
+  by `total > 100.0`, hidden at a quantity of 5, is shown again once the quantity is emptied, and a
+  `required` on it holds the form up, where the engine before kept it hidden by the 50 the total
+  kept. The replay decides the same, which is the point, but the person sees it. An author who
+  wants the field hidden while there is no total says so, `total != null && total > 100.0`, which
+  `concepts/logic.md` shows.
+- **A form whose computed value hides what it is worked out from turns over with every answer.**
+  Measured on 2026-12-12: a fee worked out from a default in a group shown only while there is no
+  fee. The engine before stopped at the fee and kept it, the group hidden, wrong and still; this
+  one removes the fee, shows the group with its default, works the fee out again and hides it, a
+  state for each answer given anywhere in the form. It is a form whose rules reach what they change
+  themselves, which [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md) stops at a
+  bound and SAFETY-ANALYSIS A2 keeps as a residual; pinned as it is in `engine-logic.test.ts`.
 - **The value a host reads loses the key** rather than holding `null`, as a hiding removes an
   answer. A host or a hook reading `value()` sees no total rather than a stale one; one that read
   a stale one as current now reads nothing.

@@ -332,6 +332,29 @@ describe('in a branch the first pass hides', () => {
     expect(browser.submission()).toEqual({})
     expect(replayOf(schema, browser).submission()).toEqual({})
   })
+
+  test('a suggestion outside it that read into it keeps what it wrote, and the fee worked out from it is stored alike by both', () => {
+    // Pinned as it is (A10): the copy was read from a default nobody was shown, and nobody gave it.
+    // It is sent as an answer, so the replay stores it, and the fee worked out from it, as the
+    // browser does; a page that said nothing worked out from such a default is stored was wrong.
+    const schema = formWith(
+      [
+        { key: 'show', type: 'checkbox' },
+        { key: 'g', type: 'group', fields: [{ key: 'code', type: 'text', default: 'X123' }] },
+        { key: 'copy', type: 'text' },
+        { key: 'fee', type: 'number' },
+      ],
+      [
+        { target: 'g', kind: 'visible', cel: 'show == true' },
+        { target: 'copy', kind: 'suggest', cel: 'g.code' },
+        { target: 'fee', kind: 'computed', cel: "copy == 'X123' ? 60.0 : 0.0" },
+      ],
+    )
+    const browser = engineFor(schema)
+
+    expect(browser.submission()).toEqual({ copy: 'X123', fee: 60 })
+    expect(replayOf(schema, browser).submission()).toEqual({ copy: 'X123', fee: 60 })
+  })
 })
 
 describe('residuals, pinned as they are so that a fix has to change the documents too', () => {

@@ -205,9 +205,10 @@ run, as a default is filled, and read before it is cleared; the pass then runs a
 cleared field (0247), and every rule decides as the replay does. Until 2026-12-12 a computed rule
 that could not be worked out over the cleared field kept what it computed from the suggestion — A3's
 residual, reached by a value a new form starts with. It now holds nothing (0251). A suggestion
-outside the branch that reads into it keeps what it wrote from it — measured on 2026-12-12, a
-suggestion of `g.code` with `g` hidden as the form opens and its default `'X123'` stores `'X123'` —
-which is sent as an answer and stored as sent, so the two agree on it; nobody gave it (A10).
+outside the branch that reads into it keeps what it wrote from it — a suggestion of `g.code` with
+`g` hidden as the form opens and its default `'X123'` stores `'X123'`, pinned by *a suggestion
+outside it that read into it keeps what it wrote* in `suggest.test.ts` — which is sent as an answer
+and stored as sent, so the two agree on it; nobody gave it (A10).
 
 Two suggestions reading each other are a pair
 ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and the replay owns
@@ -235,7 +236,14 @@ form at publish, because the refusal would also refuse forms that settle — two
 while the other is unanswered reach each other the same way — and every published version like them.
 Kept as debt (arc42 §11), and pinned as it is by *residual: a form whose rules loop* in
 `engine-logic.test.ts`; *stops rather than running forever* there fails out of stack without the
-bound.
+bound. A computed value that hides what it is worked out from is such a form, and since a computed
+rule that cannot be worked out holds nothing
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)) it does not
+stop still: measured on 2026-12-12, a fee worked out from a default in a group shown only while
+there is no fee is removed, the group shown with its default, and the fee worked out again and the
+group hidden, a state for each answer given anywhere in the form, where the engine before stopped at
+the fee, the group hidden, and stayed there. Pinned as it is by *residual: a computed value that
+hides what it is worked out from turns over with every answer elsewhere* in the same file.
 
 *Residual:* **a value no browser sent is judged after a pass for each rule, not settled.** Where its
 form has a chain down the rows of a list, a row a full settling would hide can still show, and be
@@ -259,7 +267,15 @@ the canonical result, not the request body. Verified by
 `packages/server-core/src/use-cases.test.ts` — *never trusts the client:
 hidden-branch data is stripped and computed lies are overwritten*, and *stores
 no computed value it did not compute, even when it cannot compute one* — and by
-`packages/core/src/computed-targets.test.ts`.
+`packages/core/src/computed-targets.test.ts`. Since the first pass also removes
+what it cannot work out
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)),
+those cases hold what is stored and not the drop itself, and an engine that kept
+a value handed in passed them, measured on 2026-12-12. The drop shows only where
+the order lets a rule read a computed field before it is worked out (A5), and is
+held there by *a total sent in the body is not read, even by the rule the order
+lets read before it is computed* in `packages/core/src/engine-logic.test.ts`,
+where without it the replay stored a total worked out from the 100 the body sent.
 
 This entry said "none known" while the second of those cases would have failed.
 The replay overwrote a value sent for a computed field only when it could
@@ -275,7 +291,13 @@ The same rule holds in the browser. The engine refuses a value set on a computed
 field, and the renderers draw the text, paragraph, number, date, time and
 date-and-time controls read-only. Held by each renderer's `computed-field` test
 and by the `calculated-value` conformance fixture, whose first step expects a
-value handed in for the total not to be shown.
+value handed in for the total not to be shown. A pass now undoes a value set on
+a computed field whether or not it was refused, so the refusal itself is held by
+*and wakes nobody, even where the rule can be worked out* — a value let in is told
+to every listener before the pass undoes it — and by *nor one made while a pass is
+telling what it changed, which no pass follows to undo*, where a host writing
+from a listener left a 999 to be sent, both in `computed-targets.test.ts`; an
+engine whose `setValue` let a computed field through passed every other test.
 
 *And what the screen showed was not always what the form held.* Every other control had no
 read-only state and was drawn as an ordinary one — a tick box, a choice, a list, a ranking, a
@@ -926,13 +948,17 @@ not store, and judged by it: a fee of 60 from a hidden default of `'X123'` requi
 the browser and not on the replay. The pass runs again over what it cleared
 ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), and a computed
 rule that cannot be worked out now holds nothing
-([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)), so nothing
-computed from such an answer outlives its hiding. Verified by *in a branch the first pass hides
-leaves no value computed from it* in `packages/core/src/default.test.ts`, its twin for a suggestion
-in `suggest.test.ts`, and the walks' form *a group hidden as the form opens, its default and
-suggestion read by rules that err once it is cleared* in `replay.test.ts`, each of which failed
-against the engine before. A suggestion outside the branch that reads into it keeps what it wrote
-from it, which is the residual below.
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)), so no
+computed rule keeps a value it worked out from such an answer once the answer is cleared. Verified
+by *in a branch the first pass hides leaves no value computed from it* in
+`packages/core/src/default.test.ts`, its twin for a suggestion in `suggest.test.ts`, and the walks'
+form *a group hidden as the form opens, its default and suggestion read by rules that err once it
+is cleared* in `replay.test.ts`, each of which failed against the engine before. A suggestion
+outside the branch that reads into it keeps what it wrote from it, and a computed value worked out
+from that suggestion is worked out from an answer that is there: a copy of a hidden group's default
+`'X123'` and a fee of 60 worked out from the copy are stored by the browser and the replay alike,
+pinned by *a suggestion outside it that read into it keeps what it wrote* in `suggest.test.ts`.
+That is the residual below.
 
 Until 2026-12-12 the engine topped every list up to its `minItems` before the first pass of the
 rules, whatever it was handed and whether or not a rule hid it, so that pass read rows the person
