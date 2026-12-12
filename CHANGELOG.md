@@ -10,6 +10,35 @@ later.
 
 ## Unreleased
 
+**Fixed: a computed rule that could not be worked out kept what it last wrote, in the browser
+only**, in every release through `0.14.0`, read from `0.1.0`'s and `0.14.0`'s engines. **A computed
+field now empties while an input it reads is empty**, and fills again once the input is answered:
+where its expression cannot be evaluated, or its result is not an answer the field holds, the
+field's value is removed, and the rules after it in the same pass read it empty
+([0251](docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)). The
+server's replay of a submission works every computed value out again and holds nothing where it
+cannot, so a value the browser kept was one the server never stored, and a rule reading it judged
+by another value in the browser than on the server: measured on 2026-12-12 against `main`, a total
+kept at 0 walked the browser past a payment page that the replay showed, and refused the response
+for want of a card number on a page the person was not shown; and a fee of 60 worked out from a
+default in a group a new form opens hidden made the browser require a receipt the replay did not.
+An emptied input was one road to it; a group hidden as a new form opens, with a default or a
+suggestion in it, a group typed into and then hidden, a result of the wrong shape after a good one
+and a host writing a whole group were others, and a repeater a rule computes whole kept its rows the
+same way. `value()` loses the key rather than holding `null`. For a total that counts an empty input
+as nothing, say so in the rule, `(qty == null ? 0.0 : qty) * 10.0`, as `concepts/logic.md` shows.
+**A rule reading a computed value reads it empty while an input is**, as on an untouched form, and
+fails as its kind fails: a field shown by `total > 100.0`, hidden while the total was 50, is shown
+again once the quantity is emptied, and asked for if it is required, where it stayed hidden by the
+50 kept; the server decides the same. Say what an empty total means to it,
+`total != null && total > 100.0`. A form whose computed value hides what it is worked out from,
+which stopped still in a wrong state, now turns over with each answer given elsewhere in it. On
+the server, a body no browser sends with an answer in a branch its own rules hide no longer stores a
+value worked out from the answer it strips; responses stored before keep what they were stored with.
+**A suggestion is unchanged**: one that cannot be worked out keeps its last value, which is sent as
+an answer and stored as sent. `@formancy/core` measures 18.690 kB brotli with it, inside its 19 kB
+budget.
+
 **Fixed: a write to the whole form told no field it had changed.** A host loading a whole value
 through `setValue([], …)` — a draft restored, a form reset — saw every field go on showing what it
 showed before: no field listener and no engine listener was called, and a field's snapshot read
@@ -52,8 +81,8 @@ server's replay of a submission is not filled, so **a suggested value reaches th
 answer** and is stored as sent; nothing records that it was suggested. Once a hiding has cleared a
 field, nothing is suggested into it until it is shown, since the server's replay would read the
 field empty there; in the pass that hides it, the form's first among them, a suggestion is still
-written and read before it is cleared, as a default is, so a computed rule that cannot be
-evaluated over the emptied field keeps a value worked out from it. And a suggestion that stops being
+written and read before it is cleared, as a default is, and a computed rule that cannot then be
+evaluated over the emptied field holds nothing (the first entry above). And a suggestion that stops being
 evaluated keeps, and submits, the last value it wrote. It is refused in a repeater's rows, on a group, a repeater or a static field, and beside a
 `default` or a `computed` rule; both builders offer it only where it would be taken
 ([0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).

@@ -115,7 +115,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0021](0021-engine-owns-aria.md) | The engine owns element ids and ARIA composition | accepted; which element carries a field's control id, which it left to each renderer, decided by 0186 |
 | [0022](0022-fail-open-fail-closed.md) | Fail open on metadata, fail closed on validation | accepted |
 | [0023](0023-model-properties-in-engine.md) | Model properties are honoured by the engine, not by renderers | accepted; the removal below `minItems` it left to the renderers, refused by 0184; a list a rule hides is topped up when it is shown, 0248 |
-| [0181](0181-a-computed-value-is-the-engines.md) | A computed value is the engine's: nothing else writes it, and its control is read-only | accepted; every other control drawn as before, superseded in part by 0216; a computed default somebody could change, superseded in part by 0249 |
+| [0181](0181-a-computed-value-is-the-engines.md) | A computed value is the engine's: nothing else writes it, and its control is read-only | accepted; every other control drawn as before, superseded in part by 0216; a computed default somebody could change, superseded in part by 0249; what the rule last wrote standing while it cannot be evaluated, and the rejection of emptying the field, superseded in part by 0251 |
 | [0184](0184-a-repeater-is-validated-as-a-field-is.md) | A repeater is validated as a field is, and no row is added or removed past its bounds | accepted |
 | [0185](0185-an-answer-is-what-the-value-holds-as-its-own.md) | An answer is what the value holds as its own, and `__proto__` names none | accepted |
 | [0186](0186-a-fields-control-id-names-its-group-or-its-control.md) | A field's control id names its group or its control, and focus moves into the group | accepted; the signature's typed box carrying the id alone and keeping its own name, superseded in part by 0212; the way to a field it left unexported, decided by 0213 |
@@ -164,7 +164,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0038](0038-esm-only.md) | Publish ESM only | accepted |
 | [0039](0039-pin-typescript.md) | Pin TypeScript to the range Angular accepts | accepted |
 | [0040](0040-no-eval.md) | No `eval` and no `new Function`, anywhere | accepted |
-| [0054](0054-expressions-that-never-work.md) | Refuse an expression that compiles and then never works | accepted |
+| [0054](0054-expressions-that-never-work.md) | Refuse an expression that compiles and then never works | accepted; its *the previous value stands until the inputs make sense* superseded in part by 0251 |
 | [0055](0055-files-are-claimed.md) | A file belongs to a submission, or it is rubbish | accepted |
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted |
@@ -293,7 +293,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0183](0183-no-model-is-an-answer.md) | A deployment with no model says so in a 200, not a 404 | accepted |
 | [0187](0187-the-sbom-describes-what-a-consumer-installs.md) | The SBOM describes what a consumer installs, and is checked before anything is published | accepted |
 | [0188](0188-the-documentation-names-no-other-product.md) | The documentation names no other form product | accepted |
-| [0189](0189-every-answer-has-the-shape-its-type-says.md) | Every answer has the shape its type says, and the format says it once | accepted |
+| [0189](0189-every-answer-has-the-shape-its-type-says.md) | Every answer has the shape its type says, and the format says it once | accepted; a computed result of another shape left unwritten over what the field held, superseded in part by 0251 |
 | [0190](0190-a-form-has-a-type.md) | A form has a type, printed from the table the engine enforces | accepted |
 | [0191](0191-an-error-is-said-not-coded.md) | An error is said, not coded, and the catalogue says it | accepted |
 | [0192](0192-a-field-can-be-copied-and-its-kind-changed.md) | A field can be duplicated with its rules, and its kind changed with what still applies | accepted |
@@ -349,5 +349,6 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md) | A skipped page's answers are left out of what is stored, not out of what is judged | accepted |
 | [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md) | A pass runs again over an answer a hiding cleared, at most once more for each place a rule runs | accepted |
 | [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md) | A list a rule hides as the form opens is given its first rows when it is shown | accepted |
-| [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md) | A field can suggest a value until somebody answers it, and spec 7 opens for it | accepted; its refusal of two suggestions reading each other, and its field released for good, superseded in part by 0250 |
+| [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md) | A field can suggest a value until somebody answers it, and spec 7 opens for it | accepted; its refusal of two suggestions reading each other, and its field released for good, superseded in part by 0250; its first-pass residual superseded in part by 0251, which closes it |
 | [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md) | Two suggestions that read each other are a pair, the one loop a form may have | accepted |
+| [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md) | A computed rule that cannot be worked out holds nothing | accepted |

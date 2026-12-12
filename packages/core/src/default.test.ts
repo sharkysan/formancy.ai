@@ -144,6 +144,39 @@ describe('a default', () => {
     engine.setValue(['country'], 'CH')
     expect(engine.value()).toMatchObject({ canton: 'Zürich' })
   })
+
+  // Filled before the first pass's rules run, a default in a branch that pass hides is read by a
+  // computed rule before the hiding clears it. Over the emptied branch the rule cannot be worked
+  // out, and kept what it had computed: the browser stored a fee of 60 worked out from a default it
+  // never sends, and the replay, handed no such value, none (A3's residual until 0251).
+  test('in a branch the first pass hides leaves no value computed from it, so the browser stores what the replay stores', () => {
+    const schema: FormSchema = {
+      specVersion: '5',
+      id: 'opens-hidden',
+      title: 'Opens hidden',
+      model: {
+        fields: [
+          { key: 'show', type: 'checkbox', label: 'Show' },
+          { key: 'g', type: 'group', label: 'G', fields: [{ key: 'code', type: 'text', label: 'Code', default: 'X123' }] },
+          { key: 'fee', type: 'number', label: 'Fee' },
+        ],
+      },
+      logic: {
+        rules: [
+          { kind: 'visible', target: 'g', cel: 'show == true' },
+          { kind: 'computed', target: 'fee', cel: "g.code == 'X123' ? 60.0 : 0.0" },
+        ],
+      },
+    }
+    const browser = engineFor(schema)
+    const replay = createFormEngine({ schema, capabilities: CLOCK, mode: 'server', initialValue: JSON.parse(JSON.stringify(browser.value())) as unknown })
+
+    expect(browser.submission()).toEqual({})
+    expect(replay.submission()).toEqual({})
+    // Shown, the default is filled again and the fee is worked out from it, as before.
+    browser.setValue(['show'], true)
+    expect(browser.value()).toEqual({ show: true, g: { code: 'X123' }, fee: 60 })
+  })
 })
 
 describe('a prefill with the defaults', () => {

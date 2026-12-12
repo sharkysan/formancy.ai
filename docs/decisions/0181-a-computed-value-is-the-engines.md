@@ -2,9 +2,24 @@
 
 - **Status:** accepted; every other control drawn as before, superseded in part by
   [0216](0216-a-computed-answer-is-read-not-operated.md); a "computed default" somebody could
-  change, superseded in part by [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)
+  change, superseded in part by [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md);
+  what the rule last wrote standing while it cannot be evaluated, and the rejection of emptying the
+  field, superseded in part by [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)
 - **Date:** 2026-10-18
 - **Deciders:** Daniel Bacher
+- **History:** on 2026-12-12
+  [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)
+  made a computed rule that cannot be evaluated, or whose result its field cannot hold, remove the
+  field's value. The disagreement this record accepted, a
+  last total in the browser and none on the server, reached the verdict as well, by more roads than
+  an emptied input. *And the value the rule wrote last stays* in `computed-targets.test.ts` is now
+  *once an input it reads is emptied, and the total has emptied with it*. The pass now undoes a
+  value set on a computed field, or handed in for one, whether or not it was refused, so the cases
+  below hold what the field ends up with and no longer the refusal: an engine whose `setValue` let
+  a computed field through passed every one of them. The refusal is held by *and wakes nobody, even
+  where the rule can be worked out* and *nor one made while a pass is telling what it changed, which
+  no pass follows to undo* in the same file, and the drop of a value handed in by *a total sent in
+  the body is not read* in `engine-logic.test.ts`, where the order lets a read come first.
 - **Verified by:** `packages/core/src/computed-targets.test.ts`. The snapshot says `readOnly`
   for a computed field and for a computed member of every row, a row added later included. A
   value set on a computed field does not take: not while its expression cannot be evaluated,

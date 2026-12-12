@@ -1,8 +1,16 @@
 # 0189 — Every answer has the shape its type says, and the format says it once
 
-- **Status:** accepted
+- **Status:** accepted; a computed result of another shape left unwritten over what the field held,
+  superseded in part by
+  [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md),
+  which removes what it held
 - **Date:** 2026-10-26
 - **Deciders:** Daniel Bacher
+- **History:** on 2026-12-12
+  [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)
+  made a computed result that is not written remove the field's value, so a result of the wrong
+  shape after a good one leaves the field empty rather than holding the good one. A suggestion's
+  result of the wrong shape is still not written, and its field keeps what it held.
 - **Verified by:**
   - **`packages/core/src/answer-shapes.test.ts`.** A value of the wrong shape is refused as
     `type` for every answering type, constrained or not; `null` is unanswered for a single

@@ -269,4 +269,30 @@ describe('a computed value is stored only in the shape of the field it fills', (
     const engine = createFormEngine({ schema, capabilities, initialValue: { items: [{ _id: 'r1' }] } })
     expect(engine.value()).toEqual({ items: [{ _id: 'r1', total: 2.5 }] })
   })
+
+  test('debt: a rule computing a whole group or list is held to its shape, and not to its members’', () => {
+    // Pinned as it is (arc42 §11), as on main, measured 2026-12-12. A result is checked against the
+    // field it fills, and a group is any record and a list any list of them, so a member of another
+    // type is written: a number in a text field. The browser and the replay agree, and both refuse
+    // the response with a type error on a field nobody can type into. A fix that checks the members
+    // flips this.
+    const schema = schemaOf(
+      [
+        { key: 'n', type: 'number' },
+        { key: 'addr', type: 'group', fields: [{ key: 'city', type: 'text' }] },
+        { key: 'stops', type: 'repeater', fields: [{ key: 'city', type: 'text' }] },
+      ],
+      [
+        { kind: 'computed', target: 'addr', cel: "{'city': n}" },
+        { kind: 'computed', target: 'stops', cel: "[{'city': n}]" },
+      ],
+    )
+    const engine = createFormEngine({ schema, capabilities, initialValue: { n: 1 } })
+    const replay = createFormEngine({ schema, capabilities, mode: 'server', initialValue: JSON.parse(JSON.stringify(engine.value())) as unknown })
+
+    expect(engine.value()).toEqual({ n: 1, addr: { city: 1 }, stops: [{ _id: 'r1', city: 1 }] })
+    for (const each of [engine, replay]) {
+      expect(each.submit()).toEqual({ ok: false, errors: { 'addr.city': ['type'], 'stops[0].city': ['type'] } })
+    }
+  })
 })

@@ -424,12 +424,11 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           if (!suggestions.writes(entry.rule)) continue
           if (entry.row === undefined) {
             const outcome = evaluate(entry.program, bag, { capabilities })
-            // A computed rule that cannot evaluate (half-filled inputs) writes nothing; the previous value stands until the inputs make sense.
+            // Not worked out, or not a value its field holds: a computed value is removed, as the replay holds none, and read back as a write is, or the rest of the pass reads it still there (0251). A suggestion keeps its last (0249), and none is the rule's in a row.
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined) {
-              store.set(entry.targetPath, stored.value)
-              bag[topSegment(entry.rule.target)] = readBack(topSegment(entry.rule.target))
-            }
+            if (stored !== undefined) store.set(entry.targetPath, stored.value)
+            else if (entry.rule.kind === 'computed') store.remove(entry.targetPath)
+            bag[topSegment(entry.rule.target)] = readBack(topSegment(entry.rule.target))
             continue
           }
 
@@ -438,6 +437,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
             const outcome = evaluate(entry.program, rowBag(bag, repeater, row, index), { capabilities })
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
             if (stored !== undefined) store.set(instancePath(entry, index), stored.value)
+            else store.remove(instancePath(entry, index))
           })
           bag[topSegment(repeater.wire)] = readBack(topSegment(repeater.wire))
         }

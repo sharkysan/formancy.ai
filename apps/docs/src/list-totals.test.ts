@@ -248,8 +248,8 @@ describe('what logic.md says about adding up a list', () => {
     // The first thing the page offers instead. A row the add button made has no `amount`,
     // and a predicate that read it unguarded errors there unless another row settles it:
     // a fee lowered back under the limit beside an untouched row left the answer saying
-    // "over", the last thing it could evaluate. Taken from the page, so the guard it shows
-    // is the one held.
+    // "over", the last thing it could evaluate, and since 0251 leaves it empty. Taken from
+    // the page, so the guard it shows is the one held.
     const asked = /`(fees\.exists\([^`]+\))`/.exec(section('No function adds up a list'))?.[1]
     expect(asked, 'the page offers no question over the rows').toBeDefined()
 
@@ -294,5 +294,83 @@ describe('what logic.md says about adding up a list', () => {
     })
     expect(refusal([{ target: 'total', kind: 'computed', cel: counted(DEFAULT_LIMITS.maxStringLiteralLength) }])).toBe(undefined)
     expect(refusal([{ target: 'total', kind: 'computed', cel: counted(DEFAULT_LIMITS.maxStringLiteralLength + 1) }])).toBeDefined()
+  })
+})
+
+describe('what logic.md says a computed field holds while an input it reads is empty', () => {
+  test('the plain rule empties with the input, and the rule it offers for counting an empty input as nothing does not', () => {
+    // The page says a total empties while an input it reads is empty (0251), and offers a rule for
+    // one that should not. Both taken from the engine: a plain rule that kept its last value would
+    // make the page wrong, and a rule offered that the type check refused, or that still emptied,
+    // would send an author to a fix that does not fix.
+    const offered = /`(\(qty == null[^`]*)`/.exec(section('A computed field is read-only'))?.[1]
+    expect(offered, 'the page offers no rule counting an empty input as nothing').toBeDefined()
+
+    for (const [cel, emptied] of [
+      ['qty * 10.0', undefined],
+      [offered!, 0],
+    ] as const) {
+      const engine = createFormEngine({
+        schema: {
+          specVersion: '1',
+          id: 'emptied',
+          title: 'Emptied',
+          model: {
+            fields: [
+              { key: 'qty', type: 'number', label: 'Quantity' },
+              { key: 'total', type: 'number', label: 'Total' },
+            ],
+          },
+          logic: { rules: [{ target: 'total', kind: 'computed', cel }] },
+        },
+        capabilities: CLOCK,
+      })
+      engine.setValue(['qty'], 3)
+      expect(engine.getFieldSnapshot(['total']).value, cel).toBe(30)
+      engine.setValue(['qty'], null)
+      expect(engine.getFieldSnapshot(['total']).value, cel).toBe(emptied)
+    }
+  })
+
+  test('a field shown by the total comes back while it is empty, and the condition it offers keeps it hidden', () => {
+    // A total that empties is read empty by the rules after it, and a `visible` rule that cannot be
+    // evaluated shows its field: hidden at a total of 50, the field was kept hidden by the 50 the
+    // total kept, and now comes back, required. Both conditions taken from the page, so the one it
+    // offers is the one held, and a page that offered `total > 100.0` alone would fail here.
+    const prose = section('A computed field is read-only')
+    const plain = /`(total > [^`]+)`/.exec(prose)?.[1]
+    const guarded = /`(total != null[^`]+)`/.exec(prose)?.[1]
+    expect([plain, guarded], 'the page names no condition on the total').not.toContain(undefined)
+
+    for (const [cel, emptied] of [
+      [plain!, true],
+      [guarded!, false],
+    ] as const) {
+      const engine = createFormEngine({
+        schema: {
+          specVersion: '1',
+          id: 'shown',
+          title: 'Shown',
+          model: {
+            fields: [
+              { key: 'qty', type: 'number', label: 'Quantity' },
+              { key: 'total', type: 'number', label: 'Total' },
+              { key: 'reason', type: 'text', label: 'Reason', required: true },
+            ],
+          },
+          logic: {
+            rules: [
+              { target: 'total', kind: 'computed', cel: 'qty * 10.0' },
+              { target: 'reason', kind: 'visible', cel },
+            ],
+          },
+        },
+        capabilities: CLOCK,
+      })
+      engine.setValue(['qty'], 5)
+      expect(engine.getFieldSnapshot(['reason']).visible, cel).toBe(false)
+      engine.setValue(['qty'], null)
+      expect([engine.getFieldSnapshot(['reason']).visible, engine.submit().ok], cel).toEqual([emptied, !emptied])
+    }
   })
 })

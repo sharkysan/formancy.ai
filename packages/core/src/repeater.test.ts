@@ -483,11 +483,14 @@ describe('a list a rule hides as the form opens is given its first rows when it 
 
   test('a rule reads every shown list with its first rows as the form opens', () => {
     // Read before its top-up, the list would be empty, so every fee would count as paid and the
-    // receipt be asked for; over the row the top-up writes, the same rule errs and keeps what it had.
-    // The browser would ask for a receipt the server's replay of its answers never shows. Topped up
-    // one at a time, the lists are read by a pass between, the fees before theirs.
+    // receipt be asked for; over the row the top-up writes, the same rule errs. Topped up one at a
+    // time, the lists are read by a pass between, the fees before theirs. A computed rule that errs
+    // kept what it had, and the browser asked for a receipt the server's replay never shows; since
+    // 0251 it holds nothing, which hides the receipt again either way, so the receipt alone no
+    // longer tells a late top-up apart. A suggestion that errs still keeps what it wrote (0249):
+    // read over no rows, it kept "all paid" over a fee nobody has paid.
     const fees = {
-      specVersion: '5',
+      specVersion: '7',
       id: 'fees',
       title: 'Fees',
       model: {
@@ -496,12 +499,14 @@ describe('a list a rule hides as the form opens is given its first rows when it 
           { key: 'fees', type: 'repeater', minItems: 1, fields: [{ key: 'amount', type: 'number' }] },
           { key: 'allPaid', type: 'checkbox' },
           { key: 'receipt', type: 'text', required: true },
+          { key: 'note', type: 'text' },
         ],
       },
       logic: {
         rules: [
           { target: 'allPaid', kind: 'computed', cel: 'fees.all(f, f.amount > 0.0)' },
           { target: 'receipt', kind: 'visible', cel: 'allPaid == true' },
+          { target: 'note', kind: 'suggest', cel: "fees.all(f, f.amount > 0.0) ? 'all paid' : 'unpaid'" },
         ],
       },
     } as FormSchema
@@ -509,6 +514,7 @@ describe('a list a rule hides as the form opens is given its first rows when it 
 
     expect(engine.getFieldSnapshot(['receipt']).visible).toBe(false)
     expect(engine.submit().ok).toBe(true)
+    expect(engine.value()).not.toHaveProperty('note')
   })
 
   test('an answer shown by a list that another list shows keeps what it was handed', () => {
