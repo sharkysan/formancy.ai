@@ -10,6 +10,37 @@ later.
 
 ## Unreleased
 
+**Fixed: a write to the whole form told no field it had changed.** A host loading a whole value
+through `setValue([], …)` — a draft restored, a form reset — saw every field go on showing what it
+showed before: no field listener and no engine listener was called, and a field's snapshot read
+before the write was served again after it, while `value()` held the new value. The wires a write
+reaches were matched against the root's, which is empty, as against a field's, and matched none.
+A write to the root now reaches every field. Measured on `main`; `0.14.0`'s engine matches the wires
+of a write the same way, read from its source. It matters more now that a write holding both fields
+of a pair answers both.
+
+**Added: two suggestions that read each other are a pair, which fill each other whichever is
+typed.** Litres and cubic metres, francs and euros: two fields that are one quantity in two units,
+where a person types whichever figure they have and expects the other worked out. A `suggest` rule
+on each, reading the other, was refused as a cycle, which left the conversion to host code that the
+server's replay does not run. Two suggestions reading each other, with nothing else in a loop with
+them, are now the one loop a form may have: only one of the two is filled at a time — in a new form
+the later, from the earlier — and typing either takes the other back, so it is filled from the one
+typed, even if somebody answered it before. That is the one exception to a typed suggestion staying
+the person's for good, and it is meant: the figure typed last is the one the person means. Every
+other loop through a suggestion is still refused — a ring of three, a suggestion and a computed rule
+reading it back, a pair with a longer loop through it, two pairs sharing a field — since whether a
+pair is alone is asked of the whole form before the engine orders it, and a form without a pair is
+ordered and refused as before. **A pair handed in with both values keeps both**, agreeing or not: a
+draft, a prefill or the server's replay fills neither, so that they agree is a `validate` rule for
+the author to write. **Emptying one leaves the other at its last conversion**, sent as an answer,
+since a rule over an empty field writes nothing; rules that suggest nothing for nothing,
+`litres == null ? dyn(null) : litres / 1000.0`, empty the other too. Pairs in groups are allowed; spec 7 is unchanged but for the description of
+`suggest`, and the playground's order form converts drinks between litres and glasses
+([0250](docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). `@formancy/core`
+measures 18.666 kB brotli with it, past the 18.5 kB budget it had, so the budget rises to 19 kB: the
+owner chose letting the pair in over shrinking unrelated code to make room, and 0.334 kB is left.
+
 **Added: a field can suggest a value until somebody answers it, and spec version 7 opens for
 it.** A `suggest` rule's expression fills its field in a new form, and follows what it reads, until
 the first value is written there — typed, chosen or set, even the one suggested, even an empty one —

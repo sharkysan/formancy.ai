@@ -36,6 +36,13 @@ the documents.
   repeater, on a static field, on one with a `default` or a `computed` rule or inside one a
   computed rule writes whole, and in a document declaring a version below 7
   ([0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+- Two `suggest` rules that read each other's field, with nothing else in a loop with them, are a
+  pair, the one loop a form may have: whichever of the two is typed fills the other, every time,
+  and only one of them is filled at a time. Every other loop through a suggestion is refused, as
+  before. A pair handed in with both values keeps both, agreeing or not; that they agree is a
+  `validate` rule for the author to write
+  ([0250](docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). An engine
+  before it refuses such a document as a cycle.
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
 answers it was given, whether a person typed them or kept what a rule suggested.

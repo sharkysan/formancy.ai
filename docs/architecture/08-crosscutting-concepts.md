@@ -109,6 +109,9 @@ A specified behaviour, not an emergent one
   A `suggest` rule writes nothing into a field a hiding has cleared, unlike a computed one, because
   the server's replay owns no suggested field and would read it empty there; the field is filled
   once it is shown ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+  Of two suggestions that read each other, a pair, the one shown again is filled from the other,
+  which it lets go, so only one of the two is written at a time
+  ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
   In the pass that hides it, the form's first among them, the suggestion is written and read before
   the hiding clears it, as a default is — A3's residual where a computed rule cannot be evaluated
   over the emptied field.

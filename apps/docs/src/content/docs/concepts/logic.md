@@ -150,7 +150,8 @@ sends, while the replay stores none — as from a default in the same branch. A 
 or that is not an answer the field holds, is not written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
 
 A suggestion is ordered with the computed rules, so a total computed from a suggested value is
-computed after it in the same pass, and a cycle through a suggestion is refused like any other.
+computed after it in the same pass, and a loop through a suggestion is refused like any other, but
+one: two suggestions that read each other, below.
 
 What this does not do:
 
@@ -162,6 +163,49 @@ What this does not do:
 - **A suggestion that stops being evaluated keeps the last value it wrote.** Worked out from a
   quantity that a hiding then clears, an estimate stays at what it was, and is submitted as the
   person's answer, though nothing it was worked out from is sent with it.
+
+### Two suggestions that read each other are a pair
+
+Two suggestions, each reading the other's field, are the one loop a form may have: one quantity in
+two units, where a person types whichever figure they have and expects the other worked out.
+
+```jsonc
+{ "target": "cubic", "kind": "suggest", "cel": "litres / 1000.0" }
+{ "target": "litres", "kind": "suggest", "cel": "cubic * 1000.0" }
+```
+
+Whichever of the two somebody types a figure into, the other is filled from it — every time, even if
+it was answered before: litres typed, then cubic metres, and the litres are worked out from the cubic metres,
+over what was typed there. That is the point of a pair, since the figure typed last is the one meant,
+and the one exception to an answered suggestion staying the person's. Only one of the two is filled
+at a time, so they cannot write each other round; in a new form it is the later of the two in the
+model, worked out from the earlier. A write that holds both, to a group around them or to the whole
+form, answers both. Two fields of a group are a pair as two at the top level are
+([0250](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
+
+Anything else in the loop makes it a loop again, refused like any other: three suggestions in a ring,
+a suggestion and a computed rule that reads it back, a pair with a longer loop through it, and two
+pairs sharing a field.
+
+What a pair does not do:
+
+- **A pair handed in with both values keeps both**, agreeing or not. A resumed draft, a prefill and
+  the server's replay fill neither, so two figures that disagree are stored as they were sent. That
+  they agree is a `validate` rule for you to write, within whatever rounding the units need.
+- **Emptying one field leaves the other at its last conversion**, and that is sent as an answer:
+  litres emptied, the cubic metres worked out from them stay. A rule over an empty field cannot be
+  evaluated, and one that cannot be evaluated writes nothing. For the other to be emptied too, have
+  each rule suggest nothing for nothing; a plain `null` branch is refused by the type check, and
+  `dyn(null)` passes it:
+
+  ```jsonc
+  { "target": "cubic", "kind": "suggest", "cel": "litres == null ? dyn(null) : litres / 1000.0" }
+  { "target": "litres", "kind": "suggest", "cel": "cubic == null ? dyn(null) : cubic * 1000.0" }
+  ```
+
+  In a new form that writes `null` into the later field, where the plain rule leaves it absent.
+- **Typing a field with the value it already holds fills the other at the next change**, not at
+  once: nothing changed, so no pass runs.
 
 ## Why CEL
 

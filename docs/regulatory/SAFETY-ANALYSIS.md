@@ -191,6 +191,21 @@ happens — the form's first pass among them. There the suggestion is written be
 `visible` rules run, as a default is filled, and read before it is cleared, which is A3's residual
 reached by a value a new form starts with.
 
+Two suggestions reading each other are a pair
+([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and the replay owns
+neither of them as it owns no suggested field, so it stores both as the browser sent them, one worked
+out from the other there. The walks' form *two numbers suggested from each other, neither the inverse
+of the other, one in a group hidden and shown again, read by a fee and a requirement* holds a pair
+that is not one quantity in two units, so that worked out again from the other, either field comes
+out otherwise than the browser left it. A rate moves the later field, a hiding of its group clears
+it, a fee reads both and a requirement the earlier, and the form is walked from a draft as well as
+from a new form. Against an engine whose replay owns the later field of a pair it fails, measured on
+2026-12-12, with a one-step walk from a draft and with a two-step walk from a new form, each as
+fast-check shrank it; against this engine its walks agreed at 300 runs and once at 4,000 the same
+day. The form it replaced, litres and cubic metres, could not fail: one of the two
+was always worked out from the other, so a replay working either out again stored the same figure,
+and against that engine every walk passed.
+
 *Residual:* **a form whose rules reach, through each other, what they change themselves stops at
 that bound**, in whichever state its last pass left, which its rules do not agree with, and the
 server's replay, which starts from what the browser sends rather than from where the browser stood,
@@ -1665,10 +1680,46 @@ engine makes, on a React number box, select and date changed to do it after each
 Angular text control changed to do it after each write. Material's controls were run through the fixture, not
 changed to see it fail.
 
+**Of a pair, a write to one gives the other back to its rule**
+([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and that is the one
+place a rule writes over a field somebody answered and the hiding did not clear. Two suggestions
+reading each other — litres and cubic metres — are the one loop a form may have: typing the cubic
+metres after the litres works the litres out again from them, over what was typed there. That is
+intended: the figure typed last is the one the person means, and the other is filled with it
+converted, in front of them. At most one of the two is the rule's at a time, so neither writes the
+other round — in a new form only the later — and a write holding both, to the group around them or
+the whole form, answers both. A value handed over owns neither, so the replay writes neither.
+Verified by *two suggestions reading each other fill each other, whichever is typed (0250)* and *a
+field of a pair shown again after its hiding cleared it* in `packages/core/src/suggest.test.ts`:
+against an engine that owns both of a pair, a pair that can start from nothing counts up in a new
+form; against one that takes nothing back, the second field typed never fills the first. In the
+renderers, by the `suggested-pair` conformance fixture under React, Angular and Material, which the
+engine before refused as a cycle.
+
 *Residual:*
 
+- **Typing the second field of a pair writes over the first**, answered or not — intended, above.
+  Somebody typing both figures from two sources that disagree keeps the one typed last and its
+  conversion, not both.
+- **A pair handed in with both values keeps both, agreeing or not.** A resumed draft, a prefill or a
+  body an integrator posts owns neither field, so two figures that disagree are stored as sent. That
+  they agree is a `validate` rule for the author to write; nothing writes it for them, and the
+  description of `suggest` in the schema says so.
+- **Emptying one field of a pair leaves the other at its last conversion, and that is submitted as
+  an answer.** Two litres worked out to eight glasses, then the litres emptied, and
+  `{ "litres": null, "glasses": 8 }` is sent: a rule over an empty field cannot be evaluated, and
+  writes nothing (0189). An author who wants the other emptied too writes each rule to suggest
+  nothing for nothing, `litres == null ? dyn(null) : litres * 4.0`, which `logic.md` shows and the
+  playground's pair uses. Pinned by *leaves the other at its last conversion, which is sent as an
+  answer, pinned as it is* in `suggest.test.ts`, which fails against an engine that empties a
+  suggested field whose rule cannot be evaluated; the guard is held by *but a pair whose rules
+  suggest nothing for nothing, `dyn(null)`, empties the other* there, which fails against one that
+  writes no `null` a rule returns.
 - **A field shown again is filled again**, including for somebody who had answered it before it
-  was hidden, since the hiding cleared that answer.
+  was hidden, since the hiding cleared that answer. Of a pair both shown again by two rules in one
+  pass, the one shown last is the rule's, not the later — both were cleared, so it is written from
+  nothing. Pinned as it is by *but shown by two rules in one pass, the one shown last is* in
+  `suggest.test.ts`.
 - **Only the four controls the fixture draws are driven.** Every other shipped control — a tick
   box, a radio group, a list of ticks, a time, a date and time, a long text, a rating or a slider,
   a typeahead, a tag picker, a ranking, a matrix, rich text, a file, a signature, a masked or a
@@ -2136,6 +2187,19 @@ answers, and every submission is a `500` storing nothing, with a line at `error`
 without the loop is published. Building each stored version with the new engine finds every one;
 `MIGRATIONS.md` gives the steps.
 
+**Two suggestions reading each other, with nothing else in a loop with them, are not refused**: a
+pair, the one loop a form may have
+([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). The earlier field's
+edge to the later is dropped before the graph is built, so the pass writes the earlier and then the
+later once each, and at most one of the two is written at all — the one somebody did not type — so
+neither is written from what it wrote itself. Whether a pair is alone is asked of the whole graph
+before its edge is dropped: a ring of three suggestions, a suggestion and a computed rule reading it
+back, a pair with a longer loop through it and two pairs sharing a field are refused, as before. Held
+by *two suggestions reading each other, alone in their loop*, *every other loop through a suggestion
+is refused* and the property *a form with no pair is ordered and refused as it was before pairs* in
+`packages/core/src/computed-order.test.ts`; dropping the edge before asking accepts the pair with a
+longer loop through it and the two pairs sharing a field.
+
 What is not refused, on purpose: a row rule in a repeater inside a group reading a list inside a
 group, or a group, whole — `size(order.lines)`, `order.lines[index - 1].qty`, `size(order.other)`,
 `size(other.lines)`, `size(order)` — waits for no row rule of a list inside a group, and is
@@ -2574,6 +2638,18 @@ chosen control with a property `:checked` does not use. And the numbers above we
 measured in a browser by hand: no gate renders a stylesheet, so nothing will measure them
 again. This is D4a's residual — appearance is reviewed, not verified — reaching a
 different kind of defect than layout.
+
+**The same defect, reached by the engine rather than a stylesheet: until 2026-12-12 a write to the
+whole form left every control showing the answer before it.** `setValue([], …)` — a host restoring
+a draft or resetting the form — told no field and no listener that anything had changed, and a
+field's snapshot read before the write was served again after it. Each control went on showing what
+the form no longer held, while what a submission sends is what it holds. The wires a write reaches
+were matched against the root's, which is empty, and matched none. Measured on `main`; `0.14.0`'s
+engine matches them the same way, read from its source. A write to the root now reaches every field.
+Verified by *a write to the whole form wakes every field and the form, and no snapshot is stale* in
+`packages/core/src/engine.test.ts` and *a write to the whole form, whose wire is empty, is related
+to every field* in `packages/core/src/related-wires.test.ts`, both observed failing before the
+change.
 
 ### D7a. A control that offers choices looks like one that takes typing
 

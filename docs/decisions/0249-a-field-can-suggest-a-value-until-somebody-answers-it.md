@@ -1,8 +1,15 @@
 # 0249 — A field can suggest a value until somebody answers it, and spec 7 opens for it
 
-- **Status:** accepted
+- **Status:** accepted; its refusal of two suggestions reading each other, and its field released
+  for good, superseded in part by [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md)
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
+- **History:** on 2026-12-12 [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md) allowed
+  two suggestions reading each other, alone in their loop, which this record refused with every
+  cycle through a suggestion. A write to one of such a pair takes the other back, the one exception
+  to *any write releases the field for good*. The case *two suggestions reading each other* is now
+  the pair's, and *a cycle through a suggestion is refused* is *every other loop through a
+  suggestion is refused*.
 - **Verified by:** `packages/core/src/suggest.test.ts`. Against an engine that does not release a
   field when it is written, *a person writing the field releases it for good* fails in every case —
   a value of their own, the one suggested, `null` and `''`, the group around it written whole and the

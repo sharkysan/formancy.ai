@@ -19,6 +19,12 @@ describe('relatedWires', () => {
     expect(relatedWires(nodes, new Set(['stay', 'items']))).toEqual(['stay', 'stay.board', 'items', 'items[0].qty'])
   })
 
+  test('a write to the whole form, whose wire is empty, is related to every field', () => {
+    // `setValue([], …)` writes the root, whose wire is `''`: matched like any other wire, it was
+    // related to nothing, so no field heard of a value loaded whole and each kept its old snapshot.
+    expect(relatedWires(nodes, new Set(['']))).toEqual(nodes.map(({ wire }) => wire))
+  })
+
   test('a field written twice over is named once', () => {
     // Named once per write rather than once per field, a check would be asked twice about one answer.
     expect(relatedWires(nodes, new Set(['stay', 'stay.board']))).toEqual(['stay', 'stay.board'])

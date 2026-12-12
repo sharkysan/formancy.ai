@@ -443,6 +443,35 @@ describe('a suggestion that cannot be written', () => {
   })
 })
 
+describe('a pair in a repeater’s rows, which validation refuses (0249)', () => {
+  test('opens, and writes neither, as one suggestion there writes nothing', () => {
+    // Decided, not refused as a loop: alone in their loop, the two are a pair to the order, and no
+    // suggestion in a row is ever written, so the pair is inert. Refused, an engine handed the
+    // document unvalidated would treat as a loop two rules that never write.
+    const schema = formWith(
+      [
+        {
+          key: 'items',
+          type: 'repeater',
+          minItems: 1,
+          fields: [
+            { key: 'litres', type: 'number' },
+            { key: 'cubic', type: 'number' },
+          ],
+        },
+      ],
+      [
+        { target: 'items[].cubic', kind: 'suggest', cel: 'item.litres / 1000.0' },
+        { target: 'items[].litres', kind: 'suggest', cel: 'item.cubic * 1000.0' },
+      ],
+    )
+    const engine = engineFor(schema)
+    engine.setValue(['items', 0, 'litres'], 3000)
+
+    expect(valueAt(engine, 'items', 0, 'cubic')).toBeUndefined()
+  })
+})
+
 describe('a suggestion that reaches what it changes itself', () => {
   test('stops where the bound on passes leaves it, rather than running for ever', () => {
     // Shown only while it does not hold its suggestion: written, hidden and cleared, shown empty and
@@ -464,24 +493,277 @@ describe('a suggestion that reaches what it changes itself', () => {
   })
 })
 
-describe('a cycle through a suggestion is refused, as one among computed rules is', () => {
-  test('two suggestions reading each other', () => {
-    // Accepted, each would be written from the other on every pass while both are untouched, and a
-    // rule that can start from nothing would count up with every keystroke anywhere in the form.
-    const schema = formWith(
-      [
-        { key: 'litres', type: 'number' },
-        { key: 'cubic', type: 'number' },
-      ],
-      [
-        { target: 'cubic', kind: 'suggest', cel: 'litres / 1000.0' },
-        { target: 'litres', kind: 'suggest', cel: 'cubic * 1000.0' },
-      ],
-    )
+/** Litres and cubic metres, each suggested from the other (0250), and a note to type elsewhere. */
+const numbers = (...keys: string[]): FieldDef[] => keys.map((key) => ({ key, type: 'number' }))
 
-    expect(() => engineFor(schema)).toThrow(GraphCycleError)
+const pairForm = formWith(
+  [
+    { key: 'litres', type: 'number' },
+    { key: 'cubic', type: 'number' },
+    { key: 'note', type: 'text' },
+  ],
+  [
+    { target: 'cubic', kind: 'suggest', cel: 'litres / 1000.0' },
+    { target: 'litres', kind: 'suggest', cel: 'cubic * 1000.0' },
+  ],
+)
+
+/** A pair that can start from nothing, each one more than the other: both the rule's, it counts up on every pass. */
+const counting: LogicRule[] = [
+  { target: 'a', kind: 'suggest', cel: '(b == null ? 0.0 : b) + 1.0' },
+  { target: 'b', kind: 'suggest', cel: '(a == null ? 0.0 : a) + 1.0' },
+]
+
+describe('two suggestions reading each other fill each other, whichever is typed (0250)', () => {
+  test('every time', () => {
+    // Refused as a loop, litres and cubic metres were left to host code, which the server's replay
+    // does not run. With the field typed released and nothing taken back, the second field typed
+    // filled the first once, and never again.
+    const engine = engineFor(pairForm)
+    expect(engine.value()).toEqual({})
+
+    engine.setValue(['litres'], 5000)
+    expect(valueAt(engine, 'cubic')).toBe(5)
+    engine.setValue(['cubic'], 7)
+    expect(valueAt(engine, 'litres')).toBe(7000)
+    engine.setValue(['litres'], 1000)
+    expect(valueAt(engine, 'cubic')).toBe(1)
   })
 
+  test('in a new form only the later is the rule’s, written from the earlier, so a pair that starts from nothing settles', () => {
+    // Both the rule's at once, each was written from the other on every pass, and a pair that can
+    // start from nothing counted up with every keystroke anywhere in the form.
+    const engine = engineFor(
+      formWith(
+        [
+          { key: 'a', type: 'number' },
+          { key: 'b', type: 'number' },
+          { key: 'note', type: 'text' },
+        ],
+        counting,
+      ),
+    )
+    const pair = (): unknown[] => [valueAt(engine, 'a'), valueAt(engine, 'b')]
+    expect(pair()).toEqual([undefined, 1])
+    for (const keystroke of ['1', '2', '3']) engine.setValue(['note'], keystroke)
+    expect(pair()).toEqual([undefined, 1])
+
+    engine.setValue(['b'], 5)
+    expect(pair()).toEqual([6, 5])
+    engine.setValue(['a'], 2)
+    expect(pair()).toEqual([2, 3])
+    for (const keystroke of ['4', '5']) engine.setValue(['note'], keystroke)
+    expect(pair()).toEqual([2, 3])
+  })
+
+  test.each(['client', 'server'] as const)('in a value handed over, in %s mode, neither is the rule’s, and both are kept as handed', (mode) => {
+    // Two answers handed over that disagree are still somebody's: a suggestion written over either
+    // would store a value nobody gave, and on the server one the response never held. That they
+    // agree is a `validate` rule for the author to write.
+    expect(engineFor(pairForm, { mode, initialValue: { litres: 5000, cubic: 9 } }).value()).toEqual({ litres: 5000, cubic: 9 })
+  })
+
+  test('and typing one there fills the other, as in a new form', () => {
+    // A resumed draft owns nothing until somebody types; then the field typed takes its partner
+    // back, or the pair would convert in a new form and never in a draft.
+    const engine = engineFor(pairForm, { initialValue: { litres: 5000, cubic: 9 } })
+    engine.setValue(['note'], 'x')
+    expect([valueAt(engine, 'litres'), valueAt(engine, 'cubic')]).toEqual([5000, 9])
+
+    engine.setValue(['litres'], 1000)
+    expect(valueAt(engine, 'cubic')).toBe(1)
+    engine.setValue(['cubic'], 2)
+    expect(valueAt(engine, 'litres')).toBe(2000)
+  })
+
+  test('in groups, as at the top level, and a group written whole around one takes the other back', () => {
+    // A node is the field (0240), so a group stands between nothing: refused, a pair in groups was
+    // left to host code. A write to the group around a field releases it (0249), and is the
+    // person's answer there as typing is.
+    const schema = formWith(
+      [
+        { key: 'litre', type: 'group', fields: [{ key: 'amount', type: 'number' }] },
+        { key: 'cubic', type: 'group', fields: [{ key: 'amount', type: 'number' }] },
+      ],
+      [
+        { target: 'litre.amount', kind: 'suggest', cel: 'cubic.amount * 1000.0' },
+        { target: 'cubic.amount', kind: 'suggest', cel: 'litre.amount / 1000.0' },
+      ],
+    )
+    const engine = engineFor(schema)
+
+    engine.setValue(['litre', 'amount'], 3000)
+    expect(valueAt(engine, 'cubic', 'amount')).toBe(3)
+    engine.setValue(['cubic'], { amount: 2 })
+    expect(valueAt(engine, 'litre', 'amount')).toBe(2000)
+    engine.setValue(['litre', 'amount'], 5000)
+    expect(valueAt(engine, 'cubic', 'amount')).toBe(5)
+  })
+
+  test('a write holding both answers both, and takes neither back', () => {
+    // The whole form, or a group holding both, written at once gives both answers. Taken back as
+    // each other's partner, one of the two was the rule's again and written over at the next pass.
+    const inGroup = formWith(
+      [
+        {
+          key: 'conv',
+          type: 'group',
+          fields: [
+            { key: 'litres', type: 'number' },
+            { key: 'cubic', type: 'number' },
+          ],
+        },
+        { key: 'note', type: 'text' },
+      ],
+      [
+        { target: 'conv.cubic', kind: 'suggest', cel: 'conv.litres / 1000.0' },
+        { target: 'conv.litres', kind: 'suggest', cel: 'conv.cubic * 1000.0' },
+      ],
+    )
+    const whole = engineFor(pairForm)
+    whole.setValue([], { litres: 1, cubic: 9 })
+    whole.setValue(['note'], 'x')
+    expect([valueAt(whole, 'litres'), valueAt(whole, 'cubic')]).toEqual([1, 9])
+
+    const group = engineFor(inGroup)
+    group.setValue(['conv'], { litres: 1, cubic: 9 })
+    group.setValue(['note'], 'x')
+    expect(group.value()).toEqual({ conv: { litres: 1, cubic: 9 }, note: 'x' })
+  })
+
+  test('typing a field with the value it already holds takes the other back, filled on the next pass', () => {
+    // Pinned as it is: the store hears no change for the same value, so no pass runs until the next
+    // write anywhere. A fix fills the partner at once, and the documents must then say so (0250).
+    const engine = engineFor(pairForm, { initialValue: { litres: 5000, cubic: 9 } })
+
+    engine.setValue(['cubic'], 9)
+    expect(valueAt(engine, 'litres')).toBe(5000)
+    engine.setValue(['note'], 'x')
+    expect(valueAt(engine, 'litres')).toBe(9000)
+  })
+
+  test('a computed rule reading one of the two reads what the pair wrote, in the same pass', () => {
+    // The pair is two fields among the others in the order (0240): run before the pair, a fee read
+    // the later field as the pass before had left it, whichever of the two was typed.
+    const schema = formWith(
+      [{ key: 'fee', type: 'number' }, ...pairForm.model.fields],
+      [{ target: 'fee', kind: 'computed', cel: 'cubic > 2.0 ? 60.0 : 0.0' }, ...(pairForm.logic?.rules ?? [])],
+    )
+    const engine = engineFor(schema)
+
+    engine.setValue(['litres'], 3000)
+    expect(valueAt(engine, 'fee')).toBe(60)
+    engine.setValue(['cubic'], 1)
+    expect([valueAt(engine, 'litres'), valueAt(engine, 'fee')]).toEqual([1000, 0])
+  })
+})
+
+describe('one of a pair emptied', () => {
+  test('leaves the other at its last conversion, which is sent as an answer, pinned as it is', () => {
+    // A rule over an empty field cannot be evaluated and writes nothing (0189), so the other keeps
+    // what it was worked out to: litres emptied, the cubic metres converted from them stay and are
+    // submitted beside no litres. Pinned so that changing it is a decision: an engine that emptied
+    // the other on a rule it could not evaluate would fail here, and the page saying so would be wrong.
+    const engine = engineFor(pairForm)
+    engine.setValue(['litres'], 2000)
+    engine.setValue(['litres'], null)
+
+    expect(engine.submission()).toEqual({ litres: null, cubic: 2 })
+  })
+
+  test('but a pair whose rules suggest nothing for nothing, `dyn(null)`, empties the other', () => {
+    // The way an author keeps no stale conversion, which `logic.md` and the playground show: a
+    // result of `null` is written as an emptied number is. An engine that wrote no `null` a rule
+    // returned would keep the 2 here, and the page would be offering an author a guard that guards
+    // nothing. A plain `null` branch is refused by the type check, so `dyn` it is.
+    const schema = formWith(numbers('litres', 'cubic'), [
+      { target: 'cubic', kind: 'suggest', cel: 'litres == null ? dyn(null) : litres / 1000.0' },
+      { target: 'litres', kind: 'suggest', cel: 'cubic == null ? dyn(null) : cubic * 1000.0' },
+    ])
+    const engine = engineFor(schema)
+    engine.setValue(['litres'], 2000)
+    engine.setValue(['litres'], null)
+    expect(engine.submission()).toEqual({ litres: null, cubic: null })
+    engine.setValue(['cubic'], 3)
+    engine.setValue(['cubic'], null)
+    expect(engine.submission()).toEqual({ litres: null, cubic: null })
+  })
+})
+
+describe('a field of a pair shown again after its hiding cleared it', () => {
+  test('is filled from the other, which is let go', () => {
+    // Taken back beside a partner that was the rule's, both were: each written from the other on
+    // every pass, the pair counted up with each keystroke anywhere in the form.
+    const engine = engineFor(
+      formWith(
+        [{ key: 'show', type: 'checkbox' }, ...numbers('a', 'b'), { key: 'note', type: 'text' }],
+        [...counting, { target: 'b', kind: 'visible', cel: 'show == true' }],
+      ),
+    )
+    const pair = (): unknown[] => [valueAt(engine, 'a'), valueAt(engine, 'b')]
+    engine.setValue(['show'], true)
+    engine.setValue(['b'], 10)
+    expect(pair()).toEqual([11, 10])
+
+    // Hidden, `b` is cleared, and `a`, the rule's, follows it to nothing.
+    engine.setValue(['show'], false)
+    expect(pair()).toEqual([1, undefined])
+    engine.setValue(['show'], true)
+    expect(pair()).toEqual([1, 2])
+    for (const keystroke of ['1', '2', '3']) engine.setValue(['note'], keystroke)
+    expect(pair()).toEqual([1, 2])
+  })
+
+  test('and when both are shown again at once, in a group, only the later is the rule’s, as in a new form', () => {
+    // Both taken back, each was written from the other and counted up; the earlier kept instead, a
+    // group shown again opened otherwise than the new form it opened as.
+    const engine = engineFor(
+      formWith(
+        [
+          { key: 'show', type: 'checkbox' },
+          { key: 'g', type: 'group', fields: numbers('a', 'b') },
+          { key: 'note', type: 'text' },
+        ],
+        [
+          { target: 'g.a', kind: 'suggest', cel: '(has(g.b) ? g.b : 0.0) + 1.0' },
+          { target: 'g.b', kind: 'suggest', cel: '(has(g.a) ? g.a : 0.0) + 1.0' },
+          { target: 'g', kind: 'visible', cel: 'show == true' },
+        ],
+      ),
+    )
+    const pair = (): unknown[] => [valueAt(engine, 'g', 'a'), valueAt(engine, 'g', 'b')]
+    engine.setValue(['show'], true)
+    expect(pair()).toEqual([undefined, 1])
+
+    engine.setValue(['g', 'a'], 5)
+    expect(pair()).toEqual([5, 6])
+    engine.setValue(['show'], false)
+    engine.setValue(['show'], true)
+    expect(pair()).toEqual([undefined, 1])
+    for (const keystroke of ['1', '2', '3']) engine.setValue(['note'], keystroke)
+    expect(pair()).toEqual([undefined, 1])
+  })
+
+  test('but shown by two rules in one pass, the one shown last is, pinned as it is', () => {
+    // A residual (0250): each field shown is taken back and lets its partner go, so of two shown
+    // one after the other the second is the rule's, here the earlier. Both were cleared, so the one
+    // the rule writes is written from nothing: no figure a conversion computes, only one a pair that
+    // starts from nothing does. Still one at a time, which is what keeps it from counting up.
+    const engine = engineFor(
+      formWith(
+        [{ key: 'show', type: 'checkbox' }, ...numbers('a', 'b'), { key: 'note', type: 'text' }],
+        [...counting, { target: 'b', kind: 'visible', cel: 'show == true' }, { target: 'a', kind: 'visible', cel: 'show == true' }],
+      ),
+    )
+    const pair = (): unknown[] => [valueAt(engine, 'a'), valueAt(engine, 'b')]
+    engine.setValue(['show'], true)
+    expect(pair()).toEqual([1, undefined])
+    for (const keystroke of ['1', '2', '3']) engine.setValue(['note'], keystroke)
+    expect(pair()).toEqual([1, undefined])
+  })
+})
+
+describe('every other loop through a suggestion is refused, as one among computed rules is', () => {
   test('a suggestion and a computed rule reading it back', () => {
     // The computed field is the engine's whatever is typed, so it never releases the suggestion it
     // reads, and the two would write each other on every pass.
@@ -493,6 +775,25 @@ describe('a cycle through a suggestion is refused, as one among computed rules i
       [
         { target: 'a', kind: 'suggest', cel: 'b * 1.0' },
         { target: 'b', kind: 'computed', cel: 'a * 1.0' },
+      ],
+    )
+
+    expect(() => engineFor(schema)).toThrow(GraphCycleError)
+  })
+
+  test('a pair with a longer loop through it', () => {
+    // The shapes are `computed-order.test.ts`'s; this one holds that the engine asks the whole graph
+    // before it drops the pair's edge, or a computed field in a loop of suggestions opened.
+    const schema = formWith(
+      [
+        { key: 'a', type: 'number' },
+        { key: 'b', type: 'number' },
+        { key: 'c', type: 'number' },
+      ],
+      [
+        { target: 'a', kind: 'suggest', cel: 'b * 1.0' },
+        { target: 'b', kind: 'suggest', cel: 'a + c' },
+        { target: 'c', kind: 'computed', cel: 'a * 2.0' },
       ],
     )
 
