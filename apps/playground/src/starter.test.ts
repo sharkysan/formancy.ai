@@ -179,14 +179,24 @@ describe('the starter schema', () => {
     expect(inRow.length).toBeGreaterThan(0)
   })
 
+  /** The demo's suggestions, and of them the pairs: two number fields each filled by typing the other (0250), found by typing rather than by reading the expressions. */
+  const suggested = (STARTER_SCHEMA.logic?.rules ?? []).filter((rule) => rule.kind === 'suggest')
+  const fills = (typed: string, filled: string): boolean => {
+    const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY })
+    engine.setValue([typed], 2)
+    return typeof engine.getFieldSnapshot([filled]).value === 'number'
+  }
+  const numbers = suggested.filter(({ target }) => STARTER_SCHEMA.model.fields.find(({ key }) => key === target)?.type === 'number').map(({ target }) => target)
+  const pairs = numbers.flatMap((one, at) => numbers.slice(at + 1).flatMap((other) => (fills(one, other) && fills(other, one) ? [[one, other] as const] : [])))
+
   test('demonstrates a suggestion, on a field a person may then answer for themselves (0249)', () => {
     // A suggest rule in the format and none in the demo is the documented-but-inert failure: a
     // visitor could read that a field can be filled until somebody answers it and never see one.
     // Opened with nothing handed in, the field holds the suggestion; typed into, it holds the answer.
-    const suggested = (STARTER_SCHEMA.logic?.rules ?? []).filter((rule) => rule.kind === 'suggest')
-    expect(suggested.length).toBeGreaterThan(0)
+    const single = suggested.filter(({ target }) => !pairs.flat().includes(target))
+    expect(single.length).toBeGreaterThan(0)
 
-    for (const { target } of suggested) {
+    for (const { target } of single) {
       const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY })
       const field = engine.getFieldSnapshot([target])
       expect(field.value, target).toEqual(expect.any(String))
@@ -195,6 +205,26 @@ describe('the starter schema', () => {
       engine.setValue([target], '2027-01-04')
       engine.setValue(['country'], 'CH')
       expect(engine.getFieldSnapshot([target]).value, target).toBe('2027-01-04')
+    }
+  })
+
+  test('demonstrates a pair, two fields each filled from the other whichever is typed, and really converting (0250)', () => {
+    // The same failure for a pair: the format allows two suggestions reading each other, and a
+    // visitor could not see one. Typed one way, the other is worked out; typed back with three times
+    // that, the first is three times what it was, so the two rules are one conversion and its
+    // inverse rather than two figures that merely change.
+    expect(pairs.length).toBeGreaterThan(0)
+
+    for (const [one, other] of pairs) {
+      const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY })
+      engine.setValue([one], 2)
+      const converted = engine.getFieldSnapshot([other]).value as number
+      expect(converted, other).not.toBe(2)
+
+      engine.setValue([other], converted * 3)
+      expect(engine.getFieldSnapshot([one]).value, one).toBe(6)
+      engine.setValue([one], 1)
+      expect(engine.getFieldSnapshot([other]).value, other).toBe(converted / 2)
     }
   })
 })

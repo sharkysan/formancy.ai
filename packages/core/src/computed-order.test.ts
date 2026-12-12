@@ -16,9 +16,19 @@ function rule(target: string, cel: string): Computation {
   return { target, references: referencedPaths(parsed.ast) }
 }
 
+/** A `suggest` rule, which may pair with another reading it back (0250). */
+function suggestion(target: string, cel: string): Computation {
+  return { ...rule(target, cel), suggests: true }
+}
+
 /** The targets in the order one pass runs them. */
 function ordered(rules: readonly Computation[], fields: readonly string[]): string[] {
-  return computedOrder(rules, (computation) => computation, fields).map(({ target }) => target)
+  return computedOrder(rules, (computation) => computation, fields).order.map(({ target }) => target)
+}
+
+/** The pairs of suggestions allowed to read each other, earlier first. */
+function paired(rules: readonly Computation[], fields: readonly string[]): ReadonlyArray<readonly [string, string]> {
+  return computedOrder(rules, (computation) => computation, fields).pairs
 }
 
 /** The cycle the order is refused with, or undefined when it is not refused. */
@@ -483,6 +493,124 @@ describe('the order among rules that do not read each other', () => {
     // graph as a duplicate, and a node keeping only the last rule's reads runs the first too soon.
     const rules = [rule('total', 'subtotal * 1.1'), rule('subtotal', '1.0'), rule('total', '2.0')]
 
-    expect(computedOrder(rules, (computation) => computation, ['total', 'subtotal'])).toEqual([rules[1], rules[0], rules[2]])
+    expect(computedOrder(rules, (computation) => computation, ['total', 'subtotal']).order).toEqual([rules[1], rules[0], rules[2]])
+  })
+})
+
+/*
+ * The one loop allowed (0250): two suggestions, each reading the other's field, with nothing else
+ * in a loop with them — litres and cubic metres. The earlier field in the model's order runs
+ * first: its edge to the later one is dropped before the graph is built, so the later waits for it.
+ * Which of the two writes is the engine's to decide, one at a time (`suggestions.ts`).
+ */
+describe('two suggestions reading each other, alone in their loop', () => {
+  const litres = suggestion('litres', 'cubic * 1000.0')
+  const cubic = suggestion('cubic', 'litres / 1000.0')
+
+  test('are accepted, the earlier in the model run first however the document lists the rules', () => {
+    // Refused as a loop, two fields that convert each other were left to host code, which the
+    // server's replay does not run. With the later field's edge dropped instead, the later field
+    // ran first, and with the document's order deciding, the same form ran two ways.
+    expect(ordered([litres, cubic], ['litres', 'cubic'])).toEqual(['litres', 'cubic'])
+    expect(ordered([cubic, litres], ['litres', 'cubic'])).toEqual(['litres', 'cubic'])
+    expect(ordered([litres, cubic], ['cubic', 'litres'])).toEqual(['cubic', 'litres'])
+    expect(paired([litres, cubic], ['cubic', 'litres'])).toEqual([['cubic', 'litres']])
+  })
+
+  test('in a group, or across two, earlier by the place of the field itself', () => {
+    // A node is the field, not its top-level name (0240), so a pair in groups is two nodes like any
+    // other. Placed by its group alone, a pair in one group had no earlier field at all.
+    const inOne = [suggestion('conv.litres', 'conv.cubic * 1000.0'), suggestion('conv.cubic', 'conv.litres / 1000.0')]
+    expect(ordered(inOne, ['conv', 'conv.cubic', 'conv.litres'])).toEqual(['conv.cubic', 'conv.litres'])
+    expect(paired(inOne, ['conv', 'conv.cubic', 'conv.litres'])).toEqual([['conv.cubic', 'conv.litres']])
+
+    const acrossTwo = [suggestion('a.litres', 'b.cubic * 1000.0'), suggestion('b.cubic', 'a.litres / 1000.0')]
+    expect(paired(acrossTwo, ['b', 'b.cubic', 'a', 'a.litres'])).toEqual([['b.cubic', 'a.litres']])
+  })
+
+  test('two pairs sharing no field are two pairs', () => {
+    // Each is alone in its own loop; refusing the second because the form has a first would make a
+    // second conversion impossible for no reason either loop gives.
+    const rules = [litres, cubic, suggestion('chf', 'eur / 0.95'), suggestion('eur', 'chf * 0.95')]
+
+    expect(paired(rules, ['litres', 'cubic', 'chf', 'eur'])).toEqual([
+      ['litres', 'cubic'],
+      ['chf', 'eur'],
+    ])
+  })
+})
+
+describe('every other loop through a suggestion is refused, as one among computed rules is', () => {
+  test('a ring of three suggestions', () => {
+    // No two of them read each other, so no field is the other's partner to take back, and each
+    // would be written round the ring from the one before it.
+    const ring = [suggestion('a', 'b * 1.0'), suggestion('b', 'c * 1.0'), suggestion('c', 'a * 1.0')]
+
+    expect(cycle(ring, ['a', 'b', 'c'])).toEqual(['a', 'b', 'c', 'a'])
+  })
+
+  test('a suggestion and a computed rule reading each other', () => {
+    // The computed field is the engine's whatever is typed, so it never lets the suggestion go, and
+    // the two would write each other on every pass.
+    expect(cycle([suggestion('a', 'b * 1.0'), rule('b', 'a * 1.0')], ['a', 'b'])).toEqual(['a', 'b', 'a'])
+  })
+
+  test('a pair with a longer loop through the edge it would drop', () => {
+    // `a -> b -> c -> a` runs through `a -> b`, the pair's earlier edge. Dropped before the whole
+    // graph was asked whether the pair is alone, it took the longer loop with it, and a computed
+    // field inside a loop of suggestions was accepted. The loop named is the first the walk meets,
+    // here the pair's own: either is one the author can break.
+    const rules = [suggestion('a', 'b * 1.0'), suggestion('b', 'c + a'), rule('c', 'a * 2.0')]
+
+    expect(cycle(rules, ['a', 'b', 'c'])).toEqual(['a', 'b', 'a'])
+  })
+
+  test('a field a computed rule writes beside a suggestion, which validation refuses', () => {
+    // The computed rule writes `a` whatever is typed, so `a` is never one at a time: paired because a
+    // suggestion was on it too, the two fields wrote each other on every pass in an engine handed
+    // the document unvalidated.
+    const rules = [suggestion('a', 'b * 1.0'), rule('a', 'b * 2.0'), suggestion('b', 'a * 1.0')]
+
+    expect(cycle(rules, ['a', 'b'])).toEqual(['a', 'b', 'a'])
+  })
+
+  test('two pairs sharing a field', () => {
+    // `a` paired with both `b` and `c` has no one partner to take back when it is typed. Each pair
+    // excused the other as a pair, both edges were dropped, and the three were accepted.
+    const rules = [suggestion('a', 'b + c'), suggestion('b', 'a * 1.0'), suggestion('c', 'a * 1.0')]
+
+    expect(cycle(rules, ['a', 'b', 'c'])).toEqual(['a', 'b', 'a'])
+  })
+})
+
+describe('a form with no pair', () => {
+  test('is ordered and refused as it was before pairs, whichever of its rules are suggestions', () => {
+    // A pair found where there is none drops an edge: a rule runs before what it reads, or a loop is
+    // accepted. Over random rules on top-level fields and on fields of a group, loops among them,
+    // marking any of them suggestions changes neither the order nor the loop a form is refused
+    // with, so long as no two suggestions read each other.
+    const fields = ['a', 'b', 'c', 'g', 'g.x', 'g.y']
+    const targets = ['a', 'b', 'c', 'g.x', 'g.y']
+    const outcome = (rules: readonly Computation[]): unknown => {
+      const loop = cycle(rules, fields)
+      return loop === undefined ? ordered(rules, fields) : { loop }
+    }
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ target: fc.constantFrom(...targets), reads: fc.subarray(targets), suggests: fc.boolean() }), { maxLength: 5 }).map((drawn) =>
+          // One rule a field, as validation has it.
+          drawn.filter((each, index) => drawn.findIndex((other) => other.target === each.target) === index),
+        ),
+        (drawn) => {
+          const reads = (one: (typeof drawn)[number], other: (typeof drawn)[number]): boolean => one.reads.includes(other.target)
+          fc.pre(!drawn.some((one) => one.suggests && drawn.some((other) => other !== one && other.suggests && reads(one, other) && reads(other, one))))
+          const cel = (read: readonly string[]): string => (read.length === 0 ? '1.0' : read.join(' + '))
+
+          const asComputed = drawn.map(({ target, reads: read }) => rule(target, cel(read)))
+          const asDrawn = drawn.map(({ target, reads: read, suggests }) => (suggests ? suggestion(target, cel(read)) : rule(target, cel(read))))
+          expect(outcome(asDrawn)).toEqual(outcome(asComputed))
+        },
+      ),
+    )
   })
 })

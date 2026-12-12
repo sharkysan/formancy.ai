@@ -1256,6 +1256,92 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'two suggested values that read each other fill each other, whichever is typed',
+    description:
+      "Two suggest rules that each read the other's field are a pair, the one loop between rules a form may have: whichever of the two somebody types, the other is worked out from it, every time, and only one of them is filled at a time. The steps type into each number box in turn, the first again after the second, so a renderer is held to taking a person's typing in a box the engine filled a moment before, and to drawing what the engine then writes into the other. A box that kept a value of its own, or wrote back the one it was given as somebody's answer, would leave the second figure behind the first. A glass is a quarter of a litre, so every figure converts exactly both ways.",
+    tags: ['calculation'],
+    schema: {
+      specVersion: '7',
+      id: 'drinks',
+      title: 'Drinks',
+      model: {
+        fields: [
+          {
+            key: 'litres',
+            type: 'number',
+            label: 'Drinks, in litres',
+          },
+          {
+            key: 'glasses',
+            type: 'number',
+            label: 'Drinks, in glasses of 25 cl',
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'glasses',
+            kind: 'suggest',
+            cel: 'litres * 4.0',
+          },
+          {
+            target: 'litres',
+            kind: 'suggest',
+            cel: 'glasses / 4.0',
+          },
+        ],
+      },
+    },
+    steps: [
+      {
+        set: {
+          litres: 2,
+        },
+      },
+      {
+        expectValue: {
+          glasses: 8,
+        },
+      },
+      {
+        set: {
+          glasses: 12,
+        },
+      },
+      {
+        expectValue: {
+          litres: 3,
+        },
+      },
+      {
+        set: {
+          litres: 1.5,
+        },
+      },
+      {
+        expectValue: {
+          glasses: 6,
+        },
+      },
+      {
+        expectNoErrors: true,
+      },
+      {
+        submit: true,
+      },
+      {
+        expectSubmit: {
+          status: 'accepted',
+          data: {
+            litres: 1.5,
+            glasses: 6,
+          },
+        },
+      },
+    ],
+  },
+  {
     name: 'a suggested value fills a new form until somebody answers the field',
     description:
       'A suggest rule writes its result into its field in a form opened with nothing handed in, and keeps it up to date with what it reads for as long as nobody has written the field. The first answer somebody gives there is theirs, and the rule stops writing it, so a later change to what it reads leaves the answer alone. The steps in which a suggestion follows what it reads are what a renderer is held to, here for a text box, a number box, a list to choose from and a date: a control that wrote a value of its own into the field, as it mounted or by sending back what the engine had just written, would answer the field for the person, and the suggestion would stop following before anybody had touched it.',

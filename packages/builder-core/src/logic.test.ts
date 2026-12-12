@@ -122,6 +122,16 @@ describe('where a suggestion is offered (0249)', () => {
     expect(refused.filter((target) => offered(target))).toEqual([])
   })
 
+  test('on a field another suggestion reads, so the second of a pair is offered too (0250)', () => {
+    // Control: the validator sees no loop, and the engine allows this one. Refused here, an author
+    // could write one half of litres and cubic metres and never the other.
+    const paired = {
+      ...document,
+      logic: { rules: [...(document.logic?.rules ?? []), { target: 'contact.town', kind: 'suggest', cel: 'string(visited)' }] },
+    } as FormSchema
+    expect(offered('visited', paired)).toBe(true)
+  })
+
   test('nor in a document of a version before 7, which cannot hold one', () => {
     expect(offered('visited', { ...document, specVersion: '6' })).toBe(false)
   })

@@ -8,6 +8,14 @@ export interface Computation {
   readonly target: string
   /** What its expression reads, as `referencedPaths` reports it. */
   readonly references: readonly string[]
+  /** Whether it is a `suggest` rule, which may pair with one reading it back (0250). */
+  readonly suggests?: boolean
+}
+
+/** The order, and the pairs of suggestions in it that read each other, each as its earlier field and its later. */
+export interface ComputedOrder<T> {
+  readonly order: T[]
+  readonly pairs: ReadonlyArray<readonly [earlier: string, later: string]>
 }
 
 /** One read of a rule: the model path it names, and whether it waits for every row rule it overlaps, or only for those of lists at the top level. */
@@ -60,9 +68,18 @@ interface Read {
  * A rule's place is the model's order of the top-level field it writes, a row rule of a list inside
  * a group after them all, then the document's; `inPlace` orders the rules from their places and
  * their waits, keeping a rule's place in main's order where it can. The cycle a form is refused
- * with is `buildGraph`'s, which walks the same places.
+ * with is `buildGraph`'s, which walks the same places. `fields` are the model's, every path in its
+ * order, as `modelDataPaths` gives them.
+ *
+ * **One loop is allowed: a pair** (0250) — two suggestions, each reading the other's field, with
+ * nothing else in a loop with them, such as litres and cubic metres. The earlier field's edge to
+ * the later one is dropped, so the later waits for it and the pair runs in the model's order; the
+ * engine lets one of the two write at a time. Whether a pair is alone is asked of the whole graph
+ * before any edge is dropped: dropped first, an edge takes with it a longer loop that ran through
+ * it, and a second pair sharing a field excuses the first. Every other loop is refused as before,
+ * and a form without a pair is ordered as before.
  */
-export function computedOrder<T>(rules: readonly T[], computation: (rule: T) => Computation, fields: readonly string[]): T[] {
+export function computedOrder<T>(rules: readonly T[], computation: (rule: T) => Computation, fields: readonly string[]): ComputedOrder<T> {
   const placed = rules
     .map((rule) => {
       const { target, references } = computation(rule)
@@ -113,10 +130,37 @@ export function computedOrder<T>(rules: readonly T[], computation: (rule: T) => 
       .map(({ target }) => target)
 
   const edges = [...nodes].map(([target, { written, reads }]) => ({ id: target, dependsOn: [...new Set([...writersOf(reads), ...containersOf(written)])] }))
+
+  // A field a computed rule writes pairs with nothing, even beside a suggestion on it, which
+  // validation refuses: that rule writes it whatever is typed.
+  const computes = new Set(rules.map(computation).flatMap(({ target, suggests }) => (suggests ? [] : [target])))
+  const dependsOn = new Map(edges.map(({ id, dependsOn }) => [id, dependsOn]))
+  /** Every field `id` waits for, through any chain; `id` itself only when one leads back to it. */
+  const waitsFor = (id: string, seen = new Set<string>()): Set<string> => {
+    for (const next of dependsOn.get(id)!) if (!seen.has(next)) waitsFor(next, seen.add(next))
+    return seen
+  }
+  // The pairs, each found from its earlier field: two suggestions reading each other, alone in the
+  // whole graph as it stands before any edge is dropped, so that of everything the earlier waits
+  // for, only its partner waits for it in turn.
+  const pairs = edges.flatMap(({ id, dependsOn: reads }) =>
+    reads
+      .filter(
+        (other) =>
+          !computes.has(id) &&
+          !computes.has(other) &&
+          fields.indexOf(id) < fields.indexOf(other) &&
+          dependsOn.get(other)!.includes(id) &&
+          [...waitsFor(id)].every((each) => each === id || each === other || !waitsFor(each).has(id)),
+      )
+      .map((other) => [id, other] as const),
+  )
+  for (const [earlier, later] of pairs) dependsOn.get(earlier)!.splice(dependsOn.get(earlier)!.indexOf(later), 1)
+
   const graph = buildGraph(edges) // the cycle gate: throws GraphCycleError with the trace
   const rankOf = new Map(placed.map(({ target, rank }) => [target, rank]))
   const position = new Map(inPlace(edges, graph.order, (id) => rankOf.get(id)!).map((target, index) => [target, index]))
-  return placed.toSorted((a, b) => position.get(a.target)! - position.get(b.target)!).map(({ rule }) => rule)
+  return { order: placed.toSorted((a, b) => position.get(a.target)! - position.get(b.target)!).map(({ rule }) => rule), pairs }
 }
 
 /**

@@ -344,9 +344,10 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0237](0237-a-host-may-add-content-beside-a-fields-control.md) | A host may add content of its own beside a select's or a typeahead's box, on the box's line | accepted |
 | [0238](0238-a-time-or-an-instant-declares-its-precision.md) | A time or an instant declares its precision, and every answer to it has that width | accepted |
 | [0239](0239-spec-6-freezes-with-the-property-it-opened-for.md) | Spec 6 freezes with the property it was opened for, and nothing opens version 7 yet | accepted |
-| [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md) | A computed rule depends on the fields it reads, not on their top-level names | accepted |
+| [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md) | A computed rule depends on the fields it reads, not on their top-level names | accepted; extended by 0250, which allows one loop, two suggestions reading each other |
 | [0243](0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md) | Every page of the site's own build is sent as static HTML, and the browser takes it over as it was sent | accepted |
 | [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md) | A skipped page's answers are left out of what is stored, not out of what is judged | accepted |
 | [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md) | A pass runs again over an answer a hiding cleared, at most once more for each place a rule runs | accepted |
 | [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md) | A list a rule hides as the form opens is given its first rows when it is shown | accepted |
-| [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md) | A field can suggest a value until somebody answers it, and spec 7 opens for it | accepted |
+| [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md) | A field can suggest a value until somebody answers it, and spec 7 opens for it | accepted; its refusal of two suggestions reading each other, and its field released for good, superseded in part by 0250 |
+| [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md) | Two suggestions that read each other are a pair, the one loop a form may have | accepted |

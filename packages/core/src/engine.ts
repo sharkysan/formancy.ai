@@ -1,5 +1,5 @@
 import type { FieldDef, LogicRule } from '@formancy/spec'
-import { resolveText } from '@formancy/spec'
+import { modelDataPaths, resolveText } from '@formancy/spec'
 import { captureCapabilities, compile, evaluate } from '@formancy/expressions'
 import type { Capabilities, DeclaredType, ExpressionKind, Program, VariableDeclarations } from '@formancy/expressions'
 import { computedOrder } from './computed-order.js'
@@ -278,11 +278,11 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // The cycle gate. Only computed and suggest rules WRITE, so only they can loop — and the graph is known
   // before any evaluation, so a form that can loop is refused here, the cycle named, never
   // persisted and never shipped to a user. What a rule depends on is `computed-order.ts`'s (0240, 0249).
-  /** Computed and suggest rules in dependency order, so one settled pass suffices. */
-  const computedInOrder: CompiledRule[] = computedOrder(
+  /** Computed and suggest rules in dependency order, so one settled pass suffices, and the pairs of suggestions in it (0250). */
+  const { order: computedInOrder, pairs } = computedOrder(
     compiledRules.filter((entry) => entry.rule.kind === 'computed' || entry.rule.kind === 'suggest'),
-    (entry) => ({ target: entry.rule.target, references: entry.program.references }),
-    Object.keys(declarations),
+    (entry) => ({ target: entry.rule.target, references: entry.program.references, suggests: entry.rule.kind === 'suggest' }),
+    modelDataPaths(schema.model),
   )
 
   const metaRules = compiledRules.filter((entry) => entry.rule.kind === 'visible' || entry.rule.kind === 'required' || entry.rule.kind === 'disabled')
@@ -324,7 +324,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   /** What a `visible` rule hides and its hiding clears. A hidden branch carries no data (A4): what a pass computes there its rules read, and it keeps none (0247). */
   const clearedWires = new Set<string>()
   /** Which fields a suggestion still writes: in a new form, those nobody has written (0249). */
-  const suggestions = createSuggestions({ rules: allRules, model: schema.model, fresh: options.initialValue === undefined, cleared: clearedWires })
+  const suggestions = createSuggestions({ rules: allRules, model: schema.model, fresh: options.initialValue === undefined, cleared: clearedWires, pairs })
   // Inherited: what a rule hides or disables, it hides or disables whole — a group with
   // the fields in it, a repeater with its rows (0184). A page walked past hides too, on its own.
   const hiddenAt = (path: Path): boolean => withinAny(hiddenWires, path) || skips.hides(path)

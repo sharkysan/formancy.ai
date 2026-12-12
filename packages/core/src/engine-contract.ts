@@ -132,7 +132,9 @@ export interface FormEngine {
   /**
    * Not on a field a computed rule writes, or inside one: its value is the rule's (`readOnly`, 0181).
    * A write at a suggested field, around it or at the root (`[]`) releases it for good, even with the
-   * value the rule suggested and even with nothing: the rule no longer writes it (0249).
+   * value the rule suggested and even with nothing: the rule no longer writes it (0249). Of a pair,
+   * two suggestions reading each other, a write to one takes the other back, so it is filled from
+   * the one written; a write holding both answers both (0250).
    */
   setValue(path: Path, value: unknown): void
   touch(path: Path): void

@@ -191,6 +191,17 @@ happens — the form's first pass among them. There the suggestion is written be
 `visible` rules run, as a default is filled, and read before it is cleared, which is A3's residual
 reached by a value a new form starts with.
 
+Two suggestions reading each other are a pair
+([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and the replay owns
+neither of them as it owns no suggested field, so it stores both as the browser sent them, one worked
+out from the other there. The walks' form *two numbers suggested from each other, typed either way
+round, one hidden and shown again, and read by a fee* holds a pair, the hiding of one of the two, a
+fee computed from the other and a requirement; the browser and the replay agreed over it at the
+suite's runs and twice at 4,000 walks on 2026-12-12. It has not been seen failing, and it is weaker
+than it looks: in a walk one of the pair is always worked out from the other, so a replay that
+worked either out again would store the same figure. What it holds is that a pair settles alike on
+both sides beside a hiding, a fee and a requirement.
+
 *Residual:* **a form whose rules reach, through each other, what they change themselves stops at
 that bound**, in whichever state its last pass left, which its rules do not agree with, and the
 server's replay, which starts from what the browser sends rather than from where the browser stood,
@@ -1665,10 +1676,36 @@ engine makes, on a React number box, select and date changed to do it after each
 Angular text control changed to do it after each write. Material's controls were run through the fixture, not
 changed to see it fail.
 
+**Of a pair, a write to one gives the other back to its rule**
+([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and that is the one
+place a rule writes over a field somebody answered and the hiding did not clear. Two suggestions
+reading each other — litres and cubic metres — are the one loop a form may have: typing the cubic
+metres after the litres works the litres out again from them, over what was typed there. That is
+intended: the figure typed last is the one the person means, and the other is filled with it
+converted, in front of them. At most one of the two is the rule's at a time, so neither writes the
+other round — in a new form only the later — and a write holding both, to the group around them or
+the whole form, answers both. A value handed over owns neither, so the replay writes neither.
+Verified by *two suggestions reading each other fill each other, whichever is typed (0250)* and *a
+field of a pair shown again after its hiding cleared it* in `packages/core/src/suggest.test.ts`:
+against an engine that owns both of a pair, a pair that can start from nothing counts up in a new
+form; against one that takes nothing back, the second field typed never fills the first. In the
+renderers, by the `suggested-pair` conformance fixture under React, Angular and Material, which the
+engine before refused as a cycle.
+
 *Residual:*
 
+- **Typing the second field of a pair writes over the first**, answered or not — intended, above.
+  Somebody typing both figures from two sources that disagree keeps the one typed last and its
+  conversion, not both.
+- **A pair handed in with both values keeps both, agreeing or not.** A resumed draft, a prefill or a
+  body an integrator posts owns neither field, so two figures that disagree are stored as sent. That
+  they agree is a `validate` rule for the author to write; nothing writes it for them, and the
+  description of `suggest` in the schema says so.
 - **A field shown again is filled again**, including for somebody who had answered it before it
-  was hidden, since the hiding cleared that answer.
+  was hidden, since the hiding cleared that answer. Of a pair both shown again by two rules in one
+  pass, the one shown last is the rule's, not the later — both were cleared, so it is written from
+  nothing. Pinned as it is by *but shown by two rules in one pass, the one shown last is* in
+  `suggest.test.ts`.
 - **Only the four controls the fixture draws are driven.** Every other shipped control — a tick
   box, a radio group, a list of ticks, a time, a date and time, a long text, a rating or a slider,
   a typeahead, a tag picker, a ranking, a matrix, rich text, a file, a signature, a masked or a
@@ -2135,6 +2172,19 @@ From the upgrade the engine no longer opens a form version published with one: i
 answers, and every submission is a `500` storing nothing, with a line at `error`, until a version
 without the loop is published. Building each stored version with the new engine finds every one;
 `MIGRATIONS.md` gives the steps.
+
+**Two suggestions reading each other, with nothing else in a loop with them, are not refused**: a
+pair, the one loop a form may have
+([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). The earlier field's
+edge to the later is dropped before the graph is built, so the pass writes the earlier and then the
+later once each, and at most one of the two is written at all — the one somebody did not type — so
+neither is written from what it wrote itself. Whether a pair is alone is asked of the whole graph
+before its edge is dropped: a ring of three suggestions, a suggestion and a computed rule reading it
+back, a pair with a longer loop through it and two pairs sharing a field are refused, as before. Held
+by *two suggestions reading each other, alone in their loop*, *every other loop through a suggestion
+is refused* and the property *a form with no pair is ordered and refused as it was before pairs* in
+`packages/core/src/computed-order.test.ts`; dropping the edge before asking accepts the pair with a
+longer loop through it and the two pairs sharing a field.
 
 What is not refused, on purpose: a row rule in a repeater inside a group reading a list inside a
 group, or a group, whole — `size(order.lines)`, `order.lines[index - 1].qty`, `size(order.other)`,

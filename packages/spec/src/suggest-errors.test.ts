@@ -39,6 +39,12 @@ describe('a suggest rule', () => {
     expect(errorsOf(formWith([suggest('visited'), suggest('contact.town', 'visited')]))).toEqual([])
   })
 
+  test('reading another suggestion that reads it back is valid: a pair is the engine’s to judge (0250)', () => {
+    // Control. Whether two suggestions reading each other are alone in their loop is a question of
+    // the whole graph, which the engine's order answers; a refusal here would refuse every pair.
+    expect(errorsOf(formWith([suggest('visited', 'contact.town'), suggest('contact.town', 'visited')]))).toEqual([])
+  })
+
   test('in a version 6 document is refused by name', () => {
     // A version 6 reader has never heard of the kind: ignoring it would drop the suggestion
     // without a word, so the version that may carry it is named instead (0051).

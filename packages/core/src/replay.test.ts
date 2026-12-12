@@ -252,6 +252,31 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
       specVersion: '7',
     },
   },
+  {
+    // Two suggestions reading each other (0250): in the browser one of the two is the rule's at a
+    // time and typing either takes the other back; in the replay neither is, which agrees only
+    // because both are sent as answers. A hiding clears the later, so it is shown again and filled
+    // from the earlier, and a fee reads the earlier, which a hiding never empties (A3's residual).
+    name: 'two numbers suggested from each other, typed either way round, one hidden and shown again, and read by a fee',
+    schema: {
+      ...form(
+        'converted',
+        [
+          { key: 'show', type: 'checkbox', label: 'Show' },
+          { key: 'litres', type: 'number', label: 'Litres' },
+          { key: 'cubic', type: 'number', label: 'Cubic metres', required: true },
+          { key: 'fee', type: 'number', label: 'Fee' },
+        ],
+        [
+          { target: 'cubic', kind: 'suggest', cel: 'litres / 1000.0' },
+          { target: 'litres', kind: 'suggest', cel: 'cubic * 1000.0' },
+          { target: 'cubic', kind: 'visible', cel: 'show == true' },
+          { target: 'fee', kind: 'computed', cel: 'litres > 2000.0 ? 60.0 : 0.0' },
+        ],
+      ),
+      specVersion: '7',
+    },
+  },
 ]
 
 /**

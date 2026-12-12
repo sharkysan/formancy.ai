@@ -1,8 +1,13 @@
 # 0240 — A computed rule depends on the fields it reads, not on their top-level names
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md),
+  which allows one loop, two suggestions reading each other
 - **Date:** 2026-11-22
 - **Deciders:** Daniel Bacher
+- **History:** on 2026-12-12 [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md) opened
+  the cycle gate for one shape: two suggestions reading each other, alone in their loop, are a pair,
+  and the earlier field's edge to the later is dropped before the graph is built. Every other loop
+  is refused as this record says, and a form without a pair is ordered as it was.
 - **Extends:** [0018](0018-static-dependencies.md), whose graph this keeps and whose nodes it makes
   fields, and narrows [0042](0042-freeze-the-spec.md)'s promise that a form written now keeps
   working, for a version whose computed rules loop field by field where top-level names saw none

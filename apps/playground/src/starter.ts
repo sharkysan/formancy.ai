@@ -234,6 +234,11 @@ export const STARTER_SCHEMA = {
         max: 5,
         step: 0.5,
       },
+      // Two suggestions that read each other, a pair (spec 7, 0250): type the litres and the
+      // glasses are worked out, type the glasses and the litres are, every time. A glass is
+      // 25 cl, so the figures convert exactly both ways rather than to a tail of decimals.
+      { key: 'drinksLitres', type: 'number', label: { $t: 'drinksLitres' }, min: 0 },
+      { key: 'drinksGlasses', type: 'number', label: { $t: 'drinksGlasses' }, min: 0 },
       // ranking: options put in order, and the answer is that order. Spec 4's first new
       // type. Bounded to two, so ranking all three shows what a bound does — "your top
       // two" is `maxItems`, and the engine refuses a third on the server as well (0138).
@@ -445,6 +450,13 @@ export const STARTER_SCHEMA = {
             { kind: 'field', path: 'voucher' },
             { kind: 'field', path: 'recommend' },
             { kind: 'field', path: 'portions' },
+            {
+              kind: 'row',
+              children: [
+                { kind: 'field', path: 'drinksLitres' },
+                { kind: 'field', path: 'drinksGlasses' },
+              ],
+            },
             { kind: 'field', path: 'priorities' },
             { kind: 'field', path: 'verdict' },
           ],
@@ -558,6 +570,11 @@ export const STARTER_SCHEMA = {
       // day of their own — from then on the day is theirs. `today()` is an instant, so the day is
       // its first ten characters; written whole, a date field would not take it.
       { target: 'wantedBy', kind: 'suggest', cel: "string(today() + duration('168h')).substring(0, 10)" },
+      // A pair (0250): each of the two drinks fields is suggested from the other, the one loop a
+      // form may have. Only one of them is filled at a time, so they never write each other round;
+      // two figures handed in that disagree are both kept, since a draft owns neither.
+      { target: 'drinksGlasses', kind: 'suggest', cel: 'drinksLitres * 4.0' },
+      { target: 'drinksLitres', kind: 'suggest', cel: 'drinksGlasses / 4.0' },
       // A rule reading a LIST answer. Untouched, `extras` is `[]` rather than
       // null, which is why this is false before the first tick instead of
       // failing and showing the field it was meant to hide.

@@ -190,6 +190,27 @@ describe('an answer that does not work', () => {
     }
   })
 
+  test('two suggestions reading each other are a pair, handed back rather than refused as a loop (0250)', async () => {
+    // The engine is the builders' only cycle check, asked through `engineRefusal`. While it refused
+    // the pair, a model asked for litres and cubic metres that fill each other was told its form
+    // loops, and the run gave up on the one loop a form may have.
+    const converted = {
+      ...GOOD,
+      specVersion: '7',
+      model: {
+        fields: [...GOOD.model.fields, { key: 'litres', type: 'number', label: 'Litres' }, { key: 'cubic', type: 'number', label: 'Cubic metres' }],
+      },
+      logic: {
+        rules: [
+          { target: 'cubic', kind: 'suggest', cel: 'litres / 1000.0' },
+          { target: 'litres', kind: 'suggest', cel: 'cubic * 1000.0' },
+        ],
+      },
+    }
+
+    expect(await authorForm(scripted(JSON.stringify(converted)), 'litres and cubic metres', { attempts: 1 })).toMatchObject({ ok: true, attempts: 1 })
+  })
+
   test('only the most recent complaint is repeated', async () => {
     const ask = scripted('not json', JSON.stringify({ specVersion: '2' }), JSON.stringify(GOOD))
 

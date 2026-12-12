@@ -194,6 +194,9 @@ compile every expression, build the dependency graph
    ├─ cycle ──▶ refused, with the trace   ([0018](../decisions/0018-static-dependencies.md))
    │                     a node per field, so the trace names fields
    │                     ([0240](../decisions/0240-a-computed-rule-depends-on-the-fields-it-reads.md))
+   │                     but two suggestions reading each other, alone
+   │                     in their loop, are a pair and pass
+   │                     ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md))
    ▼
 re-check every expression with leaves typed as the MODEL says
    │                     the engine types them `dyn`, so an unfinished answer
@@ -233,7 +236,8 @@ UPDATE forms.current_version_id          ([0025](../decisions/0025-immutability-
 CREATE per-form partial indexes for fields marked indexed
 ```
 
-A form that could loop is never persisted. A published version is never
+A form that could loop is never persisted, but for a pair of suggestions, which writes
+one of its two fields at most and each once. A published version is never
 modified. **The two hash branches come before the declaration check**, and that
 order is the point: an editor whose document already matches what is published
 has nothing to merge — somebody else wrote exactly what they were going to

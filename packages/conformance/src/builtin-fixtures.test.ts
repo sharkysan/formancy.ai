@@ -71,6 +71,7 @@ describe('builtinFixtures', () => {
       'a wizard validates the current page on next and the whole form on submit',
       'conditional visibility follows country',
       "several answers from one list, stored in the list's own order",
+      'two suggested values that read each other fill each other, whichever is typed',
     ])
   })
 

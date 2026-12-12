@@ -118,6 +118,9 @@ name given. From the first value written there the answer is the person's. A for
 draft, a prefill or the server's replay of a submission is not filled, so what the server stores is
 what was sent. Both builders offer it only on a field that can take one
 ([0249](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+Two suggestions that read each other, litres and cubic metres, are a pair, the one loop a form may
+have: whichever of the two is typed fills the other, even if it was answered before
+([0250](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
 A new document is written in it.
 
 **Spec version 6 is frozen** ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), with one property: a

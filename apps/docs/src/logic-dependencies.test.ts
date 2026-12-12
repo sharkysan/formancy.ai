@@ -99,3 +99,44 @@ describe('what logic.md says a dependency is', () => {
     expect(engineRefusal(withRule(cycle.split(' -> ')[0]!, `string(${whole})`))).toBe(`Dependency cycle: ${cycle}`)
   })
 })
+
+describe('the pair logic.md shows', () => {
+  /** The rules of the page's pair, as its example lists them. */
+  function pairRules(): { target: string; kind: 'suggest'; cel: string }[] {
+    const from = page.indexOf('### Two suggestions that read each other are a pair')
+    expect(from, 'the section on a pair is gone from logic.md').toBeGreaterThan(-1)
+    const block = /```jsonc\n([\s\S]*?)```/.exec(page.slice(from))?.[1] ?? ''
+    return block
+      .split('\n')
+      .filter((line) => line.startsWith('{'))
+      .map((line) => JSON.parse(line) as { target: string; kind: 'suggest'; cel: string })
+  }
+
+  test('opens, and whichever of its two fields is typed fills the other', () => {
+    // A pair is the one loop a form may have; a page offering one the engine refused as a cycle, or
+    // one whose second field never follows the first, sends an author to write a form that does not
+    // do what the page says. Each typed figure is worked back from the other, so any conversion and
+    // its inverse pass, and a field left unfilled or filled once and never again fails.
+    const rules = pairRules()
+    expect(rules.map((rule) => rule.kind)).toEqual(['suggest', 'suggest'])
+    const [first, second] = rules.map((rule) => rule.target) as [string, string]
+    const schema: FormSchema = {
+      specVersion: '7',
+      id: 'pair',
+      title: 'Pair',
+      model: { fields: [first, second].map((key) => ({ key, type: 'number' })) },
+      logic: { rules },
+    }
+    expect(engineRefusal(schema)).toBeUndefined()
+    const engine = createFormEngine({ schema, capabilities: CLOCK })
+    const read = (key: string): number => engine.getFieldSnapshot([key]).value as number
+
+    engine.setValue([first], 2000)
+    const converted = read(second)
+    expect(typeof converted).toBe('number')
+    engine.setValue([second], converted * 3)
+    expect(read(first)).toBeCloseTo(6000)
+    engine.setValue([first], 1000)
+    expect(read(second)).toBeCloseTo(converted / 2)
+  })
+})

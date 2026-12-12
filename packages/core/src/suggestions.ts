@@ -17,7 +17,8 @@ import { parsePath, withinAny } from './path.js'
  *   reaches the server as an answer, like a typed one, and the replay writes none of its own.
  * - **A person writing a target releases it for good**, even with the value the rule suggested and
  *   even with nothing, and so does a write to a group around it or to the whole form: a suggestion
- *   that came back over a deleted value would overwrite an answer.
+ *   that came back over a deleted value would overwrite an answer. Only a write to its partner, in
+ *   a pair, takes it back (below).
  * - **A field shown again after its hiding cleared it is the rule's again**, as such a field takes
  *   its default again; the engine asks only once a value handed over has settled (0247).
  * - **Nothing is written where a hiding has cleared the field.** A computed rule writes there, and
@@ -29,13 +30,17 @@ import { parsePath, withinAny } from './path.js'
  *   it cleared, and a reader that cannot be evaluated then keeps what it computed (A3's residual).
  * - **Only a field outside a repeater's rows that collects an answer is ever the rule's.** The
  *   document refuses the rest (`suggest-errors.ts`); an engine handed one anyway never writes it.
+ * - **Of a pair, at most one is the rule's at a time** (0250), so the two cannot write each other
+ *   round: a new form, or the pair shown again at once, owns only the later, written from the
+ *   earlier, and a field taken back lets its partner go. A person writing one of the two takes the
+ *   other back, so whichever is typed fills the other; a write holding both answers both.
  */
 export interface Suggestions {
   /** Whether a pass writes the rule's result: a computed rule's always, a suggestion's while its field is the rule's and not cleared by a hiding. */
   writes(rule: LogicRule): boolean
-  /** A person wrote `wire`: each target it is, holds or lies inside is released — every one for the root, whose wire is `''`. Called before the write, so the pass it starts leaves the field alone. */
+  /** A person wrote `wire`: each target it is, holds or lies inside is released — every one for the root, whose wire is `''` — and the partner of each is taken back. Called before the write, so the pass it starts leaves the field alone. */
   typed(wire: string): void
-  /** `wire` was shown again after its hiding cleared it: the targets in it are the rule's again. True when there are any, so the pass runs again to fill them. */
+  /** `wire` was shown again after its hiding cleared it: the targets in it are the rule's again, and their partners let go. True when there are any, so the pass runs again to fill them. */
   shown(wire: string): boolean
 }
 
@@ -46,23 +51,31 @@ export function createSuggestions(input: {
   fresh: boolean
   /** The wires a hiding has cleared, as the engine keeps them. */
   cleared: ReadonlySet<string>
+  /** The pairs of suggestions reading each other, earlier first, as `computedOrder` finds them. */
+  pairs: ReadonlyArray<readonly [string, string]>
 }): Suggestions {
   const fields = new Map(modelDataFields(input.model).map(({ path, def }) => [path, def]))
   const targets = input.rules.filter((rule) => rule.kind === 'suggest' && fillable(rule.target, fields.get(rule.target))).map((rule) => rule.target)
-  const owned = new Set(input.fresh ? targets : [])
+  const owned = new Set<string>()
+  /** `taken` are the rule's again; of a pair then both owned, the one not taken goes, or the earlier when both were. */
+  const take = (taken: readonly string[]): void => {
+    for (const target of taken) if (targets.includes(target)) owned.add(target)
+    for (const [earlier, later] of input.pairs) if (owned.has(earlier) && owned.has(later)) owned.delete(taken.includes(later) ? earlier : later)
+  }
+  if (input.fresh) take(targets)
 
   return {
     writes: (rule) => rule.kind !== 'suggest' || (owned.has(rule.target) && !withinAny(input.cleared, parsePath(rule.target))),
 
     typed(wire) {
-      for (const target of targets) {
-        if (wire === '' || target === wire || target.startsWith(`${wire}.`) || wire.startsWith(`${target}.`)) owned.delete(target)
-      }
+      const written = targets.filter((target) => wire === '' || target === wire || target.startsWith(`${wire}.`) || wire.startsWith(`${target}.`))
+      for (const target of written) owned.delete(target)
+      for (const pair of input.pairs) if (written.includes(pair[0]) !== written.includes(pair[1])) take(pair.filter((target) => !written.includes(target)))
     },
 
     shown(wire) {
       const inside = targets.filter((target) => target === wire || target.startsWith(`${wire}.`))
-      for (const target of inside) owned.add(target)
+      take(inside)
       return inside.length > 0
     },
   }
