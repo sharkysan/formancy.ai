@@ -528,8 +528,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   let applyingRules = false
   /** A value handed over — a draft, a prefill, the replay — has no default filled, even where its first settling shows a field again (0197). */
   let handed = options.initialValue !== undefined
-  /** While the form first settles, a hiding clears nothing until the lists it shows are topped up, so no answer goes by a list read short (0248). */
-  let settling = true
+  /** What a hiding clears as the form opens, given back unchecked where its field ends that shown and empty: none is lost to a list read short (0248). */
+  let keptAside: Map<string, unknown> | undefined = new Map()
   /** Errors track edits LIVE only after the first validation: a pristine form
    *  must not shout while the user types their first answer, but a corrected
    *  field must not keep wearing yesterday's error either. */
@@ -574,16 +574,15 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined || mode === 'server' ? 1 : rows.count(entry.row.repeater)), 0)
 
   /**
-   * A pass of every rule, over the answers as the pass began. One that changed them — an answer cleared as a field was
-   * hidden, a default filled or a list topped up as one was shown, or one a host or a moved row put where a hiding
-   * cleared, which the pass reads and removes — runs again (0247). A chain settles a link a pass, so a pass again for
-   * each place the rules run in settles every form whose rules do not reach, through each other, what they change
-   * themselves; one that does stops there instead of running forever.
+   * A pass of every rule, over the answers as the pass began. One that changed them — an answer cleared as a field was hidden, a
+   * default filled or a list topped up as one was shown, or one a host or a moved row put where a hiding cleared, which the pass
+   * reads and removes — runs again (0247). A chain settles a link a pass, so a pass again for each place the rules run in settles
+   * every form whose rules do not reach, through each other, what they change themselves; one that does stops there instead.
    */
   function applyRules(pass = 0): void {
     if (compiledRules.length === 0 || applyingRules) return
     applyingRules = true
-    let again = !settling && [...clearedWires].some((wire) => store.get(parsePath(wire)) !== undefined)
+    let again = [...clearedWires].some((wire) => store.get(parsePath(wire)) !== undefined)
     try {
       const capabilities: Capabilities = captureCapabilities(capabilitySource!)
       const bag = buildBag()
@@ -632,8 +631,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 hiddenWires.add(wire)
                 if (def?.clearOnHide !== false) {
                   clearedWires.add(wire)
-                  if (!settling && store.get(path) !== undefined) again = true
-                  if (!settling) store.remove(path)
+                  if (store.get(path) !== undefined) again = true
+                  if (store.get(path) !== undefined) keptAside?.set(wire, store.get(path))
+                  store.remove(path)
                 }
               }
             }
@@ -669,7 +669,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         }
 
         metaChanged.push(...pruneStale([hiddenWires, clearedWires, disabledWires, requiredWires], rows, repeaterByWire))
-        for (const wire of clearedWires) if (!settling && store.get(parsePath(wire)) !== undefined) store.remove(parsePath(wire))
+        for (const wire of clearedWires) if (store.get(parsePath(wire)) !== undefined) store.remove(parsePath(wire))
       })
 
       invalidate(withContents(metaChanged))
@@ -817,7 +817,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     invalidate(related)
     // And it invalidates every check about it, which is what the generation
     // inside `runChecksFor` enforces for answers already in flight.
-    for (const wire of related) runChecksFor(wire)
+    for (const wire of related) if (!keptAside?.has(wire)) runChecksFor(wire)
     // Which pages are live can change with any answer, and the fields on a page
     // that has just been walked past have to stop being validated in the same
     // turn — not on the next one, when somebody has already pressed Submit.
@@ -917,16 +917,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   let visibleErrorsCache: ReadonlyArray<{ path: string; codes: readonly string[] }> | undefined
   let visibleErrorsCacheVersion = -1
 
-  // Adopt first: a seeded row must not be handed an id that rows already in the data are using.
+  // Adopt first, so that a seeded row is not handed an id a row in the data uses; then the first pass, before anyone asks.
   for (const repeater of repeaters) rows.adopt(repeater)
-
-  // The first pass: initial visibility and computed values, before anyone asks.
   applyRules()
-  // minItems is a MODEL property, so the engine tops lists up rather than each renderer in a mount effect, which
-  // StrictMode double-invokes: after that pass, and not one a rule hides, which is topped up when shown (0248).
+  // minItems is the engine's to honour, not a renderer's mount effect (0023): after that pass, and not for a list a rule hides (0248).
   for (const repeater of repeaters) if (!withinAny(hiddenWires, repeater.path)) rows.topUp(repeater)
-  settling = false
-  if (clearedWires.size > 0) applyRules()
+  store.transact(() => {
+    for (const [wire, value] of keptAside!)
+      if (!withinAny(hiddenWires, parsePath(wire)) && store.get(parsePath(wire)) === undefined) store.set(parsePath(wire), value)
+  })
+  keptAside = undefined
   handed = false
   // Which pages are live, before anybody has typed: a form that opens on a page
   // the answers already walk past would open on an empty step.

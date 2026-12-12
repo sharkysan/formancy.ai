@@ -21,9 +21,9 @@ gave: every such response was refused. A draft of it opened with the reason clea
 list with `clearOnHide: false` stored the rows it was given, though nobody saw them. A list is now
 topped up once the first pass has said which lists a `visible` rule hides, and one it hides is given
 its first rows when it is shown
-([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)); while
-the form first settles, a hiding clears nothing until the lists it shows are topped up, so a list
-shown but handed over short keeps the answers its rows show. A short submission whose list is shown
+([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)); what
+a hiding clears as the form opens is given back, once the lists are topped up, wherever its field is
+then shown and empty, so a list shown but handed over short costs none of the answers its rows show. A short submission whose list is shown
 is still topped up rather than refused, as
 [0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. **Fixed with it: a
 list shown while its page was walked past met the person below its minimum** when the page was

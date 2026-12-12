@@ -372,6 +372,76 @@ describe('a list a rule hides is given its first rows when it is shown, not befo
     expect(asked).toEqual([])
   })
 
+  test('an answer the form hides as it opens decides no list, and what it hid keeps its answer', () => {
+    // Held back unhidden while the form settled, the answer to a question shown only to adults showed
+    // the children's list, which was topped up; the next pass read that row and cleared the reason,
+    // and the replay refused the response for want of it. With a list whose hiding keeps its rows, a
+    // new form kept a row nobody was shown.
+    const chained = (clearOnHide: boolean) =>
+      ({
+        specVersion: '5',
+        id: 'chained',
+        title: 'Chained',
+        model: {
+          fields: [
+            { key: 'adult', type: 'checkbox' },
+            { key: 'hasKids', type: 'checkbox', default: true },
+            { key: 'kids', type: 'repeater', minItems: 1, clearOnHide, fields: [{ key: 'name', type: 'text', default: 'Kim' }] },
+            { key: 'reason', type: 'text', required: true },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'hasKids', kind: 'visible', cel: 'adult == true' },
+            { target: 'kids', kind: 'visible', cel: 'hasKids == true' },
+            { target: 'reason', kind: 'visible', cel: 'size(kids) == 0' },
+          ],
+        },
+      }) as FormSchema
+    const replay = createFormEngine({ schema: chained(true), initialValue: { hasKids: true, reason: 'none' }, mode: 'server', capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.submission()).toEqual({ reason: 'none' })
+    expect(createFormEngine({ schema: chained(false), capabilities }).value()).toEqual({})
+  })
+
+  test('a computed field in a group the form hides as it opens is not checked', async () => {
+    // Held back while the form settled, the value computed into the hidden group asked the
+    // deployment's check about an answer nobody gave.
+    const asked: unknown[] = []
+    const grouped = {
+      specVersion: '5',
+      id: 'grouped',
+      title: 'Grouped',
+      model: {
+        fields: [
+          { key: 'show', type: 'checkbox' },
+          { key: 'g', type: 'group', fields: [{ key: 'code', type: 'text' }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'g', kind: 'visible', cel: 'show == true' },
+          { target: 'g.code', kind: 'computed', cel: "'X1'" },
+          { target: 'g.code', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({
+      schema: grouped,
+      capabilities,
+      checks: {
+        known: async ({ value }) => {
+          asked.push(value)
+          return undefined
+        },
+      },
+    })
+    await engine.settle()
+
+    expect(asked).toEqual([])
+  })
+
   test('one shown while its page is walked past has its rows when the page is walked into', () => {
     // Nothing tops a list up as its page is walked into, and the list shown while its page was
     // skipped was not topped up either: it met the person below its minimum and refused the form,
