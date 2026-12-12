@@ -251,6 +251,9 @@ const pageAnswer: RemoteOptionsAnswer = await paging['points']!.resolve({
   path: 'point',
   query: 'b',
   values: [],
+  // Required since 0252: a request built by hand, as a test of a source builds it, says what it
+  // was told, and `{}` is a field that reads no other answer.
+  answers: {},
   locale: 'en',
   limit: 2,
   signal: new AbortController().signal,

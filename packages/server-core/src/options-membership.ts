@@ -1,4 +1,5 @@
-import { getAt } from '@formancy/core'
+import { getAt, parsePath } from '@formancy/core'
+import { canonicalize, optionsAnswers } from '@formancy/spec'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { flattenPages } from './pages.js'
 
@@ -22,31 +23,67 @@ import { flattenPages } from './pages.js'
 /** One named source, as the deployment configured it. */
 export interface ServerOptionsSource {
   /**
-   * Which of these values this source does NOT offer.
+   * Which of these values this source does NOT offer, for these answers.
    *
    * Phrased as the rejects rather than the members so an adapter can answer from a
    * SQL `IN` clause without materialising a list — a source with two million rows
    * is exactly the case `optionsSource` exists for.
    *
+   * `answers` is what the browser's search was told for the same field and row: each
+   * `optionsReads` entry as the document writes it, with the answer submitted for it, a
+   * field nobody answered left out, and `{}` for a field that reads nothing. The values
+   * are those of every field and row told the same answers, so an adapter narrows once,
+   * `WHERE building = $1 AND code IN (…)`
+   * ([0252](../../../docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+   *
+   * **An adapter that ignores `answers` checks against its whole list**, as before the
+   * argument existed. That weakens what is checked: a value from the list for other
+   * answers — a room of another building — is accepted.
+   *
+   * `answers` is frozen and its values are copies, because they were the submission's own
+   * lists: an adapter that writes into them — sorts one in place — throws, and the submission
+   * is refused as the source unavailable rather than stored as nobody sent it.
+   *
    * Absent means: *this source exists, and I cannot check membership.* That is a
    * legitimate configuration and it weakens the guarantee, which is why the
    * guarantee is written down rather than implied.
    */
-  members?(values: readonly string[]): Promise<readonly string[]>
+  members?(values: readonly string[], answers: Readonly<Record<string, unknown>>): Promise<readonly string[]>
 }
 
 export type ServerOptionsSources = Readonly<Record<string, ServerOptionsSource>>
 
+/** One sourced answer: where, from which list, the value, and what that list is told. */
+export interface SourcedAnswer {
+  path: string
+  source: string
+  value: string
+  /** What the field's `optionsReads` names, in its own row, as `optionsAnswers` works it out. */
+  answers: Readonly<Record<string, unknown>>
+}
+
 /**
- * Every sourced answer in a submission, as `path → { source, value }`.
+ * Every sourced answer in a submission, as `path → { source, value, answers }`.
  *
  * Walked from the SCHEMA over the value, never from the value's own shape — the
  * same way `referencedFileIds` does it. A walk driven by what arrived would let a
- * client dodge the check by omitting a property, and hidden branches have already
- * been stripped by the engine before this runs.
+ * client dodge the check by omitting a property.
+ *
+ * The value is what the replay judged, `engine.value()`: a branch a rule hides has
+ * already been cleared from it unless it says `clearOnHide: false`, and a page the
+ * answers walk past has NOT been stripped, since every rule reads it — so an answer
+ * there is checked, though it is not stored (0246).
+ *
+ * `answers` is read from the whole value by `optionsAnswers`, the function both
+ * renderers' searches are told with, so a value is checked against the list its
+ * field's answers narrow to as they were submitted: the list a browser asked for
+ * with those answers. Where a read field changed after the choice was made, that is
+ * not the list the person chose from, and an adapter reading the answers refuses a
+ * choice the new list does not offer (0252).
  */
-export function sourcedAnswers(schema: FormSchema, value: unknown): ReadonlyArray<{ path: string; source: string; value: string }> {
-  const found: Array<{ path: string; source: string; value: string }> = []
+export function sourcedAnswers(schema: FormSchema, value: unknown): readonly SourcedAnswer[] {
+  const found: SourcedAnswer[] = []
+  const read = (path: string): unknown => getAt(value, parsePath(path))
 
   const walk = (fields: readonly FieldDef[], data: unknown, prefix: string): void => {
     if (typeof data !== 'object' || data === null) return
@@ -69,6 +106,7 @@ export function sourcedAnswers(schema: FormSchema, value: unknown): ReadonlyArra
       }
 
       if (field.optionsSource === undefined) continue
+      const told = optionsAnswers(field.optionsReads, at, read)
 
       // A list answer is several answers to one question. This asked
       // `typeof held !== 'string'` and an array is not a string, so every value
@@ -84,7 +122,7 @@ export function sourcedAnswers(schema: FormSchema, value: unknown): ReadonlyArra
         // non-string is `modelViolations`' — a source asked about `{"$gt": ""}`
         // is a source handed a query it did not expect.
         if (typeof answer !== 'string' || answer === '') continue
-        found.push({ path: at, source: field.optionsSource, value: answer })
+        found.push({ path: at, source: field.optionsSource, value: answer, answers: told })
       }
     }
   }
@@ -110,23 +148,26 @@ export type MembershipOutcome =
 /**
  * Ask each source about the values submitted for it.
  *
- * One call per source rather than per answer, so a deployment sees `IN (…)` and not
- * a query per row.
+ * One call per source and set of answers rather than per answer, so a deployment sees
+ * `IN (…)` and not a query per row. Grouped by the answers' canonical form, so two
+ * fields told the same answers, listed in another order, are one question; a row told
+ * another building is another question, since its list is another list (0252).
  */
 export async function checkMembership(schema: FormSchema, value: unknown, sources: ServerOptionsSources | undefined): Promise<MembershipOutcome> {
   const answers = sourcedAnswers(schema, value)
   if (answers.length === 0 || sources === undefined) return { ok: true }
 
-  const bySource = new Map<string, Array<{ path: string; value: string }>>()
+  const byQuestion = new Map<string, { name: string; told: Readonly<Record<string, unknown>>; group: Array<{ path: string; value: string }> }>()
   for (const answer of answers) {
-    const group = bySource.get(answer.source) ?? []
-    group.push({ path: answer.path, value: answer.value })
-    bySource.set(answer.source, group)
+    const key = `${answer.source}\u0000${canonicalize(answer.answers)}`
+    const question = byQuestion.get(key) ?? { name: answer.source, told: answer.answers, group: [] }
+    question.group.push({ path: answer.path, value: answer.value })
+    byQuestion.set(key, question)
   }
 
   const errors: Record<string, string[]> = {}
 
-  for (const [name, group] of bySource) {
+  for (const { name, told, group } of byQuestion.values()) {
     // Its own, never inherited: `constructor` names no list this deployment has (0185).
     const source = Object.hasOwn(sources, name) ? sources[name] : undefined
     // A source the deployment has not configured cannot vouch for anything. Treated
@@ -138,7 +179,10 @@ export async function checkMembership(schema: FormSchema, value: unknown, source
 
     let rejected: readonly string[]
     try {
-      rejected = await source.members(group.map((entry) => entry.value))
+      rejected = await source.members(
+        group.map((entry) => entry.value),
+        told,
+      )
     } catch {
       return { ok: false, kind: 'source_unavailable', source: name }
     }

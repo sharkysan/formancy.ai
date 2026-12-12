@@ -1,7 +1,7 @@
-import { DestroyRef, computed, effect, inject, signal } from '@angular/core'
+import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core'
 import type { Signal, WritableSignal } from '@angular/core'
-import { acceptRemoteAnswer, capRemoteAnswer } from '@formancy/spec'
-import type { RemoteCompleteness, RemoteOption } from '@formancy/spec'
+import { acceptRemoteAnswer, capRemoteAnswer, sameOptionsAnswers } from '@formancy/spec'
+import type { OptionsAnswers, RemoteCompleteness, RemoteOption } from '@formancy/spec'
 import { injectOptionsSources } from './options-source.js'
 
 /**
@@ -21,7 +21,7 @@ import { injectOptionsSources } from './options-source.js'
  */
 
 export interface SourcedOptionsState {
-  /** The rows a source returned, empty until one does. */
+  /** The rows a source returned for the answers the list reads now; empty until one does. */
   rows: Signal<readonly RemoteOption[]>
   /** Names for values the form already holds, so a resumed draft is not blank. */
   named: Signal<ReadonlyMap<string, string>>
@@ -38,7 +38,8 @@ export interface SourcedOptionsState {
   /**
    * What the last SETTLED answer left out, kept while a newer search is in flight: the
    * rows on screen are still that answer's, and a search that settles on the same
-   * sentence then changes nothing a screen reader would hear again.
+   * sentence then changes nothing a screen reader would hear again. Put away with the
+   * rows when an answer the list reads changes.
    */
   completeness: Signal<RemoteCompleteness>
   /** The source's minimum query length, or 0. */
@@ -78,6 +79,13 @@ export interface SourcedOptionsInputs {
   stored: Signal<readonly string[]>
   /** What the control types into; a plain select passes a constant empty one. */
   query: Signal<string>
+  /**
+   * What the fields this one reads hold (`optionsReads`), in its own row; `{}` when it reads
+   * none. The search tracks it, so a changed answer asks again and aborts the search in flight.
+   * The names of what is stored read it untracked: a stored value is named the same whatever the
+   * list is narrowed by (0252).
+   */
+  answers: Signal<OptionsAnswers>
   locale: () => string
   /**
    * Whether this instance is the one that will render.
@@ -102,6 +110,9 @@ const MAX_ROWS = 50
 /** This binding's "nothing left out", one value, so storing it again is no change. */
 const COMPLETE: RemoteCompleteness = { kind: 'complete' }
 
+/** No rows, one value, for a list whose rows were asked for with other answers. */
+const NONE: readonly RemoteOption[] = []
+
 /**
  * Wire a field's remote options up.
  *
@@ -109,7 +120,7 @@ const COMPLETE: RemoteCompleteness = { kind: 'complete' }
  * is a constant empty one, which asks the source for everything and shows what fits.
  */
 export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptionsState {
-  const { sourceName, dataPath, stored, query, locale, enabled, disabled } = inputs
+  const { sourceName, dataPath, stored, query, answers, locale, enabled, disabled } = inputs
   const sources = injectOptionsSources()
   const destroyRef = inject(DestroyRef)
 
@@ -120,6 +131,15 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
   const completeness = signal<RemoteCompleteness>(COMPLETE)
   /** Moved by `retry` and read by the search, so asking again is the search re-running. */
   const attempt = signal(0)
+  /**
+   * The answers the rows were asked for with. Rows asked for with others are another list — the
+   * cantons of the country before — and are put away as the answer changes, by the `computed`s
+   * handed out below, not when the new search answers, or a person could choose from them
+   * meanwhile. A new query keeps them through its search, since they still answer what the list is
+   * narrowed by.
+   */
+  const rowsFor = signal(answers())
+  const current = computed(() => sameOptionsAnswers(rowsFor(), answers()))
 
   const source = computed(() => {
     const name = sourceName()
@@ -159,6 +179,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     const name = sourceName() ?? ''
     const path = dataPath()
     const off = disabled()
+    const told = answers()
     attempt()
 
     stop()
@@ -202,6 +223,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
           path,
           query: text,
           values: [],
+          answers: told,
           locale: locale(),
           limit: maxRows,
           signal: controller.signal,
@@ -218,6 +240,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
           const result = capRemoteAnswer(accepted, maxRows)
           rows.set(result.shown)
           completeness.set(result.completeness)
+          rowsFor.set(told)
         })
         .catch(() => {
           if (mine === generation) fail()
@@ -262,6 +285,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
         path: dataPath(),
         query: '',
         values: unnamed,
+        answers: untracked(answers),
         locale: locale(),
         limit: unnamed.length,
         signal: controller.signal,
@@ -282,11 +306,11 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
   })
 
   return {
-    rows: rows.asReadonly(),
+    rows: computed(() => (current() ? rows() : NONE)),
     named: named.asReadonly(),
     busy: busy.asReadonly(),
     failed: failed.asReadonly(),
-    completeness: completeness.asReadonly(),
+    completeness: computed(() => (current() ? completeness() : COMPLETE)),
     // `computed`, not a bare arrow: the template reads these, and a plain function
     // would re-run on every change detection instead of when its inputs move.
     needs: computed(() => source()?.minQueryLength ?? MIN_QUERY),

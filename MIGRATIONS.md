@@ -43,6 +43,12 @@ the documents.
   `validate` rule for the author to write
   ([0250](docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). An engine
   before it refuses such a document as a cycle.
+- `optionsReads` on a `select` or `selectboxes` with an `optionsSource`: the data paths of other
+  answers its source is told, written as a rule's target is. Every request to the source carries
+  them as `answers`, keyed as written, from the field's own row, and the server's `members` is asked
+  with the same answers. A source that reads nothing from `answers` offers what it offered before,
+  and an adapter's `members` that ignores its second argument checks what it checked before
+  ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
 answers it was given, whether a person typed them or kept what a rule suggested.
@@ -451,6 +457,37 @@ again.
   in spec 3 that names a check the deployment answers
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
+
+## A request to a source, and `members`, carry the answers (Unreleased)
+
+**If you implement an options source or a `members` function, nothing has to change.** A `resolve`
+that reads nothing from the request's `answers` offers what it offered before, and a `members` that
+takes the values alone still fits `ServerOptionsSource` and checks what it checked before
+([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). To
+narrow by another answer, the field names it in `optionsReads` and the source reads it:
+
+```ts
+members: (values, answers) => yourRoomsNotIn(values, { building: answers['sites[].building'] })
+```
+
+**If you build an `OptionsRequest` yourself** — a test that calls your source with a request
+literal, or a source that wraps another — it does not compile until it gives `answers`, required in
+`@formancy/react` and `@formancy/angular` alike. Give `answers: {}` for a field that reads nothing,
+which is what both renderers send for one.
+
+**If you call `members` yourself**, in a test of your adapter, through the `ServerOptionsSource`
+type: pass a second argument, `{}` for a field that reads nothing, or the answers keyed as the
+document writes them, `{ 'sites[].building': 'B1' }`.
+
+**If a test of yours compares what `sourcedAnswers` returns**, each entry now carries `answers`,
+`{}` for a field that reads nothing.
+
+**If your source writes into what it is told**: `answers` and every value in it are frozen copies,
+so a `resolve` or a `members` that sorts a list it was told in place now throws; on the server the
+submission it was asked about is refused as the source unavailable, `503`. Copy it first,
+`[...(answers['tags'] as string[])].sort()`.
+
+Nothing stored converts, and a document without `optionsReads` means what it meant.
 
 ## A loop between computed fields that only field paths show is refused (Unreleased)
 

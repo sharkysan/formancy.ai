@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { acceptRemoteAnswer, capRemoteAnswer } from '@formancy/spec'
+import { acceptRemoteAnswer, capRemoteAnswer, sameOptionsAnswers } from '@formancy/spec'
 import type { FieldDef, RemoteCompleteness, RemoteOption } from '@formancy/spec'
 import { useFormEngine } from './context.js'
 import { useOptionsSources } from './options-source.js'
+import { useOptionsAnswers } from './use-options-answers.js'
 
 /**
  * A field's options, from the document or from the deployment.
@@ -59,7 +60,7 @@ export interface RemoteState {
    * What the last settled answer left out. Kept while a newer search is in flight,
    * because the rows on screen are still that answer's, so its sentence still describes
    * them; reset only where those rows stop being shown — a failure, a refusal, a query
-   * under the minimum, a disabled field.
+   * under the minimum, a disabled field, an answer the list reads changing.
    */
   completeness: RemoteCompleteness
   /**
@@ -79,6 +80,9 @@ const MAX_ROWS = 50
  * React bails out of the render rather than repeating one.
  */
 const COMPLETE: RemoteCompleteness = { kind: 'complete' }
+
+/** No rows, for a list whose rows were asked for with other answers. */
+const NONE: readonly RemoteOption[] = []
 
 export function useSourcedOptions(
   field: { def: FieldDef; value: unknown; path: string; disabled: boolean },
@@ -121,6 +125,15 @@ export function useSourcedOptions(
   // answering for. The contract said one thing and the code did another.
   const path = field.path
   const disabled = field.disabled
+  // What the fields this one reads hold, for this row: the search below depends on it, so a
+  // changed answer asks again, and `now` gives a labels request the answers without tracking them.
+  const { answers, now: answersNow } = useOptionsAnswers(field.def.optionsReads, path)
+  // The answers the rows above were asked for with. Rows asked for with others are another list —
+  // the cantons of the country before — and are put away in the render the answer changes in,
+  // not when the new search answers, or a person could choose from them meanwhile. A new query
+  // keeps them through its search, since they still answer what the list is narrowed by.
+  const [rowsFor, setRowsFor] = useState(answers)
+  const current = sameOptionsAnswers(rowsFor, answers)
 
   /*
    * The search. Debounced, and superseded by aborting rather than by ignoring: a
@@ -171,6 +184,7 @@ export function useSourcedOptions(
           path,
           query,
           values: [],
+          answers,
           locale: engine.locale(),
           limit: maxRows,
           signal: controller.signal,
@@ -190,6 +204,7 @@ export function useSourcedOptions(
           const settled = capRemoteAnswer(accepted, maxRows)
           setRows(settled.shown)
           setCompleteness(settled.completeness)
+          setRowsFor(answers)
         })
         .catch(() => {
           if (generation !== asked.current) return
@@ -206,7 +221,7 @@ export function useSourcedOptions(
       clearTimeout(timer)
       controller.abort()
     }
-  }, [enabled, disabled, source, name, path, query, minQueryLength, maxRows, debounceMs, engine, attempt])
+  }, [enabled, disabled, source, name, path, query, answers, minQueryLength, maxRows, debounceMs, engine, attempt])
 
   /*
    * The names of what is already stored. Asked at most ONCE per value, and remembered
@@ -237,6 +252,9 @@ export function useSourcedOptions(
         path,
         query: '',
         values: unnamed,
+        // As they are now, and not a dependency: a stored value is named the same whatever the
+        // list is narrowed by, so a changed answer asks no name again.
+        answers: answersNow(),
         locale: engine.locale(),
         limit: unnamed.length,
         signal: controller.signal,
@@ -257,7 +275,7 @@ export function useSourcedOptions(
       .catch(() => undefined)
 
     return () => controller.abort()
-  }, [enabled, source, name, path, storedKey, named, engine])
+  }, [enabled, source, name, path, storedKey, named, engine, answersNow])
 
   if (name === undefined) {
     return {
@@ -273,8 +291,9 @@ export function useSourcedOptions(
   // control that dropped it would show an empty box over an answer the form holds, and the
   // next blur would look like the person cleared it — or, in a list of ticks, an untick
   // nobody could make.
-  const unlisted = stored.filter((value) => !rows.some((row) => row.value === value))
-  const offered = [...unlisted.map((value) => ({ value, label: named.get(value) ?? value })), ...rows]
+  const listed = current ? rows : NONE
+  const unlisted = stored.filter((value) => !listed.some((row) => row.value === value))
+  const offered = [...unlisted.map((value) => ({ value, label: named.get(value) ?? value })), ...listed]
 
   return {
     options: offered,
@@ -283,7 +302,7 @@ export function useSourcedOptions(
       busy,
       failed,
       needs: minQueryLength,
-      completeness,
+      completeness: current ? completeness : COMPLETE,
       retry,
     },
   }

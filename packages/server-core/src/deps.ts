@@ -52,6 +52,8 @@ export interface ServerDeps {
    * judged against it, and no submission is checked. Present but without `members`
    * for a name means *this source exists and I cannot check membership* — a
    * legitimate configuration, and the reason the guarantee is written down.
+   * `members` is handed the answers a field's `optionsReads` names beside the values,
+   * and one that ignores them checks against its whole list (0252).
    */
   optionsSources?: ServerOptionsSources
   /**

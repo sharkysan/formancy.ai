@@ -48,6 +48,13 @@ export const SCHEMA_ERRORS = {
   'option.exclusiveNotAList':
     'Only an option of a list of ticks can be chosen on its own: in a radio group or a dropdown every option already is, and a ranking or a matrix uses them all. Remove "exclusive", or make the field a list of ticks.',
   'mask.noPositions': 'This mask has nowhere to type, so the field could take no answer. Use 9 for a digit, a for a letter or * for either.',
+  'optionsReads.unknown':
+    'No field has the data path "{entry}", so the source would never be told an answer for it. Name a field the model defines, as a rule\'s target names it.',
+  'optionsReads.notAnAnswer': '"{entry}" is a {type} field, which has no answer of its own to tell the source. Name a field that collects one.',
+  'optionsReads.self':
+    '"{entry}" is this field. Its own answer is what is being chosen, so a list narrowed by it would be asked for again by every choice. Remove it.',
+  'optionsReads.otherRows':
+    '"{entry}" is in the rows of "{repeater}", which this field is not in, so there is no row to read it from. Name a field in this field\'s own row, or one outside every repeater.',
 
   // -------------------------------------------------------------- logic
   'rule.skipNoPages': 'A skip rule walks past a page, and this form has no pages. Give it a "page" field first, or remove the rule.',
@@ -134,6 +141,8 @@ export const SCHEMA_ERRORS = {
   'shape.notOneOf': '{found} is not one of the allowed values: {allowed}.',
   'shape.fieldKey': '{found} is not a usable field key. Start with a letter or an underscore, then use only letters, digits and underscores.',
   'shape.formId': '{found} is not a usable form ID. Start with a letter or a digit, then use only letters, digits, dots, dashes and underscores.',
+  'shape.dataPath':
+    "{found} is not a data path. Write a field's key, with a dot before the key of a field inside a group and [] after a repeater's key for a field in its rows: country, address.country, addresses[].country.",
   'shape.checkName':
     '{found} is not a usable check name. Name the check and let the deployment say where to ask — an address here would be a deployment detail frozen into a published form, and a way to make a server inside a private network fetch something.',
   'shape.imageSource':

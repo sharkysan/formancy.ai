@@ -23,6 +23,22 @@ export interface OptionsRequest {
   /** The stored values to name. Empty on a `search`. */
   values: readonly string[]
   /**
+   * The answers of the fields the document's `optionsReads` names, keyed by each entry as it is
+   * written there — `country`, `addresses[].country` — with that field's answer in this field's
+   * own row. A field nobody has answered is left out, and a field that reads nothing sends `{}`.
+   *
+   * What to do with them is the source's: the document says which answers it is told, and the
+   * source narrows. A changed answer takes the rows asked for with the old ones off the list at
+   * once, asks the search again and aborts the one in flight; a `labels` request carries them as
+   * they were when it was asked, and is not asked again when they change, since a stored value is
+   * named the same whatever the list is narrowed by
+   * ([0252](../../../docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+   *
+   * Frozen, and each value a frozen copy of the form's own answer: a source that sorted a list
+   * here in place reordered the answer the form holds, and now throws instead.
+   */
+  answers: Readonly<Record<string, unknown>>
+  /**
    * The locale the form is being resolved in — the engine's, which is the host's own
    * `locale` when it passed one and the document's default otherwise.
    *

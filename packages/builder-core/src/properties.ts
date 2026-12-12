@@ -150,10 +150,11 @@ function kindOf(node: JsonSchemaNode, name: string): PropertyKind {
   if (choicesOf(node) !== undefined) return 'enum'
   if (node.type === 'boolean') return 'boolean'
   if (node.type === 'number' || node.type === 'integer') return 'number'
-  // A plain list of strings — a file field's `accept`, today. Read from the
-  // schema rather than from the property's name, so the next one the spec
-  // grows gets an editor without anybody remembering to add it here.
-  if (node.type === 'array' && node.items?.type === 'string') return 'strings'
+  // A plain list of strings — a file field's `accept`, and the data paths of a sourced field's
+  // `optionsReads`, whose items are a named definition and so read through it. Read from the
+  // schema rather than from the property's name, so the next one the spec grows gets an editor
+  // without anybody remembering to add it here.
+  if (node.type === 'array' && deref(node.items)?.type === 'string') return 'strings'
   return 'string'
 }
 

@@ -1,7 +1,10 @@
 # 0077 — Options may come from a named source
 
 - **Status:** accepted; what a source may answer beyond its rows, and what a sourced control says
-  and when, decided by [0177](0177-a-source-may-say-its-list-goes-on.md)
+  and when, decided by [0177](0177-a-source-may-say-its-list-goes-on.md); its guarantee that a
+  stored value was confirmed a member of the source's list, for a field that reads other answers,
+  superseded in part by [0252](0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md),
+  which decides what a source is told of them and what `members` is asked with
 - **Date:** 2026-09-27
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/spec/src/validate.test.ts` (7 cases: a select naming a

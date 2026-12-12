@@ -1,6 +1,6 @@
 ---
 title: Lists from a source
-description: How a select or a list of ticks gets its answers from the deployment by name, what a source may answer — every row, or one page that says it goes on — what is refused whole, and what each control says and when.
+description: How a select or a list of ticks gets its answers from the deployment by name, which other answers its source is told, what a source may answer — every row, or one page that says it goes on — what is refused whole, and what each control says and when.
 ---
 
 A `select` usually carries its answers. One that names an `optionsSource` gets them from the
@@ -52,6 +52,60 @@ feature is for: a list too long to scroll is a list to search.
 - **No sourced answer can be exclusive.** `exclusive` is an option's property, and a sourced
   field has no options.
 
+## A list narrowed by other answers
+
+The cantons of the country chosen; the rooms of the building named in the same row. A sourced
+`select` or `selectboxes` may say which other answers its source is told, with `optionsReads`, in
+spec version 7
+([0252](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)):
+
+```json
+{
+  "key": "canton",
+  "type": "select",
+  "label": "Canton",
+  "optionsSource": "cantons",
+  "optionsReads": ["country"]
+}
+```
+
+Each entry is another field's data path, written as a rule's target is written: `country`,
+`address.country` for a field in a group, `sites[].building` for a field in the rows of a repeater.
+**Every request to the source carries them as `answers`**, an object keyed by each entry exactly as
+the document writes it:
+
+```ts
+resolve: ({ kind, query, values, answers, limit, signal }) => {
+  if (kind === 'labels') return yourCantonsByCode(values, { signal })
+  // `answers.country` is the country chosen, or absent while nobody has chosen one.
+  return yourCantons({ country: answers['country'], query, limit, signal })
+}
+```
+
+- **The document says which answers, and nothing about what they mean.** Narrowing is the
+  source's: the same query it already answers, with one more condition. The control does not
+  filter the rows it is given, as it filters nothing else.
+- **A field nobody has answered is left out of `answers`**, so a source reads a missing key as "not
+  chosen yet". A field answered and then emptied is told what it holds, as the form would submit
+  it: a select or a number box cleared holds `null`. A field reading nothing is told `{}`.
+- **A field in a row reads its own row.** In `sites[1].room`, `sites[].building` is row 1's
+  building, and the key is still `sites[].building`. A field in the rows of a repeater the reader is
+  not in has no row to read, and is refused; so are a group, a repeater, a static field, the field
+  itself, a field the form does not have, and the same entry twice. How many a field may name is in
+  the [spec reference](/docs/reference/spec/).
+- **When one of them changes, the search is asked again**, and the search in flight is aborted.
+  The rows asked for with the old answers leave the list at once, before the new search answers, so
+  nobody chooses from the old country's cantons under the new one; a new query, by contrast, keeps
+  the rows on screen through its search. A change that leaves every answer holding what it held — a
+  field touched, a list of ticks set again to the same ticks — asks nothing. A `labels` request
+  carries the answers as they are when it is asked, and is not asked again when they change: a
+  stored value has the same name whatever the list is narrowed by.
+- **`answers` is frozen, and so is every value in it**, a copy of the form's own answer. A source
+  that sorts a list it was told in place throws; copy it first, `[...(answers['tags'] as string[])].sort()`.
+- **A value already chosen stays** when an answer it was narrowed by changes. The list offers the
+  new country's cantons; the old canton is still the field's answer until somebody chooses again,
+  and the server checks it against the list for the answers submitted (below).
+
 ## Supplying the sources
 
 The host hands the renderer a map of sources by name. Nothing in formancy makes a request of its
@@ -94,6 +148,7 @@ force.
 | `path` | The field's data path, `deliveryPoint` or `people[1].deliveryPoint` |
 | `query` | What was typed. A plain select asks with the empty one, and a `labels` request carries none |
 | `values` | The stored values to name, on a `labels` request |
+| `answers` | What the fields the document's `optionsReads` names hold, keyed as it writes them, in the field's own row; a field nobody answered is left out, and a field reading nothing is told `{}` |
 | `locale` | The language the form is read in. A label is a plain string, never a `{$t}` reference, so the source answers in this language |
 | `limit` | How many rows the control will show |
 | `signal` | Aborted when the answer stops being wanted — a newer keystroke, the field being disabled, or the control going away |
@@ -137,7 +192,8 @@ page, a lower bound, and nothing says it.
 
 The playground's *Where to collect it* answers this way, over its pickup points and one with no
 code yet: open it and it says there are more, type `zür` and it says nothing, type `chur` and it
-shows no row and says one match cannot be chosen.
+shows no row and says one match cannot be chosen. It reads *Area to collect it in*, too: choose
+French-speaking Switzerland and it offers Genève and Lausanne alone.
 
 ## What is refused whole
 
@@ -221,10 +277,16 @@ falling to the page when the button goes; if it fails again, the focus stays on 
 
 The browser's list is a convenience; what may be **stored** is the server's question. A
 deployment configures the same names in `ServerDeps.optionsSources`, and a source's
-`members(values)` returns the submitted values it does **not** offer, so an adapter can answer from
-a SQL `IN` clause without building a list. A value it does not offer is refused with the same
-`option` code a document's own options produce, before anything is written. A source that throws
-fails the submission closed, `503` and retryable. A source configured without `members` means
+`members(values, answers)` returns the submitted values it does **not** offer, so an adapter can
+answer from a SQL `IN` clause without building a list. `answers` is what the browser's search was
+told for the same field and row, worked out by the same function from the answers submitted, and
+`members` is asked once for each source and each set of answers: two rows in one building are one
+question, a row in another building another. **An adapter that ignores `answers` checks against its
+whole list**, as before it existed, and accepts a room of another building. They are frozen copies,
+since the values are the submission's own: an adapter that writes into them throws, as a source
+that throws does. A value it does not offer is refused with the same `option` code a document's own
+options produce, before anything is written. A source that throws fails the submission closed, `503`
+and retryable. A source configured without `members` means
 *this list exists and I cannot check it*, and then nothing checks. A document naming a source the
 deployment does not configure is refused at publish, where the deployment configures any. One that
 configures none checks nothing, at publish or at submission, and the server's image is one: its
@@ -254,5 +316,8 @@ server, is drawn in the architecture's
   such a list wants the tag picker, as a select over one wants the typeahead.
 - **A "Show more" row, or an offset to ask for the next page.** An option that is not an answer
   would be something the person could choose and the field could not store.
+- **Clearing a choice its answers no longer offer.** A canton chosen under one country stays when
+  the country changes, and is refused only when the form is submitted, with `option`, by a source
+  whose `members` reads the answers.
 - **Checking the source.** The control believes what it is told: a page that says `more: false`
   when more rows match is a list that looks complete, and nothing here can tell.

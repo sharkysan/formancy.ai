@@ -100,3 +100,37 @@ describe('the page about lists from a source', () => {
     ).toBe(true)
   })
 })
+
+/**
+ * The fields of `OptionsRequest`, read from a renderer's declaration of it.
+ *
+ * The *What a source is asked* table is the one place a host reads what `resolve` is handed, and
+ * a field the request gained and the table never named is one no host learns of: `answers` arrived
+ * that way (0252). Read from the source file rather than listed here, so the two renderers'
+ * declarations are what the table is held to; each declares its own (0033).
+ */
+function requestFields(renderer: 'react' | 'angular'): string[] {
+  const source = readFileSync(join(here, '..', '..', '..', 'packages', renderer, 'src', 'options-source.ts'), 'utf8')
+  const body = /export interface OptionsRequest \{\n([\s\S]*?)\n\}/.exec(source)?.[1]
+  if (body === undefined) throw new Error(`no OptionsRequest in ${renderer}'s options-source.ts`)
+  // A property is a line at the interface's own indent, `name:` or `name?:`, whatever its type.
+  return [...body.matchAll(/^ {2}(\w+)\??:/gm)].map((match) => match[1]!)
+}
+
+/** The first column of the table under *What a source is asked*, without its backticks. */
+function askedFields(): string[] {
+  const section = page.split('## What a source is asked')[1]?.split('\n## ')[0] ?? ''
+  return section
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(2)
+    .map((line) => line.split('|')[1]!.trim().replace(/^`|`$/g, ''))
+}
+
+describe('what the page says a source is asked', () => {
+  test.each(['react', 'angular'] as const)('names every field %s hands a source, and nothing it does not', (renderer) => {
+    // A guard on the guard: a pattern that matched nothing would agree with an empty table.
+    expect(requestFields(renderer).length).toBeGreaterThan(5)
+    expect(new Set(askedFields())).toEqual(new Set(requestFields(renderer)))
+  })
+})

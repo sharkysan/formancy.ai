@@ -72,6 +72,8 @@ export interface AppOptions {
    * Absent is still a supported state, and it means what A7 says it means: the server
    * has no vocabulary, so it cannot refuse a publish for naming an unknown list and
    * cannot check a submitted value. A deployment with no sourced field never needs one.
+   * A source's `members` is asked with the answers a field reads, too, which an adapter
+   * narrowing its list by them reads, and one ignoring them checks its whole list (0252).
    */
   optionsSources?: ServerOptionsSources
   /**

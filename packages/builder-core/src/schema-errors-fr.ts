@@ -48,6 +48,14 @@ export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
     'Seule une option d’une liste de cases peut être choisie seule : dans un groupe de boutons radio ou une liste déroulante, chaque option l’est déjà, et un classement ou une matrice les utilise toutes. Retirez « exclusive », ou faites du champ une liste de cases.',
   'mask.noPositions':
     'Ce masque n’a aucune position où saisir : le champ ne pourrait recevoir aucune réponse. Utilisez 9 pour un chiffre, a pour une lettre ou * pour l’un ou l’autre.',
+  'optionsReads.unknown':
+    'Aucun champ n’a le chemin de données « {entry} » : la source ne recevrait jamais de réponse pour lui. Nommez un champ que le modèle définit, comme le nomme la cible d’une règle.',
+  'optionsReads.notAnAnswer':
+    '« {entry} » est un champ de type « {type} », qui n’a pas de réponse propre à communiquer à la source. Nommez un champ qui en recueille une.',
+  'optionsReads.self':
+    '« {entry} » est ce champ lui-même. Sa propre réponse est ce qui est choisi : une liste restreinte par elle serait redemandée à chaque choix. Retirez cette entrée.',
+  'optionsReads.otherRows':
+    '« {entry} » se trouve dans les lignes de « {repeater} », où ce champ ne se trouve pas : il n’y a aucune ligne d’où le lire. Nommez un champ de la ligne de ce champ, ou un champ en dehors de toute répétition.',
 
   // -------------------------------------------------------------- logic
   'rule.skipNoPages':
@@ -140,6 +148,8 @@ export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
     '{found} n’est pas une clé de champ utilisable. Commencez par une lettre ou un trait de soulignement, puis n’utilisez que des lettres, des chiffres et des traits de soulignement.',
   'shape.formId':
     '{found} n’est pas un identifiant de formulaire utilisable. Commencez par une lettre ou un chiffre, puis n’utilisez que des lettres, des chiffres, des points, des tirets et des traits de soulignement.',
+  'shape.dataPath':
+    '{found} n’est pas un chemin de données. Écrivez la clé d’un champ, avec un point avant la clé d’un champ dans un groupe et [] après la clé d’une répétition pour un champ de ses lignes : country, address.country, addresses[].country.',
   'shape.checkName':
     '{found} n’est pas un nom de vérification utilisable. Nommez la vérification et laissez le déploiement dire où la demander — une adresse ici serait un détail de déploiement figé dans un formulaire publié, et un moyen de faire récupérer quelque chose à un serveur situé dans un réseau privé.',
   'shape.imageSource':

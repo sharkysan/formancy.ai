@@ -85,7 +85,11 @@ function errorFor(error: ErrorObject, allErrors: ErrorObject[], document: unknow
       return type in TYPE_CODES ? schemaError(path, TYPE_CODES[type as keyof typeof TYPE_CODES]) : schemaError(path, 'shape.type', { type })
     }
 
+    // A property one other needs is as missing as one the object needs: `optionsReads` without
+    // the `optionsSource` it tells the answers to. ajv's own sentence names both and neither as
+    // an author writes them.
     case 'required':
+    case 'dependentRequired':
       return schemaError(path, 'shape.required', {
         property: stringParam(error, 'missingProperty') ?? '',
       })
@@ -151,6 +155,7 @@ function patternError(path: string, error: ErrorObject, document: unknown): Sche
   // renaming a property in the schema cannot silently degrade the wording.
   if (error.schemaPath.includes('/fieldKey/')) return schemaError(path, 'shape.fieldKey', { found })
   if (error.schemaPath.includes('/formId/')) return schemaError(path, 'shape.formId', { found })
+  if (error.schemaPath.includes('/dataPath/')) return schemaError(path, 'shape.dataPath', { found })
   if (error.schemaPath.includes('/imageSource/')) {
     return schemaError(path, 'shape.imageSource', { found })
   }
