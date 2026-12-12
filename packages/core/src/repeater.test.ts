@@ -481,16 +481,18 @@ describe('a list a rule hides as the form opens is given its first rows when it 
     }
   })
 
-  test('a rule reads a shown list with its first rows as the form opens', () => {
+  test('a rule reads every shown list with its first rows as the form opens', () => {
     // Read before its top-up, the list would be empty, so every fee would count as paid and the
     // receipt be asked for; over the row the top-up writes, the same rule errs and keeps what it had.
-    // The browser would ask for a receipt the server's replay of its answers never shows.
+    // The browser would ask for a receipt the server's replay of its answers never shows. Topped up
+    // one at a time, the lists are read by a pass between, the fees before theirs.
     const fees = {
       specVersion: '5',
       id: 'fees',
       title: 'Fees',
       model: {
         fields: [
+          { key: 'members', type: 'repeater', minItems: 1, fields: [{ key: 'n', type: 'text' }] },
           { key: 'fees', type: 'repeater', minItems: 1, fields: [{ key: 'amount', type: 'number' }] },
           { key: 'allPaid', type: 'checkbox' },
           { key: 'receipt', type: 'text', required: true },
@@ -507,6 +509,68 @@ describe('a list a rule hides as the form opens is given its first rows when it 
 
     expect(engine.getFieldSnapshot(['receipt']).visible).toBe(false)
     expect(engine.submit().ok).toBe(true)
+  })
+
+  test('an answer shown by a list that another list shows keeps what it was handed', () => {
+    // Topped up one at a time, the children's list was topped up while the members, still empty, hid
+    // it, and shown once they were it was read empty, which hid the school and cleared it, after the
+    // answers were given back: the replay refused the school it was sent, and a prefill lost it.
+    const chain = {
+      specVersion: '5',
+      id: 'chain',
+      title: 'Chain',
+      model: {
+        fields: [
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+          { key: 'members', type: 'repeater', minItems: 1, fields: [{ key: 'n', type: 'text' }] },
+          { key: 'school', type: 'text', required: true },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'kids', kind: 'visible', cel: 'size(members) > 0' },
+          { target: 'school', kind: 'visible', cel: 'size(kids) > 0' },
+        ],
+      },
+    } as FormSchema
+    const replay = createFormEngine({ schema: chain, initialValue: { school: 'Bern' }, mode: 'server', capabilities })
+    const prefilled = createFormEngine({ schema: chain, initialValue: { school: 'Bern' }, capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(prefilled.getFieldSnapshot(['school'])).toMatchObject({ visible: true, value: 'Bern' })
+  })
+
+  test('a value computed as the form opens and cleared by a hiding is not given back', () => {
+    // Given back what the store held when it was cleared, a computed field took a value its own rule
+    // wrote over the rows a hidden list was topped up with, and kept it when the rule, over the list
+    // as it was handed, could not compute: the receipt it decides was asked for, and the server
+    // stored a value its rules never compute. Only a rule writes a computed value (0181).
+    const stale = {
+      specVersion: '5',
+      id: 'stale',
+      title: 'Stale',
+      model: {
+        fields: [
+          { key: 'hasB', type: 'checkbox' },
+          { key: 'b', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'x', type: 'text' }] },
+          { key: 'y', type: 'number' },
+          { key: 'c', type: 'number' },
+          { key: 'receipt', type: 'text', required: true },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'b', kind: 'visible', cel: 'hasB == true' },
+          { target: 'c', kind: 'computed', cel: 'size(b) > 0 ? 1.0 : y * 2.0' },
+          { target: 'c', kind: 'visible', cel: 'size(b) == 0' },
+          { target: 'receipt', kind: 'visible', cel: 'c == 1.0' },
+        ],
+      },
+    } as FormSchema
+    const replay = createFormEngine({ schema: stale, initialValue: {}, mode: 'server', capabilities })
+
+    expect(replay.getFieldSnapshot(['c']).value).toBeUndefined()
+    expect(replay.getFieldSnapshot(['receipt']).visible).toBe(false)
   })
 
   test('a list another list shows as the form opens keeps the rows it was handed', () => {

@@ -825,11 +825,13 @@ hiding keeps its answers stored the rows it was given, though nobody saw them. A
 pass hides now gives back the rows it was topped up with and is topped up when it is shown, and what
 that pass cleared from a value handed over is given back where its field ends shown and empty
 ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)); the
-lists are still topped up before that pass, so its rules read a shown list with its first rows.
+lists are still topped up before that pass, now in one write, so its rules read every shown list
+with its first rows, where one at a time a pass between two read the later list empty.
 Verified by *a list a rule hides as the form opens is given its first rows when it is shown* in
 `packages/core/src/repeater.test.ts` — the replay, the draft, the answer hidden as the form opens
-and the hidden kept list each failed against the engine before, and a rule reading a shown list
-with its first rows against a version that topped the lists up after the first pass — and by the
+and the hidden kept list each failed against the engine before, and a rule reading every shown
+list with its first rows against it and against a version that topped the lists up after the first
+pass — and by the
 ninth form `replay.test.ts` walks, which failed against the engine before within its first few
 walks.
 

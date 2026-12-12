@@ -526,9 +526,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // ------------------------------------------------------------ rule running
 
   let applyingRules = false
-  /** A value handed over — a draft, a prefill, the replay — has no default filled, even where its first settling shows a field again (0197). */
-  let handed = options.initialValue !== undefined
-  const keptAside = new Map<Path, unknown>() // What a hiding clears as a value handed over first settles, to put back (0248).
+  /** A value handed over — a draft, a prefill, the replay — as handed, while it first settles: it has no default filled (0197). */
+  let handed: unknown = options.initialValue !== undefined && store.root()
+  const keptAside = new Map<Path, unknown>() // What a hiding clears of it as it settles, as it was handed, to put back (0248).
   /** Errors track edits LIVE only after the first validation: a pristine form
    *  must not shout while the user types their first answer, but a corrected
    *  field must not keep wearing yesterday's error either. */
@@ -631,7 +631,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 if (def?.clearOnHide !== false) {
                   clearedWires.add(wire)
                   if (store.get(path) !== undefined) again = true
-                  if (handed && store.get(path) !== undefined) keptAside.set(path, store.get(path))
+                  if (getAt(handed, path) !== undefined) keptAside.set(path, getAt(handed, path))
                   store.remove(path)
                 }
               }
@@ -917,10 +917,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   let visibleErrorsCacheVersion = -1
 
   // minItems is the engine's to honour, not a renderer's mount effect (0023); a row is adopted first, so a seeded one takes no id in use.
-  for (const repeater of repeaters) {
-    rows.adopt(repeater)
-    rows.topUp(repeater, true)
-  }
+  store.transact(() => {
+    for (const repeater of repeaters) rows.adopt(repeater)
+    for (const repeater of repeaters) rows.topUp(repeater, true)
+  })
   // The first pass: initial visibility and computed values, before anyone asks.
   applyRules()
   // A list that pass hides holds what it was handed; an answer a list read long cost is given back; a list then shown is topped up (0248).

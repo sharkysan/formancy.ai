@@ -21,9 +21,12 @@ gave: every such response was refused. A draft of it opened with the reason clea
 list with `clearOnHide: false` stored the rows it was given, though nobody saw them. A list the
 first pass hides now gives back the rows it was topped up with and is given its first rows when it
 is shown ([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md));
-what that pass cleared from a value handed over — a draft, a prefill, the replay — is given back
-where its field ends shown and empty, and a field given back that has a check asks it as the form
-opens. A form whose lists are shown opens as before. `@formancy/core` measures 18.1 kB brotli
+what that pass cleared from a value handed over — a draft, a prefill, the replay — is given back as
+it was handed where its field ends shown and empty, and a field given back that has a check asks it
+as the form opens. **Fixed with it: the lists were topped up one at a time while the rules already
+ran**, so a pass between two top-ups read the later list empty, and a rule erring over its row kept
+what it computed over none — a form could ask for a field the server's replay never shows; measured
+on 2026-12-12 against `main`. They are topped up in one write now. `@formancy/core` measures 18.1 kB brotli
 with it, and its budget rises from 18 to 18.5 kB, a figure chosen to let the fix in. A short
 submission whose list is shown is still topped up rather than refused, as
 [0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. **Fixed with it: a

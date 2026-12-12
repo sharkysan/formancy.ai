@@ -9,9 +9,13 @@
   accepts it and stores the reason; a draft of it opens with the reason it was saved with; an answer
   the form hides as it opens decides no list; a list whose hiding keeps its answers holds no rows
   while it is hidden; a list the opening hides and then shows opens with its first rows; and a list
-  shown while its page is walked past has its rows when the page is walked into. Against a version
-  that topped the lists up after the first pass, these fail: a rule reads a shown list with its
-  first rows as the form opens; a list another list shows keeps the rows it was handed; a shown list
+  shown while its page is walked past has its rows when the page is walked into. Against the engine
+  before this and when the lists are topped up one at a time, these fail: a rule reads every shown
+  list with its first rows as the form opens; and an answer shown by a list that another list shows
+  keeps what it was handed. *A value computed as the form opens and cleared by a hiding is not given
+  back* fails when what is given back is what the store held rather than what was handed. Against a
+  version that topped the lists up after the first pass, these fail: the first of those two; a list
+  another list shows keeps the rows it was handed; a shown list
   handed over short keeps the answer its rows show; a field its rows show is not checked as the form
   opens; and a computed field in a group hidden as it opens is not checked. *A list shown once a
   hidden list gives its rows up keeps the rows it was handed* fails when a list is topped up as it is
@@ -19,10 +23,10 @@
   rows are. Two controls: the list is given its first rows when it is shown, and one on a page the
   answers walk past is given them from the start. In `packages/core/src/engine-logic.test.ts`, *two
   questions each shown while the other is unanswered* fails when the answers are given back one at a
-  time rather than together. `apps/docs/src/bundles.test.ts` holds core to the 18.5 kB §9.3 now gives
-  it, which this fails at the 18 it was. And the ninth form `packages/core/src/replay.test.ts` walks, *a list a
-  rule hides, given its first rows when it is shown and read while it is hidden*, which fails within
-  its first few walks against the engine before this.
+  time rather than together. `apps/docs/src/bundles.test.ts` holds core to the 18.5 kB §9.3 now
+  gives it, which this fails at the 18 it was. And the ninth form `packages/core/src/replay.test.ts`
+  walks, *a list a rule hides, given its first rows when it is shown and read while it is hidden*,
+  which fails within its first few walks against the engine before this.
 
 ## Context
 
@@ -59,16 +63,25 @@ empty row the top-up then writes kept what it computed over none — every fee c
 the browser asked for a receipt the server's replay of its answers never shows. A list a list's
 top-up showed was topped up in its turn before its rows could be given back.
 
+The review of the fourth found two more, the first as old as the top-up. The lists were topped up
+one at a time while the rules already ran on every write, so a pass between two top-ups read the
+later list empty, and a rule erring over its row kept what it had computed over none, in a new form
+as in a replay. And what a hiding cleared was given back as the store held it, which for a computed
+field was a value its rule had written over rows a hidden list was never given — kept, and stored
+by the server, where the rule over the list as handed computes nothing.
+
 ## Decision
 
-**Every list is still topped up before the first pass**, so the rules read a shown list with its
-first rows, as they always have. **A list that pass hides gives back the rows it was topped up
+**Every list is still topped up before the first pass, now all in one write**, so the rules read
+every shown list with its first rows. **A list that pass hides gives back the rows it was topped up
 with**, holding again what it was handed — nothing, in a new form — and is given its first rows
 when it is shown, as a list shown again after its hiding cleared it already was (0184).
 
 **What that pass cleared from a value handed over — a draft, a prefill, the server's replay — is
-kept aside, and given back where its field ends shown and empty**, once the hidden lists hold what
-they were handed: all of it in one write, once. A list shown while that value settles is topped up
+given back as it was handed, where its field ends shown and empty**, once the hidden lists hold what
+they were handed: all of it in one write, once. As handed, so never a computed value, which a value
+handed over does not carry ([0181](0181-a-computed-value-is-the-engines.md)), nor rows the top-up
+added. A list shown while that value settles is topped up
 after it, so that it is given back the rows it was handed rather than an empty one. So the replay
 of what the browser sends reads every list as the browser had it. A new form has nothing to give
 back: a field shown again takes its default ([0197](0197-a-default-is-where-something-fresh-starts.md)), and a
@@ -98,13 +111,15 @@ rows.
 - **An answer given back is a write**, so a field with a check asks the deployment about it as the
   form opens, as it would about an answer typed; before, the answer was lost and nothing was asked.
 - **A list hidden and shown again while a value handed over settles is read, until it settles, with
-  what is left of it**, and topped up after.
+  what is left of it**, and topped up after: an answer a rule hides by it in between, and shows again
+  once it is topped up, is cleared and not given back. The walks found no browser's value that takes
+  that road; a draft or a body naming such a list short can.
 - **A body no browser sent, with a list shown and short of its minimum, is still topped up with
   rows holding its fields' defaults rather than refused** — 0184's choice, an answer the response
   never gave (SAFETY-ANALYSIS A10). Refusing it would be a breaking change for an integrator that
   posts without the list, and it is not made here.
-- **The core bundle grows by 0.151 kB**, to 18.053 kB, measured 2026-12-12, and its budget by
-  0.5 kB, to 18.5: 0.447 kB is left. Giving back alone, leaving a hidden list its rows, measures
+- **The core bundle grows by 0.161 kB**, to 18.063 kB, measured 2026-12-12, and its budget by
+  0.5 kB, to 18.5: 0.437 kB is left. Giving back alone, leaving a hidden list its rows, measures
   18.007, over the 18 kB as well.
 - **From the upgrade, a list a rule hides as the form opens holds no rows it was not handed until it
   is shown**, in `value()`, in a draft and in what is stored; before, one whose hiding keeps its
