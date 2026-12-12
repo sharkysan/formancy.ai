@@ -1,7 +1,7 @@
-import { DestroyRef, computed, effect, inject, signal } from '@angular/core'
+import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core'
 import type { Signal, WritableSignal } from '@angular/core'
 import { acceptRemoteAnswer, capRemoteAnswer } from '@formancy/spec'
-import type { RemoteCompleteness, RemoteOption } from '@formancy/spec'
+import type { OptionsAnswers, RemoteCompleteness, RemoteOption } from '@formancy/spec'
 import { injectOptionsSources } from './options-source.js'
 
 /**
@@ -78,6 +78,13 @@ export interface SourcedOptionsInputs {
   stored: Signal<readonly string[]>
   /** What the control types into; a plain select passes a constant empty one. */
   query: Signal<string>
+  /**
+   * What the fields this one reads hold (`optionsReads`), in its own row; `{}` when it reads
+   * none. The search tracks it, so a changed answer asks again and aborts the search in flight.
+   * The names of what is stored read it untracked: a stored value is named the same whatever the
+   * list is narrowed by (0252).
+   */
+  answers: Signal<OptionsAnswers>
   locale: () => string
   /**
    * Whether this instance is the one that will render.
@@ -109,7 +116,7 @@ const COMPLETE: RemoteCompleteness = { kind: 'complete' }
  * is a constant empty one, which asks the source for everything and shows what fits.
  */
 export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptionsState {
-  const { sourceName, dataPath, stored, query, locale, enabled, disabled } = inputs
+  const { sourceName, dataPath, stored, query, answers, locale, enabled, disabled } = inputs
   const sources = injectOptionsSources()
   const destroyRef = inject(DestroyRef)
 
@@ -159,6 +166,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     const name = sourceName() ?? ''
     const path = dataPath()
     const off = disabled()
+    const told = answers()
     attempt()
 
     stop()
@@ -202,6 +210,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
           path,
           query: text,
           values: [],
+          answers: told,
           locale: locale(),
           limit: maxRows,
           signal: controller.signal,
@@ -262,6 +271,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
         path: dataPath(),
         query: '',
         values: unnamed,
+        answers: untracked(answers),
         locale: locale(),
         limit: unnamed.length,
         signal: controller.signal,

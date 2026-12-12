@@ -8,6 +8,7 @@ import type { FieldBinding } from '../field.js'
 import { injectEngine } from '../provide.js'
 import { injectFieldContext } from '../registry.js'
 import { injectSourcedOptions, sameValues, storedValues } from '../sourced-options.js'
+import { injectOptionsAnswers } from '../options-answers.js'
 import { FormancyErrorText } from './error-text.js'
 import { injectFieldAddition } from '../field-addition.js'
 import { injectFieldBeside } from '../field-beside.js'
@@ -131,6 +132,8 @@ export abstract class FieldComponentBase {
     // time would wake the names effect on every keystroke.
     stored: computed(() => storedValues(this.field.snapshot().value), { equal: sameValues }),
     query: this.sourceQuery,
+    // Read once: a field's definition is the frozen document's, and its path does not move.
+    answers: injectOptionsAnswers(this.field.snapshot().def.optionsReads, this.context.path),
     locale: () => this.engine.locale(),
     enabled: computed(() => this.sourceEnabled()),
     disabled: computed(() => this.field.snapshot().disabled),

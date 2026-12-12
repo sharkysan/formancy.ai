@@ -57,36 +57,45 @@ import type { RelayChat } from '@formancy/builder-core'
  * could not store it: the source withholds that row and counts it, which is what typing
  * `chur` shows, rather than leaving the visitor to read "no such point" for one that exists.
  *
- * These are the points a person can choose.
+ * **It narrows by the area it is told**
+ * ([0252](../../../docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+ * *Where to collect it* reads `pickupArea`, so every search carries the area chosen above it
+ * in `answers`, and this offers the points in that area. Nobody has chosen one, and the
+ * answer is left out; one was chosen and cleared, and it is `null`: every point, either way. The document only says which answer the source is told;
+ * what it means for the list is decided here, as a deployment's own query would decide it.
+ *
+ * These are the points a person can choose, each in the area of the country it is in.
  */
-export const PICKUP_POINTS = [
-  'Zürich Hauptbahnhof',
-  'Zürich Oerlikon',
-  'Bern Bahnhof',
-  'Basel SBB',
-  'Genève Cornavin',
-  'Lausanne Flon',
-  'Luzern Bahnhof',
-  'St. Gallen Bahnhof',
-  'Lugano Centro',
-  'Winterthur Altstadt',
-].map((label, index) => ({ value: `p${String(index + 1)}`, label }))
+const POINTS: ReadonlyArray<{ label: string; area: 'german' | 'french' | 'italian' }> = [
+  { label: 'Zürich Hauptbahnhof', area: 'german' },
+  { label: 'Zürich Oerlikon', area: 'german' },
+  { label: 'Bern Bahnhof', area: 'german' },
+  { label: 'Basel SBB', area: 'german' },
+  { label: 'Genève Cornavin', area: 'french' },
+  { label: 'Lausanne Flon', area: 'french' },
+  { label: 'Luzern Bahnhof', area: 'german' },
+  { label: 'St. Gallen Bahnhof', area: 'german' },
+  { label: 'Lugano Centro', area: 'italian' },
+  { label: 'Winterthur Altstadt', area: 'german' },
+]
+
+export const PICKUP_POINTS = POINTS.map(({ label }, index) => ({ value: `p${String(index + 1)}`, label }))
 
 /**
  * Every point the stand-in's table holds, in the order it reads them: the ones above, and
  * one with no code yet. Kept apart from `PICKUP_POINTS`, because it is not a point anybody
  * can choose, and nothing that offers a list should be able to offer it by mistake.
  */
-const TABLE: readonly { code: string | null; label: string }[] = [
-  ...PICKUP_POINTS.map((point) => ({ code: point.value, label: point.label })),
-  { code: null, label: 'Chur Bahnhof' },
+const TABLE: readonly { code: string | null; label: string; area: string }[] = [
+  ...PICKUP_POINTS.map((point, index) => ({ code: point.value, label: point.label, area: POINTS[index]!.area })),
+  { code: null, label: 'Chur Bahnhof', area: 'german' },
 ]
 
 export const DEMO_OPTIONS_SOURCES: OptionsSources = {
   'pickup-points': {
     minQueryLength: 0,
     maxRows: 6,
-    resolve: ({ kind, query, values, limit, signal }) =>
+    resolve: ({ kind, query, values, answers, limit, signal }) =>
       new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           if (kind === 'labels') {
@@ -97,7 +106,11 @@ export const DEMO_OPTIONS_SOURCES: OptionsSources = {
           // query, and a control that re-filtered its answer would drop rows the
           // source matched on data the person cannot see.
           const folded = query.trim().toLowerCase()
-          const matching = TABLE.filter((row) => row.label.toLowerCase().includes(folded))
+          // `WHERE area = $1`, when the person has chosen one. An area nobody chose is not in
+          // `answers` at all, and one chosen and then cleared is `null`, as the select holds it:
+          // either is "every area".
+          const area = answers['pickupArea']
+          const matching = TABLE.filter((row) => (typeof area !== 'string' || row.area === area) && row.label.toLowerCase().includes(folded))
           // `LIMIT limit + 1`, in a database: the extra row says whether the list goes
           // on, and is never shown.
           const read = matching.slice(0, limit + 1)

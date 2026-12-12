@@ -3,6 +3,7 @@ import { acceptRemoteAnswer, capRemoteAnswer } from '@formancy/spec'
 import type { FieldDef, RemoteCompleteness, RemoteOption } from '@formancy/spec'
 import { useFormEngine } from './context.js'
 import { useOptionsSources } from './options-source.js'
+import { useOptionsAnswers } from './use-options-answers.js'
 
 /**
  * A field's options, from the document or from the deployment.
@@ -121,6 +122,9 @@ export function useSourcedOptions(
   // answering for. The contract said one thing and the code did another.
   const path = field.path
   const disabled = field.disabled
+  // What the fields this one reads hold, for this row: the search below depends on it, so a
+  // changed answer asks again, and `now` gives a labels request the answers without tracking them.
+  const { answers, now: answersNow } = useOptionsAnswers(field.def.optionsReads, path)
 
   /*
    * The search. Debounced, and superseded by aborting rather than by ignoring: a
@@ -171,6 +175,7 @@ export function useSourcedOptions(
           path,
           query,
           values: [],
+          answers,
           locale: engine.locale(),
           limit: maxRows,
           signal: controller.signal,
@@ -206,7 +211,7 @@ export function useSourcedOptions(
       clearTimeout(timer)
       controller.abort()
     }
-  }, [enabled, disabled, source, name, path, query, minQueryLength, maxRows, debounceMs, engine, attempt])
+  }, [enabled, disabled, source, name, path, query, answers, minQueryLength, maxRows, debounceMs, engine, attempt])
 
   /*
    * The names of what is already stored. Asked at most ONCE per value, and remembered
@@ -237,6 +242,9 @@ export function useSourcedOptions(
         path,
         query: '',
         values: unnamed,
+        // As they are now, and not a dependency: a stored value is named the same whatever the
+        // list is narrowed by, so a changed answer asks no name again.
+        answers: answersNow(),
         locale: engine.locale(),
         limit: unnamed.length,
         signal: controller.signal,
@@ -257,7 +265,7 @@ export function useSourcedOptions(
       .catch(() => undefined)
 
     return () => controller.abort()
-  }, [enabled, source, name, path, storedKey, named, engine])
+  }, [enabled, source, name, path, storedKey, named, engine, answersNow])
 
   if (name === undefined) {
     return {

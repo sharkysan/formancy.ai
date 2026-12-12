@@ -33,6 +33,9 @@ const picture = (body: string): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 36" fill="none" stroke="#8a94a6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`,
   )}`
 
+/** The areas *Where to collect it* is narrowed by: the source is told the one chosen (0252). */
+const AREAS = ['german', 'french', 'italian'].map((area) => ({ value: area, label: { $t: `pickupArea.${area}` } }))
+
 export const STARTER_SCHEMA = {
   specVersion: '7',
   id: 'order',
@@ -135,6 +138,7 @@ export const STARTER_SCHEMA = {
         ],
       },
 
+      { key: 'pickupArea', type: 'select', label: { $t: 'pickupArea' }, options: AREAS },
       // `optionsSource`: a select whose answers come from the DEPLOYMENT rather than
       // from the document. The form says WHICH list — a name, never an address — and
       // `app.tsx` says what that name means. A URL here would be a deployment detail
@@ -142,13 +146,15 @@ export const STARTER_SCHEMA = {
       // surface on an instance inside a private network.
       //
       // With the typeahead, because that is the case it exists for: a list too long
-      // to write down and too long to scroll.
+      // to write down and too long to scroll. And `optionsReads` (spec 7, 0252): its source is
+      // told the area chosen above, and offers that area's points alone.
       {
         key: 'deliveryPoint',
         type: 'select',
         label: { $t: 'deliveryPoint' },
         widget: 'typeahead',
         optionsSource: 'pickup-points',
+        optionsReads: ['pickupArea'],
       },
       // The same source behind several answers: a tag picker asks it what is typed, and
       // each chip is named by the row it was chosen from (0215). The answer is the points'
@@ -489,10 +495,11 @@ export const STARTER_SCHEMA = {
                   columns: 2,
                   children: [
                     { kind: 'field', path: 'extras' },
+                    { kind: 'field', path: 'cardLanguage' },
                     // Spanning, because chips wrap and a half-width row of them
                     // reads as a wall rather than as a list.
                     { kind: 'field', path: 'interests', span: 'all' },
-                    { kind: 'field', path: 'cardLanguage' },
+                    { kind: 'field', path: 'pickupArea' },
                     { kind: 'field', path: 'deliveryPoint' },
                     // Spanning, for the chips, as `interests` does.
                     { kind: 'field', path: 'otherPoints', span: 'all' },

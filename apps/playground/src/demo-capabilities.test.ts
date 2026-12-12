@@ -19,13 +19,14 @@ const source = DEMO_OPTIONS_SOURCES['pickup-points']!
 const SHOWN = source.maxRows!
 
 /** What the control would say about a search for `query`, decided as both renderers decide it. */
-async function searchFor(query: string): Promise<{ values: string[]; completeness: RemoteCompleteness }> {
+async function searchFor(query: string, answers: Readonly<Record<string, unknown>> = {}): Promise<{ values: string[]; completeness: RemoteCompleteness }> {
   const request: OptionsRequest = {
     kind: 'search',
     source: 'pickup-points',
     path: 'deliveryPoint',
     query,
     values: [],
+    answers,
     locale: 'en',
     limit: SHOWN,
     signal: new AbortController().signal,
@@ -82,6 +83,7 @@ describe('the playground’s list from a source', () => {
       path: 'deliveryPoint',
       query: '',
       values: [bern.value],
+      answers: {},
       locale: 'en',
       limit: 1,
       signal: new AbortController().signal,
@@ -101,6 +103,7 @@ describe('the playground’s list from a source', () => {
       path: 'deliveryPoint',
       query: '',
       values: [],
+      answers: {},
       locale: 'en',
       limit: SHOWN,
       signal: stop.signal,
@@ -108,6 +111,25 @@ describe('the playground’s list from a source', () => {
     stop.abort()
     await expect(answering).rejects.toMatchObject({ name: 'AbortError' })
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('told an area, offers the points in it and no other', async () => {
+    // *Where to collect it* reads the area chosen above it (0252). A source that ignored
+    // `answers` would still show a list, the whole one, and the visitor choosing "French-speaking
+    // Switzerland" would see Zürich offered under it — the narrowing the demo exists to show.
+    const { values, completeness } = await searchFor('', { pickupArea: 'french' })
+    expect(values).toEqual(PICKUP_POINTS.filter((point) => /^(Genève|Lausanne)/.test(point.label)).map((point) => point.value))
+    expect(completeness).toEqual({ kind: 'complete' })
+  })
+
+  test('told no area, or one cleared, offers every point', async () => {
+    // The unanswered field is not in `answers` at all, and a select cleared after a choice holds
+    // `null`; read as an area, either would offer nothing, and the field would look broken until
+    // the visitor found the select above it.
+    const everywhere = await searchFor('')
+    expect(await searchFor('', {})).toEqual(everywhere)
+    expect(await searchFor('', { pickupArea: null })).toEqual(everywhere)
+    expect(everywhere.values).toHaveLength(SHOWN)
   })
 
   test('and never offers that point, so nothing it shows is a value the form cannot hold', async () => {

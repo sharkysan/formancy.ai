@@ -210,6 +210,30 @@ describe('what the playground, as a host, draws under a field', () => {
   })
 })
 
+describe('the pickup points, narrowed by the area chosen', () => {
+  // *Where to collect it* reads *Area to collect it in* (0252), and the demo's source narrows by
+  // it. Without `optionsReads` in the starter the source is told no area and offers Bern beside
+  // Genève; without the renderer telling it, the same. Either is the documented-but-inert demo.
+  test('offers only the points in the area chosen, in both renderers', async () => {
+    await mounted()
+    const user = userEvent.setup()
+
+    for (const pane of [reactPane(), angularPane()]) {
+      await user.selectOptions(within(pane).getByRole('combobox', { name: 'Area to collect it in' }), 'French-speaking Switzerland')
+      await user.type(within(pane).getByRole('combobox', { name: 'Where to collect it' }), 'e')
+
+      await waitFor(
+        () => {
+          expect(within(pane).getByRole('option', { name: 'Genève Cornavin' })).toBeTruthy()
+          expect(within(pane).getByRole('option', { name: 'Lausanne Flon' })).toBeTruthy()
+          expect(within(pane).queryByRole('option', { name: 'Bern Bahnhof' })).toBeNull()
+        },
+        { timeout: 3_000 },
+      )
+    }
+  })
+})
+
 describe('what the playground, as a host, draws beside a field', () => {
   /*
    * Beside the pickup point an Open, as a host draws one for the record a lookup points to, and
