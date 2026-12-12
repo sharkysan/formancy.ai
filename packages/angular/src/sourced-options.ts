@@ -1,8 +1,9 @@
 import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core'
 import type { Signal, WritableSignal } from '@angular/core'
 import { acceptRemoteAnswer, capRemoteAnswer, sameOptionsAnswers } from '@formancy/spec'
-import type { OptionsAnswers, RemoteCompleteness, RemoteOption } from '@formancy/spec'
+import type { OptionsAnswers, RemoteCompleteness, RemoteOption, RemoteOptionsAnswer } from '@formancy/spec'
 import { injectOptionsSources } from './options-source.js'
+import type { OptionsRequest, OptionsSource } from './options-source.js'
 
 /**
  * A field's options, from the document or from the deployment.
@@ -110,6 +111,19 @@ const MAX_ROWS = 50
 /** This binding's "nothing left out", one value, so storing it again is no change. */
 const COMPLETE: RemoteCompleteness = { kind: 'complete' }
 
+/**
+ * A source asked, with a throw before it returns a promise counted as a failure. A `resolve` that is
+ * not `async` can throw — a host's bug, or a write into the frozen answers it is told (0252) — and
+ * thrown out of the debounce timer or the effect that names what is stored, it escaped every
+ * `.catch` here: a search said it was busy for as long as the form was open, and the error reached
+ * the page uncaught. Settled through a promise, it is a source that failed, as a rejection is.
+ */
+function ask(source: OptionsSource, request: OptionsRequest): Promise<RemoteOptionsAnswer> {
+  return new Promise((settle) => {
+    settle(source.resolve(request))
+  })
+}
+
 /** No rows, one value, for a list whose rows were asked for with other answers. */
 const NONE: readonly RemoteOption[] = []
 
@@ -216,18 +230,17 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     timer = setTimeout(() => {
       busy.set(true)
       failed.set(false)
-      void resolver
-        .resolve({
-          kind: 'search',
-          source: name,
-          path,
-          query: text,
-          values: [],
-          answers: told,
-          locale: locale(),
-          limit: maxRows,
-          signal: controller.signal,
-        })
+      void ask(resolver, {
+        kind: 'search',
+        source: name,
+        path,
+        query: text,
+        values: [],
+        answers: told,
+        locale: locale(),
+        limit: maxRows,
+        signal: controller.signal,
+      })
         .then((answer) => {
           if (mine !== generation) return
           // Refused whole rather than filtered: a partial list silently lacks the row
@@ -278,18 +291,17 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     // honouring the signal had no way to know nobody was listening any more.
     const controller = new AbortController()
     labelRequests.add(controller)
-    void resolver
-      .resolve({
-        kind: 'labels',
-        source: sourceName() ?? '',
-        path: dataPath(),
-        query: '',
-        values: unnamed,
-        answers: untracked(answers),
-        locale: locale(),
-        limit: unnamed.length,
-        signal: controller.signal,
-      })
+    void ask(resolver, {
+      kind: 'labels',
+      source: sourceName() ?? '',
+      path: dataPath(),
+      query: '',
+      values: unnamed,
+      answers: untracked(answers),
+      locale: locale(),
+      limit: unnamed.length,
+      signal: controller.signal,
+    })
       .then((answer) => {
         // Through the same gate as a search, so a page names values as a list does and
         // an answer refused there names nothing here.

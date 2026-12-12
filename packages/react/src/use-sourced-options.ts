@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { acceptRemoteAnswer, capRemoteAnswer, sameOptionsAnswers } from '@formancy/spec'
-import type { FieldDef, RemoteCompleteness, RemoteOption } from '@formancy/spec'
+import type { FieldDef, RemoteCompleteness, RemoteOption, RemoteOptionsAnswer } from '@formancy/spec'
 import { useFormEngine } from './context.js'
 import { useOptionsSources } from './options-source.js'
+import type { OptionsRequest, OptionsSource } from './options-source.js'
 import { useOptionsAnswers } from './use-options-answers.js'
 
 /**
@@ -80,6 +81,19 @@ const MAX_ROWS = 50
  * React bails out of the render rather than repeating one.
  */
 const COMPLETE: RemoteCompleteness = { kind: 'complete' }
+
+/**
+ * A source asked, with a throw before it returns a promise counted as a failure. A `resolve` that is
+ * not `async` can throw — a host's bug, or a write into the frozen answers it is told (0252) — and
+ * thrown out of the debounce timer or the effect that names what is stored, it escaped every
+ * `.catch` here: a search said it was busy for as long as the form was open, and the error reached
+ * the page uncaught. Settled through a promise, it is a source that failed, as a rejection is.
+ */
+function ask(source: OptionsSource, request: OptionsRequest): Promise<RemoteOptionsAnswer> {
+  return new Promise((settle) => {
+    settle(source.resolve(request))
+  })
+}
 
 /** No rows, for a list whose rows were asked for with other answers. */
 const NONE: readonly RemoteOption[] = []
@@ -177,18 +191,17 @@ export function useSourcedOptions(
       // is a sentence nobody hears twice.
       setBusy(true)
       setFailed(false)
-      void source
-        .resolve({
-          kind: 'search',
-          source: name ?? '',
-          path,
-          query,
-          values: [],
-          answers,
-          locale: engine.locale(),
-          limit: maxRows,
-          signal: controller.signal,
-        })
+      void ask(source, {
+        kind: 'search',
+        source: name ?? '',
+        path,
+        query,
+        values: [],
+        answers,
+        locale: engine.locale(),
+        limit: maxRows,
+        signal: controller.signal,
+      })
         .then((answer) => {
           if (generation !== asked.current) return
           // Refused whole rather than filtered: a partial list silently lacks the row
@@ -245,20 +258,19 @@ export function useSourcedOptions(
     for (const value of unnamed) askedFor.current.add(value)
 
     const controller = new AbortController()
-    void source
-      .resolve({
-        kind: 'labels',
-        source: name ?? '',
-        path,
-        query: '',
-        values: unnamed,
-        // As they are now, and not a dependency: a stored value is named the same whatever the
-        // list is narrowed by, so a changed answer asks no name again.
-        answers: answersNow(),
-        locale: engine.locale(),
-        limit: unnamed.length,
-        signal: controller.signal,
-      })
+    void ask(source, {
+      kind: 'labels',
+      source: name ?? '',
+      path,
+      query: '',
+      values: unnamed,
+      // As they are now, and not a dependency: a stored value is named the same whatever the
+      // list is narrowed by, so a changed answer asks no name again.
+      answers: answersNow(),
+      locale: engine.locale(),
+      limit: unnamed.length,
+      signal: controller.signal,
+    })
       .then((answer) => {
         // Either shape: a source that pages answers its labels the way it answers a
         // search, and nothing about a name asked for needs `more` or `withheld`.

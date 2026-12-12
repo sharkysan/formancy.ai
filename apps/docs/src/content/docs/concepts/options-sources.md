@@ -212,7 +212,8 @@ A partial list silently lacks the row somebody came for, and they cannot tell th
 that does not have it; a key read as nothing would show a cut list as the whole one. So a refused
 answer is a source that failed, and the field says so — in its own status line and never in its
 error region, which carries the engine's verdict on the answer: a source being down is not a wrong
-answer. A `labels` answer is read the same way, in either shape.
+answer. A `labels` answer is read the same way, in either shape. A `resolve` that throws instead of
+returning a promise is a source that failed too, for a search and for a `labels` request alike.
 
 ## What each control says, and when
 

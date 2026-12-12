@@ -201,6 +201,55 @@ describe('a select whose options come from a source', () => {
     expect(field?.querySelector('[data-formancy-part="error"]')).toBeNull()
   })
 
+  test('a source that throws instead of answering is reported as one that failed', async () => {
+    // A `resolve` that is not `async` can throw before it returns a promise: a bug in a host's
+    // source, or one writing into the answers it is told, which are frozen (0252). Thrown out of
+    // the debounce timer, nothing caught it: the field said it was searching for as long as the
+    // form was open, and the error reached the page uncaught.
+    mount({
+      sources: {
+        cantons: {
+          debounceMs: 0,
+          resolve: () => {
+            throw new Error('down')
+          },
+        },
+      },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/The options could not be loaded/)).toBeDefined()
+    }, WAITING)
+  })
+
+  test('a source that throws when asked for names leaves the form and the stored answer standing', async () => {
+    // Thrown inside the effect that asks for names, the error went to React's error handling,
+    // which unmounts a root that has no boundary: a resumed draft whose source threw once lost
+    // the whole form, where a name that does not arrive is only a raw value shown.
+    const asked: OptionsRequest[] = []
+    mount({
+      initialValue: { canton: 'VD' },
+      sources: {
+        cantons: {
+          debounceMs: 0,
+          resolve: (request) => {
+            asked.push(request)
+            if (request.kind === 'labels') throw new Error('down')
+            return Promise.resolve([])
+          },
+        },
+      },
+    })
+
+    await waitFor(() => {
+      expect(asked.some((request) => request.kind === 'labels')).toBe(true)
+    }, WAITING)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Canton' }).value).toBe('VD')
+  })
+
   test('names an answer the form already holds, so a resumed draft is not blank', async () => {
     // With no document options there is no list on mount, so a resumed draft, a wizard
     // page change or a datagrid row move — which remounts every control in the row by
