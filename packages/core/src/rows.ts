@@ -39,8 +39,10 @@ export interface Rows {
   count(repeater: RepeaterNode): number
   /** Give every row an id, keeping any that arrived with the data (0041) or a rule wrote (0218). */
   adopt(repeater: RepeaterNode): void
-  /** Add empty rows up to `minItems`. True when it wrote any. */
-  topUp(repeater: RepeaterNode): boolean
+  /** Add empty rows up to `minItems`, as the form `opening` noting in `untopped` what the list held. True when it wrote any. */
+  topUp(repeater: RepeaterNode, opening?: boolean): boolean
+  /** What each list topped up as the form opened held before, given back where its first pass hides it (0248). */
+  readonly untopped: Map<Path, unknown>
   /** Whether `add` would add a row rather than refuse: under `maxItems`, or unbounded. */
   canAdd(repeater: RepeaterNode): boolean
   /** Whether `remove` of a row that exists would remove it: above `minItems`. */
@@ -87,6 +89,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
    * and uniqueness is only ever needed within one repeater of one submission.
    */
   const counters = new Map<string, number>()
+  const untopped = new Map<Path, unknown>()
 
   function mint(repeater: RepeaterNode): string {
     const next = (counters.get(repeater.wire) ?? 0) + 1
@@ -161,9 +164,12 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
       if (adopted.some((row, index) => row !== rows[index])) store.set(repeater.path, adopted)
     },
 
-    topUp(repeater) {
+    untopped,
+
+    topUp(repeater, opening = false) {
       const minimum = repeater.def.minItems ?? 0
       if (written(repeater) || count(repeater) >= minimum) return false
+      if (opening) untopped.set(repeater.path, store.get(repeater.path))
       const rows = [...of(repeater)]
       while (rows.length < minimum) rows.push(filled(repeater.def.fields ?? [], { [ROW_ID]: mint(repeater) }))
       store.set(repeater.path, rows)

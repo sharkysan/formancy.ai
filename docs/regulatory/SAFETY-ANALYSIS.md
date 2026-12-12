@@ -821,17 +821,17 @@ was never given; read from `0.1.0`'s engine, in every release. Measured on 2026-
 children, the children's list shown only once somebody has some — the replay of what a browser
 sends read the rows it added, hid the reason, cleared it and refused the response for want of the
 reason the person gave; a draft of it opened with the reason cleared; and a hidden list whose
-hiding keeps its answers stored the rows it was given, though nobody saw them. A list is now topped
-up once the first pass has said which lists a `visible` rule hides, and one it hides when it is
-shown; what a hiding clears as the form opens is given back, once the lists are topped up, wherever
-its field is then shown and empty, so a list shown but handed over short does not cost the answers
-its rows show
-([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
-Verified by *a list a rule hides is given its first rows when it is shown* in
-`packages/core/src/repeater.test.ts` — the replay, the draft and the hidden kept list each failed
-against the engine before, and the short shown list against one that gives nothing back
-— and by the ninth form `replay.test.ts` walks, which failed against the engine before within its
-first few walks.
+hiding keeps its answers stored the rows it was given, though nobody saw them. A list the first
+pass hides now gives back the rows it was topped up with and is topped up when it is shown, and what
+that pass cleared from a value handed over is given back where its field ends shown and empty
+([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)); the
+lists are still topped up before that pass, so its rules read a shown list with its first rows.
+Verified by *a list a rule hides as the form opens is given its first rows when it is shown* in
+`packages/core/src/repeater.test.ts` — the replay, the draft, the answer hidden as the form opens
+and the hidden kept list each failed against the engine before, and a rule reading a shown list
+with its first rows against a version that topped the lists up after the first pass — and by the
+ninth form `replay.test.ts` walks, which failed against the engine before within its first few
+walks.
 
 *Residual:* **a body no browser sent, with a list shown and short of its `minItems`, is topped up
 and the rows added take their fields' defaults**: measured on 2026-12-11, the replay of
