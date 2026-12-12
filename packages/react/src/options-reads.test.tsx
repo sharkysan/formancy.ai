@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { createFormEngine } from '@formancy/core'
@@ -167,7 +167,10 @@ describe('a sourced field that reads other answers', () => {
 
   test('names a stored answer once, with the answers as they are, and not again when one changes', async () => {
     // A stored value is named the same whatever the list is narrowed by, so a name asked again
-    // on every change would be a request whose answer is already on screen.
+    // on every change would be a request whose answer is already on screen. The country is
+    // written with the canton, as a host restoring both writes them: written alone, it clears the
+    // canton (0253), and a value nobody holds any more is named by nobody, so the case would pass
+    // whether or not a change of the answers asked for its name.
     const { sources, asked } = recording()
     const engine = mount(sources, { country: 'CH', canton: 'ZH' })
     await waitFor(() => {
@@ -175,7 +178,7 @@ describe('a sourced field that reads other answers', () => {
     }, WAITING)
 
     act(() => {
-      engine.setValue(['country'], 'DE')
+      engine.setValue([], { country: 'DE', canton: 'ZH' })
     })
     await waitFor(() => {
       expect(searches(asked['cantons']!).at(-1)?.answers).toEqual({ country: 'DE' })
@@ -183,6 +186,46 @@ describe('a sourced field that reads other answers', () => {
     await settle(50)
 
     expect(asked['cantons']!.filter((request) => request.kind === 'labels')).toHaveLength(1)
+  })
+
+  test('empties the answer chosen when a person changes an answer its list reads, and asks with the new one', async () => {
+    // Zürich, chosen under Switzerland, stayed the canton under Germany: the control showed it
+    // among Germany's cantons, and the person heard at submission, where a source reading the
+    // answers refused it (0252). The engine clears it now (0253); this holds the control to
+    // showing nothing chosen, rather than the option it last drew, and the search to asking for
+    // the new country's list.
+    const asked: OptionsRequest[] = []
+    const sources: OptionsSources = {
+      ...recording().sources,
+      cantons: {
+        debounceMs: 0,
+        resolve: (request: OptionsRequest) => {
+          asked.push(request)
+          if (request.kind === 'labels') return Promise.resolve([])
+          const cantons = { CH: [{ value: 'ZH', label: 'Zürich' }], DE: [{ value: 'BY', label: 'Bavaria' }] }
+          return Promise.resolve(cantons[request.answers['country'] as 'CH' | 'DE'] ?? [])
+        },
+      },
+    }
+    const engine = mount(sources)
+    const country = screen.getByRole('combobox', { name: 'Country' })
+    const canton = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Canton' })
+
+    fireEvent.change(country, { target: { value: 'CH' } })
+    await waitFor(() => {
+      expect(within(canton).queryByRole('option', { name: 'Zürich' })).not.toBeNull()
+    }, WAITING)
+    fireEvent.change(canton, { target: { value: 'ZH' } })
+    expect(canton.value).toBe('ZH')
+
+    fireEvent.change(country, { target: { value: 'DE' } })
+
+    await waitFor(() => {
+      expect(within(canton).queryByRole('option', { name: 'Bavaria' })).not.toBeNull()
+    }, WAITING)
+    expect(canton.value).toBe('')
+    expect(engine.value()).toEqual({ country: 'DE' })
+    expect(searches(asked).at(-1)?.answers).toEqual({ country: 'DE' })
   })
 })
 

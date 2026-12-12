@@ -232,6 +232,29 @@ describe('the pickup points, narrowed by the area chosen', () => {
       )
     }
   })
+
+  test('empties the point chosen when the area changes, in both renderers', async () => {
+    // A point chosen in the German-speaking area stayed chosen under the French-speaking one, a
+    // point the list no longer offered (0253). Without the clearing in the engine, either box
+    // keeps Bern Bahnhof and the line under it keeps naming it.
+    await mounted()
+    const user = userEvent.setup()
+
+    for (const pane of [reactPane(), angularPane()]) {
+      const area = within(pane).getByRole('combobox', { name: 'Area to collect it in' })
+      const box = within(pane).getByRole<HTMLInputElement>('combobox', { name: 'Where to collect it' })
+      const addition = () => box.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]')
+      await user.selectOptions(area, 'German-speaking Switzerland')
+      await user.type(box, 'Bern')
+      await user.click(await within(pane).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
+      await waitFor(() => expect(addition()?.textContent).toContain('Bern Bahnhof · p3'))
+
+      await user.selectOptions(area, 'French-speaking Switzerland')
+
+      await waitFor(() => expect(addition()?.textContent?.trim() ?? '').toBe(''))
+      expect(box.value).toBe('')
+    }
+  })
 })
 
 describe('what the playground, as a host, draws beside a field', () => {
