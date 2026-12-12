@@ -135,6 +135,14 @@ export interface FormEngine {
    * value the rule suggested and even with nothing: the rule no longer writes it (0249). Of a pair,
    * two suggestions reading each other, a write to one takes the other back, so it is filled from
    * the one written; a write holding both answers both (0250).
+   *
+   * A write here is a person's, and it clears, in the same change, an answer chosen from a list
+   * whose source is told something else now — the canton, when the country its list reads changes
+   * — and whatever was chosen from that in turn, unless the write holds the answer too. A rule's
+   * write and `initialValue` clear nothing
+   * ([0253](../../../docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+   * So a host prefilling field by field loses a choice it writes before the answer its list reads:
+   * pass `initialValue`, write the answer read first, or write both in one write.
    */
   setValue(path: Path, value: unknown): void
   touch(path: Path): void
