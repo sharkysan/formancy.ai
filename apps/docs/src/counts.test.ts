@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -252,15 +253,17 @@ describe('the card a shared link shows', () => {
      * scale fails here rather than being cropped by each app differently. Asked of every
      * `index.html` the site builds, so the paid modules' product pages (0242) and any page
      * added later are held too.
+     *
+     * The pages are the ones git holds, not whatever `index.html` lies under the directory: a
+     * walk that skipped a list of known folders also found the coverage report another task
+     * had written into `apps/site/coverage` first, and failed CI depending on which ran first.
+     * `public` is copied as it is rather than built, so its pages are not asked.
      */
     const site = join(repo, 'apps', 'site')
-    const pages = (directory: string): string[] =>
-      readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-        if (entry.isDirectory()) return ['node_modules', 'dist', 'public', 'src'].includes(entry.name) ? [] : pages(join(directory, entry.name))
-        return entry.name === 'index.html' ? [join(directory, entry.name)] : []
-      })
-
-    const found = pages(site)
+    const found = execFileSync('git', ['ls-files', '--', 'apps/site'], { cwd: repo, encoding: 'utf8' })
+      .split('\n')
+      .filter((path) => path.endsWith('/index.html') && !path.startsWith('apps/site/public/'))
+      .map((path) => join(repo, ...path.split('/')))
     expect(found.map((page) => page.slice(site.length + 1).replaceAll('\\', '/'))).toEqual(expect.arrayContaining(['index.html', 'products/report/index.html']))
 
     const cards = found.map((page) => {
