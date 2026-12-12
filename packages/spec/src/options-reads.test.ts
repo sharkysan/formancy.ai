@@ -96,11 +96,23 @@ describe('the answers a source is told', () => {
     expect(asked).toEqual([])
   })
 
-  test('cannot be changed by the source they are handed to', () => {
-    // One answers object is handed to every request until an answer changes, so a source
-    // that wrote into it would change what the next request says was answered.
-    const answers = optionsAnswers(['country'], 'canton', read)
+  test('cannot be changed by the source they are handed to, nor the answers through them', () => {
+    // One answers object is handed to every request until an answer changes, and its values
+    // were the form's own: on the server the very lists `submission()` stores. A source that
+    // sorted a list in place changed what the next request said was answered, and what was
+    // stored and sent to a webhook after the replay had judged it. Each value is a copy, frozen
+    // all the way down, so every such write throws and what was answered stays as it was.
+    const held: Readonly<Record<string, unknown>> = { flags: ['b', 'a'], file: { id: 'f1', tags: ['x'] } }
+    const answers = optionsAnswers(['flags', 'file'], 'canton', (path) => held[path])
+
     expect(Object.isFrozen(answers)).toBe(true)
+    expect(() => (answers['flags'] as string[]).sort()).toThrow(TypeError)
+    expect(() => (answers['file'] as { tags: string[] }).tags.push('y')).toThrow(TypeError)
+    expect(() => {
+      ;(answers['file'] as { id: string }).id = 'f2'
+    }).toThrow(TypeError)
+    expect(answers).toEqual({ flags: ['b', 'a'], file: { id: 'f1', tags: ['x'] } })
+    expect(held).toEqual({ flags: ['b', 'a'], file: { id: 'f1', tags: ['x'] } })
   })
 
   test('hold an entry that is a key every object has as an answer of its own', () => {
@@ -131,9 +143,17 @@ describe('two answers objects', () => {
     expect(sameOptionsAnswers({ country: 'CH' }, { country: 'CH', region: 'x' })).toBe(false)
   })
 
-  test('compare a list by identity, as the engine keeps an unchanged answer', () => {
-    // The engine keeps the identity of a value nobody changed, so identity is exact here; a
-    // deep comparison would cost a walk on every change to any field read.
-    expect(sameOptionsAnswers({ flags: ['a'] }, { flags: ['a'] })).toBe(false)
+  test('compare a list or an object by what it holds, since each is a copy', () => {
+    // Every answers object holds copies of the values, so two worked out from one unchanged list
+    // never share it. Compared by identity, every change to a read field — a touch, a blur —
+    // would ask the source again. A list of ticks set again to what it held asks nothing; one
+    // ticked in another order is another answer.
+    expect(sameOptionsAnswers({ flags: ['a', 'b'] }, { flags: ['a', 'b'] })).toBe(true)
+    expect(sameOptionsAnswers({ file: { id: 'f1', tags: ['x'] } }, { file: { tags: ['x'], id: 'f1' } })).toBe(true)
+    expect(sameOptionsAnswers({ flags: ['a', 'b'] }, { flags: ['b', 'a'] })).toBe(false)
+    expect(sameOptionsAnswers({ flags: [] }, { flags: {} })).toBe(false)
+    expect(sameOptionsAnswers({ file: { id: 'f1' } }, { file: { id: 'f2' } })).toBe(false)
+    expect(sameOptionsAnswers({ file: { id: 'f1' } }, { file: { id: 'f1', name: 'a' } })).toBe(false)
+    expect(sameOptionsAnswers({ count: 1 }, { count: '1' })).toBe(false)
   })
 })

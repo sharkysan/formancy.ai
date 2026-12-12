@@ -40,6 +40,10 @@ export interface ServerOptionsSource {
    * argument existed. That weakens what is checked: a value from the list for other
    * answers — a room of another building — is accepted.
    *
+   * `answers` is frozen and its values are copies, because they were the submission's own
+   * lists: an adapter that writes into them — sorts one in place — throws, and the submission
+   * is refused as the source unavailable rather than stored as nobody sent it.
+   *
    * Absent means: *this source exists, and I cannot check membership.* That is a
    * legitimate configuration and it weakens the guarantee, which is why the
    * guarantee is written down rather than implied.
@@ -63,12 +67,19 @@ export interface SourcedAnswer {
  *
  * Walked from the SCHEMA over the value, never from the value's own shape — the
  * same way `referencedFileIds` does it. A walk driven by what arrived would let a
- * client dodge the check by omitting a property, and hidden branches have already
- * been stripped by the engine before this runs.
+ * client dodge the check by omitting a property.
+ *
+ * The value is what the replay judged, `engine.value()`: a branch a rule hides has
+ * already been cleared from it unless it says `clearOnHide: false`, and a page the
+ * answers walk past has NOT been stripped, since every rule reads it — so an answer
+ * there is checked, though it is not stored (0246).
  *
  * `answers` is read from the whole value by `optionsAnswers`, the function both
- * renderers' searches are told with, so the list a value is checked against is the
- * list the person was shown (0252).
+ * renderers' searches are told with, so a value is checked against the list its
+ * field's answers narrow to as they were submitted: the list a browser asked for
+ * with those answers. Where a read field changed after the choice was made, that is
+ * not the list the person chose from, and an adapter reading the answers refuses a
+ * choice the new list does not offer (0252).
  */
 export function sourcedAnswers(schema: FormSchema, value: unknown): readonly SourcedAnswer[] {
   const found: SourcedAnswer[] = []

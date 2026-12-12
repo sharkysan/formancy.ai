@@ -54,26 +54,61 @@ export function optionsReadPath(entry: string, reader: string): string | undefin
  * **An unanswered field is left out**, so a source can tell "nobody answered" from "answered with
  * nothing"; `undefined` would not survive JSON on its way to a source behind a request. `{}` for a
  * field that reads nothing, so every request carries it. Built with `Object.fromEntries`, so an
- * entry no validated document holds, `__proto__`, is a key and not the object's prototype (0185),
- * and frozen, because one object is handed to every request until an answer changes.
+ * entry no validated document holds, `__proto__`, is a key and not the object's prototype (0185).
+ *
+ * **Each value is a copy, frozen all the way down, and so is the object.** One object is handed to
+ * every request until an answer changes, and the values `read` finds are the form's own — on the
+ * server, the very lists the submission stores. A source that sorted a list it was told in place
+ * changed what the next request said was answered, and what was stored and sent to a webhook after
+ * the replay had judged it; now the write throws, in the source.
  */
 export function optionsAnswers(reads: readonly string[] | undefined, reader: string, read: (path: string) => unknown): OptionsAnswers {
   const answered: Array<[string, unknown]> = []
   for (const entry of reads ?? []) {
     const path = optionsReadPath(entry, reader)
     const value = path === undefined ? undefined : read(path)
-    if (value !== undefined) answered.push([entry, value])
+    if (value !== undefined) answered.push([entry, frozenCopy(value)])
   }
   return Object.freeze(Object.fromEntries(answered))
 }
 
 /**
- * Whether two answers objects say the same: the same entries, each holding the same value.
+ * Whether two answers objects say the same: the same entries, each holding what the other's holds.
  *
- * By identity, as the engine keeps a value nobody changed, so a read field that was only touched
- * or validated asks nothing again, and a list answered anew is a new question.
+ * By content, not identity, because every answers object holds copies: two worked out from one
+ * unchanged list never share it. So a read field that was only touched or validated asks nothing
+ * again, and neither does a list of ticks set again to what it held; one ticked in another order is
+ * another answer. The values are a country, a building, a few ticks, so the walk is short.
  */
 export function sameOptionsAnswers(a: OptionsAnswers, b: OptionsAnswers): boolean {
+  return sameEntries(a, b)
+}
+
+/** A list or a plain object as a copy no reader can write into; a string, number, boolean or null as it is. */
+function frozenCopy(value: unknown): unknown {
+  if (Array.isArray(value)) return Object.freeze(value.map(frozenCopy))
+  if (!isPlainObject(value)) return value
+  return Object.freeze(Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, frozenCopy(inner)])))
+}
+
+function sameAnswer(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((item, index) => sameAnswer(item, b[index]))
+  return isPlainObject(a) && isPlainObject(b) && sameEntries(a, b)
+}
+
+function sameEntries(a: Readonly<Record<string, unknown>>, b: Readonly<Record<string, unknown>>): boolean {
   const keys = Object.keys(a)
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && Object.is(a[key], b[key]))
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameAnswer(a[key], b[key]))
+}
+
+/**
+ * An object an answer is written as, `{ id, name }`, and not an instance of something. Answers are
+ * JSON; anything else a host wrote into the engine is handed over as it is, and compared by
+ * identity, rather than copied into an empty object.
+ */
+function isPlainObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  if (typeof value !== 'object' || value === null) return false
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
 }

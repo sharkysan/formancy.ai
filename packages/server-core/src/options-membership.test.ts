@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { createFormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
 import { checkMembership, sourceNamesIn, sourcedAnswers } from './options-membership.js'
 
@@ -392,6 +393,61 @@ describe('a source told the answers its field reads', () => {
     )
 
     expect(outcome).toEqual({ ok: false, kind: 'invalid', errors: { 'sites[1].room': ['option'] } })
+  })
+
+  test('cannot change what was judged, and is stored, through the answers it is handed', async () => {
+    // The check reads `engine.value()`, whose lists `engine.submission()` shares, and that is
+    // what is stored and sent to a webhook. Handed the list itself, an adapter that sorted it in
+    // place — to build a cache key, say — pushed to it or replaced it rewrote a response after the
+    // replay had judged it. Each write now throws, in the adapter, and the value is as sent.
+    const tagged = {
+      specVersion: '7',
+      id: 'visit',
+      title: 'Visit',
+      model: {
+        fields: [
+          {
+            key: 'tags',
+            type: 'selectboxes',
+            label: 'Tags',
+            options: [
+              { value: 'a', label: 'A' },
+              { value: 'b', label: 'B' },
+            ],
+          },
+          { key: 'room', type: 'select', label: 'Room', optionsSource: 'rooms', optionsReads: ['tags'] },
+        ],
+      },
+    } as unknown as FormSchema
+    const engine = createFormEngine({ schema: tagged, initialValue: { tags: ['b', 'a'], room: 'R1' }, mode: 'server' })
+    await engine.settle()
+    const stored = engine.submission()
+
+    const refused: string[] = []
+    const writes: ReadonlyArray<readonly [string, (answers: Readonly<Record<string, unknown>>) => unknown]> = [
+      ['sort', (answers) => (answers['tags'] as string[]).sort()],
+      ['push', (answers) => (answers['tags'] as string[]).push('c')],
+      ['assign', (answers) => ((answers as Record<string, unknown>)['tags'] = [])],
+    ]
+    const outcome = await checkMembership(tagged, engine.value(), {
+      rooms: {
+        members: (_values, answers) => {
+          for (const [name, write] of writes) {
+            try {
+              write(answers)
+            } catch {
+              refused.push(name)
+            }
+          }
+          return Promise.resolve([])
+        },
+      },
+    })
+
+    expect(outcome).toEqual({ ok: true })
+    expect(refused).toEqual(['sort', 'push', 'assign'])
+    expect(stored).toEqual({ tags: ['b', 'a'], room: 'R1' })
+    expect(engine.submission()).toEqual({ tags: ['b', 'a'], room: 'R1' })
   })
 
   test('an adapter that ignores the answers checks against its whole list, as before', async () => {

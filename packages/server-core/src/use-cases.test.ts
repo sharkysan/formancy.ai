@@ -368,6 +368,55 @@ describe('createSubmission', () => {
     expect(outcome).toMatchObject({ ok: false, kind: 'invalid', errors: { canton: ['option'] } })
   })
 
+  test('refuses, rather than stores rewritten, a response whose source writes into the answers it is told', async () => {
+    // `members` was handed the submission's own list (0252), so an adapter sorting it in place
+    // stored `['a', 'b']` for an answer sent as `['b', 'a']`, after the replay had judged it. The
+    // write now throws in the adapter, which fails CLOSED as a source that throws does: the
+    // response is refused and nothing is stored, rather than stored as nobody sent it.
+    const tagged: FormSchema = {
+      specVersion: '7',
+      id: 'visit',
+      title: 'Visit',
+      model: {
+        fields: [
+          {
+            key: 'tags',
+            type: 'selectboxes',
+            label: 'Tags',
+            options: [
+              { value: 'a', label: 'A' },
+              { value: 'b', label: 'B' },
+            ],
+          },
+          { key: 'room', type: 'select', label: 'Room', optionsSource: 'rooms', optionsReads: ['tags'] },
+        ],
+      },
+    }
+    const sorting = {
+      ...deps,
+      optionsSources: {
+        rooms: {
+          members: (_values: readonly string[], answers: Readonly<Record<string, unknown>>) => {
+            ;(answers['tags'] as string[]).sort()
+            return Promise.resolve([])
+          },
+        },
+      },
+    }
+    const published = await publishForm(sorting, { path: 'visit', schema: tagged })
+    if (!published.ok) throw new Error('publish failed')
+
+    const outcome = await createSubmission(sorting, {
+      path: 'visit',
+      declaredSchemaHash: published.schemaHash,
+      actor: 'authenticated',
+      data: { tags: ['b', 'a'], room: 'R1' },
+    })
+
+    expect(outcome).toEqual({ ok: false, kind: 'source_unavailable', source: 'rooms' })
+    expect(await deps.storage.listSubmissionsByForm(published.formId)).toEqual([])
+  })
+
   test('stores no computed value it did not compute, even when it cannot compute one', async () => {
     // `price * qty` cannot be evaluated with `qty` left out, and a computed rule that
     // cannot be evaluated writes nothing (0054). The replay overwrote a sent total only
