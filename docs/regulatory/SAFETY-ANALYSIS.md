@@ -136,7 +136,7 @@ asked what the replay dropped. Held by the cases under *the replay of what the b
 in `packages/core/src/skip.test.ts`, which reach each state answer by answer in the browser,
 replay exactly what it hands over and ask for the same verdict, pages and stored value.
 
-Since 2026-11-27 the road is also chosen at random. `packages/core/src/replay.test.ts` walks eight
+Since 2026-11-27 the road is also chosen at random. `packages/core/src/replay.test.ts` walks nine
 forms, each holding a road the engine has got wrong or one beside it: answers to what is shown,
 enabled and the person's to give, rows added and removed where the buttons allow, up to thirty
 steps. After each walk it builds the replay from a JSON copy of `value()`, as the server receives
@@ -144,7 +144,7 @@ it, and asks for the same verdict, errors, pages walked past and stored value, a
 visibility, requiredness and disabledness of every field. It fails against the engines before
 #358 and #363, against one that leaves a skipped page's answers out of `value()`, and against one
 whose server ignores `disabled` rules. The seed is random on every run, and a failure prints it
-with a walk shrunk from the one that broke it. It walks those eight forms with the answers it
+with a walk shrunk from the one that broke it. It walks those nine forms with the answers it
 lists and compares those readings, and nothing more:
 
 - **Not an emptied number.** A control writes one as `null`, and a computed rule reading it then
@@ -814,16 +814,27 @@ over while it first settles, a field its settling hides and shows again included
 ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), verified by *a
 value handed over fills no default* in `packages/core/src/engine-logic.test.ts`.
 
-*Residual:* **a list handed over with fewer rows than its `minItems` is topped up before any rule has
-run, and the rows added take their fields' defaults**, the server's replay included. The engine tops
-every list up when it opens, whatever it was handed and whether or not a rule hides it
-([0023](../decisions/0023-model-properties-in-engine.md)). Measured on 2026-12-11, on `main` as with
-0247: the replay of `{ "items": [] }` for a list with `minItems: 1` stores a row holding the default
-of its field, an answer the response never sent; and where a rule reads the list while it is hidden
-— a reason asked for only while there are no children, the children's list shown only once somebody
-has some — the replay of what a browser sends reads the rows it added, hides the reason, clears it,
-and refuses the response for want of the reason the person gave. In the browser a draft of it opens
-with the reason cleared. Found by the review of 0247 and not fixed with it.
+Until 2026-12-12 the engine topped every list up to its `minItems` before the first pass of the
+rules, whatever it was handed and whether or not a rule hid it, so that pass read rows the person
+was never given; read from `0.1.0`'s engine, in every release. Measured on 2026-12-11 against
+`main`: where a rule reads a list while it is hidden — a reason asked for only while there are no
+children, the children's list shown only once somebody has some — the replay of what a browser
+sends read the rows it added, hid the reason, cleared it and refused the response for want of the
+reason the person gave; a draft of it opened with the reason cleared; and a hidden list whose
+hiding keeps its answers stored the rows it was given, though nobody saw them. A list is now topped
+up once the first pass has said which lists a `visible` rule hides, and one it hides when it is
+shown ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
+Verified by *a list a rule hides is given its first rows when it is shown* in
+`packages/core/src/repeater.test.ts`, whose cases each failed against the engine before, and by the
+ninth form `replay.test.ts` walks, which failed against it on its first walk.
+
+*Residual:* **a body no browser sent, with a list shown and short of its `minItems`, is topped up
+and the rows added take their fields' defaults**: measured on 2026-12-11, the replay of
+`{ "items": [] }` for a list with `minItems: 1` stores a row holding the default of its field, an
+answer the response never sent. A short submission is topped up rather than refused by choice
+([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)), so an integrator that posts
+without a list it does not use is not refused; a browser never sends a shown list short of its
+minimum.
 
 Not on a page the answers walk past, where a default would be an answer to a question nobody was
 asked: a new form's defaults, and a list's first rows, on a page skipped from the start are left

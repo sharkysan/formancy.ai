@@ -10,6 +10,23 @@ later.
 
 ## Unreleased
 
+**Fixed: a list a rule hid was given its first rows before any rule had run, and the rules decided
+by them**, in every release through `0.14.0` — measured on 2026-12-11 against `main` and read from
+`0.1.0`'s engine; no release between was run. The engine topped every list up to its `minItems`
+before the first pass, whatever it was handed and whether or not a rule hid it. Where a rule read
+the list while it was hidden — a reason asked for only while there are no children, the children's
+list shown only once somebody has some — the server's replay of what the browser sent read the rows
+it added, hid the reason, cleared it and refused the response for want of the reason the person
+gave: every such response was refused. A draft of it opened with the reason cleared, and a hidden
+list with `clearOnHide: false` stored the rows it was given, though nobody saw them. A list is now
+topped up once the first pass has said which lists a `visible` rule hides, and one it hides is given
+its first rows when it is shown
+([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)). A list
+on a page the answers walk past still has its first rows from the start, and a short submission
+whose list is shown is still topped up rather than refused, as
+[0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. From the upgrade, a
+list a rule hides as the form opens holds no rows in `value()` or a draft until it is shown.
+
 **Fixed: a rule reading an answer that a hiding cleared decided as though it were still there**, in
 every release through `0.14.0` — found on 2026-11-27 by the random walks of hazard A2 and read from
 `0.1.0`'s engine; no release between was run. The rules of a pass read the answers as the pass

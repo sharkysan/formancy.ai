@@ -210,6 +210,23 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
       ],
     ),
   },
+  {
+    // A list with a minimum that a rule hides, read while hidden by the rule that shows the reason.
+    // Topped up before any rule ran, the replay read rows the browser never had (0248).
+    name: 'a list a rule hides, given its first rows when it is shown and read while it is hidden',
+    schema: form(
+      'kids',
+      [
+        { key: 'hasKids', type: 'checkbox', label: 'Has children' },
+        { key: 'kids', type: 'repeater', label: 'Children', minItems: 1, maxItems: 2, fields: [{ key: 'name', type: 'text', label: 'Name' }] },
+        { key: 'reason', type: 'text', label: 'Reason', required: true },
+      ],
+      [
+        { target: 'kids', kind: 'visible', cel: 'hasKids == true' },
+        { target: 'reason', kind: 'visible', cel: 'size(kids) == 0' },
+      ],
+    ),
+  },
 ]
 
 /**

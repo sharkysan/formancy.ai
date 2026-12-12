@@ -196,7 +196,7 @@ Each item:
 
 optional · integer · minimum 0 · maximum 1000
 
-**Minimum rows.** How many rows the form opens with and will not go below: no row is removed past it, and a repeater a rule hid opens with it again. A repeater that promises one row shows one empty row, not an add button and a shrug.
+**Minimum rows.** How many rows the form opens with and will not go below: no row is removed past it, and a repeater a rule hides opens with them when it is shown. A repeater that promises one row shows one empty row, not an add button and a shrug.
 
 ##### `maxItems`
 

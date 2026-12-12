@@ -215,6 +215,125 @@ describe('minItems', () => {
 })
 
 /**
+ * A list is topped up to its minimum once the first pass has said which lists a `visible` rule
+ * hides, and a hidden one when it is shown (0248). Topped up before any rule had run, a hidden
+ * list's rows were read by the rules of that first pass, which decided by rows the person never had.
+ */
+describe('a list a rule hides is given its first rows when it is shown, not before the rules run', () => {
+  /** Rules read the clock only through what is handed in; these read none of it. */
+  const capabilities = { now: () => 1_726_000_000_000, today: () => '2026-09-19', random: () => 0.5 }
+  const kids = {
+    specVersion: '5',
+    id: 'kids',
+    title: 'Kids',
+    model: {
+      fields: [
+        { key: 'hasKids', type: 'checkbox' },
+        { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+        { key: 'reason', type: 'text', required: true },
+      ],
+    },
+    logic: {
+      rules: [
+        { target: 'kids', kind: 'visible', cel: 'hasKids == true' },
+        { target: 'reason', kind: 'visible', cel: 'size(kids) == 0' },
+      ],
+    },
+  } as FormSchema
+
+  test('the replay of what the browser sends accepts it, and stores the answer the rows it added hid', () => {
+    // The replay topped the hidden list up, so its first pass hid the reason by a row nobody added
+    // and cleared it, and the next one showed it again, empty: every response saying there are no
+    // children was refused for want of the reason it gave.
+    const engine = createFormEngine({ schema: kids, capabilities })
+    engine.setValue(['hasKids'], false)
+    engine.setValue(['reason'], 'none')
+    expect(engine.submit().ok).toBe(true)
+
+    const replay = createFormEngine({ schema: kids, initialValue: JSON.parse(JSON.stringify(engine.value())) as unknown, mode: 'server', capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.submission()).toEqual({ hasKids: false, reason: 'none' })
+  })
+
+  test('a draft of it opens with the answer it was saved with', () => {
+    // The same first pass in the browser: the draft opened with the reason cleared.
+    const engine = createFormEngine({ schema: kids, initialValue: { hasKids: false, reason: 'none' }, capabilities })
+
+    expect(engine.value()).toEqual({ hasKids: false, reason: 'none' })
+    expect(engine.getFieldSnapshot(['reason']).visible).toBe(true)
+  })
+
+  test('control: the list is given its first rows when it is shown', () => {
+    // Topped up nowhere, a list a rule shows would open below its minimum.
+    const engine = createFormEngine({ schema: kids, initialValue: { hasKids: false, reason: 'none' }, capabilities })
+    expect(engine.rowCount(['kids'])).toBe(0)
+
+    engine.setValue(['hasKids'], true)
+
+    expect(engine.rowCount(['kids'])).toBe(1)
+  })
+
+  test('control: one on a page the answers walk past is given its rows, there when the page is walked into', () => {
+    // Only a `visible` rule holds a list back (0246 keeps a skipped page's first rows). Held back by
+    // a skip as well, once a computed field written at opening had walked past the page, the list was
+    // topped up neither then nor when the page was walked into, and met the person below its minimum.
+    const paged = {
+      specVersion: '5',
+      id: 'paged',
+      title: 'Paged',
+      model: {
+        fields: [
+          {
+            key: 'first',
+            type: 'page',
+            fields: [
+              { key: 'charged', type: 'checkbox' },
+              { key: 'stamp', type: 'number' },
+            ],
+          },
+          { key: 'second', type: 'page', fields: [{ key: 'fees', type: 'repeater', minItems: 1, fields: [{ key: 'amount', type: 'number' }] }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'stamp', kind: 'computed', cel: '1.0' },
+          { target: 'second', kind: 'skip', cel: 'charged != true' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({ schema: paged, capabilities })
+    expect(engine.rowCount(['fees'])).toBe(1)
+
+    engine.setValue(['charged'], true)
+
+    expect(engine.rowCount(['fees'])).toBe(1)
+  })
+
+  test('one whose hiding keeps its answers holds no rows nobody saw while it is hidden', () => {
+    // Its hiding keeps what it holds, so the rows given to it before the rules ran were kept with
+    // it, and stored, though nobody was shown them.
+    const kept = {
+      ...kids,
+      model: {
+        fields: [
+          { key: 'hasKids', type: 'checkbox' },
+          { key: 'kids', type: 'repeater', minItems: 1, clearOnHide: false, fields: [{ key: 'name', type: 'text', default: 'Kim' }] },
+        ],
+      },
+      logic: { rules: [{ target: 'kids', kind: 'visible', cel: 'hasKids == true' }] },
+    } as FormSchema
+    const engine = createFormEngine({ schema: kept, capabilities })
+
+    expect(engine.value()).toEqual({})
+
+    engine.setValue(['hasKids'], true)
+
+    expect(engine.getFieldSnapshot(['kids', 0, 'name']).value).toBe('Kim')
+  })
+})
+
+/**
  * A row needs an identity that is not its position, because its position is not
  * stable: removing row 0 renumbers every row after it. Renderers keyed by index
  * therefore move focus to the wrong control and animate the wrong element, and

@@ -915,18 +915,15 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   let visibleErrorsCache: ReadonlyArray<{ path: string; codes: readonly string[] }> | undefined
   let visibleErrorsCacheVersion = -1
 
-  // minItems is a MODEL property, so the engine honours it rather than each renderer seeding rows
-  // in a mount effect — which is both duplicated work and, under React StrictMode's double-invoked
-  // effects, a source of extra rows nobody asked for.
-  for (const repeater of repeaters) {
-    // Adopt first: a seeded row must not be handed an id that rows already in
-    // the data are using.
-    rows.adopt(repeater)
-    rows.topUp(repeater)
-  }
+  // Adopt first: a seeded row must not be handed an id that rows already in the data are using.
+  for (const repeater of repeaters) rows.adopt(repeater)
 
   // The first pass: initial visibility and computed values, before anyone asks.
   applyRules()
+  // minItems is a MODEL property, so the engine honours it rather than each renderer seeding rows in
+  // a mount effect, which StrictMode double-invokes — after that pass, so that no rule reads rows a
+  // list it hides was given; that one is topped up when it is shown (0248).
+  for (const repeater of repeaters) if (!withinAny(hiddenWires, repeater.path)) rows.topUp(repeater)
   handed = false
   // Which pages are live, before anybody has typed: a form that opens on a page
   // the answers already walk past would open on an empty step.

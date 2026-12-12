@@ -15,7 +15,10 @@
   Angular effect is gone, `removeRow` refuses to go below `minItems`, and a repeater a rule
   hid and cleared opens again with its minimum, in the engine
   ([0184](0184-a-repeater-is-validated-as-a-field-is.md)). The paragraph under *What it costs*
-  that says otherwise describes the code before that, and is left as it was written.
+  that says otherwise describes the code before that, and is left as it was written. Since
+  2026-12-12 the engine tops a list up after the first pass of the rules rather than before it,
+  and a list a `visible` rule hides when it is shown
+  ([0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
 
 ## Context
 
