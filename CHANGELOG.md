@@ -45,6 +45,18 @@ repeats nothing, beside its floor. The playground's *Where to collect it* reads 
 collect it in*, and its source offers the points in the area chosen. The spec barrel measures
 20.079 kB brotli with it and React's 17.149 kB; `@formancy/core` does not move.
 
+**Fixed: a source whose `resolve` threw, rather than returning a promise that rejects, was never
+reported**, in both renderers, ever since a field could name a source. Thrown from the debounce
+timer, the search escaped every `.catch`: the field said it was searching for as long as the form was
+open, and the error reached the page uncaught. Thrown from the request that names what a draft
+holds, it reached the framework's error handling, which in React unmounts a root with no error
+boundary, so the whole form went. A source can throw by mistake, and now also by writing into the
+answers it is told, which are frozen
+([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). Each
+request is now settled through a promise, so a throw is a source that failed, as a rejection is: a
+search says *The options could not be loaded*, and a name that does not arrive leaves the stored
+value shown.
+
 **Fixed: a computed rule that could not be worked out kept what it last wrote, in the browser
 only**, in every release through `0.14.0`, read from `0.1.0`'s and `0.14.0`'s engines. **A computed
 field now empties while an input it reads is empty**, and fills again once the input is answered:

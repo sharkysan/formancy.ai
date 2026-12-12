@@ -193,6 +193,52 @@ describe('a select whose options come from a source', () => {
     expect(field?.querySelector('[data-formancy-part="error"]')).toBeNull()
   })
 
+  test('a source that throws instead of answering is reported as one that failed', async () => {
+    // A `resolve` that is not `async` can throw before it returns a promise: a bug in a host's
+    // source, or one writing into the answers it is told, which are frozen (0252). Thrown out of
+    // the debounce timer, nothing caught it: the field said it was searching for as long as the
+    // form was open, and the error reached the page uncaught.
+    const { settle } = await mount({
+      sources: {
+        cantons: {
+          debounceMs: 0,
+          resolve: () => {
+            throw new Error('down')
+          },
+        },
+      },
+    })
+
+    await until(settle, () => {
+      expect(screen.getByText(/The options could not be loaded/)).toBeDefined()
+    })
+  })
+
+  test('a source that throws when asked for names leaves the form and the stored answer standing', async () => {
+    // Thrown inside the effect that asks for names, the error went to Angular's error handling
+    // instead of being the name that did not arrive, which is only a raw value shown.
+    const asked: OptionsRequest[] = []
+    const { settle } = await mount({
+      initialValue: { canton: 'VD' },
+      sources: {
+        cantons: {
+          debounceMs: 0,
+          resolve: (request) => {
+            asked.push(request)
+            if (request.kind === 'labels') throw new Error('down')
+            return Promise.resolve([])
+          },
+        },
+      },
+    })
+
+    await until(settle, () => {
+      expect(asked.some((request) => request.kind === 'labels')).toBe(true)
+    })
+    await settle()
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Canton' }).value).toBe('VD')
+  })
+
   test('names an answer the form already holds, so a resumed draft is not blank', async () => {
     const { sources, asked } = answering()
     await mount({ sources, initialValue: { canton: 'VD' } })
