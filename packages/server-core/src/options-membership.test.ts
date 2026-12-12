@@ -47,17 +47,19 @@ describe('sourcedAnswers', () => {
         people: [{ canton: 'BE' }, { canton: 'VD' }],
       }),
     ).toEqual([
-      { path: 'canton', source: 'cantons', value: 'ZH' },
-      { path: 'billing.country', source: 'countries', value: 'CH' },
-      { path: 'people[0].canton', source: 'cantons', value: 'BE' },
-      { path: 'people[1].canton', source: 'cantons', value: 'VD' },
+      { path: 'canton', source: 'cantons', value: 'ZH', answers: {} },
+      { path: 'billing.country', source: 'countries', value: 'CH', answers: {} },
+      { path: 'people[0].canton', source: 'cantons', value: 'BE', answers: {} },
+      { path: 'people[1].canton', source: 'cantons', value: 'VD', answers: {} },
     ])
   })
 
   test('walks the SCHEMA over the value, not the value on its own', () => {
     // A walk driven by what arrived would let a client dodge the check by sending a
     // shape nobody expects. Anything the schema does not describe is not an answer.
-    expect(sourcedAnswers(schema, { canton: 'ZH', invented: 'XX', people: 'not a list' })).toEqual([{ path: 'canton', source: 'cantons', value: 'ZH' }])
+    expect(sourcedAnswers(schema, { canton: 'ZH', invented: 'XX', people: 'not a list' })).toEqual([
+      { path: 'canton', source: 'cantons', value: 'ZH', answers: {} },
+    ])
   })
 
   test('says nothing about an empty answer, which is required’s business', () => {
@@ -258,8 +260,150 @@ describe('a sourced answer on a page', () => {
     } as unknown as FormSchema
 
     expect(sourcedAnswers(paged, { canton: 'ZH', billing: { country: 'CH' } })).toEqual([
-      { path: 'canton', source: 'cantons', value: 'ZH' },
-      { path: 'billing.country', source: 'countries', value: 'CH' },
+      { path: 'canton', source: 'cantons', value: 'ZH', answers: {} },
+      { path: 'billing.country', source: 'countries', value: 'CH', answers: {} },
     ])
+  })
+})
+
+describe('a source told the answers its field reads', () => {
+  /*
+   * `optionsReads` (0252): a room's list narrowed by the building in its row. The browser told
+   * the source that building when it searched; the server asks `members` with the same answers,
+   * worked out by the same function from the value the replay judged, or it would check the
+   * room against a list the person was never shown.
+   */
+  const rooms = {
+    specVersion: '7',
+    id: 'visit',
+    title: 'Visit',
+    model: {
+      fields: [
+        {
+          key: 'country',
+          type: 'select',
+          label: 'Country',
+          options: [
+            { value: 'CH', label: 'Switzerland' },
+            { value: 'DE', label: 'Germany' },
+          ],
+        },
+        { key: 'region', type: 'text', label: 'Region' },
+        { key: 'canton', type: 'select', label: 'Canton', optionsSource: 'cantons', optionsReads: ['country', 'region'] },
+        { key: 'district', type: 'select', label: 'District', optionsSource: 'cantons', optionsReads: ['region', 'country'] },
+        {
+          key: 'sites',
+          type: 'repeater',
+          label: 'Sites',
+          fields: [
+            { key: 'building', type: 'text', label: 'Building' },
+            { key: 'room', type: 'select', label: 'Room', optionsSource: 'rooms', optionsReads: ['sites[].building'] },
+          ],
+        },
+      ],
+    },
+  } as unknown as FormSchema
+
+  /** The rooms each building has: what a deployment's table would answer. */
+  const ROOMS: Readonly<Record<string, readonly string[]>> = { B1: ['R1', 'R2'], B2: ['R3'] }
+
+  /** A rooms source that narrows by the building it is told, recording what it was asked. */
+  const narrowing = (asked: Array<{ values: readonly string[]; answers: Readonly<Record<string, unknown>> }>) => ({
+    members: (values: readonly string[], answers: Readonly<Record<string, unknown>>) => {
+      asked.push({ values, answers })
+      const offered = ROOMS[String(answers['sites[].building'])] ?? []
+      return Promise.resolve(values.filter((value) => !offered.includes(value)))
+    },
+  })
+
+  test('finds, beside each answer, what its field reads in its own row', () => {
+    // Row 1's room is told row 1's building. The unanswered region is left out, as the browser
+    // leaves it out, so a source sees the same question on both sides.
+    expect(
+      sourcedAnswers(rooms, {
+        country: 'CH',
+        canton: 'ZH',
+        sites: [
+          { building: 'B1', room: 'R1' },
+          { building: 'B2', room: 'R3' },
+        ],
+      }),
+    ).toEqual([
+      { path: 'canton', source: 'cantons', value: 'ZH', answers: { country: 'CH' } },
+      { path: 'sites[0].room', source: 'rooms', value: 'R1', answers: { 'sites[].building': 'B1' } },
+      { path: 'sites[1].room', source: 'rooms', value: 'R3', answers: { 'sites[].building': 'B2' } },
+    ])
+  })
+
+  test('asks members with the answers, once for each source and the same answers', async () => {
+    // Two rows in one building are one question, `IN (…)` once; a row in another building is
+    // another question, since the list it is checked against is another list.
+    const asked: Array<{ values: readonly string[]; answers: Readonly<Record<string, unknown>> }> = []
+    await checkMembership(
+      rooms,
+      {
+        sites: [
+          { building: 'B1', room: 'R1' },
+          { building: 'B2', room: 'R3' },
+          { building: 'B1', room: 'R2' },
+        ],
+      },
+      { rooms: narrowing(asked) },
+    )
+
+    expect(asked).toEqual([
+      { values: ['R1', 'R2'], answers: { 'sites[].building': 'B1' } },
+      { values: ['R3'], answers: { 'sites[].building': 'B2' } },
+    ])
+  })
+
+  test('asks once for two fields told the same answers in another order', async () => {
+    // The answers are grouped by what they say, not by how one field happened to list them:
+    // `canton` reads country then region, `district` region then country.
+    const asked: Array<Readonly<Record<string, unknown>>> = []
+    await checkMembership(
+      rooms,
+      { country: 'CH', region: 'Alps', canton: 'GR', district: 'Surselva' },
+      {
+        cantons: {
+          members: (_values, answers) => {
+            asked.push(answers)
+            return Promise.resolve([])
+          },
+        },
+      },
+    )
+
+    expect(asked).toEqual([{ country: 'CH', region: 'Alps' }])
+  })
+
+  test('refuses a value outside the list its answers narrow to, naming the field that carried it', async () => {
+    // R1 is a room of B1. Chosen while the row said B1 and sent after it said B2, it is a
+    // member of the whole list and of no list this row's building has.
+    const outcome = await checkMembership(
+      rooms,
+      {
+        sites: [
+          { building: 'B1', room: 'R1' },
+          { building: 'B2', room: 'R1' },
+        ],
+      },
+      { rooms: narrowing([]) },
+    )
+
+    expect(outcome).toEqual({ ok: false, kind: 'invalid', errors: { 'sites[1].room': ['option'] } })
+  })
+
+  test('an adapter that ignores the answers checks against its whole list, as before', async () => {
+    // The port's second argument is optional to read. Such an adapter accepts a room of
+    // another building: the weaker guarantee 0252 writes down, rather than a refusal it
+    // never made.
+    const outcome = await checkMembership(
+      rooms,
+      { sites: [{ building: 'B2', room: 'R1' }] },
+      { rooms: { members: (values) => Promise.resolve(values.filter((value) => !Object.values(ROOMS).flat().includes(value))) } },
+    )
+
+    expect(outcome).toEqual({ ok: true })
   })
 })
