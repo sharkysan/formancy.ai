@@ -43,12 +43,12 @@ export interface FormSchema {
  * compatible the rest of it looks
  * ([0051](../../../docs/decisions/0051-spec-2-adds-types.md)).
  */
-export const SPEC_VERSIONS = ['1', '2', '3', '4', '5', '6'] as const
+export const SPEC_VERSIONS = ['1', '2', '3', '4', '5', '6', '7'] as const
 
 export type SpecVersion = (typeof SPEC_VERSIONS)[number]
 
 /** What a document gets when nothing says otherwise: the newest this package speaks. */
-export const CURRENT_SPEC_VERSION: SpecVersion = '6'
+export const CURRENT_SPEC_VERSION: SpecVersion = '7'
 
 /** Field types version 1 defines. Everything else needs `specVersion: "2"`. */
 export const SPEC_1_FIELD_TYPES = [

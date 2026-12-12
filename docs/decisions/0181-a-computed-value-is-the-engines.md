@@ -1,7 +1,8 @@
 # 0181 — A computed value is the engine's: nothing else writes it, and its control is read-only
 
 - **Status:** accepted; every other control drawn as before, superseded in part by
-  [0216](0216-a-computed-answer-is-read-not-operated.md)
+  [0216](0216-a-computed-answer-is-read-not-operated.md); a "computed default" somebody could
+  change, superseded in part by [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)
 - **Date:** 2026-10-18
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/core/src/computed-targets.test.ts`. The snapshot says `readOnly`

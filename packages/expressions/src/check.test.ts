@@ -69,6 +69,16 @@ describe('the function allow-list is a property of the expression kind', () => {
     expect(checkFor('random()', 'computed').ok).toBe(true)
   })
 
+  // A suggestion is written by the engine as a computed value is, and the form it is for is a
+  // date that starts as today: a kind without the clock would refuse the one expression it was
+  // opened for, and one without `random()` would refuse a draw computed allows (0249).
+  test('allows the clock and random() in a suggest expression, as in a computed one, and any result type', () => {
+    expect(checkFor('string(today()).substring(0, 10)', 'suggest').ok).toBe(true)
+    expect(checkFor('now()', 'suggest').ok).toBe(true)
+    expect(checkFor('random()', 'suggest').ok).toBe(true)
+    expect(checkFor('[1, 2]', 'suggest').ok).toBe(true)
+  })
+
   test('allows the read-only core in every kind', () => {
     expect(checkFor('items.filter(i, i.active).size() > 0', 'visible').ok).toBe(true)
     expect(checkFor('name.startsWith("a")', 'required').ok).toBe(true)

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
 import { createFormEngine } from './engine.js'
-import type { FormEngine } from './engine.js'
+import type { FormEngine } from './engine-contract.js'
 
 /**
  * What a repeater is told about its rows, enforced: how many there may be, whether there

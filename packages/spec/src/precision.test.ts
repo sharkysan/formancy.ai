@@ -24,11 +24,12 @@ const errorsOf = (schema: FormSchema) => {
 }
 
 describe('what version 6 is', () => {
-  // A version the package does not speak could not carry the property at all; one that is
-  // not the default would leave every new document writing a version that cannot hold it.
-  test('a version this package speaks, and the one it writes by default', () => {
+  // A version the package does not speak could not carry the property at all. It is frozen
+  // (0239), and no longer the default: version 7, opened for `suggest` (0249), is what a new
+  // document is written in, and it carries `precision` too, since a version removes nothing.
+  test('a version this package speaks, frozen, and no longer the one it writes by default', () => {
     expect([...SPEC_VERSIONS]).toContain('6')
-    expect(CURRENT_SPEC_VERSION).toBe('6')
+    expect(CURRENT_SPEC_VERSION).toBe('7')
   })
 })
 

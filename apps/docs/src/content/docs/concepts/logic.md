@@ -21,7 +21,7 @@ what depends on what.
 }
 ```
 
-## The five kinds
+## The kinds a field's rule can be
 
 | Kind | While the expression is true |
 | --- | --- |
@@ -29,6 +29,7 @@ what depends on what.
 | `disabled` | the field is greyed out but keeps its answer |
 | `required` | the field is required, on top of any fixed `required` |
 | `computed` | the result is written into the field, and nothing else writes it ([below](#a-computed-field-is-read-only)) |
+| `suggest` | the result is written into the field in a new form until somebody answers it, spec 7 ([below](#a-suggested-value-is-the-persons-once-they-answer)) |
 | `validate` | *false* means the field carries the error named by `code` |
 
 A field may carry one rule per kind — two visibility rules would have no defined
@@ -114,6 +115,54 @@ What this does not do:
   typing. If yours should look like a result rather than a question, style
   `[readonly]`.
 
+## A suggested value is the person's once they answer
+
+A `suggest` rule, new in spec version 7 and in no release yet, fills its field with the expression's
+result and keeps it up to date with what it reads — until somebody answers the field. From the
+first value written there, typed, chosen or set with `setValue`, the rule leaves it alone, even
+when that value is the one it suggested and even when it is empty. Writing a group whole answers
+every field in it, and writing the whole form, `setValue([], …)`, every field there is. The field is not read-only: it is a question with an answer already in it.
+
+```jsonc
+// A day, not an instant: `today()` is midnight UTC, written whole a date field would not take it.
+{ "target": "visited", "kind": "suggest", "cel": "string(today()).substring(0, 10)" }
+{ "target": "badgeName", "kind": "suggest", "cel": "fullName" }
+```
+
+**Only a new form is filled.** A form opened from a value handed in — a resumed draft, a prefill,
+and on the server the request body it replays — keeps what it was handed, with nothing suggested
+into it, so the server stores the answer the browser sent and does not suggest one of its own. A
+value the person kept therefore reaches the server, and is stored, as an answer they gave. A field
+shown again after its hiding cleared it is filled again, as a default would be, but not while a
+value handed over first settles
+([0249](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+
+**Once a hiding has cleared a field, nothing is suggested into it until it is shown.** Until then
+the field is empty, and read empty, because the server's replay would compute nothing there and the
+two must agree on what a rule reading it decides. The pass in which the hiding happens — the form's
+first pass among them — is the exception: the suggestion is written before that pass's `visible`
+rules run, as a default is filled, so the rules of the pass read it before the hiding clears it. The
+pass then runs again over the cleared field
+([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)):
+a rule that can be evaluated over the emptied field decides as the replay does, and one that cannot
+keeps what it computed, so the browser can store a value worked out from a suggestion it never
+sends, while the replay stores none — as from a default in the same branch. A result that errors,
+or that is not an answer the field holds, is not written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
+
+A suggestion is ordered with the computed rules, so a total computed from a suggested value is
+computed after it in the same pass, and a cycle through a suggestion is refused like any other.
+
+What this does not do:
+
+- **It is refused on a field in a repeater's rows**, where whether somebody answered is not kept
+  row by row; on a group, a repeater or a static field; beside a `default`, which would fill the
+  same new form; and beside a `computed` rule on the field or around it, which would write over
+  what was answered.
+- **A rule never says a value was suggested.** What is stored is an answer, whoever chose it.
+- **A suggestion that stops being evaluated keeps the last value it wrote.** Worked out from a
+  quantity that a hiding then clears, an estimate stays at what it was, and is submitted as the
+  person's answer, though nothing it was worked out from is sent with it.
+
 ## Why CEL
 
 Expressions are [Common Expression Language](https://cel.dev), not a JavaScript
@@ -137,7 +186,7 @@ server does at publish time. A form is **refused** if:
 - an expression does not parse, or references a field that does not exist;
 - it returns the wrong type for its kind (`visible` must produce a boolean);
 - it calls something its kind does not allow — the list is below;
-- the computed rules form a **cycle**.
+- the computed or suggest rules form a **cycle**.
 
 That last one matters most. Because dependencies are known before evaluation, a
 form where `price` computes from `qty` and `qty` computes from `price` is
@@ -203,7 +252,7 @@ comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 | The parts of a date handed in | `getFullYear` `getMonth` `getDayOfMonth` `getDayOfYear` `getDayOfWeek` `getDate` `getHours` `getMinutes` `getSeconds` `getMilliseconds` | every kind |
 | Money | `dec` `round` `divide` | every kind |
 | The clock, injected ([below](#nothing-ambient)) | `now` `today` | every kind |
-| Chance, stored with the answer | `random` | `computed` |
+| Chance, stored with the answer | `random` | `computed` `suggest` |
 
 `random` is the one a kind withholds: a `visible` or `required` rule that flipped on a coin toss
 would make a form behave differently each time it was opened, and unverifiable on the server.

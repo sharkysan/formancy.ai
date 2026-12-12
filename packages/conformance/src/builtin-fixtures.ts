@@ -1256,6 +1256,199 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'a suggested value fills a new form until somebody answers the field',
+    description:
+      'A suggest rule writes its result into its field in a form opened with nothing handed in, and keeps it up to date with what it reads for as long as nobody has written the field. The first answer somebody gives there is theirs, and the rule stops writing it, so a later change to what it reads leaves the answer alone. The steps in which a suggestion follows what it reads are what a renderer is held to, here for a text box, a number box, a list to choose from and a date: a control that wrote a value of its own into the field, as it mounted or by sending back what the engine had just written, would answer the field for the person, and the suggestion would stop following before anybody had touched it.',
+    tags: ['calculation'],
+    schema: {
+      specVersion: '7',
+      id: 'stay',
+      title: 'Your stay',
+      model: {
+        fields: [
+          {
+            key: 'fullName',
+            type: 'text',
+            label: 'Full name',
+            required: true,
+          },
+          {
+            key: 'badgeName',
+            type: 'text',
+            label: 'Name on the badge',
+            required: true,
+          },
+          {
+            key: 'nights',
+            type: 'number',
+            label: 'Nights',
+          },
+          {
+            key: 'dinners',
+            type: 'number',
+            label: 'Dinners',
+          },
+          {
+            key: 'room',
+            type: 'select',
+            label: 'Room',
+            options: [
+              {
+                value: 'single',
+                label: 'Single',
+              },
+              {
+                value: 'suite',
+                label: 'Suite',
+              },
+            ],
+          },
+          {
+            key: 'arrives',
+            type: 'date',
+            label: 'Arrives',
+          },
+          {
+            key: 'leaves',
+            type: 'date',
+            label: 'Leaves',
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'badgeName',
+            kind: 'suggest',
+            cel: 'fullName',
+          },
+          {
+            target: 'dinners',
+            kind: 'suggest',
+            cel: 'nights',
+          },
+          {
+            target: 'room',
+            kind: 'suggest',
+            cel: "nights >= 3.0 ? 'suite' : 'single'",
+          },
+          {
+            target: 'leaves',
+            kind: 'suggest',
+            cel: 'arrives',
+          },
+        ],
+      },
+    },
+    steps: [
+      {
+        set: {
+          fullName: 'Ada',
+        },
+      },
+      {
+        expectValue: {
+          badgeName: 'Ada',
+        },
+      },
+      {
+        set: {
+          fullName: 'Ada Lovelace',
+        },
+      },
+      {
+        expectValue: {
+          badgeName: 'Ada Lovelace',
+        },
+      },
+      {
+        set: {
+          nights: 1,
+        },
+      },
+      {
+        expectValue: {
+          dinners: 1,
+          room: 'single',
+        },
+      },
+      {
+        set: {
+          nights: 4,
+        },
+      },
+      {
+        expectValue: {
+          dinners: 4,
+          room: 'suite',
+        },
+      },
+      {
+        set: {
+          arrives: '2027-03-01',
+        },
+      },
+      {
+        expectValue: {
+          leaves: '2027-03-01',
+        },
+      },
+      {
+        set: {
+          arrives: '2027-03-02',
+        },
+      },
+      {
+        expectValue: {
+          leaves: '2027-03-02',
+        },
+      },
+      {
+        set: {
+          badgeName: 'Countess',
+          dinners: 2,
+          room: 'single',
+          leaves: '2027-03-05',
+        },
+      },
+      {
+        set: {
+          fullName: 'Ada King',
+          nights: 6,
+          arrives: '2027-03-03',
+        },
+      },
+      {
+        expectValue: {
+          badgeName: 'Countess',
+          dinners: 2,
+          room: 'single',
+          leaves: '2027-03-05',
+        },
+      },
+      {
+        expectNoErrors: true,
+      },
+      {
+        submit: true,
+      },
+      {
+        expectSubmit: {
+          status: 'accepted',
+          data: {
+            fullName: 'Ada King',
+            badgeName: 'Countess',
+            nights: 6,
+            dinners: 2,
+            room: 'single',
+            arrives: '2027-03-03',
+            leaves: '2027-03-05',
+          },
+        },
+      },
+    ],
+  },
+  {
     name: 'a time or instant with a precision keeps the digits it was given, and refuses an entry that stops short',
     description:
       "A precision is how many digits follow the seconds, up to nine. The answer holds exactly the digits the field's width asks for, so an instant stored to the microsecond and a time of day stored to a tenth of a microsecond come back from a form that nobody touched byte for byte as they went in, rather than rounded to the millisecond a date object would keep. Digits typed into a time fill its positions in order and the answer is the time they spell. An entry that stops before its last position is refused with its own code, by the engine on both sides, so a renderer that padded it with zeros would be caught here.",

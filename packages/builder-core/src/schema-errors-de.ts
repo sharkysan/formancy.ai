@@ -64,6 +64,18 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     '„{target}“ hat bereits eine Regel vom Typ „{kind}“. Ein Feld kann eine Regel pro Typ tragen, weil bei zweien kein Gewinner festgelegt wäre.',
   'rule.codeShared':
     'Eine andere Regel auf „{target}“ meldet bereits „{code}“, und eine der beiden hat eine Meldung. Ein Code wird auf einem Feld nur auf eine Weise gesagt – geben Sie dieser Regel einen eigenen Code.',
+  'rule.suggestInRow':
+    'Eine Regel vom Typ „suggest“ kann nicht auf „{target}“ zielen, ein Feld in den Zeilen einer Wiederholung: Ob jemand es beantwortet hat, wird für ein Feld festgehalten, nicht für jede Zeile. Ziele auf ein Feld außerhalb der Wiederholung.',
+  'rule.suggestOnContainer':
+    'Eine Regel vom Typ „suggest“ kann nicht auf „{target}“ zielen, ein Feld vom Typ „{type}“: Es hält die Antworten anderer Felder statt einer eigenen, und was dort getippt wird, hielte den Vorschlag nicht davon ab, sie zu überschreiben. Ziele auf ein Feld darin.',
+  'rule.suggestOnStatic':
+    'Eine Regel vom Typ „suggest“ kann nicht auf „{target}“ zielen: Es zeigt Text und erfragt keine Antwort, also gibt es nichts vorzuschlagen.',
+  'rule.suggestWithDefault':
+    '„{target}“ hat einen Standardwert, und ein Vorschlag füllt ein neues Formular ebenfalls – einer der beiden würde ungesehen überschrieben. Entferne den Standardwert oder die Regel vom Typ „suggest“.',
+  'rule.suggestOnComputed':
+    '„{target}“ hat auch eine Regel vom Typ „computed“, die das Feld schreibt, was auch immer getippt wird – den Vorschlag könnte also nie jemand beantworten. Behalte eine der beiden.',
+  'rule.suggestInComputed':
+    'Eine Regel vom Typ „suggest“ kann nicht auf „{target}“ zielen, das in „{computed}“ liegt, das eine Regel vom Typ „computed“ als Ganzes schreibt: Diese Regel würde den Vorschlag und alles, was getippt wird, überschreiben. Entferne eine der beiden.',
 
   // ------------------------------------------------------- translations
   'i18n.noDefaultCatalogue': 'Es gibt keinen Katalog für „{locale}“ – die Sprache, auf die alles zurückfällt, enthält also keine Wörter.',

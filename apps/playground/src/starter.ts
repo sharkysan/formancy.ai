@@ -34,7 +34,7 @@ const picture = (body: string): string =>
   )}`
 
 export const STARTER_SCHEMA = {
-  specVersion: '6',
+  specVersion: '7',
   id: 'order',
   title: 'Order',
   model: {
@@ -554,6 +554,10 @@ export const STARTER_SCHEMA = {
       },
       // Express delivery needs a date; standard does not.
       { target: 'wantedBy', kind: 'required', cel: 'delivery == "express"' },
+      // A suggestion (spec 7, 0249): a week from today, in a new form, until somebody picks a
+      // day of their own — from then on the day is theirs. `today()` is an instant, so the day is
+      // its first ten characters; written whole, a date field would not take it.
+      { target: 'wantedBy', kind: 'suggest', cel: "string(today() + duration('168h')).substring(0, 10)" },
       // A rule reading a LIST answer. Untouched, `extras` is `[]` rather than
       // null, which is why this is false before the first tick instead of
       // failing and showing the field it was meant to hide.

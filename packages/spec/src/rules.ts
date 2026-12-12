@@ -34,7 +34,7 @@ export const SPEC_2_RULE_KINDS = ['visible', 'disabled', 'required', 'computed',
  * makes the dependency graph derivable and the evaluation bounded, so an
  * asynchronous validator cannot be an expression with a property on it.
  */
-export const RULE_KINDS = [...SPEC_2_RULE_KINDS, 'check', 'skip'] as const
+export const RULE_KINDS = [...SPEC_2_RULE_KINDS, 'check', 'skip', 'suggest'] as const
 
 /**
  * Rule kinds whose `target` is a PAGE KEY rather than a data path.

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { createFormEngine } from './engine.js'
-import type { FormEngine } from './engine.js'
+import type { FormEngine } from './engine-contract.js'
 import { parsePath } from './path.js'
 import type { Path } from './path.js'
 
@@ -226,6 +226,31 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema }> = [
         { target: 'reason', kind: 'visible', cel: 'size(kids) == 0' },
       ],
     ),
+  },
+  {
+    // A suggestion owned by the browser's new form and by nothing in the replay, which agrees only
+    // because what the browser suggested is sent as an answer (0249): typed over, emptied, hidden
+    // and cleared, shown again and filled again, and read while hidden by a fee and a hiding.
+    name: 'a field suggested from another, typed over, hidden and shown again, and read by the rules',
+    schema: {
+      ...form(
+        'suggested',
+        [
+          { key: 'source', type: 'text', label: 'Source' },
+          { key: 'show', type: 'checkbox', label: 'Show' },
+          { key: 'copy', type: 'text', label: 'Copy', required: true },
+          { key: 'fee', type: 'number', label: 'Fee' },
+          { key: 'extra', type: 'text', label: 'Extra', required: true },
+        ],
+        [
+          { target: 'copy', kind: 'suggest', cel: 'source' },
+          { target: 'copy', kind: 'visible', cel: 'show == true' },
+          { target: 'fee', kind: 'computed', cel: "copy == 'X123' ? 60.0 : 0.0" },
+          { target: 'extra', kind: 'visible', cel: "copy == 'Bern'" },
+        ],
+      ),
+      specVersion: '7',
+    },
   },
 ]
 

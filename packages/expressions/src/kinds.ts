@@ -8,9 +8,9 @@
  * a new function is unavailable everywhere until someone adds it to a kind on
  * purpose.
  */
-export type ExpressionKind = 'visible' | 'disabled' | 'required' | 'computed' | 'validate'
+export type ExpressionKind = 'visible' | 'disabled' | 'required' | 'computed' | 'validate' | 'suggest'
 
-export const EXPRESSION_KINDS: readonly ExpressionKind[] = Object.freeze(['visible', 'disabled', 'required', 'computed', 'validate'])
+export const EXPRESSION_KINDS: readonly ExpressionKind[] = Object.freeze(['visible', 'disabled', 'required', 'computed', 'validate', 'suggest'])
 
 /**
  * Functions every kind may call. All of them are pure, total and bounded by
@@ -107,6 +107,9 @@ export const KIND_POLICIES: Readonly<Record<ExpressionKind, KindPolicy>> = Objec
   required: policy([READ_ONLY_CORE, CLOCK], BOOLEAN),
   validate: policy([READ_ONLY_CORE, CLOCK], BOOLEAN_OR_MESSAGE),
   computed: policy([READ_ONLY_CORE, CLOCK, RANDOM], 'any'),
+  // Written into its field by the engine as a computed result is, so it may call what computed may and give
+  // any type; the two differ in when the engine writes, not in what an expression may do (0249).
+  suggest: policy([READ_ONLY_CORE, CLOCK, RANDOM], 'any'),
 })
 
 /**

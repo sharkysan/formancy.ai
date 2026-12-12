@@ -136,15 +136,15 @@ asked what the replay dropped. Held by the cases under *the replay of what the b
 in `packages/core/src/skip.test.ts`, which reach each state answer by answer in the browser,
 replay exactly what it hands over and ask for the same verdict, pages and stored value.
 
-Since 2026-11-27 the road is also chosen at random. `packages/core/src/replay.test.ts` walks nine
-forms, each holding a road the engine has got wrong or one beside it: answers to what is shown,
-enabled and the person's to give, rows added and removed where the buttons allow, up to thirty
+Since 2026-11-27 the road is also chosen at random. `packages/core/src/replay.test.ts` walks every
+form it lists, each holding a road the engine has got wrong or one beside it: answers to what is
+shown, enabled and the person's to give, rows added and removed where the buttons allow, up to thirty
 steps. After each walk it builds the replay from a JSON copy of `value()`, as the server receives
 it, and asks for the same verdict, errors, pages walked past and stored value, and the same value,
 visibility, requiredness and disabledness of every field. It fails against the engines before
 #358 and #363, against one that leaves a skipped page's answers out of `value()`, and against one
 whose server ignores `disabled` rules. The seed is random on every run, and a failure prints it
-with a walk shrunk from the one that broke it. It walks those nine forms with the answers it
+with a walk shrunk from the one that broke it. It walks those forms with the answers it
 lists and compares those readings, and nothing more:
 
 - **Not an emptied number.** A control writes one as `null`, and a computed rule reading it then
@@ -175,6 +175,21 @@ which failed against it within its first few walks, and by *an answer a hiding c
 rules reading it* in `packages/core/src/engine-logic.test.ts`, which holds a chain a link a row down
 five rows to the count of each row, the replay of forty rows to the passes of five, and an answer a
 host sets, or a moved row carries, into a field a hiding cleared to the verdict of the replay.
+
+**A suggestion is the browser's alone, so once a hiding has cleared a field nothing is suggested
+into it** ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)). The
+replay suggests nothing, since it starts from a value handed over, and the browser sends what it
+suggested as an answer, so the two agree wherever the field is shown. In a branch a hiding cleared
+they would not: written there and read by a rule, the suggestion decided a fee in the browser that
+the replay, reading the field empty, computed as nothing. The walks' form *a field suggested from
+another, typed over, hidden and shown again, and read by the rules* found it, with a one-step walk,
+against the first version, which wrote a suggestion there as it writes a computed value (0247). Nothing is suggested into a field a hiding has cleared until it is shown,
+and the field is read empty there, as the replay reads it. Verified by *a suggestion is neither kept
+nor read, so the browser computes what the replay stores* in `packages/core/src/suggest.test.ts`,
+which fails against that version, and by the walks. *Residual:* not in the pass in which the hiding
+happens — the form's first pass among them. There the suggestion is written before the pass's
+`visible` rules run, as a default is filled, and read before it is cleared, which is A3's residual
+reached by a value a new form starts with.
 
 *Residual:* **a form whose rules reach, through each other, what they change themselves stops at
 that bound**, in whichever state its last pass left, which its rules do not agree with, and the
@@ -263,6 +278,20 @@ topped up, added, removed or moved, and the rows a rule writes are given ids
   order the computed rules run in: a field reading a row of a repeater inside a
   group, fixed on 2026-11-22, and a row's whole read of rows a rule computes inside a
   group, a running total among them, kept as debt.
+- **A value a new form starts with, in a branch its first pass hides, can be read by a computed
+  rule before the hiding clears it.** A `default` and a suggestion
+  ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)) are written
+  before the pass's `visible` rules run, so its computed rules read them; the hiding clears them,
+  the pass runs again over what it cleared
+  ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), and a rule that
+  cannot be evaluated over the emptied branch keeps what it computed from them. Measured on
+  2026-12-12: a group hidden as the form opens, `'X123'` suggested into it and a fee of 60 computed
+  from it while it holds `'X123'` — the browser stores `{ "fee": 60 }` from a value it never sends,
+  and the replay, handed no such value, stores `{}`. A default in the same group does the same,
+  measured the same day against this code and against a build of `main` before 0249. Pinned as it
+  is by *a suggestion in a branch the first pass hides is read by a computed rule before the hiding
+  clears it* in `packages/core/src/suggest.test.ts`, so a
+  fix fails it and has to change this entry.
 - **A stored record can hold a value computed from an answer it does not hold.** A computed
   field reading an answer on a page the answers walked past is computed from it in the browser
   and on the replay alike, and stored, while the answer is left out of what is stored
@@ -289,6 +318,17 @@ result of the wrong type, leaves its field empty, and nothing at publish says so
 
 A field that is *not* declared computed is stored as sent, which is correct
 behaviour and not a defect.
+
+*A suggested value is not a calculated one, and is stored as sent*
+([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)). A `suggest`
+rule fills its field only in a form opened with nothing handed in; the server's replay starts from
+the request body, so it suggests nothing, recomputes nothing and stores the field as the response
+sent it — the value the browser suggested and the person kept, one they typed, or none. **A
+suggested value therefore reaches the server as an answer**, and a client can send any value for
+it, as for any field that is not computed; validation judges it as it judges an answer. Verified by
+*a suggestion is stored only as the response sent it* in
+`packages/server-core/src/submitting.test.ts`, which fails against an engine that suggests into a
+value handed over.
 
 ### A4. Data is smuggled into a branch of the form the person could not see
 
@@ -866,6 +906,32 @@ it (A3). Until 2026-11-26 they were stored; measured that day against `main`. Ve
   words — but nothing records that the person looked.
 - **A field shown again shows its default again**, including to somebody who cleared it, changed
   the answer that showed it and changed that back.
+
+**A suggestion is an answer nobody gave until somebody keeps it, and is stored as theirs**
+([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)). Like a default,
+a `suggest` rule fills its field only in a form opened with nothing handed in, and in a field shown
+again after its hiding cleared it, never while a value handed over first settles; unlike one, it
+follows what it reads until somebody writes the field. A draft, a prefill and the server's replay
+start as handed in. Verified by *a value handed over is filled by no suggestion* and *but not while
+a value handed over first settles* in `packages/core/src/suggest.test.ts`.
+
+*Residual:*
+
+- **A submission does not record that an answer was suggested.** A suggestion left alone and the
+  same answer typed are stored identically. Where that matters, the field should have no
+  suggestion.
+- **A required field with a suggestion is answered before anybody reads it**, as one with a default
+  is, and a review before sending shows it in words without recording that the person looked.
+- **The form says nothing about a suggested value being one.** The control shows it as an answer,
+  in the field's own box; an author who wants it marked says so in the field's `description`.
+- **A suggestion that stops being evaluated keeps the last value it wrote, and that value is
+  submitted as the person's answer.** A result that errors is not written (0189), so an estimate
+  suggested as twice a quantity keeps the 6 it wrote for a quantity of 3 once a hiding clears the
+  quantity, and the server stores 6, with no quantity. The browser and the replay agree, and the
+  person saw 6, but nobody gave it, and what it was worked out from is not sent. Measured on
+  2026-12-12, and pinned as it is by *a suggestion that stops evaluating keeps the last value it
+  wrote* in `packages/core/src/suggest.test.ts`, which fails against an engine that clears the field
+  instead.
 
 ### A11. A condition the builder wrote compares another moment than the one its author chose
 
@@ -1569,6 +1635,49 @@ renderers' `words` tests, which failed while it gave the stored form.
 - **A dropped fragment replaces the whole field**, wherever it was dropped: digits dropped onto
   the minutes are typed over the whole answer. Pinned by *dropped digits are typed over the whole
   field, not at the caret the drag left* in both renderers' tests.
+
+### B13. A suggestion is written over an answer somebody gave
+
+*How it arises:* a `suggest` rule fills its field and keeps it up to date with what it reads
+([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)). If it went on
+writing once somebody had answered, a change to what it reads would replace the answer — the date
+of a visit typed in, overwritten with today's as the next question was answered; and if it wrote
+into a value handed over, a resumed draft or a prefill would lose an answer each time it opened.
+
+*Constraint:* the engine keeps, for each suggested field, whether the rule still writes it. In a new
+form every one starts the rule's; in a value handed over, none does. The first value written into
+the field with `setValue` — typed, chosen, set by a host, written whole with the group around it
+or with the whole form, even the value the rule suggested and even an empty one — releases it, and
+nothing gives it back
+but a hiding that clears it: shown again, the field holds nothing to write over and is filled
+again, as a default is, and not while a value handed over first settles. The validator refuses a
+suggestion where the engine could not keep that state or another writer would win: on a field in
+a repeater's rows, a group, a repeater or a static field, beside a `default` or a `computed` rule,
+and inside a field a computed rule writes whole. Verified by *a person writing the field releases
+it for good*, *a value handed over is filled by no suggestion* and *a field shown again after its
+hiding cleared it* in `packages/core/src/suggest.test.ts`, and by
+`packages/spec/src/suggest-errors.test.ts`. In the renderers, by the `suggested-value` conformance
+fixture under React, Angular and Material, for the four controls it draws — a text box, a number
+box, a select and a date: a control that writes its value back on its own answers the field for the
+person, and the suggestion stops following before anybody touched it. Measured on 2026-12-12, the
+fixture fails on a React text control changed to do that as it mounts or after each write the
+engine makes, on a React number box, select and date changed to do it after each write, and on an
+Angular text control changed to do it after each write. Material's controls were run through the fixture, not
+changed to see it fail.
+
+*Residual:*
+
+- **A field shown again is filled again**, including for somebody who had answered it before it
+  was hidden, since the hiding cleared that answer.
+- **Only the four controls the fixture draws are driven.** Every other shipped control — a tick
+  box, a radio group, a list of ticks, a time, a date and time, a long text, a rating or a slider,
+  a typeahead, a tag picker, a ranking, a matrix, rich text, a file, a signature, a masked or a
+  typed temporal box — is not. Their `setValue` calls were read in the source on 2026-12-12: each
+  sits in a handler for something a person does, but for a rich text field's, which runs when the
+  editor a host supplies reports a change, so what that editor reports decides it. None was shown
+  by a test.
+- **A control a host registers is not held by the fixture**, which runs the shipped renderers;
+  one that writes as it mounts releases every suggestion it draws.
 
 
 
@@ -2538,9 +2647,10 @@ that spliced the questions onto the top level, which is the one that reads corre
 *Residual, and it is the substantial one:* **the format still permits it.** A document
 written by hand, by an agent through `@formancy/mcp`, or by an older version of the
 builder can place a field beside a page, and it validates. Refusing it is a spec change,
-and versions `"1"` to `"6"` are frozen — so it would belong to **version `"7"`**, which is
-not open ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), where it
-would be a migration with a report rather than a silent breakage. Version 6 was opened for a
+and versions `"1"` to `"6"` are frozen — so it would belong to **version `"7"`**, open since
+2026-12-12 for the `suggest` rule kind
+([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)) and not for this,
+where it would be a migration with a report rather than a silent breakage. Version 6 was opened for a
 time's and an instant's `precision`
 ([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)), not for this, and froze
 with that alone. Opening one for it would not make it decided either: a version that only ever adds cannot refuse something an older one
@@ -3511,7 +3621,8 @@ are compared with nothing.
    frozen, so stored data written against any of them has a settled shape — and so is
    `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), which 0.4.0 first releases. Version `"5"` is frozen too, and first
    released with 0.8.0 ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)), and `"6"` frozen and first
-   released with 0.14.0, which writes it ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)). Otherwise it is the software that is still moving.
+   released with 0.14.0, which writes it ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)); version `"7"` is open and in no release, so no
+   stored data is characterised against it. Otherwise it is the software that is still moving.
 3. Decide whether automated accessibility checking is sufficient evidence for
    the device's intended users, and plan a manual audit if it is not.
 4. Treat the 118 known CEL corpus failures as a functional limitation to be

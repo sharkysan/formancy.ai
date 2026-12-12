@@ -59,6 +59,17 @@ export const SCHEMA_ERRORS = {
   'rule.duplicate': '"{target}" already has a {kind} rule. A field can carry one rule per kind, because two would have no defined winner.',
   'rule.codeShared':
     'Another rule on "{target}" already reports "{code}", and one of them has a message. One code on a field is said one way, so give this rule a code of its own.',
+  'rule.suggestInRow':
+    'A suggest rule cannot be aimed at "{target}", a field in a repeater\'s rows: whether somebody has answered it is kept for one field, not for each row. Aim it at a field outside the repeater.',
+  'rule.suggestOnContainer':
+    'A suggest rule cannot be aimed at "{target}", a {type}: it holds other fields\' answers rather than one of its own, and typing into them would not stop the suggestion writing over them. Aim it at a field inside.',
+  'rule.suggestOnStatic': 'A suggest rule cannot be aimed at "{target}", which shows text and collects no answer, so there is nothing to suggest.',
+  'rule.suggestWithDefault':
+    '"{target}" has a default, and a suggestion fills a new form too, so one of the two would be overwritten unseen. Remove the default or the suggest rule.',
+  'rule.suggestOnComputed':
+    '"{target}" also has a computed rule, which writes the field whatever is typed, so nobody could ever answer the suggestion. Keep one of the two.',
+  'rule.suggestInComputed':
+    'A suggest rule cannot be aimed at "{target}", inside "{computed}", which a computed rule writes whole: that rule would write over the suggestion and over whatever is typed. Remove one of the two.',
 
   // ------------------------------------------------------- translations
   'i18n.noDefaultCatalogue': 'There is no "{locale}" catalogue, so the language everything falls back to has no words in it.',

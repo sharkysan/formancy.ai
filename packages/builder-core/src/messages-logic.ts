@@ -53,6 +53,9 @@ export const LOGIC_MESSAGES = {
   'rule.computed.label': 'Calculate this field as',
   'rule.computed.hint':
     'A CEL expression producing the answer, recomputed whenever what it reads changes. The field is filled in rather than asked, so what somebody typed is replaced.',
+  'rule.suggest.label': 'Suggest an answer for this field',
+  'rule.suggest.hint':
+    'A CEL expression whose result fills the field in a new form, and follows what it reads, until somebody answers it: from then on the answer is theirs. A form opened from a draft or a prefill is not filled.',
   'rule.skip.label': 'Skip this page when',
   'rule.skip.hint': 'The page is walked past, in both directions, and the questions on it are neither asked nor validated.',
 

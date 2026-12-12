@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { FieldDef, FormSchema, LogicRule } from '@formancy/spec'
 import { createFormEngine } from './engine.js'
-import type { FormEngineOptions } from './engine.js'
+import type { FormEngineOptions } from './engine-contract.js'
 
 const FIXED_CLOCK = { now: () => 1_726_000_000_000, today: () => '2026-09-19', random: () => 0.5 }
 

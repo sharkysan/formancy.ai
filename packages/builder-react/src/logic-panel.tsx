@@ -30,7 +30,7 @@ import {
   setJoin,
   updateRow,
 } from '@formancy/builder-core'
-import type { ConditionDraft, ConditionField, ConditionGroup, ConditionRow, DraftPlace, Operator } from '@formancy/builder-core'
+import type { ConditionDraft, ConditionField, ConditionGroup, ConditionRow, DraftPlace, Operator, RuleKindChoice } from '@formancy/builder-core'
 import { useBuilder } from './use-builder.js'
 
 /**
@@ -95,7 +95,8 @@ export function LogicPanel({ session, keyPath }: LogicPanelProps): ReactElement 
 
       {drafting ? (
         <RuleDraft
-          on={on}
+          // From the core: which kinds a rule here may be, a suggestion only where the validator takes one (0249).
+          applicable={ruleKindsFor(on, { document: view.document, target: ruleTarget })}
           target={ruleTarget}
           // From the core, at the paths the engine reads: joining the tree's key path
           // named a field inside a page by a path no field has (0127). Scoped to the
@@ -120,7 +121,7 @@ export function LogicPanel({ session, keyPath }: LogicPanelProps): ReactElement 
 }
 
 function RuleDraft({
-  on,
+  applicable,
   target,
   fields,
   rules,
@@ -129,8 +130,8 @@ function RuleDraft({
   onAdd,
   onCancel,
 }: {
-  /** Whether the rules being written are about a page or a field. */
-  on: 'field' | 'page'
+  /** The kinds a rule here may be, decided by the core. */
+  applicable: readonly RuleKindChoice[]
   /** What the rule will be addressed by, decided by the core. */
   target: string
   fields: readonly ConditionField[]
@@ -142,7 +143,6 @@ function RuleDraft({
   onAdd: (rule: LogicRule) => void
   onCancel: () => void
 }): ReactElement {
-  const applicable = ruleKindsFor(on)
   const [kind, setKind] = useState<LogicRule['kind']>(applicable[0]?.id ?? 'visible')
   const [check, setCheck] = useState('')
   const writes = kindWrites(kind)

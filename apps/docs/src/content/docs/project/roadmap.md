@@ -111,13 +111,22 @@ field is shown because of it. The verdicts are tested to agree with the engine; 
 field in a repeater row is listed, and has no verdict, because it has one per row
 ([0128](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0128-a-form-says-why-a-field-is-hidden.md)).
 
+**Spec version 7 is open**, and in no release yet, with the `suggest` rule kind so far, whose
+expression fills a field in a new form, and follows what it reads, until somebody answers the
+field — a date suggested from today that a person can change, a name on a badge taken from the
+name given. From the first value written there the answer is the person's. A form opened from a
+draft, a prefill or the server's replay of a submission is not filled, so what the server stores is
+what was sent. Both builders offer it only on a field that can take one
+([0249](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+A new document is written in it.
+
 **Spec version 6 is frozen** ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), with one property: a
 `time`'s or a `datetime`'s `precision`, how many digits follow the seconds, 0 to 9, so that a test
 run timed to the second and a device's log to the microsecond are collected as they are. Every
 answer to such a field has that one width; it is typed into in both renderers, and both
 builders' condition editors use the renderers' own control for it
-([0238](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)). It is what a
-new document is written in, and `0.14.0` is the first release that reads it.
+([0238](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)). `0.14.0` is
+the first release that reads it, and writes it.
 
 **Spec version 5 is frozen** ([0201](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)), with seven properties: a field's `description`, help text
 read out with the control rather than as its name; its `autocomplete`, the input purpose

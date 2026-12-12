@@ -354,8 +354,9 @@ option `image` properties ([0140](../decisions/0140-spec-4-freezes-with-the-two-
 `description`, `autocomplete`, `placeholder`, `default` and `shuffle`, an option's `exclusive` and
 `keepPlace`, and a rule's `message` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)). Version `"6"` is
 **frozen** as of 2026-11-16, first released with 0.14.0, and carries one property, a `time`'s or a
-`datetime`'s `precision` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)). No version is open:
-a construct needing one opens version 7, `spec-version.test.ts` fails on a type that belongs to no
+`datetime`'s `precision` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)). Version `"7"` is
+**open**, in no release, and carries the `suggest` rule kind so far ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)); `apps/docs/src/claims.test.ts`
+fails while MIGRATIONS calls any version but the newest open, `spec-version.test.ts` fails on a type that belongs to no
 version's list, and `version-ledger.ts` does not compile with a property that has no version. Version 2 is
 a superset — it adds field types and layout kinds and removes nothing — so a
 version 1 document is also a valid version 2 document, while a version 1 reader

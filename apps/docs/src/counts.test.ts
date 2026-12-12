@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { newestFrozenSpecVersion } from '../../site/decision-records.js'
 
 /**
  * The decision records, and the counts of them written into prose.
@@ -162,6 +163,33 @@ describe('the package version on the landing page', () => {
     expect(files).toContain('chrome.tsx')
     for (const file of files) {
       expect(read('apps', 'site', 'src', file), file).not.toContain(version)
+    }
+  })
+})
+
+describe('the spec version on the landing page', () => {
+  test('is the newest frozen one, derived at build time: every version the code speaks above it is open', () => {
+    // The footer named `CURRENT_SPEC_VERSION` beside the packages' version, and once spec 7 opened
+    // it said "Spec version 7 · packages 0.14.0" (0249). It now names the newest frozen version on
+    // its own, since a version freezes in one pull request and is released in another. Held here
+    // against the code's own list of versions and MIGRATIONS' headings rather than by repeating the
+    // derivation: the version named is one the code speaks, frozen, and every newer one is open.
+    const migrations = read('MIGRATIONS.md')
+    const open = [...migrations.matchAll(/^## Spec version (\d+) is OPEN/gm)].map((match) => match[1]!)
+    const frozen = [...migrations.matchAll(/^## Spec version (\d+) is FROZEN/gm)].map((match) => match[1]!)
+    const types = read('packages', 'spec', 'src', 'types.ts')
+    const versions = [...(/export const SPEC_VERSIONS = \[([^\]]*)\]/.exec(types)?.[1] ?? '').matchAll(/'(\d+)'/g)].map((match) => match[1]!)
+    expect(versions.length, 'no versions were read out of the code').toBeGreaterThan(5)
+
+    const named = newestFrozenSpecVersion()
+    expect(versions).toContain(named)
+    expect(frozen).toContain(named)
+    expect(versions.filter((version) => Number(version) > Number(named)).sort()).toEqual([...open].sort())
+
+    expect(read('apps', 'site', 'src', 'chrome.tsx')).toContain('__FROZEN_SPEC_VERSION__')
+    expect(read('apps', 'site', 'src', 'chrome.tsx')).not.toContain('CURRENT_SPEC_VERSION')
+    for (const config of ['vite.config.ts', 'vitest.config.ts']) {
+      expect(read('apps', 'site', config), config).toContain('__FROZEN_SPEC_VERSION__: JSON.stringify(newestFrozenSpecVersion())')
     }
   })
 })

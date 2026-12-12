@@ -110,6 +110,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | masked answer | a mask fills every position, and the answer holds only what was typed |
 | temporal precision | a time or an instant with a `precision` keeps every digit it was given, byte for byte, stores typed digits at its width, and refuses an entry that stops short |
 | select boxes | several answers from one list, stored in the list's own order |
+| suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |
 | ranking | the order chosen is the answer, and an untouched ranking holds nothing |
 | matrix | a group per row of radios named by column, the answer per row, and a required one needs every row |
 | translated labels | a form written in message references renders in its default locale |
