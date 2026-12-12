@@ -308,14 +308,13 @@ describe('in a branch a hiding clears', () => {
   })
 })
 
-describe('residuals, pinned as they are so that a fix has to change the documents too', () => {
-  test('a suggestion in a branch the first pass hides is read by a computed rule before the hiding clears it (SAFETY-ANALYSIS A3)', () => {
-    // A3's residual, reached by a suggestion: the first pass writes what a new form starts with
-    // before its rules hide the branch, so a computed rule reads it, and once the hiding clears it
-    // a rule that cannot evaluate over the emptied branch keeps what it computed. The browser stores
-    // a fee from a value it never sends; the replay, handed no such value, stores none. A `default`
-    // in the same branch does the same. Fixing it makes this fail, and A3, 0249 and the logic page
-    // must then say so.
+describe('in a branch the first pass hides', () => {
+  test('a computed rule that read the suggestion holds nothing once the hiding clears it, so the browser stores what the replay stores (0251)', () => {
+    // The first pass writes what a new form starts with before its rules hide the branch, so a
+    // computed rule reads it; the hiding clears it, the pass runs again, and the rule cannot be
+    // evaluated over the emptied branch. Kept at what it computed, the fee was worked out from a
+    // value the browser never sends: the browser stored `{ fee: 60 }` and the replay, handed no
+    // such value, `{}` — A3's residual until 0251, pinned here as it was.
     const schema = formWith(
       [
         { key: 'show', type: 'checkbox' },
@@ -330,14 +329,18 @@ describe('residuals, pinned as they are so that a fix has to change the document
     )
     const browser = engineFor(schema)
 
-    expect(browser.submission()).toEqual({ fee: 60 })
+    expect(browser.submission()).toEqual({})
     expect(replayOf(schema, browser).submission()).toEqual({})
   })
+})
 
+describe('residuals, pinned as they are so that a fix has to change the documents too', () => {
   test('a suggestion that stops evaluating keeps the last value it wrote, which is submitted as the answer (SAFETY-ANALYSIS A10)', () => {
     // The person saw 6 and the server stores 6, so the two agree; but nobody gave 6 once the
     // quantity it was worked out from was hidden and cleared. Writing nothing where a suggestion
-    // errors (0189) is what keeps it, as a computed rule keeps what it wrote last (A3).
+    // errors (0189) is what keeps it. A computed rule in its place holds nothing (0251); a
+    // suggestion keeps its last, which is sent as the answer, so an engine that emptied it on an
+    // error would fail here and take away what the person saw.
     const schema = formWith(
       [
         { key: 'show', type: 'checkbox' },

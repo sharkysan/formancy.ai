@@ -184,9 +184,9 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema; drafts?: true }> 
     ),
   },
   {
-    // Text and ticks only: a computed rule reading a number a hiding empties would reach A3's
-    // residual, which the walks leave out (below). The default is filled each time the notes are
-    // shown again, and the pass that filled it runs again for the rules reading it.
+    // Text and ticks, chosen when a computed rule reading a number a hiding empties reached A3's
+    // residual, which the walks then left out (below). The default is filled each time the notes
+    // are shown again, and the pass that filled it runs again for the rules reading it.
     name: 'answers a hiding clears and a default refills, read by rules that show, hide, compute and require by them',
     schema: form(
       'cleared',
@@ -284,18 +284,58 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema; drafts?: true }> 
       specVersion: '7',
     },
   },
+  {
+    // A group hidden as the form opens, holding a default and a suggestion, which the first pass
+    // writes before its rules hide the group and its computed rules read before the hiding clears
+    // it; read cleared, an absent group is `{}`, and every rule reading into it errs. A fee read
+    // from both, a total from a quantity a person can empty, and a receipt required by the fee.
+    // Against an engine whose computed rule keeps what it last wrote when it errs, the browser
+    // stored a fee and required a receipt the replay did not (0251).
+    name: 'a group hidden as the form opens, its default and suggestion read by rules that err once it is cleared',
+    drafts: true,
+    schema: {
+      ...form(
+        'opens-hidden',
+        [
+          { key: 'show', type: 'checkbox', label: 'Show' },
+          {
+            key: 'g',
+            type: 'group',
+            label: 'G',
+            fields: [
+              { key: 'code', type: 'text', label: 'Code', default: 'X123' },
+              { key: 'copy', type: 'text', label: 'Copy' },
+              { key: 'qty', type: 'number', label: 'Qty' },
+            ],
+          },
+          { key: 'fee', type: 'number', label: 'Fee' },
+          { key: 'total', type: 'number', label: 'Total' },
+          { key: 'receipt', type: 'text', label: 'Receipt' },
+        ],
+        [
+          { target: 'g.copy', kind: 'suggest', cel: "'Bern'" },
+          { target: 'g', kind: 'visible', cel: 'show == true' },
+          { target: 'fee', kind: 'computed', cel: "g.code == 'X123' ? 60.0 : (g.copy == 'Bern' ? 30.0 : 0.0)" },
+          { target: 'total', kind: 'computed', cel: 'g.qty * 10.0' },
+          { target: 'receipt', kind: 'required', cel: 'fee > 0.0' },
+        ],
+      ),
+      specVersion: '7',
+    },
+  },
 ]
 
 /**
- * The answers a walk gives, by type: a few, chosen to meet the conditions above. Never an emptied
- * number, which a control writes as `null`: a computed rule reading one cannot be evaluated, keeps
- * in the browser what it last wrote while the replay computes nothing, and that is SAFETY-ANALYSIS
- * A3's residual, a disagreement accepted by design rather than one this looks for.
+ * The answers a walk gives, by type: a few, chosen to meet the conditions above. An emptied number
+ * among them, which a control writes as `null`: a computed rule reading one cannot be evaluated, and
+ * until 0251 kept in the browser what it last wrote while the replay computed nothing. The walks
+ * left it out as SAFETY-ANALYSIS A3's accepted residual; given it, the payment page, the list in a
+ * group and the pair failed against that engine within their first walks, the first on the verdict.
  */
 const answers: Partial<Record<FieldDef['type'], readonly unknown[]>> = {
   checkbox: [true, false],
   text: ['', 'X123', 'Bern'],
-  number: [0, 2, 3],
+  number: [0, 2, 3, null],
 }
 
 interface Leaf {
@@ -429,12 +469,12 @@ const canonical = (value: unknown): string =>
   ) ?? 'undefined'
 
 /**
- * Where the two disagree, as lines a failure prints. None is allowed. SAFETY-ANALYSIS A3 names one
- * disagreement by design — a computed rule whose inputs are emptied keeps in the browser what it
- * last wrote, while the replay computes nothing — and no form here can reach it: no answer a walk
- * gives and no hiding empties a number a computed rule reads, and a row is added with its
- * quantity's default. Allowing it instead let a computed field a pass behind in the browser, which
- * is a defect, through as the same thing (#358's, measured 2026-11-27).
+ * Where the two disagree, as lines a failure prints. None is allowed. Until 0251 SAFETY-ANALYSIS A3
+ * named one disagreement by design — a computed rule whose inputs are emptied kept in the browser
+ * what it last wrote, while the replay computed nothing — and the walks were kept from reaching it
+ * rather than allowed it, since allowing it let a computed field a pass behind in the browser, which
+ * is a defect, through as the same thing (#358's, measured 2026-11-27). A computed rule that cannot
+ * be worked out now holds nothing on either side, so the walks empty numbers too.
  */
 function disagreements(browser: ReturnType<typeof readings>, replay: ReturnType<typeof readings>): string[] {
   const lines: string[] = []

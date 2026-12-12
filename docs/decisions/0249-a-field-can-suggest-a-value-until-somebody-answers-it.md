@@ -1,7 +1,11 @@
 # 0249 — A field can suggest a value until somebody answers it, and spec 7 opens for it
 
 - **Status:** accepted; its refusal of two suggestions reading each other, and its field released
-  for good, superseded in part by [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md)
+  for good, superseded in part by [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md); its
+  first-pass residual, a computed rule keeping what it computed from a value a new form starts with
+  in a branch that pass hides, superseded in part by
+  [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md),
+  which closes it
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
 - **History:** on 2026-12-12 [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md) allowed
@@ -9,7 +13,12 @@
   cycle through a suggestion. A write to one of such a pair takes the other back, the one exception
   to *any write releases the field for good*. The case *two suggestions reading each other* is now
   the pair's, and *a cycle through a suggestion is refused* is *every other loop through a
-  suggestion is refused*.
+  suggestion is refused*. Later the same day
+  [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md) made a computed rule that
+  cannot be evaluated remove its field's value, which closes the first-pass residual below: the case
+  pinning it, *a suggestion in a branch the first pass hides is read by a computed rule before the
+  hiding clears it*, now expects `{}` in the browser as on the replay, under *in a branch the first
+  pass hides*. A suggestion that stops evaluating still keeps its last value.
 - **Verified by:** `packages/core/src/suggest.test.ts`. Against an engine that does not release a
   field when it is written, *a person writing the field releases it for good* fails in every case —
   a value of their own, the one suggested, `null` and `''`, the group around it written whole and the

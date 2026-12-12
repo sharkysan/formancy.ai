@@ -147,14 +147,27 @@ whose server ignores `disabled` rules. The seed is random on every run, and a fa
 with a walk shrunk from the one that broke it. It walks those forms with the answers it
 lists and compares those readings, and nothing more:
 
-- **Not an emptied number.** A control writes one as `null`, and a computed rule reading it then
-  keeps in the browser what it last wrote — A3's accepted residual, which would make the walks red
-  for a reason accepted by design.
 - **No row moves, no page navigation**, and no field type or rule kind none of the forms holds;
   a walk that would reach a field of a type it has no answers for refuses to run rather than
   leave the field alone.
 - **Not a disagreement both sides share.** A rule wrong in the browser and on the server alike
   agrees with itself.
+
+Until 2026-12-12 the walks gave no number `null`, which a control writes for an emptied box,
+because **a computed rule that could not be worked out kept in the browser what it last wrote**,
+while the replay, which works every computed value out again, held nothing — A3's accepted
+residual. It was more than a figure on the screen. Given `null`, the walks failed against `main` on
+2026-12-12 on each form that reads a number into a computed rule, the payment page among them: a
+quantity of 0 and then emptied, the browser walked past the payment page by a total kept at 0 and
+accepted, while the replay showed the page and refused the response for want of a card number,
+**an error on a page the browser did not show**. A computed rule that cannot be worked out now holds
+nothing, in the browser as on the replay
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)), and the
+walks give numbers `null`. Their form *a group hidden as the form opens, its default and suggestion
+read by rules that err once it is cleared* holds the first pass's road, below; against the engine
+before it failed on a walk of one step that changes nothing, the browser refusing for want of a
+receipt that a fee kept at 60 required and the replay accepting. Against this engine every form
+agreed at 300 runs and twice at 4,000, measured 2026-12-12.
 
 Until 2026-12-11 **a rule reading an answer that a hiding clears in the same pass decided as
 though it were still there**, in every release through `0.14.0` — found by those walks on
@@ -186,10 +199,15 @@ another, typed over, hidden and shown again, and read by the rules* found it, wi
 against the first version, which wrote a suggestion there as it writes a computed value (0247). Nothing is suggested into a field a hiding has cleared until it is shown,
 and the field is read empty there, as the replay reads it. Verified by *a suggestion is neither kept
 nor read, so the browser computes what the replay stores* in `packages/core/src/suggest.test.ts`,
-which fails against that version, and by the walks. *Residual:* not in the pass in which the hiding
-happens — the form's first pass among them. There the suggestion is written before the pass's
-`visible` rules run, as a default is filled, and read before it is cleared, which is A3's residual
-reached by a value a new form starts with.
+which fails against that version, and by the walks. Not in the pass in which the hiding happens —
+the form's first pass among them. There the suggestion is written before the pass's `visible` rules
+run, as a default is filled, and read before it is cleared; the pass then runs again over the
+cleared field (0247), and every rule decides as the replay does. Until 2026-12-12 a computed rule
+that could not be worked out over the cleared field kept what it computed from the suggestion — A3's
+residual, reached by a value a new form starts with. It now holds nothing (0251). A suggestion
+outside the branch that reads into it keeps what it wrote from it — measured on 2026-12-12, a
+suggestion of `g.code` with `g` hidden as the form opens and its default `'X123'` stores `'X123'` —
+which is sent as an answer and stored as sent, so the two agree on it; nobody gave it (A10).
 
 Two suggestions reading each other are a pair
 ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)), and the replay owns
@@ -245,8 +263,8 @@ no computed value it did not compute, even when it cannot compute one* — and b
 
 This entry said "none known" while the second of those cases would have failed.
 The replay overwrote a value sent for a computed field only when it could
-evaluate the field's expression. A computed rule that cannot be evaluated
-writes nothing ([0054](../decisions/0054-expressions-that-never-work.md)), so
+evaluate the field's expression. A computed rule that could not be evaluated
+wrote nothing ([0054](../decisions/0054-expressions-that-never-work.md)), so
 with an input the expression reads left out — `qty` absent from `price * qty` —
 the total that arrived was stored as the computed total. Every release up to
 `0.5.0` does this, read from their engines' code. A value typed into the field in
@@ -283,30 +301,56 @@ topped up, added, removed or moved, and the rows a rule writes are given ids
 ([0218](../decisions/0218-a-computed-repeater-is-the-rules-row-by-row.md)). Held by
 `computed-targets.test.ts` in core, and by the rule above, which now writes a repeater two rows.
 
-*Residual:*
+*And a computed rule that could not be worked out kept what it last wrote, in the browser only*, in
+every release through `0.14.0`, read from `0.1.0`'s and `0.14.0`'s engines. The replay works every
+computed value out again from the answers sent and holds nothing where it cannot, so a value kept
+in the browser was one the server never stored, and every rule reading it — a `required`, a
+`validate`, a `skip` — judged by another value there than on the server (A2). It was accepted as a
+residual ([0181](../decisions/0181-a-computed-value-is-the-engines.md)) for the road it was known
+by, an input emptied after the total was worked out. There were more:
 
-- **What the person saw is not always what is stored.** A computed rule that
-  cannot be evaluated keeps what it last wrote in the browser, while the replay
-  starts from nothing. A form submitted after an input was emptied showed the
-  last total and stores none. The stored record agrees with its own inputs, and
-  the screen did not. A5 has two more ways to the same disagreement, both from the
-  order the computed rules run in: a field reading a row of a repeater inside a
-  group, fixed on 2026-11-22, and a row's whole read of rows a rule computes inside a
-  group, a running total among them, kept as debt.
-- **A value a new form starts with, in a branch its first pass hides, can be read by a computed
-  rule before the hiding clears it.** A `default` and a suggestion
+- **a value a new form starts with, in a branch its first pass hides.** A `default` and a suggestion
   ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)) are written
   before the pass's `visible` rules run, so its computed rules read them; the hiding clears them,
   the pass runs again over what it cleared
   ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), and a rule that
-  cannot be evaluated over the emptied branch keeps what it computed from them. Measured on
+  could not be evaluated over the emptied branch kept what it computed from them. Measured on
   2026-12-12: a group hidden as the form opens, `'X123'` suggested into it and a fee of 60 computed
-  from it while it holds `'X123'` — the browser stores `{ "fee": 60 }` from a value it never sends,
-  and the replay, handed no such value, stores `{}`. A default in the same group does the same,
-  measured the same day against this code and against a build of `main` before 0249. Pinned as it
-  is by *a suggestion in a branch the first pass hides is read by a computed rule before the hiding
-  clears it* in `packages/core/src/suggest.test.ts`, so a
-  fix fails it and has to change this entry.
+  from it while it holds `'X123'` — the browser stored `{ "fee": 60 }` from a value it never sends,
+  and the replay, handed no such value, `{}`. A default in the same group did the same;
+- **a group somebody typed into and then hid**, by the same rerun, `g.code` read from a group the
+  hiding cleared, which reads as `{}`;
+- **a result of the wrong shape after a good one**, which
+  [0189](../decisions/0189-every-answer-has-the-shape-its-type-says.md) leaves unwritten over the good
+  one;
+- **a host writing a whole row or group** with `setValue`, whose computed member stood until its
+  rule could be evaluated;
+- **and on the server**, a body no browser sends with an answer in a branch its own rules hide: the
+  replay's first pass worked a fee out from the answer, then stripped it, and stored the fee beside
+  nothing it could have come from.
+
+A `computed` rule whose result is not written, because it cannot be evaluated or because the field
+cannot hold it, now removes its field's value, at the top level and in each row, and the rules after
+it in the pass read the field empty
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)). So a total
+empties while an input it reads is empty, and the browser holds what the replay holds by every road
+above. Verified by *a computed rule that cannot be worked out holds nothing, as the replay does* in
+`packages/core/src/computed-targets.test.ts`, each of whose cases failed against the engine before —
+a chain emptied link by link in one pass among them, which fails against an engine that removes
+without reading the value back — by *in a branch the first pass hides* in `suggest.test.ts` and its
+twin with a default in `default.test.ts`, which pinned the residual as it was and now expect `{}` on
+both sides, by the walks of `packages/core/src/replay.test.ts` (A2), and by the `calculated-value`
+conformance fixture, which empties its quantity and expects the total drawn empty under each driver.
+A suggestion is unchanged: one that cannot be worked out keeps its last value, which is sent as an
+answer and stored as sent (A10).
+
+*Residual:*
+
+- **What the person saw is not always what is stored**, by one road left, from the order the
+  computed rules run in: inside a group, a row's whole read of rows a rule computes, a running total
+  among them, can be a pass behind in the browser, and the replay stores another value (A5, kept as
+  debt). A field reading a row of a repeater inside a group, the other such road, was fixed on
+  2026-11-22.
 - **A stored record can hold a value computed from an answer it does not hold.** A computed
   field reading an answer on a page the answers walked past is computed from it in the browser
   and on the replay alike, and stored, while the answer is left out of what is stored
@@ -315,16 +359,20 @@ topped up, added, removed or moved, and the rows a rule writes are given ids
   and replaying the stored record alone would not give it back. Pinned by *reads it as it did
   before* in `packages/core/src/skip.test.ts`.
 - **A host writing a whole row or group** with `setValue` on its parent path
-  writes a computed member's value with it. The next pass overwrites that value
-  when it can evaluate the expression, and keeps it until then. The server is
-  not exposed, because it starts from the request body, which is stripped.
+  writes a computed member's value with it, which the pass that write starts
+  overwrites, or removes where the rule cannot be worked out (0251), before
+  `setValue` returns. A field listener reading the field as that write is told
+  sees the host's value first and then the rule's, measured on 2026-12-12. The
+  server is not exposed, because it starts from the request body, which is
+  stripped.
 
 *A computed result is stored only in its field's shape*
 ([0189](../decisions/0189-every-answer-has-the-shape-its-type-says.md)). A rule's result
 can be any type, and until 2026-10-26 it was stored as it came: `42.0` computed into a text
 field stored a number, and a decimal — the documented way to add up money — stored an
 object whose units are a `bigint`, which made the form's value impossible to serialise. A
-result of another shape is now not written, as when the expression cannot be evaluated; a
+result of another shape is now not written, and what the field held is removed, as when the
+expression cannot be evaluated (0251); a
 decimal into a number field is stored as the number it writes when a double holds it
 exactly, and not written when one does not. Verified by the *a computed value is stored
 only in the shape of the field it fills* block of `packages/core/src/answer-shapes.test.ts`.
@@ -869,6 +917,23 @@ over while it first settles, a field its settling hides and shows again included
 ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), verified by *a
 value handed over fills no default* in `packages/core/src/engine-logic.test.ts`.
 
+A new form's defaults, and its suggestions, are written before its first pass's `visible` rules run,
+so in a branch that pass hides they are read by its rules before the hiding clears them — answers
+nobody gave, to questions nobody was shown. Until 2026-12-12 a computed rule reading one that could
+not be worked out once the branch was cleared kept what it had computed from it, so the browser
+stored a value worked out from an answer nobody gave and nobody sent, which the server's replay did
+not store, and judged by it: a fee of 60 from a hidden default of `'X123'` required a receipt in
+the browser and not on the replay. The pass runs again over what it cleared
+([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)), and a computed
+rule that cannot be worked out now holds nothing
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)), so nothing
+computed from such an answer outlives its hiding. Verified by *in a branch the first pass hides
+leaves no value computed from it* in `packages/core/src/default.test.ts`, its twin for a suggestion
+in `suggest.test.ts`, and the walks' form *a group hidden as the form opens, its default and
+suggestion read by rules that err once it is cleared* in `replay.test.ts`, each of which failed
+against the engine before. A suggestion outside the branch that reads into it keeps what it wrote
+from it, which is the residual below.
+
 Until 2026-12-12 the engine topped every list up to its `minItems` before the first pass of the
 rules, whatever it was handed and whether or not a rule hid it, so that pass read rows the person
 was never given; read from `0.1.0`'s engine, in every release. Measured on 2026-12-11 against
@@ -940,7 +1005,8 @@ a value handed over first settles* in `packages/core/src/suggest.test.ts`.
 - **The form says nothing about a suggested value being one.** The control shows it as an answer,
   in the field's own box; an author who wants it marked says so in the field's `description`.
 - **A suggestion that stops being evaluated keeps the last value it wrote, and that value is
-  submitted as the person's answer.** A result that errors is not written (0189), so an estimate
+  submitted as the person's answer**, where a computed value in its place is removed (0251). A
+  result that errors is not written (0189), so an estimate
   suggested as twice a quantity keeps the 6 it wrote for a quantity of 3 once a hiding clears the
   quantity, and the server stores 6, with no quantity. The browser and the replay agree, and the
   person saw 6, but nobody gave it, and what it was worked out from is not sent. Measured on

@@ -81,7 +81,8 @@ POST /f/contact-us/submissions
                                   replay in server mode:
                                    · drop what arrived for every
                                      computed field, then recompute it
-                                     (nothing where it cannot, 0181)
+                                     (nothing where it cannot, 0181 — as
+                                     the browser holds nothing there, 0251)
                                    · recompute visibility and requiredness
                                    · strip values under server-hidden subtrees
                                    · run every validator (see note below)

@@ -10,7 +10,7 @@ export const builtinFixtures: readonly Fixture[] = [
   {
     name: 'a calculated field recomputes from its inputs and is never typed into',
     description:
-      'A computed value is derived on every change to anything it reads, not on blur and not on submit, so what a person sees is never briefly wrong. Only its rule writes it: a value handed in for it with the form is not its value, which the first step holds, and a renderer draws it read-only rather than disabled, so a person can reach and read it but is not invited to type into a value the engine will not keep. It travels in the payload so that a consumer reads the same number the person saw rather than recomputing it and disagreeing.',
+      'A computed value is derived on every change to anything it reads, not on blur and not on submit, so what a person sees is never briefly wrong — and while an input it reads is empty it holds nothing rather than the last total, which the server, working it out again from the answers sent, would not store. Only its rule writes it: a value handed in for it with the form is not its value, which the first step holds, and a renderer draws it read-only rather than disabled, so a person can reach and read it but is not invited to type into a value the engine will not keep. It travels in the payload so that a consumer reads the same number the person saw rather than recomputing it and disagreeing.',
     tags: ['calculation'],
     schema: {
       specVersion: '1',
@@ -65,6 +65,26 @@ export const builtinFixtures: readonly Fixture[] = [
       {
         expectValue: {
           total: 15,
+        },
+      },
+      {
+        set: {
+          quantity: 4,
+        },
+      },
+      {
+        expectValue: {
+          total: 20,
+        },
+      },
+      {
+        set: {
+          quantity: null,
+        },
+      },
+      {
+        expectValue: {
+          total: null,
         },
       },
       {

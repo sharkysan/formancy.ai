@@ -27,7 +27,7 @@ import { parsePath, withinAny } from './path.js'
  *   owns nothing, would not write it: the two would decide by different values. Left empty, both
  *   read nothing, and the suggestion is written once the field is shown. The pass that does the
  *   hiding, the first among them, has written it already, as it has a default: 0247's rerun reads
- *   it cleared, and a reader that cannot be evaluated then keeps what it computed (A3's residual).
+ *   it cleared, and a computed reader that cannot be evaluated then holds nothing (0251).
  * - **Only a field outside a repeater's rows that collects an answer is ever the rule's.** The
  *   document refuses the rest (`suggest-errors.ts`); an engine handed one anyway never writes it.
  * - **Of a pair, at most one is the rule's at a time** (0250), so the two cannot write each other

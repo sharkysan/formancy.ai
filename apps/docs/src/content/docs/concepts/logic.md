@@ -78,11 +78,20 @@ status region a screen reader hears as it fills
 Only its rule writes a computed field. A value typed into it, set on it with
 `setValue` or handed in with the form — a resumed draft, a prefill, and on the
 server the request body — is not kept, so what is stored is always what the rule
-wrote. While the expression cannot be evaluated, because an input it reads is
-still empty, the rule writes nothing: the field keeps the value the rule wrote
-last, or stays empty. In a branch a rule hides and clears it keeps nothing from
-one answer to the next, so there it is empty, and read empty, while its rule
-writes nothing
+wrote. While the expression cannot be evaluated — an input it reads is empty,
+or not a number yet — or its result is not an answer the field holds, the field
+is empty: what the rule wrote before is removed rather than kept, and the rules
+after it in the same pass read it empty. So a total empties while an input it
+reads is empty, and fills again once the input is answered. That is what keeps
+the screen and the server in agreement: the server's replay of a submission
+works out every computed value again from the answers sent, and holds nothing
+where it cannot, so a value kept in the browser would be one the server never
+stores, and a rule reading it would judge by another value there
+([0251](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)).
+For a total that counts an empty input as nothing, say so in the rule:
+`(qty == null ? 0.0 : qty) * 10.0`. In a branch a rule hides and clears, a
+computed field keeps nothing from one answer to the next, so there it is empty,
+and read empty
 ([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 
 The field snapshot says so with `readOnly`, and both renderers draw the text,
@@ -143,11 +152,13 @@ two must agree on what a rule reading it decides. The pass in which the hiding h
 first pass among them — is the exception: the suggestion is written before that pass's `visible`
 rules run, as a default is filled, so the rules of the pass read it before the hiding clears it. The
 pass then runs again over the cleared field
-([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)):
-a rule that can be evaluated over the emptied field decides as the replay does, and one that cannot
-keeps what it computed, so the browser can store a value worked out from a suggestion it never
-sends, while the replay stores none — as from a default in the same branch. A result that errors,
-or that is not an answer the field holds, is not written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
+([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)),
+and every rule decides as the replay does: a rule that can be evaluated over the emptied field from
+what it reads, and a computed rule that cannot holds nothing
+([0251](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)),
+so the browser stores nothing worked out from a suggestion it never sends, or from a default in the
+same branch. A suggestion's own result that errors, or that is not an answer the field holds, is not
+written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
 
 A suggestion is ordered with the computed rules, so a total computed from a suggested value is
 computed after it in the same pass, and a loop through a suggestion is refused like any other, but
@@ -160,9 +171,11 @@ What this does not do:
   same new form; and beside a `computed` rule on the field or around it, which would write over
   what was answered.
 - **A rule never says a value was suggested.** What is stored is an answer, whoever chose it.
-- **A suggestion that stops being evaluated keeps the last value it wrote.** Worked out from a
-  quantity that a hiding then clears, an estimate stays at what it was, and is submitted as the
-  person's answer, though nothing it was worked out from is sent with it.
+- **A suggestion that stops being evaluated keeps the last value it wrote**, where a computed value
+  in its place is emptied. Worked out from a quantity that a hiding then clears, an estimate stays at
+  what it was, and is submitted as the person's answer, though nothing it was worked out from is
+  sent with it. It is sent, so the server stores what the browser showed; emptying it would take
+  away a value the person saw and may have meant to keep.
 
 ### Two suggestions that read each other are a pair
 
@@ -194,7 +207,7 @@ What a pair does not do:
   they agree is a `validate` rule for you to write, within whatever rounding the units need.
 - **Emptying one field leaves the other at its last conversion**, and that is sent as an answer:
   litres emptied, the cubic metres worked out from them stay. A rule over an empty field cannot be
-  evaluated, and one that cannot be evaluated writes nothing. For the other to be emptied too, have
+  evaluated, and a suggestion that cannot be evaluated writes nothing. For the other to be emptied too, have
   each rule suggest nothing for nothing; a plain `null` branch is refused by the type check, and
   `dyn(null)` passes it:
 
@@ -375,7 +388,7 @@ The last is the one that shows a total, and **it costs a cap on the rows.** Each
 written out, and under the limit on how large one expression may be, this shape stops at 10 rows.
 Every term asks for its row, then for the row's `amount`, then whether it is answered, because a
 row the add button made has no `amount` at all until somebody types one: read without the middle
-guard, one untouched row stops the whole total, which keeps whatever it said before. Outside a
+guard, one untouched row stops the whole total, which then holds nothing. Outside a
 row rule `has()` cannot take an indexed row, so the guard is `in`.
 
 The cap is the repeater's own `maxItems`, set to the number of rows the total names. The add

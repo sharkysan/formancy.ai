@@ -12,10 +12,10 @@ import { topLevelDataFields } from './top-level-fields.js'
  * a type error on every keystroke. `dyn` agrees with anything, so the type
  * checker passes `seats * 4` happily. CEL is strongly typed at runtime though,
  * and a JSON number is a double: `double * int` has no overload, the
- * evaluation fails, and the engine writes nothing.
+ * evaluation fails, and the field holds nothing (0251).
  *
- * Writing nothing is the right answer to a *half-filled* input — the previous
- * value stands until the inputs make sense — and it is the wrong answer to an
+ * Holding nothing is the right answer to a *half-filled* input — the field is
+ * empty until the inputs make sense — and it is the wrong answer to an
  * expression that will fail for every value anybody ever types. The engine
  * cannot tell those apart at runtime, so `seats * 4` leaves a computed field
  * empty forever with nothing said anywhere.

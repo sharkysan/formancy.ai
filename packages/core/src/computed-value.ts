@@ -4,14 +4,15 @@ import type { FieldDef, FormModel } from '@formancy/spec'
 
 /**
  * What a computed rule's result is stored as in the field it fills — or `undefined`, and
- * then nothing is written, exactly as when the expression cannot be evaluated (0054).
+ * then nothing is written, exactly as when the expression cannot be evaluated: a computed
+ * field's value is removed (0251), a suggested one's kept (0249).
  *
  * **Only in the field's own shape** (0189). A rule's result can be any type, and before
  * this one was stored whatever it was: `42.0` computed into a text field stored a number,
  * and the replay accepted it, because a computed field is the engine's and nobody types
  * over it. A wrong shape is the author's mistake and refusing the submission would make
  * it the respondent's, who cannot type over a computed field to fix it — so the value is
- * not written, the field stays empty, and a `required` on it says so.
+ * not written, the field is left empty, and a `required` on it says so.
  *
  * **A decimal into a number field is stored as the number it writes**, when one does.
  * `dec("19.90") * dec("2")` is the documented way to add up money, and a `Decimal` held

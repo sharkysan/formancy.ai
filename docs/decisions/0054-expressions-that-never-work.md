@@ -1,8 +1,15 @@
 # 0054 — Refuse an expression that compiles and then never works
 
-- **Status:** accepted
+- **Status:** accepted; its *the previous value stands until the inputs make sense* superseded in
+  part by [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)
 - **Date:** 2026-09-24
 - **Deciders:** Daniel Bacher
+- **History:** on 2026-12-12
+  [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)
+  made a computed rule that cannot be evaluated remove its field's value rather than leave the
+  previous one standing: kept, it was a value the server's replay never had, and the rules reading
+  it judged otherwise in the browser than on the server. The publish check this record decides is
+  unchanged.
 - **Verified by:** `packages/core/src/expression-problems.test.ts` (20 cases,
   half of them about what this must *not* report), and two cases in
   `packages/server-core/src/use-cases.test.ts` showing publish refusing the

@@ -113,8 +113,9 @@ A specified behaviour, not an emergent one
   which it lets go, so only one of the two is written at a time
   ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
   In the pass that hides it, the form's first among them, the suggestion is written and read before
-  the hiding clears it, as a default is — A3's residual where a computed rule cannot be evaluated
-  over the emptied field.
+  the hiding clears it, as a default is, and the pass runs again over the cleared field; a computed
+  rule that cannot then be evaluated holds nothing, so no value worked out from it outlives the
+  hiding ([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)).
 - A page the answers walk past hides each field, group and list on it the same way, and leaves
   it out of what a response stores (`submission()`), each by its own `clearOnHide`, while the
   value keeps it: every rule reads it, the server's replay judges it as the browser did, and
@@ -329,6 +330,15 @@ where that sentence comes in the flow.
 
 **Fail open on metadata, fail closed on validation**
 ([0022](../decisions/0022-fail-open-fail-closed.md)).
+
+**A computed rule that cannot be worked out holds nothing.** Where its expression cannot be
+evaluated, or its result is not an answer the field holds, the field's value is removed — neither
+the last one worked out nor a guess — and the rules after it in the pass read it empty. So a
+computed value is a function of the other answers, the one the server's replay works out from the
+same answers or none where it works out none, by whatever road the browser reached them
+([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)). A
+suggestion that cannot be worked out keeps its last value instead, which is sent as an answer and
+stored as sent ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 
 Server verdicts arrive in the identical shape local errors use and render
 through the same path, so a renderer has one error model rather than two, and
