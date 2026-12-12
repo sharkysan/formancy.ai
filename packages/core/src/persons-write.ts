@@ -29,19 +29,22 @@ import { getAt } from './value.js'
  *   write that holds the choice as well — a group, a row, a list or the whole form written at once,
  *   as a host restores a draft — supplies it, and nothing there is cleared; a list holding nothing
  *   chosen, `null`, an empty string or no ticks, has nothing to clear. A list reading the one
- *   cleared is then cleared in turn, country to canton to town, until nothing more changes, which
- *   is at most once round for each choice there is, every comparison with the form as it was
- *   before the write. The write and every clearing are one transaction, so the store's listeners
- *   and the rules see one change, never the new country beside the old canton.
+ *   cleared is then cleared in turn, country to canton to town, until a round clears nothing: a
+ *   round for each step of the cascade and one more, every comparison with the form as it was
+ *   before the write. Lists that read one another would clear one another, and the validator
+ *   refuses the loop (`optionsReads.cycle`). The write and every clearing are one transaction, so
+ *   the store's listeners and the rules see one change, never the new country beside the old canton.
  */
 export function createPersonsWrite(model: FormModel, store: ValueStore, suggestions: Pick<Suggestions, 'typed'>): (path: Path, value: unknown) => void {
-  const lists = modelDataFields(model).filter(({ def }) => def.optionsSource !== undefined && def.optionsReads !== undefined)
+  // Every field reading answers is a list from a source: the schema refuses `optionsReads` without one.
+  const lists = modelDataFields(model).filter(({ def }) => def.optionsReads !== undefined)
   return (path, value) => {
     suggestions.typed(formatPath(path))
     const before = store.root()
     store.transact(() => {
       store.set(path, value)
-      for (let cleared = true; cleared;) {
+      let cleared: boolean
+      do {
         cleared = false
         for (const { path: target, def } of lists) {
           for (const at of instancePaths(store.root(), target)) {
@@ -54,7 +57,7 @@ export function createPersonsWrite(model: FormModel, store: ValueStore, suggesti
             cleared = true
           }
         }
-      }
+      } while (cleared)
     })
   }
 }

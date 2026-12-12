@@ -107,6 +107,22 @@ describe('a person changing an answer a list reads', () => {
     expect(answers(engine)).toEqual({ sites: [{ country: 'CH', canton: 'ZH' }, { country: 'DE' }] })
   })
 
+  test('clears it in a row the write adds past the end of the list', () => {
+    // A write to the second row of an empty list adds the row (0182), as a scenario's
+    // `sites[1].country` does, and leaves no first row. A clearing that read every place in the
+    // list met that gap as a row with no path and threw, so the write never happened.
+    const schema = formWith([{ key: 'sites', type: 'repeater', fields: [COUNTRY, { ...CANTON, optionsReads: ['sites[].country'] }] }])
+    const engine = engineFor(schema)
+
+    engine.setValue(['sites', 1, 'country'], 'CH')
+    engine.setValue(['sites', 1, 'canton'], 'ZH')
+    expect(engine.getFieldSnapshot(['sites', 1, 'canton']).value).toBe('ZH')
+
+    engine.setValue(['sites', 1, 'country'], 'DE')
+    expect(engine.getFieldSnapshot(['sites', 1, 'canton']).value).toBeUndefined()
+    expect(engine.getFieldSnapshot(['sites', 1, 'country']).value).toBe('DE')
+  })
+
   test('clears it in every row when the answer read is outside the rows', () => {
     // A room list read by every row from one answer at the top is every row's list: a clearing
     // that looked only at the row written, or only at the first row, would leave the rest standing.
@@ -185,6 +201,20 @@ describe('a person changing an answer a list reads', () => {
     expect(engine.value()).toEqual({ services: ['repair', 'install'] })
   })
 
+  test('clears a list whose key begins with the key of the answer it reads', () => {
+    // What the write holds is decided path segment by path segment. Compared as text, the write
+    // to `country` held `countryRegion` as a write to a group holds its fields, and the region
+    // chosen in Switzerland stayed under Germany.
+    const engine = chosen(formWith([COUNTRY, { key: 'countryRegion', type: 'select', optionsSource: 'regions', optionsReads: ['country'] }]), [
+      [['country'], 'CH'],
+      [['countryRegion'], 'Romandie'],
+    ])
+
+    engine.setValue(['country'], 'DE')
+
+    expect(engine.value()).toEqual({ country: 'DE' })
+  })
+
   test('shows a required answer it cleared as unanswered, once the form has been validated', () => {
     // The clearing is visible: the control empties, and a field that must be answered says so,
     // as it would had the person emptied it, rather than looking answered until submission.
@@ -197,6 +227,68 @@ describe('a person changing an answer a list reads', () => {
     engine.setValue(['country'], 'DE')
 
     expect(engine.getFieldSnapshot(['canton']).errors).toEqual(['required'])
+  })
+})
+
+describe('a choice off the screen is cleared too', () => {
+  // A stale choice is stale wherever it sits (0253). A clearing that left alone what a person cannot
+  // see changing would keep Zürich under Germany on the next page, behind a rule that hides it, or
+  // in a control a rule has locked, and the submission would carry it as the answer. So the
+  // control is not always in front of the person when it empties: SAFETY-ANALYSIS B14's residual.
+
+  test('on another page of the wizard', async () => {
+    // The canton was chosen on the second page; the country changes back on the first. The
+    // person sees the empty control when they next go forward, not as it happens.
+    const engine = engineFor(
+      formWith([
+        { key: 'where', type: 'page', fields: [COUNTRY] },
+        { key: 'which', type: 'page', fields: [CANTON] },
+      ]),
+    )
+    const wizard = engine.wizard()!
+    engine.setValue(['country'], 'CH')
+    await wizard.next()
+    engine.setValue(['canton'], 'ZH')
+    wizard.back()
+
+    engine.setValue(['country'], 'DE')
+
+    expect(wizard.page()).toBe(0)
+    expect(engine.value()).toEqual({ country: 'DE' })
+  })
+
+  test('hidden by a rule that keeps what it hides', () => {
+    // `clearOnHide: false` keeps an answer for when the field is shown again. Shown again under
+    // Germany, a canton kept from Switzerland is the stale choice this clearing exists to remove.
+    const engine = engineFor(
+      formWith(
+        [COUNTRY, { key: 'delivered', type: 'checkbox' }, { ...CANTON, clearOnHide: false }],
+        [{ target: 'canton', kind: 'visible', cel: 'delivered == true' }],
+      ),
+      { initialValue: { country: 'CH', delivered: false, canton: 'ZH' } },
+    )
+    expect(engine.getFieldSnapshot(['canton']).visible).toBe(false)
+
+    engine.setValue(['country'], 'DE')
+
+    expect(engine.value()).toEqual({ country: 'DE', delivered: false })
+  })
+
+  test('disabled by a rule, which leaves a required one unanswered until the rule enables it', () => {
+    // A disabled field keeps its answer against everything but this. Left standing, Zürich under
+    // Germany would be submitted from a control nobody can change; cleared, the form says the
+    // canton is required, and nobody can answer it until the rule lets them.
+    const engine = engineFor(
+      formWith([COUNTRY, { key: 'locked', type: 'checkbox' }, { ...CANTON, required: true }], [{ target: 'canton', kind: 'disabled', cel: 'locked == true' }]),
+      { initialValue: { country: 'CH', locked: true, canton: 'ZH' } },
+    )
+    expect(engine.getFieldSnapshot(['canton']).disabled).toBe(true)
+
+    engine.setValue(['country'], 'DE')
+
+    expect(engine.value()).toEqual({ country: 'DE', locked: true })
+    expect(engine.validate().errors).toEqual({ canton: ['required'] })
+    expect(engine.getFieldSnapshot(['canton']).disabled).toBe(true)
   })
 })
 

@@ -53,6 +53,9 @@ export function withoutValuesAt(value: unknown, targets: ReadonlySet<string>): u
 /**
  * Where a field written in a rule's own form, `items[].total`, is in `value`: the path itself
  * outside a row, and the member in each row the list holds there — none where it holds no list.
+ *
+ * A gap in the list is no row: a write to `items[1]` of an empty list leaves no `items[0]`, and
+ * `flatMap` passes over it where `map` would keep it as a hole, met by a caller as no path at all.
  */
 export function instancePaths(value: unknown, target: string): Path[] {
   const marker = target.indexOf('[]')
@@ -60,5 +63,5 @@ export function instancePaths(value: unknown, target: string): Path[] {
   const rows = parsePath(target.slice(0, marker))
   const member = parsePath(target.slice(marker + '[].'.length))
   const held = getAt(value, rows)
-  return Array.isArray(held) ? held.map((_, index) => [...rows, index, ...member]) : []
+  return Array.isArray(held) ? held.flatMap((_, index) => [[...rows, index, ...member]]) : []
 }
