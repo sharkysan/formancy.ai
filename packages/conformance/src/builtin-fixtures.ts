@@ -1258,12 +1258,12 @@ export const builtinFixtures: readonly Fixture[] = [
   {
     name: 'a suggested value fills a new form until somebody answers the field',
     description:
-      'A suggest rule writes its result into its field in a form opened with nothing handed in, and keeps it up to date with what it reads for as long as nobody has written the field. The first answer somebody gives there is theirs, and the rule stops writing it, so a later change to what it reads leaves the answer alone. The two steps in which the suggestion follows the name are what a renderer is held to: a control that wrote a value of its own into the field, as it mounted or by sending back what the engine had just written, would answer the field for the person, and the suggestion would stop following the name before anybody had typed there.',
+      'A suggest rule writes its result into its field in a form opened with nothing handed in, and keeps it up to date with what it reads for as long as nobody has written the field. The first answer somebody gives there is theirs, and the rule stops writing it, so a later change to what it reads leaves the answer alone. The steps in which a suggestion follows what it reads are what a renderer is held to, here for a text box, a number box, a list to choose from and a date: a control that wrote a value of its own into the field, as it mounted or by sending back what the engine had just written, would answer the field for the person, and the suggestion would stop following before anybody had touched it.',
     tags: ['calculation'],
     schema: {
       specVersion: '7',
-      id: 'badge',
-      title: 'Your badge',
+      id: 'stay',
+      title: 'Your stay',
       model: {
         fields: [
           {
@@ -1278,6 +1278,41 @@ export const builtinFixtures: readonly Fixture[] = [
             label: 'Name on the badge',
             required: true,
           },
+          {
+            key: 'nights',
+            type: 'number',
+            label: 'Nights',
+          },
+          {
+            key: 'dinners',
+            type: 'number',
+            label: 'Dinners',
+          },
+          {
+            key: 'room',
+            type: 'select',
+            label: 'Room',
+            options: [
+              {
+                value: 'single',
+                label: 'Single',
+              },
+              {
+                value: 'suite',
+                label: 'Suite',
+              },
+            ],
+          },
+          {
+            key: 'arrives',
+            type: 'date',
+            label: 'Arrives',
+          },
+          {
+            key: 'leaves',
+            type: 'date',
+            label: 'Leaves',
+          },
         ],
       },
       logic: {
@@ -1286,6 +1321,21 @@ export const builtinFixtures: readonly Fixture[] = [
             target: 'badgeName',
             kind: 'suggest',
             cel: 'fullName',
+          },
+          {
+            target: 'dinners',
+            kind: 'suggest',
+            cel: 'nights',
+          },
+          {
+            target: 'room',
+            kind: 'suggest',
+            cel: "nights >= 3.0 ? 'suite' : 'single'",
+          },
+          {
+            target: 'leaves',
+            kind: 'suggest',
+            cel: 'arrives',
           },
         ],
       },
@@ -1313,17 +1363,67 @@ export const builtinFixtures: readonly Fixture[] = [
       },
       {
         set: {
+          nights: 1,
+        },
+      },
+      {
+        expectValue: {
+          dinners: 1,
+          room: 'single',
+        },
+      },
+      {
+        set: {
+          nights: 4,
+        },
+      },
+      {
+        expectValue: {
+          dinners: 4,
+          room: 'suite',
+        },
+      },
+      {
+        set: {
+          arrives: '2027-03-01',
+        },
+      },
+      {
+        expectValue: {
+          leaves: '2027-03-01',
+        },
+      },
+      {
+        set: {
+          arrives: '2027-03-02',
+        },
+      },
+      {
+        expectValue: {
+          leaves: '2027-03-02',
+        },
+      },
+      {
+        set: {
           badgeName: 'Countess',
+          dinners: 2,
+          room: 'single',
+          leaves: '2027-03-05',
         },
       },
       {
         set: {
           fullName: 'Ada King',
+          nights: 6,
+          arrives: '2027-03-03',
         },
       },
       {
         expectValue: {
           badgeName: 'Countess',
+          dinners: 2,
+          room: 'single',
+          leaves: '2027-03-05',
         },
       },
       {
@@ -1338,6 +1438,11 @@ export const builtinFixtures: readonly Fixture[] = [
           data: {
             fullName: 'Ada King',
             badgeName: 'Countess',
+            nights: 6,
+            dinners: 2,
+            room: 'single',
+            arrives: '2027-03-03',
+            leaves: '2027-03-05',
           },
         },
       },

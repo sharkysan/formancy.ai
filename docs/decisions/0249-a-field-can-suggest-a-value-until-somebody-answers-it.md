@@ -5,12 +5,17 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/core/src/suggest.test.ts`. Against an engine that does not release a
   field when it is written, *a person writing the field releases it for good* fails in every case —
-  a value of their own, the one suggested, `null` and `''`, and the group around it written whole —
-  and the last of them also against one releasing only a write aimed at the field itself. Against
+  a value of their own, the one suggested, `null` and `''`, the group around it written whole and the
+  whole form written at once — the group also against one releasing only a write aimed at the field
+  itself, and the whole form against one matching the root's empty path to no field. The residuals
+  are pinned as they are, under *residuals, pinned as they are*: the first pass's read of a
+  suggestion it then hides fails against an engine whose replay suggests too, and the kept value of
+  a suggestion that stops evaluating against one that clears the field instead. Against
   one that owns the fields of a value handed over, *a value handed over is filled by no suggestion*
-  fails, client and server, with an answer and without, and an empty value; so do the tenth form
-  `packages/core/src/replay.test.ts` walks and the three cases under *a suggestion is stored only as
-  the response sent it* in `packages/server-core/src/submitting.test.ts`. *Is filled again, as a
+  fails, client and server, with an answer and without, and an empty value; so do the walks in
+  `packages/core/src/replay.test.ts`, on their form *a field suggested from another, typed over,
+  hidden and shown again, and read by the rules*, and the three cases under *a suggestion is stored
+  only as the response sent it* in `packages/server-core/src/submitting.test.ts`. *Is filled again, as a
   default is* fails without the field becoming the rule's again when it is shown, and *but not while
   a value handed over first settles* when it does so while the value settles. *In a branch a hiding
   clears* fails against an engine that writes a suggestion there as it writes a computed value, and
@@ -21,13 +26,16 @@
   given no version. `packages/builder-core/src/logic.test.ts`, *where a suggestion is offered*,
   fails while the kind is offered everywhere or nowhere, and a case in each builder's `logic-panel`
   test while it is offered nowhere.
-  The `suggested-value` conformance fixture fails on a React text control that writes its value back
-  on its own, as it mounts or after each write, and on an Angular one doing it after each write. `apps/docs/src/claims.test.ts` fails while
+  The `suggested-value` conformance fixture, which draws a text box, a number box, a select and a
+  date, fails on a React text control that writes its value back on its own, as it mounts or after
+  each write, on a React number box, select and date doing it after each write, and on an Angular
+  text control doing it after each write. `apps/docs/src/claims.test.ts` fails while
   `MIGRATIONS.md` calls version 7 frozen or any older one open, and
   `apps/playground/src/starter.test.ts` while the demo holds no suggestion a person can type over.
-  The footer is held by *and the spec version the packages write* in `apps/site/src/chrome.test.tsx`,
+  The footer is held by *and the newest frozen spec version* in `apps/site/src/chrome.test.tsx`,
   which failed before the version was derived, and by *the spec version on the landing page* in
-  `apps/docs/src/counts.test.ts`, which fails when the derivation names another version.
+  `apps/docs/src/counts.test.ts`, which fails when the derivation names a version below or above
+  the newest frozen.
 
 ## Context
 
@@ -62,8 +70,8 @@ or that is not an answer the field holds is not written
   answer. That is also why the replay agrees with the browser: neither side suggests into what the
   browser sent.
 - **Any write releases the field for good**: `setValue` on it, or on a group written whole around
-  it, even with the suggested value and even with nothing. A field shown again after its hiding
-  cleared it is the rule's again, under the guard the default refill uses, so not while a value
+  it, or on the whole form, even with the suggested value and even with nothing. A field shown
+  again after its hiding cleared it is the rule's again, under the guard the default refill uses, so not while a value
   handed over first settles, where what [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)
   gives back must win.
 - **A suggestion takes part in the computed order** ([0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md)):
@@ -76,17 +84,26 @@ or that is not an answer the field holds is not written
   declaring a version below 7.
 - **The builders offer it only where the validator would take it**, asked of the document with the
   rule added, in `@formancy/builder-core`, so both builders offer it in the same places.
-- **The landing page's footer names the newest frozen version**, read from `MIGRATIONS.md` when the
-  site is built, beside the packages' version. It named the version the code writes, which is now
-  open and in no release: "Spec version 7 · packages 0.14.0" would say a release speaks it.
+- **The landing page's footer says which spec version is the newest frozen**, read from
+  `MIGRATIONS.md` when the site is built, and pairs no spec version with the packages' version. It
+  named the version the code writes, which is now open and in no release: "Spec version 7 ·
+  packages 0.14.0" would say a release speaks it. Nor is the newest frozen version always the
+  packages': spec 5 froze on 2026-10-27 and 0.8.0, the first release to write it, came the next
+  day.
 
 **Not as it was first designed, in one respect.** The design had a suggestion behave as a
 computed write in [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)'s reruns and
 end-of-pass strip: written into a branch a hiding cleared, read by the pass, then stripped. Built
 that way, the walks in `replay.test.ts` found a one-step disagreement: with the field hidden, a
 suggestion from `source` decided a fee in the browser, while the replay, which owns nothing, read
-the field empty and computed none. **Nothing is suggested into a cleared branch**; once the branch
-is shown, the field is filled and the pass runs again.
+the field empty and computed none. **Once a hiding has cleared a field, nothing is suggested into
+it**; once the branch is shown, the field is filled and the pass runs again. In the pass in which
+the hiding happens, the form's first pass among them, the suggestion is still written before that
+pass's `visible` rules run, as a default is filled, and read before it is cleared. 0247's rerun
+then reads the field cleared, which repairs what read it unless the reader cannot be evaluated over
+the emptied field: that one keeps what it computed. It is SAFETY-ANALYSIS A3's residual, which a
+default in the same branch reaches on `main` without this record; keeping a suggestion out of the
+pass that hides it would need the pass to know its hidings before it writes, which it does not.
 
 ## Consequences
 
@@ -100,19 +117,27 @@ still the engine's alone.
 - **A suggested value is an answer nobody gave until somebody keeps it, and is stored as theirs.** A
   submission does not record that a value was suggested, and a client can send anything for the
   field, as for any answer (SAFETY-ANALYSIS A3, A10).
+- **A suggestion that stops being evaluated keeps the last value it wrote**, which is submitted as
+  the person's answer: an estimate worked out from a quantity a hiding then clears stays at what it
+  was, and the server stores it without the quantity (SAFETY-ANALYSIS A10). Clearing the field
+  instead would take away what the person saw and may have meant to keep.
+- **A value a new form starts with, in a branch its first pass hides, is read before it is
+  cleared**, as a default is: a computed rule that cannot be evaluated over the emptied branch keeps
+  what it computed from it, and the browser stores what the replay does not (SAFETY-ANALYSIS A3).
 - **A draft or a prefill is never filled**, even where it holds nothing for the field: a person who
   resumes a draft saved before they reached the question finds it empty. Filling an empty field in
   a value handed over would make the replay store a value the response never held.
 - **A field shown again is filled again**, for somebody who answered it before it was hidden too,
   since the hiding cleared that answer.
 - **A control that writes its value back on its own releases every suggestion it draws.** The
-  shipped renderers are held to not doing so by the `suggested-value` fixture; a host's own control
-  is not.
+  `suggested-value` fixture holds the shipped renderers' text box, number box, select and date to
+  not doing so; their other controls were read, not driven, and a host's own control is not held
+  at all.
 - **Spec 7 opens**, so a document a builder on this code writes is refused by every released reader
   until a release speaks it, as at every version before
   ([0051](0051-spec-2-adds-types.md)).
-- **Core grows by 0.267 kB**, to 18.357 kB brotli, measured 2026-12-12, inside the 18.5 kB §9.3
-  gives it; 0.143 kB is left. `engine.ts` does not grow: what a host hands the engine and gets back
+- **Core grows by 0.264 kB**, to 18.354 kB brotli, measured 2026-12-12, inside the 18.5 kB §9.3
+  gives it; 0.146 kB is left. `engine.ts` does not grow: what a host hands the engine and gets back
   moved to `engine-contract.ts`, and the ownership to `suggestions.ts`.
 
 **What it forecloses.** A suggestion in a repeater's rows, until ownership is kept row by row; and a

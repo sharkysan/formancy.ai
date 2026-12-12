@@ -121,7 +121,7 @@ A `suggest` rule, new in spec version 7 and in no release yet, fills its field w
 result and keeps it up to date with what it reads — until somebody answers the field. From the
 first value written there, typed, chosen or set with `setValue`, the rule leaves it alone, even
 when that value is the one it suggested and even when it is empty. Writing a group whole answers
-every field in it. The field is not read-only: it is a question with an answer already in it.
+every field in it, and writing the whole form, `setValue([], …)`, every field there is. The field is not read-only: it is a question with an answer already in it.
 
 ```jsonc
 // A day, not an instant: `today()` is midnight UTC, written whole a date field would not take it.
@@ -137,10 +137,17 @@ shown again after its hiding cleared it is filled again, as a default would be, 
 value handed over first settles
 ([0249](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 
-**Nothing is suggested into a branch a hiding cleared.** Until it is shown the field is empty, and
-read empty, because the server's replay would compute nothing there and the two must agree on what
-a rule reading it decides. A result that errors, or that is not an answer the field holds, is not
-written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
+**Once a hiding has cleared a field, nothing is suggested into it until it is shown.** Until then
+the field is empty, and read empty, because the server's replay would compute nothing there and the
+two must agree on what a rule reading it decides. The pass in which the hiding happens — the form's
+first pass among them — is the exception: the suggestion is written before that pass's `visible`
+rules run, as a default is filled, so the rules of the pass read it before the hiding clears it. The
+pass then runs again over the cleared field
+([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)):
+a rule that can be evaluated over the emptied field decides as the replay does, and one that cannot
+keeps what it computed, so the browser can store a value worked out from a suggestion it never
+sends, while the replay stores none — as from a default in the same branch. A result that errors,
+or that is not an answer the field holds, is not written ([0189](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0189-every-answer-has-the-shape-its-type-says.md)).
 
 A suggestion is ordered with the computed rules, so a total computed from a suggested value is
 computed after it in the same pass, and a cycle through a suggestion is refused like any other.
@@ -152,6 +159,9 @@ What this does not do:
   same new form; and beside a `computed` rule on the field or around it, which would write over
   what was answered.
 - **A rule never says a value was suggested.** What is stored is an answer, whoever chose it.
+- **A suggestion that stops being evaluated keeps the last value it wrote.** Worked out from a
+  quantity that a hiding then clears, an estimate stays at what it was, and is submitted as the
+  person's answer, though nothing it was worked out from is sent with it.
 
 ## Why CEL
 

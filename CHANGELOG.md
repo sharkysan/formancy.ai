@@ -18,17 +18,21 @@ badge that starts as the name given. Neither existing construct could do it: a `
 literal filled once, and a `computed` field is the engine's, read-only, which is what 0181 gave up
 "a computed default somebody could change" for. A form opened from a draft, a prefill or the
 server's replay of a submission is not filled, so **a suggested value reaches the server as an
-answer** and is stored as sent; nothing records that it was suggested. Nothing is suggested into a
-branch a hiding cleared until it is shown, since the server's replay would read the field empty
-there. It is refused in a repeater's rows, on a group, a repeater or a static field, and beside a
+answer** and is stored as sent; nothing records that it was suggested. Once a hiding has cleared a
+field, nothing is suggested into it until it is shown, since the server's replay would read the
+field empty there; in the pass that hides it, the form's first among them, a suggestion is still
+written and read before it is cleared, as a default is, so a computed rule that cannot be
+evaluated over the emptied field keeps a value worked out from it. And a suggestion that stops being
+evaluated keeps, and submits, the last value it wrote. It is refused in a repeater's rows, on a group, a repeater or a static field, and beside a
 `default` or a `computed` rule; both builders offer it only where it would be taken
 ([0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 **Spec version 7 is open and in no release**: a document a builder on this code writes declares
 `"7"` and is refused by every released reader, so upgrade the readers before the documents
-(`MIGRATIONS.md`). On formancy.ai the footer names the newest frozen version, read from
-`MIGRATIONS.md` when the site is built, rather than the version the code writes: beside the
-packages' version it would have said that `0.14.0` speaks spec 7. `@formancy/core` measures
-18.357 kB brotli with it, inside its 18.5 kB budget.
+(`MIGRATIONS.md`). On formancy.ai the footer says which spec version is the newest frozen,
+read from `MIGRATIONS.md` when the site is built, and no longer pairs a spec version with the
+packages' version: paired with the version the code writes it would have said that `0.14.0` speaks
+spec 7, and even the newest frozen version is in no release between its freeze and its release. `@formancy/core` measures
+18.354 kB brotli with it, inside its 18.5 kB budget.
 
 **Fixed: a list a rule hid was given its first rows before any rule had run, and the rules decided
 by them**, in every release through `0.14.0` — measured on 2026-12-11 against `main` and read from

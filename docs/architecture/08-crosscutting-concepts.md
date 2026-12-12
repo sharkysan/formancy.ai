@@ -106,9 +106,12 @@ A specified behaviour, not an emergent one
   that pass prunes from a value handed over is given back where the field ends shown and empty, so
   no answer goes by rows a hidden list was never given
   ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
-  A `suggest` rule writes nothing into a branch a hiding cleared, unlike a computed one, because the
-  server's replay owns no suggested field and would read it empty there; the field is filled once it
-  is shown ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+  A `suggest` rule writes nothing into a field a hiding has cleared, unlike a computed one, because
+  the server's replay owns no suggested field and would read it empty there; the field is filled
+  once it is shown ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+  In the pass that hides it, the form's first among them, the suggestion is written and read before
+  the hiding clears it, as a default is — A3's residual where a computed rule cannot be evaluated
+  over the emptied field.
 - A page the answers walk past hides each field, group and list on it the same way, and leaves
   it out of what a response stores (`submission()`), each by its own `clearOnHide`, while the
   value keeps it: every rule reads it, the server's replay judges it as the browser did, and

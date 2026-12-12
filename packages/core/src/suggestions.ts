@@ -16,22 +16,24 @@ import { parsePath, withinAny } from './path.js'
  *   what makes the replay agree with the browser by construction: a suggestion nobody changed
  *   reaches the server as an answer, like a typed one, and the replay writes none of its own.
  * - **A person writing a target releases it for good**, even with the value the rule suggested and
- *   even with nothing, and so does a write to a group around it: a suggestion that came back over
- *   a deleted value would overwrite an answer.
+ *   even with nothing, and so does a write to a group around it or to the whole form: a suggestion
+ *   that came back over a deleted value would overwrite an answer.
  * - **A field shown again after its hiding cleared it is the rule's again**, as such a field takes
  *   its default again; the engine asks only once a value handed over has settled (0247).
- * - **Nothing is written where a hiding clears it.** A computed rule writes there, and the rules of
- *   the pass read it before it is removed, because the replay computes it too. A suggestion the
- *   browser wrote there would be read and removed, never sent, and the replay, which owns nothing,
- *   would not write it: the two would decide by different values. Left empty, both read nothing,
- *   and the suggestion is written once the field is shown.
+ * - **Nothing is written where a hiding has cleared the field.** A computed rule writes there, and
+ *   the rules of the pass read it before it is removed, because the replay computes it too. A
+ *   suggestion the browser wrote there would be read and removed, never sent, and the replay, which
+ *   owns nothing, would not write it: the two would decide by different values. Left empty, both
+ *   read nothing, and the suggestion is written once the field is shown. The pass that does the
+ *   hiding, the first among them, has written it already, as it has a default: 0247's rerun reads
+ *   it cleared, and a reader that cannot be evaluated then keeps what it computed (A3's residual).
  * - **Only a field outside a repeater's rows that collects an answer is ever the rule's.** The
  *   document refuses the rest (`suggest-errors.ts`); an engine handed one anyway never writes it.
  */
 export interface Suggestions {
   /** Whether a pass writes the rule's result: a computed rule's always, a suggestion's while its field is the rule's and not cleared by a hiding. */
   writes(rule: LogicRule): boolean
-  /** A person wrote `wire`: each target it is, holds or lies inside is released. Called before the write, so the pass it starts leaves the field alone. */
+  /** A person wrote `wire`: each target it is, holds or lies inside is released — every one for the root, whose wire is `''`. Called before the write, so the pass it starts leaves the field alone. */
   typed(wire: string): void
   /** `wire` was shown again after its hiding cleared it: the targets in it are the rule's again. True when there are any, so the pass runs again to fill them. */
   shown(wire: string): boolean
@@ -54,7 +56,7 @@ export function createSuggestions(input: {
 
     typed(wire) {
       for (const target of targets) {
-        if (target === wire || target.startsWith(`${wire}.`) || wire.startsWith(`${target}.`)) owned.delete(target)
+        if (wire === '' || target === wire || target.startsWith(`${wire}.`) || wire.startsWith(`${target}.`)) owned.delete(target)
       }
     },
 

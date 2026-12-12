@@ -23,6 +23,13 @@ export interface FormEngineOptions {
    * ([0095](../../../docs/decisions/0095-one-schema-two-renderers.md)).
    */
   formId?: string
+  /**
+   * The answers the form opens with: a resumed draft, a prefill, on the server the request body.
+   * Anything but `undefined` — `{}` and `null` included — is a value handed over, and no field is
+   * suggested into as the form opens: a `suggest` rule fills only a new form
+   * ([0249](../../../docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+   * `null` still takes the fields' defaults, as `undefined` does; `{}` takes none (0197).
+   */
   initialValue?: unknown
   /**
    * Where now()/today()/random() come from. Required when the schema has
@@ -122,7 +129,11 @@ export interface FormEngine {
   pageOf(path: Path): number
   /** A field's state — or a repeater's, whose errors are its bounds' and its rules' (0184). */
   getFieldSnapshot(path: Path): FieldSnapshot
-  /** Not on a field a computed rule writes, or inside one: its value is the rule's (`readOnly`, 0181). */
+  /**
+   * Not on a field a computed rule writes, or inside one: its value is the rule's (`readOnly`, 0181).
+   * A write at a suggested field, around it or at the root (`[]`) releases it for good, even with the
+   * value the rule suggested and even with nothing: the rule no longer writes it (0249).
+   */
   setValue(path: Path, value: unknown): void
   touch(path: Path): void
   subscribeField(path: Path, listener: () => void): () => void

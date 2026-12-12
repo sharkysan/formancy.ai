@@ -153,6 +153,19 @@ describe('a person writing the field releases it for good', () => {
     engine.setValue(['source'], 'Chur')
     expect(valueAt(engine, 'contact', 'town')).toBe('Bern')
   })
+
+  test('with the whole form written at once', () => {
+    // The root's path is empty, so a release matched by path prefix matched no field: a host
+    // setting every answer at once had its own value overwritten by the suggestion in the same
+    // call, and again at every change to the source.
+    const engine = engineFor(copyForm)
+
+    engine.setValue([], { source: 'a', copy: 'mine' })
+    expect(valueAt(engine, 'copy')).toBe('mine')
+
+    engine.setValue(['source'], 'b')
+    expect(valueAt(engine, 'copy')).toBe('mine')
+  })
 })
 
 describe('a value handed over is filled by no suggestion', () => {
@@ -292,6 +305,57 @@ describe('in a branch a hiding clears', () => {
 
     expect([valueAt(engine, 'copy'), valueAt(engine, 'fee')]).toEqual(['X', 60])
     expect(valueAt(replayOf(hiddenForm, engine), 'fee')).toBe(60)
+  })
+})
+
+describe('residuals, pinned as they are so that a fix has to change the documents too', () => {
+  test('a suggestion in a branch the first pass hides is read by a computed rule before the hiding clears it (SAFETY-ANALYSIS A3)', () => {
+    // A3's residual, reached by a suggestion: the first pass writes what a new form starts with
+    // before its rules hide the branch, so a computed rule reads it, and once the hiding clears it
+    // a rule that cannot evaluate over the emptied branch keeps what it computed. The browser stores
+    // a fee from a value it never sends; the replay, handed no such value, stores none. A `default`
+    // in the same branch does the same. Fixing it makes this fail, and A3, 0249 and the logic page
+    // must then say so.
+    const schema = formWith(
+      [
+        { key: 'show', type: 'checkbox' },
+        { key: 'g', type: 'group', fields: [{ key: 'copy', type: 'text' }] },
+        { key: 'fee', type: 'number' },
+      ],
+      [
+        { target: 'g.copy', kind: 'suggest', cel: "'X123'" },
+        { target: 'g', kind: 'visible', cel: 'show == true' },
+        { target: 'fee', kind: 'computed', cel: "g.copy == 'X123' ? 60.0 : 0.0" },
+      ],
+    )
+    const browser = engineFor(schema)
+
+    expect(browser.submission()).toEqual({ fee: 60 })
+    expect(replayOf(schema, browser).submission()).toEqual({})
+  })
+
+  test('a suggestion that stops evaluating keeps the last value it wrote, which is submitted as the answer (SAFETY-ANALYSIS A10)', () => {
+    // The person saw 6 and the server stores 6, so the two agree; but nobody gave 6 once the
+    // quantity it was worked out from was hidden and cleared. Writing nothing where a suggestion
+    // errors (0189) is what keeps it, as a computed rule keeps what it wrote last (A3).
+    const schema = formWith(
+      [
+        { key: 'show', type: 'checkbox' },
+        { key: 'qty', type: 'number' },
+        { key: 'est', type: 'number' },
+      ],
+      [
+        { target: 'qty', kind: 'visible', cel: 'show == true' },
+        { target: 'est', kind: 'suggest', cel: 'qty * 2.0' },
+      ],
+    )
+    const browser = engineFor(schema)
+    browser.setValue(['show'], true)
+    browser.setValue(['qty'], 3)
+    browser.setValue(['show'], false)
+
+    expect(valueAt(browser, 'est')).toBe(6)
+    expect(replayOf(schema, browser).submission()).toEqual({ show: false, est: 6 })
   })
 })
 

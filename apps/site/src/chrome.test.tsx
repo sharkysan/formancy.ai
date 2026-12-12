@@ -180,18 +180,21 @@ describe('the footer', () => {
     expect(text).toContain('Apache-2.0')
   })
 
-  test('and the spec version the packages write, which was typed and stayed at 2', () => {
+  test('and the newest frozen spec version, on its own rather than as the one the packages write', () => {
     // The footer said "Spec version 2" through spec 3 and into 4: a literal, in the one
     // line an integrator reads to see which documents these packages produce.
     //
-    // And not the version the code writes, which it said until spec 7 opened (0249): beside
-    // `packages 0.14.0` it claimed a release that speaks a version no release does. So the
-    // newest version MIGRATIONS calls frozen, read at build time — a version the code speaks,
-    // and never one still open.
+    // Then `CURRENT_SPEC_VERSION`, which once spec 7 opened would have read "Spec version 7 ·
+    // packages 0.14.0", a release speaking a version none does (0249). The newest frozen version
+    // is not always the packages' either: spec 5 froze on 2026-10-27, and 0.8.0, the first release
+    // to write it, came the next day. So the footer says which version is the newest frozen, read
+    // from MIGRATIONS at build time, and does not pair it with the packages' version.
     render(<SiteFooter />)
+    const text = screen.getByRole('contentinfo').textContent ?? ''
 
-    expect(SPEC_VERSIONS).toContain(__SPEC_VERSION__)
-    expect(screen.getByRole('contentinfo').textContent).toContain(`Spec version ${__SPEC_VERSION__} · packages ${__PACKAGE_VERSION__}`)
+    expect(SPEC_VERSIONS).toContain(__FROZEN_SPEC_VERSION__)
+    expect(text).toContain(`spec version ${__FROZEN_SPEC_VERSION__} is the newest frozen`)
+    expect(text).not.toContain(`version ${__FROZEN_SPEC_VERSION__} · packages`)
   })
 
   test('links each paid module by its name from every page, with its terms beside the link', () => {
