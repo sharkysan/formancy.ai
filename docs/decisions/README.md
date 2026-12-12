@@ -187,7 +187,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0074](0074-a-table-child-may-span.md) | A table child may span | accepted |
 | [0075](0075-a-datagrid-is-drawn-not-tabulated.md) | A datagrid is drawn, not tabulated | accepted |
 | [0076](0076-an-answer-is-one-of-the-options.md) | An answer is one of the options | accepted |
-| [0077](0077-options-may-come-from-a-named-source.md) | Options may come from a named source | accepted; what a source may answer beyond its rows, and what a sourced control says and when, decided by 0177; what a source is told of other answers, and what `members` is asked with, decided by 0252 |
+| [0077](0077-options-may-come-from-a-named-source.md) | Options may come from a named source | accepted; what a source may answer beyond its rows, and what a sourced control says and when, decided by 0177; its guarantee that a stored value was confirmed a member of the source's list, for a field that reads other answers, superseded in part by 0252, which decides what a source is told of them and what `members` is asked with |
 | [0078](0078-a-grid-row-is-flat.md) | A grid row is flat | accepted |
 | [0079](0079-a-host-is-undone-without-a-stylesheet.md) | A host element is undone without a stylesheet | accepted; the builder's hosts, left boxes, undone by 0174 |
 | [0080](0080-a-choice-control-dresses-its-own-states.md) | A choice control dresses its own states | accepted |

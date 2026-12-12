@@ -803,12 +803,23 @@ Asked with the values alone, `members` checked a value against the whole list, s
 another country, chosen and then left standing when the country changed, was a member. `members`
 is now handed the answers too, worked out by `optionsAnswers` in `@formancy/spec` from the value the
 replay judged — the function both renderers' searches are told with — so the value is checked
-against the list the person was shown, once for each source and each set of answers, and refused
-with `option` where the adapter reads them. The validator refuses an entry with no row to read or no
-answer of its own, so no field is told an answer the server would read differently. Verified by
-`packages/server-core/src/options-membership.test.ts` (*a source told the answers its field reads*),
-`packages/spec/src/options-reads.test.ts`, `packages/spec/src/options-reads-errors.test.ts`, and
-each renderer's `options-reads` test.
+against the list for the answers as they were submitted, once for each source and each set of
+answers, and refused with `option` where the adapter reads them. That is the list the person chose
+from unless an answer it reads changed after the choice, which is the case above: the choice stands
+in the browser, and is refused here where the adapter reads the answers and the new list lacks it.
+The validator refuses an entry with no row to read or no answer of its own, so no field is told an
+answer the server would read differently. The answers are handed over as read-only copies, nested
+values too, because the values are the submission's own lists: an adapter that sorted one in place
+would rewrite the response that is stored and sent to webhooks after the replay judged it. Such a
+write throws, and the submission fails closed, refused as the source unavailable, as for a source
+that throws. In the browser, the rows asked for with other answers leave the list as soon as an
+answer changes, before the new search answers, so nobody chooses from the old country's cantons
+under the new one. Verified by `packages/server-core/src/options-membership.test.ts` (*a source
+told the answers its field reads*, with *cannot change what was judged, and is stored, through the
+answers it is handed*), `use-cases.test.ts` (*refuses, rather than stores rewritten, a response
+whose source writes into the answers it is told*), `packages/spec/src/options-reads.test.ts`,
+`packages/spec/src/options-reads-errors.test.ts`, and each renderer's `options-reads` test, with
+*the rows on screen when an answer changes*.
 
 *And the name is looked up among the deployment's own.* Through 0.6.0 the lookup read
 `optionsSources[name]`, so a source named `constructor` was found in every object's prototype: a

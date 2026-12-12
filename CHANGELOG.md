@@ -19,24 +19,31 @@ answered left out and `{}` for a field reading nothing. A source was told nothin
 answers, so a host that wanted a narrowed list read the engine from its own `resolve`: its list was
 not asked for again when the country changed, and the server, which has no engine, checked a value
 against the whole list and stored a canton of another country as a member. The search now asks again
-when an answer it reads changes, and aborts the one in flight; the names of what is stored are asked
-once, with the answers as they were. **The server asks `members(values, answers)`**, with the
-answers worked out by the same function from what was submitted, once for each source and set of
-answers, so a value is checked against the list the person was shown; **an adapter that ignores the
-second argument checks against its whole list, as before**. The validator refuses an entry naming
-no field, a group, a repeater, a static field, the field itself, or a field in the rows of a
-repeater the reader is not in, each in its own words, in English, German and French
+when an answer it reads changes, and aborts the one in flight, and the rows asked for with the old
+answers leave the list as soon as one changes rather than when the new search answers, so nobody
+chooses from the old country's cantons meanwhile; a new query keeps the rows through its search, as
+before. A change that leaves the answers holding what they held — a field touched, a list of ticks
+set again to the same ticks — asks nothing. The names of what is stored are asked once, with the
+answers as they were. **The server asks `members(values, answers)`**, with the answers worked out by
+the same function from what was submitted, once for each source and set of answers, so a value is
+checked against the list for the answers as they were submitted; **an adapter that ignores the
+second argument checks against its whole list, as before**. **What a source is told is a frozen
+copy of each answer**: handed the form's own lists, a `members` that sorted one in place rewrote the
+response that was stored and sent to webhooks, after the replay had judged it, and a `resolve` that
+did so rewrote the answer the form held without telling it. Such a write now throws, and on the
+server the submission is refused as the source unavailable. The validator refuses an entry naming no field, a group, a repeater, a
+static field, the field itself, or a field in the rows of a repeater the reader is not in, each in
+its own words, in English, German and French
 ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). **A
 choice is not cleared yet when an answer that narrowed it changes**: the list offers the new
 country's cantons, the old canton stays chosen, and a source reading the answers refuses it at
-submission with `option`. **A host that builds an `OptionsRequest` itself**, in a test, now gives
-`answers`, and each entry `sourcedAnswers` returns carries them; a host's `resolve` and `members`
-compile unchanged. An `optionsReads` without an `optionsSource` is said as `shape.required`, and so,
-from the same mapping, is a rule's `message` without a `code`, which was ajv's untranslated English.
-The spec reference now shows a list's ceiling and that it repeats nothing, beside its floor. The
-playground's *Where to collect it* reads a new *Area to collect it in*, and its source offers the
-points in the area chosen. The spec barrel measures 19.870 kB brotli with it and React's
-17.100 kB; `@formancy/core` does not move.
+submission with `option`. A host's `resolve` and `members` compile unchanged; a host's tests that
+build a request or call `members` do not (below). An `optionsReads` without an `optionsSource` is
+said as `shape.required`, and so, from the same mapping, is a rule's `message` without a `code`,
+which was ajv's untranslated English. The spec reference now shows a list's ceiling and that it
+repeats nothing, beside its floor. The playground's *Where to collect it* reads a new *Area to
+collect it in*, and its source offers the points in the area chosen. The spec barrel measures
+20.079 kB brotli with it and React's 17.149 kB; `@formancy/core` does not move.
 
 **Fixed: a computed rule that could not be worked out kept what it last wrote, in the browser
 only**, in every release through `0.14.0`, read from `0.1.0`'s and `0.14.0`'s engines. **A computed
@@ -401,6 +408,21 @@ one and what to write instead.
   browser, every submission is a `500` storing nothing, and publishing it again is a `422`
   `invalid_logic` naming the cycle, which leaves the version in place. Building each stored version
   with this release's engine finds every one; `MIGRATIONS.md` gives the steps.
+
+**Breaking, for a host's tests.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to change for each. A
+host's own `resolve` and `members` compile and work unchanged; what breaks is code that builds or
+calls them (0252).
+
+- **`OptionsRequest` has a required `answers`**, in `@formancy/react` and `@formancy/angular`, so a
+  request built by hand — a test calling a source, a source that wraps another — does not compile
+  until it gives one: `answers: {}` for a field that reads nothing.
+- **`members` takes the answers as a second argument**, so a test calling it as
+  `ServerOptionsSource` declares it, with the values alone, does not compile until it passes them:
+  `{}` for a field that reads nothing.
+- **Each entry `sourcedAnswers` returns carries `answers`**, so a test that compares them whole
+  expects `answers: {}` beside each answer of a field that reads nothing.
+- **A source or an adapter that writes into `answers` throws**, since they are frozen copies; on
+  the server the submission it was asked about is refused as the source unavailable.
 
 ## 0.14.0 — 2026-11-16
 

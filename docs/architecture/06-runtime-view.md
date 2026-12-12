@@ -782,8 +782,9 @@ browser: use-sourced-options.ts, sourced-options.ts        host's OptionsSources
 a select, or a list of ticks, names optionsSource "pickup-points"
   sources[name]?  none ──▶ options.unavailable where the chooser would be, nothing asked
   optionsReads ──▶ optionsAnswers (spec): what each read field holds, in this field's row,
-                   keyed as written, the unanswered left out; {} for none. Held while every
-                   answer is the same value, so a touch or a same-value write asks nothing
+                   keyed as written, the unanswered left out; {} for none; each a frozen
+                   copy. Held while every answer holds the same, so a touch or a write of
+                   what it held asks nothing; a change puts away the rows it was asked for
   values stored ──▶ resolve({ kind: 'labels', values: [the unnamed],
                               answers: as they are now }) ─────────────▶  their names
                      once per value, in one request, disabled or not,
@@ -886,9 +887,11 @@ search the person saw and the check the server makes ask the source one question
 ([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). Each
 renderer subscribes to exactly the fields read — `useSyncExternalStore` over `engine.subscribeField`
 in React, a signal set from the same subscriptions in Angular — and keeps the object it last handed
-out while every answer in it is the same value, so the search's dependency changes only when what
-the source is told does. A change asks again, after the debounce, and aborts the search before it;
-a `labels` request reads the answers once and does not follow them. The server groups the sourced
+out while every answer in it holds the same — compared by content, since each value is a frozen
+copy of the answer — so the search's dependency changes only when what the source is told does. A
+change puts away the rows asked for with the old answers at once, asks again after the debounce,
+and aborts the search before it; a `labels` request reads the answers once and does not follow
+them. The server groups the sourced
 answers by source and by the answers' canonical form, and asks `members(values, answers)` once for
 each group; an adapter that ignores the answers checks its whole list. A value chosen before an
 answer changed stays in the field until somebody chooses again, and the server checks it against

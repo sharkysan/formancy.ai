@@ -93,10 +93,15 @@ resolve: ({ kind, query, values, answers, limit, signal }) => {
   not in has no row to read, and is refused; so are a group, a repeater, a static field, the field
   itself, a field the form does not have, and the same entry twice. How many a field may name is in
   the [spec reference](/docs/reference/spec/).
-- **When one of them changes, the search is asked again**, and the search in flight is aborted. A
-  change that leaves every answer as it was — a field touched, or set to what it held — asks
-  nothing. A `labels` request carries the answers as they are when it is asked, and is not asked
-  again when they change: a stored value has the same name whatever the list is narrowed by.
+- **When one of them changes, the search is asked again**, and the search in flight is aborted.
+  The rows asked for with the old answers leave the list at once, before the new search answers, so
+  nobody chooses from the old country's cantons under the new one; a new query, by contrast, keeps
+  the rows on screen through its search. A change that leaves every answer holding what it held — a
+  field touched, a list of ticks set again to the same ticks — asks nothing. A `labels` request
+  carries the answers as they are when it is asked, and is not asked again when they change: a
+  stored value has the same name whatever the list is narrowed by.
+- **`answers` is frozen, and so is every value in it**, a copy of the form's own answer. A source
+  that sorts a list it was told in place throws; copy it first, `[...(answers['tags'] as string[])].sort()`.
 - **A value already chosen stays** when an answer it was narrowed by changes. The list offers the
   new country's cantons; the old canton is still the field's answer until somebody chooses again,
   and the server checks it against the list for the answers submitted (below).
@@ -277,10 +282,11 @@ answer from a SQL `IN` clause without building a list. `answers` is what the bro
 told for the same field and row, worked out by the same function from the answers submitted, and
 `members` is asked once for each source and each set of answers: two rows in one building are one
 question, a row in another building another. **An adapter that ignores `answers` checks against its
-whole list**, as before it existed, and accepts a room of another building. A value it does not
-offer is refused with the same `option` code a document's own options produce, before anything is
-written. A source that throws
-fails the submission closed, `503` and retryable. A source configured without `members` means
+whole list**, as before it existed, and accepts a room of another building. They are frozen copies,
+since the values are the submission's own: an adapter that writes into them throws, as a source
+that throws does. A value it does not offer is refused with the same `option` code a document's own
+options produce, before anything is written. A source that throws fails the submission closed, `503`
+and retryable. A source configured without `members` means
 *this list exists and I cannot check it*, and then nothing checks. A document naming a source the
 deployment does not configure is refused at publish, where the deployment configures any. One that
 configures none checks nothing, at publish or at submission, and the server's image is one: its
