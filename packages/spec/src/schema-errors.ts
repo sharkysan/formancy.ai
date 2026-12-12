@@ -55,6 +55,8 @@ export const SCHEMA_ERRORS = {
     '"{entry}" is this field. Its own answer is what is being chosen, so a list narrowed by it would be asked for again by every choice. Remove it.',
   'optionsReads.otherRows':
     '"{entry}" is in the rows of "{repeater}", which this field is not in, so there is no row to read it from. Name a field in this field\'s own row, or one outside every repeater.',
+  'optionsReads.cycle':
+    'Reading "{entry}" closes a loop: {loop}. A choice from a list is cleared whenever a person changes an answer the list reads, so the lists in a loop clear each other and can never all be answered. Narrow one of them by something else.',
 
   // -------------------------------------------------------------- logic
   'rule.skipNoPages': 'A skip rule walks past a page, and this form has no pages. Give it a "page" field first, or remove the rule.',

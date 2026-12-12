@@ -59,6 +59,8 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     '„{entry}“ ist dieses Feld selbst. Seine eigene Antwort ist das, was gewählt wird, also würde eine danach eingegrenzte Liste bei jeder Wahl neu erfragt. Entferne den Eintrag.',
   'optionsReads.otherRows':
     '„{entry}“ steht in den Zeilen von „{repeater}“, in denen dieses Feld nicht steht, also gibt es keine Zeile, aus der es gelesen werden könnte. Nenne ein Feld in der eigenen Zeile dieses Felds oder eines außerhalb jeder Wiederholung.',
+  'optionsReads.cycle':
+    '„{entry}“ zu lesen schließt einen Kreis: {loop}. Eine Wahl aus einer Liste wird geleert, sobald jemand eine Antwort ändert, die die Liste liest – die Listen in einem Kreis leeren sich also gegenseitig und können nie alle beantwortet sein. Grenze eine von ihnen durch etwas anderes ein.',
 
   // -------------------------------------------------------------- logic
   'rule.skipNoPages':
