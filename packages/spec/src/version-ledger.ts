@@ -64,6 +64,7 @@ export const FIELD_PROPERTY_SINCE = {
   options: 1,
   rows: 4,
   optionsSource: { select: 2, selectboxes: 3 },
+  optionsReads: { select: 7, selectboxes: 7 },
   minItems: 1,
   maxItems: 1,
   addLabel: 1,

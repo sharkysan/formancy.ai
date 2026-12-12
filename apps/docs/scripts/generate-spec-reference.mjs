@@ -53,7 +53,15 @@ function constraints(rawNode) {
   if (node.maxLength !== undefined) facts.push(`max length ${node.maxLength}`)
   if (node.minimum !== undefined) facts.push(`minimum ${node.minimum}`)
   if (node.maximum !== undefined) facts.push(`maximum ${node.maximum}`)
-  if (node.minItems !== undefined) facts.push(`at least ${node.minItems} item${node.minItems === 1 ? '' : 's'}`)
+  const items = (count) => `${count} item${count === 1 ? '' : 's'}`
+  // The ceiling and the no-repeats rule refuse a document as surely as the floor does, and a
+  // reference that shows only the floor says nine `optionsReads` entries are fine.
+  if (node.minItems !== undefined && node.minItems === node.maxItems) facts.push(`exactly ${items(node.minItems)}`)
+  else {
+    if (node.minItems !== undefined) facts.push(`at least ${items(node.minItems)}`)
+    if (node.maxItems !== undefined) facts.push(`at most ${items(node.maxItems)}`)
+  }
+  if (node.uniqueItems === true) facts.push('no item twice')
   if (node.pattern !== undefined) facts.push(`pattern \`${node.pattern}\``)
   return facts
 }

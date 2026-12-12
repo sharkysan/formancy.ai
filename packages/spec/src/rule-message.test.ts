@@ -31,7 +31,12 @@ describe('a rule’s message', () => {
   // The message is said for the code the field carries, so a message with no code of its own
   // would be said for `invalid` — which is also what a rule that cannot evaluate reports.
   test('needs a code to be said for', () => {
-    expect(errorsOf(formWith([{ message: 'Travellers must be 18 or older.' }]))).not.toEqual([])
+    // Said as a missing property, at the property, in a sentence a builder can translate:
+    // ajv's own, "must have property code when property message is present", was English
+    // whatever language the author worked in (0122).
+    expect(errorsOf(formWith([{ message: 'Travellers must be 18 or older.' }]))).toMatchObject([
+      { path: '/logic/rules/0/code', code: 'shape.required', values: { property: 'code' } },
+    ])
   })
 
   // Only a validate rule puts an error on a field; a message anywhere else would be read by nobody.

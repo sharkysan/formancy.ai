@@ -388,6 +388,18 @@ export interface FieldDef {
    * trade enumerable per published version.
    */
   optionsSource?: string
+  /**
+   * Other fields whose answers the source is told, so it can narrow its list: a canton by the
+   * country chosen, a room by the building in the same row. Each is a data path written as a
+   * rule's `target` is — `country`, `address.country`, `addresses[].country` — and a `[]` names
+   * the reader's own row. Only beside `optionsSource`; since version 7
+   * ([0252](../../../docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+   *
+   * **The document says which answers, never what the source does with them.** Every request
+   * carries them as `answers`, keyed by each entry as written here, and the server's `members`
+   * is asked with the same object, worked out by `optionsAnswers` on both sides.
+   */
+  optionsReads?: string[]
   minItems?: number
   maxItems?: number
   addLabel?: string

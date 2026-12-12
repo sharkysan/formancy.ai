@@ -51,6 +51,14 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     'Nur eine Option einer Liste von Häkchen kann allein gewählt werden: In einer Optionsgruppe oder einer Auswahlliste ist es jede Option bereits, und eine Rangfolge oder eine Matrix verwendet alle. Entfernen Sie „exclusive“ oder machen Sie das Feld zu einer Liste von Häkchen.',
   'mask.noPositions':
     'Diese Maske hat keine Stelle zum Tippen, das Feld könnte also keine Antwort aufnehmen. Verwende 9 für eine Ziffer, a für einen Buchstaben oder * für beides.',
+  'optionsReads.unknown':
+    'Kein Feld hat den Datenpfad „{entry}“, also würde der Quelle dafür nie eine Antwort gesagt. Nenne ein Feld, das das Modell definiert, so wie das Ziel einer Regel es nennt.',
+  'optionsReads.notAnAnswer':
+    '„{entry}“ ist ein Feld vom Typ „{type}“, das keine eigene Antwort hat, die der Quelle gesagt werden könnte. Nenne ein Feld, das eine aufnimmt.',
+  'optionsReads.self':
+    '„{entry}“ ist dieses Feld selbst. Seine eigene Antwort ist das, was gewählt wird, also würde eine danach eingegrenzte Liste bei jeder Wahl neu erfragt. Entferne den Eintrag.',
+  'optionsReads.otherRows':
+    '„{entry}“ steht in den Zeilen von „{repeater}“, in denen dieses Feld nicht steht, also gibt es keine Zeile, aus der es gelesen werden könnte. Nenne ein Feld in der eigenen Zeile dieses Felds oder eines außerhalb jeder Wiederholung.',
 
   // -------------------------------------------------------------- logic
   'rule.skipNoPages':
@@ -144,6 +152,8 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     '{found} ist kein brauchbarer Feldschlüssel. Beginne mit einem Buchstaben oder einem Unterstrich und verwende danach nur Buchstaben, Ziffern und Unterstriche.',
   'shape.formId':
     '{found} ist keine brauchbare Formular-ID. Beginne mit einem Buchstaben oder einer Ziffer und verwende danach nur Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.',
+  'shape.dataPath':
+    '{found} ist kein Datenpfad. Schreibe den Schlüssel eines Felds, mit einem Punkt vor dem Schlüssel eines Felds in einer Gruppe und [] nach dem Schlüssel einer Wiederholung für ein Feld in ihren Zeilen: country, address.country, addresses[].country.',
   'shape.checkName':
     '{found} ist kein brauchbarer Name für eine Prüfung. Nenne die Prüfung und lass die Installation sagen, wo gefragt wird – eine Adresse hier wäre ein Detail der Installation, eingefroren in ein veröffentlichtes Formular, und ein Weg, einen Server in einem privaten Netz etwas abrufen zu lassen.',
   'shape.imageSource':

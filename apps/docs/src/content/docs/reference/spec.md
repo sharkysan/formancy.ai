@@ -296,6 +296,12 @@ optional · string · min length 1 · max length 64 · pattern `^[a-z][a-z0-9-]*
 
 **Options source.** Where this field's answers come from, when there are too many to write into the form or they change too often. This is a NAME the deployment resolves to a list — never an address: the form never says where to look, so moving it between staging and production changes nothing here. The value that gets stored is a code only that source can decode, and a published version is frozen forever, so it has to still mean the same thing in a year. Leave it out and the field offers the options written above.
 
+##### `optionsReads`
+
+optional · array of Data path · at least 1 item · at most 8 items · no item twice
+
+**Answers the source is told.** Other answers this field's source is told, so it can narrow its list: the cantons of the country chosen, the rooms of the building in the same row. Each is another field's data path, written as a rule's target is — `country`, `address.country`, or `addresses[].country` for a field in this field's own row. Every request to the source carries them as `answers`, each under the path as written here, and leaves out a field nobody has answered; when one of them changes, the search is asked again. The document says which answers the source is told and nothing about what it does with them: the deployment's source does the narrowing. On the server, `members` is asked with the same answers, worked out from what was submitted. A field in the rows of a repeater this field is not in has no row to read, and a group, a repeater, a static field and this field itself have no answer of their own to tell, so each is refused. Needs spec version 7, and an `optionsSource`.
+
 #### `ranking`
 
 ##### `options`
@@ -322,7 +328,7 @@ required · array · at least 2 items
 
 ##### `rows`
 
-required · array of Row · at least 1 item
+required · array of Row · at least 1 item · at most 100 items
 
 **Rows.** The things the question is asked of, one answer each. The options are the columns every row shares.
 
@@ -335,7 +341,7 @@ Each item:
 
 ##### `accept`
 
-optional · array
+optional · array · at most 50 items
 
 **Accepted file types.** Media types or extensions, such as `application/pdf` or `.png` — the same grammar the HTML `accept` attribute uses, so the file picker filters on exactly what the server then enforces. A filter in the browser alone is a suggestion, not a rule.
 
@@ -394,6 +400,12 @@ optional · one of `"typeahead"`
 optional · string · min length 1 · max length 64 · pattern `^[a-z][a-z0-9-]*$`
 
 **Options source.** Where this field's answers come from, when there are too many to write into the form or they change too often. This is a NAME the deployment resolves to a list — never an address: the form never says where to look, so moving it between staging and production changes nothing here. The value that gets stored is a code only that source can decode, and a published version is frozen forever, so it has to still mean the same thing in a year. Leave it out and the field offers the options written above.
+
+##### `optionsReads`
+
+optional · array of Data path · at least 1 item · at most 8 items · no item twice
+
+**Answers the source is told.** Other answers this field's source is told, so it can narrow its list: the cantons of the country chosen, the rooms of the building in the same row. Each is another field's data path, written as a rule's target is — `country`, `address.country`, or `addresses[].country` for a field in this field's own row. Every request to the source carries them as `answers`, each under the path as written here, and leaves out a field nobody has answered; when one of them changes, the search is asked again. The document says which answers the source is told and nothing about what it does with them: the deployment's source does the narrowing. On the server, `members` is asked with the same answers, worked out from what was submitted. A field in the rows of a repeater this field is not in has no row to read, and a group, a repeater, a static field and this field itself have no answer of their own to tell, so each is refused. Needs spec version 7, and an `optionsSource`.
 
 #### `text`
 
@@ -488,7 +500,7 @@ optional · value
 
 ##### `box`
 
-optional · array · at least 2 items
+optional · array · exactly 2 items
 
 **Signing box.** The width and height the points are recorded in — a coordinate space, not pixels on anybody’s screen. It belongs to the field rather than to each answer, so two signatures on one form are comparable and a stored one can be redrawn at any size.
 
@@ -550,7 +562,7 @@ optional · boolean
 
 ##### `default`
 
-optional · array
+optional · array · no item twice
 
 **Default.** The answer this field starts with in a new form — "CH", 2, true, or the options a list of ticks starts ticked. An answer like any other: it is submitted unless somebody changes it, so make it the answer most people give, never a guess for them to correct. Stored as written, and not translated. A new row starts with it, and so does a field shown again after a rule hid and cleared it; a resumed draft, a prefill and the server's replay of a submission start as they were handed in. The form refuses to open with one the field itself would refuse — not an option, out of bounds, the wrong shape. On text, long text, hidden, number, tick box, date, time, date and time, and choice fields. Needs spec version 5.
 
@@ -698,6 +710,14 @@ max length 64 · pattern `^[A-Za-z_][A-Za-z0-9_]*$`
 The name this field's answer is stored under, and the field's identity for as long as the form exists. It becomes a column in exported data and a variable in logic expressions, so it has to read like an identifier: a letter or an underscore, then letters, digits or underscores. Changing a key is a data migration rather than an edit, so say where it came from with "renamedFrom". Two keys are refused: `_id`, which every repeater row carries its identity under, and `__proto__`, which every JavaScript object already has, so an answer stored under it would be lost.
 
 Examples: `"email"`, `"invoice_total"`, `"passengerCount"`
+
+### Data path
+
+max length 512 · pattern `^[A-Za-z_][A-Za-z0-9_]*(?:(?:\[\])?\.[A-Za-z_][A-Za-z0-9_]*)*$`
+
+Where a field's answer sits, written as a rule's target is: the field's key, a dot before the key of a field inside a group, and `[]` after a repeater's key for a field in its rows — `country`, `address.country`, `addresses[].country`. Never a row's number, which would name one row for every row.
+
+Examples: `"country"`, `"address.country"`, `"addresses[].country"`
 
 ### Option
 

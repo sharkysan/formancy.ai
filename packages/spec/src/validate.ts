@@ -15,6 +15,7 @@ import { optionImageRefusal } from './option-image.js'
 import { schemaError } from './schema-errors.js'
 import { temporalBoundErrors } from './temporal-bounds.js'
 import { suggestErrors } from './suggest-errors.js'
+import { optionsReadsErrors } from './options-reads-errors.js'
 import type { SchemaError } from './schema-errors.js'
 
 /** One reason a document is not a valid formancy form. */
@@ -229,6 +230,7 @@ function semanticErrors(schema: FormSchema): SchemaError[] {
   errors.push(...logicErrors(schema))
   errors.push(...presentationErrors(schema))
   errors.push(...reservedKeyErrors(schema))
+  errors.push(...optionsReadsErrors(schema))
 
   return errors
 }

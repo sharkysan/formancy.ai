@@ -135,6 +135,15 @@ describe('the spec 2 types', () => {
     expect(properties.find((property) => property.name === 'accept')?.kind).toBe('strings')
   })
 
+  test('a select and a list of ticks get the answers their source is told as a list of paths', () => {
+    // `optionsReads` is a list of data paths whose items are a named definition, so read as the
+    // items' own `type` it looked like no list at all, and the panel offered one line of text
+    // for eight paths (0252).
+    for (const type of ['select', 'selectboxes']) {
+      expect(editablePropertiesFor(type).find((property) => property.name === 'optionsReads')?.kind, type).toBe('strings')
+    }
+  })
+
   test('richtext gets a length cap and no pattern', () => {
     const names = editablePropertiesFor('richtext').map((property) => property.name)
 

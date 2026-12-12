@@ -576,6 +576,37 @@ describe('every kind of change a document can carry', () => {
     expect(unexplained?.severity, 'an unexamined change was called harmless').toBe('lossy')
   })
 
+  test('which answers a source is told, added or taken away, is a change that costs something', () => {
+    /*
+     * `optionsReads` decides what the server's `members` is asked with (0252), and what a
+     * source answers with more answers, or with none, is the deployment's: narrower, wider, or
+     * nothing at all for a source that needs one. So neither direction can be ordered, and
+     * neither may be called harmless — which is what listing it beside `optionsSource` as a
+     * constraint would do to a removal, a relaxation that rebinds a draft the server may then
+     * refuse. It reaches the backstop both ways, and the backstop is lossy.
+     */
+    const sourced = (reads?: string[]): FormSchema => ({
+      specVersion: '7',
+      id: 'delivery',
+      title: 'Delivery',
+      model: {
+        fields: [
+          { key: 'country', type: 'text' },
+          { key: 'canton', type: 'select', optionsSource: 'cantons', ...(reads === undefined ? {} : { optionsReads: reads }) },
+        ],
+      },
+    })
+
+    for (const [was, now] of [
+      [sourced(), sourced(['country'])],
+      [sourced(['country']), sourced()],
+    ] as const) {
+      const changes = diffSchemas(was, now)
+      expect(changes.map(({ kind, severity }) => ({ kind, severity }))).toEqual([{ kind: 'field.changed', severity: 'lossy' }])
+      expect(changes[0]?.detail).toContain('optionsReads')
+    }
+  })
+
   test('while a document identical but for key order is still no change at all', () => {
     // The other half of the catch-all: it must not fire on a canonical
     // equivalence, or republishing an untouched form would report a migration.
