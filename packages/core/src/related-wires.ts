@@ -6,13 +6,20 @@
 /**
  * The wires among `nodes` whose value a write at `written` may change: the wire written, everything
  * under it and everything above it, each named once. A separator must follow a shared start, so a
- * write to `stay` reaches `stay.board` and not `stayed`.
+ * write to `stay` reaches `stay.board` and not `stayed`; the root's wire, `''`, reaches every node.
  */
 export function relatedWires(nodes: Iterable<{ readonly wire: string }>, written: ReadonlySet<string>): string[] {
   const related: string[] = []
   for (const { wire: node } of nodes) {
     for (const wire of written) {
-      if (node === wire || node.startsWith(`${wire}.`) || node.startsWith(`${wire}[`) || wire.startsWith(`${node}.`) || wire.startsWith(`${node}[`)) {
+      if (
+        wire === '' ||
+        node === wire ||
+        node.startsWith(`${wire}.`) ||
+        node.startsWith(`${wire}[`) ||
+        wire.startsWith(`${node}.`) ||
+        wire.startsWith(`${node}[`)
+      ) {
         related.push(node)
         break
       }

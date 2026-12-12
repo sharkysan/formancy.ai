@@ -116,6 +116,26 @@ describe('createFormEngine: snapshots', () => {
 
     expect(woken).toEqual(['email'])
   })
+
+  test('a write to the whole form wakes every field and the form, and no snapshot is stale', () => {
+    // A host loading a whole value through `setValue([], …)` saw every field keep what it showed
+    // before: nothing was told, and a snapshot read before the write was served again after it.
+    const engine = createFormEngine({ schema })
+    const before = engine.getFieldSnapshot(['address', 'city'])
+    const woken: string[] = []
+    let heard = 0
+    engine.subscribeField(['email'], () => woken.push('email'))
+    engine.subscribeField(['address', 'city'], () => woken.push('city'))
+    engine.subscribe(() => heard++)
+
+    engine.setValue([], { email: 'x@y.ch', address: { city: 'Bern' } })
+
+    expect(woken.toSorted()).toEqual(['city', 'email'])
+    expect(heard).toBeGreaterThan(0)
+    expect(before.value).toBeUndefined()
+    expect(engine.getFieldSnapshot(['address', 'city']).value).toBe('Bern')
+    expect(engine.getFieldSnapshot(['email']).value).toBe('x@y.ch')
+  })
 })
 
 describe('createFormEngine: required validation', () => {

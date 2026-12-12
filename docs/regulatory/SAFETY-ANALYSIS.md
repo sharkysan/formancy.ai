@@ -2625,6 +2625,18 @@ measured in a browser by hand: no gate renders a stylesheet, so nothing will mea
 again. This is D4a's residual — appearance is reviewed, not verified — reaching a
 different kind of defect than layout.
 
+**The same defect, reached by the engine rather than a stylesheet: until 2026-12-12 a write to the
+whole form left every control showing the answer before it.** `setValue([], …)` — a host restoring
+a draft or resetting the form — told no field and no listener that anything had changed, and a
+field's snapshot read before the write was served again after it. Each control went on showing what
+the form no longer held, while what a submission sends is what it holds. The wires a write reaches
+were matched against the root's, which is empty, and matched none. Measured on `main`; `0.14.0`'s
+engine matches them the same way, read from its source. A write to the root now reaches every field.
+Verified by *a write to the whole form wakes every field and the form, and no snapshot is stale* in
+`packages/core/src/engine.test.ts` and *a write to the whole form, whose wire is empty, is related
+to every field* in `packages/core/src/related-wires.test.ts`, both observed failing before the
+change.
+
 ### D7a. A control that offers choices looks like one that takes typing
 
 *How it arises:* D7's mechanism, reaching a select. Each appearance takes the platform's arrow

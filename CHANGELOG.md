@@ -10,6 +10,15 @@ later.
 
 ## Unreleased
 
+**Fixed: a write to the whole form told no field it had changed.** A host loading a whole value
+through `setValue([], …)` — a draft restored, a form reset — saw every field go on showing what it
+showed before: no field listener and no engine listener was called, and a field's snapshot read
+before the write was served again after it, while `value()` held the new value. The wires a write
+reaches were matched against the root's, which is empty, as against a field's, and matched none.
+A write to the root now reaches every field. Measured on `main`; `0.14.0`'s engine matches the wires
+of a write the same way, read from its source. It matters more now that a write holding both fields
+of a pair answers both.
+
 **Added: two suggestions that read each other are a pair, which fill each other whichever is
 typed.** Litres and cubic metres, francs and euros: two fields that are one quantity in two units,
 where a person types whichever figure they have and expects the other worked out. A `suggest` rule
