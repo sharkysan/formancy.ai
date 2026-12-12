@@ -11,6 +11,7 @@ import { createInteractionState } from './interaction.js'
 import { modelViolations, storedShapeViolations } from './model-validators.js'
 import { unanswered } from './answered.js'
 import { formatPath, parsePath, templateWire, topSegment, withinAny } from './path.js'
+import { relatedWires } from './related-wires.js'
 import { buildFieldProps } from './props.js'
 import type { Path } from './path.js'
 import { createValueStore } from './store.js'
@@ -499,29 +500,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     }
   }
 
-  /** Wires whose VALUE may be affected by a write at `written` — the written
-   *  path itself, anything under it, and anything above it. */
-  function valueRelated(written: ReadonlySet<string>): string[] {
-    const related: string[] = []
-    // Repeater wires are subscribable in their own right (a row list is what a
-    // repeater UI renders), so they participate in relatedness like any field.
-    const observable: Array<{ wire: string }> = [...activeNodes(), ...repeaters]
-    for (const node of observable) {
-      for (const wire of written) {
-        if (
-          node.wire === wire ||
-          node.wire.startsWith(`${wire}.`) ||
-          node.wire.startsWith(`${wire}[`) ||
-          wire.startsWith(`${node.wire}.`) ||
-          wire.startsWith(`${node.wire}[`)
-        ) {
-          related.push(node.wire)
-          break
-        }
-      }
-    }
-    return related
-  }
+  /** A repeater's wire is related like a field's: a row list is what a repeater's UI renders. */
+  const valueRelated = (written: ReadonlySet<string>): string[] => relatedWires([...activeNodes(), ...repeaters], written)
 
   // ------------------------------------------------------------ rule running
 
