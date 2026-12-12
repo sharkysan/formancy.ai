@@ -124,10 +124,12 @@ pair.
 - **A refused form is named by the first loop the walk meets**, which for a pair with a longer loop
   through it is the pair's own, `a -> b -> a`: a loop the author can break, though not the one that
   made the pair not alone.
-- **Core grows by 0.312 kB, to 18.666 kB brotli, measured 2026-12-12, which is past the 18.5 kB
-  §9.3 gives it**, and *hold every budget they have* in `apps/docs/src/bundles.test.ts` fails on it.
+- **Core grows by 0.312 kB, to 18.666 kB brotli, measured 2026-12-12, which was past the 18.5 kB
+  §9.3 gave it**, and *hold every budget they have* in `apps/docs/src/bundles.test.ts` failed on it.
   Of that, finding the pairs is 0.17 kB and keeping one of each owned 0.09 kB, measured by taking
-  each out alone. The budget is not raised in this change, and no other code is shrunk to make room.
+  each out alone. The owner chose to raise the budget to 19 kB rather than shrink code that has
+  nothing to do with pairs to make room, so 0.334 kB is left; the figure is chosen, rounded up
+  rather than set at what the pair measured, as 0208 says a raise is.
   `engine.ts` does not grow.
 
 **What it forecloses.** A loop of three or more suggestions, where typing one field has no single

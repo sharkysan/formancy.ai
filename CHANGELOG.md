@@ -27,7 +27,8 @@ draft, a prefill or the server's replay fills neither, so that they agree is a `
 the author to write. Pairs in groups are allowed; spec 7 is unchanged but for the description of
 `suggest`, and the playground's order form converts drinks between litres and glasses
 ([0250](docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). `@formancy/core`
-measures 18.666 kB brotli with it, **past its 18.5 kB budget**, which is not raised here.
+measures 18.666 kB brotli with it, past the 18.5 kB budget it had, so the budget rises to 19 kB: the
+owner chose letting the pair in over shrinking unrelated code to make room, and 0.334 kB is left.
 
 **Added: a field can suggest a value until somebody answers it, and spec version 7 opens for
 it.** A `suggest` rule's expression fills its field in a new form, and follows what it reads, until
