@@ -21,10 +21,14 @@ gave: every such response was refused. A draft of it opened with the reason clea
 list with `clearOnHide: false` stored the rows it was given, though nobody saw them. A list is now
 topped up once the first pass has said which lists a `visible` rule hides, and one it hides is given
 its first rows when it is shown
-([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)). A list
-on a page the answers walk past still has its first rows from the start, and a short submission
-whose list is shown is still topped up rather than refused, as
-[0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. From the upgrade, a
+([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)); while
+the form first settles, a hiding clears nothing until the lists it shows are topped up, so a list
+shown but handed over short keeps the answers its rows show. A short submission whose list is shown
+is still topped up rather than refused, as
+[0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. **Fixed with it: a
+list shown while its page was walked past met the person below its minimum** when the page was
+walked into, and refused the form — nothing topped it up then, and a skip held it back as it was
+shown; measured on 2026-12-12 against `main`. A skip no longer holds a list back. From the upgrade, a
 list a rule hides as the form opens holds no rows in `value()` or a draft until it is shown.
 
 **Fixed: a rule reading an answer that a hiding cleared decided as though it were still there**, in

@@ -310,6 +310,106 @@ describe('a list a rule hides is given its first rows when it is shown, not befo
     expect(engine.rowCount(['fees'])).toBe(1)
   })
 
+  test('a list shown but handed over short is read with its rows, and what its rows show keeps its answer', () => {
+    // Topped up after a pass that cleared what it hides, a short list hid the school by the rows it
+    // did not have yet, cleared the answer, and showed it again empty: the replay refused what the
+    // engine before accepted, and a prefill opened without the school it named.
+    const school = {
+      specVersion: '5',
+      id: 'school',
+      title: 'School',
+      model: {
+        fields: [
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+          { key: 'school', type: 'text', required: true },
+        ],
+      },
+      logic: { rules: [{ target: 'school', kind: 'visible', cel: 'size(kids) > 0' }] },
+    } as FormSchema
+    const replay = createFormEngine({ schema: school, initialValue: { school: 'Bern' }, mode: 'server', capabilities })
+    const prefilled = createFormEngine({ schema: school, initialValue: { school: 'Bern' }, capabilities })
+
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.getFieldSnapshot(['school']).value).toBe('Bern')
+    expect(prefilled.getFieldSnapshot(['school'])).toMatchObject({ visible: true, value: 'Bern' })
+  })
+
+  test('a field its rows show is not cleared and filled again as the form opens, so nothing is checked', async () => {
+    // Read short before its top-up, the list hid the address and cleared its default, and the top-up
+    // showed it again and wrote the default back: a write that asked the deployment's check at open,
+    // about an answer nobody had given.
+    const asked: unknown[] = []
+    const checked = {
+      specVersion: '5',
+      id: 'checked',
+      title: 'Checked',
+      model: {
+        fields: [
+          { key: 'kids', type: 'repeater', minItems: 1, fields: [{ key: 'name', type: 'text' }] },
+          { key: 'email', type: 'text', default: 'a@b.ch' },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'email', kind: 'visible', cel: 'size(kids) > 0' },
+          { target: 'email', kind: 'check', check: 'not-taken', code: 'taken', runsOn: 'both' },
+        ],
+      },
+    } as FormSchema
+    const engine = createFormEngine({
+      schema: checked,
+      capabilities,
+      checks: {
+        'not-taken': async ({ value }) => {
+          asked.push(value)
+          return undefined
+        },
+      },
+    })
+    await engine.settle()
+
+    expect(engine.getFieldSnapshot(['email'])).toMatchObject({ visible: true, value: 'a@b.ch' })
+    expect(asked).toEqual([])
+  })
+
+  test('one shown while its page is walked past has its rows when the page is walked into', () => {
+    // Nothing tops a list up as its page is walked into, and the list shown while its page was
+    // skipped was not topped up either: it met the person below its minimum and refused the form,
+    // whether its hiding cleared it or kept it.
+    for (const clearOnHide of [true, false]) {
+      const paged = {
+        specVersion: '5',
+        id: 'paged',
+        title: 'Paged',
+        model: {
+          fields: [
+            {
+              key: 'first',
+              type: 'page',
+              fields: [
+                { key: 'charged', type: 'checkbox' },
+                { key: 'hasFees', type: 'checkbox' },
+              ],
+            },
+            { key: 'second', type: 'page', fields: [{ key: 'fees', type: 'repeater', minItems: 1, clearOnHide, fields: [{ key: 'amount', type: 'number' }] }] },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'fees', kind: 'visible', cel: 'hasFees == true' },
+            { target: 'second', kind: 'skip', cel: 'charged != true' },
+          ],
+        },
+      } as FormSchema
+      const engine = createFormEngine({ schema: paged, capabilities })
+      engine.setValue(['hasFees'], true)
+
+      engine.setValue(['charged'], true)
+
+      expect([clearOnHide, engine.rowCount(['fees']), engine.submit().ok]).toEqual([clearOnHide, 1, true])
+    }
+  })
+
   test('one whose hiding keeps its answers holds no rows nobody saw while it is hidden', () => {
     // Its hiding keeps what it holds, so the rows given to it before the rules ran were kept with
     // it, and stored, though nobody was shown them.

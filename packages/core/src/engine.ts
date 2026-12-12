@@ -528,6 +528,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   let applyingRules = false
   /** A value handed over — a draft, a prefill, the replay — has no default filled, even where its first settling shows a field again (0197). */
   let handed = options.initialValue !== undefined
+  /** While the form first settles, a hiding clears nothing until the lists it shows are topped up, so no answer goes by a list read short (0248). */
+  let settling = true
   /** Errors track edits LIVE only after the first validation: a pristine form
    *  must not shout while the user types their first answer, but a corrected
    *  field must not keep wearing yesterday's error either. */
@@ -581,7 +583,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   function applyRules(pass = 0): void {
     if (compiledRules.length === 0 || applyingRules) return
     applyingRules = true
-    let again = [...clearedWires].some((wire) => store.get(parsePath(wire)) !== undefined)
+    let again = !settling && [...clearedWires].some((wire) => store.get(parsePath(wire)) !== undefined)
     try {
       const capabilities: Capabilities = captureCapabilities(capabilitySource!)
       const bag = buildBag()
@@ -630,8 +632,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 hiddenWires.add(wire)
                 if (def?.clearOnHide !== false) {
                   clearedWires.add(wire)
-                  if (store.get(path) !== undefined) again = true
-                  store.remove(path)
+                  if (!settling && store.get(path) !== undefined) again = true
+                  if (!settling) store.remove(path)
                 }
               }
             }
@@ -663,11 +665,11 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         for (const repeater of repeaters) {
           rows.adopt(repeater)
           const under = shown.some((wire) => repeater.wire === wire || repeater.wire.startsWith(`${wire}.`))
-          if (under && !hiddenAt(repeater.path)) again = rows.topUp(repeater) || again
+          if (under && !withinAny(hiddenWires, repeater.path)) again = rows.topUp(repeater) || again
         }
 
         metaChanged.push(...pruneStale([hiddenWires, clearedWires, disabledWires, requiredWires], rows, repeaterByWire))
-        for (const wire of clearedWires) if (store.get(parsePath(wire)) !== undefined) store.remove(parsePath(wire))
+        for (const wire of clearedWires) if (!settling && store.get(parsePath(wire)) !== undefined) store.remove(parsePath(wire))
       })
 
       invalidate(withContents(metaChanged))
@@ -920,10 +922,11 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   // The first pass: initial visibility and computed values, before anyone asks.
   applyRules()
-  // minItems is a MODEL property, so the engine honours it rather than each renderer seeding rows in
-  // a mount effect, which StrictMode double-invokes — after that pass, so that no rule reads rows a
-  // list it hides was given; that one is topped up when it is shown (0248).
+  // minItems is a MODEL property, so the engine tops lists up rather than each renderer in a mount effect, which
+  // StrictMode double-invokes: after that pass, and not one a rule hides, which is topped up when shown (0248).
   for (const repeater of repeaters) if (!withinAny(hiddenWires, repeater.path)) rows.topUp(repeater)
+  settling = false
+  if (clearedWires.size > 0) applyRules()
   handed = false
   // Which pages are live, before anybody has typed: a form that opens on a page
   // the answers already walk past would open on an empty step.

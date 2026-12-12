@@ -823,10 +823,14 @@ sends read the rows it added, hid the reason, cleared it and refused the respons
 reason the person gave; a draft of it opened with the reason cleared; and a hidden list whose
 hiding keeps its answers stored the rows it was given, though nobody saw them. A list is now topped
 up once the first pass has said which lists a `visible` rule hides, and one it hides when it is
-shown ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
+shown; while the form first settles a hiding clears nothing until the lists it shows are topped up,
+so a list shown but handed over short does not cost the answers its rows show
+([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
 Verified by *a list a rule hides is given its first rows when it is shown* in
-`packages/core/src/repeater.test.ts`, whose cases each failed against the engine before, and by the
-ninth form `replay.test.ts` walks, which failed against it on its first walk.
+`packages/core/src/repeater.test.ts` — the replay, the draft and the hidden kept list each failed
+against the engine before, and the short shown list against a version that let the first pass clear
+— and by the ninth form `replay.test.ts` walks, which failed against the engine before within its
+first few walks.
 
 *Residual:* **a body no browser sent, with a list shown and short of its `minItems`, is topped up
 and the rows added take their fields' defaults**: measured on 2026-12-11, the replay of
