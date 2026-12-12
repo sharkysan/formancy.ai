@@ -809,9 +809,10 @@ a select, or a list of ticks, names optionsSource "pickup-points"
   chosen ──▶ engine.setValue: a string, or a list in the order ticked, and no list to hold it to
   a read field changed by engine.setValue ──▶ persons-write.ts, in the same write:
     what this field's source is told, before and after, by sameOptionsAnswers
-    changed, this field holding a choice the write does not hold ──▶ removed,
-      then each list reading this field in turn, until nothing more changes
+    changed, this field holding a choice the write does not hold ──▶ removed, shown or not,
+      then each list reading this field in turn, until a round removes nothing
     the same, the write holding it, nothing chosen, or a rule's write ──▶ kept
+  lists that read one another ──▶ refused at publish, optionsReads.cycle
 
 POST /f/:path/submissions ───────────────────────────────────────────▶  the replay in 6.2, valid
                                                                        checkMembership
@@ -901,9 +902,11 @@ them. The server groups the sourced
 answers by source and by the answers' canonical form, and asks `members(values, answers)` once for
 each group; an adapter that ignores the answers checks its whole list. A person's change of an
 answer a list reads clears the value chosen from it in the same write, and what was chosen from that
-in turn, in the engine for both renderers; a change a rule makes, a value handed over and the
-server's replay clear nothing, so the server checks what the browser sent against the list for the
-answers submitted ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+in turn, in the engine for both renderers, whether or not the list is on screen; a change a rule
+makes, a value handed over and the server's replay clear nothing, so the server checks what the
+browser sent against the list for the answers submitted. Lists that read one another would clear
+one another, and the validator refuses the loop
+([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
 
 **A list of ticks asks as the select and the typeahead do.** A `selectboxes` may name a source since
 spec 3, and the server checks every value in its answer

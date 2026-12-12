@@ -115,7 +115,9 @@ A specified behaviour, not an emergent one
   no answer goes by rows a hidden list was never given
   ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
   A hiding that clears an answer a list reads leaves the choice made from that list, since only a
-  person's write clears one ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 8.3).
+  person's write clears one ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 8.3);
+  and a person's write clears the choice from a list a rule hides and keeps, `clearOnHide: false`,
+  or disables, as from one in front of them, so no stale choice comes back when it is shown.
   A `suggest` rule writes nothing into a field a hiding has cleared, unlike a computed one, because
   the server's replay owns no suggested field and would read it empty there; the field is filled
   once it is shown ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).

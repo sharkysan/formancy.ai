@@ -26,7 +26,7 @@ what depends on what.
 | Kind | While the expression is true |
 | --- | --- |
 | `visible` | the field is shown |
-| `disabled` | the field is greyed out but keeps its answer |
+| `disabled` | the field is greyed out but keeps its answer — unless a person changes an answer its [list from a source](/docs/concepts/options-sources/) reads, which clears it as on any field |
 | `required` | the field is required, on top of any fixed `required` |
 | `computed` | the result is written into the field, and nothing else writes it ([below](#a-computed-field-is-read-only)) |
 | `suggest` | the result is written into the field in a new form until somebody answers it, spec 7 ([below](#a-suggested-value-is-the-persons-once-they-answer)) |
