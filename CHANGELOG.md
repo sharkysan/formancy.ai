@@ -23,8 +23,9 @@ first pass hides now gives back the rows it was topped up with and is given its 
 is shown ([0248](docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md));
 what that pass cleared from a value handed over — a draft, a prefill, the replay — is given back
 where its field ends shown and empty, and a field given back that has a check asks it as the form
-opens. A form whose lists are shown opens as before. A short submission whose list is shown is
-still topped up rather than refused, as
+opens. A form whose lists are shown opens as before. `@formancy/core` measures 18.1 kB brotli
+with it, and its budget rises from 18 to 18.5 kB, a figure chosen to let the fix in. A short
+submission whose list is shown is still topped up rather than refused, as
 [0184](docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md) decided. **Fixed with it: a
 list shown while its page was walked past met the person below its minimum** when the page was
 walked into, and refused the form — nothing topped it up then, and a skip held it back as it was

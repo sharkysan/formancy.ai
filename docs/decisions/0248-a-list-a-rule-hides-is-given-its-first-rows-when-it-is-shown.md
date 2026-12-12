@@ -19,7 +19,8 @@
   rows are. Two controls: the list is given its first rows when it is shown, and one on a page the
   answers walk past is given them from the start. In `packages/core/src/engine-logic.test.ts`, *two
   questions each shown while the other is unanswered* fails when the answers are given back one at a
-  time rather than together. And the ninth form `packages/core/src/replay.test.ts` walks, *a list a
+  time rather than together. `apps/docs/src/bundles.test.ts` holds core to the 18.5 kB §9.3 now gives
+  it, which this fails at the 18 it was. And the ninth form `packages/core/src/replay.test.ts` walks, *a list a
   rule hides, given its first rows when it is shown and read while it is hidden*, which fails within
   its first few walks against the engine before this.
 
@@ -73,6 +74,10 @@ of what the browser sends reads every list as the browser had it. A new form has
 back: a field shown again takes its default ([0197](0197-a-default-is-where-something-fresh-starts.md)), and a
 value computed into one is computed again.
 
+**Core's bundle budget rises from 18 to 18.5 kB** in §9.3 to let this in: no form of the fix fits
+the 0.098 kB left, and a replay refusing every answer that says there are no children is the worse
+cost. The new figure is chosen, which 0208 said the next raise would be, and §9.3 says so.
+
 **Only a `visible` rule holds a list back**, as the form opens and as a list is shown. A list on a
 page the answers walk past keeps its first rows, which are there when the page is walked into
 ([0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md)): nothing tops a list up
@@ -98,9 +103,9 @@ rows.
   rows holding its fields' defaults rather than refused** — 0184's choice, an answer the response
   never gave (SAFETY-ANALYSIS A10). Refusing it would be a breaking change for an integrator that
   posts without the list, and it is not made here.
-- **The core bundle grows by 0.151 kB**, to 18.053 kB, measured 2026-12-12 — over the 18 kB budget
-  §9.3 gives it, and decided with the budget. Giving back alone, leaving a hidden list its rows,
-  measures 18.007.
+- **The core bundle grows by 0.151 kB**, to 18.053 kB, measured 2026-12-12, and its budget by
+  0.5 kB, to 18.5: 0.447 kB is left. Giving back alone, leaving a hidden list its rows, measures
+  18.007, over the 18 kB as well.
 - **From the upgrade, a list a rule hides as the form opens holds no rows it was not handed until it
   is shown**, in `value()`, in a draft and in what is stored; before, one whose hiding keeps its
   answers held its minimum.
@@ -123,6 +128,10 @@ the bound stopped them.
 **Give back what the first pass cleared, and leave a hidden list the rows it was topped up with.**
 It would measure 18.007 kB, but a list whose hiding keeps its answers would still hold rows nobody
 saw, and a field shown only while it is empty would stay hidden by them.
+
+**Make room in core first, and keep the 18 kB.** Nothing in the barrel is dead weight a form does
+not run — what no form runs left it in [0217](0217-what-no-form-runs-leaves-the-engine-barrel.md) —
+so room would come from shortening code that works, for a fix that waits on it meanwhile.
 
 **Hold a list back for a skip as well as for a `visible` rule.** Built: a list on a page skipped
 from the start, or shown while its page was skipped, was given no rows, then or when the page was

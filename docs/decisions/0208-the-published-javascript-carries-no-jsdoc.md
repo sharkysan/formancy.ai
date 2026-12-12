@@ -4,6 +4,8 @@
 - **Date:** 2026-10-28
 - **Extends:** [0038](0038-esm-only.md), whose *Verified by* line said no bundle gate existed
 - **Deciders:** Daniel Bacher
+- **History:** on 2026-12-12 core's budget was raised in §9.3 from 18 to 18.5 kB, with the reason
+  beside it, to let [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md) in.
 - **Verified by:** `apps/docs/src/bundles.test.ts`. *Hold every budget they have* fails when a
   bundle with a budget measures more than the Limit its §9.3 row states — watched failing with
   core's limit set to 17 kB against its 17.8 — and excuses only React, by a named reason. *Are the
