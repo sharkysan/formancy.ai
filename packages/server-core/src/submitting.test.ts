@@ -260,3 +260,48 @@ describe('a default is never stored by the server (0197)', () => {
     expect((await deps.storage.listSubmissions())[0]?.data).toEqual({})
   })
 })
+
+describe('a suggestion is stored only as the response sent it (0249)', () => {
+  // The replay owns no suggestion: what the browser suggested and nobody changed arrives as an
+  // answer and is stored as one, and a field the response left empty stays empty. A replay that
+  // filled it would store today's date on a response that never said when the visit was.
+  const withSuggestion: FormSchema = {
+    ...schema,
+    specVersion: '7',
+    model: {
+      fields: [
+        { key: 'email', type: 'text', required: true },
+        { key: 'visited', type: 'date' },
+      ],
+    },
+    logic: { rules: [{ target: 'visited', kind: 'suggest', cel: 'string(today()).substring(0, 10)' }] },
+  }
+
+  test('a response without the answer is stored without it', async () => {
+    const hash = await openForm('visits', withSuggestion)
+    const outcome = await send(hash, await handedOut('visits'), { email: 'a@b.ch' }, { path: 'visits' })
+    expect(outcome).toMatchObject({ ok: true })
+    expect((await deps.storage.listSubmissions())[0]?.data).toEqual({ email: 'a@b.ch' })
+  })
+
+  test('and one with the suggested value, or another, is stored with what it sent', async () => {
+    // Not taken out as a computed value is (0181): a suggestion left as it was is the person's answer.
+    const hash = await openForm('visits', withSuggestion)
+    await send(hash, await handedOut('visits'), { email: 'a@b.ch', visited: '2026-10-10' }, { path: 'visits' })
+    await send(hash, await handedOut('visits'), { email: 'b@b.ch', visited: '2026-01-31' }, { path: 'visits' })
+    expect((await deps.storage.listSubmissions()).map((submission) => submission.data)).toEqual(
+      expect.arrayContaining([
+        { email: 'a@b.ch', visited: '2026-10-10' },
+        { email: 'b@b.ch', visited: '2026-01-31' },
+      ]),
+    )
+  })
+
+  // An engine handed nothing starts a new form, which owns every suggestion; the replay passes `{}`.
+  test('nor is one handed in with no data at all', async () => {
+    const hash = await openForm('visits', { ...withSuggestion, model: { fields: [{ key: 'visited', type: 'date' }] } })
+    const outcome = await createSubmission(deps, { path: 'visits', declaredSchemaHash: hash, data: undefined, token: await handedOut('visits') })
+    expect(outcome).toMatchObject({ ok: true })
+    expect((await deps.storage.listSubmissions())[0]?.data).toEqual({})
+  })
+})

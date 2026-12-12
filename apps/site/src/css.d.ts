@@ -8,3 +8,5 @@
 declare const __DECISION_RECORDS__: number
 declare const __FIELD_TYPES__: number
 declare const __PACKAGE_VERSION__: string
+/** The newest spec version MIGRATIONS.md calls frozen, which a release writes (see decision-records.ts). */
+declare const __SPEC_VERSION__: string

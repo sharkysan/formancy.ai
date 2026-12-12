@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { releasedSpecVersion } from '../../site/decision-records.js'
 
 /**
  * The decision records, and the counts of them written into prose.
@@ -162,6 +163,27 @@ describe('the package version on the landing page', () => {
     expect(files).toContain('chrome.tsx')
     for (const file of files) {
       expect(read('apps', 'site', 'src', file), file).not.toContain(version)
+    }
+  })
+})
+
+describe('the spec version on the landing page', () => {
+  test('is the newest frozen one, derived at build time, never one still open', () => {
+    // The footer named `CURRENT_SPEC_VERSION` beside the packages' version, and once spec 7 opened
+    // it said "Spec version 7 · packages 0.14.0": a release speaking a version no release does
+    // (0249). The derivation is held here, where MIGRATIONS can be read; the footer is held to
+    // the derived constant in the site's own `chrome.test.tsx`.
+    const migrations = read('MIGRATIONS.md')
+    const frozen = [...migrations.matchAll(/^## Spec version (\d+) is FROZEN/gm)].map((match) => Number(match[1]))
+    const open = [...migrations.matchAll(/^## Spec version (\d+) is OPEN/gm)].map((match) => match[1])
+    expect(frozen.length, 'no frozen version was read out of MIGRATIONS.md').toBeGreaterThan(0)
+
+    expect(releasedSpecVersion()).toBe(String(Math.max(...frozen)))
+    expect(open).not.toContain(releasedSpecVersion())
+    expect(read('apps', 'site', 'src', 'chrome.tsx')).toContain('__SPEC_VERSION__')
+    expect(read('apps', 'site', 'src', 'chrome.tsx')).not.toContain('CURRENT_SPEC_VERSION')
+    for (const config of ['vite.config.ts', 'vitest.config.ts']) {
+      expect(read('apps', 'site', config), config).toContain('__SPEC_VERSION__: JSON.stringify(releasedSpecVersion())')
     }
   })
 })

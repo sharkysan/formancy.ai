@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { CSS_TARGET } from '../../css-target.ts'
-import { countDecisionRecords, countFieldTypes, packageVersion } from './decision-records.ts'
+import { countDecisionRecords, countFieldTypes, packageVersion, releasedSpecVersion } from './decision-records.ts'
 
 export default defineConfig({
   plugins: [react()],
@@ -10,6 +10,7 @@ export default defineConfig({
     __DECISION_RECORDS__: countDecisionRecords(),
     __FIELD_TYPES__: countFieldTypes(),
     __PACKAGE_VERSION__: JSON.stringify(packageVersion()),
+    __SPEC_VERSION__: JSON.stringify(releasedSpecVersion()),
   },
   build: {
     // Not Vite's default, which rewrites `:dir(rtl)` as a list of languages (0123).

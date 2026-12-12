@@ -11,13 +11,40 @@ of package versions, because it is the artifact with real switching costs:
 your forms and your submissions are written against it. Packages 0.9 and 1.4
 can both speak spec `"1"`.
 
+## Spec version 7 is OPEN
+
+Spec `"7"` is open as of 2026-12-12, opened for the `suggest` rule kind, and is the version this
+package writes: a new document declares it, and `upgradeSpecVersion` moves an older one to it
+unchanged but for the version line. **It is not frozen, and it is in no release yet.** A document
+written against it today is a document of a version that may still gain constructs; pin a reader
+to it knowing that, and freeze nothing on it until it says FROZEN here. Packages 0.14.0 do not
+speak it: write `"6"` with the packages you can install.
+
+It is a superset of version 6 and removes nothing. A reader pinned to spec 6, which 0.14.0 is,
+**refuses** a version 7 document rather than ignoring the part it does not know, as at every
+version before it ([0051](docs/decisions/0051-spec-2-adds-types.md)): upgrade the readers before
+the documents.
+
+### What version 7 adds so far
+
+- The `suggest` rule kind: its expression's result fills the field in a new form, and follows what
+  it reads, until somebody answers the field — from the first value written there, even the one
+  suggested and even an empty one, the rule leaves it alone. A form opened from a value handed in
+  — a draft, a prefill, the server's replay of a submission — is not filled, so a suggested value
+  the person kept reaches the server as an answer they gave. A field shown again after its hiding
+  cleared it is filled again. It is refused on a field in a repeater's rows, on a group or a
+  repeater, on a static field, on one with a `default` or a `computed` rule or inside one a
+  computed rule writes whole, and in a document declaring a version below 7
+  ([0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+
+Nothing stored converts: a version 6 document means what it meant, and a submission stores the
+answers it was given, whether a person typed them or kept what a rule suggested.
+
 ## Spec version 6 is FROZEN
 
-Spec `"6"` is frozen as of 2026-11-16, with the property it was opened for, and is the version this
-package writes: a new document declares it, and `upgradeSpecVersion` moves an older one to it
-unchanged but for the version line. It is first released with `0.14.0`. No version is open:
-version 7 opens when a construct needs one
-([0239](docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md), [0238](docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)).
+Spec `"6"` is frozen as of 2026-11-16, with the property it was opened for. It is first released
+with `0.14.0`, which writes it. Version 7, opened by the next construct that needed one, is open
+above ([0239](docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md), [0238](docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)).
 
 It is a superset of version 5 and removes nothing, and adds one property only — no field type,
 widget, rule kind or layout kind. A reader pinned to spec 5, which every release up to 0.13.0 is,
@@ -410,7 +437,8 @@ again.
 
 ## Known pre-1.0 caveats
 
-- Every spec version is frozen; the PACKAGES are not. Their APIs will still change
+- Every released spec version is frozen — version 7 is open, and in no release — and the
+  PACKAGES are not. Their APIs will still change
   before 1.0, and those changes are documented here.
 - An asynchronous validator is not a property on a rule. It is `kind: "check"`, a rule kind
   in spec 3 that names a check the deployment answers

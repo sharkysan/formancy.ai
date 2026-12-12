@@ -294,6 +294,49 @@ describe('authoring a rule', () => {
   })
 })
 
+describe('a suggested value (0249)', () => {
+  /*
+   * Written as CEL, as a calculation is, and offered only where the validator takes one: which
+   * fields that is, is the core's (`ruleKindsFor`), so this panel and the React one cannot offer it
+   * in different places.
+   */
+  const visit: FormSchema = {
+    specVersion: '7',
+    id: 'visit',
+    title: 'Visit',
+    model: {
+      fields: [
+        { key: 'country', type: 'text', label: 'Country' },
+        { key: 'canton', type: 'text', label: 'Canton' },
+        { key: 'region', type: 'text', label: 'Region', default: 'BE' },
+      ],
+    },
+  }
+  const kinds = (): Array<string | null> => [...kindChooser().querySelectorAll('option')].map((option) => option.getAttribute('value'))
+
+  test('is offered on a field that can take one, and asks for an expression', async () => {
+    const { session, click, type, select } = await mountOn(['canton'], visit)
+
+    await click(screen.getByRole('button', { name: /add a rule/i }))
+    await select(kindChooser(), 'suggest')
+    expect(screen.queryByRole('button', { name: /add a comparison/i })).toBeNull()
+    await type(screen.getByRole('textbox', { name: /the calculation/i }), 'country')
+    await click(screen.getByRole('button', { name: /^add rule$/i }))
+
+    expect(rulesOf(session)).toEqual([{ target: 'canton', kind: 'suggest', cel: 'country' }])
+  })
+
+  test('and is not offered where the document would refuse it', async () => {
+    // A field with a default: offered anyway, the builder would write a rule publishing refuses.
+    const { click } = await mountOn(['region'], visit)
+
+    await click(screen.getByRole('button', { name: /add a rule/i }))
+
+    expect(kinds()).toContain('computed')
+    expect(kinds()).not.toContain('suggest')
+  })
+})
+
 describe('the condition editor, rebuilt on one model (0127)', () => {
   // The cases React's panel is held to, near-copied on purpose.
   const trip: FormSchema = {

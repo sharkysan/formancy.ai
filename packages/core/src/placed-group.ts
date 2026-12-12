@@ -1,5 +1,5 @@
 import type { FieldDef } from '@formancy/spec'
-import type { FormEngine } from './engine.js'
+import type { FormEngine } from './engine-contract.js'
 import { parsePath } from './path.js'
 
 /**

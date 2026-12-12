@@ -17,7 +17,7 @@ import type { LayoutNode } from './layout.js'
 import type { LogicRule, RuleKind } from './rules.js'
 
 /** A spec version, as the number the ledger compares. */
-export type SpecVersionNumber = 1 | 2 | 3 | 4 | 5 | 6
+export type SpecVersionNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 /**
  * A field property's version: one number, or one per field type where the property
@@ -108,6 +108,7 @@ export const RULE_KIND_SINCE = {
   validate: 1,
   check: 3,
   skip: 3,
+  suggest: 7,
 } as const satisfies Record<RuleKind, SpecVersionNumber>
 
 export const RULE_PROPERTY_SINCE = {

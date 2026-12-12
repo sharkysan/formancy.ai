@@ -30,7 +30,7 @@ import type { FormSchema } from '@formancy/spec'
  * have answered anything.
  */
 export const WIZARD_SCHEMA = {
-  specVersion: '6',
+  specVersion: '7',
   id: 'trip-request',
   title: 'Trip request',
   model: {

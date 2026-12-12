@@ -83,6 +83,55 @@ describe('which kinds a builder offers', () => {
   })
 })
 
+describe('where a suggestion is offered (0249)', () => {
+  // A suggest rule is refused in more places than any other kind. Offered everywhere, the select
+  // would hold a choice the validator refuses on a row, a group, a static field, a field with a
+  // default or a computed rule, and in any document before version 7 — the builder offering what
+  // publishing then refuses.
+  const document = {
+    specVersion: '7',
+    id: 'visit',
+    title: 'Visit',
+    model: {
+      fields: [
+        { key: 'visited', type: 'date', label: 'Visited' },
+        { key: 'arrived', type: 'date', label: 'Arrived', default: '2026-01-01' },
+        { key: 'total', type: 'number', label: 'Total' },
+        { key: 'note', type: 'static', label: 'Read this first.' },
+        { key: 'contact', type: 'group', label: 'Contact', fields: [{ key: 'town', type: 'text', label: 'Town' }] },
+        { key: 'address', type: 'group', label: 'Address', fields: [{ key: 'zip', type: 'text', label: 'Zip' }] },
+        { key: 'items', type: 'repeater', label: 'Items', fields: [{ key: 'on', type: 'date', label: 'On' }] },
+      ],
+    },
+    logic: {
+      rules: [
+        { target: 'total', kind: 'computed', cel: '1.0' },
+        { target: 'address', kind: 'computed', cel: "{'zip': '3000'}" },
+      ],
+    },
+  } as FormSchema
+  const offered = (target: string, at: FormSchema = document): boolean =>
+    ruleKindsFor('field', { document: at, target }).some((choice) => choice.id === 'suggest')
+
+  test('on a field with an answer of its own, at the top or in a group', () => {
+    expect([offered('visited'), offered('contact.town')]).toEqual([true, true])
+  })
+
+  test('and nowhere the validator refuses one', () => {
+    const refused = ['arrived', 'total', 'note', 'contact', 'address.zip', 'items', 'items[].on']
+    expect(refused.filter((target) => offered(target))).toEqual([])
+  })
+
+  test('nor in a document of a version before 7, which cannot hold one', () => {
+    expect(offered('visited', { ...document, specVersion: '6' })).toBe(false)
+  })
+
+  test('nor where the panel does not say which field the rule is for', () => {
+    // Without a target there is no knowing whether the validator would take one.
+    expect(ruleKindsFor('field').map((choice) => choice.id)).not.toContain('suggest')
+  })
+})
+
 describe('what a rule on this node is addressed by', () => {
   test('a field inside a page is its DATA path, not its key path', () => {
     // The bug this replaces: the panel joined the key path, so a rule on

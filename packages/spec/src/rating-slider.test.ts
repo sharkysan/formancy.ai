@@ -40,9 +40,9 @@ const errorsOf = (schema: FormSchema): string[] => {
 
 describe('what version 4 is', () => {
   test('a version this package speaks, frozen, and no longer the one it writes', () => {
-    // Version 6 is what a new document is written in, frozen with its property (0239).
+    // Version 7 is what a new document is written in, open with the `suggest` rule kind (0249).
     expect([...SPEC_VERSIONS]).toContain('4')
-    expect(CURRENT_SPEC_VERSION).toBe('6')
+    expect(CURRENT_SPEC_VERSION).toBe('7')
   })
 
   test('with a seam of its own, so the next version can tell what it added', () => {

@@ -1,0 +1,36 @@
+{
+  "name": "a suggested value fills a new form until somebody answers the field",
+  "description": "A suggest rule writes its result into its field in a form opened with nothing handed in, and keeps it up to date with what it reads for as long as nobody has written the field. The first answer somebody gives there is theirs, and the rule stops writing it, so a later change to what it reads leaves the answer alone. The two steps in which the suggestion follows the name are what a renderer is held to: a control that wrote a value of its own into the field, as it mounted or by sending back what the engine had just written, would answer the field for the person, and the suggestion would stop following the name before anybody had typed there.",
+  "tags": ["calculation"],
+  "schema": {
+    "specVersion": "7",
+    "id": "badge",
+    "title": "Your badge",
+    "model": {
+      "fields": [
+        { "key": "fullName", "type": "text", "label": "Full name", "required": true },
+        { "key": "badgeName", "type": "text", "label": "Name on the badge", "required": true }
+      ]
+    },
+    "logic": {
+      "rules": [{ "target": "badgeName", "kind": "suggest", "cel": "fullName" }]
+    }
+  },
+  "steps": [
+    { "set": { "fullName": "Ada" } },
+    { "expectValue": { "badgeName": "Ada" } },
+    { "set": { "fullName": "Ada Lovelace" } },
+    { "expectValue": { "badgeName": "Ada Lovelace" } },
+    { "set": { "badgeName": "Countess" } },
+    { "set": { "fullName": "Ada King" } },
+    { "expectValue": { "badgeName": "Countess" } },
+    { "expectNoErrors": true },
+    { "submit": true },
+    {
+      "expectSubmit": {
+        "status": "accepted",
+        "data": { "fullName": "Ada King", "badgeName": "Countess" }
+      }
+    }
+  ]
+}

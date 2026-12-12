@@ -1,0 +1,164 @@
+import type { FieldDef, FormSchema, Text } from '@formancy/spec'
+import type { CapabilitySource } from '@formancy/expressions'
+import type { Check } from './checks.js'
+import type { ValidationReport } from './error-codes.js'
+import type { Path } from './path.js'
+import type { FieldSnapshot } from './snapshot.js'
+import type { Wizard } from './wizard.js'
+
+/*
+ * What a host hands the engine and what it gets back. Here, not in `engine.ts`, which is the
+ * assembly: the contract changes when a host's needs do, the assembly when the document's
+ * semantics do, and `snapshot.ts` already set this seam for the renderer's half of it.
+ */
+export interface FormEngineOptions {
+  schema: FormSchema
+  /**
+   * The namespace for this engine's element ids. Defaults to `schema.id`.
+   *
+   * For rendering one schema twice on one page, which is otherwise not
+   * expressible: two engines over one schema mint identical ids, and a
+   * duplicate id breaks `<label for>` and `aria-describedby` silently — the
+   * second form's controls lose their accessible names altogether
+   * ([0095](../../../docs/decisions/0095-one-schema-two-renderers.md)).
+   */
+  formId?: string
+  initialValue?: unknown
+  /**
+   * Where now()/today()/random() come from. Required when the schema has
+   * logic rules: the engine never reads an ambient clock, because the server
+   * must be able to replay a submission and get byte-identical results.
+   */
+  capabilities?: CapabilitySource
+  /**
+   * Which message catalogue to read. Defaults to the schema's own default
+   * locale; an unknown locale falls back to it rather than showing message ids.
+   */
+  locale?: string
+  /**
+   * Which side this engine is. Decides which `runsOn` validation rules apply;
+   * everything else behaves identically, because a replay that behaved
+   * differently would not be a check.
+   *
+   * Defaults to `client`, since that is where a form is filled in.
+   */
+  mode?: 'client' | 'server'
+  /**
+   * Validators the deployment answers, by the name a `check` rule gives.
+   *
+   * The same shape `optionsSource` uses and for the same reasons: the document
+   * names a check, the deployment says how to answer it, and nothing in this
+   * package fetches anything. A check that is declared and not supplied fails the
+   * field closed rather than passing it.
+   */
+  checks?: Record<string, Check>
+}
+
+export interface FormEngine {
+  /**
+   * The document this engine was built from, frozen.
+   *
+   * Renderers need it for the parts of the spec that are presentation rather
+   * than state: which `layouts` exist, and which locale the catalogues default
+   * to. Exposing it is cheaper and more honest than mirroring those onto the
+   * engine one at a time — but it is read-only, and nothing about the form's
+   * behaviour should be recomputed from it rather than asked of the engine.
+   */
+  schema(): FormSchema
+  /** Wire paths of every input field, in document order. */
+  fieldPaths(): string[]
+  /** Wire paths of every repeater, so renderers can give rows their own chrome. */
+  repeaterPaths(): string[]
+  /** Each repeater with its definition — add/remove labels ride on it. */
+  repeaters(): ReadonlyArray<{ wire: string; def: FieldDef }>
+  /** The wizard pages in order, with their definitions. Empty when unpaged. */
+  /**
+   * The wizard pages in order, each saying whether the answers walk past it.
+   *
+   * `skipped` rather than a filtered list: `page()` is an absolute index, so a
+   * list with holes in it and an index that counts them differently is two
+   * numbers that disagree about the same page.
+   */
+  pages(): ReadonlyArray<{ key: string; def: FieldDef; skipped: boolean }>
+  /** The current answers: what a binding sends, what a draft keeps, and what the server replays and judges. */
+  value(): unknown
+  /**
+   * What a response stores: `value()` without what a page the answers walk past holds, each field,
+   * group and list whole unless its own `clearOnHide` is false. The rules judge `value()`, so the
+   * server replays what the browser judged; this is what it keeps
+   * ([0246](../../../docs/decisions/0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md)).
+   */
+  submission(): unknown
+  rowCount(path: Path): number
+  /**
+   * Add an empty row. Past the repeater's `maxItems` it throws, as a row index that is not a
+   * row does (0184). On a repeater a computed rule writes, it does nothing, as `setValue` (0218).
+   */
+  addRow(path: Path): void
+  /** Whether `addRow` would add one: what a renderer asks before offering the button. */
+  canAddRow(path: Path): boolean
+  /** Remove a row. Below `minItems` it throws, as `addRow` does; on a computed repeater, nothing. */
+  removeRow(path: Path, index: number): void
+  /** Whether `removeRow` would remove one, which is the same answer for every row. */
+  canRemoveRow(path: Path): boolean
+  /**
+   * Move a row from one position to another, taking its state with it.
+   *
+   * Reordering is a VALUE change, so it notifies like any other and anything derived
+   * from `items[0]` recomputes. Moving a row to where it already is changes nothing and
+   * says nothing — a cancelled drag should not re-render every row of every subscriber.
+   *
+   * An index that is not a row throws, as `removeRow` does: a silent clamp would move a row
+   * somewhere the caller did not ask for, as a drag ending off the list would. On a repeater
+   * a computed rule writes, it does nothing, and the renderers offer no move (0218).
+   */
+  moveRow(path: Path, from: number, to: number): void
+  /**
+   * The stable identity of a row, which is NOT its position — removing a row
+   * renumbers everything after it. Renderers key on this so that focus and
+   * animation follow the row a person was working in.
+   */
+  rowId(path: Path, index: number): string
+  pageOf(path: Path): number
+  /** A field's state — or a repeater's, whose errors are its bounds' and its rules' (0184). */
+  getFieldSnapshot(path: Path): FieldSnapshot
+  /** Not on a field a computed rule writes, or inside one: its value is the rule's (`readOnly`, 0181). */
+  setValue(path: Path, value: unknown): void
+  touch(path: Path): void
+  subscribeField(path: Path, listener: () => void): () => void
+  /** Hears every change: values, metadata, touch state and validation results. */
+  subscribe(listener: () => void): () => void
+  /** Errors a user should currently SEE — touched and invalid — in document
+   *  order. Identity-stable until something changes, for useSyncExternalStore. */
+  visibleErrors(): ReadonlyArray<{ path: string; codes: readonly string[] }>
+  /**
+   * Resolves when no check is in flight.
+   *
+   * A host awaits this before submitting. Without it a form can be sent while a
+   * verdict is still coming, and "it was valid when I pressed the button" is not
+   * something the server will agree with.
+   */
+  settle(): Promise<void>
+  validate(): ValidationReport
+  submit(): { ok: boolean; errors: Record<string, string[]> }
+  /** Present when the schema has pages; the same instance for the form's lifetime. */
+  wizard(): Wizard | undefined
+  /** Server verdicts render through the same path as local errors. Cleared per field on edit. */
+  applyServerErrors(errors: Record<string, readonly string[]>): void
+  /** First invalid field in document order — the error summary focuses it. Null when clean. */
+  firstInvalid(): string | null
+  /**
+   * Resolve any other piece of schema text — option labels, repeater buttons,
+   * page titles — in the same locale the snapshots used.
+   */
+  text(value: Text | undefined): string | undefined
+  /**
+   * The locale this engine resolves text in, which is fixed for its lifetime.
+   *
+   * Exposed because a renderer asking a deployment's own source for options has to
+   * say which language to answer in, and the schema's `i18n.defaultLocale` is the
+   * wrong answer whenever a host passed a `locale` of its own. It was computed here
+   * and never handed out.
+   */
+  locale(): string
+}

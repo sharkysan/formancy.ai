@@ -21,9 +21,9 @@ const formWith = (field: Partial<FieldDef>, specVersion = '5'): FormSchema =>
 
 describe('a description', () => {
   test('is version 5, which is frozen and no longer the version a document is written in', () => {
-    // Version 6 is what a new document is written in, frozen with its property (0239).
+    // Version 7 is what a new document is written in, open with the `suggest` rule kind (0249).
     expect([...SPEC_VERSIONS]).toContain('5')
-    expect(CURRENT_SPEC_VERSION).toBe('6')
+    expect(CURRENT_SPEC_VERSION).toBe('7')
   })
 
   test('is text, or a reference into the document’s catalogue', () => {

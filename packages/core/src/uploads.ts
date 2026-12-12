@@ -13,7 +13,7 @@
  * into the signal its host's uploader takes.
  */
 
-import type { FormEngine } from './engine.js'
+import type { FormEngine } from './engine-contract.js'
 import { parsePath } from './path.js'
 import type { Path } from './path.js'
 

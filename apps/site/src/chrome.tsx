@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react'
-import { CURRENT_SPEC_VERSION } from '@formancy/spec'
 import PAID_MODULES from './paid-modules.json'
 import './shell.css'
 
@@ -179,7 +178,7 @@ export function SiteFooter(): ReactElement {
       <a href="/docs">Documentation</a>
       <a href="/legal/">Legal notice</a>
       <a href="/privacy/">Privacy</a>
-      <span className="spacer">{`Spec version ${CURRENT_SPEC_VERSION} · packages ${__PACKAGE_VERSION__}, beta`}</span>
+      <span className="spacer">{`Spec version ${__SPEC_VERSION__} · packages ${__PACKAGE_VERSION__}, beta`}</span>
       <ul className="footer-modules" aria-label="Paid modules">
         {PAID_MODULES.map((module) => (
           <li key={module.name}>

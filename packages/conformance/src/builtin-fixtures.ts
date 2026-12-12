@@ -1256,6 +1256,94 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'a suggested value fills a new form until somebody answers the field',
+    description:
+      'A suggest rule writes its result into its field in a form opened with nothing handed in, and keeps it up to date with what it reads for as long as nobody has written the field. The first answer somebody gives there is theirs, and the rule stops writing it, so a later change to what it reads leaves the answer alone. The two steps in which the suggestion follows the name are what a renderer is held to: a control that wrote a value of its own into the field, as it mounted or by sending back what the engine had just written, would answer the field for the person, and the suggestion would stop following the name before anybody had typed there.',
+    tags: ['calculation'],
+    schema: {
+      specVersion: '7',
+      id: 'badge',
+      title: 'Your badge',
+      model: {
+        fields: [
+          {
+            key: 'fullName',
+            type: 'text',
+            label: 'Full name',
+            required: true,
+          },
+          {
+            key: 'badgeName',
+            type: 'text',
+            label: 'Name on the badge',
+            required: true,
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'badgeName',
+            kind: 'suggest',
+            cel: 'fullName',
+          },
+        ],
+      },
+    },
+    steps: [
+      {
+        set: {
+          fullName: 'Ada',
+        },
+      },
+      {
+        expectValue: {
+          badgeName: 'Ada',
+        },
+      },
+      {
+        set: {
+          fullName: 'Ada Lovelace',
+        },
+      },
+      {
+        expectValue: {
+          badgeName: 'Ada Lovelace',
+        },
+      },
+      {
+        set: {
+          badgeName: 'Countess',
+        },
+      },
+      {
+        set: {
+          fullName: 'Ada King',
+        },
+      },
+      {
+        expectValue: {
+          badgeName: 'Countess',
+        },
+      },
+      {
+        expectNoErrors: true,
+      },
+      {
+        submit: true,
+      },
+      {
+        expectSubmit: {
+          status: 'accepted',
+          data: {
+            fullName: 'Ada King',
+            badgeName: 'Countess',
+          },
+        },
+      },
+    ],
+  },
+  {
     name: 'a time or instant with a precision keeps the digits it was given, and refuses an entry that stops short',
     description:
       "A precision is how many digits follow the seconds, up to nine. The answer holds exactly the digits the field's width asks for, so an instant stored to the microsecond and a time of day stored to a tenth of a microsecond come back from a form that nobody touched byte for byte as they went in, rather than rounded to the millisecond a date object would keep. Digits typed into a time fill its positions in order and the answer is the time they spell. An entry that stops before its last position is refused with its own code, by the engine on both sides, so a renderer that padded it with zeros would be caught here.",

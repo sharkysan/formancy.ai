@@ -14,6 +14,7 @@ import { PATTERN_FLAGS } from './pattern.js'
 import { optionImageRefusal } from './option-image.js'
 import { schemaError } from './schema-errors.js'
 import { temporalBoundErrors } from './temporal-bounds.js'
+import { suggestErrors } from './suggest-errors.js'
 import type { SchemaError } from './schema-errors.js'
 
 /** One reason a document is not a valid formancy form. */
@@ -304,7 +305,7 @@ function logicErrors(schema: FormSchema): SchemaError[] {
     }
   }
 
-  errors.push(...sharedCodeErrors(rules))
+  errors.push(...sharedCodeErrors(rules), ...suggestErrors(schema))
   return errors
 }
 

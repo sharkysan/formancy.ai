@@ -1,5 +1,5 @@
 ---
-title: Spec reference (v6)
+title: Spec reference (v7)
 description: Every property of a formancy form document, generated from the JSON Schema in packages/spec.
 ---
 
@@ -9,7 +9,7 @@ the source of truth — edit it, not this page.
 :::
 
 :::note
-This page describes spec version 6. Earlier versions are **frozen**: a
+This page describes spec version 7. Earlier versions are **frozen**: a
 document that validates against one keeps validating. A newer version only adds, and
 a reader of an older one refuses a document it cannot fully understand rather than
 dropping an answer from it. See [Versioning](/docs/concepts/versioning/) for how that
@@ -22,9 +22,9 @@ A formancy form. The document holds the data contract only: what the form collec
 
 ### `specVersion`
 
-required · one of `"1"`, `"2"`, `"3"`, `"4"`, `"5"`, `"6"` · default `"6"`
+required · one of `"1"`, `"2"`, `"3"`, `"4"`, `"5"`, `"6"`, `"7"` · default `"7"`
 
-**Spec version.** Which version of the document format this form is written against. Independent of the package version. A version is frozen once it is released: a document that validates today will validate against every future release that speaks its version, save one that keys a field or a matrix row `__proto__`, which no release could store an answer under. Each version is a superset of the one before and removes nothing, so a document of an older version is also a valid document of every newer one, and upgrading is a one-line change. The other direction is refused rather than guessed at: a reader that speaks only an older version rejects a document written against a newer one instead of dropping the part it does not know. Version 2 added field types, widgets and layout kinds; version 3 the `signature` field type, the `check` and `skip` rule kinds and the `tagpicker` widget; version 4 the `ranking` and `matrix` field types, the `rating` and `slider` widgets, and the `step`, `mask` and option `image` properties; version 5 the `description`, `autocomplete`, `placeholder`, `default` and `shuffle` field properties, an option's `exclusive` and `keepPlace`, and a `validate` rule's `message`; version 6 a `time` or `datetime` field's `precision`. The default is the newest version, which is the one this package writes.
+**Spec version.** Which version of the document format this form is written against. Independent of the package version. A version is frozen once it is released: a document that validates today will validate against every future release that speaks its version, save one that keys a field or a matrix row `__proto__`, which no release could store an answer under. Each version is a superset of the one before and removes nothing, so a document of an older version is also a valid document of every newer one, and upgrading is a one-line change. The other direction is refused rather than guessed at: a reader that speaks only an older version rejects a document written against a newer one instead of dropping the part it does not know. Version 2 added field types, widgets and layout kinds; version 3 the `signature` field type, the `check` and `skip` rule kinds and the `tagpicker` widget; version 4 the `ranking` and `matrix` field types, the `rating` and `slider` widgets, and the `step`, `mask` and option `image` properties; version 5 the `description`, `autocomplete`, `placeholder`, `default` and `shuffle` field properties, an option's `exclusive` and `keepPlace`, and a `validate` rule's `message`; version 6 a `time` or `datetime` field's `precision`; version 7 the `suggest` rule kind. The default is the newest version, which is the one this package writes.
 
 ### `id`
 
@@ -578,7 +578,7 @@ required · string · min length 1 · max length 512
 
 #### `kind`
 
-required · one of `"visible"`, `"disabled"`, `"required"`, `"computed"`, `"validate"`, `"check"`, `"skip"`
+required · one of `"visible"`, `"disabled"`, `"required"`, `"computed"`, `"validate"`, `"check"`, `"skip"`, `"suggest"`
 
 **Kind.** What the rule decides about its field.
 
@@ -627,6 +627,7 @@ optional · string · min length 1 · max length 128 · pattern `^[a-zA-Z][a-zA-
 - `"validate"` — **Validate.** Checks an answer. While the expression is false, the field carries the error named by "code". A field can have any number of these.
 - `"check"` — **Check.** Asks the deployment about an answer — whether this email is already registered, whether this reference exists. The rule names a check rather than carrying an expression, and the deployment answers it; nothing in formancy fetches anything. Needs spec version 3.
 - `"skip"` — **Skip.** Walks past a page while the expression is true — a visa page for somebody who does not need a visa. Its target is the PAGE’s key rather than a data path, because a page carries no answer of its own. The fields on a skipped page are hidden, as a `visible` rule hides one, so not validated, and each field, group and list on it is left out of what a response stores unless its own `clearOnHide` is false. The answers stay in the form's value while the page is away, and every rule reads them, so walking back into it finds them. Needs spec version 3.
+- `"suggest"` — **Suggest.** Fills the field with the expression's result, and keeps it up to date with what it reads, until somebody answers the field: from the first value typed or chosen there — even the one suggested, even an empty one — the rule leaves it alone, and what is answered is stored like any answer. Only a new form is filled: a form started from answers handed in, such as a draft, a prefill or a submission the server checks, keeps what it was handed. A field shown again after its hiding cleared it is filled again. A result that errors, or that is not an answer the field holds, is not written. Aimed at a field outside a repeater's rows that collects an answer, never a group, a repeater or a static field, and not at one with a `default` or a `computed` rule. Needs spec version 7.
 
 ### Per-kind properties
 

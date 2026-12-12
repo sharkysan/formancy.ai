@@ -502,6 +502,9 @@ export const BUILDER_MESSAGES_DE = {
   'rule.computed.label': 'Berechne dieses Feld als',
   'rule.computed.hint':
     'Ein CEL-Ausdruck, der die Antwort liefert und neu berechnet wird, sobald sich ändert, was er liest. Das Feld wird ausgefüllt statt erfragt, also wird ersetzt, was jemand eingetippt hat.',
+  'rule.suggest.label': 'Schlage eine Antwort für dieses Feld vor',
+  'rule.suggest.hint':
+    'Ein CEL-Ausdruck, dessen Ergebnis das Feld in einem neuen Formular füllt und dem folgt, was er liest, bis jemand das Feld beantwortet: Von da an ist die Antwort die dieser Person. Ein Formular aus einem Entwurf oder mit Vorbelegung wird nicht gefüllt.',
   'rule.skip.label': 'Überspringe diese Seite, wenn',
   'rule.skip.hint': 'Die Seite wird in beide Richtungen übergangen, und ihre Fragen werden weder gestellt noch geprüft.',
 

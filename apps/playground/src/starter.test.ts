@@ -5,7 +5,11 @@ import { CONTAINER_FIELD_TYPES, CURRENT_SPEC_VERSION, FIELD_TYPES, FIELD_WIDGETS
 import type { FieldDef, FieldType } from '@formancy/spec'
 import { compileGroup } from '@formancy/builder-core'
 import type { ConditionGroup } from '@formancy/builder-core'
+import { createFormEngine } from '@formancy/core'
 import { STARTER_SCHEMA } from './starter.js'
+
+/** A fixed day, so what the demo suggests does not depend on when the test runs. */
+const SOME_DAY = { now: () => Date.parse('2026-12-12T09:00:00Z'), today: () => '2026-12-12', random: () => 0.5 }
 
 describe('the starter schema', () => {
   test('validates against the spec — the demo must never open on an error screen', () => {
@@ -173,5 +177,24 @@ describe('the starter schema', () => {
     const inRow = (STARTER_SCHEMA.logic?.rules ?? []).filter((rule) => rule.target.includes('[]') && rule.editor !== undefined)
 
     expect(inRow.length).toBeGreaterThan(0)
+  })
+
+  test('demonstrates a suggestion, on a field a person may then answer for themselves (0249)', () => {
+    // A suggest rule in the format and none in the demo is the documented-but-inert failure: a
+    // visitor could read that a field can be filled until somebody answers it and never see one.
+    // Opened with nothing handed in, the field holds the suggestion; typed into, it holds the answer.
+    const suggested = (STARTER_SCHEMA.logic?.rules ?? []).filter((rule) => rule.kind === 'suggest')
+    expect(suggested.length).toBeGreaterThan(0)
+
+    for (const { target } of suggested) {
+      const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY })
+      const field = engine.getFieldSnapshot([target])
+      expect(field.value, target).toEqual(expect.any(String))
+      expect(field.readOnly, target).toBe(false)
+
+      engine.setValue([target], '2027-01-04')
+      engine.setValue(['country'], 'CH')
+      expect(engine.getFieldSnapshot([target]).value, target).toBe('2027-01-04')
+    }
   })
 })

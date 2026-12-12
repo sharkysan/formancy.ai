@@ -251,7 +251,8 @@ export class FormancyLogicPanel {
   /** What a rule here is addressed by, and which kinds apply. Decided by the core. */
   private readonly addressed = computed(() => ruleTargetFor(this.view().document, this.keyPath()))
   protected readonly target = computed(() => this.addressed().target)
-  protected readonly applicable = computed(() => ruleKindsFor(this.addressed().on))
+  /** A suggestion only where the validator takes one (0249). */
+  protected readonly applicable = computed(() => ruleKindsFor(this.addressed().on, { document: this.view().document, target: this.target() }))
   protected readonly writes = computed(() => kindWrites(this.kind()))
   protected readonly hint = computed(() => ruleKindHint(this.kind(), this.text()))
   /** Asked of a rule that rejects an answer, where the document can hold it (0198). */

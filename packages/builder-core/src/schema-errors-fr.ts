@@ -60,6 +60,18 @@ export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
   'rule.duplicate': '« {target} » a déjà une règle « {kind} ». Un champ peut porter une règle par type, car deux n’auraient pas de gagnant défini.',
   'rule.codeShared':
     'Une autre règle sur « {target} » signale déjà « {code} », et l’une des deux a un message. Un code se dit d’une seule façon sur un champ : donnez à cette règle un code qui lui soit propre.',
+  'rule.suggestInRow':
+    'Une règle « suggest » ne peut pas viser « {target} », un champ dans les lignes d’un répéteur : le fait que quelqu’un y a répondu est retenu pour un champ, pas pour chaque ligne. Visez un champ en dehors du répéteur.',
+  'rule.suggestOnContainer':
+    'Une règle « suggest » ne peut pas viser « {target} », un champ de type « {type} » : il contient les réponses d’autres champs plutôt qu’une réponse propre, et ce qu’on y saisit n’empêcherait pas la proposition de les écraser. Visez un champ qu’il contient.',
+  'rule.suggestOnStatic':
+    'Une règle « suggest » ne peut pas viser « {target} », qui affiche du texte et ne recueille aucune réponse : il n’y a rien à proposer.',
+  'rule.suggestWithDefault':
+    '« {target} » a une valeur par défaut, et une proposition remplit aussi un nouveau formulaire : l’une des deux serait écrasée sans qu’on la voie. Supprimez la valeur par défaut ou la règle « suggest ».',
+  'rule.suggestOnComputed':
+    '« {target} » a aussi une règle « computed », qui écrit le champ quoi qu’on saisisse : personne ne pourrait jamais répondre à la proposition. Gardez l’une des deux.',
+  'rule.suggestInComputed':
+    'Une règle « suggest » ne peut pas viser « {target} », qui se trouve dans « {computed} », qu’une règle « computed » écrit en entier : cette règle écraserait la proposition et ce qu’on saisit. Supprimez l’une des deux.',
 
   // ------------------------------------------------------- translations
   'i18n.noDefaultCatalogue': 'Il n’y a pas de catalogue « {locale} » : la langue vers laquelle tout se replie ne contient donc aucun mot.',

@@ -506,6 +506,9 @@ export const BUILDER_MESSAGES_FR = {
   'rule.computed.label': 'Calculer ce champ comme',
   'rule.computed.hint':
     'Une expression CEL qui produit la réponse, recalculée dès que ce qu’elle lit change. Le champ est rempli plutôt que demandé, donc ce que la personne a saisi est remplacé.',
+  'rule.suggest.label': 'Proposer une réponse pour ce champ',
+  'rule.suggest.hint':
+    'Une expression CEL dont le résultat remplit le champ dans un nouveau formulaire, et suit ce qu’elle lit, jusqu’à ce que quelqu’un y réponde : la réponse est alors la sienne. Un formulaire ouvert depuis un brouillon ou un préremplissage n’est pas rempli.',
   'rule.skip.label': 'Sauter cette page quand',
   'rule.skip.hint': 'La page est passée, dans les deux sens, et ses questions ne sont ni posées ni validées.',
 

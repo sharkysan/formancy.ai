@@ -1,4 +1,5 @@
 import { resolveText } from '@formancy/spec'
+import { validateSchema } from '@formancy/spec/validate'
 import type { FormSchema, LogicRule, SpecVersion } from '@formancy/spec'
 import type { Operator } from './conditions.js'
 import { compileGroup } from './conditions.js'
@@ -56,6 +57,7 @@ export const RULE_KIND_CHOICES: readonly RuleKindChoice[] = [
   kindChoice('validate', 'field', 'condition'),
   kindChoice('check', 'field', 'check'),
   kindChoice('computed', 'field', 'expression'),
+  kindChoice('suggest', 'field', 'expression'),
   kindChoice('skip', 'page', 'condition'),
 ]
 
@@ -107,9 +109,25 @@ export function comparisonLabel(part: 'field' | 'comparison' | 'value', at: numb
   return count > 1 ? text(`logic.${part}.numbered`, { number: at + 1 }) : text(`logic.${part}`)
 }
 
-/** The kinds that may be written on this node, and nothing that would be refused. */
-export function ruleKindsFor(on: 'field' | 'page'): RuleKindChoice[] {
-  return RULE_KIND_CHOICES.filter((choice) => choice.on === on)
+/**
+ * The kinds that may be written on this node, and nothing that would be refused.
+ *
+ * A `suggest` is refused in more places than any other kind — a field in a repeater's rows, a group
+ * or a repeater, a static field, one with a default or a computed rule, any document before version
+ * 7 (0249) — so it is offered only where the validator takes one, asked of the document with the
+ * rule added rather than decided a second time here. Without `at` it is not offered: where it would
+ * go is not known.
+ */
+export function ruleKindsFor(on: 'field' | 'page', at?: { document: FormSchema; target: string }): RuleKindChoice[] {
+  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (choice.id !== 'suggest' || (at !== undefined && takesSuggestion(at.document, at.target))))
+}
+
+/** Whether the validator would take a suggest rule on `target`: no refusal of its own, whatever else the document has. */
+function takesSuggestion(document: FormSchema, target: string): boolean {
+  const rules = document.logic?.rules ?? []
+  const verdict = validateSchema({ ...document, logic: { ...document.logic, rules: [...rules, { target, kind: 'suggest', cel: 'null' }] } })
+  const at = `/logic/rules/${String(rules.length)}`
+  return verdict.valid || !verdict.errors.some((error) => error.path === at || error.path.startsWith(`${at}/`))
 }
 
 /** What a kind is written with: a condition, a check's name, or an expression. */

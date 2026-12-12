@@ -493,6 +493,50 @@ describe('the rule kind no builder could write', () => {
   })
 })
 
+describe('a suggested value (0249)', () => {
+  /*
+   * A suggestion is written as CEL, as a calculation is, and offered only where the validator
+   * takes one: on a field with a default it would be refused at publish, and offered anyway it
+   * would be a choice the builder makes and the format then refuses. Which fields that is, is the
+   * core's (`ruleKindsFor`), so this panel and the Angular one cannot offer it in different places.
+   */
+  const visit: FormSchema = {
+    specVersion: '7',
+    id: 'visit',
+    title: 'Visit',
+    model: {
+      fields: [
+        { key: 'country', type: 'text', label: 'Country' },
+        { key: 'canton', type: 'text', label: 'Canton' },
+      ],
+    },
+  }
+  const kinds = (): string[] => Array.from(screen.getByRole<HTMLSelectElement>('combobox', { name: /what the rule does/i }).options, (option) => option.value)
+
+  test('is offered on a field that can take one, and asks for an expression', async () => {
+    const user = userEvent.setup()
+    const session = mount(visit)
+
+    await user.click(screen.getByRole('button', { name: /add a rule/i }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /what the rule does/i }), 'suggest')
+    expect(screen.queryByRole('button', { name: /add a comparison/i })).toBeNull()
+    await user.type(screen.getByRole('textbox', { name: /the calculation/i }), 'country')
+    await user.click(screen.getByRole('button', { name: /^add rule$/i }))
+
+    expect(rulesOf(session)).toEqual([{ target: 'canton', kind: 'suggest', cel: 'country' }])
+  })
+
+  test('and is not offered where the document would refuse it', async () => {
+    const user = userEvent.setup()
+    mount({ ...visit, model: { fields: [{ key: 'canton', type: 'text', label: 'Canton', default: 'BE' }] } })
+
+    await user.click(screen.getByRole('button', { name: /add a rule/i }))
+
+    expect(kinds()).toContain('computed')
+    expect(kinds()).not.toContain('suggest')
+  })
+})
+
 describe('the condition editor, rebuilt on one model (0127)', () => {
   const trip: FormSchema = {
     specVersion: '4',

@@ -1,6 +1,6 @@
 import { readAnswers } from './answers-in-words.js'
 import type { SaidAnswer } from './answers-in-words.js'
-import type { FormEngine } from './engine.js'
+import type { FormEngine } from './engine-contract.js'
 import { parsePath } from './path.js'
 import type { FormText } from './words.js'
 

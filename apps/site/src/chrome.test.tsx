@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { CURRENT_SPEC_VERSION } from '@formancy/spec'
+import { SPEC_VERSIONS } from '@formancy/spec'
 import { AngularBuilderPage } from './angular-builder-page.js'
 import { App } from './app.js'
 import { SiteBar, SiteFooter } from './chrome.js'
@@ -183,9 +183,15 @@ describe('the footer', () => {
   test('and the spec version the packages write, which was typed and stayed at 2', () => {
     // The footer said "Spec version 2" through spec 3 and into 4: a literal, in the one
     // line an integrator reads to see which documents these packages produce.
+    //
+    // And not the version the code writes, which it said until spec 7 opened (0249): beside
+    // `packages 0.14.0` it claimed a release that speaks a version no release does. So the
+    // newest version MIGRATIONS calls frozen, read at build time — a version the code speaks,
+    // and never one still open.
     render(<SiteFooter />)
 
-    expect(screen.getByRole('contentinfo').textContent).toContain(`Spec version ${CURRENT_SPEC_VERSION}`)
+    expect(SPEC_VERSIONS).toContain(__SPEC_VERSION__)
+    expect(screen.getByRole('contentinfo').textContent).toContain(`Spec version ${__SPEC_VERSION__} · packages ${__PACKAGE_VERSION__}`)
   })
 
   test('links each paid module by its name from every page, with its terms beside the link', () => {

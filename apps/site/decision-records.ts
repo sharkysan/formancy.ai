@@ -59,3 +59,24 @@ export function packageVersion(): string {
   }
   return version
 }
+
+/**
+ * The spec version the released packages write, read when the site is built: the newest
+ * `MIGRATIONS.md` calls frozen.
+ *
+ * Not `CURRENT_SPEC_VERSION`, which the footer showed until spec 7 opened (0249). That is the
+ * version the code writes, and while one is open it is in no release: beside the packages'
+ * version the footer named a release that speaks a version none does. A version is frozen when a
+ * release first writes it, so the newest frozen one is what an installed package produces.
+ *
+ * From the text rather than by importing anything, for the reason `packageVersion` gives.
+ */
+export function releasedSpecVersion(): string {
+  const migrations = readFileSync(fileURLToPath(new URL('../../MIGRATIONS.md', import.meta.url)), 'utf8')
+  const frozen = [...migrations.matchAll(/^## Spec version (\d+) is FROZEN/gm)].map((match) => Number(match[1]))
+  if (frozen.length === 0) {
+    // Loudly, as above: a footer naming no version, or a guessed one, is worse than no build.
+    throw new Error('MIGRATIONS.md calls no spec version frozen')
+  }
+  return String(Math.max(...frozen))
+}
