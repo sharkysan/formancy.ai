@@ -576,6 +576,35 @@ describe('the mode a scenario runs in', () => {
   })
 })
 
+describe('the changes an example makes', () => {
+  test('are written as a person writes them, in the order written, so an answer a list reads clears a choice written before it (0253)', () => {
+    // A person changing the country clears the canton chosen from its list, and a scenario's changes
+    // are a person's, one after another. Written in another order, or all at once, these two would
+    // say the same: an example drafted with the canton first would pass here, and describe a form
+    // nobody filling it in could end up with.
+    const delivery = {
+      specVersion: '7',
+      id: 'delivery',
+      title: 'Delivery',
+      model: {
+        fields: [
+          { key: 'country', type: 'select', label: 'Country', options: [{ value: 'CH', label: 'Switzerland' }] },
+          { key: 'canton', type: 'select', label: 'Canton', optionsSource: 'cantons', optionsReads: ['country'], required: true },
+        ],
+      },
+    } as FormSchema
+    const results = runScenarios(delivery, [
+      { name: 'the country, then the canton', changes: { country: 'CH', canton: 'ZH' }, valid: true, values: { canton: 'ZH' } },
+      { name: 'the canton, then the country', changes: { canton: 'ZH', country: 'CH' }, valid: false, errors: { canton: ['required'] }, absent: ['canton'] },
+    ])
+
+    expect(results.map(({ name, failures }) => ({ name, failures }))).toEqual([
+      { name: 'the country, then the canton', failures: [] },
+      { name: 'the canton, then the country', failures: [] },
+    ])
+  })
+})
+
 describe('an example on a page the answers walk past', () => {
   test('finds its answer absent, because what is stored leaves it out (0246)', () => {
     // `absent` asks what the submission must not carry, and a skipped page's answers are not

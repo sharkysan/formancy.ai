@@ -141,6 +141,76 @@ describe('a sourced field that reads other answers', () => {
   })
 })
 
+describe('sourced lists that read one another', () => {
+  // A person's change of an answer a list reads clears the choice made from that list (0253). Two
+  // lists that read each other clear each other: choosing the arrival clears the departure, choosing
+  // the departure again clears the arrival, and through their controls the two can never both be
+  // answered. A loop is refused where it is written, as the engine would otherwise make it
+  // unanswerable where it is filled in.
+  const sourced = (key: string, optionsReads: string[]): FieldDef => ({ key, type: 'select', label: key, optionsSource: 'stations', optionsReads })
+  const plain: FieldDef = { key: 'country', type: 'select', label: 'Country', options: [{ value: 'CH', label: 'Switzerland' }] }
+  const trip = (fields: FieldDef[]): FormSchema => ({ specVersion: '7', id: 'trip', title: 'Trip', model: { fields } })
+  const refusals = (schema: FormSchema) => {
+    const result = validateSchema(schema)
+    return result.valid ? [] : result.errors.map(({ path, code, values }) => ({ path, code, values }))
+  }
+
+  test('two that read each other are refused, each at the entry that closes the loop', () => {
+    // Each of the two is half of the loop, and either can be narrowed by something else to undo it,
+    // so each is pointed at, and each says the loop from where it stands.
+    expect(refusals(trip([sourced('from', ['to']), sourced('to', ['from'])]))).toEqual([
+      { path: '/model/fields/0/optionsReads/0', code: 'optionsReads.cycle', values: { entry: 'to', loop: 'from → to → from' } },
+      { path: '/model/fields/1/optionsReads/0', code: 'optionsReads.cycle', values: { entry: 'from', loop: 'to → from → to' } },
+    ])
+  })
+
+  test('three in a ring are refused, at the entry that closes it and at no other', () => {
+    // The loop is longer than a pair, and a check that compared each list only with the lists it
+    // reads directly would pass it. The region reads the country too, which is no part of the ring
+    // and is not pointed at: an author removing it would still have the loop.
+    const ring = [plain, sourced('region', ['country', 'route']), sourced('depot', ['region']), sourced('route', ['depot'])]
+    expect(refusals(trip(ring))).toEqual([
+      { path: '/model/fields/1/optionsReads/1', code: 'optionsReads.cycle', values: { entry: 'route', loop: 'region → route → depot → region' } },
+      { path: '/model/fields/2/optionsReads/0', code: 'optionsReads.cycle', values: { entry: 'region', loop: 'depot → region → route → depot' } },
+      { path: '/model/fields/3/optionsReads/0', code: 'optionsReads.cycle', values: { entry: 'depot', loop: 'route → depot → region → route' } },
+    ])
+  })
+
+  test('a chain that does not come back is accepted, however many lists it passes through', () => {
+    // Country to canton to town is what cascading lists are. A stop reads the canton both directly
+    // and through the town, so the walk from the platform, which reads the stop, reaches the canton
+    // twice without coming back to the platform. Refusing a list reached twice would refuse the case
+    // the property exists for.
+    const chain = [sourced('canton', ['country']), plain, sourced('town', ['canton']), sourced('stop', ['canton', 'town']), sourced('platform', ['stop'])]
+    expect(refusals(trip(chain))).toEqual([])
+  })
+
+  test('two in one row that read each other are refused, in the row’s own words', () => {
+    // A row's lists read their own row (0252), and each row would be the same loop. The entries are
+    // compared as the document writes them, with the row's `[]`, as every other check here is.
+    const legs: FieldDef = { key: 'legs', type: 'repeater', label: 'Legs', fields: [sourced('from', ['legs[].to']), sourced('to', ['legs[].from'])] }
+    expect(refusals(trip([legs]))).toEqual([
+      {
+        path: '/model/fields/0/fields/0/optionsReads/0',
+        code: 'optionsReads.cycle',
+        values: { entry: 'legs[].to', loop: 'legs[].from → legs[].to → legs[].from' },
+      },
+      {
+        path: '/model/fields/0/fields/1/optionsReads/0',
+        code: 'optionsReads.cycle',
+        values: { entry: 'legs[].from', loop: 'legs[].to → legs[].from → legs[].to' },
+      },
+    ])
+  })
+
+  test('says the loop and what to do about it', () => {
+    // "This field is in a loop" sends an author looking for which; the sentence names every field
+    // in it, and the one way out.
+    const result = validateSchema(trip([sourced('from', ['to']), sourced('to', ['from'])]))
+    expect(result.valid ? '' : result.errors[0]!.message).toMatch(/from → to → from.*something else/)
+  })
+})
+
 describe('optionsReads as a property', () => {
   test('in a version 6 document is refused by name', () => {
     // A version 6 reader has never heard of it: a reader that ignored it would ask every source

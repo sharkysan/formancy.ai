@@ -44,17 +44,24 @@ export function withinTarget(targets: ReadonlySet<string>, wire: string): boolea
 
 /** `value` — a draft, a prefill, a request body — with nothing left at any of `targets`. */
 export function withoutValuesAt(value: unknown, targets: ReadonlySet<string>): unknown {
-  const paths: Path[] = []
-  for (const target of targets) {
-    const marker = target.indexOf('[]')
-    if (marker === -1) {
-      paths.push(parsePath(target))
-      continue
-    }
-    const rows = parsePath(target.slice(0, marker))
-    const member = parsePath(target.slice(marker + '[].'.length))
-    const held = getAt(value, rows)
-    if (Array.isArray(held)) held.forEach((_, index) => paths.push([...rows, index, ...member]))
-  }
-  return stripPaths(value, paths)
+  return stripPaths(
+    value,
+    [...targets].flatMap((target) => instancePaths(value, target)),
+  )
+}
+
+/**
+ * Where a field written in a rule's own form, `items[].total`, is in `value`: the path itself
+ * outside a row, and the member in each row the list holds there — none where it holds no list.
+ *
+ * A gap in the list is no row: a write to `items[1]` of an empty list leaves no `items[0]`, and
+ * `flatMap` passes over it where `map` would keep it as a hole, met by a caller as no path at all.
+ */
+export function instancePaths(value: unknown, target: string): Path[] {
+  const marker = target.indexOf('[]')
+  if (marker === -1) return [parsePath(target)]
+  const rows = parsePath(target.slice(0, marker))
+  const member = parsePath(target.slice(marker + '[].'.length))
+  const held = getAt(value, rows)
+  return Array.isArray(held) ? held.flatMap((_, index) => [[...rows, index, ...member]]) : []
 }

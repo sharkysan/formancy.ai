@@ -779,10 +779,13 @@ while a refusal leaves the draft holding the answers.
   other answers (below), a deployment's adapter is handed them and nothing makes it read them; one
   that does not accepts a value from the list for other answers — a canton of another country, a
   room of another building — as before the answers were passed.
-- **A choice is not cleared when the answers that narrowed it change.** The browser keeps a canton
-  chosen under one country after the country changes, and shows it under the new one until somebody
-  chooses again; only the server's check at submission refuses it, and only where `members` reads
-  the answers.
+- **A choice a rule's change leaves standing is not cleared.** A person changing an answer a list
+  reads clears the answer chosen from that list, in the browser
+  ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md);
+  B14). A change a `computed` or `suggest` rule makes and a hiding that clears the answer read clear
+  nothing, nor does a value handed over whose pair does not match, so a list reading a rule's answer
+  keeps a canton chosen under the old one, shown under the new one until somebody chooses again;
+  only the server's check at submission refuses it, and only where `members` reads the answers.
 
 *And every page is opened.* Until 2026-11-27 the walk that finds the sourced answers took a page
 for a group: it looked for the page's key in the answers, found nothing, and asked the source about
@@ -805,8 +808,10 @@ is now handed the answers too, worked out by `optionsAnswers` in `@formancy/spec
 replay judged — the function both renderers' searches are told with — so the value is checked
 against the list for the answers as they were submitted, once for each source and each set of
 answers, and refused with `option` where the adapter reads them. That is the list the person chose
-from unless an answer it reads changed after the choice, which is the case above: the choice stands
-in the browser, and is refused here where the adapter reads the answers and the new list lacks it.
+from: a person's change of an answer it reads clears the choice in the browser (B14), so what is
+submitted was chosen from the list for the answers submitted, unless a rule's change moved them
+after the choice, which is the case above, refused here where the adapter reads the answers and the
+new list lacks it.
 The validator refuses an entry with no row to read or no answer of its own, so no field is told an
 answer the server would read differently. The answers are handed over as read-only copies, nested
 values too, because the values are the submission's own lists: an adapter that sorted one in place
@@ -1855,6 +1860,78 @@ engine before refused as a cycle.
 - **A control a host registers is not held by the fixture**, which runs the shipped renderers;
   one that writes as it mounts releases every suggestion it draws.
 
+### B14. The engine clears an answer a person chose
+
+*How it arises:* a list from a source may read other answers, the cantons of the country chosen
+([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)), and a
+person changing the country clears the canton chosen from its list, and the town chosen from the
+canton's, in the same write
+([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+That is the engine removing an answer somebody gave, which it does nowhere else but where a rule
+hides a field, and where one of a pair of suggestions writes over the other or, suggesting
+`dyn(null)` for nothing, empties it (B13). It removes the wrong one if it clears where nothing
+changed, if the write that clears is one nobody made — a rule's, a draft opening, the server's
+replay — or if it clears one row's answer for another row's change. And it removes a right one by
+design: a canton the new country's list would offer too is cleared, since the engine does not ask
+the source.
+
+*Severity:* never on the server, and visible as it happens only where the control is in front of
+the person. It is cleared wherever it sits — on another page of the wizard, hidden by a rule that
+keeps what it hides (`clearOnHide: false`), or disabled by a rule — because a stale choice kept out
+of sight would be submitted, or shown again, under an answer it was not chosen for. Where the
+control is on screen it empties in front of the person who changed the answer it reads; elsewhere
+they meet it empty when they reach it, or when it is shown again. A required one says so once the
+form has been validated, as it would had they emptied it. Nothing is cleared that the browser then
+sends, so the server judges and stores what the browser held. The answer is gone, not hidden:
+changing the country back does not bring the canton back.
+
+*Constraint:* only a write through `setValue` clears, in `packages/core/src/persons-write.ts`, and
+only where what the list's source is told — `optionsAnswers`, the function both renderers and the
+server use — differs before and after the write, by content; nothing chosen is nothing to clear; a
+write that holds the choice as well supplies it, decided segment by segment of the path; a row's
+list reads its own row; and the write and everything it clears are one change, so no listener sees
+the new country beside the old canton. The server's replay builds its engine from the value sent and
+never calls `setValue`, so it clears nothing. Lists that read one another would clear one another
+and could never all be answered, so the validator refuses the loop (D1). Verified by
+`packages/core/src/dependent-answers.test.ts`, whose *a write clears nothing* cases each fail
+against an engine that clears where the case says it must not — answers compared by identity, a
+write holding the choice ignored, a rule's write treated as a person's, the pair judged as the form
+opens, every change of the store compared place by place — whose *one change* case fails against a
+clearing in a second change, whose *a choice off the screen is cleared too* cases each fail against
+an engine that clears only a choice shown, enabled and on the person's page, and whose case for a
+list keyed `countryRegion` fails against one that decides what a write holds by the text its path
+begins with; by `packages/core/src/replay.test.ts`, whose two forms with lists reading answers
+agreed at 300 runs and once at 4,000, measured 2026-12-12, and fail against an engine treating a
+rule's write as a person's and one judging the pair as the form opens; and in the renderers by each
+`options-reads` test's *empties the answer chosen when a person changes an answer its list reads,
+and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
+
+*Residual:*
+
+- **A choice the new list still offers is cleared**, and has to be chosen again.
+- **A host that prefills by `setValue`, a choice before the answer its list reads, loses the
+  choice**, without an error: the second write clears the first. A host prefilling passes
+  `initialValue`, writes the answer read first, or writes both in one write; `setValue`'s
+  description and the page on lists from a source say so, and nothing enforces it.
+- **An example does the same.** `runScenarios` writes an example's changes through `setValue` in
+  the order written, so one writing the canton before the country ends with no canton and fails on
+  what it expected of the canton. Held as the runner's contract by *the changes an example makes*
+  in `packages/core/src/scenarios.test.ts`, which fails against a runner that writes them in the
+  order of their keys; `Scenario.changes` and the briefing a model drafting examples reads say to
+  write the answer a list reads first. The model is not shown which answers a list reads (D16), so
+  it follows the order the form asks them in.
+- **A choice cleared off the screen is not seen as it happens.** On another page, or hidden by a
+  rule that keeps what it hides, the person learns of it when they reach the control or it is shown
+  again, or from `required` when the form is validated.
+- **A required list a rule disables is left empty, and nobody can answer it until the rule enables
+  it.** The form fails `required` meanwhile and cannot be sent. Pinned by *disabled by a rule,
+  which leaves a required one unanswered until the rule enables it* in `dependent-answers.test.ts`.
+  Whether a required field should be disabled while the answers it depends on can change is the
+  author's to decide; nothing here warns of it.
+- **The conformance fixtures do not hold it.** A fixture cannot carry a source, and the drivers
+  mount none, so a sourced control draws no control to fill; the two renderers are held by the
+  near-copies above, by case name.
+
 
 
 ### C1. An account's existence is disclosed by a failed login
@@ -2324,6 +2401,17 @@ by *two suggestions reading each other, alone in their loop*, *every other loop 
 is refused* and the property *a form with no pair is ordered and refused as it was before pairs* in
 `packages/core/src/computed-order.test.ts`; dropping the edge before asking accepts the pair with a
 longer loop through it and the two pairs sharing a field.
+
+**Lists from a source that read one another are refused too**, for another reason: they settle, but
+a person's change of an answer a list reads clears the choice made from that list (B14), so in a
+loop a choice in one empties the next, and through their controls the lists can never all be
+answered. The validator refuses each entry of `optionsReads` that closes such a loop, directly or
+through other lists and inside a row as at the top, as `optionsReads.cycle`, naming the loop
+([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+Held by *sourced lists that read one another* in `packages/spec/src/options-reads-errors.test.ts`:
+two lists, a ring of three and two in one row are refused, each failing against the validator
+before, and a chain that reaches one list twice is accepted. It is the validator's, at publish: the
+engine does not refuse a document handed to it unvalidated, and there the lists clear one another.
 
 What is not refused, on purpose: a row rule in a repeater inside a group reading a list inside a
 group, or a group, whole — `size(order.lines)`, `order.lines[index - 1].qty`, `size(order.other)`,

@@ -56,6 +56,8 @@ export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
     '« {entry} » est ce champ lui-même. Sa propre réponse est ce qui est choisi : une liste restreinte par elle serait redemandée à chaque choix. Retirez cette entrée.',
   'optionsReads.otherRows':
     '« {entry} » se trouve dans les lignes de « {repeater} », où ce champ ne se trouve pas : il n’y a aucune ligne d’où le lire. Nommez un champ de la ligne de ce champ, ou un champ en dehors de toute répétition.',
+  'optionsReads.cycle':
+    'Lire « {entry} » ferme une boucle : {loop}. Un choix dans une liste est effacé dès qu’une personne modifie une réponse que la liste lit : les listes d’une boucle s’effacent donc l’une l’autre et ne peuvent jamais toutes avoir une réponse. Restreignez l’une d’elles par autre chose.',
 
   // -------------------------------------------------------------- logic
   'rule.skipNoPages':

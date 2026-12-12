@@ -166,7 +166,7 @@ export function scenarioBriefing(): string {
     'Answer with one JSON object and nothing else: {"scenarios": [ ... ]}. Each example is an object with these keys and no others:',
     '- "name": a short sentence saying what it checks. Unique among your examples, and none of the names already taken.',
     '- "because": optional. The part of what the author said that it checks.',
-    '- "changes": the answers to set, by path, in the order written, each path once. Real JSON values of the field’s own kind.',
+    '- "changes": the answers to set, by path, in the order written, each path once. Real JSON values of the field’s own kind. Each is written as a person would answer it, one after another: a choice from a list that depends on another answer is cleared when that answer is written after it, so write the answers in the order the form asks them, an answer before a choice narrowed by it.',
     '- "valid": true or false, whether the whole form passes validation afterwards.',
     '- "errors": by path, the error codes expected there. Compared exactly, both ways: every path that has an error is listed with every code it has, and a path not listed is expected to have none. Leave it out only when "valid" is true.',
     '- "visible": optional. By path, true when the field is shown and false when it is hidden. A hidden field is not validated.',

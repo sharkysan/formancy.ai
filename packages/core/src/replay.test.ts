@@ -31,6 +31,11 @@ const capabilities = { now: () => 0, today: () => '2026-11-27', random: () => 0.
 const page = (key: string, fields: unknown[]): unknown => ({ key, type: 'page', label: key, fields })
 const form = (id: string, fields: unknown[], rules: unknown[]): FormSchema =>
   ({ specVersion: '5', id, title: id, model: { fields }, logic: { rules } }) as FormSchema
+/** The options of every list the walks choose from by the document's own options. */
+const CHOICES = [
+  { value: 'CH', label: 'Switzerland' },
+  { value: 'DE', label: 'Germany' },
+]
 
 /** Each form holds one road the engine has got wrong, or one next to it; one with `drafts` is walked from a draft too, as well as from a new form. */
 const forms: ReadonlyArray<{ name: string; schema: FormSchema; drafts?: true }> = [
@@ -323,6 +328,69 @@ const forms: ReadonlyArray<{ name: string; schema: FormSchema; drafts?: true }> 
       specVersion: '7',
     },
   },
+  {
+    // A person's change of the country clears the canton chosen from the list it narrows, and the
+    // town chosen from the canton's, in the browser alone (0253): the replay never writes as a
+    // person and clears nothing, which agrees only because what the browser cleared is not sent.
+    // A canton hidden and cleared by a rule, a fee and a requirement read from it, and a stop read
+    // from a region a rule computes, which a rule's change does not clear on either side; against
+    // an engine whose rules' writes cleared as a person's do, the replay, computing the region from
+    // nothing as it opens, cleared a stop the browser sent. Walked from drafts too, whose pairs
+    // need not match, and which neither side clears.
+    name: 'a canton, a town and a stop chosen from lists the answers before them narrow, one computed, hidden and read by rules',
+    drafts: true,
+    schema: {
+      ...form(
+        'cascade',
+        [
+          { key: 'show', type: 'checkbox', label: 'Show' },
+          { key: 'country', type: 'select', label: 'Country', options: CHOICES },
+          { key: 'canton', type: 'select', label: 'Canton', optionsSource: 'cantons', optionsReads: ['country'], required: true },
+          { key: 'town', type: 'select', label: 'Town', optionsSource: 'towns', optionsReads: ['canton'] },
+          { key: 'region', type: 'text', label: 'Region' },
+          { key: 'stop', type: 'select', label: 'Stop', optionsSource: 'stops', optionsReads: ['region', 'country'] },
+          { key: 'fee', type: 'number', label: 'Fee' },
+          { key: 'receipt', type: 'text', label: 'Receipt' },
+        ],
+        [
+          { target: 'canton', kind: 'visible', cel: 'show == true' },
+          { target: 'region', kind: 'computed', cel: "country == 'CH' ? 'Alps' : 'Plain'" },
+          { target: 'fee', kind: 'computed', cel: "canton == 'ZH' ? 60.0 : 0.0" },
+          { target: 'receipt', kind: 'required', cel: "town == 'ZH'" },
+        ],
+      ),
+      specVersion: '7',
+    },
+  },
+  {
+    // In rows: a canton read from its own row's country and from a zone outside the rows, which
+    // clears it in every row, and ticks read from the row's own ticks. A row added, moved by its
+    // removal or emptied changes what a row reads without a person writing it, and clears nothing.
+    name: 'rows whose lists read their own row and an answer outside the rows, ticks among them',
+    schema: {
+      ...form(
+        'sites',
+        [
+          { key: 'zone', type: 'select', label: 'Zone', options: CHOICES },
+          {
+            key: 'sites',
+            type: 'repeater',
+            label: 'Sites',
+            minItems: 1,
+            maxItems: 3,
+            fields: [
+              { key: 'country', type: 'select', label: 'Country', options: CHOICES },
+              { key: 'canton', type: 'select', label: 'Canton', optionsSource: 'cantons', optionsReads: ['sites[].country', 'zone'] },
+              { key: 'services', type: 'selectboxes', label: 'Services', options: CHOICES },
+              { key: 'slots', type: 'selectboxes', label: 'Slots', optionsSource: 'slots', optionsReads: ['sites[].services'] },
+            ],
+          },
+        ],
+        [],
+      ),
+      specVersion: '7',
+    },
+  },
 ]
 
 /**
@@ -336,6 +404,11 @@ const answers: Partial<Record<FieldDef['type'], readonly unknown[]>> = {
   checkbox: [true, false],
   text: ['', 'X123', 'Bern'],
   number: [0, 2, 3, null],
+  // A value no list offers among them, and an emptied list, which a control writes as null: an
+  // answer a list reads changed to either clears what was chosen from it, and an emptied choice is
+  // nothing to clear (0253).
+  select: ['CH', 'DE', 'ZH', null],
+  selectboxes: [[], ['CH'], ['CH', 'DE']],
 }
 
 interface Leaf {

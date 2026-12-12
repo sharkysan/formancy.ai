@@ -12,9 +12,9 @@ later.
 
 **Added: a list from a source can be told the answers it depends on**, the cantons of the country
 chosen, the rooms of the building named in the same row. A sourced `select` or `selectboxes` may
-carry `optionsReads` in spec 7, the data paths of the other answers its source is told, written as
-a rule's target is — `country`, `address.country`, `sites[].building` — and every `OptionsRequest`
-now carries `answers`, keyed by each entry as written, from the field's own row, with a field nobody
+carry `optionsReads` in spec 7, the data paths of the other answers its source is told, written as a
+rule's target is — `country`, `address.country`, `sites[].building` — and every `OptionsRequest` now
+carries `answers`, keyed by each entry as written, from the field's own row, with a field nobody
 answered left out and `{}` for a field reading nothing. A source was told nothing of the other
 answers, so a host that wanted a narrowed list read the engine from its own `resolve`: its list was
 not asked for again when the country changed, and the server, which has no engine, checked a value
@@ -27,23 +27,47 @@ set again to the same ticks — asks nothing. The names of what is stored are as
 answers as they were. **The server asks `members(values, answers)`**, with the answers worked out by
 the same function from what was submitted, once for each source and set of answers, so a value is
 checked against the list for the answers as they were submitted; **an adapter that ignores the
-second argument checks against its whole list, as before**. **What a source is told is a frozen
-copy of each answer**: handed the form's own lists, a `members` that sorted one in place rewrote the
+second argument checks against its whole list, as before**. **What a source is told is a frozen copy
+of each answer**: handed the form's own lists, a `members` that sorted one in place rewrote the
 response that was stored and sent to webhooks, after the replay had judged it, and a `resolve` that
 did so rewrote the answer the form held without telling it. Such a write now throws, and on the
-server the submission is refused as the source unavailable. The validator refuses an entry naming no field, a group, a repeater, a
-static field, the field itself, or a field in the rows of a repeater the reader is not in, each in
-its own words, in English, German and French
+server the submission is refused as the source unavailable. The validator refuses an entry naming no
+field, a group, a repeater, a static field, the field itself, a field in the rows of a repeater the
+reader is not in, or a list that reads the reader back (below), each in its own words, in English,
+German and French
 ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). **A
-choice is not cleared yet when an answer that narrowed it changes**: the list offers the new
-country's cantons, the old canton stays chosen, and a source reading the answers refuses it at
-submission with `option`. A host's `resolve` and `members` compile unchanged; a host's tests that
-build a request or call `members` do not (below). An `optionsReads` without an `optionsSource` is
-said as `shape.required`, and so, from the same mapping, is a rule's `message` without a `code`,
-which was ajv's untranslated English. The spec reference now shows a list's ceiling and that it
-repeats nothing, beside its floor. The playground's *Where to collect it* reads a new *Area to
-collect it in*, and its source offers the points in the area chosen. The spec barrel measures
-20.079 kB brotli with it and React's 17.149 kB; `@formancy/core` does not move.
+choice is cleared when a person changes an answer its list reads** (below); one a rule's change
+leaves standing is refused at submission with `option` by a source reading the answers. A host's
+`resolve` and `members` compile unchanged; a host's tests that build a request or call `members` do
+not (below). An `optionsReads` without an `optionsSource` is said as `shape.required`, and so, from
+the same mapping, is a rule's `message` without a `code`, which was ajv's untranslated English. The
+spec reference now shows a list's ceiling and that it repeats nothing, beside its floor. The
+playground's *Where to collect it* reads a new *Area to collect it in*, and its source offers the
+points in the area chosen. The spec barrel measures 20.079 kB brotli with it and React's 17.149 kB;
+`@formancy/core` does not move.
+
+**Added: a choice is cleared when a person changes an answer its list reads**, as cascading selects
+do: change the country, and the canton chosen from the country's list goes, and the town chosen from
+the canton's goes with it, in the same write. Left in place, the canton was the field's answer while
+the control offered another country's cantons around it, and the person heard of it at submission,
+where a source reading the answers refused it — or never, where the adapter ignores them. The engine
+does it, for both renderers, when a write through `setValue` changes what the list's source is told,
+and wherever the list is — on another page, hidden by a rule that keeps what it hides, or disabled —
+since a stale choice kept out of sight would be submitted, or shown again, under an answer it was
+not chosen for; a required list a rule disables is then left empty, and the form unsendable, until
+the rule enables it. A value written again as it was clears nothing, and a write holding the choice
+too — a group, a row, a list or the whole form — keeps it. **Only a person's write clears**: a
+rule's, a value handed over and the server's replay clear nothing, so the server judges what the
+browser sent. A choice the new list would still offer is cleared too, since the engine does not ask
+the source. **Lists that read one another are refused**, at each entry that closes the loop and with
+the loop named, since each would empty the next and they could never all be answered. **A host that
+prefills by `setValue`, a choice first and the answer its list reads after, now loses the choice**:
+pass `initialValue`, write the answer read first, or write both in one write. An example's `changes`
+are written through `setValue` in the order written, as `runScenarios` always has, so an example
+writes the answer read first too
+([0253](docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+The playground's pickup point is emptied when its area changes. `@formancy/core` measures 18.911 kB
+brotli with it, of its 19 kB, and the spec barrel 20.146 kB with the refusal of a loop.
 
 **Fixed: a source whose `resolve` threw, rather than returning a promise that rejects, was never
 reported**, in both renderers, ever since a field could name a source. Thrown from the debounce

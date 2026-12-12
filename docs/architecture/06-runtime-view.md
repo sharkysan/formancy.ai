@@ -10,7 +10,8 @@ person types
    ▼
 renderer  ──▶ engine.setValue(path, value)
                   │
-                  ├─ store writes the value
+                  ├─ store writes the value, and in the same write clears a choice
+                  │  from a list that reads what it changed (6.16, 0253)
                   ├─ dependents marked dirty on a bitset over node indices
                   └─ mutation joins the current microtask transaction
                               │
@@ -806,6 +807,12 @@ a select, or a list of ticks, names optionsSource "pickup-points"
   failed: a typeahead or tag picker asks again on the next keystroke, a select when it is
           focused, tick boxes from their Try again button
   chosen ──▶ engine.setValue: a string, or a list in the order ticked, and no list to hold it to
+  a read field changed by engine.setValue ──▶ persons-write.ts, in the same write:
+    what this field's source is told, before and after, by sameOptionsAnswers
+    changed, this field holding a choice the write does not hold ──▶ removed, shown or not,
+      then each list reading this field in turn, until a round removes nothing
+    the same, the write holding it, nothing chosen, or a rule's write ──▶ kept
+  lists that read one another ──▶ refused at publish, optionsReads.cycle
 
 POST /f/:path/submissions ───────────────────────────────────────────▶  the replay in 6.2, valid
                                                                        checkMembership
@@ -893,9 +900,13 @@ change puts away the rows asked for with the old answers at once, asks again aft
 and aborts the search before it; a `labels` request reads the answers once and does not follow
 them. The server groups the sourced
 answers by source and by the answers' canonical form, and asks `members(values, answers)` once for
-each group; an adapter that ignores the answers checks its whole list. A value chosen before an
-answer changed stays in the field until somebody chooses again, and the server checks it against
-the list for the answers submitted.
+each group; an adapter that ignores the answers checks its whole list. A person's change of an
+answer a list reads clears the value chosen from it in the same write, and what was chosen from that
+in turn, in the engine for both renderers, whether or not the list is on screen; a change a rule
+makes, a value handed over and the server's replay clear nothing, so the server checks what the
+browser sent against the list for the answers submitted. Lists that read one another would clear
+one another, and the validator refuses the loop
+([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
 
 **A list of ticks asks as the select and the typeahead do.** A `selectboxes` may name a source since
 spec 3, and the server checks every value in its answer

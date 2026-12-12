@@ -91,8 +91,10 @@ resolve: ({ kind, query, values, answers, limit, signal }) => {
 - **A field in a row reads its own row.** In `sites[1].room`, `sites[].building` is row 1's
   building, and the key is still `sites[].building`. A field in the rows of a repeater the reader is
   not in has no row to read, and is refused; so are a group, a repeater, a static field, the field
-  itself, a field the form does not have, and the same entry twice. How many a field may name is in
-  the [spec reference](/docs/reference/spec/).
+  itself, a field the form does not have, the same entry twice, and a list that reads this one back,
+  directly or through other lists — under the clearing below, lists in a loop empty one another and
+  can never all be answered, so the refusal names the loop, and one of its lists has to be narrowed
+  by something else. How many a field may name is in the [spec reference](/docs/reference/spec/).
 - **When one of them changes, the search is asked again**, and the search in flight is aborted.
   The rows asked for with the old answers leave the list at once, before the new search answers, so
   nobody chooses from the old country's cantons under the new one; a new query, by contrast, keeps
@@ -102,9 +104,25 @@ resolve: ({ kind, query, values, answers, limit, signal }) => {
   stored value has the same name whatever the list is narrowed by.
 - **`answers` is frozen, and so is every value in it**, a copy of the form's own answer. A source
   that sorts a list it was told in place throws; copy it first, `[...(answers['tags'] as string[])].sort()`.
-- **A value already chosen stays** when an answer it was narrowed by changes. The list offers the
-  new country's cantons; the old canton is still the field's answer until somebody chooses again,
-  and the server checks it against the list for the answers submitted (below).
+- **A value already chosen is cleared when a person changes an answer it was narrowed by**, as
+  cascading selects do
+  ([0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)):
+  the country changed, the canton goes, and a town chosen from the canton's list goes with it, in
+  the same write. The engine does it, for both renderers, when `setValue` changes what the source is
+  told; the same value written again clears nothing. A canton the new country's list would still
+  offer is cleared too, since nothing asks the source. So is one the person cannot see: on another
+  page, hidden by a rule that keeps what it hides, or disabled by a rule — a required canton a rule
+  disables stays empty, and the form unsendable, until the rule lets somebody choose again.
+  - **Only a person's write clears.** A change a `computed` or `suggest` rule makes, an answer a
+    hiding clears, a draft or prefill the form opens with and the server's replay clear nothing: the
+    old canton stays under such a change, and the server checks it against the list for the
+    answers submitted (below).
+  - **A write that holds the choice keeps it**: a group, a row, a list or the whole form written at
+    once, `setValue([], draft)`, supplies the canton with the country.
+  - **A host that prefills field by field loses a choice written before the answer its list
+    reads.** Pass the answers as `initialValue`, which nothing clears; or write the country before
+    the canton; or write both in one write. An example's `changes` are written the same way, in the
+    order written, so an example names the country before the canton.
 
 ## Supplying the sources
 
@@ -317,8 +335,11 @@ server, is drawn in the architecture's
   such a list wants the tag picker, as a select over one wants the typeahead.
 - **A "Show more" row, or an offset to ask for the next page.** An option that is not an answer
   would be something the person could choose and the field could not store.
-- **Clearing a choice its answers no longer offer.** A canton chosen under one country stays when
-  the country changes, and is refused only when the form is submitted, with `option`, by a source
-  whose `members` reads the answers.
+- **Keeping a choice its new answers still offer.** A person's change of an answer a list reads
+  clears the choice whether or not the new list holds it, since asking the source would make the
+  clearing wait on it.
+- **Clearing a choice when a rule changes what its list reads.** A canton chosen under a country a
+  rule computes stays when the rule's answer changes, and is refused only when the form is
+  submitted, with `option`, by a source whose `members` reads the answers.
 - **Checking the source.** The control believes what it is told: a page that says `more: false`
   when more rows match is a list that looks complete, and nothing here can tell.

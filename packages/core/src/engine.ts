@@ -26,6 +26,7 @@ import { createRows, pruneStale, repeaterViolations } from './rows.js'
 import type { RepeaterNode } from './rows.js'
 import { createSkips } from './skips.js'
 import { createSuggestions } from './suggestions.js'
+import { createPersonsWrite } from './persons-write.js'
 import { bagType, readNullListAsNoRows, topLevelDataFields } from './top-level-fields.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
@@ -325,6 +326,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const clearedWires = new Set<string>()
   /** Which fields a suggestion still writes: in a new form, those nobody has written (0249). */
   const suggestions = createSuggestions({ rules: allRules, model: schema.model, fresh: options.initialValue === undefined, cleared: clearedWires, pairs })
+  const personsWrite = createPersonsWrite(schema.model, store, suggestions)
   // Inherited: what a rule hides or disables, it hides or disables whole — a group with
   // the fields in it, a repeater with its rows (0184). A page walked past hides too, on its own.
   const hiddenAt = (path: Path): boolean => withinAny(hiddenWires, path) || skips.hides(path)
@@ -843,9 +845,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     },
 
     setValue: (path, value) => {
-      if (withinTarget(unwritable, formatPath(path))) return
-      suggestions.typed(formatPath(path))
-      store.set(path, value)
+      if (!withinTarget(unwritable, formatPath(path))) personsWrite(path, value)
     },
     touch: (path) => interaction.touch(path),
 

@@ -52,6 +52,15 @@ export interface Scenario {
    * has to clear what somebody already typed — and a field that was never
    * filled cannot show that.
    *
+   * Each is written as a person writes it, with `setValue`, so it does what a
+   * person's write does and the order is part of what the example says. A
+   * choice from a list that reads another answer is cleared when that answer is
+   * written after it, as a person changing the country clears the canton
+   * ([0253](../../../docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)),
+   * so the answer a list reads is written first; and of two suggestions that
+   * read each other, the one written last is the one the other is worked out
+   * from ([0250](../../../docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
+   *
    * A map, so a path appears once: setting a field and then changing what
    * decides its branch is two steps and needs `initialValue` for the first.
    * The templates have carried this shape since they shipped, and a list of

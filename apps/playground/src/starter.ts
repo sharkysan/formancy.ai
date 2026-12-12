@@ -147,7 +147,7 @@ export const STARTER_SCHEMA = {
       //
       // With the typeahead, because that is the case it exists for: a list too long
       // to write down and too long to scroll. And `optionsReads` (spec 7, 0252): its source is
-      // told the area chosen above, and offers that area's points alone.
+      // told the area chosen above, offers that area's points alone, and a new area empties it (0253).
       {
         key: 'deliveryPoint',
         type: 'select',

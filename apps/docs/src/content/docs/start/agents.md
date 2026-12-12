@@ -156,6 +156,15 @@ What the engine says at a list itself is the exception: `errors` and `visible` m
 list's bounds and the rules aimed at it are reported at the list, and a rule hides it whole
 ([0184](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md)).
 
+**The changes are written in the order written, as a person would make them.** A person changing
+an answer that a list from a source reads clears the choice made from that list, so an example that
+writes `"canton"` before the `"country"` its list reads ends with no canton: write the answer a list
+reads first
+([0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+Of two suggestions that read each other, the one written last is the one the other is worked out
+from
+([0250](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
+
 **A deployment can keep them, and its publish runs them.** The server keeps each form's
 examples and the sample they start from beside the form — `GET` and `PUT /f/:path/examples`,
 with the permission publishing takes — and every publish runs them against the version the
