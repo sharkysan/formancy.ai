@@ -35,15 +35,31 @@ server the submission is refused as the source unavailable. The validator refuse
 static field, the field itself, or a field in the rows of a repeater the reader is not in, each in
 its own words, in English, German and French
 ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). **A
-choice is not cleared yet when an answer that narrowed it changes**: the list offers the new
-country's cantons, the old canton stays chosen, and a source reading the answers refuses it at
-submission with `option`. A host's `resolve` and `members` compile unchanged; a host's tests that
+choice is cleared when a person changes an answer its list reads** (below); one a rule's change
+leaves standing is refused at submission with `option` by a source reading the answers. A host's `resolve` and `members` compile unchanged; a host's tests that
 build a request or call `members` do not (below). An `optionsReads` without an `optionsSource` is
 said as `shape.required`, and so, from the same mapping, is a rule's `message` without a `code`,
 which was ajv's untranslated English. The spec reference now shows a list's ceiling and that it
 repeats nothing, beside its floor. The playground's *Where to collect it* reads a new *Area to
 collect it in*, and its source offers the points in the area chosen. The spec barrel measures
 20.079 kB brotli with it and React's 17.149 kB; `@formancy/core` does not move.
+
+**Added: a choice is cleared when a person changes an answer its list reads**, as cascading selects
+do: change the country, and the canton chosen from the country's list goes, and the town chosen
+from the canton's goes with it, in the same write. Left in place, the canton was the field's answer
+while the control offered another country's cantons around it, and the person heard of it at
+submission, where a source reading the answers refused it — or never, where the adapter ignores
+them. The engine does it, for both renderers, when a write through `setValue` changes what the
+list's source is told; a value written again as it was clears nothing, and a write holding the
+choice too — a group, a row, a list or the whole form — keeps it. **Only a person's write clears**:
+a rule's, a value handed over and the server's replay clear nothing, so the server judges what the
+browser sent. A choice the new list would still offer is cleared too, since the engine does not ask
+the source. **A host that prefills by `setValue`, a choice first and the answer its list reads
+after, now loses the choice**: pass `initialValue`, write the answer read first, or write both in
+one write
+([0253](docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+The playground's pickup point is emptied when its area changes. `@formancy/core` measures 18.908 kB
+brotli with it, of its 19 kB.
 
 **Fixed: a source whose `resolve` threw, rather than returning a promise that rejects, was never
 reported**, in both renderers, ever since a field could name a source. Thrown from the debounce

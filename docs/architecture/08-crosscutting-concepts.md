@@ -62,6 +62,14 @@ that a caller can forget.
 It is what makes server replay a check rather than a second opinion, and it is
 also why the engine's tests never need to mock a clock.
 
+The same argument decides who may change an answer beyond the one written. A person's write, and
+only a person's, clears a choice from a list that reads what it changed
+([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)):
+the browser sends what it holds afterwards, and the replay, built from what was sent and never
+writing as a person, has nothing to clear. A rule's write that cleared would clear on the server
+too, where the first pass computes every computed field from nothing, and the two would judge
+different answers.
+
 The builder is not the engine, and builder-core reads one thing from where it runs: the
 author's time zone, at the moment a date and time is typed into the condition editor. Only the
 instant goes into the rule, written as every answer is, so what the engine later compares is
@@ -106,6 +114,8 @@ A specified behaviour, not an emergent one
   that pass prunes from a value handed over is given back where the field ends shown and empty, so
   no answer goes by rows a hidden list was never given
   ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
+  A hiding that clears an answer a list reads leaves the choice made from that list, since only a
+  person's write clears one ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md), 8.3).
   A `suggest` rule writes nothing into a field a hiding has cleared, unlike a computed one, because
   the server's replay owns no suggested field and would read it empty there; the field is filled
   once it is shown ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).

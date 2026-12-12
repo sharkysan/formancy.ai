@@ -128,6 +128,13 @@ What this does not do:
 
 - **A computed field whose options come from a source is said by its stored value**, not its
   label.
+- **A list from a source that reads a computed field keeps its choice when the rule's answer
+  changes.** A person's change of an answer a list reads clears the choice made from the list, and a
+  rule's change does not, since the server's replay works out every computed value again and would
+  clear there what the browser sent
+  ([0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+  The same holds for a suggested field. A list that should follow the rule reads what the rule
+  reads instead; [lists from a source](/docs/concepts/options-sources/) has the rest.
 - **No shipped theme styles a read-only box differently** from one that takes
   typing. If yours should look like a result rather than a question, style
   `[readonly]`.

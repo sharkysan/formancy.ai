@@ -102,9 +102,22 @@ resolve: ({ kind, query, values, answers, limit, signal }) => {
   stored value has the same name whatever the list is narrowed by.
 - **`answers` is frozen, and so is every value in it**, a copy of the form's own answer. A source
   that sorts a list it was told in place throws; copy it first, `[...(answers['tags'] as string[])].sort()`.
-- **A value already chosen stays** when an answer it was narrowed by changes. The list offers the
-  new country's cantons; the old canton is still the field's answer until somebody chooses again,
-  and the server checks it against the list for the answers submitted (below).
+- **A value already chosen is cleared when a person changes an answer it was narrowed by**, as
+  cascading selects do
+  ([0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)):
+  the country changed, the canton goes, and a town chosen from the canton's list goes with it, in
+  the same write. The engine does it, for both renderers, when `setValue` changes what the source is
+  told; the same value written again clears nothing. A canton the new country's list would still
+  offer is cleared too, since nothing asks the source.
+  - **Only a person's write clears.** A change a `computed` or `suggest` rule makes, an answer a
+    hiding clears, a draft or prefill the form opens with and the server's replay clear nothing: the
+    old canton stays under such a change, and the server checks it against the list for the
+    answers submitted (below).
+  - **A write that holds the choice keeps it**: a group, a row, a list or the whole form written at
+    once, `setValue([], draft)`, supplies the canton with the country.
+  - **A host that prefills field by field loses a choice written before the answer its list
+    reads.** Pass the answers as `initialValue`, which nothing clears; or write the country before
+    the canton; or write both in one write.
 
 ## Supplying the sources
 
@@ -317,8 +330,11 @@ server, is drawn in the architecture's
   such a list wants the tag picker, as a select over one wants the typeahead.
 - **A "Show more" row, or an offset to ask for the next page.** An option that is not an answer
   would be something the person could choose and the field could not store.
-- **Clearing a choice its answers no longer offer.** A canton chosen under one country stays when
-  the country changes, and is refused only when the form is submitted, with `option`, by a source
-  whose `members` reads the answers.
+- **Keeping a choice its new answers still offer.** A person's change of an answer a list reads
+  clears the choice whether or not the new list holds it, since asking the source would make the
+  clearing wait on it.
+- **Clearing a choice when a rule changes what its list reads.** A canton chosen under a country a
+  rule computes stays when the rule's answer changes, and is refused only when the form is
+  submitted, with `option`, by a source whose `members` reads the answers.
 - **Checking the source.** The control believes what it is told: a page that says `more: false`
   when more rows match is a list that looks complete, and nothing here can tell.

@@ -779,10 +779,13 @@ while a refusal leaves the draft holding the answers.
   other answers (below), a deployment's adapter is handed them and nothing makes it read them; one
   that does not accepts a value from the list for other answers — a canton of another country, a
   room of another building — as before the answers were passed.
-- **A choice is not cleared when the answers that narrowed it change.** The browser keeps a canton
-  chosen under one country after the country changes, and shows it under the new one until somebody
-  chooses again; only the server's check at submission refuses it, and only where `members` reads
-  the answers.
+- **A choice a rule's change leaves standing is not cleared.** A person changing an answer a list
+  reads clears the answer chosen from that list, in the browser
+  ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md);
+  B14). A change a `computed` or `suggest` rule makes and a hiding that clears the answer read clear
+  nothing, nor does a value handed over whose pair does not match, so a list reading a rule's answer
+  keeps a canton chosen under the old one, shown under the new one until somebody chooses again;
+  only the server's check at submission refuses it, and only where `members` reads the answers.
 
 *And every page is opened.* Until 2026-11-27 the walk that finds the sourced answers took a page
 for a group: it looked for the page's key in the answers, found nothing, and asked the source about
@@ -805,8 +808,10 @@ is now handed the answers too, worked out by `optionsAnswers` in `@formancy/spec
 replay judged — the function both renderers' searches are told with — so the value is checked
 against the list for the answers as they were submitted, once for each source and each set of
 answers, and refused with `option` where the adapter reads them. That is the list the person chose
-from unless an answer it reads changed after the choice, which is the case above: the choice stands
-in the browser, and is refused here where the adapter reads the answers and the new list lacks it.
+from: a person's change of an answer it reads clears the choice in the browser (B14), so what is
+submitted was chosen from the list for the answers submitted, unless a rule's change moved them
+after the choice, which is the case above, refused here where the adapter reads the answers and the
+new list lacks it.
 The validator refuses an entry with no row to read or no answer of its own, so no field is told an
 answer the server would read differently. The answers are handed over as read-only copies, nested
 values too, because the values are the submission's own lists: an adapter that sorted one in place
@@ -1854,6 +1859,52 @@ engine before refused as a cycle.
   by a test.
 - **A control a host registers is not held by the fixture**, which runs the shipped renderers;
   one that writes as it mounts releases every suggestion it draws.
+
+### B14. The engine clears an answer a person chose
+
+*How it arises:* a list from a source may read other answers, the cantons of the country chosen
+([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)), and a
+person changing the country clears the canton chosen from its list, and the town chosen from the
+canton's, in the same write
+([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+That is the engine removing an answer somebody gave, which it does nowhere else but where a rule
+hides a field. It removes the wrong one if it clears where nothing changed, if the write that
+clears is one nobody made — a rule's, a draft opening, the server's replay — or if it clears one
+row's answer for another row's change. And it removes a right one by design: a canton the new
+country's list would offer too is cleared, since the engine does not ask the source.
+
+*Severity:* visible as it happens, and never on the server. The control empties in front of the
+person who changed the answer it reads, and a required one says so once the form has been validated,
+as it would had they emptied it; nothing is cleared that the browser then sends, so the server
+judges and stores what the person saw. The answer is gone, not hidden: changing the country back
+does not bring the canton back.
+
+*Constraint:* only a write through `setValue` clears, in `packages/core/src/persons-write.ts`, and
+only where what the list's source is told — `optionsAnswers`, the function both renderers and the
+server use — differs before and after the write, by content; nothing chosen is nothing to clear; a
+write that holds the choice as well supplies it; a row's list reads its own row; and the write and
+everything it clears are one change, so no listener sees the new country beside the old canton.
+The server's replay builds its engine from the value sent and never calls `setValue`, so it clears
+nothing. Verified by `packages/core/src/dependent-answers.test.ts`, whose *a write clears nothing*
+cases each fail against an engine that clears where the case says it must not — answers compared by
+identity, a write holding the choice ignored, a rule's write treated as a person's, the pair judged
+as the form opens, every change of the store compared place by place — and whose *one change* case
+fails against a clearing in a second change; by `packages/core/src/replay.test.ts`, whose two forms
+with lists reading answers agreed at 300 runs and once at 4,000, measured 2026-12-12, and fail
+against the third and the fourth of those engines; and in the renderers by each `options-reads`
+test's *empties the answer chosen when a person changes an answer its list reads, and asks with the
+new one*, and `apps/playground/src/two-renderers.test.tsx`.
+
+*Residual:*
+
+- **A choice the new list still offers is cleared**, and has to be chosen again.
+- **A host that prefills by `setValue`, a choice before the answer its list reads, loses the
+  choice**, without an error: the second write clears the first. A host prefilling passes
+  `initialValue`, writes the answer read first, or writes both in one write; `setValue`'s
+  description and the page on lists from a source say so, and nothing enforces it.
+- **The conformance fixtures do not hold it.** A fixture cannot carry a source, and the drivers
+  mount none, so a sourced control draws no control to fill; the two renderers are held by the
+  near-copies above, by case name.
 
 
 

@@ -1,6 +1,8 @@
 # 0252 — A list from a source can be told the answers it depends on
 
-- **Status:** accepted
+- **Status:** accepted; its choice left standing when the answers that narrowed it change
+  superseded in part by [0253](0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md),
+  which clears it when a person changes one
 - **Date:** 2026-12-12
 - **Deciders:** Daniel Bacher
 - **Supersedes in part:** [0077](0077-options-may-come-from-a-named-source.md)'s guarantee that a
