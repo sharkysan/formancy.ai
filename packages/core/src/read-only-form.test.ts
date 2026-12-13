@@ -150,8 +150,9 @@ describe('viewing a record writes nothing into it', () => {
     expect(viewer().value()).toEqual({ ...record, total: 12 })
   })
 
-  // A record stored before the suggestion existed, or stored with the field left empty, opened to be
-  // looked at, would show today's date as though somebody had given it.
+  // A form handed a record suggests nothing into it (0249), so what this holds is the form opened
+  // with nothing — no record stored yet, or a host passing `undefined` for one it could not find —
+  // which would be a new form, and show today's date as though somebody had given it.
   test('fills no suggestion, even with nothing handed', () => {
     expect(valueAt(viewer(), 'visited')).toBeUndefined()
     expect(valueAt(emptyViewer(), 'visited')).toBeUndefined()

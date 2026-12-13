@@ -27,11 +27,11 @@
   - **`packages/conformance/fixtures/read-only-form.json` and `read-only-form-editable.json`**, run
     by `packages/react/src/conformance.test.tsx`, `packages/angular/src/conformance.test.ts` and
     `packages/angular/material/src/conformance.test.ts`: the record opened read-only offers no
-    submit, add or remove, every box read-only, the total computed, the suggestion and the default
-    empty, the choice said in words, one row and no error; the same record opened to edit offers
-    all three and boxes that take answers. The first failed under Angular before that binding's
-    change, and under each binding with its end of the form put back or its driver's `readOnly`
-    dropped.
+    submit, add or remove, every box read-only, the total computed, the choice said in words, the
+    one row it was handed and no error; the same record opened to edit offers all three, boxes that
+    take answers and the second row its list asks for. The first failed under Angular before that
+    binding's change, and under each binding with its end of the form put back or its driver's
+    `readOnly` dropped.
   - **`packages/react/src/read-only-form.test.tsx` and `packages/angular/src/read-only-form.test.ts`**,
     case for case: no check-answers step where the host asks for one, a wizard's pages read through
     to a last page with no submit, no control in a list of two rows, and a sourced choice said by
@@ -61,13 +61,14 @@ over the record and hide the submit with CSS, and the boxes still took answers, 
 stored. Or it could disable every control, which takes the answers out of the tab order and greys
 them out, the thing [0181](0181-a-computed-value-is-the-engines.md) refused for a computed value.
 
-The first is worse than it looks, because opening an ordinary form writes. A new form is given the
-document's defaults (0197), its suggestions (0249), the first rows of a list a rule shows (0248)
-and rows up to a list's minimum (0184), and a field a rule hides loses its answer (0013). Each is
-right for a person answering. Opened over a stored record, each changes it, with nobody having
-typed anything: a suggestion fills a field the person left empty, the date one fills is today's
-rather than the day it was sent, and a host saving what the form holds — an autosave, a "close"
-that writes back — stores a record nobody submitted.
+The first is worse than it looks, because opening an ordinary form writes. Handed a record, it
+pads a list holding fewer rows than its minimum with empty ones (0184), gives a list a rule shows
+its first rows (0248), and clears the answer of a field a rule hides (0013). Handed nothing — no
+record stored yet, or a host passing `undefined` for one it could not find — it is a new form, and
+fills in the document's defaults (0197) and its suggestions (0249), a date suggested as today's.
+Each is right for a person answering. Over a stored record, each changes it with nobody having
+typed anything, and a host saving what the form holds — an autosave, a "close" that writes back —
+stores a record nobody submitted.
 
 ## Decision
 
@@ -146,10 +147,10 @@ it and why, not because of what the form asks; the same published version is fil
 and read by another. In the document, it would need a second version to show a record, and a
 version is immutable once published (0025).
 
-**A read-only view that still suggests, or still pads lists.** It would show a record that is not
-the one stored, and a host saving it would store the difference — the failure this exists to
-prevent. Shown, a suggestion in a read-only box is also indistinguishable from an answer the person
-gave.
+**A read-only view that still pads lists, or still suggests when opened with nothing.** It would
+show a record that is not the one stored, and a host saving it would store the difference — the
+failure this exists to prevent. Shown, a suggestion in a read-only box is also indistinguishable
+from an answer the person gave.
 
 **Draw every error as a submit does.** The reader cannot change anything, so an error is a
 statement about the record nobody there can act on; and since the view pads nothing, a list below

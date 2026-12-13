@@ -217,9 +217,9 @@ would be submitted. Switch language or theme without reloading.
   rounded, where it is shown, while every digit is kept and sent.
 - **A stored record, shown read-only.** Open the form over answers somebody sent with
   `readOnly: true`, and every box is read-only, there is nothing to submit and no row to add or
-  remove, and opening it writes nothing into the record but what its rules compute — no default,
-  no suggestion, no row to make up a list's minimum — so what you save after showing it is what you
-  opened. A view, not access control: your server still decides who may read and write it.
+  remove, and opening it writes nothing into the record but what its rules compute — no row to make
+  up a list's minimum, no answer a rule hides cleared, and opened with nothing, no default or
+  suggestion — so what you save after showing it is what you opened. A view, not access control: your server still decides who may read and write it.
 - **AI-assisted authoring.** Describe a change in the builder, have a model translate
   what a language is missing or draft examples from what you say the form should do —
   every answer checked, diffed and reviewed before it lands — or give your coding agent

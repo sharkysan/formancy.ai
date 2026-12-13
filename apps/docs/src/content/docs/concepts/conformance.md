@@ -143,7 +143,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | masked answer | a mask fills every position, and the answer holds only what was typed |
 | number display | a number field that groups and shows places shows `1.234,50` in German and stores 1234.5, keeps every place of a person's answer, rounds only what a computed rule writes, and sends that value whole (spec 7) |
 | temporal precision | a time or an instant with a `precision` keeps every digit it was given, byte for byte, stores typed digits at its width, and refuses an entry that stops short |
-| read only form | a stored record opened read-only offers no submit and no row control, every box read-only, and writes nothing into the record but what its rules compute: no suggestion, no default, no row to make up the minimum (spec 7) |
+| read only form | a stored record opened read-only offers no submit and no row control, every box read-only, and writes nothing into the record but what its rules compute: the list keeps the one row it was handed, below its minimum (spec 7) |
 | read only form editable | the same record opened to edit offers the submit and the row controls and boxes that take answers, so a control missing from the read-only case is the renderer's doing and not the driver's |
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |

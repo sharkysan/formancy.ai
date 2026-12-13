@@ -2089,14 +2089,15 @@ and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
 ### B15. Viewing a record changes it, and a later save stores the change
 
 *How it arises:* a host shows a stored record by opening the form over it. An ordinary form writes
-as it opens, rightly for a person about to answer it: the document's defaults
-([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)), its suggestions (B13), the
-first rows of a list a rule shows and rows up to a list's minimum, and the clearing of an answer a
-rule hides. Over a stored record each is a change nobody made — a field the person left empty filled
-with a suggestion, a date suggested as today rather than the day it was sent, a row added to a list
-— and the boxes still take answers. A host that saves what the form holds after showing it, an
-autosave or a close that writes back, stores a record nobody submitted, under the name of the
-person who sent the original.
+as it opens, rightly for a person about to answer it. Handed a record, it pads a list holding fewer
+rows than its minimum, gives a list a rule shows its first rows, and clears the answer of a field a
+rule hides. Handed nothing — no record stored yet, or a host passing `undefined` for one it could
+not find — it is a new form, given the document's defaults
+([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)) and its suggestions (B13),
+a date suggested as today's. Over a stored record each is a change nobody made — an empty row added
+to a list, a stored answer gone — and the boxes still take answers. A host that saves what the form
+holds after showing it, an autosave or a close that writes back, stores a record nobody submitted,
+under the name of the person who sent the original.
 
 *Severity:* the record stored is wrong and looks right: every change is a plausible answer, and the
 person it is attributed to never gave it.

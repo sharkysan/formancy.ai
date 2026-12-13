@@ -12,10 +12,10 @@ later.
 
 **Added: a form can be opened read-only, and viewing it writes nothing**, with
 `createFormEngine({ …, readOnly: true })` and `engine.readOnly`. A host showing a stored record had
-an ordinary form to show it in, and an ordinary form writes as it opens: the document's defaults,
-its suggestions — a date suggested as today rather than the day it was sent — the first rows of a
-list a rule shows, rows up to a list's minimum, and the clearing of an answer a rule hides. A host
-saving what the form held after showing it stored a record nobody submitted. Read-only, the engine
+an ordinary form to show it in, and an ordinary form writes as it opens: handed a record, it pads a
+list to its minimum, gives a list a rule shows its first rows and clears the answer a rule hides;
+handed nothing, it is a new form, with the document's defaults and its suggestions. A host saving
+what the form held after showing it stored a record nobody submitted. Read-only, the engine
 writes nothing but what its computed rules work out; opened with nothing it is an empty record, not
 a new form; `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow` are
 false, and `submit()` throws. No error is drawn, since nothing is touched, and a wizard's Next
