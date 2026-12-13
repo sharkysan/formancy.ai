@@ -31,7 +31,8 @@ export interface RepeaterNode {
  * **A repeater a computed rule writes has the rule's rows and no others** (0218): none is topped
  * up, added, removed or moved, and `canAdd`/`canRemove` say so. A row that stood there while the
  * expression could not be evaluated was stored as computed, as a value typed into a computed
- * field was (0181).
+ * field was (0181). **Every list of a form opened read-only is held the same way** (0256): its
+ * rows are the record's, and a row given it, taken from it or moved would change the record.
  */
 export interface Rows {
   /** The rows as stored, or none when what is stored is not a list. */
@@ -77,7 +78,7 @@ export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeate
 
 // The comments on code below are block comments rather than JSDoc: this module is the
 // package's own, and nothing outside it reads them.
-export function createRows(store: ValueStore, interaction: InteractionState, written: (repeater: RepeaterNode) => boolean): Rows {
+export function createRows(store: ValueStore, interaction: InteractionState, written: (repeater: RepeaterNode) => boolean, readOnly = false): Rows {
   /*
    * One counter per repeater, monotonic for the engine's lifetime. It is never
    * decremented on removal, so a deleted row's id is never reissued — a new row
@@ -103,8 +104,14 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
   }
 
   const count = (repeater: RepeaterNode): number => of(repeater).length
-  const canAdd = (repeater: RepeaterNode): boolean => !written(repeater) && (repeater.def.maxItems === undefined || count(repeater) < repeater.def.maxItems)
-  const canRemove = (repeater: RepeaterNode): boolean => !written(repeater) && count(repeater) > (repeater.def.minItems ?? 0)
+  /*
+   * Whose rows nothing but the record or the rule gives: a rule's and every list of a read-only form.
+   * Not `written` itself, which also says a row's position is its id — and a record's row handed
+   * without one is given a new one, or two ids in one list could be the same.
+   */
+  const held = (repeater: RepeaterNode): boolean => readOnly || written(repeater)
+  const canAdd = (repeater: RepeaterNode): boolean => !held(repeater) && (repeater.def.maxItems === undefined || count(repeater) < repeater.def.maxItems)
+  const canRemove = (repeater: RepeaterNode): boolean => !held(repeater) && count(repeater) > (repeater.def.minItems ?? 0)
 
   /*
    * Rewrite the row index in every piece of position-keyed state under one repeater.
@@ -168,7 +175,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
 
     topUp(repeater, opening = false) {
       const minimum = repeater.def.minItems ?? 0
-      if (written(repeater) || count(repeater) >= minimum) return false
+      if (held(repeater) || count(repeater) >= minimum) return false
       if (opening) untopped.set(repeater.path, store.get(repeater.path))
       const rows = [...of(repeater)]
       while (rows.length < minimum) rows.push(filled(repeater.def.fields ?? [], { [ROW_ID]: mint(repeater) }))
@@ -177,7 +184,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
     },
 
     add(repeater) {
-      if (written(repeater)) return
+      if (held(repeater)) return
       if (!canAdd(repeater)) {
         throw new RangeError(`"${repeater.wire}" already holds the most rows it allows, ${String(repeater.def.maxItems)}`)
       }
@@ -197,7 +204,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
     },
 
     remove(repeater, index) {
-      if (written(repeater)) return
+      if (held(repeater)) return
       const rows = store.get(repeater.path)
       if (!Array.isArray(rows) || index < 0 || index >= rows.length) {
         throw new RangeError(`Cannot remove row ${index} of "${repeater.wire}"`)
@@ -217,7 +224,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
     },
 
     move(repeater, from, to) {
-      if (written(repeater)) return
+      if (held(repeater)) return
       const rows = store.get(repeater.path)
       if (!Array.isArray(rows)) throw new RangeError(`"${repeater.wire}" holds no rows`)
       for (const index of [from, to]) {

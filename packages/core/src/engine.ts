@@ -31,12 +31,8 @@ import { bagType, readNullListAsNoRows, topLevelDataFields } from './top-level-f
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
 
-interface FieldNode {
-  path: Path
-  wire: string
-  def: FieldDef
-  page: number
-}
+/** A field as the walk finds it: where its answer is and which page draws it, the shape a repeater has in `rows.ts`. */
+type FieldNode = RepeaterNode
 
 interface CompiledRule {
   rule: LogicRule
@@ -308,10 +304,12 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const unwritable = new Set([...computed, ...staticTargets(schema.model)])
   const refusal = refusedDefault(schema.model, computed)
   if (refusal !== undefined) throw new Error(refusal)
-  // A new form starts with the document's defaults; anything handed in, as it was handed (0197).
-  const store = createValueStore(withoutValuesAt(options.initialValue ?? filled(schema.model.fields, {}), unwritable))
+  // A new form starts with the document's defaults; anything handed in, as it was handed (0197); a read-only one is never new (0256).
+  const readOnly = options.readOnly === true
+  const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
+  const store = createValueStore(withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
   const interaction = createInteractionState()
-  const rows = createRows(store, interaction, (repeater) => withinTarget(computed, repeater.wire))
+  const rows = createRows(store, interaction, (repeater) => withinTarget(computed, repeater.wire), readOnly)
   const errorsByWire = new Map<string, string[]>()
   const serverErrorsByWire = new Map<string, string[]>()
   const skips = createSkips({ rules: skipRules, pages: pageDefs, declarations, specVersion, fields: fieldsByKey })
@@ -324,7 +322,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   /** What a `visible` rule hides and its hiding clears. A hidden branch carries no data (A4): what a pass computes there its rules read, and it keeps none (0247). */
   const clearedWires = new Set<string>()
   /** Which fields a suggestion still writes: in a new form, those nobody has written (0249). */
-  const suggestions = createSuggestions({ rules: allRules, model: schema.model, fresh: options.initialValue === undefined, cleared: clearedWires, pairs })
+  const suggestions = createSuggestions({ rules: allRules, model: schema.model, fresh: initialValue === undefined, cleared: clearedWires, pairs })
   const personsWrite = createPersonsWrite(schema.model, store, suggestions)
   // Inherited: what a rule hides or disables, it hides or disables whole — a group with
   // the fields in it, a repeater with its rows (0184). A page walked past hides too, on its own.
@@ -359,7 +357,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   let applyingRules = false
   /** A value handed over — a draft, a prefill, the replay — as handed, while it first settles: it has no default filled (0197). */
-  let handed: unknown = options.initialValue !== undefined && store.root()
+  let handed: unknown = initialValue !== undefined && store.root()
   const keptAside = new Map<Path, unknown>() // What a hiding clears of it as it settles, as it was handed, to put back (0248).
   /** Errors track edits LIVE only after the first validation: a pristine form
    *  must not shout while the user types their first answer, but a corrected
@@ -462,7 +460,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 if (reopens) again = suggestions.shown(wire) || again
               } else {
                 hiddenWires.add(wire)
-                if (def?.clearOnHide !== false) {
+                if (def?.clearOnHide !== false && !readOnly) {
                   clearedWires.add(wire)
                   if (store.get(path) !== undefined) again = true
                   if (getAt(handed, path) !== undefined) keptAside.set(path, getAt(handed, path))
@@ -767,6 +765,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   applySkips()
 
   return {
+    readOnly,
     schema: () => schema,
     fieldPaths: () => activeNodes().map((node) => node.wire),
     repeaterPaths: () => repeaters.map((node) => node.wire),
@@ -823,7 +822,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         required,
         visible: !hiddenAt(node.path),
         disabled,
-        readOnly: withinTarget(computed, wire),
+        readOnly: readOnly || withinTarget(computed, wire),
         touched,
         errors,
         ids,
@@ -835,7 +834,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           touched,
           errors,
           def: node.def,
-          readOnly: withinTarget(computed, wire),
+          readOnly: readOnly || withinTarget(computed, wire),
           checking: checkingWires.has(wire),
         }),
       })
@@ -844,9 +843,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     },
 
     setValue: (path, value) => {
-      if (!withinTarget(unwritable, formatPath(path))) personsWrite(path, value)
+      if (!readOnly && !withinTarget(unwritable, formatPath(path))) personsWrite(path, value)
     },
-    touch: (path) => interaction.touch(path),
+    touch: readOnly ? () => undefined : (path) => interaction.touch(path),
 
     subscribeField(path, listener) {
       const wire = formatPath(path)
@@ -890,7 +889,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       if (pageCount === 0) return undefined
       wizardInstance ??= createWizard({
         pageCount,
-        validatePage: validateOnePage,
+        validatePage: readOnly ? () => true : validateOnePage,
         // Absolute page indices throughout: a skipped page is walked past rather
         // than removed, so `page()` still means the same thing it always did and
         // `pageOf(field)` still compares against it.
@@ -924,6 +923,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     },
 
     submit() {
+      if (readOnly) throw new Error('A read-only form offers no submit')
       interaction.touchMany(activeNodes(true).map((node) => node.path))
       const report = runValidation()
       return { ok: report.valid, errors: report.errors }
