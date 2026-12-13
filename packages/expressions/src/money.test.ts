@@ -310,7 +310,7 @@ describe('a double becomes a decimal only through dec', () => {
   })
 
   // A count a rule hands a function is checked before any work, as decimal.test.ts says: a published
-  // form calling one with a billion held the browser, and the server replaying every response, for 18 s.
+  // form calling one with a billion held the browser, and the server replaying every response, for 19.9 s.
   test.each([
     'roundSignificant(dec(x), 10000000)',
     'roundSignificant(dec(x), 1000000000)',
@@ -322,9 +322,9 @@ describe('a double becomes a decimal only through dec', () => {
     'divide(dec(x), dec("3"), 1000000000)',
     'dec(x, 1000000000)',
   ])('%s is an evaluation error, refused before any work', (source) => {
-    const start = performance.now()
+    const start = Date.now()
     expect(run(source).ok).toBe(false)
-    expect(performance.now() - start).toBeLessThan(100)
+    expect(Date.now() - start).toBeLessThan(100)
   })
 
   // Exponent text reaching dec must give the exact decimal, never another number.
