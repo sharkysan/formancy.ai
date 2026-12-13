@@ -41,7 +41,9 @@ person can do with what is drawn: `expectOffered` whether the control a command 
 `lines[0]#remove` — and `expectReadOnly` whether a field's box takes an answer, through the drivers'
 new optional `offers` and `readOnlyOf`. A read-only case ships with an editable companion mounted
 with the same record, which finds every control the first does not: without it, a driver that
-could find no control at all would pass (0258).
+could find no control at all would pass. The validator refuses a read-only fixture that presses,
+with any step, a control such a form does not draw, and `expectOffered` of Next or Back on a form
+without pages, which asserts nothing (0258).
 
 **Fixed: React kept the review open when the host swapped the provider's engine**, showing the new
 engine's answers as checked, and for an engine opened read-only, ending in a Submit that threw. A

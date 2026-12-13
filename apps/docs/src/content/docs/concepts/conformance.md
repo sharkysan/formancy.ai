@@ -116,7 +116,9 @@ drawn: `expectOffered` whether the control a command path names is there to pres
 `#next`, `#back`, `lines#add`, `lines[0]#remove` — found as `submit` and `activate` would press it,
 and `expectReadOnly` whether a field's box takes an answer, a `readonly` box or an
 `aria-readonly` control saying it does not. The validator refuses a read-only fixture with a step
-that presses a control such a form does not draw, since the driver would crash looking for it
+that presses a control such a form does not draw — `submit`, `addItem`, `removeItem`, or `activate`
+of `#submit` or a row's add or remove — since the driver would crash looking for it, and
+`expectOffered` of `#next` or `#back` on a form without pages, where `false` asserts nothing
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 A `false` from `offers` is only worth something next to a `true` for the same control, so the

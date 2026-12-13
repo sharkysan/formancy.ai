@@ -65,6 +65,9 @@
     with both sides named and failing for a driver without `offers` or `readOnlyOf`; the validator
     refusing a `readOnly` that is not a boolean, a step pressing a control a read-only form does
     not draw, and a command or a path nothing answers to. All fourteen failed before the change.
+    Two more failed before the validator read what `activate` presses and where Next is drawn:
+    `activate` of `#submit` or a row's add or remove in a read-only fixture, which validated and
+    crashed the driver, and `expectOffered` of `#next` or `#back` on a form without pages.
   - **`apps/playground/src/two-renderers.test.tsx`**, *the Read-only switch*: both previews opened
     read-only with the answer typed into each, read-only, with no check-answers step, and to edit
     again with the same answer. It failed before the switch.

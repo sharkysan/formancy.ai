@@ -10,7 +10,7 @@
 import { COMMAND_SEPARATOR, fieldAtPath, pageKeys, parseCommand } from './paths.js'
 import type { ConformanceSchema, Fixture, FixtureStep, StepKind } from './types.js'
 import { validateSchema } from './validate-schema.js'
-import { PRESSES_WHAT_READ_ONLY_DOES_NOT_DRAW, validateMount } from './mount.js'
+import { pressesWhatReadOnlyDoesNotDraw, validateMount } from './mount.js'
 import { asRecord, describeValue, isJsonValue, isStringArray } from './values.js'
 
 export interface FixtureProblem {
@@ -143,8 +143,8 @@ export function validateFixture(value: unknown): readonly FixtureProblem[] {
       problems.push(...validateStep(step, `steps[${index}]`, schema, submitted))
       if (asRecord(step)?.['submit'] === true) submitted = true
       if (fixture['readOnly'] !== true) return
-      for (const key of Object.keys(asRecord(step) ?? {})) {
-        if (PRESSES_WHAT_READ_ONLY_DOES_NOT_DRAW.has(key)) {
+      for (const [key, payload] of Object.entries(asRecord(step) ?? {})) {
+        if (pressesWhatReadOnlyDoesNotDraw(key, payload)) {
           problems.push({ path: `steps[${index}].${key}`, message: 'a form opened read-only draws no control for this step to press' })
         }
       }
@@ -366,6 +366,10 @@ function commandPathProblems(path: string, at: string, schema: ConformanceSchema
   if (parsed === undefined) return [{ path: at, message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' }]
   if (parsed.command === 'add') return repeaterPathProblems(parsed.repeater, at, schema, 'addLabel')
   if (parsed.command === 'remove') return repeaterPathProblems(parsed.repeater, at, schema, 'removeLabel')
+  // Next and Back are drawn only in a wizard, so on a form without pages `false` for either asserts nothing.
+  if ((parsed.command === 'next' || parsed.command === 'back') && schema !== undefined && pageKeys(schema).length === 0) {
+    return [{ path: at, message: 'a form without pages draws no Next or Back for this to find' }]
+  }
   return []
 }
 

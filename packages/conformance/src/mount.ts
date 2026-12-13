@@ -1,4 +1,5 @@
 import type { MountOptions } from './driver.js'
+import { parseCommand } from './paths.js'
 import type { Fixture } from './types.js'
 import type { FixtureProblem } from './validate.js'
 import { asRecord } from './values.js'
@@ -30,11 +31,20 @@ export function validateMount(fixture: Readonly<Record<string, unknown>>): Fixtu
   ]
 }
 
+/** The steps that press a control a form opened read-only does not draw, and the commands. */
+const STEPS_READ_ONLY_DOES_NOT_DRAW: ReadonlySet<string> = new Set(['submit', 'addItem', 'removeItem'])
+const COMMANDS_READ_ONLY_DOES_NOT_DRAW: ReadonlySet<string> = new Set(['submit', 'add', 'remove'])
+
 /**
- * The steps that press a control a form opened read-only does not draw (0258): the driver would
- * look for it and crash, and a case that cannot run is the suite's bug, not the renderer's.
+ * Whether a step presses a control a form opened read-only does not draw (0258), by its kind or,
+ * for `activate`, by the command path it names: the driver would look for the control and crash,
+ * and a case that cannot run is the suite's bug, not the renderer's.
  */
-export const PRESSES_WHAT_READ_ONLY_DOES_NOT_DRAW: ReadonlySet<string> = new Set(['submit', 'addItem', 'removeItem'])
+export function pressesWhatReadOnlyDoesNotDraw(kind: string, payload: unknown): boolean {
+  if (STEPS_READ_ONLY_DOES_NOT_DRAW.has(kind)) return true
+  const command = kind === 'activate' && typeof payload === 'string' ? parseCommand(payload)?.command : undefined
+  return command !== undefined && COMMANDS_READ_ONLY_DOES_NOT_DRAW.has(command)
+}
 
 /**
  * The locale a fixture asks to be mounted in.

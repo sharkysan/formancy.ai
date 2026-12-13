@@ -743,7 +743,9 @@ describe('a fixture opened read-only', () => {
 })
 
 describe('expectOffered', () => {
-  const offered: Fixture = { name: 'what a person can press', schema: contact, steps: [{ expectOffered: { '#submit': true, '#next': false } }] }
+  // On a page: Next is drawn only in a wizard, so `false` for it on a form without pages would assert nothing.
+  const paged: ConformanceSchema = { ...contact, model: { fields: [{ key: 'details', type: 'page', label: 'Details', fields: contact.model.fields }] } }
+  const offered: Fixture = { name: 'what a person can press', schema: paged, steps: [{ expectOffered: { '#submit': true, '#next': false } }] }
 
   test('passes when the controls a person can find are the ones the step says', async () => {
     expect((await runFixture(offered, createFakeDriver({ offers: ['#submit'] }))).status).toBe('passed')

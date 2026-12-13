@@ -547,6 +547,25 @@ describe('a fixture opened read-only', () => {
     ])
   })
 
+  // `activate` presses a command path as `submit` and the row steps do, so the same controls are
+  // missing: these validated, and the driver crashed looking for them — a case that cannot run,
+  // reported as the renderer's. Next and Back are drawn read-only, and a field is pressed as ever.
+  test('is refused when a step activates a command a read-only form does not draw', () => {
+    const activating = [
+      { activate: '#submit' },
+      { activate: 'contacts#add' },
+      { activate: 'contacts[0]#remove' },
+      { activate: '#next' },
+      { activate: 'firstName' },
+    ]
+    expect(validateFixture(opened(true, activating))).toEqual([
+      { path: 'steps[0].activate', message: 'a form opened read-only draws no control for this step to press' },
+      { path: 'steps[1].activate', message: 'a form opened read-only draws no control for this step to press' },
+      { path: 'steps[2].activate', message: 'a form opened read-only draws no control for this step to press' },
+    ])
+    expect(validateFixture(opened(false, activating))).toEqual([])
+  })
+
   test('but accepted otherwise, and those steps with it when it is not read-only', () => {
     expect(validateFixture(opened(true))).toEqual([])
     expect(validateFixture(opened(false, [{ submit: true }, { addItem: 'contacts' }]))).toEqual([])
@@ -566,6 +585,16 @@ describe('expectOffered', () => {
       { path: 'steps[0].expectOffered.#send', message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' },
       { path: 'steps[0].expectOffered.firstName#add', message: 'expected a repeater, but "firstName" is a text' },
       { path: 'steps[0].expectOffered.contacts[0]#add', message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' },
+    ])
+  })
+
+  // Next and Back are drawn only in a wizard: on a form without pages, `false` for either passes
+  // whatever the renderer draws, and asserts nothing.
+  test('is refused for Next or Back on a form without pages', () => {
+    const flat = { name: 'flat', schema: minimal.schema, steps: [{ expectOffered: { '#next': false, '#back': false, '#submit': true } }] }
+    expect(validateFixture(flat)).toEqual([
+      { path: 'steps[0].expectOffered.#next', message: 'a form without pages draws no Next or Back for this to find' },
+      { path: 'steps[0].expectOffered.#back', message: 'a form without pages draws no Next or Back for this to find' },
     ])
   })
 
