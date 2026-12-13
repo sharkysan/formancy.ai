@@ -412,6 +412,17 @@ changes ([0241](docs/decisions/0241-the-sitemaps-name-the-paid-modules-pages-and
   reason in the console. The pane now shows the engine's message, as the admin's build pane does, and
   draws the form again once the document builds.
 
+**Fixed: the server's image carried five dependencies at a release with a published advisory.**
+Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5
+move to 5.12.9, 9.10.2, 10.7.7, 3.1.9 and 4.2.4, and 4.6.7, each within the range
+`@formancy/server` already asks for, so an image built from this lockfile carries the fixes; a host
+installing the package afresh from npm resolves them already. `@formancy/mcp`'s MCP SDK, hono,
+`@hono/node-server`, body-parser and qs move the same way, to 1.32.2, 4.13.24, 2.1.11, 2.4.0 and
+6.17.2, as do the build tools' cross-spawn, postcss-selector-parser, source-map-js, sharp and
+smol-toml, which no package carries. No manifest changes. **undici stays at 8.10.2**, and its five
+advisories open: every release that fixes them asks for Node 22.19, and formancy is tested from
+22.12.
+
 **Breaking, for a server with published forms.** [`MIGRATIONS.md`](MIGRATIONS.md) says how to find
 one and what to write instead.
 
