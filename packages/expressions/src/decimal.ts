@@ -200,11 +200,21 @@ export function decimalFromDoubleDigits(value: number, digits: number): Decimal 
  */
 function decimalFromDoubleText(text: string): Decimal {
   const written = expandExponent(text)
-  return decimalFromString(written.includes('.') ? written.replace(TRAILING_ZEROS, '') : written)
+  return decimalFromString(written.includes('.') ? withoutTrailingZeros(written) : written)
 }
 
-/** The zeros a fraction ends in, and its point if nothing else is left after it. */
-const TRAILING_ZEROS = /\.?0+$/
+/**
+ * A fraction without the zeros it ends in, and without its point if nothing is left after it. A
+ * walk back from the end rather than `/\.?0+$/`, which backtracks quadratically over a run of zeros
+ * that does not end the text (CodeQL `js/polynomial-redos`). A double's text is a few hundred
+ * characters at most, so no evaluation was slow; the walk keeps the function linear for any text.
+ */
+function withoutTrailingZeros(text: string): string {
+  let end = text.length
+  while (text.charAt(end - 1) === '0') end -= 1
+  if (end < text.length && text.charAt(end - 1) === '.') end -= 1
+  return text.slice(0, end)
+}
 
 /**
  * `1.5e-7` as `0.00000015` and `1e+21` as `1000000000000000000000`: `decimalFromString` reads no
