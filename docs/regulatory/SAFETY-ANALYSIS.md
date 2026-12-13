@@ -1326,7 +1326,8 @@ neighbour, or to significant digits, could not say so.
    written out, so a number typed with up to fifteen significant digits arrives as the number
    typed, `19.90` as 19.9; **`dec(x, n)` is its first `n` significant digits**, rounded on the
    double's exact value, so `dec(x, 15)` drops the noise arithmetic leaves. Either has the fewest
-   places that hold its digits, so a product of two adds only those. Which one a value needs is the author's to say.
+   places that hold its digits, so a product of two adds only those. Which one a value needs is
+   the author's to say.
 2. **What has no exact decimal is an evaluation error, never a nearby decimal**: `NaN`, an infinity,
    more than 20 places, digits past 20 places that are not zeros.
 3. **`round` and `roundSignificant` take `"half-away-from-zero"`, the default, or `"half-even"`**,
@@ -1335,7 +1336,8 @@ neighbour, or to significant digits, could not say so.
    a `visible` rule fails open and a `validate` rule closed ([0022](../decisions/0022-fail-open-fail-closed.md)).
 4. **A document declaring version 6 or below that calls one is refused at publish**, by MCP's
    `validate_form` and in a model's run, naming the call, since 0.14.0, version 6's last reader,
-   refuses or fails each (E5).
+   refuses or fails each; and **the engine compiles its rules without them**, so a version 6 rule
+   calling `dec` of a number fails at every evaluation, as on 0.14.0 (E5).
 
 Verified by `packages/expressions/src/decimal.test.ts` — the doubles read as they print, the
 exponent written out, the noise dropped at fifteen digits, each refusal, both modes, and the
@@ -1362,8 +1364,9 @@ rounds 1.2449999999999999 to 1.25 and a misspelt mode errs naming both; by
   requiring it. V8, which Node 24.21 runs, takes the nearest; no other engine was measured, so that
   a browser on another engine and the server's replay read one double alike rests on that
   recommendation (A2). `dec(x, n)` reads `toPrecision`, which the standard fixes.
-- **Version 6's readers disagree on a `dec` the check cannot type** — a row's member, `dyn()`, a
-  field behind a null check — which this version reads and 0.14.0 fails (E5).
+- **A version 6 `dec` of a number the check cannot type is published, and fails when it runs** —
+  a row's member, `dyn()`, any field in a rule that compares a field with null — as on 0.14.0, so
+  the author learns of it from a rule that does nothing, not at publish (E5).
 
 ## B — Correct data is lost or altered
 
@@ -4086,13 +4089,27 @@ only the engine's declarations, only the strict ones, ignoring the version, or w
 `dec(double)`, and fails when a kind's allow-list gains a name the check does not know the
 version of; and by `packages/server-core/src/use-cases.test.ts`,
 `packages/mcp/src/tools.test.ts` and `packages/builder-core/src/authoring.test.ts`, each of
-which failed before its gate called the check. *Residual:* a call is told by its name and the
-types the checker gave its arguments, read with the fields declared as the model says, so `dec`
-of a value nothing types — a row's member, a group's, `dyn()`, a field behind a null check — is
-not refused, and is read by this version and failed by 0.14.0. A new overload of a name version
-6 already had is seen only if the check is taught it. And a version stored with `dec` of a
-number before is not checked again: its rule works now where it failed, so a response to it
-stores what 0.14.0 stored nothing for.
+which failed before its gate called the check.
+
+The engine compiles a document's rules for the version it declares, without what a later one
+added, and the check refuses a call that does not compile alone for that version, both reading
+one table, `ADDED_CALLS` in `@formancy/expressions`. So a version 6 document a version 6 reader
+cannot read is refused at publish, and one already stored — not checked again
+([0025](../decisions/0025-immutability-in-the-database.md)) — is worked out as 0.14.0 worked it
+out: its `dec` of a number fails at every evaluation, a `visible` or `disabled` rule failing
+open, a `validate` rule refusing every response, a `required` or `skip` rule not applying and a
+computed field holding nothing, where reading the call would have hidden a field and cleared
+its answer, or accepted a response that version refused. Verified by
+`packages/core/src/added-calls.test.ts`, each kind in version 6 and in version 7, in the
+browser and in the replay, every case failing with the engine ignoring the version, and by
+`packages/expressions/src/added-calls.test.ts`, each signature in the table absent below its
+version. *Residual:* a call is told by the types the checker gave its arguments, read with the
+fields declared as the model says, and `dec` of a value typed `dyn` compiles for version 6, so
+`dec` of a value nothing types — a row's member, a group's, `dyn()`, any field in a rule that
+compares a field with null — is published, and fails at every evaluation as on 0.14.0: the
+author is told by a rule that does nothing, not by the publish. A new overload is gated only if
+it is registered from its version through the table; one registered for every version is a call
+no version 6 reader has, and nothing here would see it.
 
 ## What a manufacturer must do with this
 

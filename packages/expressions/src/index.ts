@@ -36,6 +36,7 @@ export type { EvaluateOptions, EvaluationOutcome } from './evaluate.js'
 export { ExpressionError } from './errors.js'
 export type { ExpressionErrorKind, ExpressionErrorInit, SourceSpan } from './errors.js'
 
+export { ADDED_CALLS } from './added-calls.js'
 export { EXPRESSION_KINDS, KIND_POLICIES } from './kinds.js'
 export type { ExpressionKind, KindPolicy } from './kinds.js'
 

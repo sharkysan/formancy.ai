@@ -652,7 +652,11 @@ A document declaring version 6 or below that calls `roundSignificant`, `round` w
 `dec` of a number is refused at publish as a version error naming the call: packages 0.14.0 refuse
 the first two and fail the third at every evaluation
 ([0255](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
-A `dec` of a value the checker cannot type — a row's member, `dyn()` — is not seen by that check.
+A document's rules are compiled for the version it declares, without what a later one added, so a
+version 6 rule calling `dec` of a number fails at every evaluation, as on 0.14.0. A `dec` of a
+value the checker cannot type — a row's member, `dyn()`, or any field in a rule that compares a
+field with null — is not seen by the publish check, and fails that way: a computed field it writes
+stays empty.
 
 ## Cost is bounded, deterministically
 

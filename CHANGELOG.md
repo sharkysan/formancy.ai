@@ -39,9 +39,14 @@ English, German and French; MCP's `validate_form` and a model's run in the build
 Packages 0.14.0 refuse the first two when the engine is built and fail the third at every
 evaluation, so a document that says version 6 and calls one is a document version 6's readers
 cannot read. `callVersionErrors` in `@formancy/core/authoring` is the check, and a call in a
-program's `calls` now carries `arguments`, the type the checker gave each. It cannot see `dec` of a
-value the checker cannot type — a row's member, `dyn()` — which this version reads and 0.14.0
-fails (0255).
+program's `calls` now carries `arguments`, the type the checker gave each. The engine compiles a
+document's rules for the version it declares, without what a later one added (`ADDED_CALLS`, and
+`specVersion` on `compile`), so a version 6 rule calling `dec` of a number still fails at every
+evaluation, as on 0.14.0, rather than coming to work in a document already published: a `visible`
+rule that showed its field would hide it and clear what was typed, a `validate` rule that refused
+every response would accept one. That also covers what the publish check cannot see, `dec` of a
+value the checker cannot type: a row's member, `dyn()`, or any field in a rule comparing a field
+with null (0255).
 
 **Added: a number field can show its answer grouped and to a number of places**, `1'234.50`,
 `1.234,50` or `1,234.50`, in spec 7. A `number` field may say `grouping: true` and `decimals`, 0 to
@@ -556,9 +561,10 @@ one and what to write instead.
   with this release's engine finds every one; `MIGRATIONS.md` gives the steps.
 - **A version 6 document calling `dec` of a number field, which `0.14.0` published, is refused when
   published again**, as `version.call`, until it declares version 7 or writes `dec(string(price))`,
-  which 0.14.0 reads. A version stored with one is not checked again, and its rule now works where
-  it failed at every evaluation, so a response to it stores the value the rule computes where
-  responses before stored none; those keep what they were stored with
+  which 0.14.0 reads. A version stored with one is not checked again, and its `dec` of a number
+  still fails at every evaluation, as on 0.14.0: a `visible` or a `disabled` rule fails open, a
+  `validate` rule refuses every response, a `required` or a `skip` rule does not apply, and a
+  computed field holds nothing. Declaring version 7 is what makes the rule work, in a new version
   ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 **Breaking, for a host's tests.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to change for each. A

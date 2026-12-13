@@ -22,6 +22,12 @@ export interface ParseOptions {
    * enough to type-check it.
    */
   readonly variables?: VariableDeclarations | undefined
+  /**
+   * The version of the document format the expression belongs to. A call a later version added,
+   * `ADDED_CALLS`, is not there below it, so a rule of a document already published fails as it did
+   * on its version's readers (0255). Omit for every call.
+   */
+  readonly specVersion?: number | undefined
 }
 
 export type ParseOutcome = { readonly ok: true; readonly ast: ExpressionAst } | { readonly ok: false; readonly error: ExpressionError }
@@ -37,7 +43,7 @@ export function parse(source: string, options?: ParseOptions): ParseOutcome {
 
   let program: CelProgram
   try {
-    program = createRuntime({ limits, variables: options?.variables }).parse(source)
+    program = createRuntime({ limits, variables: options?.variables, specVersion: options?.specVersion }).parse(source)
   } catch (error) {
     return { ok: false, error: translateCelError(error, source) }
   }

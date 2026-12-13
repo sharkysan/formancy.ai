@@ -220,8 +220,10 @@ caught.
 `unknownReferences`, `misshapenTemporalLiterals` and `crossWidthComparisons` — the rules a publish refuses for comparing a
 time or an instant across widths ([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)) — and
 `callVersionErrors`, in `call-versions.ts`, the validator's version errors for what a rule calls,
-which `@formancy/spec` cannot read, told by a call's name and the types of what it is handed and
-run by the publish, MCP's `validate_form` and a model's run
+which `@formancy/spec` cannot read: a call that does not compile alone for the document's version,
+handed the types the checker gave its arguments, as the engine compiles each rule for that version
+without what `ADDED_CALLS` in `@formancy/expressions` says a later one added; run by the publish,
+MCP's `validate_form` and a model's run
 ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)): the entry an author's
 tools import and no form loads ([0217](../decisions/0217-what-no-form-runs-leaves-the-engine-barrel.md)). It is the only answer this product has to a
 condition that type-checks and is still the wrong business rule: an example with its

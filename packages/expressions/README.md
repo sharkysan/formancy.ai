@@ -65,7 +65,9 @@ is a check-time error with a hint naming the fix — `price * 0.19` is refused,
 `price * dec("0.19")` is exact. A double becomes one through `dec`: `dec(x)` is
 the decimal it prints as, and `dec(x, 15)` its first fifteen significant digits,
 as many as any decimal keeps through a double unchanged. `round(d, 2, "half-even")` takes a
-rounding mode, and `roundSignificant(d, 3)` keeps three significant digits
+rounding mode, and `roundSignificant(d, 3)` keeps three significant digits. A call a later version
+of the format added, listed in `ADDED_CALLS`, is not there for an expression compiled with an
+earlier `specVersion`, so a published document's rules work as its version's readers worked them
 ([0255](../../docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 A variable may be declared by member, `{ row: { amount: 'decimal', copies: 'int' } }`,

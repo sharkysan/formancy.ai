@@ -528,14 +528,20 @@ field**, publishing it again is refused as `invalid_schema` with a `version.call
 every evaluation there, so a computed field it writes held nothing
 ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
-What a stored version with one does after the upgrade: it is not checked again, and opens and takes
-submissions as before, but its rule now works, so a response stores the value the rule computes
-where responses before stored none. Responses stored before keep what they were stored with.
+What a stored version with one does after the upgrade: it is not checked again, and its rules do
+what they did on `0.14.0`. The engine compiles a version 6 document's rules without what version 7
+added, so `dec` of a number fails at every evaluation there as it did: a computed field it writes
+holds nothing, a `visible` or a `disabled` rule fails open, a `validate` rule refuses every
+response, and a `required` or a `skip` rule does not apply. The rule comes to work only in a new
+version declaring 7, and then does what it says: a field a `visible` rule hides has its answer
+cleared, and a response its `validate` rule refused is accepted.
 
 **Finding one.** Pass the document of each stored version to `callVersionErrors` from the new
 release's `@formancy/core/authoring`; it answers the errors publishing would refuse it with. It
 reads a rule with the fields declared as the model says, so `dec` of a value it cannot type — a
-row's member, a group's, `dyn()` — is not found: search the rules for `dec(` as well.
+row's member, a group's, `dyn()`, or any field in a rule that compares a field with null — is not
+found, and publishes and fails at every evaluation as on `0.14.0`: search the rules for `dec(` as
+well.
 
 **What to write instead.** Where every reader of the form runs this release, declare
 `specVersion: "7"`. Where one still runs `0.14.0`, write `dec(string(price))`, which `0.14.0`

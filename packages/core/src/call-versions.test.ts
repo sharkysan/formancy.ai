@@ -10,8 +10,8 @@ import { createFormEngine } from './engine.js'
  *
  * Packages 0.14.0 are spec 6's last reader, and every call this checks is one they do not know:
  * `roundSignificant`, `round` with a mode and `dec` with digits they refuse when the engine is
- * built, and `dec` of a number they accept and then fail at every evaluation, so a computed field
- * stays empty there and is filled here. A version 6 document making one is refused at publish,
+ * built, and `dec` of a number they accept and then fail at every evaluation; so, now, does this
+ * engine for a version 6 document, which is compiled without them (`added-calls.test.ts`). A version 6 document making one is refused at publish,
  * naming the version, as a version 7 property is. Half of these are about what must NOT be
  * refused: a version 6 document that 0.14.0 reads must stay publishable.
  */
@@ -52,6 +52,11 @@ describe('a call version 7 added, in a document declaring 6', () => {
     // evaluation fails. Read strictly, `price` is a double.
     ['dec(price)', 'dec(double)'],
     ['dec(1.5)', 'dec(double)'],
+    // Handed a value the checker reads as `dyn`, which no version 6 overload takes at that count: the
+    // engine refuses the rule for version 6, so the publish does, naming the call the author meant.
+    ['dec(dyn(price), 15)', 'dec(double, int)'],
+    ['round(dyn(price), 2, "half-even")', 'round(decimal, int, string)'],
+    ['roundSignificant(dyn(price), 2)', 'roundSignificant(decimal, int)'],
   ])('%s is refused, naming %s', (cel, call) => {
     expect(refused(document([computed(cel)]))).toEqual([['/logic/rules/0/cel', call]])
   })
@@ -112,23 +117,29 @@ describe('a document declaring 7', () => {
 })
 
 describe('what this cannot see', () => {
-  // Debt, pinned as it is (arc42 §11): `dec` of a value read strictly as `dyn` — a row's member, a
-  // group's, `dyn()` — or in a rule the strict reading refuses, as one comparing a number with
-  // null, is read by its declared type, which says nothing. This version reads the double there and
-  // a 0.14.0 engine stops the rule, so the two disagree on a version 6 document; a runtime gate
-  // would close it and costs the engine's barrel (0255).
-  test('a dec of a number it cannot type is not refused', () => {
-    const rules = [computed('dec(item.amount)', 'items[].line'), computed('price == null ? dec("0") : dec(price)')]
-    const schema = document(rules)
-
-    expect(callVersionErrors(schema)).toEqual([])
-    // And this version reads it: the row's line is its amount, read as a decimal.
-    const engine = createFormEngine({
-      schema,
-      capabilities: { now: () => 0, today: () => '2026-12-13', random: () => 0 },
-      initialValue: { items: [{ amount: 1.5 }] },
+  // `dec` of a value read strictly as `dyn` — a row's member, a group's, `dyn()` — or in a rule the
+  // strict reading refuses, as any rule comparing a field with null, is read by its declared type,
+  // which says nothing, so the publish does not refuse it. The engine compiles a version 6 rule
+  // without the calls version 7 added, so it fails when it runs, as on 0.14.0: the two readers of
+  // version 6 agree, and the author is told only by the field that stays empty (0255).
+  test('a dec of a number it cannot type is not refused, and fails when it runs as on 0.14.0', () => {
+    const rules = [computed('dec(item.amount)', 'items[].line'), computed('note == null ? dec("0") : dec(price)')]
+    const withNote = (specVersion: SpecVersion): FormSchema => ({
+      ...document(rules, specVersion),
+      model: { fields: [...FIELDS, { key: 'note', type: 'text', label: 'Note' }] },
     })
-    expect(engine.getFieldSnapshot(['items', 0, 'line']).value).toBe(1.5)
+    const opened = (specVersion: SpecVersion) =>
+      createFormEngine({
+        schema: withNote(specVersion),
+        capabilities: { now: () => 0, today: () => '2026-12-13', random: () => 0 },
+        initialValue: { items: [{ amount: 1.5 }], price: 2.5, note: 'x' },
+      })
+
+    expect(callVersionErrors(withNote('6'))).toEqual([])
+    expect(opened('6').getFieldSnapshot(['items', 0, 'line']).value).toBeUndefined()
+    expect(opened('6').getFieldSnapshot(['total']).value).toBeUndefined()
+    expect(opened('7').getFieldSnapshot(['items', 0, 'line']).value).toBe(1.5)
+    expect(opened('7').getFieldSnapshot(['total']).value).toBe(2.5)
   })
 
   // A rule the engine refuses is the engine's to name, in its own words; reading it here would
@@ -141,7 +152,10 @@ describe('what this cannot see', () => {
 /**
  * The names a version 6 reader knows: every kind's allow-list in packages 0.14.0. A name the
  * allow-list gains is a call no version 6 reader can make, so this fails until the gate knows the
- * version it arrived in. A new overload of a name already here is not seen by it (0255).
+ * version it arrived in. A new overload of a name already here is seen where it is registered from
+ * its version with `ADDED_CALLS`, which `added-calls.test.ts` in the expressions package holds to the
+ * registrations; one registered for every version is a call no version 6 reader has, and nothing
+ * here would see it (0255).
  */
 const SPEC_6_FUNCTIONS = [
   ...['size', 'has', 'all', 'exists', 'exists_one', 'filter', 'map'],

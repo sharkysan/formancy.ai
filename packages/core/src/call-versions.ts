@@ -1,4 +1,4 @@
-import { compile } from '@formancy/expressions'
+import { ADDED_CALLS, compile } from '@formancy/expressions'
 import type { ExpressionKind, FunctionCall, Program, VariableDeclarations } from '@formancy/expressions'
 import { SCHEMA_ERRORS, renderSchemaError } from '@formancy/spec'
 import type { FormSchema, SchemaError } from '@formancy/spec'
@@ -18,15 +18,17 @@ import { bagType, topLevelDataFields } from './top-level-fields.js'
  * number, because a number field is `dyn` to the engine, and then fail it at every evaluation.
  * Either way a document that says it is version 6 is one a version 6 reader cannot read.
  *
- * **How it tells.** `dec` and `round` were there before, so a call is told by its name and what
- * it is handed (`FunctionCall.arguments`), read from the rule checked with the fields declared as
- * the model says, as `expressionProblems` checks it, so that `dec(price)` is handed a double. Where
- * that check refuses the rule — one comparing a number with null — it is read as the engine
- * declares the fields, which still tells a name and a count apart.
+ * **How it tells.** The engine compiles a rule for its document's version, without what a later
+ * one added (`ADDED_CALLS`), so a call is refused here where it does not compile alone for that
+ * version, handed what the rule hands it. What it is handed is read from the rule checked with the
+ * fields declared as the model says, as `expressionProblems` checks it, so that `dec(price)` is
+ * handed a double; where that check refuses the rule, it is read as the engine declares the fields.
  *
  * **What it cannot see** is `dec` of a value neither reading types: a row's member, a group's,
- * `dyn()`, or a field behind a null check. This version reads the double there and a 0.14.0
- * engine stops the rule; arc42 §11 and `call-versions.test.ts` hold that as debt.
+ * `dyn()`, or a field in any rule the strict reading refuses — every rule comparing a field the model
+ * types with null, wherever in the rule the comparison is. `dec(dyn)` compiles for version 6, so the publish passes it;
+ * the engine, compiling for version 6, fails it at every evaluation as 0.14.0 did, so the two
+ * readers agree and the rule's author is told only by what it does not do (arc42 §11).
  */
 export function callVersionErrors(schema: FormSchema): SchemaError[] {
   const declared = Number(schema.specVersion)
@@ -43,8 +45,8 @@ export function callVersionErrors(schema: FormSchema): SchemaError[] {
     const program = compiled(rule.cel, kind, { ...strict, ...row }) ?? compiled(rule.cel, kind, { ...loose, ...row })
 
     for (const call of program?.calls ?? []) {
-      const added = addedIn(call)
-      if (added === undefined || added.version <= declared) continue
+      const added = laterCall(call, declared)
+      if (added === undefined) continue
       const values = { call: added.signature, version: String(added.version), declared: schema.specVersion }
       errors.push({
         path: `/logic/rules/${String(index)}/cel`,
@@ -57,22 +59,26 @@ export function callVersionErrors(schema: FormSchema): SchemaError[] {
   return errors
 }
 
-function compiled(cel: string, kind: ExpressionKind, variables: VariableDeclarations): Program | undefined {
-  const outcome = compile(cel, { kind, variables })
+function compiled(cel: string, kind: ExpressionKind, variables: VariableDeclarations, specVersion?: number): Program | undefined {
+  const outcome = compile(cel, { kind, variables, specVersion })
   return outcome.ok ? outcome.program : undefined
 }
 
 /**
- * The version a call arrived in, where it is later than the first, as the signature an author
- * reads. The ledger's counterpart for what a rule calls, which the spec cannot read: version 7
- * added `roundSignificant`, a mode for `round`, and `dec` of a double, with digits or without.
+ * The signature, as an author reads it, of a call the declared version does not have — or undefined
+ * for one it has. Told by compiling the call alone for that version, handed what the rule hands it
+ * and as a computed value, which may be of any type, as the engine compiles the rule for it, so the two cannot disagree; named from `ADDED_CALLS`,
+ * exactly where the checker typed what it is handed and by name and count where it read a `dyn`:
+ * `round(dyn, int, string)` is `round(decimal, int, string)`. `dec(dyn)` compiles for version 6, and
+ * is decided when it runs.
  */
-function addedIn(call: FunctionCall): { signature: string; version: number } | undefined {
-  const handed = call.arguments.length
-  if (call.name === 'roundSignificant')
-    return { signature: handed === 3 ? 'roundSignificant(decimal, int, string)' : 'roundSignificant(decimal, int)', version: 7 }
-  if (call.name === 'round' && handed === 3) return { signature: 'round(decimal, int, string)', version: 7 }
-  if (call.name === 'dec' && handed === 2) return { signature: 'dec(double, int)', version: 7 }
-  if (call.name === 'dec' && call.arguments[0] === 'double') return { signature: 'dec(double)', version: 7 }
-  return undefined
+function laterCall(call: FunctionCall, declared: number): { signature: string; version: number } | undefined {
+  const later = Object.keys(ADDED_CALLS).filter((signature) => signature.startsWith(`${call.name}(`))
+  const handed = call.arguments.map((_, at) => `a${String(at)}`)
+  const variables = Object.fromEntries(call.arguments.map((type, at) => [handed[at], type])) as VariableDeclarations
+  if (later.length === 0 || compiled(`${call.name}(${handed.join(', ')})`, 'computed', variables, declared) !== undefined) return undefined
+  const signature =
+    later.find((candidate) => candidate === `${call.name}(${call.arguments.join(', ')})`) ??
+    later.find((candidate) => candidate.split(', ').length === call.arguments.length)
+  return signature === undefined ? undefined : { signature, version: ADDED_CALLS[signature] ?? declared }
 }

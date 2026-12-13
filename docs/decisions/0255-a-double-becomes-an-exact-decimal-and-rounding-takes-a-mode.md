@@ -23,10 +23,20 @@
   - **`packages/expressions/src/check.test.ts`**: each new call type-checks in every kind, with
     `reproducible: true`. **`apps/docs/src/list-totals.test.ts`**, *is the allow-list the engine
     enforces, kind by kind*, failed until `logic.md`'s table named `roundSignificant`.
+  - **`packages/expressions/src/added-calls.test.ts`**: each signature `ADDED_CALLS` names compiles
+    from its version and when no version is given, and not one version below it; `dec` of a value
+    typed `dyn` fails when it runs in version 6, naming `dec(double)`, and reads text as before. The
+    five absences and that failure failed before the registrations read the table.
+  - **`packages/core/src/added-calls.test.ts`**: `dec` of a number in a version 6 document and in a
+    version 7 one, a `visible`, `validate`, `required`, `disabled`, `skip` and `computed` rule, in
+    the browser and in the replay. All twelve failed with the engine ignoring the version, and the
+    two `skip` cases with the skips alone ignoring it.
   - **`packages/core/src/call-versions.test.ts`**: each call version 7 added refused in a version 6
-    document, naming the call, with the code, the values and the sentence; every call in every rule;
-    the calls a version 6 reader evaluates not refused; a version 7 document refused nothing; and
-    the debt below pinned. Against a gate reading only the engine's declarations `dec(price)` was not
+    document, naming the call, with the code, the values and the sentence, three of them handed a
+    `dyn`, which failed with the gate naming exact signatures only; every call in every rule; the
+    calls a version 6 reader evaluates not refused; a version 7 document refused nothing; and `dec`
+    of a value it cannot type published, and failing when it runs in version 6, which failed until
+    the engine read the version. Against a gate reading only the engine's declarations `dec(price)` was not
     refused, against one reading only the strict ones a call in a rule the strict check refuses was
     not, against one ignoring the version a version 7 document was refused, and against one without
     `dec(double)` both of its cases failed. *A function the allow-list gains* fails until the gate
@@ -75,10 +85,22 @@ shortest text has more than 20 places, digits past 20 places that are not zeros,
 than the two. **Every count is checked before any work**, since the step budget charges a call one
 step whatever it is handed: the places, the significant digits and `dec`'s digits.
 
-**A version 6 document calling one of these is refused at publish**, as a version error naming the
-call, `version.call`: `callVersionErrors` in `@formancy/core/authoring`, run by the publish, MCP's
-`validate_form` and a model's run. A call is told by its name and the type the checker gave each
-argument, `FunctionCall.arguments`, read with the fields declared as the model says.
+**A call a later version added is not there below it.** The calls this adds are listed with their
+version in one table, `ADDED_CALLS` in `@formancy/expressions`, and registered only for an
+expression compiled for that version or later: the engine hands `compile` the version its document
+declares, so a version 6 document's rules compile as 0.14.0 compiled them, and its `dec` of a
+number fails at every evaluation as it did there. A published version is immutable
+([0025](0025-immutability-in-the-database.md)), and its responses are judged by replaying its
+rules; read with the new calls, a version stored before would change what it does on upgrade — a
+`visible` rule that failed open would hide its field and clear what was typed, a `validate` rule
+that refused every response would accept one, a `required` rule would begin to ask.
+
+**And a version 6 document calling one of these is refused at publish**, as a version error
+naming the call, `version.call`: `callVersionErrors` in `@formancy/core/authoring`, run by the
+publish, MCP's `validate_form` and a model's run. A call is refused where it does not compile
+alone for the document's version, handed the type the checker gave each argument,
+`FunctionCall.arguments`, read with the fields declared as the model says; it is named from the
+same table.
 
 ## Consequences
 
@@ -111,18 +133,23 @@ sheet does, half to even, or to significant digits, and say which in the rule.
   requiring it. V8, which Node 24.21 runs, takes the nearest — the smallest double, which every
   text from `3e-324` to `7e-324` reads back to, prints as `5e-324` — and no other engine was measured.
   `toPrecision`, which `dec(x, n)` uses, is fixed by the standard.
-- **The version check cannot see every `dec` of a number.** It reads each rule with the fields
-  declared as the model says, and where that check refuses a rule — one comparing a number with
-  null — as the engine declares them. `dec` of a value neither types — a row's member, a group's,
-  `dyn()`, a field behind a null check — is read by this version and fails on 0.14.0, so a version
-  6 document carrying one is read two ways by two readers of its version (arc42 §11.2).
+- **The version check cannot see every `dec` of a number, and the author learns of those late.**
+  It reads each rule with the fields declared as the model says, and where that check refuses a
+  rule — any rule comparing a field with null, wherever in it — as the engine declares them. `dec`
+  of a value neither types — a row's member, a group's, `dyn()`, any field in such a rule —
+  compiles for version 6 and is published; the engine fails it at every evaluation, as 0.14.0
+  does, so the two readers of version 6 agree, and its author is told by a rule that does nothing,
+  not at publish (arc42 §11.2).
 - **A version 6 document 0.14.0 published can be refused.** One with `dec` of a number field is
   refused until it declares version 7 or writes `dec(string(price))`, which 0.14.0 reads. One
-  already stored is not checked again, and evaluates now where every evaluation erred, so new
-  responses to it store a value where earlier ones stored none (MIGRATIONS).
-- **`@formancy/expressions` grew** by 0.68 kB brotli, 11.438 to 12.115 kB, measured on its whole
-  barrel as §9.3 measures the others. The engine's barrel did not: 18.902 kB, where it was 18.911,
-  the check living in the authoring entry.
+  already stored is not checked again, and its rules do what they did on 0.14.0 (MIGRATIONS).
+- **A new overload is gated only through the table.** One registered for every version, not
+  through `ADDED_CALLS`, is a call no version 6 reader has, and neither the engine nor the publish
+  would see it; `call-versions.test.ts` fails on a new name, not on a new overload of an old one.
+- **The bundles grew**, measured on Node 24.21 on 2026-12-13 as §9.3 measures them, brotli over
+  each barrel's whole import closure: `@formancy/expressions` by 0.83 kB, 11.438 to 12.266 kB;
+  the engine's by 0.031 kB, 18.911 to 18.942 of its 19. The publish check lives in the authoring
+  entry; handing the version to the compiler cost the engine 0.040 kB, and leaves 0.058.
 
 ## Alternatives considered
 
@@ -141,9 +168,13 @@ to its reader. The string reads as what it does, and the cost is the one above: 
 checked when it runs. Reading a literal mode at publish is possible from the parsed expression,
 and is not done.
 
-**Gate the new calls in the engine by the document's version.** It would close the residue above
-— a `dec` of a value nobody can type would fail in a version 6 document as on 0.14.0 — but the
-engine would have to hand the version to the compiler, which grows the barrel every form loads,
-and the budget allowed nothing. **New names rather than new overloads of `dec`** would make the
+**Refuse at publish alone, and let the engine read every call.** This decision's first form, and
+free in the engine's barrel. But a version stored before is not checked again, and its `dec` of a
+number would come to work on upgrade: measured with a price of 50, a `visible` rule `dec(price) >
+dec("100")` that 0.14.0 failed open, showing the field and storing its answer, hid it and cleared
+the answer, and a `validate` rule `dec(price) < dec("100")` that refused every response accepted
+one. And `dec` of a value the check cannot type would be read by this version and failed by
+0.14.0, two readers of one version working one document out two ways. The gate cost 0.040 kB.
+**New names rather than new overloads of `dec`** would make the
 check exact by name, and leave `dec(price)` — which the hint, *convert the double or int side with
 dec()*, leads an author to write, and which 0.14.0 published — failing at every evaluation.

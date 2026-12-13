@@ -49,13 +49,15 @@ export function createSkips(options: {
   /** Each page by absolute index: its key, its definition, and the data path it stands at. */
   pages: ReadonlyArray<{ key: string; def: FieldDef; parent: Path }>
   declarations: VariableDeclarations
+  /** The document's version, which the rules are compiled for, as the engine compiles its own (0255). */
+  specVersion: number
   fields: ReadonlyMap<string, FieldDef>
 }): Skips {
   const compiled = options.rules.map((rule) => {
     // `visible` rather than a policy of its own: the question is the same shape, the result is
     // the same boolean, and giving it a second policy would be a second list of allowed
     // functions for somebody to forget to keep level.
-    const outcome = compile(rule.cel ?? '', { kind: 'visible', variables: options.declarations })
+    const outcome = compile(rule.cel ?? '', { kind: 'visible', variables: options.declarations, specVersion: options.specVersion })
     if (!outcome.ok) throw new Error(refusedRule(rule, outcome.error, options.fields))
     return { program: outcome.program, index: options.pages.findIndex((page) => page.key === rule.target) }
   })
