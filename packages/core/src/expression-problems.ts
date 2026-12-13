@@ -110,15 +110,18 @@ const STRICT_TYPES: Record<string, DeclaredType> = {
 }
 
 /** Row variables, matching the engine's own. */
-const ROW_VARIABLES: VariableDeclarations = { item: 'map', index: 'int' }
+export const ROW_VARIABLES: VariableDeclarations = { item: 'map', index: 'int' }
+
+/** A document's top-level fields declared as the model says, as this check reads them; `callVersionErrors` reads them so too. */
+export function strictDeclarations(schema: FormSchema): VariableDeclarations {
+  return Object.fromEntries(topLevelDataFields(schema.model.fields).map((def): [string, DeclaredType] => [def.key, STRICT_TYPES[def.type] ?? 'dyn']))
+}
 
 export function expressionProblems(schema: FormSchema): ExpressionProblem[] {
   const rules = schema.logic?.rules ?? []
   if (rules.length === 0) return []
 
-  const declarations: VariableDeclarations = Object.fromEntries(
-    topLevelDataFields(schema.model.fields).map((def): [string, DeclaredType] => [def.key, STRICT_TYPES[def.type] ?? 'dyn']),
-  )
+  const declarations = strictDeclarations(schema)
 
   const problems: ExpressionProblem[] = []
 

@@ -147,6 +147,24 @@ describe('an answer that does not work', () => {
     expect(second.user).not.toContain('timestamp(')
   })
 
+  // Publish refuses a version 6 document calling what version 7 added (0255); a model told only
+  // that its document was fine would hand back one the server refuses. Told the version, it
+  // writes the version.
+  test('a call its declared version does not have is sent back as the version it needs', async () => {
+    const totals = { ...GOOD, specVersion: '6', model: { fields: [...GOOD.model.fields, { key: 'total', type: 'number', label: 'Total' }] } }
+    const rounded = { target: 'total', kind: 'computed', cel: 'roundSignificant(dec(seats), 3)' }
+    const ask = scripted(
+      JSON.stringify({ ...totals, logic: { rules: [rounded] } }),
+      JSON.stringify({ ...totals, specVersion: '7', logic: { rules: [rounded] } }),
+    )
+
+    const result = await authorForm(ask, 'the total is the seats to three digits')
+
+    expect(result).toMatchObject({ ok: true, attempts: 2 })
+    const second = (ask as ReturnType<typeof vi.fn>).mock.calls[1]?.[0] as { user: string }
+    expect(second.user).toContain('/logic/rules/0/cel: A call to roundSignificant(decimal, int) needs specVersion "7"')
+  })
+
   test('a document the engine would not open is sent back in the engine’s words', async () => {
     // Used to pass this loop: valid against the schema, and the expression
     // check skips what the engine refuses. So a form with one misspelled field

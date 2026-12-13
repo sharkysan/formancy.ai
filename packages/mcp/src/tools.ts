@@ -2,7 +2,7 @@ import { authoringFacts, diffSchemas, schemaHash } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import type { Change, FormSchema } from '@formancy/spec'
 import { engineRefusal } from '@formancy/core'
-import { crossWidthComparisons, expressionProblems, runScenarios } from '@formancy/core/authoring'
+import { callVersionErrors, crossWidthComparisons, expressionProblems, runScenarios } from '@formancy/core/authoring'
 import type { Scenario } from '@formancy/core/authoring'
 
 /**
@@ -78,11 +78,14 @@ export function describeSpec(): ToolResult {
  */
 export function validateForm(document: unknown): ToolResult {
   const result = validateSchema(document)
-  if (!result.valid) {
+  // A call the declared version does not have is a version error as a later property is; the
+  // validator reads no CEL, so it is asked here, as publish asks it (0255).
+  const errors = result.valid ? callVersionErrors(result.schema) : result.errors
+  if (errors.length > 0) {
     return {
       ok: false,
-      summary: `Not a valid formancy document: ${String(result.errors.length)} problem(s). Fix these before publishing.`,
-      data: { valid: false, errors: result.errors },
+      summary: `Not a valid formancy document: ${String(errors.length)} problem(s). Fix these before publishing.`,
+      data: { valid: false, errors },
     }
   }
 

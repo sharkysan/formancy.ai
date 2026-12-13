@@ -5,7 +5,7 @@ import type { SchemaError } from '@formancy/spec/validate'
 import type { ServerDeps } from './deps.js'
 import type { ResolvedForm } from './use-cases.js'
 import { createFormEngine } from '@formancy/core'
-import { crossWidthComparisons, expressionProblems, misshapenTemporalLiterals, unknownReferences } from '@formancy/core/authoring'
+import { callVersionErrors, crossWidthComparisons, expressionProblems, misshapenTemporalLiterals, unknownReferences } from '@formancy/core/authoring'
 import { sourceNamesIn } from './options-membership.js'
 import { examplesThatStopHolding } from './examples.js'
 import type { AuditEntry } from './audit.js'
@@ -96,6 +96,11 @@ export async function publishForm(
   const validated = validateSchema(input.schema)
   if (!validated.valid) return { ok: false, kind: 'invalid_schema', errors: validated.errors }
   const schema: FormSchema = validated.schema
+
+  // The validator's version errors for what a rule calls, which it cannot read: a document saying
+  // version 6 that calls what 7 added is one spec 6's readers refuse or misread (0255).
+  const laterCalls = callVersionErrors(schema)
+  if (laterCalls.length > 0) return { ok: false, kind: 'invalid_schema', errors: laterCalls }
 
   try {
     createFormEngine({ schema, capabilities: deps.capabilities })

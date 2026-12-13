@@ -186,6 +186,28 @@ describe('publishForm', () => {
     expect(await resolveForm(deps, 'x')).toBeUndefined()
   })
 
+  // A version 6 document calling what version 7 added opens in this engine and is refused, or
+  // misread, by spec 6's last reader, 0.14.0, which a deployment may still render it with (0255).
+  // Refused as the validator refuses a later property, with the code a builder translates, and
+  // published once it says version 7.
+  test('refuses a call its declared version does not have, naming the version, and persists nothing', async () => {
+    const rounded: FormSchema = {
+      ...schema,
+      specVersion: '6',
+      logic: { rules: [{ target: 'total', kind: 'computed', cel: 'roundSignificant(dec(price), 3)' }] },
+    }
+
+    const outcome = await publishForm(deps, { path: 'x', schema: rounded })
+
+    if (outcome.ok || outcome.kind !== 'invalid_schema') throw new Error('expected the version to be refused')
+    expect(outcome.errors?.map(({ path, code, values }) => ({ path, code, values }))).toEqual([
+      { path: '/logic/rules/0/cel', code: 'version.call', values: { call: 'roundSignificant(decimal, int)', version: '7', declared: '6' } },
+      { path: '/logic/rules/0/cel', code: 'version.call', values: { call: 'dec(double)', version: '7', declared: '6' } },
+    ])
+    expect(await resolveForm(deps, 'x')).toBeUndefined()
+    expect((await publishForm(deps, { path: 'x', schema: { ...rounded, specVersion: '7' } })).ok).toBe(true)
+  })
+
   test('publishes it once the literal has a decimal point', async () => {
     const fixed: FormSchema = {
       ...schema,

@@ -57,6 +57,14 @@ describe('money cannot be mixed with doubles', () => {
     expect(error.hint).not.toMatch(/0\.19/)
   })
 
+  // `rate` is a double, and dec takes one now (0255): advice that dec takes only a quoted string
+  // or an int would send the author to write `dec(string(rate))`, which a small rate's exponent
+  // text breaks. But only from spec 7: a version 6 document following unqualified advice would be
+  // refused at publish, and the hint is the same whatever the version, so it says which.
+  test('says dec reads a double as the decimal it prints as, in spec 7', () => {
+    expect(rejection('price * rate').hint).toMatch(/in spec 7, a double, read as the decimal it prints as/)
+  })
+
   test('rejects comparing money against a bare integer', () => {
     const error = rejection('price > 0')
 
@@ -226,5 +234,118 @@ describe('money values crossing the boundary', () => {
     if (result.ok) return
     expect(result.error.code).toBe('invalid_value')
     expect(result.error.message).toMatch(/precision/)
+  })
+})
+
+/**
+ * A number field reaches a rule as a double (0255). Until `dec` took one, `dec(price)` over a number
+ * field type-checked, because the field is `dyn`, and failed for every value anybody entered.
+ */
+describe('a double becomes a decimal only through dec', () => {
+  const doubles: CompileOptions = { kind: 'computed', variables: { x: 'double', anything: 'dyn' } }
+  const half = { x: 1.2449999999999999, anything: 1.5 }
+
+  function run(source: string, bag: Record<string, unknown> = half) {
+    const compiled = compile(source, doubles)
+    if (!compiled.ok) throw compiled.error
+    return evaluate(compiled.program, bag, { capabilities })
+  }
+
+  // The answer a spreadsheet gives, which is why dec(double, int) exists at all.
+  test('dec(x, 15) rounds a near-half as a sheet keeping fifteen digits does', () => {
+    expect(run('string(round(dec(x, 15), 2))')).toMatchObject({ ok: true, value: '1.25' })
+  })
+
+  // The other side of the same fact: the shortest text is exact, and exactly below the half.
+  test('dec(x) keeps the double as it prints and rounds it down', () => {
+    expect(run('string(round(dec(x), 2))')).toMatchObject({ ok: true, value: '1.24' })
+  })
+
+  // A number field is declared dyn; dispatch must reach dec(double), not fail or pick another overload.
+  test('dec of a dyn number reaches dec(double)', () => {
+    expect(run('string(dec(anything))')).toMatchObject({ ok: true, value: '1.5' })
+  })
+
+  // A whole number in a number field is a JavaScript number too: it is a double here, never dec(int)'s bigint.
+  test('dec of a dyn whole number gives the integer', () => {
+    expect(run('string(dec(anything))', { ...half, anything: 5 })).toMatchObject({ ok: true, value: '5' })
+  })
+
+  // A small measured value was a rule error for its padding zeros, and the float noise dec(x) cannot read
+  // exactly is an error, never a number cut short.
+  test('dec(x, 15) reads a value below 1e-6, and dec(x) refuses noise past the twentieth place', () => {
+    expect(run('string(dec(x, 15))', { ...half, x: 9.99e-7 })).toMatchObject({ ok: true, value: '0.000000999' })
+    expect(run('string(dec(x))', { ...half, x: 0.1 * 0.0003 })).toMatchObject({ ok: false })
+  })
+
+  // The use logic.md recommends: two answers cut to fifteen digits, multiplied, rounded to the cent. With
+  // toPrecision's padding kept as places, 3 was 3.00000000000000 and 19.9 19.9000000000000, and their
+  // product's 27 places were refused past the ceiling, so the computed field held nothing for any
+  // quantity and price below 10,000; and a small factor times a three-place rate was refused the same way.
+  test.each([
+    ['string(round(dec(qty, 15) * dec(price, 15), 2))', { qty: 3, price: 19.9 }, '59.70'],
+    ['string(round(dec(qty, 15) * dec(price, 15), 2))', { qty: 1234, price: 0.1 + 0.2 }, '370.20'],
+    ['string(dec(qty, 15) * dec(price, 15))', { qty: 7, price: 59.699999999999996 }, '417.9'],
+    ['string(dec(qty, 15) * dec("0.077"))', { qty: 0.000123, price: 0 }, '0.000009471'],
+  ])('%s with %o is %s', (source, values, expected) => {
+    const compiled = compile(source, { kind: 'computed', variables: { qty: 'double', price: 'double' } })
+    if (!compiled.ok) throw compiled.error
+    expect(evaluate(compiled.program, values, { capabilities })).toMatchObject({ ok: true, value: expected })
+  })
+
+  // A typo such as "up" must not quietly round some other way.
+  test('an unknown rounding mode is an evaluation error naming the two modes', () => {
+    const result = run('round(dec("2.345"), 2, "up")')
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error.message).toMatch(/half-away-from-zero.*half-even/)
+  })
+
+  // Without the third argument reaching the mode, both spellings would round alike.
+  test('round takes a mode', () => {
+    expect(run('string(round(dec("2.345"), 2, "half-even"))')).toMatchObject({ ok: true, value: '2.34' })
+    expect(run('string(round(dec("2.345"), 2, "half-away-from-zero"))')).toMatchObject({ ok: true, value: '2.35' })
+  })
+
+  // Both overloads must reach roundSignificant, the mode included.
+  test('roundSignificant keeps trailing zeros, with and without a mode', () => {
+    expect(run('string(roundSignificant(dec("1.5"), 3))')).toMatchObject({ ok: true, value: '1.50' })
+    expect(run('string(roundSignificant(dec("0.0012345"), 4, "half-even"))')).toMatchObject({ ok: true, value: '0.001234' })
+    expect(run('string(roundSignificant(dec("9.99"), 2))')).toMatchObject({ ok: true, value: '10' })
+  })
+
+  // A division by zero in a rule gives Infinity; it must stop the rule, not become a number.
+  test.each([Infinity, NaN, 1e-21])('dec(%s) is an evaluation error', (value) => {
+    expect(run('dec(x)', { ...half, x: value }).ok).toBe(false)
+  })
+
+  // 18 digits would claim precision a double does not have; 0 would keep nothing.
+  test('digits outside 1 to 17 are an evaluation error', () => {
+    expect(run('dec(x, 18)').ok).toBe(false)
+    expect(run('dec(x, 0)').ok).toBe(false)
+    expect(run('roundSignificant(dec("1.5"), 0)').ok).toBe(false)
+  })
+
+  // A count a rule hands a function is checked before any work, as decimal.test.ts says: a published
+  // form calling one with a billion held the browser, and the server replaying every response, for 19.9 s.
+  test.each([
+    'roundSignificant(dec(x), 10000000)',
+    'roundSignificant(dec(x), 1000000000)',
+    'roundSignificant(dec(x), 1000000000, "half-even")',
+    'roundSignificant(dec(x), -1000000000)',
+    'round(dec(x), 1000000000)',
+    'round(dec(x), -1000000000)',
+    'round(dec(x), 1000000000, "half-even")',
+    'divide(dec(x), dec("3"), 1000000000)',
+    'dec(x, 1000000000)',
+  ])('%s is an evaluation error, refused before any work', (source) => {
+    const start = Date.now()
+    expect(run(source).ok).toBe(false)
+    expect(Date.now() - start).toBeLessThan(100)
+  })
+
+  // Exponent text reaching dec must give the exact decimal, never another number.
+  test('a double in exponent form gives the exact decimal', () => {
+    expect(run('string(dec(x))', { ...half, x: 1.5e-7 })).toMatchObject({ ok: true, value: '0.00000015' })
+    expect(run('string(dec(x))', { ...half, x: 1e21 })).toMatchObject({ ok: true, value: '1000000000000000000000' })
   })
 })

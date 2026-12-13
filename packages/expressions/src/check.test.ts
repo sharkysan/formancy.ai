@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { check } from './check.js'
 import { compile } from './compile.js'
 import { parse } from './parse.js'
+import { EXPRESSION_KINDS } from './kinds.js'
 import type { ExpressionKind } from './kinds.js'
 import type { VariableDeclarations } from './types.js'
 
@@ -83,6 +84,24 @@ describe('the function allow-list is a property of the expression kind', () => {
     expect(checkFor('items.filter(i, i.active).size() > 0', 'visible').ok).toBe(true)
     expect(checkFor('name.startsWith("a")', 'required').ok).toBe(true)
     expect(checkFor('name.trim().size() > 0', 'validate').ok).toBe(true)
+  })
+
+  // Rounding is as pure as `round`, so a kind that may round may round to significant digits, with
+  // a mode, from a double: a validate rule comparing a reading to three digits must not be refused
+  // for a function its kind was never told about (0255).
+  test.each(EXPRESSION_KINDS)('allows the decimal conversions and roundings wherever round is, in a %s expression', (kind) => {
+    const declared = { ...variables, reading: 'double' } as const
+    const checked = (source: string) => {
+      const parsed = parse(source, { variables: declared })
+      if (!parsed.ok) throw parsed.error
+      return check(parsed.ast, { kind, reproducible: true })
+    }
+    const comparison = (rounded: string) => `${rounded} == dec("1.25")`
+
+    expect(checked(comparison('round(total, 2)')).ok).toBe(true)
+    expect(checked(comparison('round(dec(reading), 2, "half-even")')).ok).toBe(true)
+    expect(checked(comparison('roundSignificant(dec(reading, 15), 3)')).ok).toBe(true)
+    expect(checked(comparison('roundSignificant(total, 3, "half-away-from-zero")')).ok).toBe(true)
   })
 })
 

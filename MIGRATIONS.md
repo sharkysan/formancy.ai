@@ -54,6 +54,12 @@ the documents.
   a value a computed rule writes is rounded, where it is shown. Either is refused beside a widget,
   and in a document declaring a version below 7
   ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- In a rule, `dec` of a number — `dec(price)`, the decimal it prints as, and `dec(price, 15)`, its
+  first fifteen significant digits — `round` with a rounding mode, `"half-away-from-zero"` or
+  `"half-even"`, and `roundSignificant`. A call to one in a document declaring a version below 7 is
+  refused at publish, naming the call: 0.14.0 refuses the last two and `dec` with digits when the
+  engine is built, and fails `dec(price)` at every evaluation
+  ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
 answers it was given, whether a person typed them or kept what a rule suggested. A `number` answer
@@ -513,6 +519,34 @@ with its reason, through `describeConformance`'s `skip`.
 
 Nothing stored converts, and a number field that says neither `grouping` nor `decimals` is the
 browser's number input it was.
+
+## A version 6 rule calling `dec` of a number is refused at publish (Unreleased)
+
+**If you run a server that has published a version 6 form whose rules call `dec` of a number
+field**, publishing it again is refused as `invalid_schema` with a `version.call` error naming
+`dec(double)`, until the document says version 7. `0.14.0` published such a rule, and it failed at
+every evaluation there, so a computed field it writes held nothing
+([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+
+What a stored version with one does after the upgrade: it is not checked again, and its rules do
+what they did on `0.14.0`. The engine compiles a version 6 document's rules without what version 7
+added, so `dec` of a number fails at every evaluation there as it did: a computed field it writes
+holds nothing, a `visible` or a `disabled` rule fails open, a `validate` rule refuses every
+response, and a `required` or a `skip` rule does not apply. The rule comes to work only in a new
+version declaring 7, and then does what it says: a field a `visible` rule hides has its answer
+cleared, and a response its `validate` rule refused is accepted.
+
+**Finding one.** Pass the document of each stored version to `callVersionErrors` from the new
+release's `@formancy/core/authoring`; it answers the errors publishing would refuse it with. It
+reads a rule with the fields declared as the model says, so `dec` of a value it cannot type — a
+row's member, a group's, `dyn()`, or any field in a rule that compares a field with null — is not
+found, and publishes and fails at every evaluation as on `0.14.0`: search the rules for `dec(` as
+well.
+
+**What to write instead.** Where every reader of the form runs this release, declare
+`specVersion: "7"`. Where one still runs `0.14.0`, write `dec(string(price))`, which `0.14.0`
+reads too, for a number `String` writes without an exponent: `1e-7` and `1e+21` fail there as
+*Not a decimal number*.
 
 ## A loop between computed fields that only field paths show is refused (Unreleased)
 

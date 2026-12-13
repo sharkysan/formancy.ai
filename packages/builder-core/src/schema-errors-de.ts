@@ -134,6 +134,8 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     'Eine Regel vom Typ „{kind}“ braucht specVersion „{version}“. Dieses Dokument sagt „{declared}“. Ändere es auf „{version}“ – alles, was schon im Dokument steht, funktioniert weiter, weil eine spätere Version nur hinzufügt.',
   'version.layoutKind':
     'Ein Layoutknoten vom Typ „{kind}“ braucht specVersion „{version}“. Dieses Dokument sagt „{declared}“. Ändere es auf „{version}“ – alles, was schon im Dokument steht, funktioniert weiter, weil eine spätere Version nur hinzufügt.',
+  'version.call':
+    'Ein Aufruf von {call} braucht specVersion „{version}“. Dieses Dokument sagt „{declared}“. Ändere es auf „{version}“ – alles, was schon im Dokument steht, funktioniert weiter, weil eine spätere Version nur hinzufügt.',
 
   // ------------------------------------- the shape, as the JSON Schema checks it
   'options.twoSources':

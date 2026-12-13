@@ -131,7 +131,7 @@ export const STARTER_SCHEMA = {
           { key: 'qty', type: 'number', label: { $t: 'items.qty' }, min: 1 },
           // Shown 1,234.50 and stored as the number, three places typed kept as three (0254).
           { key: 'unitPrice', type: 'number', label: { $t: 'items.unitPrice' }, grouping: true, decimals: 2 },
-          { key: 'lineTotal', type: 'number', label: { $t: 'items.lineTotal' }, grouping: true, decimals: 2 }, // Computed per row, never typed into; rounded only where shown.
+          { key: 'lineTotal', type: 'number', label: { $t: 'items.lineTotal' }, grouping: true, decimals: 2 }, // Computed per row, never typed into; rounded to the cent by its rule.
           // Computed too, and a tick box has no read-only state of its own, so it is drawn as
           // its answer in words, "Yes" or "No", in a read-only box (0216).
           { key: 'bulk', type: 'checkbox', label: { $t: 'items.bulk' } },
@@ -540,12 +540,12 @@ export const STARTER_SCHEMA = {
     rules: [
       { target: 'canton', kind: 'visible', cel: 'country == "CH"' },
       { target: 'canton', kind: 'required', cel: 'country == "CH"' },
-      // A computed value, per repeater row: `item` is the row being evaluated. Each row's
-      // line total is drawn read-only, because only this rule writes it (0181).
+      // A computed value, per repeater row: `item` is the row being evaluated, and the total is drawn read-only, as only this
+      // rule writes it (0181). Worked in decimals and rounded to the cent, so 3 × 19.90 is 59.7, not 59.699999999999996 (0255).
       {
         target: 'items[].lineTotal',
         kind: 'computed',
-        cel: '(item.qty == null || item.unitPrice == null) ? 0.0 : item.qty * item.unitPrice',
+        cel: '(item.qty == null || item.unitPrice == null) ? dec("0") : round(dec(item.qty) * dec(item.unitPrice), 2, "half-away-from-zero")',
       },
       { target: 'items[].bulk', kind: 'computed', cel: 'item.qty != null && item.qty >= 10.0' },
       {

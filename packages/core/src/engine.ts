@@ -237,6 +237,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   const topLevel = topLevelDataFields(schema.model.fields)
   const declarations: VariableDeclarations = Object.fromEntries(topLevel.map((def) => [def.key, bagType(def)]))
+  // A call a later version added is not there below it, so a published rule fails as on its version's readers (0255).
+  const specVersion = Number(schema.specVersion)
 
   if (rules.some((rule) => rule.target.includes('[]'))) {
     for (const reserved of Object.keys(ROW_VARIABLES)) {
@@ -253,7 +255,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     const marker = rule.target.indexOf('[]')
 
     if (marker === -1) {
-      const outcome = compile(rule.cel, { kind: rule.kind, variables: declarations })
+      const outcome = compile(rule.cel, { kind: rule.kind, variables: declarations, specVersion })
       if (!outcome.ok) throw new Error(refusedRule(rule, outcome.error, fieldsByKey))
       return { rule, program: outcome.program, targetPath: parsePath(rule.target) }
     }
@@ -263,10 +265,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       throw new Error(`Rule on "${rule.target}": "${rule.target.slice(0, marker)}" is not a repeater.`)
     }
     const memberWire = rule.target.slice(marker + '[].'.length)
-    const outcome = compile(rule.cel, {
-      kind: rule.kind,
-      variables: { ...declarations, ...ROW_VARIABLES },
-    })
+    const outcome = compile(rule.cel, { kind: rule.kind, variables: { ...declarations, ...ROW_VARIABLES }, specVersion })
     if (!outcome.ok) throw new Error(refusedRule(rule, outcome.error, fieldsByKey))
     return {
       rule,
@@ -315,7 +314,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const rows = createRows(store, interaction, (repeater) => withinTarget(computed, repeater.wire))
   const errorsByWire = new Map<string, string[]>()
   const serverErrorsByWire = new Map<string, string[]>()
-  const skips = createSkips({ rules: skipRules, pages: pageDefs, declarations, fields: fieldsByKey })
+  const skips = createSkips({ rules: skipRules, pages: pageDefs, declarations, specVersion, fields: fieldsByKey })
 
   /** Absence means visible, enabled, and not expression-required. Row-scoped
    *  entries use instance wires (`items[0].discount`). */

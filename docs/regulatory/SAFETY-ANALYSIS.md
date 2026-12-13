@@ -1309,6 +1309,65 @@ unrounded.
   and fails open ([0022](../decisions/0022-fail-open-fail-closed.md)), so a field it hides is shown, and a
   source reading the field through `optionsReads` is handed the string.
 
+### A14. A rule rounds a value other than the one its author meant
+
+*How it arises:* a number answer is a double, and arithmetic on doubles leaves noise: 3 × 19.90 is
+59.699999999999996, and a rate meant as 1.245 arrives as 1.2449999999999999, which rounds to 1.24
+where the sheet its author checks the form against, keeping fifteen significant digits, gives 1.25.
+Exact money is a `decimal`, and the way from a number field to one was the checker's hint, *convert
+the double or int side with dec()*: in 0.14.0 `dec(price)` type-checked, published, and failed at
+every evaluation, so the computed field held nothing. A rule that must round a half to the even
+neighbour, or to significant digits, could not say so.
+
+*Constraint:* a double becomes a decimal through `dec`, and rounding says how
+([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)):
+
+1. **`dec(x)` is the decimal the double prints as**, its shortest round-trip text with the exponent
+   written out, so a number typed with up to fifteen significant digits arrives as the number
+   typed, `19.90` as 19.9; **`dec(x, n)` is its first `n` significant digits**, rounded on the
+   double's exact value, so `dec(x, 15)` drops the noise arithmetic leaves. Either has the fewest
+   places that hold its digits, so a product of two adds only those. Which one a value needs is
+   the author's to say.
+2. **What has no exact decimal is an evaluation error, never a nearby decimal**: `NaN`, an infinity,
+   more than 20 places, digits past 20 places that are not zeros.
+3. **`round` and `roundSignificant` take `"half-away-from-zero"`, the default, or `"half-even"`**,
+   and any other string is an evaluation error naming both. A `computed` field holds nothing while
+   its rule errs ([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)),
+   a `visible` rule fails open and a `validate` rule closed ([0022](../decisions/0022-fail-open-fail-closed.md)).
+4. **A document declaring version 6 or below that calls one is refused at publish**, by MCP's
+   `validate_form` and in a model's run, naming the call, since 0.14.0, version 6's last reader,
+   refuses or fails each; and **the engine compiles its rules without them**, so a version 6 rule
+   calling `dec` of a number fails at every evaluation, as on 0.14.0 (E5).
+
+Verified by `packages/expressions/src/decimal.test.ts` — the doubles read as they print, the
+exponent written out, the noise dropped at fifteen digits, each refusal, both modes, and the
+significant-digit table with its carries — and `money.test.ts`, through CEL, where `dec(x, 15)`
+rounds 1.2449999999999999 to 1.25 and a misspelt mode errs naming both; by
+`packages/core/src/call-versions.test.ts` and the publish, MCP and model-run cases E5 names; and by
+*demonstrates money worked exactly* in `apps/playground/src/starter.test.ts`, which failed with
+59.699999999999996 against the starter's line total in doubles.
+
+*Residual:*
+
+- **Choosing the wrong `dec` is silent.** `dec(x)` on a computed double keeps its noise, so
+  1.2449999999999999 rounds to 1.24; `dec(x, 15)` on a typed number of sixteen digits cuts it,
+  `1234567.891234567` becoming `1234567.89123457`. Nothing tells the author.
+- **A product whose exact digits pass the twentieth place is refused**, as an evaluation error, not
+  rounded: two factors of fifteen significant digits between 1 and 10 have fourteen places each,
+  and `dec(4.0 / 3.0, 15) * dec(10.0 / 7.0, 15)` errs with *Decimal scale 28 exceeds the maximum
+  of 20*. The author rounds a factor first; a computed rule that does not holds nothing while it
+  errs.
+- **A misspelt mode is found when the rule runs**, not at publish: `round(d, 2, "half-up")` errs on
+  every evaluation, so a computed field holds nothing from the first answer.
+- **`dec(x)` reads the runtime's text for a double.** ECMA-262 requires the fewest digits that read
+  back to it, and where more than one last digit would do recommends the nearest rather than
+  requiring it. V8, which Node 24.21 runs, takes the nearest; no other engine was measured, so that
+  a browser on another engine and the server's replay read one double alike rests on that
+  recommendation (A2). `dec(x, n)` reads `toPrecision`, which the standard fixes.
+- **A version 6 `dec` of a number the check cannot type is published, and fails when it runs** —
+  a row's member, `dyn()`, any field in a rule that compares a field with null — as on 0.14.0, so
+  the author learns of it from a rule that does nothing, not at publish (E5).
+
 ## B — Correct data is lost or altered
 
 ### B1. Answers are orphaned when a field is renamed
@@ -2549,13 +2608,53 @@ measured that day, both spellings compile and evaluate.
 ### D2. An expression consumes unbounded time or memory
 
 *Constraint:* CEL is non-Turing-complete, so termination is guaranteed by
-construction. The facade adds structural limits on AST size and depth, and
-per-expression and per-submission wall-clock budgets
-([0017](../decisions/0017-expression-facade.md)). An adversarial review of this
-package found an unmetered `split()` — a small expression that could allocate
-without bound — and it was fixed.
+construction. The facade adds structural limits on AST size and depth, bounds on
+the values entering an expression (`limits.ts`), and a step budget for each
+evaluation, 20,000 by default, a step being a read of the values or a call into
+formancy's own functions, counted rather than timed so that a submission the
+browser accepted cannot fail its replay on a slower server (`budget.ts`,
+[0017](../decisions/0017-expression-facade.md)). `budget.ts` also takes a
+wall-clock ceiling, for a caller that hands it a clock; nothing in this repository
+does, and until 2026-12-13 this entry named per-expression and per-submission
+wall-clock budgets. An adversarial review of this package found an unmetered
+`split()` — a small expression that could allocate without bound — and it was
+fixed.
 
-*Residual:* a pathological form can still be slow within its budget.
+**A call into formancy's own functions is one step whatever it is handed.** What
+CEL's own calls read or produce is charged by its size — `size`, `split`, `join`
+and the calls that walk their receiver, `contains` to `trim` (`instrumentForMetering`
+in `cel.ts`) — but `dec`, `round`, `roundSignificant` and `divide` one step each,
+so each checks a count it is handed before it does any work. An automated
+security review of `roundSignificant` found it building a power of ten as long as
+the digits it was asked for before the ceiling of 20 places refused them:
+`roundSignificant(dec(1.5), 1000000000)` took 19.9 s on Node 24.21, and ten million
+digits 0.54 s, in the browser and in the server's replay of every response to a
+published form. The places a count of significant digits asks for are now checked
+against the ceiling before any work, and `rescale`, which builds the power of ten
+for a target scale, checks the scale itself
+([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+`round`, `divide` and `dec(x, n)` checked their counts before any work already.
+Verified by *a count past the ceiling is refused before any work* in
+`packages/expressions/src/decimal.test.ts` and *is an evaluation error, refused
+before any work* in `money.test.ts`: each refusal within 100 ms, for ten million, a
+billion and minus a billion. Six failed against the code before, and each of the
+two checks alone holds them.
+
+*Residual:* a pathological form can still be slow within its budget. The bound on
+what a call costs is each function's own: a function added later whose work grows
+with an argument is bounded only if it checks that argument, and no gate finds one
+that does not. And what is checked is a count, not **the digits of a decimal
+operand**, which only the value limits and the parser's limits bound: a
+decimal read from an answer has at most the 16,384 characters a value may hold
+(`limits.ts`), and a product has its factors' digits added. Measured on Node 24.21
+on 2026-12-13, median of seven: for one answer of 16,000 digits, `round` to 2 places
+took 0.4 ms and `roundSignificant` to 2 digits 1.8 ms; for 64 factors of it multiplied
+in pairs, a million digits, the whole expression took 82 ms with `round` and 403 ms with
+`roundSignificant`, which writes its operand out in decimal to count its digits and divides by a
+power of ten nearly as long; and for 84 multiplied one after another, the most the parser's 256
+nodes admit, 861 ms and 1,331 ms. A respondent sets only the values, each within 16,384
+characters and all within the server's 256 KB body; the expression is the author's, and an author
+who writes that one has a form that takes a second and more on every pass.
 
 ### D3. A form author's regular expression hangs the server
 
@@ -3990,6 +4089,41 @@ with the property gate removed, with a property added to the type alone, and wit
 to the schema alone. What it does not reach are the keys *inside* a property's value — a
 datagrid column's, an option image's — which arrived with the property that holds them and
 are compared with nothing.
+
+**What a rule calls is a version too, and the validator cannot read it.** A rule's expression
+is one string to `@formancy/spec`, which parses no CEL, so a version 6 document calling what
+version 7 added validated: `roundSignificant`, `round` with a mode and `dec` with digits, which
+0.14.0 refuses when the engine is built, and `dec` of a number, which 0.14.0 accepts and fails
+at every evaluation. `callVersionErrors` in `@formancy/core/authoring` names each such call as
+the validator names a later property, `version.call`, and the publish refuses it as
+`invalid_schema`, MCP's `validate_form` reports it and a model's run sends it back
+([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+Verified by `packages/core/src/call-versions.test.ts`, which failed against a check reading
+only the engine's declarations, only the strict ones, ignoring the version, or without
+`dec(double)`, and fails when a kind's allow-list gains a name the check does not know the
+version of; and by `packages/server-core/src/use-cases.test.ts`,
+`packages/mcp/src/tools.test.ts` and `packages/builder-core/src/authoring.test.ts`, each of
+which failed before its gate called the check.
+
+The engine compiles a document's rules for the version it declares, without what a later one
+added, and the check refuses a call that does not compile alone for that version, both reading
+one table, `ADDED_CALLS` in `@formancy/expressions`. So a version 6 document a version 6 reader
+cannot read is refused at publish, and one already stored — not checked again
+([0025](../decisions/0025-immutability-in-the-database.md)) — is worked out as 0.14.0 worked it
+out: its `dec` of a number fails at every evaluation, a `visible` or `disabled` rule failing
+open, a `validate` rule refusing every response, a `required` or `skip` rule not applying and a
+computed field holding nothing, where reading the call would have hidden a field and cleared
+its answer, or accepted a response that version refused. Verified by
+`packages/core/src/added-calls.test.ts`, each kind in version 6 and in version 7, in the
+browser and in the replay, every case failing with the engine ignoring the version, and by
+`packages/expressions/src/added-calls.test.ts`, each signature in the table absent below its
+version. *Residual:* a call is told by the types the checker gave its arguments, read with the
+fields declared as the model says, and `dec` of a value typed `dyn` compiles for version 6, so
+`dec` of a value nothing types — a row's member, a group's, `dyn()`, any field in a rule that
+compares a field with null — is published, and fails at every evaluation as on 0.14.0: the
+author is told by a rule that does nothing, not by the publish. A new overload is gated only if
+it is registered from its version through the table; one registered for every version is a call
+no version 6 reader has, and nothing here would see it.
 
 ## What a manufacturer must do with this
 

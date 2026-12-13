@@ -2,7 +2,7 @@ import { authoringBriefing, canonicalize, DECLINE_KEY } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import type { FormSchema } from '@formancy/spec'
 import { engineRefusal } from '@formancy/core'
-import { crossWidthComparisons, expressionProblems } from '@formancy/core/authoring'
+import { callVersionErrors, crossWidthComparisons, expressionProblems } from '@formancy/core/authoring'
 import { askChecked } from './answers.js'
 import type { AskModel, Checkable, Stop, Verdict } from './answers.js'
 
@@ -151,12 +151,15 @@ function checkDocument(answer: Checkable): Verdict<FormSchema, AuthoringProblem>
 
   const parsed = answer.value
   const validated = validateSchema(parsed)
-  if (!validated.valid) {
+  // A call the declared version does not have is refused at publish as a version error (0255), so
+  // it is one here: the validator reads no CEL, and this is the part of its job it cannot do.
+  const errors = validated.valid ? callVersionErrors(validated.schema) : validated.errors
+  if (errors.length > 0) {
     return {
       ok: false,
       problem: {
         kind: 'invalid-document',
-        detail: validated.errors.map((error) => `${error.path}: ${error.message}`).join('\n'),
+        detail: errors.map((error) => `${error.path}: ${error.message}`).join('\n'),
       },
     }
   }

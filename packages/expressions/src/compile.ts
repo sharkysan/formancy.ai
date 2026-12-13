@@ -15,6 +15,8 @@ export interface CompileOptions {
   readonly limits?: Partial<StructuralLimits> | undefined
   /** Refuse the clock and the random source, whatever the kind allows; see `CheckOptions`. */
   readonly reproducible?: boolean | undefined
+  /** The version of the document format the expression belongs to; see `ParseOptions`. */
+  readonly specVersion?: number | undefined
 }
 
 /**
@@ -55,6 +57,7 @@ export function compile(source: string, options: CompileOptions): CompileOutcome
   const parsed = parse(source, {
     variables: options.variables,
     limits: options.limits,
+    specVersion: options.specVersion,
   })
   if (!parsed.ok) return parsed
 
