@@ -155,7 +155,7 @@ comprehension would capture.
 | `error-codes.ts` | Types only: `BuiltInErrorCode`, every code the engine reports of its own accord, which the validators and the engine are typed against, and `ValidationReport` beside it. Nothing in the bundle ([0162](../decisions/0162-an-example-is-drafted-from-what-the-author-said.md)) |
 | `interaction.ts` | Touched state, which decides when a message is shown |
 | `wizard.ts` | Page navigation and per-page validation semantics |
-| `rows.ts` | A repeater's rows: their identity ([0041](../decisions/0041-repeater-row-identity.md)), the seeding to `minItems`, each new row with its fields' defaults (0197), `addRow`, `removeRow` and `moveRow` refused past the bounds with `canAdd` and `canRemove` saying so first — and doing nothing to a computed list (0218) or to any list of a form opened read-only ([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)), whose rows are held as given — `repeaterViolations`, what is wrong with the rows as a whole ([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)), and `pruneStale`, which drops a row rule's hidden, required or disabled state for a row that no longer exists |
+| `rows.ts` | A repeater's rows: their identity ([0041](../decisions/0041-repeater-row-identity.md)), the seeding to `minItems`, each new row with its fields' defaults (0197), `addRow`, `removeRow` and `moveRow` refused past the bounds with `canAdd` and `canRemove` saying so first — and doing nothing to a computed list (0218) or to any list of a form opened read-only ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)), whose rows are held as given — `repeaterViolations`, what is wrong with the rows as a whole ([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)), and `pruneStale`, which drops a row rule's hidden, required or disabled state for a row that no longer exists |
 | `strip.ts` | `clearOnHide` pruning, applied identically on client and server |
 | `summary.ts` | `summariseAnswers`, **a third entry, `@formancy/core/summary`**, which no renderer imports: a set of submissions read together against one version's document — how many answered each question, how many chose each option, a number's range and mean — which the admin draws above its submissions ([0206](../decisions/0206-a-forms-responses-are-summarised-by-question.md)) |
 | `review.ts` | `answersToReview`, in the words entry: every question the form now asks, said by the walk `answersInWords` takes — an answer in words, or *Not answered* — with its page and control, the one list both renderers draw before sending ([0204](../decisions/0204-answers-can-be-checked-before-they-are-sent.md), [0214](../decisions/0214-the-review-names-a-question-left-unanswered.md)) |
@@ -213,7 +213,7 @@ Published to npm so third-party renderers can self-certify
 `runner.ts` executes a fixture against it, with what each step does and asserts in `steps.ts`
 and answers compared by `compare.ts`'s equality, `validate.ts` refuses a fixture that
 could not run honestly — including one whose field has no resolvable accessible
-name, or that presses a control a form opened read-only does not draw (0256) — with the
+name, or that presses a control a form opened read-only does not draw (0258) — with the
 document's half of that in `validate-schema.ts`, and `builtin-fixtures.ts` is generated from `fixtures/*.json` with the
 case list pinned in a test, so a case that silently stopped being embedded is
 caught.

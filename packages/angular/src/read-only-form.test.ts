@@ -17,7 +17,7 @@ afterEach(() => {
 const CLOCK = { now: () => 0, today: () => '2026-09-27', random: () => 0.5 }
 
 /**
- * A form opened read-only, as Angular draws it (0256) — the React binding's
+ * A form opened read-only, as Angular draws it (0258) — the React binding's
  * `read-only-form.test.tsx`, case for case: the chrome the conformance suite cannot reach, the
  * check-answers step a host asks for with `review` and the last page of a wizard, and a choice
  * whose words come from a source, which no fixture can carry.

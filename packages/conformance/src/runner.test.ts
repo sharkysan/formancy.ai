@@ -702,7 +702,7 @@ describe('expectShown', () => {
 })
 
 /**
- * A form opened read-only (0256): `readOnly` reaches the driver's mount, and two reads say what a
+ * A form opened read-only (0258): `readOnly` reaches the driver's mount, and two reads say what a
  * person can do with what is drawn — whether a control a command names is there to press, and
  * whether a field's control takes an answer.
  */

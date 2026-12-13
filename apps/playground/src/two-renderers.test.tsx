@@ -396,7 +396,7 @@ describe('what the playground, as a host, draws beside a field', () => {
 })
 
 describe('the Read-only switch', () => {
-  // A record opened to be looked at (0256), shown with what each renderer holds: a visitor answers
+  // A record opened to be looked at (0258), shown with what each renderer holds: a visitor answers
   // a question, opens the form read-only and finds the answer there in a box that takes none, with
   // nothing to send — and opened to edit again, the answer is still theirs to change. Without the
   // answers handed over, the switch would show an empty form and demonstrate nothing.

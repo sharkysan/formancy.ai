@@ -3,7 +3,7 @@
 - **Status:** accepted; a computed repeater drawn as an ordinary one, superseded in part by
   [0218](0218-a-computed-repeater-is-the-rules-row-by-row.md); a computed field whose options come
   from a source said by its stored value, superseded in part by
-  [0256](0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md), which names it by
+  [0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md), which names it by
   its source
 - **Date:** 2026-10-29
 - **Deciders:** Daniel Bacher

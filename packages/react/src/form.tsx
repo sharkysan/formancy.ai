@@ -39,7 +39,7 @@ import type { FormancyFormProps, Registry } from './fields/internals.js'
  * submit control on the last page — a failed submit navigates to the first
  * page with a problem instead of leaving the user on a clean review page
  * staring at a rejection. A form opened read-only ends in neither a submit nor
- * a check-answers step: it has nothing to send (0256).
+ * a check-answers step: it has nothing to send (0258).
  */
 export function FormancyForm(props: FormancyFormProps) {
   const engine = useFormEngine()

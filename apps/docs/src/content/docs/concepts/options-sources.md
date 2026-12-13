@@ -180,7 +180,7 @@ A `labels` request names what a resumed draft or a saved record already holds, s
 an empty box over a stored answer. It is asked at most once per value. A choice drawn as its answer
 in words — one a computed rule writes, and every choice in a form opened read-only — asks only
 that, and never searches; a value the source does not name is said as stored
-([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## What a source may answer
 

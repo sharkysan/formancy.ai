@@ -6,7 +6,7 @@ import type { FormEngine, FormEngineOptions } from './engine-contract.js'
 import { parsePath } from './path.js'
 
 /**
- * A form opened read-only, `FormEngineOptions.readOnly` (0256): a stored record shown to somebody
+ * A form opened read-only, `FormEngineOptions.readOnly` (0258): a stored record shown to somebody
  * who may look at it and not change it.
  *
  * Every field is read-only and no write a person or a host makes lands, and viewing writes nothing

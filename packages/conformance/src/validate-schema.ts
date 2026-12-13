@@ -8,7 +8,7 @@ import { asRecord, describeValue } from './values.js'
 /**
  * The document a fixture ships with: its version, its fields and the rules over them.
  *
- * Split out of `validate.ts` when the budget refused the read-only steps (0256). A new field type
+ * Split out of `validate.ts` when the budget refused the read-only steps (0258). A new field type
  * or rule kind changes this half; a new step kind, the other — so a step is never written beside
  * the field walk it does not touch.
  */

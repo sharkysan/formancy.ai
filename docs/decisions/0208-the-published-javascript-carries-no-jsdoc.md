@@ -8,7 +8,7 @@
   beside it, to let [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md) in;
   later the same day from 18.5 to 19 kB, to let [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md)'s
   pairs in rather than shrink unrelated code to make room; and on 2026-12-13 from 19 to 20 kB, by the
-  owner's decision, to let [0256](0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)'s
+  owner's decision, to let [0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)'s
   read-only form and the three changes planned after it in.
 - **Verified by:** `apps/docs/src/bundles.test.ts`. *Hold every budget they have* fails when a
   bundle with a budget measures more than the Limit its §9.3 row states — watched failing with

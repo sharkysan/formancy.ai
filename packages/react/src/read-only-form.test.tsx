@@ -12,7 +12,7 @@ afterEach(cleanup)
 const CLOCK = { now: () => 0, today: () => '2026-09-27', random: () => 0.5 }
 
 /**
- * A form opened read-only, as React draws it (0256): the chrome the conformance suite cannot
+ * A form opened read-only, as React draws it (0258): the chrome the conformance suite cannot
  * reach — the check-answers step a host asks for with `review`, the last page of a wizard — and a
  * choice whose words come from a source, which no fixture can carry. The rest, a submit, a row's
  * controls and every box's `readonly`, is held in both renderers by the suite's

@@ -233,7 +233,7 @@ export function App() {
   }
 
   /*
-   * The form opened again with what each renderer held, read-only or to edit (0256): a stored
+   * The form opened again with what each renderer held, read-only or to edit (0258): a stored
    * record shown to be looked at is the same answers in a form that offers nothing to change. Kept
    * with the document it was opened over, so an edit to the JSON opens a new form, to edit, rather
    * than an empty record nobody can fill.

@@ -31,7 +31,7 @@ export interface RepeaterNode {
  * **A repeater a computed rule writes has the rule's rows and no others** (0218): none is topped
  * up, added, removed or moved, and `canAdd`/`canRemove` say so. A row that stood there while the
  * expression could not be evaluated was stored as computed, as a value typed into a computed
- * field was (0181). **Every list of a form opened read-only is held the same way** (0256): its
+ * field was (0181). **Every list of a form opened read-only is held the same way** (0258): its
  * rows are the record's, and a row given it, taken from it or moved would change the record.
  */
 export interface Rows {

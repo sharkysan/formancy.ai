@@ -977,6 +977,6 @@ createFormEngine({ schema, initialValue: record, readOnly: true })
 
 Opening writes nothing but what the computed rules work out, so a host that saves what the form
 holds after showing a record saves the record it opened
-([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
 SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch
 builds both engines again, with the answers each held, to open the form read-only or to edit.

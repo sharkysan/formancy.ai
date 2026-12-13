@@ -6,7 +6,7 @@ import { structuralEqual, withoutRowIds } from './compare.js'
 
 /*
  * What each step does to the form and what it asserts: the step's half of a run, which a new step
- * kind is written in. Split out of `runner.ts` when the budget refused the read-only steps (0256):
+ * kind is written in. Split out of `runner.ts` when the budget refused the read-only steps (0258):
  * running a fixture — mounting, auditing, reporting what failed — changes for other reasons than
  * what one step means, as `compare.ts`'s equality did before it.
  */

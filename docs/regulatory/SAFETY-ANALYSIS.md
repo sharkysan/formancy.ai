@@ -2103,7 +2103,7 @@ under the name of the person who sent the original.
 person it is attributed to never gave it.
 
 *Constraint:* `FormEngineOptions.readOnly`
-([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). The
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). The
 engine then writes nothing but what its computed rules work out: no default, no suggestion, no
 first or minimum rows, no answer cleared by a hiding, and opened with nothing it is an empty record,
 not a new form. `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
@@ -2175,7 +2175,7 @@ per-form, and there is no tenant boundary. A deployment serving more than one
 organisation must provide that boundary itself.
 
 A form opened read-only to show a record
-([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides
 neither who may read it nor who may write it: the flag is the browser's, and refusing a reader or
 a write is for the server's authorisation (B15).
 

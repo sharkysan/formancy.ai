@@ -1,4 +1,4 @@
-# 0256 — A form can be opened read-only, and viewing it writes nothing
+# 0258 — A form can be opened read-only, and viewing it writes nothing
 
 - **Status:** accepted
 - **Date:** 2026-12-13

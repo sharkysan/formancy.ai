@@ -180,7 +180,7 @@ export interface MountOptions {
   readonly locale?: string
   /** A named entry of the schema's `layouts` to draw the form with; absent, model order. */
   readonly layout?: string
-  /** Open the form read-only (`Fixture.readOnly`, 0256). A driver may not ignore it, as `locale`. */
+  /** Open the form read-only (`Fixture.readOnly`, 0258). A driver may not ignore it, as `locale`. */
   readonly readOnly?: boolean
 }
 

@@ -25,13 +25,13 @@ every box read-only. It is a view, not access control: a server still refuses ev
 not authorise. The playground's Read-only switch opens both previews again with the answers each
 holds. `@formancy/core` measures 19.013 kB brotli with it, past its 19 kB budget, which the owner
 raised to 20 kB for this and the three changes planned after it; `@formancy/react` 17.693 kB
-([0256](docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 **A choice from a source drawn as its answer is said by the source's name for what is stored**, in
 a field a computed rule writes and in every field of a form opened read-only: it said the stored
 key, `de` for Germany. It asks the source for names once, a `labels` request a source was not sent
 for such a field before, and never searches; a key the source does not name is said as stored. In
-Angular, a field that is read-only searches its source for nothing, as a disabled one does (0256).
+Angular, a field that is read-only searches its source for nothing, as a disabled one does (0258).
 
 **The conformance suite opens a fixture read-only**, with `"readOnly": true`, and reads what a
 person can do with what is drawn: `expectOffered` whether the control a command path names is there
@@ -39,7 +39,7 @@ person can do with what is drawn: `expectOffered` whether the control a command 
 `lines[0]#remove` — and `expectReadOnly` whether a field's box takes an answer, through the drivers'
 new optional `offers` and `readOnlyOf`. A read-only case ships with an editable companion mounted
 with the same record, which finds every control the first does not: without it, a driver that
-could find no control at all would pass (0256).
+could find no control at all would pass (0258).
 
 **Fixed: the server's image ran Node 22.12.0, without ten security releases of Node 22.** It runs
 Node 22.24.0 on Alpine 3.25, the newest 22, published on 2026-12-07. The Dockerfile named
@@ -656,7 +656,7 @@ calls them (0252).
 - **A conformance driver without `offers` and `readOnlyOf` fails the `read only form` and
   `read only form editable` cases**, saying so, and one that drops `readOnly` from its mount
   options fails the first: it finds the submit a form opened read-only does not draw. A driver for
-  a renderer implements both and passes `readOnly` to the engine ([0256](docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+  a renderer implements both and passes `readOnly` to the engine ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## 0.14.0 — 2026-11-16
 

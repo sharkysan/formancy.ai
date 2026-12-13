@@ -31,7 +31,7 @@ export function validateMount(fixture: Readonly<Record<string, unknown>>): Fixtu
 }
 
 /**
- * The steps that press a control a form opened read-only does not draw (0256): the driver would
+ * The steps that press a control a form opened read-only does not draw (0258): the driver would
  * look for it and crash, and a case that cannot run is the suite's bug, not the renderer's.
  */
 export const PRESSES_WHAT_READ_ONLY_DOES_NOT_DRAW: ReadonlySet<string> = new Set(['submit', 'addItem', 'removeItem'])

@@ -142,7 +142,7 @@ rules work out: no default, no suggestion, no first or minimum rows for a list, 
 cleared by a rule that hides its field, so what you save after showing it is what you opened.
 Nothing is touched, so no error is shown; `engine.validate()` still answers if you ask. Opened with
 nothing, it is an empty record rather than a new form, and `engine.submit()` throws
-([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 It is a view, not access control: anybody able to open the form can open it without the flag, so
 your server still decides who may read the record and refuses a write it did not authorise.

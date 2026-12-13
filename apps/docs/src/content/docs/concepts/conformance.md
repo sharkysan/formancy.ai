@@ -117,7 +117,7 @@ drawn: `expectOffered` whether the control a command path names is there to pres
 and `expectReadOnly` whether a field's box takes an answer, a `readonly` box or an
 `aria-readonly` control saying it does not. The validator refuses a read-only fixture with a step
 that presses a control such a form does not draw, since the driver would crash looking for it
-([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 A `false` from `offers` is only worth something next to a `true` for the same control, so the
 read-only case ships with an editable companion, mounted with the same record, that finds every

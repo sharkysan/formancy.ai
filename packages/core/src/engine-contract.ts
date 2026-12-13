@@ -62,7 +62,7 @@ export interface FormEngineOptions {
   /**
    * Opens the form to be looked at and not answered: a stored record shown to somebody who may
    * read it and not change it
-   * ([0256](../../../docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+   * ([0258](../../../docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
    *
    * Every field is read-only; `setValue`, `touch` and the row commands do nothing, `canAddRow` and
    * `canRemoveRow` answer false, and `submit` throws. The rules still run, so the form shows what
@@ -121,7 +121,7 @@ export interface FormEngine {
   /**
    * Add an empty row. Past the repeater's `maxItems` it throws, as a row index that is not a
    * row does (0184). On a repeater a computed rule writes, it does nothing, as `setValue` (0218), and
-   * in a form opened read-only (0256).
+   * in a form opened read-only (0258).
    */
   addRow(path: Path): void
   /** Whether `addRow` would add one: what a renderer asks before offering the button. */
@@ -153,7 +153,7 @@ export interface FormEngine {
   getFieldSnapshot(path: Path): FieldSnapshot
   /**
    * Not on a field a computed rule writes, or inside one: its value is the rule's (`readOnly`, 0181);
-   * nor anywhere in a form opened read-only (0256).
+   * nor anywhere in a form opened read-only (0258).
    * A write at a suggested field, around it or at the root (`[]`) releases it for good, even with the
    * value the rule suggested and even with nothing: the rule no longer writes it (0249). Of a pair,
    * two suggestions reading each other, a write to one takes the other back, so it is filled from
@@ -184,7 +184,7 @@ export interface FormEngine {
    */
   settle(): Promise<void>
   validate(): ValidationReport
-  /** Touches every field and validates them. Throws on a form opened read-only, which has nothing to send (0256). */
+  /** Touches every field and validates them. Throws on a form opened read-only, which has nothing to send (0258). */
   submit(): { ok: boolean; errors: Record<string, string[]> }
   /** Present when the schema has pages; the same instance for the form's lifetime. */
   wizard(): Wizard | undefined

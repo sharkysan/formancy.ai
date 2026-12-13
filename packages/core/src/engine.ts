@@ -304,7 +304,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const unwritable = new Set([...computed, ...staticTargets(schema.model)])
   const refusal = refusedDefault(schema.model, computed)
   if (refusal !== undefined) throw new Error(refusal)
-  // A new form starts with the document's defaults; anything handed in, as it was handed (0197); a read-only one is never new (0256).
+  // A new form starts with the document's defaults; anything handed in, as it was handed (0197); a read-only one is never new (0258).
   const readOnly = options.readOnly === true
   const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
   const store = createValueStore(withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))

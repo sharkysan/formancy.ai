@@ -521,7 +521,7 @@ describe('stepKind', () => {
 })
 
 /**
- * A fixture opened read-only (0256), and the two steps that say what a person can do with what is
+ * A fixture opened read-only (0258), and the two steps that say what a person can do with what is
  * drawn. A typo in either would assert against nothing: a command no driver knows is never found,
  * so `false` for it passes whatever the renderer draws.
  */

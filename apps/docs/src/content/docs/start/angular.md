@@ -154,7 +154,7 @@ list has no add, remove or move. Opening it writes nothing into the record but w
 rules work out — no default, no suggestion, no first or minimum rows, no answer cleared by a
 hiding — so what you save after showing it is what you opened. No error is shown, the wizard's
 Next does not hold a page, and `engine.submit()` throws. The React binding draws the same
-([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). It is a view, not access control: your server still decides who may read the record
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). It is a view, not access control: your server still decides who may read the record
 and refuses a write it did not authorise.
 
 ### Content of your own under a field

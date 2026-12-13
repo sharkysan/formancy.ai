@@ -552,7 +552,7 @@ body {
   min-width: 0;
 }
 
-/* Opens both previews again with their answers, read-only or to edit (0256). */
+/* Opens both previews again with their answers, read-only or to edit (0258). */
 .read-only-switch {
   display: inline-flex;
   align-items: center;

@@ -320,7 +320,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0213](0213-a-host-can-take-a-person-to-a-question.md) | A host can take a person to a question, by the function the summary and the review use | accepted |
 | [0214](0214-the-review-names-a-question-left-unanswered.md) | The review names a question left unanswered, from the walk a submission read back takes | accepted |
 | [0215](0215-a-list-of-ticks-draws-its-sources-rows.md) | A list of ticks draws its source's rows, as tick boxes or as a tag picker | accepted |
-| [0216](0216-a-computed-answer-is-read-not-operated.md) | A computed field with no read-only control is drawn as its answer in words | accepted; a computed repeater, superseded in part by 0218; a computed choice from a source said by its stored value, superseded in part by 0256 |
+| [0216](0216-a-computed-answer-is-read-not-operated.md) | A computed field with no read-only control is drawn as its answer in words | accepted; a computed repeater, superseded in part by 0218; a computed choice from a source said by its stored value, superseded in part by 0258 |
 | [0217](0217-what-no-form-runs-leaves-the-engine-barrel.md) | What only an author's tools run leaves the engine's barrel, for `@formancy/core/authoring` | accepted |
 | [0218](0218-a-computed-repeater-is-the-rules-row-by-row.md) | A repeater a computed rule writes is the rule's, row by row | accepted |
 | [0219](0219-focus-follows-a-row-a-person-adds-removes-or-moves.md) | Focus follows a row a person adds, removes or moves | accepted |
@@ -358,4 +358,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0255](0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md) | A double becomes an exact decimal, and rounding takes a mode | accepted |
 | [0256](0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md) | The lowest Node is one every package the engine and the server install declares | accepted; the image at the floor superseded by 0257, which runs it on an exact 22 at its digest |
 | [0257](0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | The image runs an exact Node 22 at its digest, the newest when it was pinned | accepted |
-| [0256](0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md) | A form can be opened read-only, and viewing it writes nothing | accepted |
+| [0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md) | A form can be opened read-only, and viewing it writes nothing | accepted |

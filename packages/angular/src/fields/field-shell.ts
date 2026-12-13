@@ -137,7 +137,7 @@ export abstract class FieldComponentBase {
     locale: () => this.engine.locale(),
     enabled: computed(() => this.sourceEnabled()),
     // Searched for nothing where nobody can choose: a disabled field, and a read-only one — a
-    // computed answer, every field of a form opened read-only (0256) — whose stored answer is
+    // computed answer, every field of a form opened read-only (0258) — whose stored answer is
     // still named, which is all it shows.
     disabled: computed(() => this.field.snapshot().disabled || this.field.snapshot().readOnly),
   })

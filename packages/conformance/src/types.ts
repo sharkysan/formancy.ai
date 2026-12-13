@@ -86,7 +86,7 @@ export interface ExpectNoErrorsStep {
 /**
  * Whether a person can find the control each command path names — `#submit`, `#next`, `#back`,
  * `contacts#add`, `contacts[0]#remove` — by its role and accessible name: `true` that it is drawn,
- * `false` that it is not. A form opened read-only draws no submit and no row controls (0256), and
+ * `false` that it is not. A form opened read-only draws no submit and no row controls (0258), and
  * the same form opened to edit draws them, which is what shows a `false` is the renderer's and not
  * a name the driver looked for wrongly. Read by `RendererDriver.offers`.
  */
@@ -97,7 +97,7 @@ export interface ExpectOfferedStep {
 /**
  * Whether the control at each path takes no answer from a person — drawn `readonly` or
  * `aria-readonly` — `true`, or takes one, `false`. A computed field's is read-only in every form
- * (0181), every field's in a form opened read-only (0256). Read by `RendererDriver.readOnlyOf`.
+ * (0181), every field's in a form opened read-only (0258). Read by `RendererDriver.readOnlyOf`.
  */
 export interface ExpectReadOnlyStep {
   readonly expectReadOnly: Readonly<Record<string, boolean>>
@@ -223,7 +223,7 @@ export interface Fixture {
    */
   readonly layout?: string
   /**
-   * Open the form read-only, `FormEngineOptions.readOnly` (0256): a stored record shown to be looked
+   * Open the form read-only, `FormEngineOptions.readOnly` (0258): a stored record shown to be looked
    * at. A driver may not ignore it, for the reason it may not ignore `locale`. The validator refuses
    * a step that presses a control such a form does not draw — `submit`, `addItem`, `removeItem`.
    */
