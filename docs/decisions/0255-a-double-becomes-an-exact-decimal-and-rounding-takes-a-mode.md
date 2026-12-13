@@ -82,8 +82,11 @@ being `10`. Zero is returned as it is. All of it is allowed wherever `round` is:
 
 **What has no exact decimal is an error, not a nearby decimal**: `NaN`, an infinity, a double whose
 shortest text has more than 20 places, digits past 20 places that are not zeros, and a mode other
-than the two. **Every count is checked before any work**, since the step budget charges a call one
-step whatever it is handed: the places, the significant digits and `dec`'s digits.
+than the two. **Every count is checked before any work**, since the step budget charges each of
+formancy's own functions one step whatever it is handed, as it charges `size`, `split`, `join` and
+the calls walking their receiver by size: the places, the significant digits and `dec`'s digits.
+The digits of a decimal operand are not a count, and are bounded only by the value limits and the
+parser's (SAFETY-ANALYSIS D2 has the measured cost).
 
 **A call a later version added is not there below it.** The calls this adds are listed with their
 version in one table, `ADDED_CALLS` in `@formancy/expressions`, and registered only for an

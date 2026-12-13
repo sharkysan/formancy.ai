@@ -114,7 +114,8 @@ probing the source,
 `decimal.ts` (scaled-integer money, so `price * 0.19` is a type error and
 `price * dec("0.19")` is required; a double read as the decimal it prints as or to its first
 significant digits, rounding by a mode or to significant digits, and every count a call is handed
-checked before any work, since the step budget charges a call one step whatever it is handed,
+checked before any work, since the step budget charges each of these functions one step whatever
+it is handed,
 [0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 A variable may be declared by member, each member with its own type

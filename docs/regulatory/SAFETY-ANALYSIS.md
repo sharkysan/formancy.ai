@@ -2620,8 +2620,11 @@ wall-clock budgets. An adversarial review of this package found an unmetered
 `split()` — a small expression that could allocate without bound — and it was
 fixed.
 
-**A call is one step whatever it is handed**, so a function whose work grows with
-an argument bounds that argument itself, before it does any work. An automated
+**A call into formancy's own functions is one step whatever it is handed.** What
+CEL's own calls read or produce is charged by its size — `size`, `split`, `join`
+and the calls that walk their receiver, `contains` to `trim` (`instrumentForMetering`
+in `cel.ts`) — but `dec`, `round`, `roundSignificant` and `divide` one step each,
+so each checks a count it is handed before it does any work. An automated
 security review of `roundSignificant` found it building a power of ten as long as
 the digits it was asked for before the ceiling of 20 places refused them:
 `roundSignificant(dec(1.5), 1000000000)` took 19.9 s on Node 24.21, and ten million
@@ -2637,10 +2640,21 @@ before any work* in `money.test.ts`: each refusal within 100 ms, for ten million
 billion and minus a billion. Six failed against the code before, and each of the
 two checks alone holds them.
 
-*Residual:* a pathological form can still be slow within its budget. And the bound
-on what a call costs is each function's own: a function added later whose work
-grows with an argument is bounded only if it checks that argument, and no gate
-finds one that does not.
+*Residual:* a pathological form can still be slow within its budget. The bound on
+what a call costs is each function's own: a function added later whose work grows
+with an argument is bounded only if it checks that argument, and no gate finds one
+that does not. And what is checked is a count, not **the digits of a decimal
+operand**, which only the value limits and the parser's limits bound: a
+decimal read from an answer has at most the 16,384 characters a value may hold
+(`limits.ts`), and a product has its factors' digits added. Measured on Node 24.21
+on 2026-12-13, median of seven: for one answer of 16,000 digits, `round` to 2 places
+took 0.4 ms and `roundSignificant` to 2 digits 1.8 ms; for 64 factors of it multiplied
+in pairs, a million digits, the whole expression took 82 ms with `round` and 403 ms with
+`roundSignificant`, which writes its operand out in decimal to count its digits and divides by a
+power of ten nearly as long; and for 84 multiplied one after another, the most the parser's 256
+nodes admit, 861 ms and 1,331 ms. A respondent sets only the values, each within 16,384
+characters and all within the server's 256 KB body; the expression is the author's, and an author
+who writes that one has a form that takes a second and more on every pass.
 
 ### D3. A form author's regular expression hangs the server
 

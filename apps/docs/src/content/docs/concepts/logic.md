@@ -666,10 +666,16 @@ entering an expression are bounded too (string length, list and map size,
 nesting depth), so a large payload is refused at the boundary instead of being
 discovered to be expensive halfway through.
 
-The meter charges a call one step whatever it is handed, so a count handed to a function — the
-places of `round` or `divide`, the digits of `dec` or `roundSignificant` — is checked by the
-function before it does any work: `roundSignificant(d, 1000000000)` is an error at once, where
-building the number it asks for took about twenty seconds on Node 24.21.
+The meter charges what CEL's own calls read or produce by its size — `size`, `split`, `join` and
+the string calls that walk their receiver — but each of formancy's own functions one step,
+whatever it is handed. So a count handed to one — the places of `round` or `divide`, the digits of
+`dec` or `roundSignificant` — is checked by the function before it does any work:
+`roundSignificant(d, 1000000000)` is an error at once, where building the number it asks for took
+about twenty seconds on Node 24.21. What no check bounds is how many digits a decimal has: one read
+from an answer has at most the 16,384 characters a value may hold, and a product adds its factors'
+digits, so an expression multiplying many long answers is slow within its budget. Measured on Node
+24.21 on 2026-12-13, rounding an answer of 16,000 digits took 0.4 ms with `round` and 1.8 ms with
+`roundSignificant`.
 
 No expression ever reaches `eval` or `new Function`. formancy runs under a
 strict `script-src 'self'` policy with no `unsafe-eval` and no configuration.

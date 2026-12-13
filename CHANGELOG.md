@@ -29,9 +29,9 @@ an infinity, more than 20 places, and a mode other than the two, which is found 
 — a computed field holds nothing meanwhile. Every count a call is handed is checked before any
 work: an automated security review of this change found `roundSignificant(dec(1.5), 1000000000)`
 building a billion-digit number before refusing it, 19.9 s on Node 24.21, in the browser and in
-the server's replay of every response, and the step budget charges a call one step whatever it is
-handed. `round`, `divide` and `dec` already checked theirs. The playground's line total is worked
-this way ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+the server's replay of every response, and the step budget charges each of formancy's own
+functions one step whatever it is handed. `round`, `divide` and `dec` already checked theirs. The
+playground's line total is worked this way ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 **A document declaring version 6 or below that calls `roundSignificant`, `round` with a mode or
 `dec` of a number is refused at publish**, as a version error naming the call, `version.call`, in
