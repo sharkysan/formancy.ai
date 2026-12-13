@@ -10,15 +10,26 @@ later.
 
 ## Unreleased
 
+**Fixed: the server's image ran Node 22.12.0, without ten security releases of Node 22.** It runs
+Node 22.24.0 on Alpine 3.25, the newest 22, published on 2026-12-07. The Dockerfile named
+`node:22.12-alpine`, which no release moved, and Node published 22.13.1 on 2025-01-21 and nine more
+security releases since, by nodejs.org's release index; every image released here, `0.14.0`'s
+among them, has none of them. Both stages now name an exact release at the digest of its tag's
+index, so a release pulls the base CI built, and a test holds it to formancy's range and to the
+major `verify` runs the server's suites on; a newer Node is still a change made by hand, and
+nothing here sees one appear. The image's build starts pnpm with the corepack 22.24.0 bundles, and
+installs none from the network. What a host notices is the runtime under the server, the same
+major ([0257](docs/decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)).
+
 **Breaking: formancy runs on Node 22.19 or later, where it said 22.12, and the server takes undici
 8.14.1, for five advisories, four of them high.** The server delivers webhooks and reaches the
 object store through undici, and every release of undici 8 declares Node 22.19, 8.10.2, which the
 image held, as well. The releases that fix the advisories, from 8.12.2, do not even load on Node
 22.12 to 22.14: they bind `zlib.createZstdDecompress`, which Node adds in 22.15. So a host on Node
-22.12 to 22.18 upgrades Node first. `@formancy/server` asks for `undici ^8.14.1`, the image runs
-`node:22.19-alpine`, and CI's `node` job runs the engine and the server on 22.19.0 and 24. A test
-now reads every package the engine and the server install from the lockfile, and fails when one
-declares a Node the lowest tested does not reach
+22.12 to 22.18 upgrades Node first. `@formancy/server` asks for `undici ^8.14.1`, and CI's
+`node` job runs the engine and the server on 22.19.0 and 24. A test now reads every package the
+engine and the server install from the lockfile, and fails when one declares a Node the lowest
+tested does not reach
 ([0256](docs/decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 
 **Fixed: `@formancy/server` 0.14.0, installed afresh from npm, does not start on Node 22.12 to

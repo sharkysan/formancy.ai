@@ -167,6 +167,28 @@ describe('the versions formancy says it supports', () => {
     expect(refusing).toEqual([])
   })
 
+  test('and the image runs one exact Node at its digest, which the range admits and `verify` runs the major of', () => {
+    // The image ran 22.12.0 for a year, a tag nothing moved, while Node published ten security
+    // releases of 22. Pinned to an exact release at its index's digest, a bump is a reviewed
+    // change of two lines and the image a release builds is the one CI built; held to the
+    // range and to the major `verify` runs, so the server's suites run on that line (0257). A
+    // newer release than the pin is not seen here: that needs the network.
+    const bases = read('packages/server/Dockerfile')
+      .split('\n')
+      .filter((line) => line.startsWith('FROM '))
+      .map((line) => line.split(/\s+/)[1])
+    expect(bases).toHaveLength(2)
+    expect(new Set(bases).size, 'the build and the runtime stage build on one image').toBe(1)
+    const pinned = /^node:(\d+\.\d+\.\d+)-alpine\d+\.\d+@sha256:[0-9a-f]{64}$/.exec(bases[0]!)
+    expect(pinned, `${bases[0]} is not an exact Node on an exact Alpine at its digest`).not.toBeNull()
+
+    const node = pinned![1]!
+    expect(semver.satisfies(node, declared().node), `Node ${node} is outside ${declared().node}`).toBe(true)
+    const workflow = parse(read('.github/workflows/ci.yml')) as { jobs: Record<string, { steps: { with?: { 'node-version'?: string | number } }[] }> }
+    const verified = workflow.jobs.verify!.steps.flatMap((step) => (step.with?.['node-version'] === undefined ? [] : [String(step.with['node-version'])]))
+    expect(verified).toEqual([String(semver.major(node))])
+  })
+
   test('and Angular Material is promised at the range Angular is', () => {
     // Angular refuses siblings at different versions, so Material's range is Angular's.
     expect(declaredPeer('@angular/material')).toBe(declared().angular)
