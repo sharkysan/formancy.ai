@@ -71,7 +71,7 @@ What it does **not** do, and must not be assumed to do:
 | Layer | Requirement |
 |---|---|
 | Runtime (engine, spec, expressions, builder-core) | Any ECMAScript 2023 environment. **No DOM and no Node APIs are used** ([0008](../decisions/0008-layered-packages.md)). `builder-core` additionally uses the ECMA-402 `Intl.PluralRules` and `Intl.ListFormat` for the builder's own words ([0114](../decisions/0114-the-builder-speaks-the-authors-language.md)), and so does `core`'s second entry, `@formancy/core/words`, for the renderers' own words in the form's language ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)); the engine itself does not. `spec`'s `numberSeparators` asks `Intl.NumberFormat` for the separators a locale writes Latin digits with, once per form where the host gives none, and nothing else formats a number through `Intl` but a file's size in the words ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). Every current browser and the official Node builds carry the locale data; a runtime without data for the builder's or the form's language — Node built with `small-icu` — words counts and joins lists in English, writes numbers with English separators, and says nothing. The separators are the runtime's locale data, not this package's: `de-CH` groups with a straight apostrophe on Node 24.21 (ICU 78.3, CLDR 48.0), and an entry takes the typographic one, U+2019, as the same separator. A rule's `dec` of a number, in the unreleased spec 7, reads the runtime's shortest text for the double: ECMA-262 requires the fewest digits that read back to it and only recommends the nearest where more than one last digit would do, so that a browser and the server read one double alike rests on that recommendation, which V8 on Node 24.21 follows — the smallest double, which every text from `3e-324` to `7e-324` reads back to, prints as `5e-324` — and which was measured on no other engine ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)) |
-| Runtime (server) | Node.js `>=22.12.0`; tested on 22.12.0 and 24, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)) |
+| Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0 and 24, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies* |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
 | Renderer (Angular) | `@angular/core` `^22.0.0` (peer dependency), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
 | Database (server only) | PostgreSQL 17 or 18 |
@@ -104,7 +104,7 @@ not separately assessing `@formancy/spec`.
 | `@formancy/react` | `uqr ^0.1.3` (React is a peer) |
 | `@formancy/angular` | `tslib ^2.8.0`, `uqr ^0.1.3` (Angular Material and its CDK are optional peers, for `/material` only; Angular is a peer) |
 | `@formancy/server-core` | `@noble/hashes ^2.4.0`, `recheck ^4.5.0` |
-| `@formancy/server` | `@anthropic-ai/sdk ^0.132.1`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.9`, `undici ^8.10.2` |
+| `@formancy/server` | `@anthropic-ai/sdk ^0.132.1`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.9`, `undici ^8.14.1` |
 | `@formancy/mcp` | `@modelcontextprotocol/sdk ^1.30.1`, `zod ^4.6.5` |
 | `@formancy/cli` | none |
 | `@formancy/themes` | none (CSS only) |
@@ -279,6 +279,19 @@ IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 defects found by review are named there rather than summarised away. What follows is what a
 manufacturer characterising `0.14.0` needs on one page, with the anomalies of earlier releases
 that `0.5.0` to `0.14.0` fix, so that one still running them knows what it is upgrading away from.
+
+**`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
+which it says it runs on.** It asks for `undici ^8.10.2`, every release of which declares Node
+`>=22.19.0`, and npm resolves the newest, 8.14.1, which binds `zlib.createZstdDecompress` as it
+loads; Node adds it in 22.15. Its `dist/main.mjs` stops with `TypeError: Cannot read properties of
+undefined (reading 'bind')` before it reads its configuration on 22.12.0 and 22.14.0, and starts
+on 22.15.0, measured on Windows on 2026-12-13. The published image is built from the lockfile, at
+undici 8.10.2, and is not affected; nor is a host that imports the package without its `main`,
+since its entry loads no undici. Found after `0.14.0` was released, when undici's advisories were
+taken; the run at the floor passed, because the lockfile's undici loads there. Run it on Node
+22.19 or later, which the next release requires, with undici 8.14.1, whose fixes for five
+advisories 8.10.2 lacks
+([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,

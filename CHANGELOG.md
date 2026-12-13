@@ -10,6 +10,26 @@ later.
 
 ## Unreleased
 
+**Breaking: formancy runs on Node 22.19 or later, where it said 22.12, and the server takes undici
+8.14.1, for five advisories, four of them high.** The server delivers webhooks and reaches the
+object store through undici, and every release of undici 8 declares Node 22.19, 8.10.2, which the
+image held, as well. The releases that fix the advisories, from 8.12.2, do not even load on Node
+22.12 to 22.14: they bind `zlib.createZstdDecompress`, which Node adds in 22.15. So a host on Node
+22.12 to 22.18 upgrades Node first. `@formancy/server` asks for `undici ^8.14.1`, the image runs
+`node:22.19-alpine`, and CI's `node` job runs the engine and the server on 22.19.0 and 24. A test
+now reads every package the engine and the server install from the lockfile, and fails when one
+declares a Node the lowest tested does not reach
+([0256](docs/decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
+
+**Fixed: `@formancy/server` 0.14.0, installed afresh from npm, does not start on Node 22.12 to
+22.14, which it says it runs on.** Its `undici ^8.10.2` resolves to 8.14.1 today, which throws
+`TypeError: Cannot read properties of undefined (reading 'bind')` as `dist/main.mjs` loads, before
+the server reads its configuration: measured on 22.12.0 and 22.14.0, and it starts on 22.15.0. The
+published image, built from the lockfile at undici 8.10.2, is not affected, and nor is an import of
+the package's entry, which loads no undici. On 0.14.0, run it on Node 22.19 or later. Found when the
+advisories were taken: the run at 22.12 passed on the lockfile's undici, and nothing read what undici
+declares.
+
 **Added: a rule can make a number field's answer an exact decimal, and round it by a mode or to
 significant digits**, in spec 7. `dec(price)` is the decimal the answer prints as, the shortest
 text that reads back to the same double, its exponent written out, so `round(dec(qty) *
@@ -524,9 +544,8 @@ move to 5.12.9, 9.10.2, 10.7.7, 3.1.9 and 4.2.4, and 4.6.7, each within the rang
 installing the package afresh from npm resolves them already. `@formancy/mcp`'s MCP SDK, hono,
 `@hono/node-server`, body-parser and qs move the same way, to 1.32.2, 4.13.24, 2.1.11, 2.4.0 and
 6.17.2, as do the build tools' cross-spawn, postcss-selector-parser, source-map-js, sharp and
-smol-toml, which no package carries. No manifest changes. **undici stays at 8.10.2**, and its five
-advisories open: every release that fixes them asks for Node 22.19, and formancy is tested from
-22.12.
+smol-toml, which no package carries. No manifest changes. undici moves with the Node formancy runs
+on, above.
 
 **Breaking, for a server with published forms.** [`MIGRATIONS.md`](MIGRATIONS.md) says how to find
 one and what to write instead.

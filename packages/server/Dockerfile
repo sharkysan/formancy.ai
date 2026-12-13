@@ -6,13 +6,13 @@
 #   docker build -f packages/server/Dockerfile -t formancy/server .
 
 # ---------------------------------------------------------------- build stage
-FROM node:22.12-alpine AS build
+FROM node:22.19-alpine AS build
 WORKDIR /repo
 
-# Node 22.12 bundles a corepack whose signature verification fails against the
-# current npm registry keys — the same failure a contributor hits on a fresh
-# clone (docs/architecture/02-constraints.md). Upgrading corepack first is the
-# fix in both places.
+# Node 22.19 bundles corepack 0.34.0, which cannot start pnpm 12: it looks for
+# a bin/pnpm.cjs that pnpm 12 does not ship — the same failure a contributor
+# hits on a fresh clone (docs/architecture/02-constraints.md). Upgrading
+# corepack first is the fix in both places.
 RUN npm install -g corepack@latest && corepack enable pnpm
 
 # The manifests and the lockfile first, so that a change to source code does not
@@ -50,7 +50,8 @@ RUN pnpm --filter @formancy/server... build
 RUN pnpm --filter @formancy/server --prod deploy /app
 
 # -------------------------------------------------------------- runtime stage
-FROM node:22.12-alpine AS runtime
+# The lowest Node formancy runs on, which CI's `node` job tests (0256).
+FROM node:22.19-alpine AS runtime
 WORKDIR /app
 
 # Nothing here needs to write to its own filesystem, and nothing needs root.

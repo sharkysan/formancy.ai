@@ -20,8 +20,8 @@ starts at the version this package's suite runs.
 It declares no Node of its own. The Node it runs on is ESLint's, which its
 `eslint` peer and its `@eslint/js` dependency both declare as
 `^20.19.0 || ^22.13.0 || >=24` (ESLint 10.13.0 and `@eslint/js` 10.0.1, read on
-2026-10-30). That is the floor that binds, and it is above the `>=22.12.0`
-formancy.ai's own manifest declares.
+2026-10-30). That is the floor that binds, not the `>=22.19.0` formancy.ai's
+own manifest declares for the packages it runs.
 
 `eslint.config.mjs`:
 

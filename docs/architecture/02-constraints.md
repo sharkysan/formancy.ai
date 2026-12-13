@@ -13,7 +13,8 @@ without them.
 | **Angular requires its own build toolchain** | The Angular Package Format needs partial-Ivy compilation, so `ng-packagr` is mandatory alongside `tsdown`. Two publishing toolchains, permanently ([0037](../decisions/0037-turborepo-over-nx.md)) |
 | **Angular 22 is zoneless and OnPush by default** | An external store bound naively produces either missed updates or a whole-form re-render per keystroke. The subscription API had to be designed for this, which is why Angular was built second rather than last ([0020](../decisions/0020-identity-stable-snapshots.md)) |
 | **Buyers in banking and government cannot permit `unsafe-eval`** | No `eval` and no dynamic function construction anywhere; CEL is interpreted and the schema validator is generated ahead of time ([0040](../decisions/0040-no-eval.md)) |
-| **Node 22.12's bundled corepack fails signature verification** | Contributors need `npm install -g corepack@latest`. Recorded because it blocks a fresh clone and the error message does not say why |
+| **Node 22.19's bundled corepack cannot start pnpm 12** | Its corepack, 0.34.0, looks for a `bin/pnpm.cjs` pnpm 12 does not ship, and 22.12's failed signature verification. Contributors need `npm install -g corepack@latest`. Recorded because it blocks a fresh clone and the error message does not say why |
+| **The lowest Node is the highest any package the engine and the server install declares** | 22.19.0, undici's. A dependency that raises its own fails `apps/docs/src/compatibility.test.ts`, and the floor moves with a CHANGELOG line or the dependency is held back. The development tools ask for more, Angular 22's for 22.22.3, and are not held ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)) |
 
 ### What the isomorphic constraint cost in practice
 
