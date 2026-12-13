@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { createFormEngine } from '@formancy/core'
@@ -177,6 +178,46 @@ describe('a form opened read-only, in React', () => {
 
     expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Customer' })).toHaveProperty('readOnly', true)
+  })
+
+  // StrictMode runs an effect, cleans it up and runs it again. The first run marked the stored
+  // value as asked before asking, the cleanup aborted the request, and the second asked nothing:
+  // a source that honours its signal never answered, and the box said `de` for good. The live
+  // chooser recovers when somebody searches; an answer box has no search to recover by.
+  test('says a sourced choice by its name under StrictMode, with a source that honours its signal', async () => {
+    const asked: OptionsRequest[] = []
+    const sources: OptionsSources = {
+      countries: {
+        debounceMs: 0,
+        resolve: (request) =>
+          new Promise((resolve, reject) => {
+            asked.push(request)
+            const answer = setTimeout(() => resolve(COUNTRIES.filter((row) => request.values.includes(row.value))), 5)
+            request.signal.addEventListener('abort', () => {
+              clearTimeout(answer)
+              reject(new DOMException('The request was aborted', 'AbortError'))
+            })
+          }),
+      },
+    }
+    const engine = createFormEngine({ schema: order, capabilities: CLOCK, initialValue: { country: 'de' }, readOnly: true })
+    render(
+      <StrictMode>
+        <FormancyProvider engine={engine}>
+          <OptionsSourcesProvider value={sources}>
+            <FormancyForm onSubmit={() => undefined} />
+          </OptionsSourcesProvider>
+        </FormancyProvider>
+      </StrictMode>,
+    )
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Country' })).toHaveProperty('value', 'Germany'))
+    // The rehearsal's request, aborted, and the one asked again in its place — and none after the
+    // answer: un-marked only when aborted unanswered, so a name the source gave is not asked twice.
+    expect(asked.map((request) => [request.kind, request.values])).toEqual([
+      ['labels', ['de']],
+      ['labels', ['de']],
+    ])
   })
 
   // A key the source no longer names is the record's answer still: said as stored, not blanked.

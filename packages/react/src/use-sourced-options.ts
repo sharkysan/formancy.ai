@@ -251,13 +251,15 @@ export function useSourcedOptions(
   const askedFor = useRef<Set<string>>(new Set())
   useEffect(() => {
     if (!enabled || source === undefined || storedKey === '') return
+    const asked = askedFor.current
     // Every value not yet asked about, in one request: a list of ticks resumed with five
     // answers asks once, not five times.
-    const unnamed = storedKey.split('\u0000').filter((value) => !named.has(value) && !askedFor.current.has(value))
+    const unnamed = storedKey.split('\u0000').filter((value) => !named.has(value) && !asked.has(value))
     if (unnamed.length === 0) return
-    for (const value of unnamed) askedFor.current.add(value)
+    for (const value of unnamed) asked.add(value)
 
     const controller = new AbortController()
+    let settled = false
     void ask(source, {
       kind: 'labels',
       source: name ?? '',
@@ -272,6 +274,7 @@ export function useSourcedOptions(
       signal: controller.signal,
     })
       .then((answer) => {
+        settled = true
         // Either shape: a source that pages answers its labels the way it answers a
         // search, and nothing about a name asked for needs `more` or `withheld`.
         const accepted = acceptRemoteAnswer(answer)
@@ -284,9 +287,17 @@ export function useSourcedOptions(
       })
       // A name that does not arrive is not an error anybody can act on: the control
       // shows the raw value, exactly as it does for an authored option with no label.
-      .catch(() => undefined)
+      .catch(() => {
+        settled = true
+      })
 
-    return () => controller.abort()
+    return () => {
+      // Aborted before it answered — StrictMode's rehearsal, a change of source — nothing was
+      // learned, so the next run asks again. Left marked, a source that honours its signal never
+      // answered, and an answer box, with no search to recover by, said the key for good (0258).
+      if (!settled) for (const value of unnamed) asked.delete(value)
+      controller.abort()
+    }
   }, [enabled, source, name, path, storedKey, named, engine, answersNow])
 
   if (name === undefined) {

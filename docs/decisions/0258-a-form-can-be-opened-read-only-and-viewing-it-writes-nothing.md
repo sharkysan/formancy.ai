@@ -43,6 +43,8 @@
     read-only list. React's *closes the review when a read-only engine replaces the one it
     checked*, flat and paged, failed while the review was a flag that outlived the swap and ended
     in a Submit that threw; Angular is handed its engine once, by `provideFormancy`, and has no swap.
+    React's *says a sourced choice by its name under StrictMode* failed while a value was marked as
+    asked before its request: StrictMode's rehearsal aborted it, and the box said `de` for good.
   - **`packages/conformance/fixtures/read-only-hidden-and-static.json` and `computed-hidden.json`**,
     under every driver, and *draws static text as its words and a hidden field as nothing* in each
     binding's `read-only-form` test: a hidden field draws nothing and static text its words, read
