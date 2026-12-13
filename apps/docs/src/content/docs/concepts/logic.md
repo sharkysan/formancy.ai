@@ -102,7 +102,7 @@ computed field keeps nothing from one answer to the next, so there it is empty,
 and read empty
 ([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 
-The field snapshot says so with `readOnly`, and both renderers draw the text,
+The field snapshot says so with `computed` and `readOnly`, and both renderers draw the text,
 paragraph, number, date, time and date-and-time controls with `readonly`, which
 leaves the value in the tab order and announced as read-only. Not `disabled`:
 that would take it out of the tab order and grey out a number somebody is meant
