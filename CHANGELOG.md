@@ -339,6 +339,18 @@ document lists the rules in, and the replay can store none. Recorded as debt, no
   for the member it reads, so both are accepted and compute the same in the browser and on the
   replay.
 
+**Changed: `@formancy/angular` and `@formancy/builder-angular` are built and tested with Angular
+22.3.3**, where they were with 22.1.7, and `@angular/build` 22.3.1. Their peer ranges stay
+`^22.0.0`, and CI's install test still runs at 22.0.0 as well as the newest 22, so an application on
+any Angular 22 takes them as before; `@angular/material` and `@angular/cdk` are tested at 22.3.3.
+The move is for the development tools' advisories: `@angular/build` 22.1.8 pinned vite 8.1.5 and
+piscina 5.2.0, and `@testing-library/angular` brought `@angular/router` 22.1.7, each with one
+published; the workspace's vite moves to 8.4.2 and Vitest to 5.1.2, within their ranges, for the
+same reason. The Analog Vite plugin moves to 2.9.8 with them: 2.7.2 does not await the hash
+`@angular/build` 22.3 now initialises, and every build with it fails. ng-packagr stays at 22.1.1:
+every release of it is now marked deprecated in favour of `@angular/build`'s library builder, which
+is a change of its own.
+
 **Changed, on formancy.ai: the product pages no longer list what each module does not do yet.**
 They are where a buyer decides, and each module's own pages, which they link, say it in full with
 the reasons; the status keeps the release, its date and the developer-preview mark, and now stands

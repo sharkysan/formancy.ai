@@ -9,7 +9,7 @@ without them.
 | Constraint | Consequence |
 |---|---|
 | **The engine must run in a browser and in Node from one build** | `@formancy/core`, `@formancy/spec`, `@formancy/expressions` and `@formancy/builder-core` use no DOM API, no Node API and no ambient global. They deliberately have no `@types/node`, so the compiler enforces this ([0006](../decisions/0006-one-engine-build.md), [0008](../decisions/0008-layered-packages.md)) |
-| **Angular 22 pins the TypeScript version** | `@angular/compiler-cli` 22.1.7 declares `typescript: ">=6.0 <6.1"`. TypeScript `latest` is 7.0.2 and is rejected, so the whole monorepo is pinned to `~6.0.3` ([0039](../decisions/0039-pin-typescript.md)) |
+| **Angular 22 pins the TypeScript version** | `@angular/compiler-cli` 22.3.3 declares `typescript: ">=6.0 <6.1"`. TypeScript `latest` is 7.0.2 and is rejected, so the whole monorepo is pinned to `~6.0.3` ([0039](../decisions/0039-pin-typescript.md)) |
 | **Angular requires its own build toolchain** | The Angular Package Format needs partial-Ivy compilation, so `ng-packagr` is mandatory alongside `tsdown`. Two publishing toolchains, permanently ([0037](../decisions/0037-turborepo-over-nx.md)) |
 | **Angular 22 is zoneless and OnPush by default** | An external store bound naively produces either missed updates or a whole-form re-render per keystroke. The subscription API had to be designed for this, which is why Angular was built second rather than last ([0020](../decisions/0020-identity-stable-snapshots.md)) |
 | **Buyers in banking and government cannot permit `unsafe-eval`** | No `eval` and no dynamic function construction anywhere; CEL is interpreted and the schema validator is generated ahead of time ([0040](../decisions/0040-no-eval.md)) |

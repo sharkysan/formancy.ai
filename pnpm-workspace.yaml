@@ -17,7 +17,7 @@ allowBuilds:
   ssh2: false
 
 catalog:
-  # Pinned to 6.0.x deliberately: @angular/compiler-cli 22.1.7 declares
+  # Pinned to 6.0.x deliberately: @angular/compiler-cli 22.3.3 declares
   # `typescript: ">=6.0 <6.1"`. TypeScript 7.x is `latest` on npm but Angular
   # rejects it, and the whole monorepo must compile under one version.
   typescript: ~6.0.3
