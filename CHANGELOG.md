@@ -10,6 +10,36 @@ later.
 
 ## Unreleased
 
+**Added: a rule can make a number field's answer an exact decimal, and round it by a mode or to
+significant digits**, in spec 7. `dec(price)` is the decimal the answer prints as, the shortest
+text that reads back to the same double, its exponent written out, so `round(dec(qty) *
+dec(unitPrice), 2)` is 59.70 for 3 × 19.90, where `qty * unitPrice` is 59.699999999999996:
+`dec` took a quoted string or an int, a number field is `dyn` to the engine, and `dec(price)` —
+what the checker's hint, *convert the double or int side with dec()*, leads an author to write —
+published and failed at every evaluation in 0.14.0. `dec(x, 15)` keeps the first fifteen
+significant digits instead, the fifteen a spreadsheet keeps, so a double some arithmetic left as
+`1.2449999999999999` rounds to 1.25 as the sheet the author checks against does, not 1.24.
+`round(d, 2, "half-even")` rounds a half to the even neighbour, `"half-away-from-zero"` writing the
+default out, and `roundSignificant(d, 3)` keeps three significant digits, 1.5 being `1.50`, in
+every kind. What has no exact decimal is an evaluation error rather than a nearby decimal: `NaN`,
+an infinity, more than 20 places, and a mode other than the two, which is found when the rule runs
+— a computed field holds nothing meanwhile. Every count a call is handed is checked before any
+work: an automated security review of this change found `roundSignificant(dec(1.5), 1000000000)`
+building a billion-digit number before refusing it, 19.9 s on Node 24.21, in the browser and in
+the server's replay of every response, and the step budget charges a call one step whatever it is
+handed. `round`, `divide` and `dec` already checked theirs. The playground's line total is worked
+this way ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+
+**A document declaring version 6 or below that calls `roundSignificant`, `round` with a mode or
+`dec` of a number is refused at publish**, as a version error naming the call, `version.call`, in
+English, German and French; MCP's `validate_form` and a model's run in the builder say the same.
+Packages 0.14.0 refuse the first two when the engine is built and fail the third at every
+evaluation, so a document that says version 6 and calls one is a document version 6's readers
+cannot read. `callVersionErrors` in `@formancy/core/authoring` is the check, and a call in a
+program's `calls` now carries `arguments`, the type the checker gave each. It cannot see `dec` of a
+value the checker cannot type — a row's member, `dyn()` — which this version reads and 0.14.0
+fails (0255).
+
 **Added: a number field can show its answer grouped and to a number of places**, `1'234.50`,
 `1.234,50` or `1,234.50`, in spec 7. A `number` field may say `grouping: true` and `decimals`, 0 to
 20, and the answer is still the number: a number field was the browser's number input, which shows
@@ -521,6 +551,12 @@ one and what to write instead.
   browser, every submission is a `500` storing nothing, and publishing it again is a `422`
   `invalid_logic` naming the cycle, which leaves the version in place. Building each stored version
   with this release's engine finds every one; `MIGRATIONS.md` gives the steps.
+- **A version 6 document calling `dec` of a number field, which `0.14.0` published, is refused when
+  published again**, as `version.call`, until it declares version 7 or writes `dec(string(price))`,
+  which 0.14.0 reads. A version stored with one is not checked again, and its rule now works where
+  it failed at every evaluation, so a response to it stores the value the rule computes where
+  responses before stored none; those keep what they were stored with
+  ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 **Breaking, for a host's tests.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to change for each. A
 host's own `resolve` and `members` compile and work unchanged; what breaks is code that builds or

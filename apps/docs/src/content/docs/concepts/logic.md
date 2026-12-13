@@ -327,7 +327,7 @@ comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 | Text | `startsWith` `endsWith` `contains` `matches` `lowerAscii` `upperAscii` `trim` `indexOf` `lastIndexOf` `substring` `split` `join` | every kind |
 | Conversions | `bool` `int` `double` `string` `dyn` `type` `timestamp` `duration` | every kind |
 | The parts of a date handed in | `getFullYear` `getMonth` `getDayOfMonth` `getDayOfYear` `getDayOfWeek` `getDate` `getHours` `getMinutes` `getSeconds` `getMilliseconds` | every kind |
-| Money | `dec` `round` `divide` | every kind |
+| Money | `dec` `round` `roundSignificant` `divide` | every kind |
 | The clock, injected ([below](#nothing-ambient)) | `now` `today` | every kind |
 | Chance, stored with the answer | `random` | `computed` `suggest` |
 
@@ -603,6 +603,49 @@ price * dec("0.19")   // exact
 divide(total, dec("3"), 2)   // division needs explicit places — it cannot stay exact
 ```
 
+### A number field becomes a decimal through `dec`
+
+A number field's answer is a double. In spec 7, `dec` takes one and gives the decimal it prints
+as — the shortest text that reads back to the same double, its exponent written out — so a number
+somebody typed arrives as they typed it:
+
+```cel
+round(dec(qty) * dec(unitPrice), 2)   // 3 × 19.90 is 59.70, where qty * unitPrice is 59.699999999999996
+```
+
+A double worked out by arithmetic prints with its noise, and `dec` keeps it: `0.1 * 0.0003` prints
+as `0.000029999999999999997`. `dec(x, n)` keeps the first `n` significant digits instead, 1 to 17,
+rounded on the double's exact value, and with 15 — the fifteen significant digits a spreadsheet
+keeps, as many as any decimal keeps through a double unchanged — the noise goes:
+`1.2449999999999999` rounds to 1.24 through `dec(x)` and to 1.25 through `dec(x, 15)`. Use `dec(x)`
+on what a person typed, and `dec(x, 15)` on a double something else computed. Fifteen digits is not
+always the answer: `dec(x, 15)` of a typed `1234567.891234567` is `1234567.89123457`.
+
+### Rounding takes a mode, or a number of significant digits
+
+`round(d, 2)` rounds half away from zero, as it always has. `round(d, 2, "half-even")` rounds a
+half to the even neighbour, so 2.345 is 2.34 and 2.355 is 2.36; `"half-away-from-zero"` writes the
+default out. `roundSignificant(d, 3)` keeps three significant digits, with the same optional mode:
+1.5 is `1.50`, 123456 to two is `120000`, and 9.99 to two is `10`, a carry taking back the digit it
+added. Zero is returned as it is.
+
+### What has no exact decimal is an error
+
+`dec` of `NaN` or an infinity, a double whose shortest text has more than 20 places (`1e-21`,
+`0.1 * 0.0003`), `dec(x, n)` whose digits run past 20 places and are not all zeros, a count of
+places past 20 or of digits below 1, and a mode other than the two are each an evaluation error
+rather than a nearby decimal, `Unknown rounding mode "half-up"; use "half-away-from-zero" or
+"half-even"` for the last. The checker cannot see a mode's spelling, so a misspelt one is found
+when the rule runs: a `computed` field holds nothing while it errs
+([0251](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)),
+and any other kind fails as [an error at runtime](#what-it-tolerates-at-runtime) does.
+
+A document declaring version 6 or below that calls `roundSignificant`, `round` with a mode, or
+`dec` of a number is refused at publish as a version error naming the call: packages 0.14.0 refuse
+the first two and fail the third at every evaluation
+([0255](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+A `dec` of a value the checker cannot type — a row's member, `dyn()` — is not seen by that check.
+
 ## Cost is bounded, deterministically
 
 Evaluation is metered by counting steps, never by a wall clock — a submission
@@ -610,6 +653,11 @@ that passed in the browser must not fail its replay on a slower server. Values
 entering an expression are bounded too (string length, list and map size,
 nesting depth), so a large payload is refused at the boundary instead of being
 discovered to be expensive halfway through.
+
+The meter charges a call one step whatever it is handed, so a count handed to a function — the
+places of `round` or `divide`, the digits of `dec` or `roundSignificant` — is checked by the
+function before it does any work: `roundSignificant(d, 1000000000)` is an error at once, where
+building the number it asks for took about twenty seconds on Node 24.21.
 
 No expression ever reaches `eval` or `new Function`. formancy runs under a
 strict `script-src 'self'` policy with no `unsafe-eval` and no configuration.

@@ -97,7 +97,8 @@ library ([0017](../decisions/0017-expression-facade.md)).
 
 `parse` · `check` · `compile` · `evaluate` are the surface. Around them sit the
 things a thin pass-through would have nowhere to put: `limits.ts` (AST size and
-depth), `budget.ts` (per-expression and per-submission wall-clock, and the
+depth), `budget.ts` (the steps one evaluation may take, counted rather than timed, with a
+wall-clock ceiling only for a caller that hands it a clock, which none here does, and the
 metered view of the values an expression reads, which hands the library an
 object holding its own `constructor` as a `Map`, since the library tells a map
 by that member — [0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)), `kinds.ts`
@@ -105,12 +106,16 @@ by that member — [0185](../decisions/0185-an-answer-is-what-the-value-holds-as
 perform a lookup, and the clock and chance a caller asking for a reproducible expression goes
 without, [0228](../decisions/0228-an-expression-can-be-asked-to-be-reproducible.md)), `capabilities.ts` (the injected clock and randomness),
 `references.ts` (the static variable extraction the dependency graph needs), `program-facts.ts`
-(the functions a checked program calls and where it computes through a double or divides
-integers, which a caller that must refuse either reads instead of probing the source,
+(the functions a checked program calls, with the type of each argument, and where it computes
+through a double or divides integers, which a caller that must refuse either reads instead of
+probing the source,
 [0229](../decisions/0229-a-program-says-what-it-calls-and-where-it-is-not-exact.md)),
 `rewrite.ts` (replacing one data path with another in a condition) and
 `decimal.ts` (scaled-integer money, so `price * 0.19` is a type error and
-`price * dec("0.19")` is required).
+`price * dec("0.19")` is required; a double read as the decimal it prints as or to its first
+significant digits, rounding by a mode or to significant digits, and every count a call is handed
+checked before any work, since the step budget charges a call one step whatever it is handed,
+[0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 
 A variable may be declared by member, each member with its own type
 ([0231](../decisions/0231-a-variable-may-be-declared-by-member.md)): `cel.ts` registers it as the
@@ -213,7 +218,11 @@ caught.
 
 `core` also publishes `runScenarios`, from `@formancy/core/authoring` beside `expressionProblems`,
 `unknownReferences`, `misshapenTemporalLiterals` and `crossWidthComparisons` — the rules a publish refuses for comparing a
-time or an instant across widths ([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)) — the entry an author's
+time or an instant across widths ([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)) — and
+`callVersionErrors`, in `call-versions.ts`, the validator's version errors for what a rule calls,
+which `@formancy/spec` cannot read, told by a call's name and the types of what it is handed and
+run by the publish, MCP's `validate_form` and a model's run
+([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)): the entry an author's
 tools import and no form loads ([0217](../decisions/0217-what-no-form-runs-leaves-the-engine-barrel.md)). It is the only answer this product has to a
 condition that type-checks and is still the wrong business rule: an example with its
 answer written down, run against the real engine in the mode asked for. It reports

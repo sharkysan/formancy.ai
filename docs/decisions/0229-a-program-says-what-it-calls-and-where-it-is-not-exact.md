@@ -1,6 +1,6 @@
 # 0229 — A compiled program says which functions it calls and where its arithmetic is not exact
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0255](0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md): a call says the type of each argument it is handed
 - **Date:** 2026-11-01
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/expressions/src/program-facts.test.ts`, each case failing before
