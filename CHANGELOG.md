@@ -58,7 +58,9 @@ review is now of the engine it checked; one swapped in is drawn as its form (025
 Germany, where the source honours the request's `signal`: the value was marked as asked before the
 request, StrictMode's rehearsal aborted it, and nothing asked again. The live chooser said it until
 somebody searched; drawn as its answer, read-only or computed, it said it for good. A value is asked
-again when its request is aborted unanswered (0258).
+again when its request is aborted unanswered, and the answer an aborted request gives anyway, from a
+source that ignores its signal, is not read: read, it set the names again and asked again, a request
+each round trip for as long as the form was open (0258).
 
 **Fixed: a hidden field a computed rule writes was drawn, showing its value**, in React and Angular
 since 0.10.0. A computed field whose own control has no read-only state is drawn as its answer in

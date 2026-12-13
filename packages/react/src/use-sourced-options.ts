@@ -237,8 +237,10 @@ export function useSourcedOptions(
   }, [enabled, disabled, source, name, path, query, answers, minQueryLength, maxRows, debounceMs, engine, attempt])
 
   /*
-   * The names of what is already stored. Asked at most ONCE per value, and remembered
-   * as "asked" rather than inferred from the answer.
+   * The names of what is already stored. Asked ONCE per value, and remembered as
+   * "asked" rather than inferred from the answer — once more only when its request is
+   * taken back before it answers, by StrictMode's rehearsal or the value changing while
+   * it is out, and the answer to a request taken back is not read (0258).
    *
    * That distinction is the whole of it. The first version asked again unless the
    * answer contained the value — and a source is entitled not to know it: a resumed
@@ -275,15 +277,19 @@ export function useSourcedOptions(
     })
       .then((answer) => {
         settled = true
+        // An answer to a request this run took back is not read: its values were asked again,
+        // and a source that ignores its signal answers both (0258).
+        if (controller.signal.aborted) return
         // Either shape: a source that pages answers its labels the way it answers a
         // search, and nothing about a name asked for needs `more` or `withheld`.
         const accepted = acceptRemoteAnswer(answer)
         if (accepted === undefined) return
-        setNamed((was) => {
-          const next = new Map(was)
-          for (const row of accepted.options) next.set(row.value, row.label)
-          return next
-        })
+        // The same map when nothing new is named: a new one is a new dependency, and runs this again.
+        setNamed((was) =>
+          accepted.options.every((row) => was.get(row.value) === row.label)
+            ? was
+            : new Map([...was, ...accepted.options.map((row) => [row.value, row.label] as const)]),
+        )
       })
       // A name that does not arrive is not an error anybody can act on: the control
       // shows the raw value, exactly as it does for an authored option with no label.

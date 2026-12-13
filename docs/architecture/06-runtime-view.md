@@ -848,8 +848,9 @@ is waiting for. The generation that marks the current request moves before any e
 the abort sent by a newer keystroke, a query backspaced under the minimum or a rule disabling the
 field lands in a handler that knows it is stale: it reports no failure, and leaves `busy` to the
 search that replaced it. A disabled field asks for no page at all, and says nothing. The name of
-what a field holds comes from a `labels` request, asked at most once per value and whether the
-field is disabled or not, because a resumed draft or a read-only record holds a value no row on
+what a field holds comes from a `labels` request, asked once per value — again only when its
+request is taken back before it answers, whose answer is then not read — and whether the field is
+disabled or not, because a resumed draft or a read-only record holds a value no row on
 the screen names
 ([0177](../decisions/0177-a-source-may-say-its-list-goes-on.md)).
 
@@ -969,6 +970,7 @@ createFormEngine({ schema, initialValue: record, readOnly: true })
                                                            every box read-only; a field with no read-only
                                                            control said in words, a sourced choice by
                                                            its source's name, asked once, never searched
+                                                           (again after StrictMode's rehearsal)
                                                            a list with no add, remove or move
   a person types, presses Next, tries a row  ◀────────────  setValue, touch, add, remove, move: nothing
                                                            Next leaves the page unjudged; no error drawn

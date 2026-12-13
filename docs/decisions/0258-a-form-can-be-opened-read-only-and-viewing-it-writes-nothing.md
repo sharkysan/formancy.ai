@@ -64,6 +64,12 @@
     in a Submit that threw; Angular is handed its engine once, by `provideFormancy`, and has no swap.
     React's *says a sourced choice by its name under StrictMode* failed while a value was marked as
     asked before its request: StrictMode's rehearsal aborted it, and the box said `de` for good.
+    *Asking for a name while what it names changes*, in `packages/react/src/options-source.test.tsx`,
+    rendered by React's own scheduler with real timers and a source that answers late, ignores its
+    signal and names nothing, failed on the first version of that fix with 20 requests in a second
+    where two are asked, and 21 under StrictMode where three are: the aborted request's late answer
+    set a new map of names, which asked again. *Says the name its own request gave* failed with that
+    answer read, an older name said over the newer.
   - **`packages/conformance/fixtures/read-only-hidden-and-static.json` and `computed-hidden.json`**,
     under every driver, and *draws static text as its words and a hidden field as nothing* in each
     binding's `read-only-form` test: a hidden field draws nothing and static text its words, read
@@ -154,7 +160,9 @@ fixed when the engine is built.
   as in any form, since neither has an answer to operate — drawn as an answer box, a hidden field
   would show a value the document never shows. A choice from a source is said by the source's
   name for what is stored: asked for once and never searched, a key the source does not name said
-  as stored.
+  as stored. Asked once more when its request is taken back before it answers — StrictMode's
+  rehearsal, the value changed while it was out — and the answer to a request taken back is not
+  read.
 
 ## Consequences
 
