@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { formatNumberForDisplay, parseNumberEntry, showsNumberDisplay } from '@formancy/spec'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { MouseEvent, SyntheticEvent } from 'react'
+import { decimalKeypad, formatNumberForDisplay, parseNumberEntry, plainSelection, showsNumberDisplay } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import type { FieldBinding } from '../use-field.js'
@@ -39,10 +40,14 @@ export function NumberField({ path, label }: FieldComponentProps) {
   )
 }
 
-/** What the box holds while it has focus: the text typed, and the answer that text wrote. */
+/**
+ * What the box holds while it has focus: the text typed, the answer that text wrote, and, the
+ * render it begins, where the selection the browser placed in the text shown goes in it.
+ */
 interface Draft {
   readonly text: string
   readonly wrote: unknown
+  readonly selection?: readonly [number, number]
 }
 
 /**
@@ -54,13 +59,24 @@ interface Draft {
  * typed. The draft stands only while the answer is the one it wrote: a value a rule, a reset or
  * the host writes into the focused box is shown over it.
  *
+ * Taking focus rewrites the text, which moves the browser's selection to its end: a keyboard's
+ * select-all would be lost, and a digit typed to replace the answer appended to it. So the draft
+ * begins from where the selection was, a keyboard's at focus and a press's when it ends, and the
+ * selection goes back between the same digits once the plain text is drawn.
+ *
  * What the text means is `@formancy/spec`'s, as Angular's box reads it: a number in the form's
- * separators is stored as the number, an emptied box as no answer, and anything else as typed,
- * for the engine to report as no number rather than for the box to guess at.
+ * separators is stored as the number; an emptied box, or a sign or a decimal separator alone,
+ * as no answer; and anything else as typed, for the engine to report as no number rather than
+ * for the box to guess at. The decimal keypad only where `min` rules a negative out, since it is
+ * reported to have no minus key on iOS.
  */
 function ShownNumberInput({ field, placeholder }: { field: FieldBinding; placeholder: string | undefined }) {
   const { separators } = useFormText()
   const [draft, setDraft] = useState<Draft | null>(null)
+  const box = useRef<HTMLInputElement>(null)
+  // A press on the box before it has focus: the caret it places is the browser's to set once the
+  // press is down, so the draft begins when it ends, from where the caret was put.
+  const pressed = useRef(false)
   const value = field.value ?? null
   const plain = typeof value === 'number' ? formatNumberForDisplay(value, {}, separators) : typeof value === 'string' ? value : ''
   const shown =
@@ -73,24 +89,48 @@ function ShownNumberInput({ field, placeholder }: { field: FieldBinding; placeho
         ? draft.text
         : plain
 
+  // The rewrite from the text shown to the plain one has moved the selection to the end; put
+  // back where the browser had placed it, between the same digits (0254).
+  useLayoutEffect(() => {
+    if (draft?.selection !== undefined) box.current?.setSelectionRange(...draft.selection)
+  }, [draft])
+
+  const begin = (input: HTMLInputElement): void => {
+    if (field.readOnly) return
+    const selection = plainSelection(input.value, plain, [input.selectionStart ?? 0, input.selectionEnd ?? 0], separators)
+    setDraft({ text: plain, wrote: value, selection })
+  }
+
   return (
     <input
+      ref={box}
       type="text"
-      inputMode="decimal"
+      inputMode={decimalKeypad(field.def) ? 'decimal' : undefined}
       {...field.controlProps}
       placeholder={placeholder}
       autoComplete={field.def.autocomplete}
       readOnly={field.readOnly}
       value={shown}
-      onFocus={() => setDraft({ text: plain, wrote: value })}
+      onMouseDown={(event: MouseEvent<HTMLInputElement>) => {
+        pressed.current = event.currentTarget !== event.currentTarget.ownerDocument.activeElement
+      }}
+      onFocus={(event: SyntheticEvent<HTMLInputElement>) => {
+        if (!pressed.current) begin(event.currentTarget)
+      }}
+      onMouseUp={(event: MouseEvent<HTMLInputElement>) => {
+        if (!pressed.current) return
+        pressed.current = false
+        if (event.currentTarget === event.currentTarget.ownerDocument.activeElement) begin(event.currentTarget)
+      }}
       onChange={(event) => {
         const text = event.target.value
-        const answer = parseNumberEntry(text, separators)
+        const answer = parseNumberEntry(text, field.def, separators)
         const wrote = answer === undefined ? text : answer
         setDraft({ text, wrote })
         field.setValue(wrote)
       }}
       onBlur={() => {
+        pressed.current = false
         setDraft(null)
         field.touch()
       }}

@@ -497,7 +497,7 @@ function typedFor(def: ConformanceFieldDef | undefined, value: JsonValue, separa
 function numberShown(def: ConformanceFieldDef, raw: string, separators: NumberSeparators): JsonValue {
   if (raw === '') return null
   if (!showsNumberDisplay(def)) return Number(raw)
-  return parseNumberEntry(raw, separators) ?? raw
+  return parseNumberEntry(raw, def, separators) ?? raw
 }
 
 function escapeRegExp(value: string): string {

@@ -247,14 +247,23 @@ host whose readers write numbers otherwise gives them once, for the whole form: 
 Angular guides. The errors under the field and every number the form says in words use the same
 ones.
 
-**The control.** With either property the field is a text box with the decimal keypad, not the
-browser's number input: it has no spinner and no stepping by the arrow keys, and assistive
-technology announces a text box. Blurred, it shows the answer as the field says; focused, the text
-being typed, shaped once the person leaves — so `1.` and `1'234` can be typed on the way to `1.05`
-and `1'234'567`. A person may type the groups or leave them out. Text that is no number in the
-form's separators is kept as typed and refused as `type`, never read as some other number: `12,5`
-where the decimal separator is `.` is neither 125 nor 12.5. Angular Material draws such a field
-with the default control.
+**The control.** With either property the field is a text box, not the browser's number input:
+it has no spinner and no stepping by the arrow keys, and assistive technology announces a text
+box. Blurred, it shows the answer as the field says; focused, the text being typed, shaped once
+the person leaves — so `1.` and `1'234` can be typed on the way to `1.05` and `1'234'567`. What
+was selected as it took focus stays selected: a Tab into the box selects the whole answer, so
+typing replaces it, and a click leaves the caret between the digits it was put between. It asks
+a phone for the decimal keypad only where the field's `min` rules a negative out, since that
+keypad is described (MDN) as having no minus key on iOS; elsewhere the full keyboard. Angular
+Material draws such a field with the default control.
+
+**What is read as a number.** A person may type the groups or leave them out, in a field that
+groups: groups of three, after a first group that is not zero. A field that does not group takes
+no group separator. Anything else is kept as typed and refused as `type`, with the sentence every
+number field's type error has, never read as some other number: `12,5` where the decimal separator
+is `.` is neither 125 nor 12.5, and `0.125` in a German form is not 125. Until it is corrected, a
+rule reading the field reads text, which fails open, and shows a field it hides. A sign or a
+decimal separator alone, the first key of a number, is no answer yet.
 
 **Not beside a widget.** A rating or a slider draws the answer on a scale and writes it out
 nowhere, so `grouping: true` or `decimals` beside one is refused. `grouping: false` asks for

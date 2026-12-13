@@ -78,7 +78,6 @@ describe('a number field with grouping', () => {
     await mount({ grouping: true }, { value: 1234.5 })
     expect(box().value).toBe("1'234.5")
     expect(box().type).toBe('text')
-    expect(box().getAttribute('inputmode')).toBe('decimal')
     await focus()
     expect(box().value).toBe('1234.5')
     await blur()
@@ -202,6 +201,81 @@ describe('a number field with places', () => {
     await focus()
     expect(box().value).toBe('333.33')
     expect(stored(engine)).toBe(1000 / 3)
+  })
+})
+
+describe('what a number field reads as a number', () => {
+  // A whole part that begins with a zero has no groups. In German "0.125" is an eighth typed with
+  // the other kind of point; read as a group it was stored as 125, with no error, and shown as
+  // 125 on blur — a number a thousand times the one meant.
+  test('in German, 0.125 is no number rather than 125', async () => {
+    const engine = await mount({ grouping: true, decimals: 2 }, { locale: 'de', separators: null })
+    await focus()
+    await typeEach(['0', '0.', '0.1', '0.12', '0.125'])
+    expect(stored(engine)).toBe('0.125')
+    await blur()
+    expect(box().value).toBe('0.125')
+  })
+
+  // A field that does not group takes no group separator: "2.500" in a German box showing two
+  // places was stored as 2500.
+  test('in German, 2.500 where the field shows places but no groups is no number rather than 2500', async () => {
+    const engine = await mount({ decimals: 2 }, { locale: 'de', separators: null })
+    await focus()
+    await typeEach(['2.500'])
+    expect(stored(engine)).toBe('2.500')
+  })
+
+  // The first key of a negative number is no answer yet. Stored as the text "-", a rule reading
+  // the field errored on it and failed open (0022), so a field it hides flashed into view; the
+  // browser's number input wrote no answer for it either.
+  test('a minus alone is no answer yet, and the box keeps it', async () => {
+    const engine = await mount({ decimals: 1 })
+    await focus()
+    expect(await typeEach(['-'])).toEqual(['-'])
+    expect(stored(engine) ?? null).toBeNull()
+  })
+})
+
+describe('where the selection is once a number field has focus', () => {
+  // Focus rewrites "1'234.50" to "1234.5", and a rewritten value takes the browser's selection to
+  // its end: the select-all of a keyboard's focus was lost, and a 9 typed to replace the price was
+  // appended to it, 1234.59. Everything selected stays everything.
+  test('everything selected before the box takes focus stays selected, so typing replaces it', async () => {
+    await mount({ grouping: true, decimals: 2 }, { value: 1234.5 })
+    box().setSelectionRange(0, box().value.length)
+    box().focus()
+    await settle()
+    expect(box().value).toBe('1234.5')
+    expect([box().selectionStart, box().selectionEnd]).toEqual([0, 6])
+  })
+
+  // A press places the caret in the text shown, so the box is rewritten when the press ends, not
+  // when it takes focus, and the caret stays between the same digits: after "1'23" is after "123".
+  test('a caret a press placed stays between the same digits', async () => {
+    await mount({ grouping: true, decimals: 2 }, { value: 1234.5 })
+    fireEvent.mouseDown(box())
+    box().focus()
+    await settle()
+    expect(box().value).toBe("1'234.50")
+    box().setSelectionRange(4, 4)
+    fireEvent.mouseUp(box())
+    await settle()
+    expect(box().value).toBe('1234.5')
+    expect([box().selectionStart, box().selectionEnd]).toEqual([3, 3])
+  })
+})
+
+describe('the keypad a number field asks for', () => {
+  // The decimal keypad is reported to have no minus on iOS (MDN): asked for only where the field
+  // cannot be negative, and otherwise the full keyboard, which has one.
+  test.each([
+    [{ grouping: true, min: 0 }, 'decimal'],
+    [{ grouping: true, min: -10 }, null],
+    [{ decimals: 2 }, null],
+  ] as const)('%j asks for %s', async (field, keypad) => {
+    await mount(field)
+    expect(box().getAttribute('inputmode')).toBe(keypad)
   })
 })
 

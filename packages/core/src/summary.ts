@@ -1,11 +1,11 @@
-import { ANSWER_KINDS, resolveText } from '@formancy/spec'
+import { ANSWER_KINDS, formatNumberForDisplay, numberDisplayInWords, resolveText } from '@formancy/spec'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import type { FormText } from './words.js'
 
 /** One question's answers, together. */
 export type QuestionSummary =
   | (QuestionHeader & { readonly kind: 'choices'; readonly counts: readonly OptionCount[] })
-  | (QuestionHeader & { readonly kind: 'number'; readonly min: number; readonly max: number; readonly mean: number })
+  | (QuestionHeader & { readonly kind: 'number'; readonly min: number; readonly max: number; readonly mean: number; readonly said: NumberSaid })
   | (QuestionHeader & { readonly kind: 'answered' })
 
 interface QuestionHeader {
@@ -15,6 +15,19 @@ interface QuestionHeader {
   readonly label: string
   /** How many submissions answered it — for a repeater's question, how many rows did. */
   readonly answered: number
+}
+
+/**
+ * A number question's range and mean as a person reads them (0254), in the separators of the
+ * words the summary is counted with: the lowest and highest with every digit, as the field shows
+ * an answer, and the mean, which is worked out, rounded on its decimal text to the field's places,
+ * or to two where it shows none. `String` wrote 1e-7 as "1e-7", and the mean was rounded on the
+ * double, so one of 1.005 read 1.
+ */
+export interface NumberSaid {
+  readonly min: string
+  readonly max: string
+  readonly mean: string
 }
 
 /** How many chose one option: its value, its label, its count. */
@@ -71,11 +84,11 @@ export function createSummary(schema: FormSchema, text: FormText, locale: string
   const said = (value: unknown, def: FieldDef): string =>
     resolveText(schema, def.options?.find((option) => option.value === value)?.label, locale) ?? String(value)
 
-  const tallyOf = (field: string, label: string, kind: Tally['kind'], options: readonly OptionCount[] = []): Tally => {
+  const tallyOf = (field: string, label: string, kind: Tally['kind'], options: readonly OptionCount[] = [], def?: FieldDef): Tally => {
     const known = tallies.get(field)
     if (known !== undefined) return known
     const counts = new Map(options.map((option) => [option.value, option]))
-    const fresh: Tally = { field, label, kind, answered: 0, counts, numbered: 0, sum: 0, min: Infinity, max: -Infinity }
+    const fresh: Tally = { field, label, kind, def, answered: 0, counts, numbered: 0, sum: 0, min: Infinity, max: -Infinity }
     tallies.set(field, fresh)
     return fresh
   }
@@ -135,7 +148,7 @@ export function createSummary(schema: FormSchema, text: FormText, locale: string
         count(tally, held, text(held ? 'answer.yes' : 'answer.no'))
         continue
       }
-      const tally = tallyOf(field, question, shape === 'number' ? 'number' : 'answered')
+      const tally = tallyOf(field, question, shape === 'number' ? 'number' : 'answered', [], def)
       if (held === undefined || held === null || held === '' || (Array.isArray(held) && held.length === 0)) continue
       tally.answered += 1
       if (typeof held === 'number' && Number.isFinite(held)) {
@@ -157,7 +170,18 @@ export function createSummary(schema: FormSchema, text: FormText, locale: string
         const header = { field: tally.field, label: tally.label, answered: tally.answered }
         if (tally.kind === 'choices') return { ...header, kind: 'choices', counts: [...tally.counts.values()] }
         if (tally.kind === 'number' && tally.numbered > 0) {
-          return { ...header, kind: 'number', min: tally.min, max: tally.max, mean: tally.sum / tally.numbered }
+          const { min, max, def } = tally
+          const mean = tally.sum / tally.numbered
+          // As `numberInWords` says an answer, by the rule both read from the spec, and not by
+          // importing it: shared, the words' code became a chunk of its own, and the entry every
+          // renderer loads measured 11.080 kB against 10.632 kB (0254).
+          const display = numberDisplayInWords(def)
+          const said = {
+            min: formatNumberForDisplay(min, display, text.separators),
+            max: formatNumberForDisplay(max, display, text.separators),
+            mean: formatNumberForDisplay(mean, { ...display, decimals: def?.decimals ?? 2 }, text.separators, true),
+          }
+          return { ...header, kind: 'number', min, max, mean, said }
         }
         return { ...header, kind: 'answered' }
       }),
@@ -168,6 +192,8 @@ interface Tally {
   readonly field: string
   readonly label: string
   readonly kind: 'choices' | 'number' | 'answered'
+  /** The question's field, for how a number's range and mean are said. */
+  readonly def: FieldDef | undefined
   answered: number
   readonly counts: Map<string | boolean, OptionCount>
   /** A number's: how many were numbers, their sum and their bounds. */

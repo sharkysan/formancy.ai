@@ -1,5 +1,6 @@
-import { ANSWER_KINDS, formatNumberForDisplay, resolveText, showsNumberDisplay } from '@formancy/spec'
+import { ANSWER_KINDS, formatNumberForDisplay, numberDisplayInWords, resolveText } from '@formancy/spec'
 import type { FieldDef, FieldOption, FormSchema } from '@formancy/spec'
+import { templateWire } from './path.js'
 import type { FormText } from './words.js'
 
 /** One answer, under its question, as a person reads it. */
@@ -43,14 +44,17 @@ export function answersInWords(schema: FormSchema, data: unknown, text: FormText
 /*
  * Whether a computed rule writes the answer at `path`, a row's included, or the group or list it
  * lies in — what the engine's `readOnly` says of a live form, worked out from the document for a
- * stored submission, which has no engine. The engine's own test is in its bundle and this is in
- * the words', and the review's test that the two say every number alike is what holds them
- * together (0254).
+ * stored submission, which has no engine (0254).
+ *
+ * The engine's `withinTarget`, written again: `templateWire` is shared, but moving the rest beside
+ * it, into the chunk the engine and the words share, measured 0.027 kB more on the engine's
+ * barrel, which has 0.089 kB left. So two, held together by the review's cases, which compare the
+ * engine's `readOnly` with this for a field, a row's field, a whole list and a whole group.
  */
 function computedIn(schema: FormSchema): (path: string) => boolean {
   const targets = (schema.logic?.rules ?? []).flatMap((rule) => (rule.kind === 'computed' ? [rule.target] : []))
   return (path) => {
-    const template = path.replace(/\[\d+\]/g, '[]')
+    const template = templateWire(path)
     return targets.some((target) => template === target || template.startsWith(`${target}.`) || template.startsWith(`${target}[]`))
   }
 }
@@ -63,8 +67,7 @@ function computedIn(schema: FormSchema): (path: string) => boolean {
  * off is not, which would say a number its box never shows.
  */
 export function numberInWords(value: number, def: FieldDef | undefined, text: FormText, computed = false): string {
-  const display = def !== undefined && showsNumberDisplay(def) ? def : { grouping: def?.grouping ?? true }
-  return formatNumberForDisplay(value, display, text.separators, computed)
+  return formatNumberForDisplay(value, numberDisplayInWords(def), text.separators, computed)
 }
 
 /** A line of `readAnswers`: an answer in words, or a question asked and left without one. */

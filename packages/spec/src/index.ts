@@ -28,7 +28,16 @@ export { datagridColumns } from './datagrid.js'
 export type { DataGridColumnPlan } from './datagrid.js'
 export { foldForMatch, narrowOptionsByLabel } from './typeahead.js'
 export { upgradeSpecVersion } from './upgrade.js'
-export { checkNumberSeparators, formatNumberForDisplay, numberSeparators, parseNumberEntry, showsNumberDisplay } from './number-display.js'
+export {
+  checkNumberSeparators,
+  decimalKeypad,
+  formatNumberForDisplay,
+  numberDisplayInWords,
+  numberSeparators,
+  parseNumberEntry,
+  plainSelection,
+  showsNumberDisplay,
+} from './number-display.js'
 export type { NumberDisplay, NumberSeparators } from './number-display.js'
 export { isSafeHref, parseRichText, richTextToPlain } from './richtext.js'
 export type { RichBlock, RichInline } from './richtext.js'

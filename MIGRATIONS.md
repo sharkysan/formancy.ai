@@ -502,6 +502,10 @@ does not compile until it gives `separators`, the two characters the form writes
 `separators: { group: ',', decimal: '.' }` for English. One from `createFormText` has them, the
 host's when it gives `separators` and the locale's otherwise ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
 
+**If you build a summary of responses yourself** — a `QuestionSummary` of kind `number` in a test —
+it does not compile until it gives `said`, the range and mean as the form says them:
+`said: { min: '2', max: '5', mean: '3.00' }`. One from `summariseAnswers` or `createSummary` has it.
+
 **If you run a conformance driver of your own**, the shipped `number display` case asks it for the
 text a control shows, through a new optional `shownOf(path)`, and fails, saying so, where it has
 none. A driver for a renderer reads the control's text; one with no DOM skips the case by name,

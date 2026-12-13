@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core'
-import { formatNumberForDisplay, parseNumberEntry, showsNumberDisplay } from '@formancy/spec'
+import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, signal, viewChild } from '@angular/core'
+import type { ElementRef } from '@angular/core'
+import { decimalKeypad, formatNumberForDisplay, parseNumberEntry, plainSelection, showsNumberDisplay } from '@formancy/spec'
 import { injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 
@@ -102,8 +103,9 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
         </div>
       } @else if (shownAs()) {
         <input
+          #entry
           type="text"
-          inputmode="decimal"
+          [attr.inputmode]="keypad()"
           [id]="control().id"
           [attr.name]="control().name"
           [attr.autocomplete]="field.snapshot().def.autocomplete ?? null"
@@ -114,7 +116,9 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
           [disabled]="control().disabled === true"
           [readOnly]="field.snapshot().readOnly"
           [value]="shownText()"
-          (focus)="onEntryFocus()"
+          (mousedown)="onEntryPress($event)"
+          (focus)="onEntryFocus($event)"
+          (mouseup)="onEntryRelease($event)"
           (input)="onEntry($event)"
           (blur)="onEntryBlur()"
         />
@@ -207,13 +211,41 @@ export class FormancyNumberField extends FieldComponentBase {
   protected readonly shownAs = computed(() => showsNumberDisplay(this.field.snapshot().def))
 
   /**
-   * What the box holds while it has focus — the text typed, and the answer that text wrote — and
+   * The decimal keypad only where `min` rules a negative out: it is reported (MDN) to have no
+   * minus key on iOS, and the full keyboard has one.
+   */
+  protected readonly keypad = computed(() => (decimalKeypad(this.field.snapshot().def) ? 'decimal' : null))
+
+  /**
+   * What the box holds while it has focus — the text typed, the answer that text wrote, and, the
+   * render it begins, where the selection the browser placed in the text shown goes in it — and
    * null while it has none. The text is the box's own because the number cannot say it: `1.`
    * stores as 1 and `-0` as zero, so a box rewritten from the answer would eat the point of 1.05
    * and the minus of -0.5, and `1'234` written back as 1234 would leave nowhere to type the next
    * group.
    */
-  protected readonly draft = signal<{ readonly text: string; readonly wrote: unknown } | null>(null)
+  protected readonly draft = signal<{ readonly text: string; readonly wrote: unknown; readonly selection?: readonly [number, number] } | null>(null)
+
+  private readonly entry = viewChild<ElementRef<HTMLInputElement>>('entry')
+
+  /**
+   * A press on the box before it has focus: the caret it places is the browser's to set once the
+   * press is down, so the draft begins when it ends, from where the caret was put.
+   */
+  private pressed = false
+
+  constructor() {
+    super()
+    // Taking focus rewrites the text, which moves the browser's selection to its end: a keyboard's
+    // select-all would be lost, and a digit typed to replace the answer appended to it. Once the
+    // plain text is drawn, the selection goes back between the same digits (0254).
+    afterRenderEffect({
+      write: () => {
+        const selection = this.draft()?.selection
+        if (selection !== undefined) this.entry()?.nativeElement.setSelectionRange(...selection)
+      },
+    })
+  }
 
   /** The answer without grouping or padding, as it is edited; a text that is no number, as typed. */
   protected readonly plainText = computed(() => {
@@ -234,24 +266,47 @@ export class FormancyNumberField extends FieldComponentBase {
     return typeof value === 'number' ? formatNumberForDisplay(value, snapshot.def, this.separators, snapshot.readOnly) : this.plainText()
   })
 
-  protected onEntryFocus(): void {
-    this.draft.set({ text: this.plainText(), wrote: this.field.snapshot().value ?? null })
+  protected onEntryPress(event: Event): void {
+    const input = event.target as HTMLInputElement
+    this.pressed = input !== input.ownerDocument.activeElement
+  }
+
+  /** A keyboard's focus begins the draft from the selection it made, all of the text. */
+  protected onEntryFocus(event: Event): void {
+    if (!this.pressed) this.begin(event.target as HTMLInputElement)
+  }
+
+  /** A press begins it once it ends, from the caret or the selection it placed. */
+  protected onEntryRelease(event: Event): void {
+    if (!this.pressed) return
+    this.pressed = false
+    const input = event.target as HTMLInputElement
+    if (input === input.ownerDocument.activeElement) this.begin(input)
+  }
+
+  private begin(input: HTMLInputElement): void {
+    if (this.field.snapshot().readOnly) return
+    const plain = this.plainText()
+    const selection = plainSelection(input.value, plain, [input.selectionStart ?? 0, input.selectionEnd ?? 0], this.separators)
+    this.draft.set({ text: plain, wrote: this.field.snapshot().value ?? null, selection })
   }
 
   /** Shaped as the field shows it once the person leaves, and touched; nothing is written. */
   protected onEntryBlur(): void {
+    this.pressed = false
     this.draft.set(null)
     this.field.touch()
   }
 
   /**
-   * A number in the form's separators is stored as the number, an emptied box as no answer, and
-   * anything else as typed, for the engine to report as no number rather than for the box to
-   * guess at: `12,5` where the decimal separator is `.` is neither 125 nor 12.5.
+   * A number in the form's separators is stored as the number; an emptied box, or a sign or a
+   * decimal separator alone, as no answer; and anything else as typed, for the engine to report
+   * as no number rather than for the box to guess at: `12,5` where the decimal separator is `.`
+   * is neither 125 nor 12.5.
    */
   protected onEntry(event: Event): void {
     const text = (event.target as HTMLInputElement).value
-    const answer = parseNumberEntry(text, this.separators)
+    const answer = parseNumberEntry(text, this.field.snapshot().def, this.separators)
     const wrote = answer === undefined ? text : answer
     this.draft.set({ text, wrote })
     this.field.setValue(wrote)

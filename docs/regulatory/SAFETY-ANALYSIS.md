@@ -1236,12 +1236,18 @@ error under a field said a `min` of 0.0005 as "Enter 0.001 or more" — measured
 (ICU 78.3). A reviewer confirming a dose, or a person reading the bound they were refused by, read
 a number the form did not hold. The same happens to anything that rounds the double rather than its
 decimal text: `(1.005).toFixed(2)` is `1.00`, because the double nearest 1.005 lies below it, where
-the person typed 1.005. And a display property that rounds a person's entry, or stores what it
-shows, changes the answer itself.
+the person typed 1.005. The admin's summary of responses printed a number question's lowest and
+highest as `String` writes a double, `1e-7`, and its mean rounded on the double, so a mean of 1.005
+read 1 and one of 1e21 read 999999999999999900000. And a display property that rounds a person's
+entry, or stores what it shows, changes the answer itself — as does an entry read loosely: in the
+first version of the box below, `0.125` typed in a German form was read as a group and stored as
+125, and `2.500` in a German field without grouping as 2500, with no error, found in review
+before it was merged.
 
 *Constraint:* a number's digits come from one function, `formatNumberForDisplay` in
-`@formancy/spec`, which both renderers' boxes, the review, a submission read back and the error
-words call, with the one set of separators the form's words carry
+`@formancy/spec`, which both renderers' boxes, the review, a submission read back, the error words
+and the admin's summary of a number question call, with the one set of separators the form's words
+carry, or for the summary and a read-back outside a form, the document's default language's
 ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)):
 
 1. **The digits are the double's shortest round-trip text**, `String`'s, its exponent written out,
@@ -1255,18 +1261,25 @@ words call, with the one set of separators the form's words carry
    with every digit, so the server, replaying the rule, judges the number the browser sent.
 
 `grouping` and `decimals` are display only: the answer is the number, and an entry is read
-strictly — groups of three or none, in the form's separators — with text that is no number handed
-to the engine as typed, which refuses it as `type` rather than storing a guess: `12,5` where the
-decimal separator is `.` is neither 125 nor 12.5. Verified by
+strictly, in the form's separators — in a field that groups, groups of three after a first that is
+not zero, or none; in one that does not, no group separator at all — with text that is no number
+handed to the engine as typed, which refuses it as `type` rather than storing a guess: `12,5` where
+the decimal separator is `.` is neither 125 nor 12.5, and `0.125` in German is not 125. A sign or
+a decimal separator alone, the first key of a number, is no answer, as it was for the browser's
+number input. Verified by
 `packages/spec/src/number-display.test.ts` — rounding on the text (1.005, 1.255, 9.995, a carry
-through the groups), padding that never cuts, the exponent written out, the strict entry — each
-case failing against a mutation that rounds through `toFixed`, rounds a person's entry, leaves the
-exponent or reads a group anywhere; by *a number in words* in
+through the groups), padding that never cuts, the exponent written out, the strict entry, a
+zero-led group and a group in a field that does not group refused — each case failing against a
+mutation that rounds through `toFixed`, rounds a person's entry, leaves the exponent, reads a group
+anywhere, or before the fix, reads `0.125` as 125; by *a number in words* in
 `packages/core/src/answers-in-words.test.ts` and *a bound is said with every digit it has* in
 `error-words.test.ts`, which failed on `main` with "0", "-0", "12.346" and "Enter 0.001 or more.";
 by *a number to review* in `review.test.ts`, which holds the review and the read-back to the same
-words and fails against a read-back that misses a row's computed field; by the React and Angular
-`number-field` tests; and by the `number-display` conformance fixture, whose `expectShown` steps
+words and fails against a read-back that misses a row's computed field or a list a rule writes
+whole; by *says a number's range and mean as a person reads them* in `summary.test.ts` and
+`apps/admin/src/responses-summary.test.tsx`, which failed on the summary as drawn, "Lowest 1e-7"
+and "mean 1" for 1.005; by the React and Angular `number-field` tests, whose German `0.125` and
+`2.500` cases failed against the first version of the box; and by the `number-display` conformance fixture, whose `expectShown` steps
 failed against React drawing the browser's number input and against a computed value shown
 unrounded.
 
@@ -1290,6 +1303,11 @@ unrounded.
   French read as they did, every digit now said.
 - **A submission read back outside a form** — the admin, the response summaries — is written with
   the separators of the document's default language, since no host's reach it there.
+- **Text that can never be a number is stored as typed until the person corrects it.** The engine
+  refuses it as `type`, said only by the generic sentence a number field's type error has, which
+  does not say which separator was wrong. Meanwhile a rule reading the field errors on the string
+  and fails open ([0022](../decisions/0022-fail-open-fail-closed.md)), so a field it hides is shown, and a
+  source reading the field through `optionsReads` is handed the string.
 
 ## B — Correct data is lost or altered
 

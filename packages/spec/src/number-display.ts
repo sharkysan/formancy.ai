@@ -6,9 +6,9 @@ import type { FieldDef } from './types.js'
  * How a number is shown and typed when its field says `grouping` or `decimals`, never how it is
  * stored (spec 7, [0254](../../../docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
  *
- * Pure, and here rather than in a renderer or the engine, because every place a number is shown
- * has to agree: React's box, Angular's, the review before sending and a submission read back all
- * call these, so a number one of them showed as `1'234.50` and another as `1,234.5` would be two
+ * Pure, and here rather than in a renderer or the engine, because every place a number answer is
+ * written out has to agree: React's box, Angular's, the review before sending, a submission read
+ * back, the error words and the admin's summary all call these, so a number one of them showed as `1'234.50` and another as `1,234.5` would be two
  * implementations of one decision — the drift [0091](../../../docs/decisions/0091-a-second-builder-is-a-binding.md)
  * exists to prevent. And here rather than in `@formancy/core`, whose budget had 0.089 kB left.
  */
@@ -29,6 +29,16 @@ export type NumberDisplay = Pick<FieldDef, 'grouping' | 'decimals'>
  */
 export function showsNumberDisplay(display: NumberDisplay): boolean {
   return display.grouping === true || display.decimals !== undefined
+}
+
+/**
+ * How a sentence shows a number of a field's — the review, a submission read back, an error, a
+ * summary of responses: as the field shows it where it says how, and otherwise grouped, as a
+ * sentence always grouped a number, unless it only turns grouping off, which would say a number
+ * its box never shows.
+ */
+export function numberDisplayInWords(display: NumberDisplay | undefined): NumberDisplay {
+  return display !== undefined && showsNumberDisplay(display) ? display : { grouping: display?.grouping ?? true }
 }
 
 /**
@@ -145,26 +155,57 @@ export function formatNumberForDisplay(value: number, display: NumberDisplay, se
 const escaped = (mark: string): string => mark.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
 
 /**
- * The number a person typed: `null` for an emptied box, which is no answer rather than zero, and
- * `undefined` for text that is no number in these separators, which the control hands the engine
- * as typed, for it to refuse as `type`.
+ * The number a person typed into a field that shows `display`: `null` for an emptied box, and for
+ * the first keystroke of a number — a sign, the decimal separator — which are no answer rather
+ * than zero; and `undefined` for text that is no number in these separators, which the control
+ * hands the engine as typed, for it to refuse as `type`.
  *
- * Strict, so a number other than the one meant is never stored. A group separator stands only
- * between groups of three digits, so `1'2` is not twelve; and the other kind of point is no
- * decimal, so with `.` as the decimal separator `12,5` is neither 125 nor 12.5. `decimals` limits
- * nothing typed. A group separator may be typed with the key a keyboard has for it.
+ * Strict, so a number other than the one meant is never stored. A group separator stands only in
+ * a field that groups, and only between groups of three digits after a first that is not zero, so
+ * `1'2` is not twelve and `0.125` in German is not 125; and the other kind of point is no decimal,
+ * so with `.` as the decimal separator `12,5` is neither 125 nor 12.5. `decimals` limits nothing
+ * typed. A group separator may be typed with the key a keyboard has for it.
  */
-export function parseNumberEntry(text: string, separators: NumberSeparators): number | null | undefined {
+export function parseNumberEntry(text: string, display: NumberDisplay, separators: NumberSeparators): number | null | undefined {
   const entry = text.trim()
   if (entry === '') return null
-  const group = separators.group === '' ? undefined : `(?:${lookalikes(separators.group).map(escaped).join('|')})`
-  const whole = group === undefined ? String.raw`\d+` : String.raw`\d{1,3}(?:${group}\d{3})+|\d+`
+  const group = display.grouping !== true || separators.group === '' ? undefined : `(?:${lookalikes(separators.group).map(escaped).join('|')})`
+  // A whole part in groups begins with a digit other than zero: "0.125" is no fifteen hundredth.
+  const whole = group === undefined ? String.raw`\d+` : String.raw`[1-9]\d{0,2}(?:${group}\d{3})+|\d+`
   const match = new RegExp(String.raw`^([+-]?)(${whole})?(?:${escaped(separators.decimal)}(\d*))?$`).exec(entry)
   if (match === null) return undefined
   const [, sign = '', integer = '', fraction = ''] = match
-  if (integer === '' && fraction === '') return undefined
+  if (integer === '' && fraction === '') return null
   const parsed = Number(`${sign}${integer.replace(/\D/g, '') || '0'}.${fraction}0`)
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/**
+ * Where a selection in a number as its box shows it blurred, `1'234.50`, falls in the plain text
+ * the box shows focused, `1234.5`: between the same digits, sign and decimal separator, counted
+ * from the start, and at the end where it lay in places the field pads with. Everything selected
+ * stays everything. Each box rewrites its text as it takes focus, which moves the browser's
+ * selection to the end, and puts back what this says.
+ */
+export function plainSelection(shown: string, plain: string, [start, end]: readonly [number, number], separators: NumberSeparators): [number, number] {
+  if (shown === plain) return [start, end]
+  const counts = (mark: string): boolean => /[\d-]/.test(mark) || mark === separators.decimal
+  const at = (position: number): number => {
+    let wanted = [...shown.slice(0, position)].filter(counts).length
+    let index = 0
+    while (index < plain.length && wanted > 0) if (counts(plain.charAt(index++))) wanted -= 1
+    return index
+  }
+  return start <= 0 && end >= shown.length ? [0, plain.length] : [at(start), at(end)]
+}
+
+/**
+ * Whether a number field's text box asks for the decimal keypad. That keypad is reported (MDN) to
+ * have no minus key on iOS, so it is asked for only where the field's `min` rules a negative out;
+ * elsewhere the box asks for no keypad, and the full keyboard has a minus.
+ */
+export function decimalKeypad(def: Pick<FieldDef, 'min'>): boolean {
+  return def.min !== undefined && def.min >= 0
 }
 
 /**

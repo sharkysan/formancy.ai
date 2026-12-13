@@ -31,7 +31,8 @@ function Question({ question }: { question: QuestionSummary }): ReactElement {
       <p className="wb-summary-answered">{question.answered} answered</p>
       {question.kind === 'number' ? (
         <p>
-          Lowest {question.min}, highest {question.max}, mean {Math.round(question.mean * 100) / 100}
+          {/* As every other place a person reads a number says it, in the document's separators (0254). */}
+          Lowest {question.said.min}, highest {question.said.max}, mean {question.said.mean}
         </p>
       ) : null}
       {question.kind === 'choices' ? (

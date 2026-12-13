@@ -249,6 +249,21 @@ describe('what Material cannot draw', () => {
     await waitFor(() => expect(control.value).toBe('1,234.50'))
   })
 
+  test('a number shown grouped asks for the decimal keypad only where it cannot be negative, as the default control does', async () => {
+    // The fallback is the default control, so the keypad is its decision: the decimal one is
+    // reported (MDN) to have no minus key on iOS, so a field that may be negative gets none (0254).
+    await mount({
+      ...form([
+        { key: 'a', type: 'number', label: 'A', grouping: true },
+        { key: 'b', type: 'number', label: 'B', grouping: true, min: 0 },
+      ]),
+      specVersion: '7',
+    })
+
+    expect(screen.getByRole('textbox', { name: 'A' }).getAttribute('inputmode')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'B' }).getAttribute('inputmode')).toBe('decimal')
+  })
+
   test('a picture on an option is drawn by the default radio group', async () => {
     await mount(
       form([

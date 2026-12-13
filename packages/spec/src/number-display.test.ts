@@ -1,5 +1,13 @@
 import { describe, expect, test, vi } from 'vitest'
-import { checkNumberSeparators, formatNumberForDisplay, numberSeparators, parseNumberEntry, showsNumberDisplay } from './number-display.js'
+import {
+  checkNumberSeparators,
+  decimalKeypad,
+  formatNumberForDisplay,
+  numberSeparators,
+  parseNumberEntry,
+  plainSelection,
+  showsNumberDisplay,
+} from './number-display.js'
 import type { NumberSeparators } from './number-display.js'
 import type { FieldDef, FormSchema } from './types.js'
 import { validateSchema } from './validate.js'
@@ -9,6 +17,9 @@ import { validateSchema } from './validate.js'
  * Both are display only: nothing here ever changes the number a field holds.
  */
 const S: NumberSeparators = { group: "'", decimal: '.' }
+const DE: NumberSeparators = { group: '.', decimal: ',' }
+const EN: NumberSeparators = { group: ',', decimal: '.' }
+const GROUPED = { grouping: true, decimals: 2 } as const
 
 describe('formatNumberForDisplay', () => {
   // The cases a person reads off the screen. A grouping that dropped the fraction, or places that
@@ -136,7 +147,7 @@ describe('parseNumberEntry', () => {
     ['', S, null],
     ['   ', S, null],
   ] as const)('%j with %j is %s', (text, separators, parsed) => {
-    expect(parseNumberEntry(text, separators)).toBe(parsed)
+    expect(parseNumberEntry(text, GROUPED, separators)).toBe(parsed)
   })
 
   // The other kind of point is no decimal separator. With "." as the decimal, "12,5" is never 125
@@ -147,19 +158,50 @@ describe('parseNumberEntry', () => {
     ['12.5', { group: '.', decimal: ',' }],
     ['1,234.5', S],
   ] as const)('%j with %j is no number', (text, separators) => {
-    expect(parseNumberEntry(text, separators)).toBeUndefined()
+    expect(parseNumberEntry(text, GROUPED, separators)).toBeUndefined()
   })
 
   // A group separator is accepted only between groups of three: "1'2" is not twelve, and "12'34"
   // is not 1234, because a person who typed either meant something the box cannot know.
   test.each(["1'2", "12'34", "1''234", "'123", "123'", "1'234'56", '1.2.3', 'abc', '1e5', '0x10', '1 2'])('%j is no number', (text) => {
-    expect(parseNumberEntry(text, S)).toBeUndefined()
+    expect(parseNumberEntry(text, GROUPED, S)).toBeUndefined()
   })
 
-  // A person mid-way through typing has "-" or "." in the box; neither is a number yet, and
-  // treating "-" as zero would store an answer nobody gave.
-  test.each(['-', '.', '+', '-.'])('%j is not yet a number', (text) => {
-    expect(parseNumberEntry(text, S)).toBeUndefined()
+  // A field that does not group takes no group separator either: in a German form showing two
+  // places, "2.500" is two and a half typed with the other kind of point, or 2500 typed with a
+  // group the field never shows, and the box cannot know which — so it is neither.
+  test.each([
+    ['2.500', DE, undefined],
+    ['2.500,5', DE, undefined],
+    ["1'234.5", S, undefined],
+    ['2500,5', DE, 2500.5],
+    ['1234.5', S, 1234.5],
+  ] as const)('%j with %j where the field does not group is %s', (text, separators, parsed) => {
+    expect(parseNumberEntry(text, { decimals: 2 }, separators)).toBe(parsed)
+    expect(parseNumberEntry(text, { grouping: false, decimals: 2 }, separators)).toBe(parsed)
+  })
+
+  // A whole part that begins with a zero has no groups: "0.125" in German is an eighth typed with
+  // the other kind of point, not 125, and "0,005" in English is not 5. Read as groups, each stored
+  // a number a thousand times the one meant, with no error and the box showing it on blur.
+  test.each([
+    ['0.125', DE],
+    ['-0.250', DE],
+    ['00.125', DE],
+    ['0.125.000', DE],
+    ['0,125', EN],
+    ['0,005', EN],
+    ["0'123", S],
+  ] as const)('%j with %j is no number', (text, separators) => {
+    expect(parseNumberEntry(text, GROUPED, separators)).toBeUndefined()
+  })
+
+  // The first keystroke of a number, a sign or the decimal separator, is no answer yet rather
+  // than text: stored as text, a rule reading the field errors on it and fails open (0022), so
+  // the field it hides flashes into view at the first key of a negative number. The browser's
+  // number input wrote no answer for "-" too. Never zero, which would be an answer nobody gave.
+  test.each(['-', '+', ' - ', '.', '-.', '+.'])('%j is no answer yet', (text) => {
+    expect(parseNumberEntry(text, GROUPED, S)).toBeNull()
   })
 
   // A group separator a keyboard has no key for is typed as the one it has. French groups with a
@@ -172,23 +214,106 @@ describe('parseNumberEntry', () => {
     ["1'234.5", { group: '’', decimal: '.' }, 1234.5],
     ['1’234.5', { group: "'", decimal: '.' }, 1234.5],
   ] as const)('%j with %j is %s', (text, separators, parsed) => {
-    expect(parseNumberEntry(text, separators)).toBe(parsed)
+    expect(parseNumberEntry(text, GROUPED, separators)).toBe(parsed)
   })
 
   // A number of digits past what a double holds is still a number; past what it can reach at all
   // is none, rather than Infinity, which no answer may be.
   test('a number too large for a double is no number', () => {
-    expect(parseNumberEntry('9'.repeat(400), S)).toBeUndefined()
+    expect(parseNumberEntry('9'.repeat(400), GROUPED, S)).toBeUndefined()
     // The double nearest it, as the browser's number input would store it.
-    expect(parseNumberEntry('12345678901234567890', S)).toBe(Number('12345678901234567890'))
+    expect(parseNumberEntry('12345678901234567890', GROUPED, S)).toBe(Number('12345678901234567890'))
   })
 
   // What the box shows blurred is read back as the number it shows: a person who focuses, changes
   // nothing and leaves must not store another number.
   test.each([1234567.25, -0.0001, 1e21, 1.5e-7, 12.345])('%s shown and read back is itself', (value) => {
     for (const separators of [S, { group: '.', decimal: ',' }, { group: ' ', decimal: ',' }]) {
-      expect(parseNumberEntry(formatNumberForDisplay(value, { grouping: true, decimals: 2 }, separators), separators)).toBe(value)
+      expect(parseNumberEntry(formatNumberForDisplay(value, { grouping: true, decimals: 2 }, separators), GROUPED, separators)).toBe(value)
     }
+  })
+})
+
+describe('plainSelection', () => {
+  // A box rewrites "1'234.50" to "1234.5" as it takes focus, and the rewrite takes the browser's
+  // selection with it: a keyboard's select-all collapsed to the end, so the 9 a person typed to
+  // replace the price was appended to it, 1234.59. The selection is carried over by the digits,
+  // the sign and the decimal separator on either side of each end, which both texts share.
+  test.each([
+    // Everything selected stays everything, so typing replaces the value.
+    [
+      [0, 8],
+      [0, 6],
+    ],
+    // A caret stays between the same digits, whichever side of a group separator it was on.
+    [
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [1, 1],
+      [1, 1],
+    ],
+    [
+      [2, 2],
+      [1, 1],
+    ],
+    [
+      [3, 3],
+      [2, 2],
+    ],
+    [
+      [6, 6],
+      [5, 5],
+    ],
+    // A caret in the places the field pads with falls at the end of what is stored.
+    [
+      [8, 8],
+      [6, 6],
+    ],
+    [
+      [7, 8],
+      [6, 6],
+    ],
+    // A selection keeps the digits it held.
+    [
+      [2, 5],
+      [1, 4],
+    ],
+  ] as const)("%j in 1'234.50 is %j in 1234.5", (selection, expected) => {
+    expect(plainSelection("1'234.50", '1234.5', selection, S)).toEqual(expected)
+  })
+
+  // The sign is counted with the digits, so a caret after it stays after it.
+  test('a caret after the minus stays after it', () => {
+    expect(plainSelection("-1'234.50", '-1234.5', [1, 1], S)).toEqual([1, 1])
+    expect(plainSelection("-1'234.50", '-1234.5', [0, 9], S)).toEqual([0, 7])
+  })
+
+  // In the form's own separators: German groups with the point a person might take for a decimal.
+  test('counts the decimal separator the form writes, not the point', () => {
+    expect(plainSelection('1.234,50', '1234,5', [6, 6], DE)).toEqual([5, 5])
+    expect(plainSelection('1 234,50', '1234,5', [2, 2], { group: ' ', decimal: ',' })).toEqual([1, 1])
+  })
+
+  // Text that is no number is shown as typed, focused or not, so nothing moves.
+  test('leaves a selection in text shown as typed where it is', () => {
+    expect(plainSelection("1'2", "1'2", [2, 3], S)).toEqual([2, 3])
+  })
+})
+
+describe('decimalKeypad', () => {
+  // The decimal keypad is reported (MDN) to have no minus key on iOS, so it is asked for only
+  // where the field's bounds rule a negative out; elsewhere a person who must type -3.5 gets the
+  // full keyboard.
+  test.each<[Pick<FieldDef, 'min' | 'max'>, boolean]>([
+    [{ min: 0 }, true],
+    [{ min: 0.5 }, true],
+    [{ min: -1 }, false],
+    [{}, false],
+    [{ max: 10 }, false],
+  ])('%j asks for it: %s', (def, asked) => {
+    expect(decimalKeypad(def)).toBe(asked)
   })
 })
 
@@ -314,7 +439,7 @@ describe('loading the module', () => {
       vi.resetModules()
       const fresh = await import('./number-display.js')
       expect(fresh.formatNumberForDisplay(1234.5, { grouping: true, decimals: 2 }, S)).toBe("1'234.50")
-      expect(fresh.parseNumberEntry("1'234.5", S)).toBe(1234.5)
+      expect(fresh.parseNumberEntry("1'234.5", GROUPED, S)).toBe(1234.5)
       expect(built).toBe(0)
       fresh.numberSeparators('en')
       expect(built).toBeGreaterThan(0)

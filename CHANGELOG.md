@@ -20,11 +20,17 @@ that cut or refused places would change answers — a `validate` rule refuses a 
 must. **Only a value a computed rule writes is rounded**, half away from zero on its decimal text,
 so 1.005 at two places is `1.01` where `toFixed` gives `1.00`, in its read-only box, in the answers
 checked before sending and in a submission read back; the form keeps, sends and computes with every
-digit, so the server judges what the browser sent. With either property the field is a text box
-with the decimal keypad — blurred, the answer as the field shows it; focused, the text being typed,
-shaped as the person leaves — and an entry is read strictly: the whole part in groups of three or
-with none, and text that is no number stored as typed, for the engine to refuse as `type`, never
-guessed at, so `12,5` where the decimal separator is `.` is neither 125 nor 12.5. **The separators
+digit, so the server judges what the browser sent. With either property the field is a text box —
+blurred, the answer as the field shows it; focused, the text being typed, shaped as the person
+leaves, with the selection they made kept across that rewrite, so a Tab into the box selects all
+of `1234.5` and a digit typed replaces it — and an entry is read strictly: in a field that groups,
+the whole part in groups of three after a first that is not zero, or with none, and in one that
+does not, no group separator at all, so `0.125` and `2.500` in a German form are neither 125 nor
+2500; text that is no number is stored as typed, for the engine to refuse as `type`, never guessed
+at, so `12,5` where the decimal separator is `.` is neither 125 nor 12.5, and a sign alone, the
+first key of a negative number, is no answer yet, as the number input had it. The box asks for the
+decimal keypad only where `min` rules a negative out, since MDN describes that keypad on iOS as
+having no minus key; no device was checked. **The separators
 are the form's**: the locale's the form is read in, or the host's, through `numberSeparators` on
 React's `FormancyProvider` or `provideFormancyNumberSeparators(…)` in Angular, refused with a
 `RangeError` where an entry could not tell them apart. They ride on the form's words, as
@@ -47,6 +53,16 @@ and an ASCII minus in every language: a language a host adds loses its own digit
 and U+2212, which `Intl` gave it; English, German and French read as they did. A reader in a
 region, `de-CH`, reads the region's separators in the words, `1'500` on Node 24.21, where the
 language's, `1.500`, were said ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+
+**Fixed: the admin's summary of responses printed a number question's range as `String` writes a
+double and rounded its mean on the double**, since the admin first summarised responses (0206): a
+lowest of 1e-7 read "1e-7", a mean of 1.005 read "1", since the double nearest 1.005 lies below it,
+and a mean of 1e21 read "999999999999999900000". The range is said now with every digit, as its
+field shows an answer, and the mean rounded on its decimal text to the field's places, or to two,
+both in the separators of the document's language, as a submission read back is. The mean is
+padded to its places, so one of 3 reads `3.00`. Each number question in `GET /f/:path/summary`
+carries them as `said`, beside the numbers, so a client need not say them again
+([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
 
 **Added: a list from a source can be told the answers it depends on**, the cantons of the country
 chosen, the rooms of the building named in the same row. A sourced `select` or `selectboxes` may
@@ -523,6 +539,10 @@ calls them (0252).
 - **`FormText` has a required `separators`**, in `@formancy/core/words`, the separators the form
   writes numbers with: a `FormText` built by hand — a fake in a host's test — does not compile until
   it gives one. One from `createFormText` has it ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- **A number question in a summary has a required `said`**, in `@formancy/core/summary`: a
+  `QuestionSummary` of kind `number` built by hand — a fake summary in a host's test — does not
+  compile until it gives one. One from `summariseAnswers` or `createSummary` has it
+  ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
 - **A conformance driver without `shownOf` fails the `number display` case**, saying so, rather
   than passing a look it never read. A driver for a renderer implements it; one with no DOM skips
   the case by name, with its reason ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).

@@ -494,8 +494,11 @@ property of a field, not only of its type: a `time` or `datetime` may declare a 
 
 A number is stored as a number, and how it is shown is the field's to say and nobody's to store
 ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). A
-`number` field may say `grouping` and `decimals` (spec 7), and every place a person reads a number
-shows it by one function, `formatNumberForDisplay` in `@formancy/spec`:
+`number` field may say `grouping` and `decimals` (spec 7), and every place a number answer or bound
+is written out for a person shows it by one function, `formatNumberForDisplay` in `@formancy/spec` —
+both boxes, the review, a submission read back, the error words and the admin's summary of a number
+question's range and mean; a rating's steps and a slider's read-out, the scale a widget draws, are
+not among them:
 
 - **Its digits are the double's shortest text**, `String`'s, its exponent written out, and a
   rounding is done on that text, half away from zero — never on the double, whose 1.005 is below
@@ -507,7 +510,15 @@ shows it by one function, `formatNumberForDisplay` in `@formancy/spec`:
   host's — `numberSeparators` on `FormancyProvider`, `provideFormancyNumberSeparators` in Angular —
   or those of the locale the form is read in. A field's box, its errors, the review and a
   submission read back all read them, so none writes a number another way, and both renderers read
-  an entry by one function, `parseNumberEntry`.
+  an entry by one function, `parseNumberEntry`: strictly, so that a group separator stands only in
+  a field that groups and only before a group of three, never after a leading zero, and text that
+  is no number is handed over as typed rather than guessed at. Outside a form — the admin's
+  read-back and summary — the document's default language's separators.
+- **Taking focus rewrites the text, and the selection is carried over**, by the digits on either
+  side of each end (`plainSelection`), from where the browser put it: a keyboard's select-all as
+  focus arrives, a press's caret once the press ends. Both renderers put it back after the
+  rewrite is drawn, React in a layout effect, Angular after render.
 - **A number in a sentence is grouped**, as `Intl` grouped one, unless its field says otherwise; a
   field that says either property is said in its own look, so its box and its line in the review
-  agree.
+  agree. The rule is `numberDisplayInWords`, in the spec, which the words and the summary both read
+  rather than the summary importing the words' function and splitting their code into a chunk.

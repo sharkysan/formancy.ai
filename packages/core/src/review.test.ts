@@ -248,4 +248,45 @@ describe('a number to review', () => {
     const readBack = Object.fromEntries(answersInWords(order, engine.submission(), text).map(({ path, said }) => [path, said]))
     expect(readBack).toEqual(reviewed)
   })
+
+  // Which answers a computed rule writes is the engine's `readOnly` in a review and is worked out
+  // from the document for a submission read back, by the one test of a path against a target. A
+  // rule may write a whole list or a whole group, and every number inside is then the rule's: a
+  // read-back that knew only a field's own path would say these with every digit while the
+  // review rounded them, and the reviewer and the operator would read two numbers.
+  test('written whole into a list or a group, is rounded alike in the review and read back', () => {
+    const shares: FormSchema = {
+      specVersion: '7',
+      id: 'shares',
+      title: 'Shares',
+      model: {
+        fields: [
+          { key: 'price', type: 'number', label: 'Price' },
+          { key: 'parts', type: 'repeater', label: 'Parts', fields: [{ key: 'amount', type: 'number', label: 'Amount', decimals: 2 }] },
+          {
+            key: 'split',
+            type: 'group',
+            label: 'Split',
+            fields: [{ key: 'inner', type: 'group', label: 'Inner', fields: [{ key: 'half', type: 'number', label: 'Half', decimals: 1 }] }],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'parts', kind: 'computed', cel: "[{'amount': price / 3.0}, {'amount': price / 7.0}]" },
+          { target: 'split', kind: 'computed', cel: "{'inner': {'half': price / 2.0}}" },
+        ],
+      },
+    }
+    const engine = createFormEngine({
+      schema: shares,
+      initialValue: { price: 1000.125 },
+      capabilities: { now: () => 0, today: () => '2026-12-13', random: () => 0.5 },
+    })
+    const text = createFormText({ locale: 'en' })
+    const reviewed = Object.fromEntries(answersToReview(engine, text).map(({ path, said }) => [path, said]))
+    expect(reviewed).toEqual({ price: '1,000.125', 'parts[0].amount': '333.38', 'parts[1].amount': '142.88', 'split.inner.half': '500.1' })
+    const readBack = Object.fromEntries(answersInWords(shares, engine.submission(), text).map(({ path, said }) => [path, said]))
+    expect(readBack).toEqual(reviewed)
+  })
 })
