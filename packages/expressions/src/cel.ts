@@ -15,12 +15,16 @@ import {
   Decimal,
   addDecimal,
   compareDecimal,
+  decimalFromDouble,
+  decimalFromDoubleDigits,
   decimalFromString,
   decimalToString,
   divideDecimal,
   multiplyDecimal,
   negateDecimal,
+  parseRoundingMode,
   roundDecimal,
+  roundSignificant,
   subtractDecimal,
 } from './decimal.js'
 import { ExpressionError } from './errors.js'
@@ -203,9 +207,33 @@ function registerDecimal(environment: Environment, current: PassAccessor): void 
     current('dec')
     return new Decimal(units, 0)
   })
+  // A number field reaches a rule as a double, and a double is exact only as the text it prints
+  // as. `dec(x, 15)` first cuts it to fifteen significant digits, as a spreadsheet keeps, so a half
+  // that the double stores a hair below still rounds up (0255).
+  environment.registerFunction('dec(double): decimal', (value: number) => {
+    current('dec')
+    return decimalFromDouble(value)
+  })
+  environment.registerFunction('dec(double, int): decimal', (value: number, digits: bigint) => {
+    current('dec')
+    return decimalFromDoubleDigits(value, Number(digits))
+  })
   environment.registerFunction('round(decimal, int): decimal', (value: Decimal, places: bigint) => {
     current('round')
     return roundDecimal(value, Number(places))
+  })
+  // The mode is a string because CEL has no enum; a typo is refused when it runs, naming both.
+  environment.registerFunction('round(decimal, int, string): decimal', (value: Decimal, places: bigint, mode: string) => {
+    current('round')
+    return roundDecimal(value, Number(places), parseRoundingMode(mode))
+  })
+  environment.registerFunction('roundSignificant(decimal, int): decimal', (value: Decimal, digits: bigint) => {
+    current('roundSignificant')
+    return roundSignificant(value, Number(digits))
+  })
+  environment.registerFunction('roundSignificant(decimal, int, string): decimal', (value: Decimal, digits: bigint, mode: string) => {
+    current('roundSignificant')
+    return roundSignificant(value, Number(digits), parseRoundingMode(mode))
   })
   // There is no `/` for decimals: division does not stay exact, so the number
   // of places is the author's decision and has to be written down.

@@ -206,9 +206,9 @@ function hintForTypeError(message: string, parsed: ParsedExpression, offending: 
   const literal = offending === undefined ? undefined : operandNumericLiteral(offending, parsed.source)
   if (literal === undefined) {
     return (
-      'Convert the double or int side with dec(), which takes the digits as a quoted string ' +
-      'or an int value: mixing decimal with double or int would give back the rounding error ' +
-      'decimal exists to avoid.'
+      'Convert the double or int side with dec(), which takes the digits as a quoted string, ' +
+      'an int, or a double, read as the decimal it prints as: mixing decimal with double or int ' +
+      'would give back the rounding error decimal exists to avoid.'
     )
   }
   return `Write dec(${JSON.stringify(literal)}) instead of ${literal}: mixing decimal with double or int would give back the rounding error decimal exists to avoid.`

@@ -62,6 +62,7 @@ const READ_ONLY_CORE: readonly string[] = [
   // Exact decimal money.
   'dec',
   'round',
+  'roundSignificant',
   'divide',
 ]
 

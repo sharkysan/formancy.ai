@@ -53,14 +53,19 @@ export {
   MAX_DECIMAL_SCALE,
   addDecimal,
   compareDecimal,
+  decimalFromDouble,
+  decimalFromDoubleDigits,
   decimalFromString,
   decimalToString,
   divideDecimal,
   multiplyDecimal,
   negateDecimal,
+  parseRoundingMode,
   roundDecimal,
+  roundSignificant,
   subtractDecimal,
 } from './decimal.js'
+export type { RoundingMode } from './decimal.js'
 
 export type { ExpressionValue } from './values.js'
 export type { DeclaredType, MemberDeclarations, ResultType, VariableDeclarations } from './types.js'
