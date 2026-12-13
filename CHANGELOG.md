@@ -43,6 +43,10 @@ new optional `offers` and `readOnlyOf`. A read-only case ships with an editable 
 with the same record, which finds every control the first does not: without it, a driver that
 could find no control at all would pass (0258).
 
+**Fixed: React kept the review open when the host swapped the provider's engine**, showing the new
+engine's answers as checked, and for an engine opened read-only, ending in a Submit that threw. A
+review is now of the engine it checked; one swapped in is drawn as its form (0258).
+
 **Fixed: a hidden field a computed rule writes was drawn, showing its value**, in React and Angular
 since 0.10.0. A computed field whose own control has no read-only state is drawn as its answer in
 words (0216), and a hidden field was taken for one: a person saw, in a box named by its label, a

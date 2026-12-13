@@ -154,6 +154,31 @@ describe('a form opened read-only, in React', () => {
     expect(document.body.textContent).not.toContain('TOKEN-123')
   })
 
+  // The review is the form's state, and the end of the form asked the engine whether to offer it:
+  // a host that swapped the provider's engine for a read-only one while a person was on the review
+  // kept it, and its Submit, which threw when pressed. A review is of the engine it checked.
+  test.each([
+    ['a flat form', order, { customer: 'Ada' }, 0],
+    ['a wizard', paged, { customer: 'Ada' }, 1],
+  ] as const)('in %s, closes the review when a read-only engine replaces the one it checked', async (_, schema, initialValue, nexts) => {
+    const form = (engine: ReturnType<typeof createFormEngine>) => (
+      <FormancyProvider engine={engine}>
+        <OptionsSourcesProvider value={answering().sources}>
+          <FormancyForm onSubmit={() => undefined} review />
+        </OptionsSourcesProvider>
+      </FormancyProvider>
+    )
+    const { rerender } = render(form(createFormEngine({ schema, capabilities: CLOCK, initialValue })))
+    for (let step = 0; step < nexts; step++) await act(async () => screen.getByRole('button', { name: 'Next' }).click())
+    await act(async () => screen.getByRole('button', { name: 'Check your answers' }).click())
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDefined()
+
+    rerender(form(createFormEngine({ schema, capabilities: CLOCK, initialValue, readOnly: true })))
+
+    expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Customer' })).toHaveProperty('readOnly', true)
+  })
+
   // A key the source no longer names is the record's answer still: said as stored, not blanked.
   test('says a key the source does not name as it is stored', async () => {
     const { sources, asked } = answering()

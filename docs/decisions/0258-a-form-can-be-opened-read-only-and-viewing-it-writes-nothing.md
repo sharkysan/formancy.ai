@@ -40,7 +40,9 @@
     held by the engine's rows. Reverted alone, each part failed its case: React's flat end of the
     form and its wizard's, Angular's one end of the form, the search left on for a read-only field
     and the source's names left unused in each binding, and React's move buttons drawn on a
-    read-only list.
+    read-only list. React's *closes the review when a read-only engine replaces the one it
+    checked*, flat and paged, failed while the review was a flag that outlived the swap and ended
+    in a Submit that threw; Angular is handed its engine once, by `provideFormancy`, and has no swap.
   - **`packages/conformance/fixtures/read-only-hidden-and-static.json` and `computed-hidden.json`**,
     under every driver, and *draws static text as its words and a hidden field as nothing* in each
     binding's `read-only-form` test: a hidden field draws nothing and static text its words, read
@@ -110,7 +112,8 @@ fixed when the engine is built.
   page without judging it. `validate()` still answers, for a host that asks.
 - **The renderers draw nothing that would change it.** React and Angular end the form in nothing —
   no submit, and no check-answers step where the host asks for one — on a flat form and on a
-  wizard's last page, whose Next and Back still move between pages. A list draws no add, remove or
+  wizard's last page, whose Next and Back still move between pages. React's review is of the
+  engine it checked, so an engine a host swaps in, read-only or not, is not shown as reviewed. A list draws no add, remove or
   move control. A field that takes an answer is drawn as its read-only control, or as its answer in
   words where it has none (0216); static text is drawn as its words and a hidden field as nothing,
   as in any form, since neither has an answer to operate — drawn as an answer box, a hidden field
