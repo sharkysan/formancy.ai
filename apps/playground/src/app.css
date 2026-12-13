@@ -552,6 +552,16 @@ body {
   min-width: 0;
 }
 
+/* Opens both previews again with their answers, read-only or to edit (0256). */
+.read-only-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  color: #c3cad9;
+}
+
 .renderers > * > h3 {
   margin: 0 0 0.5rem;
   font-size: 0.8125rem;

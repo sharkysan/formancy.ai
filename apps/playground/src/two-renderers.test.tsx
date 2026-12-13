@@ -394,3 +394,42 @@ describe('what the playground, as a host, draws beside a field', () => {
     }
   })
 })
+
+describe('the Read-only switch', () => {
+  // A record opened to be looked at (0256), shown with what each renderer holds: a visitor answers
+  // a question, opens the form read-only and finds the answer there in a box that takes none, with
+  // nothing to send — and opened to edit again, the answer is still theirs to change. Without the
+  // answers handed over, the switch would show an empty form and demonstrate nothing.
+  test('opens both renderers read-only with their answers, and to edit again', async () => {
+    const user = userEvent.setup()
+    await mounted()
+    for (const pane of [reactPane(), angularPane()]) await user.type(within(pane).getByRole('textbox', { name: 'First name' }), 'Ada')
+
+    await user.click(screen.getByRole('checkbox', { name: 'Read-only' }))
+
+    await waitFor(
+      () => {
+        for (const pane of [reactPane(), angularPane()]) {
+          const box = within(pane).getByRole('textbox', { name: 'First name' })
+          expect(box).toHaveProperty('value', 'Ada')
+          expect(box).toHaveProperty('readOnly', true)
+          expect(within(pane).queryByRole('button', { name: FORM_WORDS['review.open'] })).toBeNull()
+        }
+      },
+      { timeout: 10_000 },
+    )
+
+    await user.click(screen.getByRole('checkbox', { name: 'Read-only' }))
+
+    await waitFor(
+      () => {
+        for (const pane of [reactPane(), angularPane()]) {
+          const box = within(pane).getByRole('textbox', { name: 'First name' })
+          expect(box).toHaveProperty('value', 'Ada')
+          expect(box).toHaveProperty('readOnly', false)
+        }
+      },
+      { timeout: 10_000 },
+    )
+  })
+})
