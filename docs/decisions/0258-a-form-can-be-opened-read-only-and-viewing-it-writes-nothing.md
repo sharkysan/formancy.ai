@@ -70,7 +70,15 @@
     crashed the driver, and `expectOffered` of `#next` or `#back` on a form without pages.
   - **`apps/playground/src/two-renderers.test.tsx`**, *the Read-only switch*: both previews opened
     read-only with the answer typed into each, read-only, with no check-answers step, and to edit
-    again with the same answer. It failed before the switch.
+    again with the same answer. It failed before the switch. *Draws no Clear beside the country of
+    a form opened read-only* passed on arrival — a select read-only is drawn as its answer, which
+    draws no host content beside it — and failed with React's answer box drawing that content.
+    Each binding's *draws the host's content under a field* holds that content under a field is
+    drawn read-only, which the start pages tell a control in it to consult `readOnly` for; each
+    passed on arrival and failed with its binding's shell leaving it out when read-only. Each
+    binding's *a choice from a source a rule computes, in a form opened to edit* holds the change
+    outside read-only: the name asked for once, as `labels`, and said; each passed on arrival and
+    failed with its answer box saying the key.
   - **`apps/docs/src/bundles.test.ts`**, *hold every budget they have*: core's 19.013 kB failed
     against the 19 kB §9.3 gave it until the limit was raised to 20.
 
@@ -199,3 +207,14 @@ party's among them, would have to know every command to refuse.
 person reads, and a read-only form draws every choice that way, so a whole record of sourced
 choices would read as codes. Asking for the name once is what the live chooser already does for
 what it holds.
+
+**Each renderer works out from the document which fields a rule computes**, with the read-back's
+`computedIn`, and `FieldSnapshot` stays as it was, with no host's test to change. The engine already
+knows, `FormEngine.schema()` says a renderer recomputes nothing from the document that it can ask
+the engine, and a third party's renderer would have to know to do it — or round by `readOnly`, which
+shows a person's 12.345 as 12.35 in a form opened read-only and passes every case that opens none.
+
+**Draw static text and hidden fields as themselves in each renderer's dispatch.** Two renderers
+would implement one decision, what a read-only field is drawn as, which `hasReadOnlyControl` in
+core already makes for both and for the field's props. Answered there, the two cannot come to draw
+a hidden field differently, and a third party's renderer asking it gets the same answer.

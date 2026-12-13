@@ -220,6 +220,21 @@ describe('a form opened read-only, in React', () => {
     ])
   })
 
+  // A host's content under a field is drawn read-only too — a link to the record a lookup points
+  // to is a view — which is why the documentation tells a control in it to read `field.readOnly`
+  // before it changes an answer. A renderer that dropped it would take the link away from a reader.
+  test('draws the host’s content under a field', () => {
+    const engine = createFormEngine({ schema: noted, capabilities: CLOCK, initialValue: { customer: 'Ada' }, readOnly: true })
+    const addition = (path: string) => (path === 'customer' ? <a href="/customers/ada">Open the customer</a> : null)
+    render(
+      <FormancyProvider engine={engine}>
+        <FormancyForm onSubmit={() => undefined} fieldAddition={addition} />
+      </FormancyProvider>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Open the customer' })).toBeDefined()
+  })
+
   // A key the source no longer names is the record's answer still: said as stored, not blanked.
   test('says a key the source does not name as it is stored', async () => {
     const { sources, asked } = answering()
@@ -227,5 +242,32 @@ describe('a form opened read-only, in React', () => {
 
     await waitFor(() => expect(asked).toHaveLength(1))
     expect(screen.getByRole('textbox', { name: 'Country' })).toHaveProperty('value', 'xx')
+  })
+})
+
+/**
+ * The one change outside a form opened read-only: a choice from a source that a rule computes is
+ * drawn as its answer (0216), and said its stored key — `de` for Germany — since only the live
+ * chooser asked the source for names. Drawn by the same box, it now asks once, in any form.
+ */
+describe('a choice from a source a rule computes, in a form opened to edit', () => {
+  test('is said by the source’s name for the key the rule wrote, asked for once', async () => {
+    const computedCountry = {
+      ...order,
+      logic: { rules: [{ target: 'country', kind: 'computed', cel: "'de'" }] },
+    } as unknown as FormSchema
+    const { sources, asked } = answering()
+    const engine = createFormEngine({ schema: computedCountry, capabilities: CLOCK })
+    render(
+      <FormancyProvider engine={engine}>
+        <OptionsSourcesProvider value={sources}>
+          <FormancyForm onSubmit={() => undefined} />
+        </OptionsSourcesProvider>
+      </FormancyProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Country' })).toHaveProperty('value', 'Germany'))
+    expect(asked.map((request) => [request.kind, request.values])).toEqual([['labels', ['de']]])
+    expect(engine.readOnly).toBe(false)
   })
 })

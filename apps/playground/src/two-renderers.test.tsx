@@ -432,4 +432,27 @@ describe('the Read-only switch', () => {
       { timeout: 10_000 },
     )
   })
+
+  // The Clear beside the country is the playground's own, and a form opened read-only draws no
+  // control that would change the record, so neither may the host's. Neither renderer draws content
+  // beside a field drawn as its answer, which every select is when read-only; an answer box that
+  // drew it would offer a Clear whose press the engine ignores, copied by whoever reads the
+  // playground for how to draw one. Failed with React's answer box drawing the content beside it.
+  test('draws no Clear beside the country of a form opened read-only, in both renderers', async () => {
+    const user = userEvent.setup()
+    await mounted()
+    for (const pane of [reactPane(), angularPane()]) expect(within(pane).queryByRole('button', { name: 'Clear the country' })).not.toBeNull()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Read-only' }))
+
+    await waitFor(
+      () => {
+        for (const pane of [reactPane(), angularPane()]) {
+          expect(within(pane).getByRole('textbox', { name: 'First name' })).toHaveProperty('readOnly', true)
+          expect(within(pane).queryByRole('button', { name: 'Clear the country' })).toBeNull()
+        }
+      },
+      { timeout: 10_000 },
+    )
+  })
 })

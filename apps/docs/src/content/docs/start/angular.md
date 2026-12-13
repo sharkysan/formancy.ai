@@ -149,11 +149,14 @@ const engine = createFormEngine({ schema, initialValue: record, readOnly: true, 
 ```
 
 Every field is read-only, a choice from a source is said by the source's name for what is stored,
-static text is still its words and a hidden field still draws nothing, and `<formancy-form>` ends in no submit and no **Check your answers**, even with `[review]`; a
-list has no add, remove or move. Opening it writes nothing into the record but what its computed
-rules work out — no default, no suggestion, no first or minimum rows, no answer cleared by a
-hiding — so what you save after showing it is what you opened. No error is shown, the wizard's
-Next does not hold a page, and `engine.submit()` throws. The React binding draws the same
+static text is still its words and a hidden field still draws nothing, and `<formancy-form>` ends
+in no submit and no **Check your answers**, even with `[review]`; a list has no add, remove or
+move. Opening it writes nothing into the record but what its computed rules work out — no default,
+no suggestion, no first or minimum rows, no answer cleared by a hiding — so what you save after
+showing it is what you opened. The one thing it adds is an id for a list's row handed without one,
+past the ids the list holds: the row's identity, not an answer, so a record a formancy engine
+wrote, whose rows carry theirs, is held as stored. No error is shown, the wizard's Next does not
+hold a page, and `engine.submit()` throws. The React binding draws the same
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). It is a view, not access control: your server still decides who may read the record
 and refuses a write it did not authorise.
 
@@ -193,7 +196,10 @@ export class OrderComponent {
 
 It adds no role and no name, and no control is described by it: your links and buttons carry their
 own names. In a matrix or a ranking, which are drawn as a fieldset disabled with its field, your
-controls are disabled with the field.
+controls are disabled with the field. It is drawn in a form opened read-only too, and under a field
+a rule computes, where the engine takes no answer: a control of yours that changes one reads the
+binding's `readOnly` first and draws nothing then
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ### Content of your own beside a field's control
 
@@ -205,8 +211,9 @@ box, the two in a `data-formancy-part="field-control-row"` and yours in a
 anything else is laid out on the box's line and not dressed. The field's status and error stay under
 the box. Return nothing and nothing is wrapped, so the field is drawn as without it. No other
 control asks: a text field, a select whose source the deployment lacks, the fieldsets and Angular
-Material's controls draw no row. The template is given the path and the field's binding, as the
-addition's is
+Material's controls draw no row, and nor does a field drawn as its answer — one a rule computes, and
+every select and typeahead of a form opened read-only — so nothing of yours is drawn beside a field
+that takes no answer. The template is given the path and the field's binding, as the addition's is
 ([0237](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0237-a-host-may-add-content-beside-a-fields-control.md)):
 
 ```ts
@@ -308,9 +315,10 @@ controls do, or the person types into a box that does not keep what they type
 a type with no read-only box — a tick box, a choice, a list — is not mounted for such a field: the
 renderer draws its answer in words instead. Register it for the field's path to draw it yourself.
 
-`snapshot().computed` says which fields a rule computes, and `snapshot().readOnly` which take no answer — in a
-form opened read-only, every field. Round a number to its places by `snapshot().computed`, as the
-built-in box does: a person's answer keeps every digit, read-only or not
+In a form opened read-only every field has `snapshot().readOnly` set, and a control registered for a
+field's path is mounted for it there too: draw it read-only, as the built-in controls are, since
+nothing set on it takes. `snapshot().computed` says which of them a rule computes: round a number to
+its places by it, as the built-in box does, so a person's answer keeps every digit, read-only or not
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## A time or an instant of your own, at a precision

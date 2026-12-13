@@ -1,4 +1,5 @@
-import { provideZonelessChangeDetection } from '@angular/core'
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, viewChild } from '@angular/core'
+import type { TemplateRef } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { render, screen, within } from '@testing-library/angular'
 import { afterEach, describe, expect, test } from 'vitest'
@@ -7,7 +8,7 @@ import { createFormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
 
 import { FormancyForm, provideFormancy, provideFormancyOptionsSources } from './index'
-import type { OptionsRequest, OptionsSources } from './index'
+import type { FormancyFieldAddition, FormancyFieldAdditionContext, OptionsRequest, OptionsSources } from './index'
 
 afterEach(() => {
   TestBed.resetTestingModule()
@@ -67,6 +68,20 @@ const noted = {
     ],
   },
 } as unknown as FormSchema
+
+/** A host drawing a link under the customer, as the documentation's example does. */
+@Component({
+  imports: [FormancyForm],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <formancy-form [fieldAddition]="addition" />
+    <ng-template #open><a href="/customers/ada">Open the customer</a></ng-template>
+  `,
+})
+class WithAddition {
+  private readonly open = viewChild<TemplateRef<FormancyFieldAdditionContext>>('open')
+  protected readonly addition: FormancyFieldAddition = (path) => (path === 'customer' ? this.open() : undefined)
+}
 
 const COUNTRIES = [
   { value: 'ch', label: 'Switzerland' },
@@ -166,6 +181,17 @@ describe('a form opened read-only, in Angular', () => {
     expect(document.body.textContent).not.toContain('TOKEN-123')
   })
 
+  // A host's content under a field is drawn read-only too — a link to the record a lookup points
+  // to is a view — which is why the documentation tells a control in it to read the binding's
+  // `readOnly` before it changes an answer. A renderer that dropped it would take the link away.
+  test('draws the host’s content under a field', async () => {
+    const engine = createFormEngine({ schema: noted, capabilities: CLOCK, initialValue: { customer: 'Ada' }, readOnly: true })
+    const rendered = await render(WithAddition, { providers: [provideZonelessChangeDetection(), provideFormancy(engine)] })
+    await rendered.fixture.whenStable()
+
+    expect(screen.getByRole('link', { name: 'Open the customer' })).toBeDefined()
+  })
+
   // A key the source no longer names is the record's answer still: said as stored, not blanked.
   test('says a key the source does not name as it is stored', async () => {
     const { sources, asked } = answering()
@@ -175,5 +201,31 @@ describe('a form opened read-only, in Angular', () => {
 
     expect(asked).toHaveLength(1)
     expect(screen.getByRole('textbox', { name: 'Country' })).toHaveProperty('value', 'xx')
+  })
+})
+
+/**
+ * The one change outside a form opened read-only, as React's case has it: a choice from a source
+ * that a rule computes is drawn as its answer (0216), and said its stored key since only the live
+ * chooser asked the source for names. Drawn by the same box, it now asks once, in any form.
+ */
+describe('a choice from a source a rule computes, in a form opened to edit', () => {
+  test('is said by the source’s name for the key the rule wrote, asked for once', async () => {
+    const computedCountry = {
+      ...order,
+      logic: { rules: [{ target: 'country', kind: 'computed', cel: "'de'" }] },
+    } as unknown as FormSchema
+    const { sources, asked } = answering()
+    const engine = createFormEngine({ schema: computedCountry, capabilities: CLOCK })
+    const rendered = await render(FormancyForm, {
+      providers: [provideZonelessChangeDetection(), provideFormancy(engine), provideFormancyOptionsSources(sources)],
+    })
+    await rendered.fixture.whenStable()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await rendered.fixture.whenStable()
+
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveProperty('value', 'Germany')
+    expect(asked.map((request) => [request.kind, request.values])).toEqual([['labels', ['de']]])
+    expect(engine.readOnly).toBe(false)
   })
 })
