@@ -67,7 +67,8 @@ export interface FormEngineOptions {
    * Every field is read-only; `setValue`, `touch` and the row commands do nothing, `canAddRow` and
    * `canRemoveRow` answer false, and `submit` throws. It holds what it is handed, a computed value
    * as stored: no computed rule runs, and nothing is written into the record but an id for a row
-   * handed without one — no value worked out again, no suggestion, no default, no first or minimum
+   * handed without one, and a row that is not an object or whose `_id` is not a string replaced as
+   * the editable form replaces it — no value worked out again, no suggestion, no default, no first or minimum
    * rows for a list, no answer cleared by a hiding. The rules that decide what is drawn run over
    * the stored answers. Nothing is touched, so no error is drawn, and the wizard leaves a page
    * without judging it; `validate()` still answers for a host that asks. Opened with nothing, it is

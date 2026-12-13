@@ -17,7 +17,8 @@ list to its minimum, gives a list a rule shows its first rows and clears the ans
 handed nothing, it is a new form, with the document's defaults and its suggestions. A host saving
 what the form held after showing it stored a record nobody submitted. Read-only, the engine shows
 what was stored, a computed value as stored, and writes nothing into it but an id for a row stored
-without one: no computed rule runs, since one worked out again would show the viewer's `today()` as
+without one (a row that is not an object, or whose `_id` is not a string, is replaced as the
+editable form replaces it, an object with a minted id): no computed rule runs, since one worked out again would show the viewer's `today()` as
 the day recorded and write its value into a branch a rule hides. A record stored without its
 computed values shows them empty. The rules that decide what is drawn still read the stored
 answers, with the viewer's clock where they ask for one. Opened with nothing it is an empty

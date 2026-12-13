@@ -979,7 +979,8 @@ createFormEngine({ schema, initialValue: record, readOnly: true })
 ```
 
 Opening writes nothing — no computed value worked out again, with the viewer's clock or a rule
-changed since — but an id for a row stored without one, so a host that saves what the form holds
+changed since — but an id for a row stored without one, and a row that is not an object, or whose
+`_id` is not a string, replaced as the editable form replaces it, so a host that saves what the form holds
 after showing a record saves the record it opened
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
 SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch

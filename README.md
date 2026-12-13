@@ -221,7 +221,8 @@ would be submitted. Switch language or theme without reloading.
   with today's date or today's rule. Opening it writes nothing into the record — no value worked
   out again, no row to make up a list's minimum, no answer a rule hides cleared, and opened with
   nothing, no default or suggestion — but an id for a row stored without one, so what you save
-  after showing it is what you opened. A view, not access control: your server still decides who
+  after showing it is what you opened, a row it cannot read as one replaced as any form replaces
+  it. A view, not access control: your server still decides who
   may read and write it.
 - **AI-assisted authoring.** Describe a change in the builder, have a model translate
   what a language is missing or draft examples from what you say the form should do —

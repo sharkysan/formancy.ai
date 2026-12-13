@@ -324,12 +324,46 @@ describe('viewing a record writes nothing into it', () => {
   })
 
   // Row ids are a row's identity, not an answer (0041): a row handed without one is given one, as
-  // in every engine, so a renderer can key it. This is the one thing a read-only engine adds to what
-  // it was handed, pinned so that it stays the only one. Minted past the ids the list holds, not
-  // numbered by position as a computed list's rows are (0218): by position, the second row here
-  // would take the first's `r2`, and two rows drawn under one key are drawn as one.
+  // in every engine, so a renderer can key it. This is the one thing a read-only engine adds to a
+  // well-formed record, pinned so that it stays the only one; a malformed row is a case below.
+  // Minted past the ids the list holds, not numbered by position as a computed list's rows are
+  // (0218): by position, the second row here would take the first's `r2`, and two rows drawn under
+  // one key are drawn as one.
   test('gives a row handed without an id one past those it holds, and nothing else', () => {
     const engine = viewer({ lines: [{ [ROW_ID]: 'r2', note: 'first' }, { note: 'second' }] })
+
+    expect(engine.value()).toEqual({
+      lines: [
+        { [ROW_ID]: 'r2', note: 'first' },
+        { [ROW_ID]: 'r3', note: 'second' },
+      ],
+    })
+  })
+
+  // The edge of the claim above. A row a formancy engine writes is an object with a string id; one
+  // that is not — `null`, a string, a number — or whose `_id` is not a string is no row a renderer can
+  // key, and is replaced as the editable form replaces it: an object with a minted id, its other
+  // members kept. Pinned so the documents saying so are held to it, and to the editable form.
+  test('replaces a row it cannot read as a row, as the editable form does', () => {
+    const handed = { lines: [null, 'x', 5, { [ROW_ID]: 7, note: 'kept' }] }
+
+    expect(viewer(handed).value()).toEqual({
+      lines: [{ [ROW_ID]: 'r1' }, { [ROW_ID]: 'r2' }, { [ROW_ID]: 'r3' }, { [ROW_ID]: 'r4', note: 'kept' }],
+    })
+    expect(viewer(handed).value()).toEqual(
+      open(formWith([{ key: 'lines', type: 'repeater', fields: [{ key: 'note', type: 'text' }] }]), { initialValue: handed }).value(),
+    )
+  })
+
+  // A list a computed rule writes numbers its rows by position, the same ids each time the rule runs
+  // (0218). Read-only, no rule runs and the rows are the record's: numbered by position, the second
+  // row here took the first's `r2`, two rows were drawn under one key, and the record held it twice.
+  test('gives a row of a list a rule computes, handed without an id, one past those it holds', () => {
+    const worked = formWith(
+      [{ key: 'lines', type: 'repeater', fields: [{ key: 'note', type: 'text' }] }],
+      [{ target: 'lines', kind: 'computed', cel: "[{'note': 'worked out'}]" }],
+    )
+    const engine = open(worked, { readOnly: true, initialValue: { lines: [{ [ROW_ID]: 'r2', note: 'first' }, { note: 'second' }] } })
 
     expect(engine.value()).toEqual({
       lines: [

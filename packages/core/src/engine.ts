@@ -307,7 +307,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
   const store = createValueStore(readOnly ? initialValue : withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
   const interaction = createInteractionState()
-  const rows = createRows(store, interaction, (repeater) => withinTarget(computed, repeater.wire), readOnly)
+  const rows = createRows(store, interaction, { written: (repeater) => withinTarget(computed, repeater.wire), readOnly })
   const errorsByWire = new Map<string, string[]>()
   const serverErrorsByWire = new Map<string, string[]>()
   const skips = createSkips({ rules: skipRules, pages: pageDefs, declarations, specVersion, fields: fieldsByKey })

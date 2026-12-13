@@ -20,8 +20,9 @@
     *Viewing a record writes nothing into it*: the value is the record; the day it was recorded and
     an age shown as stored on a later clock; no computed value written into a branch a rule hides;
     no suggestion and no default, with nothing handed and with `null`; no list padded to its
-    minimum, one a rule shows not given its first rows, a hidden answer kept, and a row handed
-    without an id given one past those the list holds. *Shows no error and holds no page*: nothing
+    minimum, one a rule shows not given its first rows, a hidden answer kept, a row handed without
+    an id given one past those the list holds, in a list a rule computes too, and a row that is
+    not an object or whose `_id` is not a string replaced as the editable form replaces it. *Shows no error and holds no page*: nothing
     touched, so no `aria-invalid` and no visible error where the editable form has both;
     `validate()` still reporting; the wizard leaving a page with a required field empty. The cases
     written with the first version of this change failed before it, but one that held a total
@@ -35,13 +36,18 @@
     stored answers* holds what every engine does, over the record's answers. *Decides what is drawn
     by the viewer's clock* pins the residual below: a field a date shows is shown by the day it is
     viewed, and the record held either way; it failed with the rules that decide what is drawn left
-    unrun.
+    unrun. The list a rule computes failed with its rows numbered by position read-only too: the
+    second took the first's `r2`. The malformed row, which pins what the editable form does, failed
+    with such rows left untouched.
   - **`packages/core/src/replay.test.ts`**, *a record opened read-only holds what was stored*: for
     every form the replay's walks cover, the body a browser hands over at the end of a random walk,
-    with answers left out, rows with their ids or without, and a value of its own type for each
-    field a rule computes, is held exactly when opened read-only, an id minted for each row without
-    one and nothing else. Against the engine that worked the computed values out again it failed
-    on all nine forms with a computed rule; the five without one passed either way.
+    with answers left out, rows with their ids, without, or some with and some without, and a value
+    of its own type for each field a rule computes, is held exactly when opened read-only, every id
+    handed kept, one minted for each row without, none the same as another in its list, and nothing
+    else. Against the engine that worked the computed values out again it failed on all nine forms
+    with a computed rule; the five without one passed either way. With ids mixed row by row it also
+    failed with the counter not moved past the ids a list holds, a minted id the same as one
+    handed.
   - **`packages/conformance/fixtures/read-only-form.json` and `read-only-form-editable.json`**, run
     by `packages/react/src/conformance.test.tsx`, `packages/angular/src/conformance.test.ts` and
     `packages/angular/material/src/conformance.test.ts`: the record opened read-only offers no
@@ -147,8 +153,11 @@ fixed when the engine is built.
   hiding. The rules that decide what is drawn — `visible`, `disabled`, `required` and a page's
   `skip` — run over the stored answers. A read-only form is never new, so opened with nothing, or
   with `null`, it is an empty record. The one thing it adds is an id for a row handed without one,
-  minted past the ids the list holds — identity, not an answer
-  ([0041](0041-repeater-row-identity.md)) — so `value()` is what it was handed and those ids.
+  minted past the ids the list holds, in a list a rule computes too — identity, not an answer
+  ([0041](0041-repeater-row-identity.md)) — so `value()` is what it was handed and those ids. A row
+  that is not an object, or whose `_id` is not a string, is no row a renderer can key and none a
+  formancy engine writes: it is replaced as the editable form replaces it, by an object with a
+  minted id and the row's other members.
 - **No error is drawn.** Nothing is touched, so no field shows an error, and the wizard leaves a
   page without judging it. `validate()` still answers, for a host that asks.
 - **The renderers draw nothing that would change it.** React and Angular end the form in nothing —

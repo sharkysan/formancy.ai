@@ -147,7 +147,9 @@ value worked out again, no default, no suggestion, no first or minimum rows for 
 answer cleared by a rule that hides its field. The one thing it adds is an id for a list's row
 handed without one, past the ids the list holds: the row's identity, not an answer, so a record a
 formancy engine wrote, whose rows carry theirs, is held as stored, and what you save after showing
-it is what you opened, with those ids. Nothing is touched, so no error is shown;
+it is what you opened, with those ids. A row that is not an object, or whose `_id` is not a string,
+is replaced as any form replaces it, by an object with a minted id. Nothing is touched, so no error
+is shown;
 `engine.validate()` still answers if you ask. Opened with nothing, it is an empty record rather
 than a new form, and `engine.submit()` throws
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).

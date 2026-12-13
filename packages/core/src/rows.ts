@@ -78,7 +78,15 @@ export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeate
 
 // The comments on code below are block comments rather than JSDoc: this module is the
 // package's own, and nothing outside it reads them.
-export function createRows(store: ValueStore, interaction: InteractionState, written: (repeater: FieldNode) => boolean, readOnly = false): Rows {
+/** What decides how a list's rows are given and kept, beside the store they are kept in. */
+export interface RowsOptions {
+  /** Whether a computed rule writes the list, whose rows it gives afresh each time it runs (0218). */
+  readonly written: (repeater: FieldNode) => boolean
+  /** A form opened read-only (0258): every list's rows are the record's, and nothing adds or moves one. */
+  readonly readOnly?: boolean
+}
+
+export function createRows(store: ValueStore, interaction: InteractionState, { written, readOnly = false }: RowsOptions): Rows {
   /*
    * One counter per repeater, monotonic for the engine's lifetime. It is never
    * decremented on removal, so a deleted row's id is never reissued — a new row
@@ -166,7 +174,9 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
         if (typeof base[ROW_ID] === 'string') return row
         // A rule writes its rows afresh each time it runs, and nobody moves one, so a row's
         // position is who it is: the same id each time, and a renderer keeps the row (0218).
-        return { ...base, [ROW_ID]: written(repeater) ? `${ROW_ID_PREFIX}${String(index + 1)}` : mint(repeater) }
+        // Read-only, no rule runs and the rows are a record's: by position, a row handed without
+        // an id could take one a row before it holds (0258).
+        return { ...base, [ROW_ID]: written(repeater) && !readOnly ? `${ROW_ID_PREFIX}${String(index + 1)}` : mint(repeater) }
       })
       if (adopted.some((row, index) => row !== rows[index])) store.set(repeater.path, adopted)
     },

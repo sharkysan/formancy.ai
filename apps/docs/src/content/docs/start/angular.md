@@ -158,7 +158,9 @@ one. Opening it writes nothing into the record — no computed value worked out 
 suggestion, no first or minimum rows, no answer cleared by a hiding. The one thing it adds is an id
 for a list's row handed without one, past the ids the list holds: the row's identity, not an
 answer, so a record a formancy engine wrote, whose rows carry theirs, is held as stored, and what
-you save after showing it is what you opened, with those ids. No error is shown, the wizard's
+you save after showing it is what you opened, with those ids. A row that is not an object, or
+whose `_id` is not a string, is replaced as any form replaces it, by an object with a minted id. No
+error is shown, the wizard's
 Next does not hold a page, and `engine.submit()` throws. The React binding draws the same
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). It is a view, not access control: your server still decides who may read the record
 and refuses a write it did not authorise.

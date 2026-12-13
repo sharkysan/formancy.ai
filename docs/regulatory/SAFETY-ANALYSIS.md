@@ -2115,14 +2115,17 @@ engine then writes nothing, computed rules included: it runs no computed rule an
 value as stored, and it writes no default, no suggestion, no first or minimum rows and no answer
 cleared by a hiding; opened with nothing it is an empty record, not a new form. The one thing it
 adds is an id for a row stored without one, a row's identity rather than an answer
-([0041](../decisions/0041-repeater-row-identity.md)). `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
+([0041](../decisions/0041-repeater-row-identity.md)); a row that is not an object, or whose `_id`
+is not a string, none of which a formancy engine writes, is replaced as the editable form replaces
+it, by an object with a minted id. `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
 answer false, every snapshot is read-only, and `submit` throws. React and Angular draw no submit,
 no check-answers step and no control to add, remove or move a row, and every box read-only; static
 text is drawn as its words and a hidden field as nothing, as in any form (D21). Verified by
 `packages/core/src/replay.test.ts`, *a record opened read-only holds what was stored*: for every
 form the replay's walks cover, a body a browser hands over, with answers left out, rows with their
-ids or without and a computed value its rule may not make now, is held exactly, an id minted for
-each row without one and nothing else; it failed on every such form with a computed rule against
+ids, without, or some with and some without, and a computed value its rule may not make now, is
+held exactly, every id handed kept and one minted for each row without, none repeated in a list,
+and nothing else; it failed on every such form with a computed rule against
 an engine that worked them out again. By `packages/core/src/read-only-form.test.ts`, each of whose
 parts was reverted alone and failed its cases, among them a day recorded and an age held as stored
 on a later clock and no computed value written into a branch a rule hides; by the `read-only-form`
