@@ -16,7 +16,8 @@ text that reads back to the same double, its exponent written out, so `round(dec
 dec(unitPrice), 2)` is 59.70 for 3 × 19.90, where `qty * unitPrice` is 59.699999999999996:
 `dec` took a quoted string or an int, a number field is `dyn` to the engine, and `dec(price)` —
 what the checker's hint, *convert the double or int side with dec()*, leads an author to write —
-published and failed at every evaluation in 0.14.0. `dec(x, 15)` keeps the first fifteen
+published and failed at every evaluation in 0.14.0; the hint now names a double as spec 7's.
+`dec(x, 15)` keeps the first fifteen
 significant digits instead, the fifteen a spreadsheet keeps, so a double some arithmetic left as
 `1.2449999999999999` rounds to 1.25 as the sheet the author checks against does, not 1.24; the
 decimal has the fewest places that hold its digits, so `dec(3, 15)` is 3 and a product of two adds

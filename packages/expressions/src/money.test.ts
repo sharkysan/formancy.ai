@@ -59,9 +59,10 @@ describe('money cannot be mixed with doubles', () => {
 
   // `rate` is a double, and dec takes one now (0255): advice that dec takes only a quoted string
   // or an int would send the author to write `dec(string(rate))`, which a small rate's exponent
-  // text breaks.
-  test('says dec reads a double as the decimal it prints as', () => {
-    expect(rejection('price * rate').hint).toMatch(/a double, read as the decimal it prints as/)
+  // text breaks. But only from spec 7: a version 6 document following unqualified advice would be
+  // refused at publish, and the hint is the same whatever the version, so it says which.
+  test('says dec reads a double as the decimal it prints as, in spec 7', () => {
+    expect(rejection('price * rate').hint).toMatch(/in spec 7, a double, read as the decimal it prints as/)
   })
 
   test('rejects comparing money against a bare integer', () => {

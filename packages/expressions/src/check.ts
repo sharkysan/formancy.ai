@@ -207,7 +207,7 @@ function hintForTypeError(message: string, parsed: ParsedExpression, offending: 
   if (literal === undefined) {
     return (
       'Convert the double or int side with dec(), which takes the digits as a quoted string, ' +
-      'an int, or a double, read as the decimal it prints as: mixing decimal with double or int ' +
+      'an int, or, in spec 7, a double, read as the decimal it prints as: mixing decimal with double or int ' +
       'would give back the rounding error decimal exists to avoid.'
     )
   }

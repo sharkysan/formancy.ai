@@ -150,7 +150,7 @@ sheet does, half to even, or to significant digits, and say which in the rule.
   through `ADDED_CALLS`, is a call no version 6 reader has, and neither the engine nor the publish
   would see it; `call-versions.test.ts` fails on a new name, not on a new overload of an old one.
 - **The bundles grew**, measured on Node 24.21 on 2026-12-13 as §9.3 measures them, brotli over
-  each barrel's whole import closure: `@formancy/expressions` by 0.83 kB, 11.438 to 12.266 kB;
+  each barrel's whole import closure: `@formancy/expressions` by 0.83 kB, 11.438 to 12.271 kB;
   the engine's by 0.031 kB, 18.911 to 18.942 of its 19. The publish check lives in the authoring
   entry; handing the version to the compiler cost the engine 0.040 kB, and leaves 0.058.
 
