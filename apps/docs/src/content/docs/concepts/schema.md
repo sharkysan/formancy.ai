@@ -362,7 +362,9 @@ A field that holds one answer, or a list of ticks, can start answered:
 ```
 
 The default is where **something fresh** starts — a form opened with nothing handed in, a row
-added to a repeater, a field shown again after a rule hid and cleared it — and nothing else. A
+added to a repeater, a field shown again after a rule hid and cleared it — and nothing else. A form
+opened read-only is never fresh, so it shows no default even opened with nothing
+([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). A
 resumed draft, a prefill and the server's replay of a submission start exactly as they were
 handed in, so a default never puts back an answer somebody cleared or stores one nobody sent. A
 host whose prefill should start as a new form would asks for that:
