@@ -125,6 +125,28 @@ A question the form asks and nobody answered is listed too, as *Not answered*, s
 mistake is seen; one a rule hides or disables is not asked and has no line
 ([0214](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0214-the-review-names-a-question-left-unanswered.md)).
 
+### Showing a record, read-only
+
+To show answers somebody sent to a person who may read them and not change them, open the engine
+read-only over them:
+
+```tsx
+const engine = createFormEngine({ schema, initialValue: record, readOnly: true, capabilities })
+```
+
+Every field is read-only — a box carries `readonly`, a choice is said in words, a choice from a
+source by the source's name for what is stored — and the form ends in no submit and no
+**Check your answers**, even with `review`; a list has no add, remove or move. A wizard's Next and
+Back still move between pages. Opening it writes nothing into the record but what its computed
+rules work out: no default, no suggestion, no first or minimum rows for a list, and no answer
+cleared by a rule that hides its field, so what you save after showing it is what you opened.
+Nothing is touched, so no error is shown; `engine.validate()` still answers if you ask. Opened with
+nothing, it is an empty record rather than a new form, and `engine.submit()` throws
+([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+It is a view, not access control: anybody able to open the form can open it without the flag, so
+your server still decides who may read the record and refuses a write it did not authorise.
+
 ### Content of your own under a field
 
 `fieldAddition` draws something of yours under a field, inside the form: a summary of the record a

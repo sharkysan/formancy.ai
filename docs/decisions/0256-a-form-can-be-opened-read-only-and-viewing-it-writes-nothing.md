@@ -1,0 +1,166 @@
+# 0256 — A form can be opened read-only, and viewing it writes nothing
+
+- **Status:** accepted
+- **Date:** 2026-12-13
+- **Deciders:** Daniel Bacher
+- **Supersedes in part:** [0216](0216-a-computed-answer-is-read-not-operated.md)'s *a computed field
+  whose options come from a source is said by its stored value*: the answer in words now asks the
+  source for the name of what is stored, in a computed field as in a form opened read-only
+- **Extends:** [0218](0218-a-computed-repeater-is-the-rules-row-by-row.md), whose held rows are now
+  every list's in a form opened read-only, and [0197](0197-a-default-is-where-something-fresh-starts.md), whose
+  defaults a read-only form never gets, since it is never new
+- **Verified by:**
+  - **`packages/core/src/read-only-form.test.ts`**, three blocks. *A form opened read-only*: every
+    field's and every list's snapshot read-only, none unless asked, the member a compile error to
+    assign (a `@ts-expect-error`), no write taken — a root write included — no row added, removed
+    or moved and `canAddRow` and `canRemoveRow` false, the computed total still worked out, and
+    `submit` throwing. *Viewing a record writes nothing into it*: the value is the record and what
+    its rules compute; no suggestion and no default, with nothing handed and with `null`; no list
+    padded to its minimum, one a rule shows not given its first rows, a hidden answer kept, and a
+    row handed without an id given one past those the list holds. *Shows no error and holds no
+    page*: nothing touched, so no `aria-invalid` and no visible error where the editable form has
+    both; `validate()` still reporting; the wizard leaving a page with a required field empty. All
+    but the computed total failed before the change, and each part of it was reverted alone and
+    failed its cases: the `readonly` modifier (TS2578, the directive unused), the empty record, the
+    hiding's guard, the held rows, the minted ids, `setValue`, `touch`, the wizard's page check,
+    `submit`, the snapshot's flag and the member's value.
+  - **`packages/conformance/fixtures/read-only-form.json` and `read-only-form-editable.json`**, run
+    by `packages/react/src/conformance.test.tsx`, `packages/angular/src/conformance.test.ts` and
+    `packages/angular/material/src/conformance.test.ts`: the record opened read-only offers no
+    submit, add or remove, every box read-only, the total computed, the suggestion and the default
+    empty, the choice said in words, one row and no error; the same record opened to edit offers
+    all three and boxes that take answers. The first failed under Angular before that binding's
+    change, and under each binding with its end of the form put back or its driver's `readOnly`
+    dropped.
+  - **`packages/react/src/read-only-form.test.tsx` and `packages/angular/src/read-only-form.test.ts`**,
+    case for case: no check-answers step where the host asks for one, a wizard's pages read through
+    to a last page with no submit, no control in a list of two rows, and a sourced choice said by
+    the source's name, asking once for names and never searching, or said as stored where the
+    source names nothing. Four of the five failed before the change; the list's passed on arrival,
+    held by the engine's rows. Reverted alone, each part failed its case: React's flat end of the
+    form and its wizard's, Angular's one end of the form, the search left on for a read-only field
+    and the source's names left unused in each binding, and React's move buttons drawn on a
+    read-only list.
+  - **`packages/conformance/src/runner.test.ts` and `validate.test.ts`**: `readOnly` reaching the
+    driver's mount and absent when not asked; `expectOffered` and `expectReadOnly` passing, failing
+    with both sides named and failing for a driver without `offers` or `readOnlyOf`; the validator
+    refusing a `readOnly` that is not a boolean, a step pressing a control a read-only form does
+    not draw, and a command or a path nothing answers to. All fourteen failed before the change.
+  - **`apps/playground/src/two-renderers.test.tsx`**, *the Read-only switch*: both previews opened
+    read-only with the answer typed into each, read-only, with no check-answers step, and to edit
+    again with the same answer. It failed before the switch.
+  - **`apps/docs/src/bundles.test.ts`**, *hold every budget they have*: core's 19.013 kB failed
+    against the 19 kB §9.3 gave it until the limit was raised to 20.
+
+## Context
+
+A form a host fills is also the form it shows a record in. A record a person submitted is opened
+again by somebody who may read it and not change it: a reviewer, an auditor, the person who sent
+it. Until now the host had two ways to do it, and both were wrong. It could open an ordinary form
+over the record and hide the submit with CSS, and the boxes still took answers, which a later save
+stored. Or it could disable every control, which takes the answers out of the tab order and greys
+them out, the thing [0181](0181-a-computed-value-is-the-engines.md) refused for a computed value.
+
+The first is worse than it looks, because opening an ordinary form writes. A new form is given the
+document's defaults (0197), its suggestions (0249), the first rows of a list a rule shows (0248)
+and rows up to a list's minimum (0184), and a field a rule hides loses its answer (0013). Each is
+right for a person answering. Opened over a stored record, each changes it, with nobody having
+typed anything: a suggestion fills a field the person left empty, the date one fills is today's
+rather than the day it was sent, and a host saving what the form holds — an autosave, a "close"
+that writes back — stores a record nobody submitted.
+
+## Decision
+
+`FormEngineOptions.readOnly` opens the form to be looked at, and `FormEngine.readOnly` says so,
+fixed when the engine is built.
+
+- **Nothing can change it.** Every field's and every list's snapshot is read-only; `setValue`,
+  `touch` and `addRow`, `removeRow` and `moveRow` do nothing; `canAddRow` and `canRemoveRow` answer
+  false; and `submit` throws `A read-only form offers no submit`.
+- **Viewing writes nothing but what the rules compute.** The computed rules run, so the form shows
+  what they work out from the answers. Nothing else is written: no suggestion, no default, no
+  first or minimum rows for a list, and no answer cleared by a hiding. A read-only form is never
+  new, so opened with nothing, or with `null`, it is an empty record. The one thing it adds is an
+  id for a row handed without one, minted past the ids the list holds — identity, not an answer
+  ([0041](0041-repeater-row-identity.md)).
+- **No error is drawn.** Nothing is touched, so no field shows an error, and the wizard leaves a
+  page without judging it. `validate()` still answers, for a host that asks.
+- **The renderers draw nothing that would change it.** React and Angular end the form in nothing —
+  no submit, and no check-answers step where the host asks for one — on a flat form and on a
+  wizard's last page, whose Next and Back still move between pages. A list draws no add, remove or
+  move control. Every field is drawn as its read-only control, or as its answer in words where it
+  has none (0216), and a choice from a source is said by the source's name for what is stored:
+  asked for once and never searched, a key the source does not name said as stored.
+
+## Consequences
+
+**What it buys.** A record opened to be read is the record: a host that saves what the form holds
+after showing it saves what it opened. One option on the engine, so both renderers and a third
+party's read the same flag, and the conformance suite holds them to it with two new steps,
+`expectOffered` and `expectReadOnly`, and a read-only fixture with an editable companion — without
+the companion, a driver that could find no control at all would pass the first.
+
+**What it costs.**
+
+- **A read-only form cannot also suggest.** A host wanting a view that fills in what a new form
+  would — a preview of a blank form, say — opens the ordinary form, or hands
+  `withDefaults(schema, {})` as the answers for the defaults. Suggestions it has no way to ask for.
+- **It is a view, not access control.** The flag lives in the browser, where anybody can open the
+  same form without it. A server still refuses every write it did not authorise, and decides who
+  may read the record at all (SAFETY-ANALYSIS B15 and C2); the flag stops a write happening by
+  accident, not one somebody means to make.
+- **What a computed field shows is what the rules work out now, not what was stored.** A value
+  handed in for a computed field is not its value (0181), so a record opened with another version
+  of the document than it was submitted under shows that version's totals. Submissions never
+  migrate; the host opens a record with its own version.
+- **A hidden answer is kept, and a computed rule reads it.** A record a formancy engine wrote holds
+  no answer a hiding cleared, but one imported, or written under another version, can: the view
+  then computes from an answer the editable form would have cleared, and may show a total the
+  replay would not store (§11.2).
+- **A list may show fewer rows than its minimum, and a required field may be empty**, with no error
+  said, since none is drawn. A record the server accepted under the same version has neither.
+- **A third party's conformance driver without `offers` and `readOnlyOf` fails the two read-only
+  cases**, saying so, rather than passing controls it never looked for, as one without `shownOf`
+  fails the number display case (0254).
+- **Core grows by 0.071 kB, to 19.013 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
+  it.** The owner raised the budget to 20 kB that day, for this and the three changes planned after
+  it — an option a rule withdraws, a document's rules compiled once and shared between engines, and
+  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.987 kB is
+  left. Like 0250's, the figure is chosen, not set at what this measured. `@formancy/react` grows by
+  0.084 kB to 17.693 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
+  field's walk node became the alias of a repeater's, which had the same shape.
+
+**What it forecloses.** A form some of whose fields are read-only for one viewer and not another:
+`readOnly` is the whole form. A field read-only for everybody is a `disabled` rule or a computed
+one; read-only by who is looking is for the rule asking the viewer's role, planned after this.
+
+## Alternatives considered
+
+**`setValue` throws on a read-only form.** Loud, and a renderer would have to guard every write it
+makes — a blur that normalises, a control that writes back what the engine just gave it — or crash
+the page. A write that does nothing is what a read-only control already gets from a computed field
+(0181), and the conformance suite and the engine's tests hold that nothing was written.
+
+**A `readOnly` in the document, per field or per form.** A record is read-only because of who opens
+it and why, not because of what the form asks; the same published version is filled by one person
+and read by another. In the document, it would need a second version to show a record, and a
+version is immutable once published (0025).
+
+**A read-only view that still suggests, or still pads lists.** It would show a record that is not
+the one stored, and a host saving it would store the difference — the failure this exists to
+prevent. Shown, a suggestion in a read-only box is also indistinguishable from an answer the person
+gave.
+
+**Draw every error as a submit does.** The reader cannot change anything, so an error is a
+statement about the record nobody there can act on; and since the view pads nothing, a list below
+its minimum would say `minItems` of a record the server accepted with the rows it had. `validate()`
+answers a host that wants to know.
+
+**Read-only in the renderer, a prop on the form.** The engine would still fill suggestions,
+defaults and rows as the form opened, which is where the writes happen; and each renderer, a third
+party's among them, would have to know every command to refuse.
+
+**Keep a computed sourced choice said by its key.** The key is what the record holds and not what a
+person reads, and a read-only form draws every choice that way, so a whole record of sourced
+choices would read as codes. Asking for the name once is what the live chooser already does for
+what it holds.

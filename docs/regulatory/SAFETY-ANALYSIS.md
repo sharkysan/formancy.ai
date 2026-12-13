@@ -2086,6 +2086,51 @@ and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
   mount none, so a sourced control draws no control to fill; the two renderers are held by the
   near-copies above, by case name.
 
+### B15. Viewing a record changes it, and a later save stores the change
+
+*How it arises:* a host shows a stored record by opening the form over it. An ordinary form writes
+as it opens, rightly for a person about to answer it: the document's defaults
+([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)), its suggestions (B13), the
+first rows of a list a rule shows and rows up to a list's minimum, and the clearing of an answer a
+rule hides. Over a stored record each is a change nobody made — a field the person left empty filled
+with a suggestion, a date suggested as today rather than the day it was sent, a row added to a list
+— and the boxes still take answers. A host that saves what the form holds after showing it, an
+autosave or a close that writes back, stores a record nobody submitted, under the name of the
+person who sent the original.
+
+*Severity:* the record stored is wrong and looks right: every change is a plausible answer, and the
+person it is attributed to never gave it.
+
+*Constraint:* `FormEngineOptions.readOnly`
+([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). The
+engine then writes nothing but what its computed rules work out: no default, no suggestion, no
+first or minimum rows, no answer cleared by a hiding, and opened with nothing it is an empty record,
+not a new form. `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
+answer false, every snapshot is read-only, and `submit` throws. React and Angular draw no submit,
+no check-answers step and no control to add, remove or move a row, and every box read-only.
+Verified by `packages/core/src/read-only-form.test.ts`, each of whose parts was reverted alone and
+failed its cases; by the `read-only-form` conformance fixture and its editable companion under
+React, Angular and Material; and by each binding's `read-only-form` test.
+
+*Residual:*
+
+- **Read-only is a view, not access control.** The flag is set in the browser, and anybody able to
+  open the form can open it without the flag, or post to the server directly. A server must still
+  refuse every write it did not authorise, and decide who may read the record (C2). What the flag
+  prevents is a write nobody meant to make.
+- **A host that opens the ordinary form to show a record is not stopped.** Nothing in formancy
+  knows a value handed in is a stored record rather than a draft or a prefill.
+- **What a computed field shows is what the rules work out now.** A value handed in for a computed
+  field is not its value (A3), so a record opened with another version of the document than the one
+  it was submitted under shows that version's computed values. Submissions never migrate (E2); the
+  host opens a record with its own version.
+- **A hidden answer is kept, and a computed rule reads it.** A record a formancy engine wrote holds
+  no answer a hiding cleared. One imported, or written under another version, can, and the view
+  then computes from an answer the editable form would have cleared: it may show a total the
+  server's replay would not store. Recorded in arc42 §11.2.
+- **No error is drawn**, so a record below a list's minimum, or with a required field empty, is
+  shown without saying so. `validate()` answers a host that asks.
+
 
 
 ### C1. An account's existence is disclosed by a failed login
@@ -2127,6 +2172,11 @@ matched exactly, with a missing `Origin` header refused
 *Residual:* **no release has multi-tenancy**. Authorisation is per-user and
 per-form, and there is no tenant boundary. A deployment serving more than one
 organisation must provide that boundary itself.
+
+A form opened read-only to show a record
+([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides
+neither who may read it nor who may write it: the flag is the browser's, and refusing a reader or
+a write is for the server's authorisation (B15).
 
 ### C3. Submission content is written to logs
 

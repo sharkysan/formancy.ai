@@ -952,3 +952,31 @@ one it does not ask has no line. `answersInWords` takes the same walk with nothi
 submission read back has no line for it ([0204](../decisions/0204-answers-can-be-checked-before-they-are-sent.md),
 [0214](../decisions/0214-the-review-names-a-question-left-unanswered.md)).
 
+
+## 6.18 A record opened read-only
+
+```
+host                         core: engine.ts, rows.ts                 browser: form.tsx / form.ts
+────                         ────────────────────────                 ───────────────────────────
+createFormEngine({ schema, initialValue: record, readOnly: true })
+  ──▶ the record, as handed; nothing handed is an empty record, not a new form
+      computed targets stripped and worked out again by the rules
+      no default, no suggestion, no first or minimum rows, no hiding's clearing
+      a row handed without an id given one past those its list holds
+      every snapshot readOnly; canAddRow, canRemoveRow false
+                                                      ──▶  engine.readOnly: no submit, no check-answers
+                                                           every box read-only; a field with no read-only
+                                                           control said in words, a sourced choice by
+                                                           its source's name, asked once, never searched
+                                                           a list with no add, remove or move
+  a person types, presses Next, tries a row  ◀────────────  setValue, touch, add, remove, move: nothing
+                                                           Next leaves the page unjudged; no error drawn
+  engine.validate()  ──▶ the report, for a host that asks; drawn nowhere, since nothing is touched
+  engine.submit()    ──▶ throws: a read-only form offers no submit
+```
+
+Opening writes nothing but what the computed rules work out, so a host that saves what the form
+holds after showing a record saves the record it opened
+([0256](../decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
+SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch
+builds both engines again, with the answers each held, to open the form read-only or to edit.

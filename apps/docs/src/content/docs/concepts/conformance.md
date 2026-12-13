@@ -31,7 +31,8 @@ Write it once, verify it in five places.
 
 A renderer adapts itself to the suite through a small driver interface —
 `mount`, `fill`, `activate`, `visibleFields`, `valueOf`, `errorsFor`,
-`currentPage`, `ariaSnapshot`, `submit`, and `shownOf` for the text a control shows —
+`currentPage`, `ariaSnapshot`, `submit`, `shownOf` for the text a control shows, and
+`offers` and `readOnlyOf` for whether a control is drawn and whether a box takes an answer —
 and then:
 
 ```ts
@@ -107,6 +108,22 @@ nothing shown, and is to skip that case by name with its reason, which `describe
 prints; a renderer whose driver has not implemented it is not certified for a look nobody
 checked.
 
+### A form opened read-only
+
+A fixture may say `"readOnly": true` to mount the form as a stored record shown to be read, and a
+driver may ignore it no more than the locale. Two steps say what a person can do with what is
+drawn: `expectOffered` whether the control a command path names is there to press — `#submit`,
+`#next`, `#back`, `lines#add`, `lines[0]#remove` — found as `submit` and `activate` would press it,
+and `expectReadOnly` whether a field's box takes an answer, a `readonly` box or an
+`aria-readonly` control saying it does not. The validator refuses a read-only fixture with a step
+that presses a control such a form does not draw, since the driver would crash looking for it
+([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+A `false` from `offers` is only worth something next to a `true` for the same control, so the
+read-only case ships with an editable companion, mounted with the same record, that finds every
+control the first does not. Both methods are optional, as `shownOf` is, and a case asking a driver
+without them fails, saying so.
+
 ## What the shipped fixtures cover
 
 Each encodes semantics the engine and the renderers must implement, and
@@ -126,6 +143,8 @@ Each encodes semantics the engine and the renderers must implement, and
 | masked answer | a mask fills every position, and the answer holds only what was typed |
 | number display | a number field that groups and shows places shows `1.234,50` in German and stores 1234.5, keeps every place of a person's answer, rounds only what a computed rule writes, and sends that value whole (spec 7) |
 | temporal precision | a time or an instant with a `precision` keeps every digit it was given, byte for byte, stores typed digits at its width, and refuses an entry that stops short |
+| read only form | a stored record opened read-only offers no submit and no row control, every box read-only, and writes nothing into the record but what its rules compute: no suggestion, no default, no row to make up the minimum (spec 7) |
+| read only form editable | the same record opened to edit offers the submit and the row controls and boxes that take answers, so a control missing from the read-only case is the renderer's doing and not the driver's |
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |
 | suggested pair | two suggestions that read each other fill each other whichever is typed, again after the first was answered, and the form sends both as answers (spec 7) |

@@ -139,6 +139,24 @@ would, goes to the problem if there is one, and otherwise shows every answer in 
 output. The React binding's `review` prop does the same, from the same list
 ([0204](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0204-answers-can-be-checked-before-they-are-sent.md)).
 
+### Showing a record, read-only
+
+To show answers somebody sent to a person who may read them and not change them, build the engine
+read-only over them and provide it as usual:
+
+```ts
+const engine = createFormEngine({ schema, initialValue: record, readOnly: true, capabilities })
+```
+
+Every field is read-only, a choice from a source is said by the source's name for what is stored,
+and `<formancy-form>` ends in no submit and no **Check your answers**, even with `[review]`; a
+list has no add, remove or move. Opening it writes nothing into the record but what its computed
+rules work out — no default, no suggestion, no first or minimum rows, no answer cleared by a
+hiding — so what you save after showing it is what you opened. No error is shown, the wizard's
+Next does not hold a page, and `engine.submit()` throws. The React binding draws the same
+([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). It is a view, not access control: your server still decides who may read the record
+and refuses a write it did not authorise.
+
 ### Content of your own under a field
 
 `fieldAddition` draws a template of yours under a field, inside the form: a summary of the record

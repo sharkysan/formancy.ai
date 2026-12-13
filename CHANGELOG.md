@@ -10,6 +10,37 @@ later.
 
 ## Unreleased
 
+**Added: a form can be opened read-only, and viewing it writes nothing**, with
+`createFormEngine({ …, readOnly: true })` and `engine.readOnly`. A host showing a stored record had
+an ordinary form to show it in, and an ordinary form writes as it opens: the document's defaults,
+its suggestions — a date suggested as today rather than the day it was sent — the first rows of a
+list a rule shows, rows up to a list's minimum, and the clearing of an answer a rule hides. A host
+saving what the form held after showing it stored a record nobody submitted. Read-only, the engine
+writes nothing but what its computed rules work out; opened with nothing it is an empty record, not
+a new form; `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow` are
+false, and `submit()` throws. No error is drawn, since nothing is touched, and a wizard's Next
+leaves a page without judging it; `validate()` still answers. React and Angular draw no submit, no
+**Check your answers** where `review` asks for it, and no control to add, remove or move a row, and
+every box read-only. It is a view, not access control: a server still refuses every write it did
+not authorise. The playground's Read-only switch opens both previews again with the answers each
+holds. `@formancy/core` measures 19.013 kB brotli with it, past its 19 kB budget, which the owner
+raised to 20 kB for this and the three changes planned after it; `@formancy/react` 17.693 kB
+([0256](docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+**A choice from a source drawn as its answer is said by the source's name for what is stored**, in
+a field a computed rule writes and in every field of a form opened read-only: it said the stored
+key, `de` for Germany. It asks the source for names once, a `labels` request a source was not sent
+for such a field before, and never searches; a key the source does not name is said as stored. In
+Angular, a field that is read-only searches its source for nothing, as a disabled one does (0256).
+
+**The conformance suite opens a fixture read-only**, with `"readOnly": true`, and reads what a
+person can do with what is drawn: `expectOffered` whether the control a command path names is there
+— `#submit`, exported as `SUBMIT_COMMAND`, beside `#next`, `#back`, `lines#add` and
+`lines[0]#remove` — and `expectReadOnly` whether a field's box takes an answer, through the drivers'
+new optional `offers` and `readOnlyOf`. A read-only case ships with an editable companion mounted
+with the same record, which finds every control the first does not: without it, a driver that
+could find no control at all would pass (0256).
+
 **Fixed: the server's image ran Node 22.12.0, without ten security releases of Node 22.** It runs
 Node 22.24.0 on Alpine 3.25, the newest 22, published on 2026-12-07. The Dockerfile named
 `node:22.12-alpine`, which no release moved, and Node published 22.13.1 on 2025-01-21 and nine more
@@ -622,6 +653,10 @@ calls them (0252).
 - **A conformance driver without `shownOf` fails the `number display` case**, saying so, rather
   than passing a look it never read. A driver for a renderer implements it; one with no DOM skips
   the case by name, with its reason ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- **A conformance driver without `offers` and `readOnlyOf` fails the `read only form` and
+  `read only form editable` cases**, saying so, and one that drops `readOnly` from its mount
+  options fails the first: it finds the submit a form opened read-only does not draw. A driver for
+  a renderer implements both and passes `readOnly` to the engine ([0256](docs/decisions/0256-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## 0.14.0 — 2026-11-16
 
