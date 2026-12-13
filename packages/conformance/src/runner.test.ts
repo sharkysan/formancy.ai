@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { RendererDriver, SubmitResult } from './driver.js'
+import type { MountOptions, RendererDriver, SubmitResult } from './driver.js'
 import { AccessibilityAssertionError, ConformanceAssertionError, assertFixtureResult, runFixture, runSuite } from './runner.js'
 import { structuralEqual } from './compare.js'
 import type { ConformanceSchema, Fixture, JsonValue } from './types.js'
@@ -698,5 +698,90 @@ describe('expectShown', () => {
     const result = await runFixture(amounts, createFakeDriver())
     expect(result.failure?.kind).toBe('expectShown')
     expect(result.failure?.message).toContain('shownOf')
+  })
+})
+
+/**
+ * A form opened read-only (0256): `readOnly` reaches the driver's mount, and two reads say what a
+ * person can do with what is drawn — whether a control a command names is there to press, and
+ * whether a field's control takes an answer.
+ */
+describe('a fixture opened read-only', () => {
+  // A driver mounted editable when the fixture asked for read-only would find the submit and fail
+  // the case for the wrong reason — or, with a renderer that ignored it too, agree with it.
+  test('passes readOnly through to mount()', async () => {
+    let asked: boolean | undefined
+    const driver = createFakeDriver()
+    const spied: RendererDriver = {
+      ...driver,
+      mount: async (schema, options) => {
+        asked = options?.readOnly
+        await driver.mount(schema, options)
+      },
+    }
+
+    await runFixture({ name: 'viewed', schema: contact, readOnly: true, steps: [{ expectVisible: ['email'] }] }, spied)
+
+    expect(asked).toBe(true)
+  })
+
+  test('and passes nothing when the fixture does not ask', async () => {
+    let options: MountOptions | undefined
+    const driver = createFakeDriver()
+    const spied: RendererDriver = {
+      ...driver,
+      mount: async (schema, given) => {
+        options = given
+        await driver.mount(schema, given)
+      },
+    }
+
+    await runFixture({ name: 'edited', schema: contact, steps: [{ expectVisible: ['email'] }] }, spied)
+
+    expect(options).not.toHaveProperty('readOnly')
+  })
+})
+
+describe('expectOffered', () => {
+  const offered: Fixture = { name: 'what a person can press', schema: contact, steps: [{ expectOffered: { '#submit': true, '#next': false } }] }
+
+  test('passes when the controls a person can find are the ones the step says', async () => {
+    expect((await runFixture(offered, createFakeDriver({ offers: ['#submit'] }))).status).toBe('passed')
+  })
+
+  // A submit drawn on a form opened read-only is a control that cannot do what it says.
+  test('fails, naming what each command found, when one is there that should not be', async () => {
+    const result = await runFixture(offered, createFakeDriver({ offers: ['#submit', '#next'] }))
+    expect(result.failure?.kind).toBe('expectOffered')
+    expect(result.failure?.expected).toEqual({ '#submit': true, '#next': false })
+    expect(result.failure?.actual).toEqual({ '#submit': true, '#next': true })
+  })
+
+  // Passing for a driver that cannot look would certify a renderer for controls nobody looked for.
+  test('fails for a driver that cannot say whether a control is there, saying so', async () => {
+    const result = await runFixture(offered, createFakeDriver())
+    expect(result.failure?.kind).toBe('expectOffered')
+    expect(result.failure?.message).toContain('offers')
+  })
+})
+
+describe('expectReadOnly', () => {
+  const fixed: Fixture = { name: 'what a person can change', schema: contact, steps: [{ expectReadOnly: { email: true, canton: false } }] }
+
+  test('passes when the controls that take no answer are the ones the step says', async () => {
+    expect((await runFixture(fixed, createFakeDriver({ readOnly: ['email'] }))).status).toBe('passed')
+  })
+
+  // A live text box over a record nobody may change invites typing the engine then discards.
+  test('fails, naming each control, when one takes an answer that should not', async () => {
+    const result = await runFixture(fixed, createFakeDriver({ readOnly: [] }))
+    expect(result.failure?.kind).toBe('expectReadOnly')
+    expect(result.failure?.actual).toEqual({ email: false, canton: false })
+  })
+
+  test('fails for a driver that cannot say whether a control takes an answer, saying so', async () => {
+    const result = await runFixture(fixed, createFakeDriver())
+    expect(result.failure?.kind).toBe('expectReadOnly')
+    expect(result.failure?.message).toContain('readOnlyOf')
   })
 })

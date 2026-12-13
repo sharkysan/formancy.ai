@@ -31,7 +31,8 @@ export interface SubmitOutcome {
  * A paged schema renders a stepper, one page at a time, navigation, and the
  * submit control on the last page — a failed submit navigates to the first
  * page with a problem instead of leaving the user on a clean review page
- * staring at a rejection.
+ * staring at a rejection. A form opened read-only ends in neither a submit nor
+ * a check-answers step: it has nothing to send (0256).
  */
 @Component({
   selector: 'formancy-form',
@@ -44,12 +45,15 @@ export interface SubmitOutcome {
   ],
   imports: [FormancyFieldSlot, FormancyRepeaterSection, FormancyLayout, FormancyReview, FormancyTextPipe, NgTemplateOutlet],
   template: `
-    <!-- What ends the form: sending it, or checking the answers first where it asks (0204). -->
+    <!-- What ends the form: sending it, or checking the answers first where it asks (0204);
+         nothing, in a form opened read-only, which has nothing to send (0256). -->
     <ng-template #end>
-      @if (review()) {
-        <button type="button" data-formancy-part="check-answers" (click)="check()">{{ 'review.open' | formancyText }}</button>
-      } @else {
-        <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
+      @if (!readOnly) {
+        @if (review()) {
+          <button type="button" data-formancy-part="check-answers" (click)="check()">{{ 'review.open' | formancyText }}</button>
+        } @else {
+          <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
+        }
       }
     </ng-template>
     @if (reviewing()) {
@@ -110,6 +114,9 @@ export class FormancyForm {
   private readonly submit = injectSubmit()
 
   protected readonly wizard: WizardBinding | undefined = this.engine.wizard() === undefined ? undefined : injectWizard()
+
+  /** Fixed when the engine is built (0256), so a plain field rather than a signal. */
+  protected readonly readOnly = this.engine.readOnly
 
   /** The current step's help text (0194), or nothing on a form with no pages. */
   protected readonly pageDescription = computed(() => {

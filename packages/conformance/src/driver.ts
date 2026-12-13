@@ -78,6 +78,22 @@ export interface RendererDriver {
   shownOf?(path: string): Promise<string>
 
   /**
+   * Whether a person can find the control a command path names — `#submit`, `#next`, `#back`,
+   * `contacts#add`, `contacts[1]#remove` — by its role and accessible name: the control `submit`
+   * and `activate` would press, looked for the same way. For `expectOffered`.
+   *
+   * Optional, as `shownOf` is: a step asking a driver without it fails rather than passes, saying so.
+   */
+  offers?(command: string): Promise<boolean>
+
+  /**
+   * Whether the control at `path`, found by its accessible name, takes no answer from a person: a
+   * box drawn `readonly`, or a control saying `aria-readonly="true"`. For `expectReadOnly`.
+   * Optional, as `offers` is.
+   */
+  readOnlyOf?(path: string): Promise<boolean>
+
+  /**
    * Validation messages, from the accessible error text associated with the
    * control (`aria-describedby`, `aria-errormessage`, `role="alert"`). With no
    * argument, every message in the form.
@@ -164,6 +180,8 @@ export interface MountOptions {
   readonly locale?: string
   /** A named entry of the schema's `layouts` to draw the form with; absent, model order. */
   readonly layout?: string
+  /** Open the form read-only (`Fixture.readOnly`, 0256). A driver may not ignore it, as `locale`. */
+  readonly readOnly?: boolean
 }
 
 /**

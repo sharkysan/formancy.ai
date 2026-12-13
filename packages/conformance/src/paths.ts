@@ -18,6 +18,25 @@ export const COMMAND_SEPARATOR = '#'
 
 export const NEXT_COMMAND = '#next'
 export const BACK_COMMAND = '#back'
+/** The form's own submit control: what `RendererDriver.submit` presses, named so a step can ask whether it is drawn. */
+export const SUBMIT_COMMAND = '#submit'
+
+/**
+ * What a command path names: a command on the form itself, a repeater's add control, or one row's
+ * remove control — or undefined for anything else, a command no driver knows among them.
+ */
+export function parseCommand(
+  path: string,
+): { command: 'submit' | 'next' | 'back' } | { command: 'add'; repeater: string } | { command: 'remove'; repeater: string; index: number } | undefined {
+  if (path === SUBMIT_COMMAND) return { command: 'submit' }
+  if (path === NEXT_COMMAND) return { command: 'next' }
+  if (path === BACK_COMMAND) return { command: 'back' }
+  const add = /^([^#[]+)#add$/.exec(path)
+  if (add !== null) return { command: 'add', repeater: add[1] as string }
+  const remove = /^([^#[]+)\[(\d+)\]#remove$/.exec(path)
+  if (remove !== null) return { command: 'remove', repeater: remove[1] as string, index: Number(remove[2]) }
+  return undefined
+}
 
 /** The command path of a repeater's add control. */
 export function addItemCommand(path: string): string {

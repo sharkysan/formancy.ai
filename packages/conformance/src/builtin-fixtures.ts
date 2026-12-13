@@ -813,6 +813,285 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'the same form opened to edit offers what a read-only one does not',
+    description:
+      "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
+    tags: ['read-only'],
+    schema: {
+      specVersion: '7',
+      id: 'order',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+            required: true,
+          },
+          {
+            key: 'reference',
+            type: 'text',
+            label: 'Reference',
+          },
+          {
+            key: 'currency',
+            type: 'text',
+            label: 'Currency',
+            default: 'CHF',
+          },
+          {
+            key: 'country',
+            type: 'select',
+            label: 'Country',
+            options: [
+              {
+                value: 'ch',
+                label: 'Switzerland',
+              },
+              {
+                value: 'de',
+                label: 'Germany',
+              },
+            ],
+          },
+          {
+            key: 'price',
+            type: 'number',
+            label: 'Price',
+          },
+          {
+            key: 'quantity',
+            type: 'number',
+            label: 'Quantity',
+          },
+          {
+            key: 'total',
+            type: 'number',
+            label: 'Total',
+          },
+          {
+            key: 'lines',
+            type: 'repeater',
+            label: 'Lines',
+            minItems: 2,
+            addLabel: 'Add line',
+            removeLabel: 'Remove line',
+            fields: [
+              {
+                key: 'note',
+                type: 'text',
+                label: 'Note',
+              },
+            ],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'total',
+            kind: 'computed',
+            cel: 'price * quantity',
+          },
+          {
+            target: 'reference',
+            kind: 'suggest',
+            cel: "'REF-' + customer",
+          },
+        ],
+      },
+    },
+    initialValues: {
+      customer: 'Ada',
+      country: 'de',
+      price: 4,
+      quantity: 3,
+      lines: [
+        {
+          note: 'first',
+        },
+      ],
+    },
+    steps: [
+      {
+        expectOffered: {
+          '#submit': true,
+          'lines#add': true,
+        },
+      },
+      {
+        expectReadOnly: {
+          customer: false,
+          reference: false,
+          currency: false,
+          price: false,
+          total: true,
+          'lines[0].note': false,
+        },
+      },
+      {
+        expectVisible: ['lines[1].note'],
+      },
+      {
+        addItem: 'lines',
+      },
+      {
+        expectOffered: {
+          'lines[0]#remove': true,
+        },
+      },
+    ],
+  },
+  {
+    name: 'a form opened read-only shows the record and offers nothing to change it',
+    description:
+      "A stored record opened to be looked at (0256). Every control is there to be read and none takes an answer: each box is read-only, a choice is said in words, and there is no submit and no way to add or remove a row, so a person is not invited to change what the engine would not keep. The rules still run, so the total shows what they compute from the answers, and nothing else is written into the record: the suggestion a new form would fill in stays empty, the currency the document defaults to is not given, and the list keeps the one row it was handed although it asks for two. A host saving what it shows saves what it opened. The same form opened to edit, the next case, offers every control this one does not, which is what shows a control missing here is the renderer's doing and not a name the driver looked for wrongly.",
+    tags: ['read-only'],
+    readOnly: true,
+    schema: {
+      specVersion: '7',
+      id: 'order',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+            required: true,
+          },
+          {
+            key: 'reference',
+            type: 'text',
+            label: 'Reference',
+          },
+          {
+            key: 'currency',
+            type: 'text',
+            label: 'Currency',
+            default: 'CHF',
+          },
+          {
+            key: 'country',
+            type: 'select',
+            label: 'Country',
+            options: [
+              {
+                value: 'ch',
+                label: 'Switzerland',
+              },
+              {
+                value: 'de',
+                label: 'Germany',
+              },
+            ],
+          },
+          {
+            key: 'price',
+            type: 'number',
+            label: 'Price',
+          },
+          {
+            key: 'quantity',
+            type: 'number',
+            label: 'Quantity',
+          },
+          {
+            key: 'total',
+            type: 'number',
+            label: 'Total',
+          },
+          {
+            key: 'lines',
+            type: 'repeater',
+            label: 'Lines',
+            minItems: 2,
+            addLabel: 'Add line',
+            removeLabel: 'Remove line',
+            fields: [
+              {
+                key: 'note',
+                type: 'text',
+                label: 'Note',
+              },
+            ],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'total',
+            kind: 'computed',
+            cel: 'price * quantity',
+          },
+          {
+            target: 'reference',
+            kind: 'suggest',
+            cel: "'REF-' + customer",
+          },
+        ],
+      },
+    },
+    initialValues: {
+      customer: 'Ada',
+      country: 'de',
+      price: 4,
+      quantity: 3,
+      lines: [
+        {
+          note: 'first',
+        },
+      ],
+    },
+    steps: [
+      {
+        expectOffered: {
+          '#submit': false,
+          'lines#add': false,
+          'lines[0]#remove': false,
+        },
+      },
+      {
+        expectReadOnly: {
+          customer: true,
+          reference: true,
+          currency: true,
+          country: true,
+          price: true,
+          total: true,
+          'lines[0].note': true,
+        },
+      },
+      {
+        expectValue: {
+          customer: 'Ada',
+          reference: '',
+          currency: '',
+          price: 4,
+          quantity: 3,
+          total: 12,
+          'lines[0].note': 'first',
+        },
+      },
+      {
+        expectShown: {
+          country: 'Germany',
+        },
+      },
+      {
+        expectVisible: ['lines[0].note'],
+      },
+      {
+        expectHidden: ['lines[1].note'],
+      },
+      {
+        expectNoErrors: true,
+      },
+    ],
+  },
+  {
     name: "a form mounted in another locale says the renderer's own words in it too",
     description:
       "The form's questions are the author's, translated in the document; the controls around them — Next, Back, Submit, a row's remove button and where the row is, a ranking's buttons — are the renderer's, and were English literals in every binding, so a German form asked its questions in German around English buttons. A driver presses those controls by the words the renderer draws for them in the locale the form was mounted in, so a renderer drawing English fails at the first control it names itself — the row's remove button, after the steps that need only the document's words — and goes no further. The repeater's add and remove words are the document's own, because a fixture names what a driver presses; the row's position around them is the renderer's.",
