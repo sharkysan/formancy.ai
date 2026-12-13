@@ -129,6 +129,10 @@ export function roundSignificant(value: Decimal, digits: number, mode: RoundingM
   }
   if (value.units === 0n) return value
   const places = digits - abs(value.units).toString().length + value.scale
+  // Before any work: `digits` is the author's, and a billion of them would otherwise build a power
+  // of ten a billion digits long before the ceiling refused it — 18 s, in the browser and in the
+  // server's replay of every response (0255).
+  assertScale(Math.max(places, 0))
   const rounded = roundAt(value, places, mode)
   // A carry into a new digit (9.99 to two is 10.0) leaves one digit too many. It is a trailing
   // zero, so one place fewer drops it exactly: 10, and 0.0999 to two is 0.10. Left of the point
@@ -137,7 +141,12 @@ export function roundSignificant(value: Decimal, digits: number, mode: RoundingM
   return rounded
 }
 
-/** `places` may be negative here, to round to tens or hundreds; the result's scale never is. */
+/**
+ * `places` may be negative here, to round to tens or hundreds; the result's scale never is. Above
+ * the value's scale it goes through `rescale`, which refuses a scale past the ceiling before it
+ * builds anything. Below it, the power is never longer than the value's own digits: `roundDecimal`
+ * passes no negative places, and `roundSignificant` none below one digit short of the value's.
+ */
 function roundAt(value: Decimal, places: number, mode: RoundingMode): Decimal {
   if (places >= value.scale) return new Decimal(rescale(value, places), places)
 
@@ -243,7 +252,9 @@ export function divideDecimal(a: Decimal, b: Decimal, places: number): Decimal {
 
 const TEN = 10n
 
+/** The value's units at `scale`, which is refused past the ceiling before the power of ten is built. */
 function rescale(value: Decimal, scale: number): bigint {
+  assertScale(scale)
   return value.units * TEN ** BigInt(scale - value.scale)
 }
 

@@ -309,6 +309,24 @@ describe('a double becomes a decimal only through dec', () => {
     expect(run('roundSignificant(dec("1.5"), 0)').ok).toBe(false)
   })
 
+  // A count a rule hands a function is checked before any work, as decimal.test.ts says: a published
+  // form calling one with a billion held the browser, and the server replaying every response, for 18 s.
+  test.each([
+    'roundSignificant(dec(x), 10000000)',
+    'roundSignificant(dec(x), 1000000000)',
+    'roundSignificant(dec(x), 1000000000, "half-even")',
+    'roundSignificant(dec(x), -1000000000)',
+    'round(dec(x), 1000000000)',
+    'round(dec(x), -1000000000)',
+    'round(dec(x), 1000000000, "half-even")',
+    'divide(dec(x), dec("3"), 1000000000)',
+    'dec(x, 1000000000)',
+  ])('%s is an evaluation error, refused before any work', (source) => {
+    const start = performance.now()
+    expect(run(source).ok).toBe(false)
+    expect(performance.now() - start).toBeLessThan(100)
+  })
+
   // Exponent text reaching dec must give the exact decimal, never another number.
   test('a double in exponent form gives the exact decimal', () => {
     expect(run('string(dec(x))', { ...half, x: 1.5e-7 })).toMatchObject({ ok: true, value: '0.00000015' })

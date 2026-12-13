@@ -324,3 +324,36 @@ describe('parseRoundingMode', () => {
     expect(() => parseRoundingMode(mode)).toThrow(/half-away-from-zero.*half-even/)
   })
 })
+
+/**
+ * A count an expression hands a decimal function is checked before any work is done with it. The
+ * step budget charges a call one step whatever its arguments, so it cannot bound this; each
+ * function does. `roundSignificant(dec(1.5), 1000000000)` built a power of ten a billion digits long
+ * before the scale ceiling refused it, which took 18 s in Node 24.21: in the browser, and in the
+ * server's replay of every response to a published form. Ten million digits took half a second.
+ */
+describe('a count past the ceiling is refused before any work', () => {
+  /** How long `work` took to be refused, in milliseconds. */
+  const refusedIn = (work: () => unknown): number => {
+    const start = performance.now()
+    expect(work).toThrow(RangeError)
+    return performance.now() - start
+  }
+  const half = decimalFromString('1.5')
+
+  test.each([10_000_000, 1_000_000_000])('roundSignificant to %s digits, with either mode', (digits) => {
+    expect(refusedIn(() => roundSignificant(half, digits))).toBeLessThan(100)
+    expect(refusedIn(() => roundSignificant(half, digits, 'half-even'))).toBeLessThan(100)
+  })
+
+  test.each([10_000_000, 1_000_000_000, -1_000_000_000])('roundDecimal and divideDecimal to %s places', (places) => {
+    expect(refusedIn(() => roundDecimal(half, places))).toBeLessThan(100)
+    expect(refusedIn(() => roundDecimal(half, places, 'half-even'))).toBeLessThan(100)
+    expect(refusedIn(() => divideDecimal(half, decimalFromString('3'), places))).toBeLessThan(100)
+  })
+
+  test.each([1_000_000_000, -1_000_000_000])('decimalFromDoubleDigits and roundSignificant to %s digits', (digits) => {
+    expect(refusedIn(() => decimalFromDoubleDigits(1.5, digits))).toBeLessThan(100)
+    expect(refusedIn(() => roundSignificant(half, digits))).toBeLessThan(100)
+  })
+})
