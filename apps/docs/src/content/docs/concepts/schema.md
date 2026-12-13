@@ -212,6 +212,63 @@ first removes the precision, which is refused if anything written at the field's
 that would be dropped. A comparison through a list rule's own variable, and the form's saved
 examples, are not rewritten.
 
+## A number shown grouped, or to a number of places
+
+A `number` field is the browser's number input, which shows `1234.5` whoever reads it. Where its
+readers write numbers otherwise — a price, an amount, a concentration — the field may say how its
+answer is shown: `grouping`, the whole part in groups of three, and `decimals`, the places after the
+separator, 0 to 20. Spec version 7
+([0254](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+
+```jsonc
+{ "key": "unitPrice", "type": "number", "label": "Unit price", "grouping": true, "decimals": 2 },  // shown 1'234.50, stored 1234.5
+{ "key": "lineTotal", "type": "number", "label": "Line total", "grouping": true, "decimals": 2 }   // computed, shown rounded
+```
+
+**The answer is the number.** Neither property changes what is stored, checked or sent: 1234.5 is
+1234.5 whether its box shows `1'234.50` or `1234.5`.
+
+**A person's answer is never shown with a digit dropped.** `decimals` pads — 12.5 is shown `12.50` —
+and never cuts: an answer typed as 12.345 is shown `12.345`, since showing `12.35` would show a
+number other than the one stored. It does not limit what can be typed either; to refuse a third
+place, write a `validate` rule.
+
+**Only a value a computed rule writes is rounded**, to exactly the field's places, half away from
+zero: in its read-only box, in the answers a person checks before sending, and in a submission read
+back. The form keeps, sends and computes with every digit, so 1000 ÷ 3 is shown `333.33` and sent
+as 333.3333333333333. The rounding is done on the number's decimal digits, not on its binary
+double, so 1.005 at two places is `1.01`. A computed value nearer zero than half the last place is
+shown as zero.
+
+**The separators are the reader's, or the host's.** By default, those of the locale the form is read
+in — `1,234.50` in English, `1.234,50` in German, and in Swiss German with the apostrophe the
+browser's locale data gives — in Latin digits. A
+host whose readers write numbers otherwise gives them once, for the whole form: see the React and
+Angular guides. The errors under the field and every number the form says in words use the same
+ones.
+
+**The control.** With either property the field is a text box, not the browser's number input:
+it has no spinner and no stepping by the arrow keys, and assistive technology announces a text
+box. Blurred, it shows the answer as the field says; focused, the text being typed, shaped once
+the person leaves — so `1.` and `1'234` can be typed on the way to `1.05` and `1'234'567`. What
+was selected as it took focus stays selected: a Tab into the box selects the whole answer, so
+typing replaces it, and a click leaves the caret between the digits it was put between. It asks
+a phone for the decimal keypad only where the field's `min` rules a negative out, since that
+keypad is described (MDN) as having no minus key on iOS; elsewhere the full keyboard. Angular
+Material draws such a field with the default control.
+
+**What is read as a number.** A person may type the groups or leave them out, in a field that
+groups: groups of three, after a first group that is not zero. A field that does not group takes
+no group separator. Anything else is kept as typed and refused as `type`, with the sentence every
+number field's type error has, never read as some other number: `12,5` where the decimal separator
+is `.` is neither 125 nor 12.5, and `0.125` in a German form is not 125. Until it is corrected, a
+rule reading the field reads text, which fails open, and shows a field it hides. A sign or a
+decimal separator alone, the first key of a number, is no answer yet.
+
+**Not beside a widget.** A rating or a slider draws the answer on a scale and writes it out
+nowhere, so `grouping: true` or `decimals` beside one is refused. `grouping: false` asks for
+nothing, and is the browser's number input, as a field with neither is.
+
 ## Formatted text is not HTML
 
 A `richtext` answer is stored in a small closed grammar — paragraphs, bullet

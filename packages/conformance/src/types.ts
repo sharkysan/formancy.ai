@@ -61,6 +61,15 @@ export interface ExpectValueStep {
 }
 
 /**
+ * The text each listed control shows, exactly: a number field that groups or shows places shows
+ * `1'234.50` for 1234.5, and `expectValue` reads the number back and cannot tell the two looks
+ * apart (0254). Read by `RendererDriver.shownOf`.
+ */
+export interface ExpectShownStep {
+  readonly expectShown: Readonly<Record<string, string>>
+}
+
+/**
  * The exact set of message codes on each listed path, order-insensitive.
  * An empty array asserts the path carries no message at all, which is how a
  * fixture pins the difference between "not validated" and "valid".
@@ -127,6 +136,7 @@ export type FixtureStep =
   | ExpectVisibleStep
   | ExpectHiddenStep
   | ExpectValueStep
+  | ExpectShownStep
   | ExpectErrorsStep
   | ExpectNoErrorsStep
   | SubmitStep
@@ -150,6 +160,7 @@ export type StepKind =
   | 'expectVisible'
   | 'expectHidden'
   | 'expectValue'
+  | 'expectShown'
   | 'expectErrors'
   | 'expectNoErrors'
   | 'expectSubmit'

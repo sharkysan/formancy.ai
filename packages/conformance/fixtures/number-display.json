@@ -1,0 +1,44 @@
+{
+  "name": "a number shown grouped and with places is stored as the number",
+  "description": "A number field that says `grouping` or `decimals` shows its answer in the separators of the locale the form is read in — 1.234,50 in German — and stores the number, which `expectValue` reads back off the screen and `expectShown` holds to the exact text, since two renderers storing the same number could show it two ways and agree on every value. A person's answer is never shown with a digit dropped, so 0,12345 keeps its five places under a field that shows two; only the value a computed rule writes is rounded where it is shown, and the form sends every digit of it (0254).",
+  "tags": ["fields", "i18n", "calculation"],
+  "locale": "de",
+  "schema": {
+    "specVersion": "7",
+    "id": "number-display",
+    "title": "Amounts",
+    "model": {
+      "fields": [
+        { "key": "amount", "type": "number", "label": { "$t": "amount" }, "grouping": true, "decimals": 2 },
+        { "key": "concentration", "type": "number", "label": { "$t": "concentration" }, "decimals": 2 },
+        { "key": "share", "type": "number", "label": { "$t": "share" }, "grouping": true, "decimals": 2 }
+      ]
+    },
+    "logic": {
+      "rules": [{ "target": "share", "kind": "computed", "cel": "amount / 3.0" }]
+    },
+    "i18n": {
+      "defaultLocale": "en",
+      "messages": {
+        "en": { "amount": "Amount", "concentration": "Concentration", "share": "A third of it" },
+        "de": { "amount": "Betrag", "concentration": "Konzentration", "share": "Ein Drittel davon" }
+      }
+    }
+  },
+  "steps": [
+    { "set": { "amount": 1234.5 } },
+    { "expectShown": { "amount": "1.234,50", "share": "411,50" } },
+    { "expectValue": { "amount": 1234.5 } },
+    { "set": { "concentration": 0.12345 } },
+    { "expectShown": { "concentration": "0,12345" } },
+    { "set": { "amount": 1000 } },
+    { "expectShown": { "amount": "1.000,00", "share": "333,33" } },
+    { "submit": true },
+    {
+      "expectSubmit": {
+        "status": "accepted",
+        "data": { "amount": 1000, "concentration": 0.12345, "share": 333.3333333333333 }
+      }
+    }
+  ]
+}

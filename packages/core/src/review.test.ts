@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
 import { createFormEngine } from './engine.js'
+import { answersInWords } from './answers-in-words.js'
 import { answersToReview } from './review.js'
 import { createFormText } from './words.js'
 
@@ -186,5 +187,106 @@ describe('a page the answers walk past', () => {
 
     expect(labels).not.toContain('Passport number')
     expect(engine.value()).toHaveProperty('passport', 'X123')
+  })
+})
+
+/**
+ * The review says a number as its box shows it (0254): a computed answer rounded to its field's
+ * places, from the engine's own `readOnly`, and a person's never cut. The read-back works out which
+ * answers a rule computes from the document, so the two are held to one answer here: a reviewer and
+ * an admin reading the same submission must read the same number.
+ */
+describe('a number to review', () => {
+  const order: FormSchema = {
+    specVersion: '7',
+    id: 'order',
+    title: 'Order',
+    model: {
+      fields: [
+        { key: 'price', type: 'number', label: 'Price', grouping: true, decimals: 2 },
+        { key: 'share', type: 'number', label: 'Share', decimals: 2 },
+        {
+          key: 'lines',
+          type: 'repeater',
+          label: 'Lines',
+          fields: [
+            { key: 'net', type: 'number', label: 'Net', decimals: 2 },
+            { key: 'gross', type: 'number', label: 'Gross', decimals: 2 },
+          ],
+        },
+        { key: 'totals', type: 'group', label: 'Totals', fields: [{ key: 'tax', type: 'number', label: 'Tax', decimals: 2 }] },
+      ],
+    },
+    logic: {
+      rules: [
+        { target: 'share', kind: 'computed', cel: 'price / 3.0' },
+        { target: 'lines[].gross', kind: 'computed', cel: 'item.net * 1.081' },
+        { target: 'totals', kind: 'computed', cel: "{'tax': price * 0.081}" },
+      ],
+    },
+  }
+
+  test('is said as its box shows it, and as a submission read back says it', () => {
+    const engine = createFormEngine({
+      schema: order,
+      initialValue: { price: 1000.125, lines: [{ net: 1.005 }, { net: 12.5 }] },
+      capabilities: { now: () => 0, today: () => '2026-12-13', random: () => 0.5 },
+    })
+    const text = createFormText({ locale: 'en' })
+    const reviewed = Object.fromEntries(answersToReview(engine, text).map(({ path, said }) => [path, said]))
+    expect(reviewed).toEqual({
+      price: '1,000.125',
+      share: '333.38',
+      'lines[0].net': '1.005',
+      'lines[0].gross': '1.09',
+      'lines[1].net': '12.50',
+      'lines[1].gross': '13.51',
+      'totals.tax': '81.01',
+    })
+    // The engine keeps every digit: only the words are rounded.
+    expect(engine.getFieldSnapshot(['share']).value).toBe(1000.125 / 3)
+    const readBack = Object.fromEntries(answersInWords(order, engine.submission(), text).map(({ path, said }) => [path, said]))
+    expect(readBack).toEqual(reviewed)
+  })
+
+  // Which answers a computed rule writes is the engine's `readOnly` in a review and is worked out
+  // from the document for a submission read back, by the one test of a path against a target. A
+  // rule may write a whole list or a whole group, and every number inside is then the rule's: a
+  // read-back that knew only a field's own path would say these with every digit while the
+  // review rounded them, and the reviewer and the operator would read two numbers.
+  test('written whole into a list or a group, is rounded alike in the review and read back', () => {
+    const shares: FormSchema = {
+      specVersion: '7',
+      id: 'shares',
+      title: 'Shares',
+      model: {
+        fields: [
+          { key: 'price', type: 'number', label: 'Price' },
+          { key: 'parts', type: 'repeater', label: 'Parts', fields: [{ key: 'amount', type: 'number', label: 'Amount', decimals: 2 }] },
+          {
+            key: 'split',
+            type: 'group',
+            label: 'Split',
+            fields: [{ key: 'inner', type: 'group', label: 'Inner', fields: [{ key: 'half', type: 'number', label: 'Half', decimals: 1 }] }],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'parts', kind: 'computed', cel: "[{'amount': price / 3.0}, {'amount': price / 7.0}]" },
+          { target: 'split', kind: 'computed', cel: "{'inner': {'half': price / 2.0}}" },
+        ],
+      },
+    }
+    const engine = createFormEngine({
+      schema: shares,
+      initialValue: { price: 1000.125 },
+      capabilities: { now: () => 0, today: () => '2026-12-13', random: () => 0.5 },
+    })
+    const text = createFormText({ locale: 'en' })
+    const reviewed = Object.fromEntries(answersToReview(engine, text).map(({ path, said }) => [path, said]))
+    expect(reviewed).toEqual({ price: '1,000.125', 'parts[0].amount': '333.38', 'parts[1].amount': '142.88', 'split.inner.half': '500.1' })
+    const readBack = Object.fromEntries(answersInWords(shares, engine.submission(), text).map(({ path, said }) => [path, said]))
+    expect(readBack).toEqual(reviewed)
   })
 })

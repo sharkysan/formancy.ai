@@ -99,7 +99,35 @@ describe('a summary of answers', () => {
       min: 2,
       max: 5,
       mean: 3,
+      said: { min: '2', max: '5', mean: '3.00' },
     })
+  })
+
+  // Said as every other place a person reads a number says it (0254): an answer with every digit
+  // and never in exponent notation, the mean rounded on its decimal text — 1.005 to two places is
+  // 1.01, where rounding the double gave 1 — and both in the separators of the words handed in.
+  test("says a number's range and mean as a person reads them, in the words' separators", () => {
+    const amounts: FormSchema = {
+      specVersion: '7',
+      id: 'amounts',
+      title: 'Amounts',
+      model: {
+        fields: [
+          { key: 'plain', type: 'number', label: 'Plain' },
+          { key: 'shown', type: 'number', label: 'Shown', grouping: true, decimals: 3 },
+        ],
+      },
+    }
+    const said = (submissions: readonly unknown[], locale: string): unknown[] =>
+      summariseAnswers(amounts, submissions, createFormText({ locale })).map((question) => (question.kind === 'number' ? question.said : undefined))
+
+    expect(said([{ plain: 1.005 }], 'en')[0]).toEqual({ min: '1.005', max: '1.005', mean: '1.01' })
+    expect(said([{ plain: 1e-7 }, { plain: 1e21 }], 'en')[0]).toEqual({
+      min: '0.0000001',
+      max: '1,000,000,000,000,000,000,000',
+      mean: '500,000,000,000,000,000,000.00',
+    })
+    expect(said([{ shown: 1234.5 }, { shown: 2.25 }], 'de')[1]).toEqual({ min: '2,250', max: '1.234,500', mean: '618,375' })
   })
 
   // Text is read one answer at a time; the summary says how many there are to read.
@@ -196,7 +224,9 @@ describe('a summary of answers', () => {
     const many = Array.from({ length: 200_000 }, (_, at) => ({ nights: at % 90 }))
     const mean = many.reduce((total, answer) => total + answer.nights, 0) / many.length
 
-    expect(summariseAnswers(nights, many, english)).toEqual([{ field: 'nights', label: 'Nights', answered: 200_000, kind: 'number', min: 0, max: 89, mean }])
+    expect(summariseAnswers(nights, many, english)).toEqual([
+      { field: 'nights', label: 'Nights', answered: 200_000, kind: 'number', min: 0, max: 89, mean, said: { min: '0', max: '89', mean: '44.50' } },
+    ])
   })
 
   // So the server can count a page of responses at a time and hold no more than the page (0224).

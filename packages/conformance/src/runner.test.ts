@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { RendererDriver, SubmitResult } from './driver.js'
-import { AccessibilityAssertionError, ConformanceAssertionError, assertFixtureResult, runFixture, runSuite, structuralEqual } from './runner.js'
+import { AccessibilityAssertionError, ConformanceAssertionError, assertFixtureResult, runFixture, runSuite } from './runner.js'
+import { structuralEqual } from './compare.js'
 import type { ConformanceSchema, Fixture, JsonValue } from './types.js'
 import { createFakeDriver } from './testing/fake-driver.js'
 
@@ -660,5 +661,42 @@ describe('the accessibility audit', () => {
 
     expect(suite.failed).toBe(1)
     expect(suite.report).toContain('Form elements must have labels')
+  })
+})
+
+/**
+ * What a control shows, which is not what it holds (0254). A number shown grouped and with places
+ * is one value and one text, and two renderers storing the same number while one shows 1,234.50
+ * and the other 1234.5 would agree on every `expectValue` there is.
+ */
+describe('expectShown', () => {
+  const amounts: Fixture = {
+    name: 'an amount shown as it is typed',
+    schema: contact,
+    steps: [{ set: { email: 'ada@example.com' } }, { expectShown: { email: 'ada@example.com' } }],
+  }
+
+  test('passes when the control shows the text', async () => {
+    const result = await runFixture(amounts, createFakeDriver({ shows: true }))
+    expect(result.status).toBe('passed')
+  })
+
+  test('fails, naming the text each control shows, when one shows another', async () => {
+    const result = await runFixture(
+      { ...amounts, steps: [amounts.steps[0]!, { expectShown: { email: 'grace@example.com' } }] },
+      createFakeDriver({ shows: true }),
+    )
+    expect(result.failure?.kind).toBe('expectShown')
+    expect(result.failure?.expected).toEqual({ email: 'grace@example.com' })
+    expect(result.failure?.actual).toEqual({ email: 'ada@example.com' })
+  })
+
+  // Passing for a driver that cannot read what is shown would certify a renderer for a look it
+  // was never asked about. A driver with no DOM skips the case by name, with its reason, which
+  // `describeConformance` prints.
+  test('fails for a driver that cannot say what a control shows, saying so', async () => {
+    const result = await runFixture(amounts, createFakeDriver())
+    expect(result.failure?.kind).toBe('expectShown')
+    expect(result.failure?.message).toContain('shownOf')
   })
 })

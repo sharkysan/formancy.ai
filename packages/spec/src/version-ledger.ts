@@ -80,6 +80,8 @@ export const FIELD_PROPERTY_SINCE = {
   min: 1,
   max: 1,
   step: 4,
+  grouping: 7,
+  decimals: 7,
   minLength: 1,
   maxLength: 1,
   pattern: 1,

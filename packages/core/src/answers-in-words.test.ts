@@ -197,3 +197,95 @@ describe('a temporal answer in words, at its field’s precision', () => {
     }
   })
 })
+
+/**
+ * A number in words, every digit of it, and as its field shows it (0254).
+ *
+ * Said through `Intl.NumberFormat` with its defaults, an answer kept at most three places: the
+ * review and a submission read back said 0.0001 as "0", -0.0004 as "-0" and 12.3456 as "12.346"
+ * (Node 24.21, ICU 78.3), so a reviewer read a number other than the one sent. The digits are the
+ * double's shortest text now, and a field that says how it is shown is said the same way.
+ */
+describe('a number in words', () => {
+  const amounts: FormSchema = {
+    specVersion: '7',
+    id: 'amounts',
+    title: 'Amounts',
+    model: {
+      fields: [
+        { key: 'plain', type: 'number', label: 'Plain' },
+        { key: 'ungrouped', type: 'number', label: 'Ungrouped', grouping: false },
+        { key: 'price', type: 'number', label: 'Price', grouping: true, decimals: 2 },
+        { key: 'share', type: 'number', label: 'Share', decimals: 2 },
+        {
+          key: 'lines',
+          type: 'repeater',
+          label: 'Lines',
+          fields: [
+            { key: 'net', type: 'number', label: 'Net', decimals: 2 },
+            { key: 'gross', type: 'number', label: 'Gross', decimals: 2 },
+          ],
+        },
+        { key: 'totals', type: 'group', label: 'Totals', fields: [{ key: 'tax', type: 'number', label: 'Tax', decimals: 2 }] },
+      ],
+    },
+    logic: {
+      rules: [
+        { target: 'share', kind: 'computed', cel: 'price / 3.0' },
+        { target: 'lines[].gross', kind: 'computed', cel: 'item.net * 1.081' },
+        { target: 'totals', kind: 'computed', cel: "{'tax': price * 0.081}" },
+      ],
+    },
+  }
+  const saidOf = (data: Record<string, unknown>, text = createFormText({ locale: 'en' })): Record<string, string> =>
+    Object.fromEntries(answersInWords(amounts, data, text).map(({ path, said }) => [path, said]))
+
+  // The defect, in a field that says nothing about how it is shown: every digit is said.
+  test.each([
+    [0.0001, '0.0001'],
+    [-0.0004, '-0.0004'],
+    [12.3456, '12.3456'],
+    [1e21, '1,000,000,000,000,000,000,000'],
+    [1.5e-7, '0.00000015'],
+  ])('%s is said as %s, every digit of it', (plain, said) => {
+    expect(saidOf({ plain }).plain).toBe(said)
+  })
+
+  // Grouped by the language, as a sentence always grouped a number; and not where the field turns
+  // grouping off, which would say a number its box never shows.
+  test('a field that says nothing is grouped as the language groups, and one that turns it off is not', () => {
+    expect(saidOf({ plain: 1234.5, ungrouped: 1234.5 })).toEqual({ plain: '1,234.5', ungrouped: '1234.5' })
+    expect(saidOf({ plain: 1234.5 }, createFormText({ locale: 'de' })).plain).toBe('1.234,5')
+  })
+
+  // One look: the review and the read-back say what the box shows. A person's answer is padded to
+  // the field's places and never cut, so a reviewer reads the number that is stored.
+  test("a person's answer is said padded to its field's places, and never cut", () => {
+    expect(saidOf({ price: 1234.5 }).price).toBe('1,234.50')
+    // Places without grouping: its box shows 1234.50, so a sentence grouping it would not be its look.
+    expect(saidOf({ lines: [{ net: 1234.5 }] })['lines[0].net']).toBe('1234.50')
+    expect(saidOf({ price: 0.125 }).price).toBe('0.125')
+    expect(saidOf({ lines: [{ net: 12.5 }] })['lines[0].net']).toBe('12.50')
+  })
+
+  // A value a computed rule writes is said rounded to its places, as its read-only box shows it —
+  // at the top, in a row, and inside a group a rule writes whole — while what is stored is whole.
+  test('a computed answer is said rounded to its places, wherever the rule writes it', () => {
+    const said = saidOf({
+      price: 100,
+      share: 100 / 3,
+      lines: [
+        { net: 10, gross: 10.81 },
+        { net: 1.005, gross: 1.005 },
+      ],
+      totals: { tax: 8.1 },
+    })
+    expect(said).toMatchObject({ share: '33.33', 'lines[0].gross': '10.81', 'lines[1].gross': '1.01', 'lines[1].net': '1.005', 'totals.tax': '8.10' })
+  })
+
+  // The separators are the form's, which a host may give: the box and the sentence write one way.
+  test("with the form's separators", () => {
+    const text = createFormText({ locale: 'en', separators: { group: "'", decimal: '.' } })
+    expect(saidOf({ price: 1234.5, plain: 1234.5 }, text)).toMatchObject({ price: "1'234.50", plain: "1'234.5" })
+  })
+})

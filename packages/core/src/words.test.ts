@@ -146,6 +146,39 @@ describe('a form word', () => {
   })
 })
 
+/**
+ * The separators a form writes its numbers with (0254), carried with its words so that a field's
+ * box, its errors, the review and a submission read back cannot be given two different ones.
+ */
+describe('the separators a form writes numbers with', () => {
+  // A form whose host gives none writes numbers as its words' language does, as its sentences
+  // always did: a German sentence with an English number in it is in neither language.
+  test("are the words' language's when the host gives none", () => {
+    expect(createFormText({ locale: 'de' }).separators).toEqual({ group: '.', decimal: ',' })
+    expect(createFormText({ locale: 'de_CH' }).separators).toEqual({ group: '.', decimal: ',' })
+    expect(createFormText({ locale: '' }).separators).toEqual({ group: ',', decimal: '.' })
+  })
+
+  // The words are the language's and the numbers the region's: a Swiss reader's form is in German
+  // and writes 1'234.5, and German's 1.234,5 would be read as one point two.
+  test("are the region's, where the words are its language's", () => {
+    const swiss = createFormText({ locale: 'de-CH' })
+    expect(swiss.locale).toBe('de')
+    expect(swiss.separators.decimal).toBe('.')
+    expect(["'", '\u2019']).toContain(swiss.separators.group)
+  })
+
+  test('are the host’s when it gives them', () => {
+    expect(createFormText({ locale: 'de', separators: { group: "'", decimal: '.' } }).separators).toEqual({ group: "'", decimal: '.' })
+  })
+
+  // Two a person's entry could not tell apart would store a number other than the one typed: with
+  // "." as both, 1.500 is fifteen hundred. Refused when the form is built, not when somebody types.
+  test('are refused when an entry could not tell them apart', () => {
+    expect(() => createFormText({ locale: 'en', separators: { group: '.', decimal: '.' } })).toThrow(RangeError)
+  })
+})
+
 describe('a shipped language', () => {
   const shipped: ReadonlyArray<[string, Readonly<Record<FormWordId, Message>>]> = [
     ['German', FORM_WORDS_DE],

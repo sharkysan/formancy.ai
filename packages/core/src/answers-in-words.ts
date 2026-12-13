@@ -1,5 +1,6 @@
-import { ANSWER_KINDS, resolveText } from '@formancy/spec'
+import { ANSWER_KINDS, formatNumberForDisplay, numberDisplayInWords, resolveText } from '@formancy/spec'
 import type { FieldDef, FieldOption, FormSchema } from '@formancy/spec'
+import { templateWire } from './path.js'
 import type { FormText } from './words.js'
 
 /** One answer, under its question, as a person reads it. */
@@ -37,7 +38,36 @@ export interface SaidAnswer {
  * the document's own questions and options are read in — its default when not given.
  */
 export function answersInWords(schema: FormSchema, data: unknown, text: FormText, locale: string = schema.i18n?.defaultLocale ?? ''): SaidAnswer[] {
-  return readAnswers(schema, data, text, locale, () => false).map(({ line }) => line)
+  return readAnswers(schema, data, text, locale, () => false, computedIn(schema)).map(({ line }) => line)
+}
+
+/*
+ * Whether a computed rule writes the answer at `path`, a row's included, or the group or list it
+ * lies in — what the engine's `readOnly` says of a live form, worked out from the document for a
+ * stored submission, which has no engine (0254).
+ *
+ * The engine's `withinTarget`, written again: `templateWire` is shared, but moving the rest beside
+ * it, into the chunk the engine and the words share, measured 0.027 kB more on the engine's
+ * barrel, which has 0.089 kB left. So two, held together by the review's cases, which compare the
+ * engine's `readOnly` with this for a field, a row's field, a whole list and a whole group.
+ */
+function computedIn(schema: FormSchema): (path: string) => boolean {
+  const targets = (schema.logic?.rules ?? []).flatMap((rule) => (rule.kind === 'computed' ? [rule.target] : []))
+  return (path) => {
+    const template = templateWire(path)
+    return targets.some((target) => template === target || template.startsWith(`${target}.`) || template.startsWith(`${target}[]`))
+  }
+}
+
+/**
+ * A number as its field shows it, with the form's separators (0254): every digit of a person's
+ * answer and of a bound, padded to the field's places and never cut, and a value a computed rule
+ * writes rounded to them. A field that says how it shows a number is said that way; one that
+ * says nothing is grouped, as a sentence always grouped a number, and one that only turns grouping
+ * off is not, which would say a number its box never shows.
+ */
+export function numberInWords(value: number, def: FieldDef | undefined, text: FormText, computed = false): string {
+  return formatNumberForDisplay(value, numberDisplayInWords(def), text.separators, computed)
 }
 
 /** A line of `readAnswers`: an answer in words, or a question asked and left without one. */
@@ -50,9 +80,17 @@ export interface ReadAnswer {
  * The one walk over a form's answers, which a submission read back and a review both take, so
  * the two cannot disagree about what counts as answered (0214). `asked` says of a field with no
  * answer whether the person is being asked it — a review's question, never a stored
- * submission's — and such a field has a line saying so, in its place.
+ * submission's — and such a field has a line saying so, in its place. `computed` says of an
+ * answer whether a rule wrote it, so it is said rounded as its box shows it (0254).
  */
-export function readAnswers(schema: FormSchema, data: unknown, text: FormText, locale: string, asked: (field: string) => boolean): ReadAnswer[] {
+export function readAnswers(
+  schema: FormSchema,
+  data: unknown,
+  text: FormText,
+  locale: string,
+  asked: (field: string) => boolean,
+  computed: (path: string) => boolean,
+): ReadAnswer[] {
   const language = text.locale === '' ? 'en-GB' : text.locale
   const out: ReadAnswer[] = []
   const unanswered = (path: string, field: string, label: string): void => {
@@ -95,7 +133,7 @@ export function readAnswers(schema: FormSchema, data: unknown, text: FormText, l
         }
         continue
       }
-      const said = sayAnswer(def, held, optionLabel, text, language)
+      const said = sayAnswer(def, held, optionLabel, text, language, computed(path))
       if (said === undefined) unanswered(path, path, label)
       else out.push({ line: { path, field: path, label, said }, answered: true })
     }
@@ -138,6 +176,7 @@ function sayAnswer(
   optionLabel: (options: readonly FieldOption[] | undefined, value: unknown) => string,
   text: FormText,
   language: string,
+  computed = false,
 ): string | undefined {
   if (value === undefined || value === null || value === '') return undefined
   if (Array.isArray(value) && value.length === 0) return undefined
@@ -145,7 +184,7 @@ function sayAnswer(
     case 'boolean':
       return typeof value === 'boolean' ? text(value ? 'answer.yes' : 'answer.no') : answerAsStored(value)
     case 'number':
-      return typeof value === 'number' ? new Intl.NumberFormat(language).format(value) : answerAsStored(value)
+      return typeof value === 'number' ? numberInWords(value, def, text, computed) : answerAsStored(value)
     case 'temporal':
       return typeof value === 'string' ? temporal(def, value, language) : answerAsStored(value)
     case 'choice':

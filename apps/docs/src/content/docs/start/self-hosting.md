@@ -594,8 +594,10 @@ you page is not listed twice and nothing is skipped. A cursor that names no plac
 
 `GET /f/:path/summary` answers what the responses say together, so a client need not fetch every
 one to count them. It gives one summary per version with responses, newest first: how many
-answered each question, how many chose each option, a number's range and mean. Each version is
-counted against its own document, in that document's language
+answered each question, how many chose each option, a number's range and mean — as numbers, and
+said, in `said`, as the form says a number: the range with every digit and the mean rounded to the
+field's places, or two, in the separators of the document's language. Each version is counted
+against its own document, in that document's language
 ([0223](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0223-responses-are-summarised-on-the-server.md)).
 
 ## Files

@@ -191,23 +191,3 @@ export function TextareaField({ path, label }: FieldComponentProps) {
     </FieldShell>
   )
 }
-
-export function NumberField({ path, label }: FieldComponentProps) {
-  const field = useField(path)
-  const placeholder = usePlaceholder(field)
-  return (
-    <FieldShell path={path} field={field} label={label}>
-      <input
-        type="number"
-        {...field.controlProps}
-        placeholder={placeholder}
-        // What the answer is, for a browser to fill (WCAG 1.3.5, 0195); absent, no attribute.
-        autoComplete={field.def.autocomplete}
-        readOnly={field.readOnly}
-        value={typeof field.value === 'number' ? field.value : ''}
-        onChange={(event) => field.setValue(event.target.value === '' ? null : event.target.valueAsNumber)}
-        onBlur={() => field.touch()}
-      />
-    </FieldShell>
-  )
-}

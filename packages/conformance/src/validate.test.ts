@@ -135,6 +135,15 @@ describe('validateFixture rejects', () => {
     expect(problems[0]).toContain('steps[0].expectErrors.emial')
   })
 
+  // What a control shows is text: a number here would be compared with the text and never match,
+  // or be read as the value, which `expectValue` already asserts.
+  test('an expectShown whose text is not a string, or whose path no field has', () => {
+    expect(problemsOf(revise((draft) => (draft['steps'] = [{ expectShown: { email: 12 } }])))).toEqual([
+      'steps[0].expectShown.email: expected the text the control shows',
+    ])
+    expect(problemsOf(revise((draft) => (draft['steps'] = [{ expectShown: { phone: '12' } }])))[0]).toContain('steps[0].expectShown.phone')
+  })
+
   test('an expectPage naming something that is not a page', () => {
     const problems = problemsOf(revise((draft) => (draft['steps'] = [{ expectPage: 'email' }])))
     expect(problems[0]).toContain('steps[0].expectPage')
@@ -172,6 +181,10 @@ describe('validateFixture rejects', () => {
 
     test('expectErrors with no paths', () => {
       expect(problemsOf(revise((draft) => (draft['steps'] = [{ expectErrors: {} }])))).toEqual(['steps[0].expectErrors: expected at least one path'])
+    })
+
+    test('expectShown with no paths', () => {
+      expect(problemsOf(revise((draft) => (draft['steps'] = [{ expectShown: {} }])))).toEqual(['steps[0].expectShown: expected at least one path'])
     })
 
     test('expectNoErrors with an empty path list', () => {

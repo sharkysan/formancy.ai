@@ -57,6 +57,7 @@ const STEP_KEYS: Record<StepKind, true> = {
   expectVisible: true,
   expectHidden: true,
   expectValue: true,
+  expectShown: true,
   expectErrors: true,
   expectNoErrors: true,
   expectSubmit: true,
@@ -404,6 +405,17 @@ function validateStep(value: unknown, at: string, schema: ConformanceSchema | un
         return [{ path: where, message: 'expected at least one path' }]
       }
       return validateValueMap(record, where, schema)
+    }
+
+    case 'expectShown': {
+      const record = asRecord(payload)
+      if (record === undefined) return [{ path: where, message: 'expected an object of path to the text shown' }]
+      if (Object.keys(record).length === 0) return [{ path: where, message: 'expected at least one path' }]
+      return Object.entries(record).flatMap(([path, text]) => {
+        const problems = fieldPathProblems(path, `${where}.${path}`, schema)
+        if (typeof text !== 'string') problems.push({ path: `${where}.${path}`, message: 'expected the text the control shows' })
+        return problems
+      })
     }
 
     case 'expectVisible':

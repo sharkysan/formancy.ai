@@ -1226,6 +1226,89 @@ across widths* there records the property rather than guarding it.
   never migrate. A rule reads one submission at a time, at its version's width, but an export or a
   sort across the change mixes them. The diff calls every change to `precision` lossy.
 
+### A13. A number is shown, or said, as another number than the one stored
+
+*How it arises:* a number passes through a formatter on its way to a person, and the formatter
+decides how many digits it keeps. Through 0.14.0 the answers checked before sending and a
+submission read back said every number through `Intl.NumberFormat` with its defaults, which keep
+three places after the separator: 0.0001 was said "0", -0.0004 "-0" and 12.3456 "12.346", and the
+error under a field said a `min` of 0.0005 as "Enter 0.001 or more" — measured on Node 24.21
+(ICU 78.3). A reviewer confirming a dose, or a person reading the bound they were refused by, read
+a number the form did not hold. The same happens to anything that rounds the double rather than its
+decimal text: `(1.005).toFixed(2)` is `1.00`, because the double nearest 1.005 lies below it, where
+the person typed 1.005. The admin's summary of responses printed a number question's lowest and
+highest as `String` writes a double, `1e-7`, and its mean rounded on the double, so a mean of 1.005
+read 1 and one of 1e21 read 999999999999999900000. And a display property that rounds a person's
+entry, or stores what it shows, changes the answer itself — as does an entry read loosely: in the
+first version of the box below, `0.125` typed in a German form was read as a group and stored as
+125, and `2.500` in a German field without grouping as 2500, with no error, found in review
+before it was merged.
+
+*Constraint:* a number's digits come from one function, `formatNumberForDisplay` in
+`@formancy/spec`, which both renderers' boxes, the review, a submission read back, the error words
+and the admin's summary of a number question call, with the one set of separators the form's words
+carry, or for the summary and a read-back outside a form, the document's default language's
+([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)):
+
+1. **The digits are the double's shortest round-trip text**, `String`'s, its exponent written out,
+   and rounding is done on that text, half away from zero — never on the double, through `toFixed`
+   or `Intl`. 1.005 at two places is 1.01.
+2. **A person's answer is never shown with a digit dropped.** `decimals` pads (12.5 is shown 12.50)
+   and never cuts (12.345 stays 12.345); it does not limit what can be typed, so the box never
+   stores a number other than the one typed. Refusing a third place is a `validate` rule's.
+3. **Only a value a computed rule writes is rounded**, to exactly the field's places, in its
+   read-only box, in the review and in a submission read back; the engine keeps, sends and computes
+   with every digit, so the server, replaying the rule, judges the number the browser sent.
+
+`grouping` and `decimals` are display only: the answer is the number, and an entry is read
+strictly, in the form's separators — in a field that groups, groups of three after a first that is
+not zero, or none; in one that does not, no group separator at all — with text that is no number
+handed to the engine as typed, which refuses it as `type` rather than storing a guess: `12,5` where
+the decimal separator is `.` is neither 125 nor 12.5, and `0.125` in German is not 125. A sign or
+a decimal separator alone, the first key of a number, is no answer, as it was for the browser's
+number input. Verified by
+`packages/spec/src/number-display.test.ts` — rounding on the text (1.005, 1.255, 9.995, a carry
+through the groups), padding that never cuts, the exponent written out, the strict entry, a
+zero-led group and a group in a field that does not group refused — each case failing against a
+mutation that rounds through `toFixed`, rounds a person's entry, leaves the exponent, reads a group
+anywhere, or before the fix, reads `0.125` as 125; by *a number in words* in
+`packages/core/src/answers-in-words.test.ts` and *a bound is said with every digit it has* in
+`error-words.test.ts`, which failed on `main` with "0", "-0", "12.346" and "Enter 0.001 or more.";
+by *a number to review* in `review.test.ts`, which holds the review and the read-back to the same
+words and fails against a read-back that misses a row's computed field or a list a rule writes
+whole; by *says a number's range and mean as a person reads them* in `summary.test.ts` and
+`apps/admin/src/responses-summary.test.tsx`, which failed on the summary as drawn, "Lowest 1e-7"
+and "mean 1" for 1.005; by the React and Angular `number-field` tests, whose German `0.125` and
+`2.500` cases failed against the first version of the box; and by the `number-display` conformance fixture, whose `expectShown` steps
+failed against React drawing the browser's number input and against a computed value shown
+unrounded.
+
+*Residual:*
+
+- **A computed value is shown rounded.** A reader sees 333.33 where the form sends
+  333.3333333333333, by design, in the box, the review and a submission read back; what is stored
+  and sent is the whole number. A computed value nearer zero than half the last place shown is
+  shown as zero, with no minus: -0.004 at two places is `0.00`, and 4e-21 at twenty is twenty
+  zeros, measured 2026-12-13. A field whose reader must see every digit of a computed value
+  declares no `decimals`.
+- **A typed number past a double's precision is stored as the nearest double, and shown as that
+  on blur**: `9007199254740993` is stored and shown `9007199254740992`, and
+  `0.1234567890123456789` `0.12345678901234568`, measured 2026-12-13. The box then shows what is
+  stored, which the browser's number input, showing the text typed, did not; the number typed is
+  not kept, as it never was.
+- **A number in words is written in groups of three with Latin digits and an ASCII minus**, for
+  every language. A language a host adds keeps neither its own digits (Arabic-Indic, Devanagari)
+  nor its own grouping — Spanish and Polish leave four digits ungrouped, Indian English groups in
+  lakhs — nor U+2212 as its minus, all of which `Intl` gave the words before. English, German and
+  French read as they did, every digit now said.
+- **A submission read back outside a form** — the admin, the response summaries — is written with
+  the separators of the document's default language, since no host's reach it there.
+- **Text that can never be a number is stored as typed until the person corrects it.** The engine
+  refuses it as `type`, said only by the generic sentence a number field's type error has, which
+  does not say which separator was wrong. Meanwhile a rule reading the field errors on the string
+  and fails open ([0022](../decisions/0022-fail-open-fail-closed.md)), so a field it hides is shown, and a
+  source reading the field through `optionsReads` is handed the string.
+
 ## B — Correct data is lost or altered
 
 ### B1. Answers are orphaned when a field is renamed

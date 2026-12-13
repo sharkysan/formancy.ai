@@ -1,5 +1,6 @@
 import { useField } from '../use-field.js'
-import { FieldShell, usePlaceholder } from './internals.js'
+import { NumberField } from './number-field.js'
+import { FieldShell } from './internals.js'
 import type { FieldComponentProps } from './internals.js'
 
 /**
@@ -57,13 +58,13 @@ export function NumberSwitch(props: FieldComponentProps) {
   const field = useField(props.path)
   if (field.def?.widget === 'rating') return <RatingField {...props} />
   if (field.def?.widget === 'slider') return <SliderField {...props} />
-  return <NumberFallback {...props} />
+  return <NumberField {...props} />
 }
 
 export function RatingField({ path, label }: FieldComponentProps) {
   const field = useField(path)
   const bounds = boundsOf(field.def ?? {})
-  if (bounds === undefined) return <NumberFallback path={path} label={label} />
+  if (bounds === undefined) return <NumberField path={path} label={label} />
 
   const { controlProps } = field
   const chosen = typeof field.value === 'number' ? field.value : undefined
@@ -112,7 +113,7 @@ export function RatingField({ path, label }: FieldComponentProps) {
 export function SliderField({ path, label }: FieldComponentProps) {
   const field = useField(path)
   const bounds = boundsOf(field.def ?? {})
-  if (bounds === undefined) return <NumberFallback path={path} label={label} />
+  if (bounds === undefined) return <NumberField path={path} label={label} />
 
   /*
    * Where the thumb sits when there is no answer.
@@ -155,36 +156,6 @@ export function SliderField({ path, label }: FieldComponentProps) {
           {shown}
         </span>
       </div>
-    </FieldShell>
-  )
-}
-
-/**
- * The ordinary number input, for a field whose bounds a scale cannot be drawn
- * from.
- *
- * A copy of `NumberField` rather than an import, and deliberately: importing it
- * would make `text-fields.tsx` and this file a cycle, and the duplication is six
- * lines of the most stable markup in the package. The thing that must not
- * diverge is what the field *stores*, and that is the engine's.
- */
-function NumberFallback({ path, label }: FieldComponentProps) {
-  const field = useField(path)
-  const placeholder = usePlaceholder(field)
-  return (
-    <FieldShell path={path} field={field} label={label}>
-      <input
-        type="number"
-        {...field.controlProps}
-        placeholder={placeholder}
-        // What the answer is, for a browser to fill (WCAG 1.3.5, 0195); absent, no attribute.
-        autoComplete={field.def.autocomplete}
-        // As `NumberField` does: a computed number is read, not typed (0181).
-        readOnly={field.readOnly}
-        value={typeof field.value === 'number' ? field.value : ''}
-        onChange={(event) => field.setValue(event.target.value === '' ? null : event.target.valueAsNumber)}
-        onBlur={() => field.touch()}
-      />
     </FieldShell>
   )
 }

@@ -67,6 +67,15 @@ export interface RendererDriver {
    * value into its input fails the case.
    */
   valueOf(path: string): Promise<JsonValue>
+  /**
+   * The text the control at `path` shows, as a person reads it off the screen: `1'234.50`, where
+   * `valueOf` reads 1234.5 (0254). For `expectShown`.
+   *
+   * Optional, so a driver written before it still compiles, and a driver with no DOM has nothing
+   * shown. A step asking a driver without it fails rather than passes, saying so: a driver that
+   * cannot read a look skips the case by name, with its reason, as `describeConformance` allows.
+   */
+  shownOf?(path: string): Promise<string>
 
   /**
    * Validation messages, from the accessible error text associated with the

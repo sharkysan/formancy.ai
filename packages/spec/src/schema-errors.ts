@@ -48,6 +48,8 @@ export const SCHEMA_ERRORS = {
   'option.exclusiveNotAList':
     'Only an option of a list of ticks can be chosen on its own: in a radio group or a dropdown every option already is, and a ranking or a matrix uses them all. Remove "exclusive", or make the field a list of ticks.',
   'mask.noPositions': 'This mask has nowhere to type, so the field could take no answer. Use 9 for a digit, a for a letter or * for either.',
+  'number.displayOnWidget':
+    'A "{widget}" widget draws the answer on a scale and does not write it out, so "{property}" would never be seen. Take the widget off, or remove "{property}".',
   'optionsReads.unknown':
     'No field has the data path "{entry}", so the source would never be told an answer for it. Name a field the model defines, as a rule\'s target names it.',
   'optionsReads.notAnAnswer': '"{entry}" is a {type} field, which has no answer of its own to tell the source. Name a field that collects one.',
