@@ -102,6 +102,20 @@ provideFormancy(engine, {
 })
 ```
 
+A number field that groups or shows places (`grouping`, `decimals`) writes its number with the
+separators of the locale the form is read in, `1.234,50` in German. Where your readers write
+numbers otherwise — your printed records group with `'` — provide the two characters, beside the
+application's other providers or the form's; the field's box, the error under it, the answers
+checked before sending all use them
+([0254](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)):
+
+```ts
+providers: [provideFormancyNumberSeparators({ group: "'", decimal: '.' }), provideFormancy(engine)]
+```
+
+Two that an entry could not tell apart, `.` for both, are refused with a `RangeError` when the
+form's words are made.
+
 Every id, with its English, is `FORM_WORDS` in `@formancy/core/words`; `FORM_WORDS_DE` and
 `FORM_WORDS_FR` are the shipped translations. Your own words still win where you gave them:
 `[submitLabel]` names the submit button, and a repeater's `addLabel` and `removeLabel` in

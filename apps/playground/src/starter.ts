@@ -129,9 +129,9 @@ export const STARTER_SCHEMA = {
         fields: [
           { key: 'name', type: 'text', label: { $t: 'items.name' }, required: true },
           { key: 'qty', type: 'number', label: { $t: 'items.qty' }, min: 1 },
-          { key: 'unitPrice', type: 'number', label: { $t: 'items.unitPrice' } },
-          // Computed per row, and never typed into.
-          { key: 'lineTotal', type: 'number', label: { $t: 'items.lineTotal' } },
+          // Shown 1,234.50 and stored as the number, three places typed kept as three (0254).
+          { key: 'unitPrice', type: 'number', label: { $t: 'items.unitPrice' }, grouping: true, decimals: 2 },
+          { key: 'lineTotal', type: 'number', label: { $t: 'items.lineTotal' }, grouping: true, decimals: 2 }, // Computed per row, never typed into; rounded only where shown.
           // Computed too, and a tick box has no read-only state of its own, so it is drawn as
           // its answer in words, "Yes" or "No", in a read-only box (0216).
           { key: 'bulk', type: 'checkbox', label: { $t: 'items.bulk' } },

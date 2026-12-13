@@ -4,7 +4,7 @@ export { FormancyProvider, useFormEngine, useFormText } from './context.js'
 export type { FormText, FormWordId, FormWordValues, FormWords, FormWordsByLocale } from '@formancy/core/words'
 // What a source may answer (0177), named where a host writing one already imports
 // `OptionsSources` from: every row, or one page that says whether its list goes on.
-export type { RemoteOption, RemoteOptionsAnswer, RemoteOptionsPage } from '@formancy/spec'
+export type { NumberSeparators, RemoteOption, RemoteOptionsAnswer, RemoteOptionsPage } from '@formancy/spec'
 export { useField } from './use-field.js'
 export type { FieldBinding } from './use-field.js'
 export { useRepeater } from './use-repeater.js'

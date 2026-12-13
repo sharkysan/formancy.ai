@@ -235,6 +235,20 @@ describe('what Material cannot draw', () => {
     expect(engine.getFieldSnapshot(['a']).value).toBe('14:03:27.415')
   })
 
+  test('a number shown grouped or with places is the default control, and stores the number', async () => {
+    // Material's number input is the browser's, which cannot show 1,234.50; handed back as a
+    // mask and a precision are (0132), so one box decides what a grouped entry means (0254).
+    const engine = await mount({ ...form([{ key: 'a', type: 'number', label: 'A', grouping: true, decimals: 2 }]), specVersion: '7' })
+    const control = screen.getByRole<HTMLInputElement>('textbox', { name: 'A' })
+
+    expect(document.querySelector('mat-form-field')).toBeNull()
+    fireEvent.focus(control)
+    fireEvent.input(control, { target: { value: '1,234.5' } })
+    fireEvent.blur(control)
+    expect(engine.getFieldSnapshot(['a']).value).toBe(1234.5)
+    await waitFor(() => expect(control.value).toBe('1,234.50'))
+  })
+
   test('a picture on an option is drawn by the default radio group', async () => {
     await mount(
       form([

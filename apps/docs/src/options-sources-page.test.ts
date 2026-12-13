@@ -48,7 +48,7 @@ function chosen(state: OptionsStatusState): FormWordId {
       id = picked
       return picked
     },
-    { locale: 'en' },
+    { locale: 'en', separators: { group: ',', decimal: '.' } },
   )
   optionsStatus(recording, state)
   if (id === undefined) throw new Error(`nothing is said in ${JSON.stringify(state)}`)

@@ -39,6 +39,7 @@ export type {
   ExpectHiddenStep,
   ExpectNoErrorsStep,
   ExpectPageStep,
+  ExpectShownStep,
   ExpectSubmitStep,
   ExpectValueStep,
   ExpectVisibleStep,

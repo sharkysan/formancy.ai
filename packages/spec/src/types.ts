@@ -478,6 +478,18 @@ export interface FieldDef {
    * than zero: a step of 0 makes every answer invalid and a negative one reads as a direction.
    */
   step?: number
+  /**
+   * number fields: write the whole part in groups of three, with the host's separators or the
+   * reader's locale's. How the answer is shown and typed, never what is stored (0254). Spec
+   * version 7.
+   */
+  grouping?: boolean
+  /**
+   * number fields: how many places, 0 to 20, the answer is shown with. A person's answer is padded
+   * to them and never cut; only a value a computed rule writes is rounded to them, and only where
+   * it is shown — the engine keeps, sends and computes with the full value (0254). Spec version 7.
+   */
+  decimals?: number
   /** text fields: bounds, a whole-match pattern, a named format, and an input mask (`mask.ts`). */
   minLength?: number
   maxLength?: number

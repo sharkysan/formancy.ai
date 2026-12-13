@@ -4,8 +4,8 @@ import { createFormEngine, parsePath } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import { createFormText } from '@formancy/core/words'
 import type { FormText } from '@formancy/core/words'
-import { answerFromText, resolveText, resolvedLocale } from '@formancy/spec'
-import type { FormSchema, Text } from '@formancy/spec'
+import { answerFromText, formatNumberForDisplay, parseNumberEntry, resolveText, resolvedLocale, showsNumberDisplay } from '@formancy/spec'
+import type { FormSchema, NumberSeparators, Text } from '@formancy/spec'
 import {
   ACCESSIBILITY_EXCLUSIONS,
   ACCESSIBILITY_TAGS,
@@ -17,6 +17,7 @@ import {
 } from '@formancy/conformance'
 import type {
   AccessibilityViolation,
+  ConformanceFieldDef,
   ConformanceMessage,
   ConformanceSchema,
   JsonValue,
@@ -145,7 +146,7 @@ export function createReactDriver(): RendererDriver {
     },
 
     async fill(path, value) {
-      const { schema } = requireMounted()
+      const { schema, words } = requireMounted()
       const def = fieldAtPath(schema, path)
 
       // A radio group is answered before any control lookup, because the group
@@ -184,7 +185,6 @@ export function createReactDriver(): RendererDriver {
       // A ranking is put in order the way a person does it: everything taken out, then
       // each option ranked in turn — by the buttons' names, which say which option.
       if (def?.type === 'ranking') {
-        const { words } = requireMounted()
         const group = screen.getByRole('group', { name: labelOf(path) })
         for (;;) {
           const out = within(group).queryAllByRole('button', { name: pattern(words('ranking.remove')) })[0]
@@ -225,7 +225,7 @@ export function createReactDriver(): RendererDriver {
           if ((control as HTMLInputElement).checked !== (value === true)) fireEvent.click(control)
         } else {
           fireEvent.focus(control)
-          fireEvent.change(control, { target: { value: value === null ? '' : said(value) } })
+          fireEvent.change(control, { target: { value: typedFor(def, value, words.separators) } })
           fireEvent.blur(control)
         }
       })
@@ -281,8 +281,8 @@ export function createReactDriver(): RendererDriver {
     },
 
     async valueOf(path) {
-      const { schema } = requireMounted()
-      const def = fieldAtPath(schema, path) as { type?: string; mask?: string; options?: Array<{ value: string; label: unknown }> } | undefined
+      const { schema, words } = requireMounted()
+      const def = fieldAtPath(schema, path)
       if (def?.type === 'radio') {
         const group = screen.getByRole('group', { name: labelOf(path) })
         const checked = within(group)
@@ -306,13 +306,12 @@ export function createReactDriver(): RendererDriver {
       if (def?.type === 'ranking') {
         // The order on screen, read from the move buttons' names: the stored order is
         // the engine's, and this is what the person sees they have chosen.
-        const { words } = requireMounted()
         const group = screen.getByRole('group', { name: labelOf(path) })
         const up = pattern(words('ranking.up'))
         return within(group)
           .queryAllByRole('button', { name: up })
           .map((button) => up.exec(button.getAttribute('aria-label') ?? '')?.[1] ?? '')
-          .map((shown) => (def.options ?? []).find((option) => textOf(option.label as Text) === shown)?.value ?? shown)
+          .map((shown) => (def.options ?? []).find((option) => textOf(option.label) === shown)?.value ?? shown)
       }
       if (def?.type === 'selectboxes') {
         const group = screen.getByRole('group', { name: labelOf(path) })
@@ -329,7 +328,7 @@ export function createReactDriver(): RendererDriver {
       if (control === undefined) throw new Error(`No control in the tree for "${path}"`)
       if (def?.type === 'checkbox') return (control as HTMLInputElement).checked
       const raw = (control as HTMLInputElement).value
-      if (def?.type === 'number') return raw === '' ? null : Number(raw)
+      if (def?.type === 'number') return numberShown(def, raw, words.separators)
       // A masked control shows the answer in its shape; the answer is read off it the
       // way a person reads the number off the screen, by the one function both
       // renderers edit through. A renderer that drew the shape wrong reads back wrong.
@@ -337,6 +336,13 @@ export function createReactDriver(): RendererDriver {
       // Read THROUGH the control: a text control cannot display null, so its
       // empty state is the empty string, verbatim.
       return raw
+    },
+
+    async shownOf(path) {
+      // The text in the box, exactly: what `expectShown` holds both renderers to (0254).
+      const control = controlFor(path)
+      if (control === undefined) throw new Error(`No control in the tree for "${path}"`)
+      return (control as HTMLInputElement).value
     },
 
     async errorsFor(path) {
@@ -471,6 +477,27 @@ async function auditRendered(): Promise<readonly AccessibilityViolation[]> {
 /** A value as a person would read it in a message or type it into a control; a string as it is. */
 function said(value: JsonValue): string {
   return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+/**
+ * What a person types for `value` into its control: a number in the form's separators where its
+ * field shows them (0254), since `String(1234.5)` has the wrong decimal separator for a German
+ * box, and as `said` writes it everywhere else.
+ */
+function typedFor(def: ConformanceFieldDef | undefined, value: JsonValue, separators: NumberSeparators): string {
+  if (value === null) return ''
+  if (def?.type === 'number' && typeof value === 'number' && showsNumberDisplay(def)) return formatNumberForDisplay(value, {}, separators)
+  return said(value)
+}
+
+/**
+ * A number read off its box as a person reads it: in the form's separators where its field shows
+ * them, by the function both boxes read an entry with, and as typed where it is no number.
+ */
+function numberShown(def: ConformanceFieldDef, raw: string, separators: NumberSeparators): JsonValue {
+  if (raw === '') return null
+  if (!showsNumberDisplay(def)) return Number(raw)
+  return parseNumberEntry(raw, separators) ?? raw
 }
 
 function escapeRegExp(value: string): string {

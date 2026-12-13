@@ -29,10 +29,15 @@ export interface FakeDriverOptions {
    * case: a driver with no DOM must not be forced to pretend it has one.
    */
   readonly auditReports?: readonly (readonly AccessibilityViolation[])[]
+  /**
+   * Whether the driver can say what a control shows, which here is the value as text. Absent
+   * means it has no `shownOf` at all, as a driver with no DOM has none.
+   */
+  readonly shows?: boolean
 }
 
 export type FakeDriverMethod =
-  'mount' | 'fill' | 'activate' | 'visibleFields' | 'valueOf' | 'errorsFor' | 'currentPage' | 'ariaSnapshot' | 'submit' | 'unmount' | 'audit'
+  'mount' | 'fill' | 'activate' | 'visibleFields' | 'valueOf' | 'shownOf' | 'errorsFor' | 'currentPage' | 'ariaSnapshot' | 'submit' | 'unmount' | 'audit'
 
 export function createFakeDriver(options: FakeDriverOptions = {}): RendererDriver {
   let schema: ConformanceSchema | undefined
@@ -151,6 +156,17 @@ export function createFakeDriver(options: FakeDriverOptions = {}): RendererDrive
       guard('unmount')
       schema = undefined
     },
+
+    ...(options.shows === true
+      ? {
+          async shownOf(path: string): Promise<string> {
+            guard('shownOf')
+            mounted()
+            const value = values[path]
+            return typeof value === 'string' ? value : JSON.stringify(value ?? '')
+          },
+        }
+      : {}),
 
     ...(options.auditReports === undefined
       ? {}

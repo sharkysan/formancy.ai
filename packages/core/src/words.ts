@@ -1,3 +1,5 @@
+import { checkNumberSeparators, numberSeparators } from '@formancy/spec'
+import type { NumberSeparators } from '@formancy/spec'
 import { FORM_WORDS_DE } from './words-de.js'
 import { FORM_WORDS_FR } from './words-fr.js'
 
@@ -302,6 +304,12 @@ export interface FormText {
    * form's words gets the same answer this did.
    */
   readonly locale: string
+  /**
+   * What the form writes a number with: the host's, or those of the locale it is read in. A
+   * field's box, its errors, the answers checked before sending and a submission read back all
+   * read these, so none of them writes a number another way (0254).
+   */
+  readonly separators: NumberSeparators
 }
 
 export interface FormTextOptions {
@@ -315,6 +323,13 @@ export interface FormTextOptions {
   readonly locale: string
   /** Languages a host adds, and words it changes in a shipped one — English included. */
   readonly words?: FormWordsByLocale
+  /**
+   * The separators a number is shown and typed with, `{ group: "'", decimal: '.' }`, where the
+   * host writes numbers other than the locale does — its printed records, or a runtime whose
+   * locale data differs. Those of `locale` when not given, and of the words' language when `Intl`
+   * cannot read it. Refused with a `RangeError` when an entry could not tell the two apart (0254).
+   */
+  readonly separators?: NumberSeparators
 }
 
 /** What this package ships, by language. English is the fallback, not an entry here. */
@@ -375,7 +390,10 @@ export function createFormText(options: FormTextOptions): FormText {
     })
   }
 
-  return Object.assign(text, { locale })
+  // Checked here, once, rather than when somebody types: with "." as both, 1.500 is fifteen hundred.
+  const separators =
+    options.separators === undefined ? numberSeparators(readable(options.locale) ? options.locale : locale) : checkNumberSeparators(options.separators)
+  return Object.assign(text, { locale, separators })
 }
 
 /** One `Intl` formatter per language, made for a tag `Intl` can read and English otherwise. */

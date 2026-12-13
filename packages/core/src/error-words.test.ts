@@ -77,6 +77,26 @@ describe('an error is said, not coded', () => {
     expect(errorSentence(english, EVERY_CODE.accept, 'accept')).toBe('Attach a file of one of these types: .pdf and image/*.')
   })
 
+  // A bound was said through `Intl.NumberFormat`'s defaults, which keep three places: a `min` of
+  // 0.0005 was said "0.001", a bound the field does not have, so a person entering 0.0007 was told
+  // to enter 0.001 or more (Node 24.21, ICU 78.3). Every digit is said now (0254).
+  test('a bound is said with every digit it has', () => {
+    expect(errorSentence(english, { key: 'n', type: 'number', min: 0.0005 }, 'min')).toBe('Enter 0.0005 or more.')
+    expect(errorSentence(english, { key: 'n', type: 'number', max: 12.3456 }, 'max')).toBe('Enter 12.3456 or less.')
+    expect(errorSentence(english, { key: 'n', type: 'number', step: 0.0001 }, 'step')).toBe(
+      errorSentence(english, { key: 'n', type: 'number', step: 1 }, 'step').replace('1', '0.0001'),
+    )
+  })
+
+  // One look: a bound is said as the field shows a number, padded to its places and grouped as it
+  // says, with the form's separators — never rounded, since a bound is not computed.
+  test('a bound is said as its field shows a number', () => {
+    const swiss = createFormText({ locale: 'en', separators: { group: "'", decimal: '.' } })
+    expect(errorSentence(swiss, { key: 'n', type: 'number', min: 1500, grouping: true, decimals: 2 }, 'min')).toBe("Enter 1'500.00 or more.")
+    expect(errorSentence(english, { key: 'n', type: 'number', min: 1500, grouping: false }, 'min')).toBe('Enter 1500 or more.')
+    expect(errorSentence(english, { key: 'n', type: 'number', max: 0.125, decimals: 2 }, 'max')).toBe('Enter 0.125 or less.')
+  })
+
   test('counted by the language’s rules', () => {
     expect(errorSentence(english, { ...text, minLength: 1 }, 'minLength')).toBe('Enter at least 1 character.')
     expect(errorSentence(english, { key: 't', type: 'selectboxes', minItems: 1 }, 'minItems')).toBe('Choose at least 1.')

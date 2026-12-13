@@ -144,6 +144,14 @@ describe('the spec 2 types', () => {
     }
   })
 
+  test('a number field gets its grouping as a tick and its places as a count from 0 to 20', () => {
+    // Read from the schema, so both builders draw them as their generic tick and number box: a
+    // property the format took and no panel could set is the gap this file exists to close (0254).
+    const properties = editablePropertiesFor('number')
+    expect(properties.find((property) => property.name === 'grouping')).toMatchObject({ kind: 'boolean', title: 'Digit grouping' })
+    expect(properties.find((property) => property.name === 'decimals')).toMatchObject({ kind: 'number', title: 'Places shown', minimum: 0, maximum: 20 })
+  })
+
   test('richtext gets a length cap and no pattern', () => {
     const names = editablePropertiesFor('richtext').map((property) => property.name)
 

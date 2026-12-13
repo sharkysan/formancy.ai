@@ -51,6 +51,8 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     'Nur eine Option einer Liste von Häkchen kann allein gewählt werden: In einer Optionsgruppe oder einer Auswahlliste ist es jede Option bereits, und eine Rangfolge oder eine Matrix verwendet alle. Entfernen Sie „exclusive“ oder machen Sie das Feld zu einer Liste von Häkchen.',
   'mask.noPositions':
     'Diese Maske hat keine Stelle zum Tippen, das Feld könnte also keine Antwort aufnehmen. Verwende 9 für eine Ziffer, a für einen Buchstaben oder * für beides.',
+  'number.displayOnWidget':
+    'Ein Widget „{widget}“ zeigt die Antwort auf einer Skala und schreibt sie nicht aus, „{property}“ wäre also nie zu sehen. Nimm das Widget weg oder entferne „{property}“.',
   'optionsReads.unknown':
     'Kein Feld hat den Datenpfad „{entry}“, also würde der Quelle dafür nie eine Antwort gesagt. Nenne ein Feld, das das Modell definiert, so wie das Ziel einer Regel es nennt.',
   'optionsReads.notAnAnswer':

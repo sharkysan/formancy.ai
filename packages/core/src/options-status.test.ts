@@ -13,6 +13,7 @@ import type { FormText, FormWordId, FormWordValues, OptionsStatusState } from '.
  */
 const recorded: FormText = Object.assign((id: FormWordId, values?: FormWordValues): string => (values === undefined ? id : `${id} ${JSON.stringify(values)}`), {
   locale: 'en-GB',
+  separators: { group: ',', decimal: '.' },
 })
 
 const settled: OptionsStatusState = {

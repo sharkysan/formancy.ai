@@ -16,6 +16,7 @@ import { schemaError } from './schema-errors.js'
 import { temporalBoundErrors } from './temporal-bounds.js'
 import { suggestErrors } from './suggest-errors.js'
 import { optionsReadsErrors } from './options-reads-errors.js'
+import { numberDisplayErrors } from './number-display.js'
 import type { SchemaError } from './schema-errors.js'
 
 /** One reason a document is not a valid formancy form. */
@@ -180,6 +181,9 @@ function semanticErrors(schema: FormSchema): SchemaError[] {
     if (field.mask !== undefined && !maskHasPositions(field.mask)) {
       errors.push(schemaError(`${path}/mask`, 'mask.noPositions'))
     }
+
+    // Grouping or places beside a widget's scale would validate and show nothing (0254).
+    errors.push(...numberDisplayErrors(field, path))
 
     // A ranking stores option values, so two options sharing one would be an order that
     // cannot say which of them was put first (0138). A matrix stores a column's value under

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core'
+import { formatNumberForDisplay, parseNumberEntry, showsNumberDisplay } from '@formancy/spec'
+import { injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 
 /**
@@ -29,6 +31,12 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
  * conditional on a widget would mean a document that stops validating when
  * somebody changes presentation. So a field without them falls back to the
  * ordinary number input rather than inventing 1–5 or 0–100.
+ *
+ * **The box**, without a widget, is the browser's number input, unless the field says how its
+ * number is shown — `grouping` or `decimals` (spec 7,
+ * [0254](../../../docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+ * A number input cannot show `1'234.50`, so it is a text box then, a branch of its own in the
+ * template, since its type, keypad and focus all differ.
  */
 @Component({
   selector: 'formancy-number-field',
@@ -92,6 +100,24 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
                hidden from the tree entirely. -->
           <span data-formancy-part="slider-value" aria-hidden="true">{{ shown() }}</span>
         </div>
+      } @else if (shownAs()) {
+        <input
+          type="text"
+          inputmode="decimal"
+          [id]="control().id"
+          [attr.name]="control().name"
+          [attr.autocomplete]="field.snapshot().def.autocomplete ?? null"
+          [attr.placeholder]="authoredPlaceholder()"
+          [attr.aria-invalid]="control()['aria-invalid']"
+          [attr.aria-required]="control()['aria-required']"
+          [attr.aria-describedby]="control()['aria-describedby']"
+          [disabled]="control().disabled === true"
+          [readOnly]="field.snapshot().readOnly"
+          [value]="shownText()"
+          (focus)="onEntryFocus()"
+          (input)="onEntry($event)"
+          (blur)="onEntryBlur()"
+        />
       } @else {
         <input
           type="number"
@@ -173,6 +199,62 @@ export class FormancyNumberField extends FieldComponentBase {
   protected onInput(event: Event): void {
     const raw = (event.target as HTMLInputElement).value
     this.field.setValue(raw === '' ? null : Number(raw))
+  }
+
+  private readonly separators = injectFormText().separators
+
+  /** Whether the field says how its number is shown, and so is a text box (0254). */
+  protected readonly shownAs = computed(() => showsNumberDisplay(this.field.snapshot().def))
+
+  /**
+   * What the box holds while it has focus — the text typed, and the answer that text wrote — and
+   * null while it has none. The text is the box's own because the number cannot say it: `1.`
+   * stores as 1 and `-0` as zero, so a box rewritten from the answer would eat the point of 1.05
+   * and the minus of -0.5, and `1'234` written back as 1234 would leave nowhere to type the next
+   * group.
+   */
+  protected readonly draft = signal<{ readonly text: string; readonly wrote: unknown } | null>(null)
+
+  /** The answer without grouping or padding, as it is edited; a text that is no number, as typed. */
+  protected readonly plainText = computed(() => {
+    const value = this.field.snapshot().value
+    return typeof value === 'number' ? formatNumberForDisplay(value, {}, this.separators) : typeof value === 'string' ? value : ''
+  })
+
+  /**
+   * Blurred, the answer as the field shows it; focused, the draft while the answer is the one it
+   * wrote, and the plain answer once something else — a rule, a reset, the host — wrote over it.
+   * A computed value is rounded to its places, focused too: its box shows what its words say.
+   */
+  protected readonly shownText = computed(() => {
+    const snapshot = this.field.snapshot()
+    const value = snapshot.value ?? null
+    const draft = this.draft()
+    if (draft !== null && !snapshot.readOnly) return draft.wrote === value ? draft.text : this.plainText()
+    return typeof value === 'number' ? formatNumberForDisplay(value, snapshot.def, this.separators, snapshot.readOnly) : this.plainText()
+  })
+
+  protected onEntryFocus(): void {
+    this.draft.set({ text: this.plainText(), wrote: this.field.snapshot().value ?? null })
+  }
+
+  /** Shaped as the field shows it once the person leaves, and touched; nothing is written. */
+  protected onEntryBlur(): void {
+    this.draft.set(null)
+    this.field.touch()
+  }
+
+  /**
+   * A number in the form's separators is stored as the number, an emptied box as no answer, and
+   * anything else as typed, for the engine to report as no number rather than for the box to
+   * guess at: `12,5` where the decimal separator is `.` is neither 125 nor 12.5.
+   */
+  protected onEntry(event: Event): void {
+    const text = (event.target as HTMLInputElement).value
+    const answer = parseNumberEntry(text, this.separators)
+    const wrote = answer === undefined ? text : answer
+    this.draft.set({ text, wrote })
+    this.field.setValue(wrote)
   }
 
   protected onRange(event: Event): void {

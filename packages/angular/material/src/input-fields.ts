@@ -2,6 +2,7 @@ import { NgComponentOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
+import { showsNumberDisplay } from '@formancy/spec'
 import { MaterialFieldBase } from './base.js'
 import { FormancyCharacterCount, FormancyErrorText } from '@formancy/angular'
 
@@ -163,8 +164,15 @@ export class FormancyMaterialTextareaField extends MaterialFieldBase {
   `,
 })
 export class FormancyMaterialNumberField extends MaterialFieldBase {
-  /** A rating or a slider is the default control's. */
-  protected readonly plain = computed(() => this.field.snapshot().def.widget === undefined)
+  /**
+   * A rating or a slider is the default control's, and so is a number shown grouped or with
+   * places (0254): Material's number input is the browser's, which cannot show `1,234.50`, and
+   * one box deciding what a grouped entry means is the default's, as a mask's is.
+   */
+  protected readonly plain = computed(() => {
+    const def = this.field.snapshot().def
+    return def.widget === undefined && !showsNumberDisplay(def)
+  })
 
   protected readonly text = computed(() => {
     const value = this.field.snapshot().value

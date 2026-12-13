@@ -5,6 +5,7 @@ import type { FormEngine } from '@formancy/core'
 import { createFormText } from '@formancy/core/words'
 import type { FormText, FormWordsByLocale } from '@formancy/core/words'
 import { resolvedLocale } from '@formancy/spec'
+import type { NumberSeparators } from '@formancy/spec'
 
 /**
  * The engine reaches components through context, never through props drilling:
@@ -23,6 +24,7 @@ const FormancyTextContext = createContext<FormText | null>(null)
 export function FormancyProvider({
   engine,
   words,
+  numberSeparators,
   children,
 }: {
   engine: FormEngine
@@ -33,6 +35,14 @@ export function FormancyProvider({
    * value should be: a new object on every render is a new language for every control below.
    */
   words?: FormWordsByLocale
+  /**
+   * The separators a number field that groups or shows places is shown and typed with, and every
+   * number the form's words say: `{ group: "'", decimal: '.' }`, where the host writes numbers
+   * other than the form's locale does. The locale's when not given. Beside the words because both
+   * are the form's text: one value, so a field's box and its error cannot write a number two ways
+   * (0254). A constant, as `words` is.
+   */
+  numberSeparators?: NumberSeparators
   children?: ReactNode
 }) {
   // A form that goes away stops its uploads. Here rather than in the file field: the
@@ -46,8 +56,9 @@ export function FormancyProvider({
       createFormText({
         locale: resolvedLocale(engine.schema(), engine.locale()),
         ...(words === undefined ? {} : { words }),
+        ...(numberSeparators === undefined ? {} : { separators: numberSeparators }),
       }),
-    [engine, words],
+    [engine, words, numberSeparators],
   )
   return (
     <FormancyContext.Provider value={engine}>

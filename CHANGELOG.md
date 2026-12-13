@@ -10,6 +10,44 @@ later.
 
 ## Unreleased
 
+**Added: a number field can show its answer grouped and to a number of places**, `1'234.50`,
+`1.234,50` or `1,234.50`, in spec 7. A `number` field may say `grouping: true` and `decimals`, 0 to
+20, and the answer is still the number: a number field was the browser's number input, which shows
+`1234.5` whoever reads it, and an author of a form about prices or amounts had no way to say how
+its readers write them. **A person's answer is never shown with a digit dropped**: `decimals` pads
+12.5 to `12.50` and leaves 12.345 as typed, and does not limit typing, since a display property
+that cut or refused places would change answers — a `validate` rule refuses a third place where one
+must. **Only a value a computed rule writes is rounded**, half away from zero on its decimal text,
+so 1.005 at two places is `1.01` where `toFixed` gives `1.00`, in its read-only box, in the answers
+checked before sending and in a submission read back; the form keeps, sends and computes with every
+digit, so the server judges what the browser sent. With either property the field is a text box
+with the decimal keypad — blurred, the answer as the field shows it; focused, the text being typed,
+shaped as the person leaves — and an entry is read strictly: the whole part in groups of three or
+with none, and text that is no number stored as typed, for the engine to refuse as `type`, never
+guessed at, so `12,5` where the decimal separator is `.` is neither 125 nor 12.5. **The separators
+are the form's**: the locale's the form is read in, or the host's, through `numberSeparators` on
+React's `FormancyProvider` or `provideFormancyNumberSeparators(…)` in Angular, refused with a
+`RangeError` where an entry could not tell them apart. They ride on the form's words, as
+`FormText.separators`, so a field's box and its error cannot write a number two ways. Either
+property beside a rating or a slider, which write the number out nowhere, is refused as
+`number.displayOnWidget`, in English, German and French. Angular Material draws such a field with
+the default control, as it draws a mask. Both builders offer the two properties. The conformance
+suite gains `expectShown`, the exact text a control shows, read by a driver's new optional
+`shownOf`, and a `number display` case, so React and Angular are held to the same text and not only
+the same number ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+
+**Fixed: the answers checked before sending, a submission read back and the error under a number
+field cut a number to three places**, in every release that said them. They said a number through
+`Intl.NumberFormat` with its defaults, which keep three places after the separator: 0.0001 was said
+"0", -0.0004 "-0" and 12.3456 "12.346", and a `min` of 0.0005 was said "Enter 0.001 or more", so a
+person checking a dose before sending read a number the form did not hold, and one refused by a
+bound read another bound (Node 24.21, ICU 78.3). Every digit is said now, by the one function the
+boxes show a number with. A number in a sentence is still grouped, now in threes, with Latin digits
+and an ASCII minus in every language: a language a host adds loses its own digits, its own grouping
+and U+2212, which `Intl` gave it; English, German and French read as they did. A reader in a
+region, `de-CH`, reads the region's separators in the words, `1'500` on Node 24.21, where the
+language's, `1.500`, were said ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+
 **Added: a list from a source can be told the answers it depends on**, the cantons of the country
 chosen, the rooms of the building named in the same row. A sourced `select` or `selectboxes` may
 carry `optionsReads` in spec 7, the data paths of the other answers its source is told, written as a
@@ -482,6 +520,12 @@ calls them (0252).
   expects `answers: {}` beside each answer of a field that reads nothing.
 - **A source or an adapter that writes into `answers` throws**, since they are frozen copies; on
   the server the submission it was asked about is refused as the source unavailable.
+- **`FormText` has a required `separators`**, in `@formancy/core/words`, the separators the form
+  writes numbers with: a `FormText` built by hand — a fake in a host's test — does not compile until
+  it gives one. One from `createFormText` has it ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- **A conformance driver without `shownOf` fails the `number display` case**, saying so, rather
+  than passing a look it never read. A driver for a renderer implements it; one with no DOM skips
+  the case by name, with its reason ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
 
 ## 0.14.0 — 2026-11-16
 

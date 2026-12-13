@@ -1,5 +1,6 @@
 import { formatMasked, temporalEntryMask, temporalExample } from '@formancy/spec'
 import type { FieldDef } from '@formancy/spec'
+import { numberInWords } from './answers-in-words.js'
 import type { BuiltInErrorCode } from './error-codes.js'
 import type { FormText, FormWordId, FormWordValues } from './words.js'
 
@@ -27,11 +28,11 @@ export function errorSentence(text: FormText, def: FieldDef | undefined, code: s
   if (Object.hasOwn(messages, code)) return messages[code]!
   if (!Object.hasOwn(WORDED, code)) return code
   const locale = text.locale === '' ? 'en-GB' : text.locale
-  const { id, values } = WORDED[code as BuiltInErrorCode](def, locale)
+  const { id, values } = WORDED[code as BuiltInErrorCode](def, locale, text)
   return text(id, values)
 }
 
-type Worded = (def: FieldDef | undefined, locale: string) => { id: FormWordId; values?: FormWordValues }
+type Worded = (def: FieldDef | undefined, locale: string, text: FormText) => { id: FormWordId; values?: FormWordValues }
 
 const said =
   (id: FormWordId): Worded =>
@@ -66,9 +67,9 @@ const WORDED: Record<BuiltInErrorCode, Worded> = {
   exclusive: said('error.exclusive'),
   duplicate: said('error.duplicate'),
   row: said('error.row'),
-  min: (def, locale) => ({ id: 'error.min', values: number('min', def?.min, locale) }),
-  max: (def, locale) => ({ id: 'error.max', values: number('max', def?.max, locale) }),
-  step: (def, locale) => ({ id: 'error.step', values: number('step', def?.step, locale) }),
+  min: (def, _, text) => ({ id: 'error.min', values: number('min', def, text) }),
+  max: (def, _, text) => ({ id: 'error.max', values: number('max', def, text) }),
+  step: (def, _, text) => ({ id: 'error.step', values: number('step', def, text) }),
   minLength: (def) => ({ id: 'error.minLength', values: count(def?.minLength) }),
   maxLength: (def) => ({ id: 'error.maxLength', values: count(def?.maxLength) }),
   pattern: said('error.pattern'),
@@ -122,8 +123,14 @@ function count(value: number | undefined): FormWordValues {
   return value === undefined ? {} : { count: value }
 }
 
-function number(name: string, value: number | undefined, locale: string): FormWordValues {
-  return value === undefined ? {} : { [name]: new Intl.NumberFormat(locale).format(value) }
+/**
+ * A bound as its field shows a number, every digit of it: said through `Intl`'s defaults, which
+ * keep three places, a `min` of 0.0005 read "Enter 0.001 or more" (0254). Never rounded, since a
+ * bound is no rule's value.
+ */
+function number(name: 'min' | 'max' | 'step', def: FieldDef | undefined, text: FormText): FormWordValues {
+  const value = def?.[name]
+  return value === undefined ? {} : { [name]: numberInWords(value, def, text) }
 }
 
 /**

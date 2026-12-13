@@ -31,7 +31,8 @@ Write it once, verify it in five places.
 
 A renderer adapts itself to the suite through a small driver interface —
 `mount`, `fill`, `activate`, `visibleFields`, `valueOf`, `errorsFor`,
-`currentPage`, `ariaSnapshot`, `submit` — and then:
+`currentPage`, `ariaSnapshot`, `submit`, and `shownOf` for the text a control shows —
+and then:
 
 ```ts
 import { describeConformance } from '@formancy/conformance'
@@ -91,6 +92,21 @@ German form is driven through "Weiter" and "Absenden" and a renderer drawing "Ne
 fails. A driver for your own renderer reads whatever words your renderer draws
 ([0171](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0171-the-renderers-words-are-the-forms-language.md)).
 
+### What a control shows, and what it holds
+
+`expectValue` reads an answer back through its control, as a person reads it, and compares
+the answer. That cannot tell two looks of one number apart: a number field that groups and
+shows places holds 1234.5 whether its box shows `1.234,50` or `1234.5`. `expectShown` compares
+the text itself, read by the driver's `shownOf`, so React and Angular are held to the same
+text and not only the same number
+([0254](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+
+`shownOf` is optional in the interface, so a driver written before it still compiles. A case
+asking a driver without it **fails**, saying so, rather than passing. A driver with no DOM has
+nothing shown, and is to skip that case by name with its reason, which `describeConformance`
+prints; a renderer whose driver has not implemented it is not certified for a look nobody
+checked.
+
 ## What the shipped fixtures cover
 
 Each encodes semantics the engine and the renderers must implement, and
@@ -108,6 +124,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | wizard with layout | a paged form drawn with a layout shows the page somebody is on, arranged as the layout says, and leaves out what the layout leaves out |
 | placed group | a group a layout places whole is drawn as its fields, on the page they are on — where both renderers threw |
 | masked answer | a mask fills every position, and the answer holds only what was typed |
+| number display | a number field that groups and shows places shows `1.234,50` in German and stores 1234.5, keeps every place of a person's answer, rounds only what a computed rule writes, and sends that value whole (spec 7) |
 | temporal precision | a time or an instant with a `precision` keeps every digit it was given, byte for byte, stores typed digits at its width, and refuses an entry that stops short |
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |

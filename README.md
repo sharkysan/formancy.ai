@@ -211,6 +211,10 @@ would be submitted. Switch language or theme without reloading.
   a phone number is typed and stores `5551234567`. Where a typed, deleted or pasted
   character lands is decided once for both renderers, and the server refuses an answer
   that does not fill the mask, because the engine does.
+- **Numbers shown as their readers write them, and stored as numbers.** A price can be shown
+  `1'234.50`, `1.234,50` or `1,234.50`, in the reader's separators or yours, and stored as
+  1234.5. A person's answer is never shown with a digit dropped; only a computed total is
+  rounded, where it is shown, while every digit is kept and sent.
 - **AI-assisted authoring.** Describe a change in the builder, have a model translate
   what a language is missing or draft examples from what you say the form should do —
   every answer checked, diffed and reviewed before it lands — or give your coding agent

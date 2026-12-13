@@ -48,6 +48,8 @@ export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
     'Seule une option d’une liste de cases peut être choisie seule : dans un groupe de boutons radio ou une liste déroulante, chaque option l’est déjà, et un classement ou une matrice les utilise toutes. Retirez « exclusive », ou faites du champ une liste de cases.',
   'mask.noPositions':
     'Ce masque n’a aucune position où saisir : le champ ne pourrait recevoir aucune réponse. Utilisez 9 pour un chiffre, a pour une lettre ou * pour l’un ou l’autre.',
+  'number.displayOnWidget':
+    'Un widget « {widget} » montre la réponse sur une échelle sans l’écrire en chiffres : « {property} » ne serait donc jamais vu. Retirez le widget, ou supprimez « {property} ».',
   'optionsReads.unknown':
     'Aucun champ n’a le chemin de données « {entry} » : la source ne recevrait jamais de réponse pour lui. Nommez un champ que le modèle définit, comme le nomme la cible d’une règle.',
   'optionsReads.notAnAnswer':

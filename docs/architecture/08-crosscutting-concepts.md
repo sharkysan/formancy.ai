@@ -489,3 +489,25 @@ property of a field, not only of its type: a `time` or `datetime` may declare a 
   with a precision, on a day the calendar has too. A field without one is version 5's, unchanged.
 - **A comparison across widths is refused where it can be seen**: at publish, for a field with a
   precision. One through a list rule's own variable cannot be (§11.2).
+
+## 8.13 A number's look
+
+A number is stored as a number, and how it is shown is the field's to say and nobody's to store
+([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). A
+`number` field may say `grouping` and `decimals` (spec 7), and every place a person reads a number
+shows it by one function, `formatNumberForDisplay` in `@formancy/spec`:
+
+- **Its digits are the double's shortest text**, `String`'s, its exponent written out, and a
+  rounding is done on that text, half away from zero — never on the double, whose 1.005 is below
+  1.005, so `toFixed` gives `1.00`.
+- **A person's answer is shown with every digit**, padded to the field's places and never cut, and
+  **only a value a computed rule writes is rounded** to them, where it is shown; the engine keeps,
+  sends and computes with every digit, so the server's replay judges what the browser sent.
+- **One set of separators per form**, carried on the form's words as `FormText.separators`: the
+  host's — `numberSeparators` on `FormancyProvider`, `provideFormancyNumberSeparators` in Angular —
+  or those of the locale the form is read in. A field's box, its errors, the review and a
+  submission read back all read them, so none writes a number another way, and both renderers read
+  an entry by one function, `parseNumberEntry`.
+- **A number in a sentence is grouped**, as `Intl` grouped one, unless its field says otherwise; a
+  field that says either property is said in its own look, so its box and its line in the review
+  agree.

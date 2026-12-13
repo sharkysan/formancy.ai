@@ -49,9 +49,15 @@ the documents.
   with the same answers. A source that reads nothing from `answers` offers what it offered before,
   and an adapter's `members` that ignores its second argument checks what it checked before
   ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+- `grouping` and `decimals` on a `number` field: how its answer is shown and typed — `1'234.50` —
+  and never what is stored. A person's answer is shown with every digit, padded to the places; only
+  a value a computed rule writes is rounded, where it is shown. Either is refused beside a widget,
+  and in a document declaring a version below 7
+  ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
-answers it was given, whether a person typed them or kept what a rule suggested.
+answers it was given, whether a person typed them or kept what a rule suggested. A `number` answer
+is the number it always was, whatever its field shows.
 
 ## Spec version 6 is FROZEN
 
@@ -488,6 +494,21 @@ submission it was asked about is refused as the source unavailable, `503`. Copy 
 `[...(answers['tags'] as string[])].sort()`.
 
 Nothing stored converts, and a document without `optionsReads` means what it meant.
+
+## The form's words carry the separators it writes numbers with (Unreleased)
+
+**If you build a `FormText` yourself** — a fake in a test, standing in for `createFormText` — it
+does not compile until it gives `separators`, the two characters the form writes a number with:
+`separators: { group: ',', decimal: '.' }` for English. One from `createFormText` has them, the
+host's when it gives `separators` and the locale's otherwise ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+
+**If you run a conformance driver of your own**, the shipped `number display` case asks it for the
+text a control shows, through a new optional `shownOf(path)`, and fails, saying so, where it has
+none. A driver for a renderer reads the control's text; one with no DOM skips the case by name,
+with its reason, through `describeConformance`'s `skip`.
+
+Nothing stored converts, and a number field that says neither `grouping` nor `decimals` is the
+browser's number input it was.
 
 ## A loop between computed fields that only field paths show is refused (Unreleased)
 
