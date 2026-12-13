@@ -164,12 +164,12 @@ the companion, a driver that could find no control at all would pass the first.
 - **A third party's conformance driver without `offers` and `readOnlyOf` fails the two read-only
   cases**, saying so, rather than passing controls it never looked for, as one without `shownOf`
   fails the number display case (0254).
-- **Core grows by 0.071 kB, to 19.013 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
+- **Core grows by 0.169 kB, to 19.111 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
   it.** The owner raised the budget to 20 kB that day, for this and the three changes planned after
   it — an option a rule withdraws, a document's rules compiled once and shared between engines, and
-  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.987 kB is
+  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.889 kB is
   left. Like 0250's, the figure is chosen, not set at what this measured. `@formancy/react` grows by
-  0.084 kB to 17.693 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
+  0.105 kB to 17.714 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
   field's walk node is now the one type a repeater's was in `rows.ts`, `FieldNode`, which had the
   same shape, and that pays for the snapshot's `computed` and the refusal of `mode: 'server'`.
 
