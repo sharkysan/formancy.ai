@@ -549,10 +549,14 @@ const canonical = (value: unknown): string =>
  * is a defect, through as the same thing (#358's, measured 2026-11-27). A computed rule that cannot
  * be worked out now holds nothing on either side, so the walks empty numbers too.
  */
-function disagreements(browser: ReturnType<typeof readings>, replay: ReturnType<typeof readings>): string[] {
+function disagreements(
+  browser: ReturnType<typeof readings>,
+  replay: ReturnType<typeof readings>,
+  sides: readonly [string, string] = ['browser', 'replay'],
+): string[] {
   const lines: string[] = []
   const differ = (what: string, a: unknown, b: unknown): void => {
-    if (canonical(a) !== canonical(b)) lines.push(`${what}: browser ${canonical(a)}, replay ${canonical(b)}`)
+    if (canonical(a) !== canonical(b)) lines.push(`${what}: ${sides[0]} ${canonical(a)}, ${sides[1]} ${canonical(b)}`)
   }
   differ('accepted', browser.accepted, replay.accepted)
   differ('errors', browser.errors, replay.errors)
@@ -587,6 +591,57 @@ describe('the replay of what the browser hands over, by random roads', () => {
           { numRuns: 300 },
         )
         // Under coverage the slowest form takes most of vitest's default five seconds.
+      },
+      30_000,
+    )
+  }
+})
+
+/** A value with every row's `_id` taken out, at any depth. */
+const withoutRowIds = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(withoutRowIds)
+    : value !== null && typeof value === 'object'
+      ? Object.fromEntries(Object.entries(value).flatMap(([key, held]) => (key === '_id' ? [] : [[key, withoutRowIds(held)]])))
+      : value
+
+/**
+ * A body whose rows carry no `_id` is judged as the same body with them.
+ *
+ * The browser sends rows with ids, but a client of the HTTP API need not, and the engine gives a
+ * row without one an id as it opens (`rows.adopt`). That write reaches the store's listener, which
+ * runs a pass before the engine's own first one, so such a body is settled one pass further than
+ * the browser's. A pass over answers the last one settled changes nothing, which is what this holds:
+ * if the adopting pass ever filled a default, topped up a list or decided a rule the first pass then
+ * did not undo, the same answers would be judged one way with ids and another without, and which one
+ * would depend on a detail of the client nobody reads as an answer. Measured 2026-12-13: every form
+ * above agreed at 1,000 runs, bodies with answers left out among them, and three of them failed
+ * within a few runs against an adoption that kept a row's id and dropped its answers.
+ */
+describe('a body whose rows carry no ids replays as the same body with them', () => {
+  for (const { name, schema, drafts } of forms) {
+    test(
+      name,
+      () => {
+        const walk = walkable(schema.model.fields)
+        const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
+        fc.assert(
+          fc.property(walksOf(walk), start, fc.nat(), (road, draft, leftOut) => {
+            const browser = createFormEngine({ schema, capabilities, ...(draft === undefined ? {} : { initialValue: draft }) })
+            for (const step of road) take(browser, walk, step)
+            // A client of the API need not send all a browser does: each top-level answer is left out
+            // where its bit is set, so a body can lack a default, a list's first rows or a hidden answer.
+            const sent = JSON.parse(JSON.stringify(browser.value())) as Record<string, unknown>
+            const body = Object.fromEntries(Object.entries(sent).filter((_, index) => Math.floor(leftOut / 2 ** index) % 2 === 0))
+            const withIds = createFormEngine({ schema, initialValue: body, capabilities, mode: 'server' })
+            const withNone = createFormEngine({ schema, initialValue: withoutRowIds(body), capabilities, mode: 'server' })
+
+            // The ids themselves differ, minted on one side and sent on the other, so both readings lose them.
+            const read = (engine: FormEngine) => withoutRowIds(readings(engine)) as ReturnType<typeof readings>
+            expect(disagreements(read(withIds), read(withNone), ['with ids', 'without'])).toEqual([])
+          }),
+          { numRuns: 100 },
+        )
       },
       30_000,
     )

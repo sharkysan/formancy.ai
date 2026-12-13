@@ -153,6 +153,18 @@ lists and compares those readings, and nothing more:
 - **Not a disagreement both sides share.** A rule wrong in the browser and on the server alike
   agrees with itself.
 
+**A body whose rows carry no `_id` is judged as the same body with them.** The browser sends each
+row's `_id`; a client of the HTTP API need not, and the engine gives such a row an id as it opens.
+That write reaches the listener that runs a pass, so such a body is settled one pass further than
+the same body with ids — found 2026-12-12. A pass over answers the pass before settled changes
+nothing, and the same walks hold it: after each, the body, with some of its top-level answers left
+out, is replayed with its row ids and without them, and every reading above compared. Every form
+agreed at 1,000 runs, measured 2026-12-13; against an adoption that kept a row's id and dropped its
+answers, three failed within a few runs. Held by *a body whose rows carry no ids replays as the
+same body with them* in `replay.test.ts`. It shows that the two bodies are judged alike, not that a
+body a client builds by hand is judged as a browser would judge it: every body it replays began as
+a browser's.
+
 Until 2026-12-12 the walks gave no number `null`, which a control writes for an emptied box,
 because **a computed rule that could not be worked out kept in the browser what it last wrote**,
 while the replay, which works every computed value out again, held nothing — A3's accepted
