@@ -185,7 +185,9 @@ Each gate exists for a reason that was paid for at least once:
   never installs, at 4.1.11: on 2026-10-16 npm 10.9 could not resolve Angular 22.0.0's range
   otherwise, so the lowest Angular is tested with an override a consumer's project will not have
   until vitest publishes a whole set, and the override goes when the test passes without it. The engine and the server also run once per Node version, in CI's `node` job
-  ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)).
+  ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)), and a test
+  holds the lowest to the Node every package they install declares, read from the lockfile
+  ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 - **The contributor agreement**, in a workflow of its own rather than in the list
   above, because it is not a `pnpm` script and needs no install:
   `node scripts/check-cla.mjs` reads the commit authors of a pull request and

@@ -1,7 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import semver from 'semver'
 import { describe, expect, test } from 'vitest'
+import { parse, parseAllDocuments } from 'yaml'
 
 /**
  * The versions formancy says it supports are the versions it runs (0134).
@@ -54,6 +56,84 @@ function declaredPeer(name: string): string {
   return [...ranges][0]!
 }
 
+/** What `pnpm-lock.yaml` records of a workspace package and of a package from the registry. */
+interface Lockfile {
+  importers: Record<string, Partial<Record<'dependencies' | 'optionalDependencies', Record<string, { version: string }>>>>
+  packages: Record<string, { engines?: { node?: string } }>
+  snapshots: Record<string, Partial<Record<'dependencies' | 'optionalDependencies', Record<string, string>>>>
+}
+
+/**
+ * The packages CI's `node` job runs on each Node of the list: the ones the Node range is a
+ * promise about. Read from the job's own filters, so a package added to the run is held here.
+ */
+function runOnNode(): string[] {
+  const workflow = parse(read('.github/workflows/ci.yml')) as { jobs: Record<string, { steps: { run?: string }[] }> }
+  const names = workflow.jobs.node!.steps.flatMap((step) => [...(step.run ?? '').matchAll(/--filter=(\S+)/g)].map((match) => match[1]!))
+  expect(names, 'the node job runs no package').not.toHaveLength(0)
+  return names
+}
+
+/**
+ * Every package from the registry that the named workspace packages install, transitively, with
+ * the Node its manifest declares: their `dependencies` and `optionalDependencies`, never a
+ * `devDependency`, read as pnpm resolved them. A workspace link is walked as the package it is.
+ */
+function installedBy(names: string[]): Map<string, string | undefined> {
+  // pnpm writes its own installation, the environment, as a document before the project's.
+  const lock = parseAllDocuments(read('pnpm-lock.yaml')).at(-1)?.toJS() as Lockfile | undefined
+  if (lock?.importers === undefined || lock.snapshots === undefined) throw new Error("pnpm-lock.yaml's last document is not a project's")
+
+  const byName = new Map<string | undefined, string>(
+    readdirSync(join(repo, 'packages')).flatMap((directory) => {
+      try {
+        return [[json<Manifest>(`packages/${directory}/package.json`).name, `packages/${directory}`] as const]
+      } catch {
+        return []
+      }
+    }),
+  )
+  const importers = names.map((name) => {
+    const path = byName.get(name)
+    if (path === undefined) throw new Error(`no workspace package is named ${name}`)
+    return path
+  })
+  const found = new Map<string, string | undefined>()
+  const seen = new Set<string>()
+  const pending: string[] = []
+
+  /** A version as the lockfile writes it: a release, perhaps with its peers, or a link. */
+  const follow = (name: string, version: string, from: string): void => {
+    if (version.startsWith('link:')) importers.push(posix.join(from, version.slice('link:'.length)))
+    else if (/^\d/.test(version)) pending.push(`${name}@${version}`)
+    // An alias, `name@version`, or a tarball: a form this reader has not met, so it stops here
+    // rather than passing a package it did not read.
+    else throw new Error(`${name} is resolved as ${version}, which this reader does not know`)
+  }
+
+  while (importers.length > 0 || pending.length > 0) {
+    const importer = importers.pop()
+    if (importer !== undefined) {
+      if (seen.has(importer)) continue
+      seen.add(importer)
+      const entry = lock.importers[importer]
+      if (entry === undefined) throw new Error(`the lockfile has no importer ${importer}`)
+      for (const [name, { version }] of Object.entries({ ...entry.dependencies, ...entry.optionalDependencies })) follow(name, version, importer)
+      continue
+    }
+    const key = pending.pop()!
+    if (seen.has(key)) continue
+    seen.add(key)
+    const snapshot = lock.snapshots[key]
+    // The package without its peers, `name@1.2.3(peer@4.5.6)` read as `name@1.2.3`.
+    const release = key.replace(/\(.*$/, '')
+    if (snapshot === undefined || lock.packages[release] === undefined) throw new Error(`the lockfile has no entry for ${key}`)
+    found.set(release, lock.packages[release].engines?.node)
+    for (const [name, version] of Object.entries({ ...snapshot.dependencies, ...snapshot.optionalDependencies })) follow(name, version, '')
+  }
+  return found
+}
+
 /** Read inside each test, so a disagreement fails a named case rather than the file's load. */
 const declared = () => ({
   react: declaredPeer('react'),
@@ -68,6 +148,23 @@ describe('the versions formancy says it supports', () => {
     for (const name of ['react', 'angular', 'node'] as const) {
       expect(tested[name][0], name).toBe(lowestOf(ranges[name]))
     }
+  })
+
+  test("and Node's are ones every package the engine and the server install declares it runs on", () => {
+    // Every release of undici 8 declares Node >=22.19.0, and the server depended on it while
+    // this list began at 22.12: the run at 22.12 passed, because 8.10.2 happened to load there,
+    // and 8.12.2, the release fixing its advisories, does not. A run proves the releases the
+    // lockfile holds; this holds the promise to what every package the run installs makes (0256).
+    // The lowest of the list, then the first release of each major after it, up to the newest.
+    const lowest = tested.node[0]!
+    const newest = semver.coerce(tested.node.at(-1))!.major
+    const nodes = [lowest]
+    for (let major = semver.major(lowest) + 1; major <= newest; major += 1) nodes.push(`${major}.0.0`)
+
+    const refusing = [...installedBy(runOnNode())].flatMap(([release, engines]) =>
+      engines === undefined ? [] : nodes.filter((node) => !semver.satisfies(node, engines)).map((node) => `${release}, ${engines}, refuses Node ${node}`),
+    )
+    expect(refusing).toEqual([])
   })
 
   test('and Angular Material is promised at the range Angular is', () => {

@@ -244,7 +244,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0131](0131-an-upload-is-scanned-before-it-is-kept.md) | An upload is scanned before it is kept, and refused when it cannot be | accepted |
 | [0132](0132-material-draws-what-it-has-an-equivalent-for.md) | Angular Material draws what it has an equivalent for, and is held to the same fixtures | accepted |
 | [0133](0133-the-angular-starter-is-the-builder-and-the-form.md) | The Angular starter is the builder and the form, side by side | accepted |
-| [0134](0134-the-versions-it-says-are-the-versions-it-runs.md) | The versions formancy says it supports are the versions it runs | accepted |
+| [0134](0134-the-versions-it-says-are-the-versions-it-runs.md) | The versions formancy says it supports are the versions it runs | accepted; extended by 0256, which holds the lowest Node to what every package the engine and the server install declares |
 | [0135](0135-a-block-is-a-field-with-its-rules.md) | A block is a field with its rules and its words, and the host keeps it | accepted |
 | [0136](0136-the-angular-page-runs-the-starter.md) | The Angular page runs the starter, and dates what it says about others | accepted; comparison reversed by 0141 |
 | [0137](0137-a-paged-forms-layout-is-drawn-a-page-at-a-time.md) | A paged form's layout is drawn a page at a time | accepted |
@@ -356,3 +356,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0253](0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md) | A choice is cleared when a person changes an answer its list reads | accepted |
 | [0254](0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md) | A number field shows grouping and places, and stores the number | accepted |
 | [0255](0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md) | A double becomes an exact decimal, and rounding takes a mode | accepted |
+| [0256](0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md) | The lowest Node is one every package the engine and the server install declares | accepted |

@@ -9,7 +9,7 @@ description: Render a working formancy form in React with createFormEngine, Form
 npm install @formancy/react @formancy/core @formancy/spec
 ```
 
-React 19 is a peer dependency. The packages are ESM-only, so Node 22.12 or
+React 19 is a peer dependency. The packages are ESM-only, so Node 22.19 or
 newer and any bundler from the last few years.
 
 :::note[Beta]

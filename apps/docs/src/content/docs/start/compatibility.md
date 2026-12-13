@@ -14,7 +14,7 @@ its new bound
 | --- | --- | --- | --- |
 | React | `^19.0.0` (peer) | 19.0.0 | the newest 19 |
 | Angular | `^22.0.0` (peer) | 22.0.0 | the newest 22 |
-| Node.js | `>=22.12.0` | 22.12.0 | 24 |
+| Node.js | `>=22.19.0` | 22.19.0 | 24 |
 
 **Angular Material** follows Angular: `@formancy/angular/material` needs `@angular/material`
 and `@angular/cdk` at the same version as Angular, and each Angular run installs them at it.
@@ -34,8 +34,11 @@ drawn with Material, a file drawn by the default control, and a submit that reac
 and comes back.
 
 **Node.js.** The engine, the expression language, the spec, the MCP server and the server —
-its integration tests against real PostgreSQL and Garage included — on that Node. 22.12 is the
-container's own.
+its integration tests against real PostgreSQL and Garage included — on that Node. 22.19 is the
+container's own, and the highest any package they install declares it needs: undici's, which the
+server sends webhooks through. A test reads every such package from the lockfile and fails when
+one declares a Node the lowest here does not reach
+([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 
 ## What is not tested
 

@@ -6,7 +6,7 @@
   <a href="https://codecov.io/gh/sharkysan/formancy.ai"><img src="https://codecov.io/gh/sharkysan/formancy.ai/branch/main/graph/badge.svg" alt="Codecov coverage" /></a>
   <a href="https://www.npmjs.com/package/@formancy/core"><img src="https://img.shields.io/npm/v/%40formancy%2Fcore?style=flat&amp;label=npm&amp;color=a8f5ca&amp;labelColor=102b29" alt="npm version: @formancy/core" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-a8f5ca?style=flat&amp;labelColor=102b29" alt="License: Apache-2.0" /></a>
-  <a href="#development"><img src="https://img.shields.io/badge/node-%3E%3D22.12.0-a8f5ca?style=flat&amp;labelColor=102b29" alt="Node.js: >=22.12.0" /></a>
+  <a href="#development"><img src="https://img.shields.io/badge/node-%3E%3D22.19.0-a8f5ca?style=flat&amp;labelColor=102b29" alt="Node.js: >=22.19.0" /></a>
   <a href="#formancy"><img src="https://img.shields.io/badge/status-beta-a8f5ca?style=flat&amp;labelColor=102b29" alt="Status: beta" /></a>
 </p>
 
@@ -166,7 +166,7 @@ would be submitted. Switch language or theme without reloading.
   runs it in the page. The shared engine handles the rules while you control how the
   form fits your product.
 - **Tested on the versions it declares.** React 19.0 and the newest 19, Angular 22.0
-  and the newest 22, Node.js 22.12 and 24 — each a CI run; the
+  and the newest 22, Node.js 22.19 and 24 — each a CI run; the
   [compatibility page](https://formancy.ai/docs/start/compatibility/) says what
   each proves.
 - **Accessibility built in. Continuously checked.** Designed with WCAG 2.2 in
@@ -251,7 +251,7 @@ npm install @formancy/react @formancy/core @formancy/spec    # React 19
 npm install @formancy/angular @formancy/core @formancy/spec  # Angular 22
 ```
 
-ESM-only, Node >= 22.12. The framework package is a peer dependency, so you
+ESM-only, Node >= 22.19. The framework package is a peer dependency, so you
 keep the React or Angular version you already have. The backend is a container
 rather than a dependency — see [running the stack](#run-the-stack-locally).
 
@@ -372,8 +372,10 @@ disagree ([0050](./docs/decisions/0050-arrange-in-two-places.md)).
 
 ## Development
 
-Requires Node >= 22.12, pnpm (via `corepack enable pnpm`), and Docker (for the
-server's integration tests and the dev database).
+Requires a current Node 22 or 24, since the development tools, Angular 22's build
+among them, declare more than the 22.19 the packages run on; pnpm (via
+`corepack enable pnpm`); and Docker (for the server's integration tests and the
+dev database).
 
 ```bash
 pnpm install
