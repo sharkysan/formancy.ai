@@ -35,10 +35,13 @@ and comes back.
 
 **Node.js.** The engine, the expression language, the spec, the MCP server and the server —
 its integration tests against real PostgreSQL and Garage included — on that Node. 22.19 is the
-container's own, and the highest any package they install declares it needs: undici's, which the
-server sends webhooks through. A test reads every such package from the lockfile and fails when
-one declares a Node the lowest here does not reach
+highest any package they install declares it needs: undici's, which the server sends webhooks
+through. A test reads every such package from the lockfile and fails when one declares a Node
+the lowest here does not reach
 ([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
+The server's image runs neither Node in the table: it runs 22.24.0, the newest 22 when it was
+pinned, at its digest, and `verify` runs the server's suites on a recent 22, as setup-node resolves it
+([0257](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)).
 
 ## What is not tested
 

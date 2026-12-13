@@ -356,4 +356,5 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0253](0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md) | A choice is cleared when a person changes an answer its list reads | accepted |
 | [0254](0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md) | A number field shows grouping and places, and stores the number | accepted |
 | [0255](0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md) | A double becomes an exact decimal, and rounding takes a mode | accepted |
-| [0256](0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md) | The lowest Node is one every package the engine and the server install declares | accepted |
+| [0256](0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md) | The lowest Node is one every package the engine and the server install declares | accepted; the image at the floor superseded by 0257, which runs it on an exact 22 at its digest |
+| [0257](0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | The image runs an exact Node 22 at its digest, the newest when it was pinned | accepted |

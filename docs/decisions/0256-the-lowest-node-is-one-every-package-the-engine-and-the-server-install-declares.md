@@ -1,6 +1,6 @@
 # 0256 — The lowest Node is one every package the engine and the server install declares
 
-- **Status:** accepted
+- **Status:** accepted; the image at the floor superseded by 0257
 - **Date:** 2026-12-13
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/docs/src/compatibility.test.ts`, "and Node's are ones every package the
