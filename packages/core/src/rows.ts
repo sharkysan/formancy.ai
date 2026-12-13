@@ -6,7 +6,10 @@ import type { InteractionState } from './interaction.js'
 import type { Path } from './path.js'
 import type { ValueStore } from './store.js'
 
-/** A field as the engine's walk finds it — where its answer is, its definition and the page that draws it — a repeater among them. */
+/**
+ * A field as the engine's walk finds it — where its answer is, its definition and the page that draws it — a repeater among them.
+ * Here, beneath the engine that walks, because this module reads a repeater by it and the engine imports this one: there, the two would import each other.
+ */
 export interface FieldNode {
   path: Path
   wire: string

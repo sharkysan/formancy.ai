@@ -36,14 +36,16 @@ const STEPS_READ_ONLY_DOES_NOT_DRAW: ReadonlySet<string> = new Set(['submit', 'a
 const COMMANDS_READ_ONLY_DOES_NOT_DRAW: ReadonlySet<string> = new Set(['submit', 'add', 'remove'])
 
 /**
- * Whether a step presses a control a form opened read-only does not draw (0258), by its kind or,
- * for `activate`, by the command path it names: the driver would look for the control and crash,
+ * Why a step cannot run in a form opened read-only (0258), or undefined when it can: it gives an
+ * answer no box there takes, or presses a control such a form does not draw, by its kind or, for
+ * `activate`, by the command path it names. The driver would look for what is not drawn and crash,
  * and a case that cannot run is the suite's bug, not the renderer's.
  */
-export function pressesWhatReadOnlyDoesNotDraw(kind: string, payload: unknown): boolean {
-  if (STEPS_READ_ONLY_DOES_NOT_DRAW.has(kind)) return true
+export function refusedReadOnly(kind: string, payload: unknown): string | undefined {
+  if (kind === 'set') return 'a form opened read-only takes no answer for this step to give'
   const command = kind === 'activate' && typeof payload === 'string' ? parseCommand(payload)?.command : undefined
-  return command !== undefined && COMMANDS_READ_ONLY_DOES_NOT_DRAW.has(command)
+  const presses = STEPS_READ_ONLY_DOES_NOT_DRAW.has(kind) || (command !== undefined && COMMANDS_READ_ONLY_DOES_NOT_DRAW.has(command))
+  return presses ? 'a form opened read-only draws no control for this step to press' : undefined
 }
 
 /**

@@ -98,7 +98,10 @@
     not draw, and a command or a path nothing answers to. All fourteen failed before the change.
     Two more failed before the validator read what `activate` presses and where Next is drawn:
     `activate` of `#submit` or a row's add or remove in a read-only fixture, which validated and
-    crashed the driver, and `expectOffered` of `#next` or `#back` on a form without pages.
+    crashed the driver, and `expectOffered` of `#next` or `#back` on a form without pages. One
+    more failed before it refused `set` in a read-only fixture, which validated though no box there
+    takes an answer, and on a choice drawn as its answer sends the driver looking for a group that
+    is not drawn.
   - **`apps/playground/src/two-renderers.test.tsx`**, *the Read-only switch*: both previews opened
     read-only with the answer typed into each, read-only, with no check-answers step, and to edit
     again with the same answer. It failed before the switch. *Draws no Clear beside the country of

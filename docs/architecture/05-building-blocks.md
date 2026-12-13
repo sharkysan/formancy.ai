@@ -213,7 +213,7 @@ Published to npm so third-party renderers can self-certify
 `runner.ts` executes a fixture against it, with what each step does and asserts in `steps.ts`
 and answers compared by `compare.ts`'s equality, `validate.ts` refuses a fixture that
 could not run honestly — including one whose field has no resolvable accessible
-name, or that presses a control a form opened read-only does not draw (0258) — with the
+name, or that presses a control a form opened read-only does not draw or gives it an answer (0258) — with the
 document's half of that in `validate-schema.ts`, and `builtin-fixtures.ts` is generated from `fixtures/*.json` with the
 case list pinned in a test, so a case that silently stopped being embedded is
 caught.

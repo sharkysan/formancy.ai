@@ -566,6 +566,18 @@ describe('a fixture opened read-only', () => {
     expect(validateFixture(opened(false, activating))).toEqual([])
   })
 
+  // No box of a read-only form takes an answer, and a choice is drawn as its answer in words: on a
+  // radio, a list of ticks, a matrix or a ranking the driver looks for the group the answer box
+  // replaced and throws, and on a text box it types into one that keeps nothing. A case that cannot
+  // run, reported as the renderer's.
+  test('is refused when a step gives an answer, which a read-only form takes from nobody', () => {
+    const answering = [{ set: { firstName: 'Ada' } }]
+    expect(validateFixture(opened(true, answering))).toEqual([
+      { path: 'steps[0].set', message: 'a form opened read-only takes no answer for this step to give' },
+    ])
+    expect(validateFixture(opened(false, answering))).toEqual([])
+  })
+
   test('but accepted otherwise, and those steps with it when it is not read-only', () => {
     expect(validateFixture(opened(true))).toEqual([])
     expect(validateFixture(opened(false, [{ submit: true }, { addItem: 'contacts' }]))).toEqual([])

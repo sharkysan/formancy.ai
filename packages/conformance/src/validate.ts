@@ -10,7 +10,7 @@
 import { COMMAND_SEPARATOR, fieldAtPath, pageKeys, parseCommand } from './paths.js'
 import type { ConformanceSchema, Fixture, FixtureStep, StepKind } from './types.js'
 import { validateSchema } from './validate-schema.js'
-import { pressesWhatReadOnlyDoesNotDraw, validateMount } from './mount.js'
+import { refusedReadOnly, validateMount } from './mount.js'
 import { asRecord, describeValue, isJsonValue, isStringArray } from './values.js'
 
 export interface FixtureProblem {
@@ -144,9 +144,8 @@ export function validateFixture(value: unknown): readonly FixtureProblem[] {
       if (asRecord(step)?.['submit'] === true) submitted = true
       if (fixture['readOnly'] !== true) return
       for (const [key, payload] of Object.entries(asRecord(step) ?? {})) {
-        if (pressesWhatReadOnlyDoesNotDraw(key, payload)) {
-          problems.push({ path: `steps[${index}].${key}`, message: 'a form opened read-only draws no control for this step to press' })
-        }
+        const refusal = refusedReadOnly(key, payload)
+        if (refusal !== undefined) problems.push({ path: `steps[${index}].${key}`, message: refusal })
       }
     })
   }
