@@ -386,6 +386,11 @@ controls do, or the person types into a box that does not keep what they type
 a type with no read-only box — a tick box, a choice, a list — is not mounted for such a field: the
 renderer draws its answer in words instead. Register it for the field's path to draw it yourself.
 
+`field.computed` says which fields a rule computes, and `field.readOnly` which take no answer — in a
+form opened read-only, every field. Round a number to its places by `field.computed`, as the
+built-in box does: a person's answer keeps every digit, read-only or not
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
 ## A time or an instant of your own, at a precision
 
 `TypedTemporalInput` is the box a `time` or a `datetime` with a `precision` is typed into, without

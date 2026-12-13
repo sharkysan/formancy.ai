@@ -48,6 +48,14 @@
     `hasReadOnlyControl` answering so for both types. Every case failed before the fix, in both
     bindings and under Material: the first version of this change drew a hidden field's value and
     static text as an empty box, and a hidden field a rule computes had been drawn since 0.10.0.
+  - **`packages/conformance/fixtures/number-display-read-only.json`**, under every driver, and
+    *of a form opened read-only, rounds only what a rule computes* in
+    `packages/core/src/review.test.ts`: a person's stored 12.345 keeps its places under a field that
+    shows two, and only the computed value is rounded. Both failed while the boxes and the review
+    rounded by `readOnly` — React and Angular drew `12,35`, the review said `1,000.13` for
+    1000.125. *Says apart which fields a rule computes*, *is read-only for any value that says so*
+    and *refuses to be built for the server*, in `read-only-form.test.ts`, failed before the
+    snapshot's `computed`, the truthy flag and the refusal.
   - **`packages/conformance/src/runner.test.ts` and `validate.test.ts`**: `readOnly` reaching the
     driver's mount and absent when not asked; `expectOffered` and `expectReadOnly` passing, failing
     with both sides named and failing for a driver without `offers` or `readOnlyOf`; the validator
@@ -84,7 +92,14 @@ fixed when the engine is built.
 
 - **Nothing can change it.** Every field's and every list's snapshot is read-only; `setValue`,
   `touch` and `addRow`, `removeRow` and `moveRow` do nothing; `canAddRow` and `canRemoveRow` answer
-  false; and `submit` throws `A read-only form offers no submit`.
+  false; and `submit` throws `A read-only form offers no submit`. Any truthy `readOnly` opens it
+  so, failing closed for a flag read from somewhere untyped, and with `mode: 'server'` the engine
+  refuses to be built: the server's replay clears what a hiding clears, and read-only would keep it.
+- **Read-only is not computed.** A field's snapshot says `readOnly` when it takes no answer, and a
+  new `computed` when a rule writes it, which until now `readOnly` alone had said. A number is
+  rounded to its places where it is shown by `computed` (0254), in both renderers' boxes and in the
+  review, so a person's answer in a form opened read-only keeps every digit. `computed` is required
+  on `FieldSnapshot`, and a snapshot a host builds by hand does not compile until it gives one.
 - **Viewing writes nothing but what the rules compute.** The computed rules run, so the form shows
   what they work out from the answers. Nothing else is written: no suggestion, no default, no
   first or minimum rows for a list, and no answer cleared by a hiding. A read-only form is never
@@ -139,7 +154,8 @@ the companion, a driver that could find no control at all would pass the first.
   a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.987 kB is
   left. Like 0250's, the figure is chosen, not set at what this measured. `@formancy/react` grows by
   0.084 kB to 17.693 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
-  field's walk node became the alias of a repeater's, which had the same shape.
+  field's walk node is now the one type a repeater's was in `rows.ts`, `FieldNode`, which had the
+  same shape, and that pays for the snapshot's `computed` and the refusal of `mode: 'server'`.
 
 **What it forecloses.** A form some of whose fields are read-only for one viewer and not another:
 `readOnly` is the whole form. A field read-only for everybody is a `disabled` rule or a computed

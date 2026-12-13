@@ -83,7 +83,8 @@ function ShownNumberInput({ field, placeholder }: { field: FieldBinding; placeho
     draft === null || field.readOnly
       ? typeof value === 'number'
         ? // A computed value is rounded to its places, focused too: its box shows what its words say.
-          formatNumberForDisplay(value, field.def, separators, field.readOnly)
+          // Computed, not read-only: a person's answer in a form opened read-only keeps every digit.
+          formatNumberForDisplay(value, field.def, separators, field.computed)
         : plain
       : draft.wrote === value
         ? draft.text

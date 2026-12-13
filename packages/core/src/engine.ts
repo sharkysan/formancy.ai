@@ -23,7 +23,7 @@ import { refusedRule } from './rule-refusal.js'
 import { ruleMessages } from './rule-messages.js'
 import { optionOrders } from './option-order.js'
 import { createRows, pruneStale, repeaterViolations } from './rows.js'
-import type { RepeaterNode } from './rows.js'
+import type { FieldNode } from './rows.js'
 import { createSkips } from './skips.js'
 import { createSuggestions } from './suggestions.js'
 import { createPersonsWrite } from './persons-write.js'
@@ -31,16 +31,13 @@ import { bagType, readNullListAsNoRows, topLevelDataFields } from './top-level-f
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
 
-/** A field as the walk finds it: where its answer is and which page draws it, the shape a repeater has in `rows.ts`. */
-type FieldNode = RepeaterNode
-
 interface CompiledRule {
   rule: LogicRule
   program: Program
   /** Top-level rules: the target path. Row rules: unused (built per row). */
   targetPath: Path
   /** Present when the target is row-scoped (`items[].total`). */
-  row?: { repeater: RepeaterNode; memberPath: Path; templateWire: string }
+  row?: { repeater: FieldNode; memberPath: Path; templateWire: string }
 }
 
 const NO_ERRORS: readonly string[] = Object.freeze([])
@@ -85,7 +82,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // ---------------------------------------------------------------- the walk
 
   const staticNodes: FieldNode[] = []
-  const repeaters: RepeaterNode[] = []
+  const repeaters: FieldNode[] = []
   const pageDefs: Array<{ key: string; def: FieldDef; parent: Path }> = []
   /** Groups by wire, for what a rule hiding one does to the answers in it. */
   const groupDefs = new Map<string, FieldDef>()
@@ -179,7 +176,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   }
 
   /** The repeater an instance path lives in, if any. */
-  function repeaterOf(path: Path): RepeaterNode | undefined {
+  function repeaterOf(path: Path): FieldNode | undefined {
     for (const repeater of repeaters) {
       if (path.length <= repeater.path.length) continue
       if (typeof path[repeater.path.length] !== 'number') continue
@@ -305,7 +302,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const refusal = refusedDefault(schema.model, computed)
   if (refusal !== undefined) throw new Error(refusal)
   // A new form starts with the document's defaults; anything handed in, as it was handed (0197); a read-only one is never new (0258).
-  const readOnly = options.readOnly === true
+  const readOnly = Boolean(options.readOnly)
+  if (readOnly && mode === 'server') throw new Error('A form opened read-only cannot run on the server: a replay must clear what a hiding clears')
   const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
   const store = createValueStore(withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
   const interaction = createInteractionState()
@@ -377,7 +375,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
    *  the template declares is PRESENT, with null standing in for the answer a
    *  person has not typed yet — CEL errors on a missing map key, and a
    *  fail-closed validate rule must not misfire on an untouched field. */
-  function rowBag(bag: Record<string, unknown>, repeater: RepeaterNode, row: unknown, index: number): Record<string, unknown> {
+  function rowBag(bag: Record<string, unknown>, repeater: FieldNode, row: unknown, index: number): Record<string, unknown> {
     const members: FieldNode[] = []
     walkTemplate(repeater.def.fields ?? [], [], repeater.page, members)
     let item: unknown = row !== null && typeof row === 'object' ? row : {}
@@ -739,7 +737,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return pageNodes.every((node) => !report.errors[node.wire])
   }
 
-  function requireRepeater(path: Path): RepeaterNode {
+  function requireRepeater(path: Path): FieldNode {
     const repeater = repeaterByWire.get(formatPath(path))
     if (!repeater) throw new Error(`"${formatPath(path)}" is not a repeater`)
     return repeater
@@ -823,6 +821,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         visible: !hiddenAt(node.path),
         disabled,
         readOnly: readOnly || withinTarget(computed, wire),
+        computed: withinTarget(computed, wire),
         touched,
         errors,
         ids,

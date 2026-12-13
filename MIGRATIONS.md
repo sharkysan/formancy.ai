@@ -470,6 +470,17 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A form can be opened read-only (Unreleased)
+
+**If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's
+`FieldBinding`, which extends it — it does not compile until it gives `computed`: `computed: false`
+for a field no rule computes. One from the engine has it. Read it, not `readOnly`, to decide whether
+a number is rounded to its places where you show it: every field of a form opened read-only is
+read-only, and a control of yours that rounds for `readOnly` shows a person's stored 12.345 there
+as 12.35 ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+Nothing stored converts, and a form not opened read-only draws what it drew.
+
 ## A request to a source, and `members`, carry the answers (Unreleased)
 
 **If you implement an options source or a `members` function, nothing has to change.** A `resolve`

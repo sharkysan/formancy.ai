@@ -70,6 +70,35 @@ describe('a form opened read-only', () => {
     expect(open(order, { readOnly: false }).readOnly).toBe(false)
   })
 
+  // The flag fails closed. A host passing it from somewhere untyped — a query string's "1", a
+  // stored setting — meant the record to be looked at; opened editable over `=== true`, the form
+  // took answers and offered a submit over it.
+  test('is read-only for any value that says so, not only `true`', () => {
+    for (const flag of [1, 'yes', {}]) {
+      expect(open(order, { readOnly: flag as unknown as boolean }).readOnly, JSON.stringify(flag)).toBe(true)
+    }
+  })
+
+  // A server replays a submission to decide what is stored, and clears what a hiding clears (0013);
+  // read-only, it would keep every hidden answer it was sent, and store them. Refused when built,
+  // because a replay that quietly kept them would look like one that worked.
+  test('refuses to be built for the server', () => {
+    expect(() => open(order, { readOnly: true, mode: 'server' })).toThrow(
+      'A form opened read-only cannot run on the server: a replay must clear what a hiding clears',
+    )
+  })
+
+  // Read-only no longer means computed. A renderer rounding a number to its places for `readOnly`
+  // rounded a person's stored 12.345 to 12.35 in a form opened read-only, where 0254 promises a
+  // person's answer is never shown with a digit dropped. `computed` says which values a rule
+  // writes, opened either way.
+  test('says apart which fields a rule computes, of all the read-only ones', () => {
+    for (const engine of [viewer(), open(order, { initialValue: record })]) {
+      expect(engine.getFieldSnapshot(['price']).computed, String(engine.readOnly)).toBe(false)
+      expect(engine.getFieldSnapshot(['total']).computed, String(engine.readOnly)).toBe(true)
+    }
+  })
+
   // `readOnly` is fixed when the engine is built. Assignable, `engine.readOnly = false` would make a
   // renderer draw a submit over an engine that still ignores every write. Held by the type checker:
   // the line below fails `pnpm typecheck` once the member is writable.

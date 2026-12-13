@@ -35,7 +35,7 @@ export function answersToReview(engine: FormEngine, text: FormText): ReviewedAns
     const snapshot = engine.getFieldSnapshot(parsePath(field))
     return snapshot.type !== 'hidden' && snapshot.visible && !snapshot.disabled && !snapshot.readOnly
   }
-  const computed = (path: string): boolean => engine.getFieldSnapshot(parsePath(path)).readOnly
+  const computed = (path: string): boolean => engine.getFieldSnapshot(parsePath(path)).computed
   return readAnswers(schema, engine.submission(), text, engine.locale(), asked, computed).map(({ line, answered }) => {
     const field = parsePath(line.field)
     return { ...line, answered, page: engine.pageOf(field), controlId: engine.getFieldSnapshot(field).ids.control }

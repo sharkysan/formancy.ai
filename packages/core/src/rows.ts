@@ -6,8 +6,8 @@ import type { InteractionState } from './interaction.js'
 import type { Path } from './path.js'
 import type { ValueStore } from './store.js'
 
-/** A repeater as the engine's walk finds it. */
-export interface RepeaterNode {
+/** A field as the engine's walk finds it — where its answer is, its definition and the page that draws it — a repeater among them. */
+export interface FieldNode {
   path: Path
   wire: string
   def: FieldDef
@@ -36,22 +36,22 @@ export interface RepeaterNode {
  */
 export interface Rows {
   /** The rows as stored, or none when what is stored is not a list. */
-  of(repeater: RepeaterNode): readonly unknown[]
-  count(repeater: RepeaterNode): number
+  of(repeater: FieldNode): readonly unknown[]
+  count(repeater: FieldNode): number
   /** Give every row an id, keeping any that arrived with the data (0041) or a rule wrote (0218). */
-  adopt(repeater: RepeaterNode): void
+  adopt(repeater: FieldNode): void
   /** Add empty rows up to `minItems`, as the form `opening` noting in `untopped` what the list held. True when it wrote any. */
-  topUp(repeater: RepeaterNode, opening?: boolean): boolean
+  topUp(repeater: FieldNode, opening?: boolean): boolean
   /** What each list topped up as the form opened held before, given back where its first pass hides it (0248). */
   readonly untopped: Map<Path, unknown>
   /** Whether `add` would add a row rather than refuse: under `maxItems`, or unbounded. */
-  canAdd(repeater: RepeaterNode): boolean
+  canAdd(repeater: FieldNode): boolean
   /** Whether `remove` of a row that exists would remove it: above `minItems`. */
-  canRemove(repeater: RepeaterNode): boolean
-  add(repeater: RepeaterNode): void
-  remove(repeater: RepeaterNode, index: number): void
-  move(repeater: RepeaterNode, from: number, to: number): void
-  id(repeater: RepeaterNode, index: number): string
+  canRemove(repeater: FieldNode): boolean
+  add(repeater: FieldNode): void
+  remove(repeater: FieldNode, index: number): void
+  move(repeater: FieldNode, from: number, to: number): void
+  id(repeater: FieldNode, index: number): string
 }
 
 /*
@@ -59,7 +59,7 @@ export interface Rows {
  * rule's hidden, required or disabled state in, so a removed row's state cannot leak onto the row
  * that comes to stand where it stood. Returns what it dropped, which the engine redraws.
  */
-export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeaters: ReadonlyMap<string, RepeaterNode>): string[] {
+export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeaters: ReadonlyMap<string, FieldNode>): string[] {
   const dropped: string[] = []
   for (const set of sets) {
     for (const wire of [...set]) {
@@ -78,7 +78,7 @@ export function pruneStale(sets: ReadonlyArray<Set<string>>, rows: Rows, repeate
 
 // The comments on code below are block comments rather than JSDoc: this module is the
 // package's own, and nothing outside it reads them.
-export function createRows(store: ValueStore, interaction: InteractionState, written: (repeater: RepeaterNode) => boolean, readOnly = false): Rows {
+export function createRows(store: ValueStore, interaction: InteractionState, written: (repeater: FieldNode) => boolean, readOnly = false): Rows {
   /*
    * One counter per repeater, monotonic for the engine's lifetime. It is never
    * decremented on removal, so a deleted row's id is never reissued — a new row
@@ -92,26 +92,26 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
   const counters = new Map<string, number>()
   const untopped = new Map<Path, unknown>()
 
-  function mint(repeater: RepeaterNode): string {
+  function mint(repeater: FieldNode): string {
     const next = (counters.get(repeater.wire) ?? 0) + 1
     counters.set(repeater.wire, next)
     return `${ROW_ID_PREFIX}${String(next)}`
   }
 
-  function of(repeater: RepeaterNode): readonly unknown[] {
+  function of(repeater: FieldNode): readonly unknown[] {
     const value = store.get(repeater.path)
     return Array.isArray(value) ? value : []
   }
 
-  const count = (repeater: RepeaterNode): number => of(repeater).length
+  const count = (repeater: FieldNode): number => of(repeater).length
   /*
    * Whose rows nothing but the record or the rule gives: a rule's and every list of a read-only form.
    * Not `written` itself, which also says a row's position is its id — and a record's row handed
    * without one is given a new one, or two ids in one list could be the same.
    */
-  const held = (repeater: RepeaterNode): boolean => readOnly || written(repeater)
-  const canAdd = (repeater: RepeaterNode): boolean => !held(repeater) && (repeater.def.maxItems === undefined || count(repeater) < repeater.def.maxItems)
-  const canRemove = (repeater: RepeaterNode): boolean => !held(repeater) && count(repeater) > (repeater.def.minItems ?? 0)
+  const held = (repeater: FieldNode): boolean => readOnly || written(repeater)
+  const canAdd = (repeater: FieldNode): boolean => !held(repeater) && (repeater.def.maxItems === undefined || count(repeater) < repeater.def.maxItems)
+  const canRemove = (repeater: FieldNode): boolean => !held(repeater) && count(repeater) > (repeater.def.minItems ?? 0)
 
   /*
    * Rewrite the row index in every piece of position-keyed state under one repeater.
@@ -122,7 +122,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, wri
    *
    * `newIndexOf` returns the row's new index, or undefined when the row is gone.
    */
-  function remapRowState(repeater: RepeaterNode, newIndexOf: (index: number) => number | undefined): void {
+  function remapRowState(repeater: FieldNode, newIndexOf: (index: number) => number | undefined): void {
     // `items[3].name` under `items`, and only directly under it: a nested repeater's
     // wires carry their own bracket and are remapped by their own call. The repeater's
     // own wire has no bracket after it and is left where it is.

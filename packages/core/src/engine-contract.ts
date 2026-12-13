@@ -71,7 +71,9 @@ export interface FormEngineOptions {
    * so no error is drawn, and the wizard leaves a page without judging it; `validate()` still
    * answers for a host that asks. Opened with nothing, it is an empty record.
    *
-   * A view, not access control: a server still refuses every write it did not authorise.
+   * Any truthy value opens it so, failing closed for a flag read from somewhere untyped. Refused
+   * with `mode: 'server'`: the server's replay clears what a hiding clears, and read-only would keep
+   * it. A view, not access control: a server still refuses every write it did not authorise.
    */
   readOnly?: boolean
 }

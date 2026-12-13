@@ -545,6 +545,92 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: "a number opened read-only keeps every place of a person's answer, and rounds what a rule computes",
+    description:
+      "The number display case, opened read-only over a record (0258). Every field of such a form is read-only, and a renderer that took read-only for computed rounded a person's stored 12.345 to 12,35 under a field that shows two places, the digit dropped that 0254 promises is never dropped from a person's answer. Only the value a computed rule writes is rounded where it is shown, opened either way.",
+    tags: ['fields', 'i18n', 'calculation', 'read-only'],
+    locale: 'de',
+    readOnly: true,
+    schema: {
+      specVersion: '7',
+      id: 'number-display',
+      title: 'Amounts',
+      model: {
+        fields: [
+          {
+            key: 'amount',
+            type: 'number',
+            label: {
+              $t: 'amount',
+            },
+            grouping: true,
+            decimals: 2,
+          },
+          {
+            key: 'concentration',
+            type: 'number',
+            label: {
+              $t: 'concentration',
+            },
+            decimals: 2,
+          },
+          {
+            key: 'share',
+            type: 'number',
+            label: {
+              $t: 'share',
+            },
+            grouping: true,
+            decimals: 2,
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'share',
+            kind: 'computed',
+            cel: 'amount / 3.0',
+          },
+        ],
+      },
+      i18n: {
+        defaultLocale: 'en',
+        messages: {
+          en: {
+            amount: 'Amount',
+            concentration: 'Concentration',
+            share: 'A third of it',
+          },
+          de: {
+            amount: 'Betrag',
+            concentration: 'Konzentration',
+            share: 'Ein Drittel davon',
+          },
+        },
+      },
+    },
+    initialValues: {
+      amount: 1234.5,
+      concentration: 12.345,
+    },
+    steps: [
+      {
+        expectShown: {
+          amount: '1.234,50',
+          concentration: '12,345',
+          share: '411,50',
+        },
+      },
+      {
+        expectValue: {
+          amount: 1234.5,
+          concentration: 12.345,
+        },
+      },
+    ],
+  },
+  {
     name: 'a number shown grouped and with places is stored as the number',
     description:
       "A number field that says `grouping` or `decimals` shows its answer in the separators of the locale the form is read in — 1.234,50 in German — and stores the number, which `expectValue` reads back off the screen and `expectShown` holds to the exact text, since two renderers storing the same number could show it two ways and agree on every value. A person's answer is never shown with a digit dropped, so 0,12345 keeps its five places under a field that shows two; only the value a computed rule writes is rounded where it is shown, and the form sends every digit of it (0254).",

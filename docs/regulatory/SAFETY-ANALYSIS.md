@@ -1258,7 +1258,10 @@ carry, or for the summary and a read-back outside a form, the document's default
    stores a number other than the one typed. Refusing a third place is a `validate` rule's.
 3. **Only a value a computed rule writes is rounded**, to exactly the field's places, in its
    read-only box, in the review and in a submission read back; the engine keeps, sends and computes
-   with every digit, so the server, replaying the rule, judges the number the browser sent.
+   with every digit, so the server, replaying the rule, judges the number the browser sent. Which
+   values those are is the snapshot's `computed`, not its `readOnly`, which every field of a form
+   opened read-only has: rounded by `readOnly`, such a form showed a person's stored 12.345 as
+   12.35, found in review before it was merged ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 `grouping` and `decimals` are display only: the answer is the number, and an entry is read
 strictly, in the form's separators — in a field that groups, groups of three after a first that is
@@ -1279,9 +1282,11 @@ words and fails against a read-back that misses a row's computed field or a list
 whole; by *says a number's range and mean as a person reads them* in `summary.test.ts` and
 `apps/admin/src/responses-summary.test.tsx`, which failed on the summary as drawn, "Lowest 1e-7"
 and "mean 1" for 1.005; by the React and Angular `number-field` tests, whose German `0.125` and
-`2.500` cases failed against the first version of the box; and by the `number-display` conformance fixture, whose `expectShown` steps
-failed against React drawing the browser's number input and against a computed value shown
-unrounded.
+`2.500` cases failed against the first version of the box; by the `number-display` conformance
+fixture, whose `expectShown` steps failed against React drawing the browser's number input and
+against a computed value shown unrounded; and by its read-only variant, `number-display-read-only`,
+with *of a form opened read-only, rounds only what a rule computes* in `review.test.ts`, which
+failed under every binding and in the review while they rounded by `readOnly`.
 
 *Residual:*
 

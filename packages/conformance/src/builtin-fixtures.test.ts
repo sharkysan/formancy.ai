@@ -64,6 +64,7 @@ describe('builtinFixtures', () => {
       'a hidden value is dropped only when the field asks for it',
       'a masked answer fills every position, and holds only what was typed',
       'a matrix answers one question per row, and a required one needs every row',
+      "a number opened read-only keeps every place of a person's answer, and rounds what a rule computes",
       'a number shown grouped and with places is stored as the number',
       'a paged form drawn with a layout shows the page somebody is on, as the layout arranges it',
       'a ranking stores the order chosen, and starts with nothing in it',

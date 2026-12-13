@@ -18,7 +18,9 @@ handed nothing, it is a new form, with the document's defaults and its suggestio
 what the form held after showing it stored a record nobody submitted. Read-only, the engine
 writes nothing but what its computed rules work out; opened with nothing it is an empty record, not
 a new form; `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow` are
-false, and `submit()` throws. No error is drawn, since nothing is touched, and a wizard's Next
+false, and `submit()` throws. Any truthy `readOnly` opens it so, a flag read from somewhere untyped
+failing closed, and with `mode: 'server'` the engine refuses to be built, since the server's replay
+must clear what a hiding clears. No error is drawn, since nothing is touched, and a wizard's Next
 leaves a page without judging it; `validate()` still answers. React and Angular draw no submit, no
 **Check your answers** where `review` asks for it, and no control to add, remove or move a row, and
 every box read-only. It is a view, not access control: a server still refuses every write it did
@@ -661,6 +663,12 @@ calls them (0252).
 - **A conformance driver without `shownOf` fails the `number display` case**, saying so, rather
   than passing a look it never read. A driver for a renderer implements it; one with no DOM skips
   the case by name, with its reason ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- **`FieldSnapshot` has a required `computed`**, in `@formancy/core`, and so React's `FieldBinding`,
+  which extends it: a snapshot built by hand — a fake in a host's test of its own control — does not
+  compile until it gives one. One from the engine has it. It says a rule computes the field, as
+  `readOnly` did until a form could be opened read-only, and is what a number is rounded by where
+  it is shown: rounded by `readOnly`, a person's stored 12.345 shows as 12.35 in a form opened
+  read-only ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 - **A conformance driver without `offers` and `readOnlyOf` fails the `read only form` and
   `read only form editable` cases**, saying so, and one that drops `readOnly` from its mount
   options fails the first: it finds the submit a form opened read-only does not draw. A driver for
