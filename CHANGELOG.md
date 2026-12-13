@@ -18,7 +18,10 @@ dec(unitPrice), 2)` is 59.70 for 3 × 19.90, where `qty * unitPrice` is 59.69999
 what the checker's hint, *convert the double or int side with dec()*, leads an author to write —
 published and failed at every evaluation in 0.14.0. `dec(x, 15)` keeps the first fifteen
 significant digits instead, the fifteen a spreadsheet keeps, so a double some arithmetic left as
-`1.2449999999999999` rounds to 1.25 as the sheet the author checks against does, not 1.24.
+`1.2449999999999999` rounds to 1.25 as the sheet the author checks against does, not 1.24; the
+decimal has the fewest places that hold its digits, so `dec(3, 15)` is 3 and a product of two adds
+only those, and one whose exact digits still pass the twentieth place — `dec(4.0 / 3.0, 15) *
+dec(10.0 / 7.0, 15)`, 28 places — is an error until a factor is rounded first.
 `round(d, 2, "half-even")` rounds a half to the even neighbour, `"half-away-from-zero"` writing the
 default out, and `roundSignificant(d, 3)` keeps three significant digits, 1.5 being `1.50`, in
 every kind. What has no exact decimal is an evaluation error rather than a nearby decimal: `NaN`,

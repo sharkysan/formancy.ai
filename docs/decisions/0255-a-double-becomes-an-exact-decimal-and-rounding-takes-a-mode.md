@@ -7,17 +7,19 @@
   - **`packages/expressions/src/decimal.test.ts`**: `decimalFromDouble` reads nine doubles as the
     text they print as, the exponent written out both ways (`1.5e-7` is `0.00000015`, `1e21` twenty-
     two digits), and refuses `NaN`, both infinities, `1e-21` and the noise of `0.1 * 0.0003`;
-    `decimalFromDoubleDigits` reads `1.2449999999999999` to fifteen digits as `1.24500000000000`,
-    drops zeros past twenty places and refuses a digit that is not one, and refuses 0, 18 and 1.5
-    digits; `roundDecimal` in both modes; `roundSignificant` over a table that includes the carry
+    `decimalFromDoubleDigits` reads `1.2449999999999999` to fifteen digits as 1.245, with the fewest
+    places that hold its digits — 3 as 3, 59.699999999999996 as 59.7 — refuses a nonzero digit past
+    twenty places, and refuses 0, 18 and 1.5 digits; `roundDecimal` in both modes; `roundSignificant` over a table that includes the carry
     taken back (9.99 to two is 10, 0.0999 to two is 0.10) and the one it cannot take back (999 to
     two is 1000); and *a count past the ceiling is refused before any work*, each refusal timed
     under 100 ms. Without the check, `roundSignificant` of a billion digits took 19.9 s and of ten
     million 0.54 s, and six cases failed; each of the two checks alone holds them.
   - **`packages/expressions/src/money.test.ts`**, through CEL: *a double becomes a decimal only
     through dec*, among them `dec(x, 15)` rounding a near-half as a sheet keeping fifteen digits
-    does, a mode other than the two an evaluation error naming both, and *is an evaluation error,
-    refused before any work* for nine sources with a count of a billion or minus a billion.
+    does, two answers cut to fifteen digits multiplied and rounded to the cent — 3 × 19.9 is 59.70,
+    which failed when `toPrecision`'s padding was kept as places and the product's 27 were past the
+    ceiling — a mode other than the two an evaluation error naming both, and *is an evaluation
+    error, refused before any work* for nine sources with a count of a billion or minus a billion.
   - **`packages/expressions/src/check.test.ts`**: each new call type-checks in every kind, with
     `reproducible: true`. **`apps/docs/src/list-totals.test.ts`**, *is the allow-list the engine
     enforces, kind by kind*, failed until `logic.md`'s table named `roundSignificant`.
@@ -57,8 +59,10 @@ to a number of significant digits rather than of places, had no way to say so.
 
 **A double becomes a decimal through `dec`, two ways.** `dec(x)` is the decimal `x` prints as —
 the shortest text that reads back to the same double, its exponent written out — so a number a
-person typed arrives as typed. `dec(x, n)` is its first `n` significant digits, 1 to 17, rounded
-on the double's exact value by `toPrecision`, so `dec(x, 15)` drops the noise arithmetic leaves.
+person typed arrives as the number they typed, `19.90` as 19.9. `dec(x, n)` is its first `n`
+significant digits, 1 to 17, rounded on the double's exact value by `toPrecision`, so `dec(x, 15)`
+drops the noise arithmetic leaves. Either has the fewest places that hold its digits: `dec(3, 15)`
+is 3, not `toPrecision`'s 3.00000000000000, whose fourteen places every product would add.
 
 **Rounding takes a mode, and significant digits.** `round(d, n, mode)` and
 `roundSignificant(d, n[, mode])` take `"half-away-from-zero"`, the default, or `"half-even"`.
@@ -96,8 +100,12 @@ sheet does, half to even, or to significant digits, and say which in the rule.
 - **What still throws**, measured on Node 24.21 on 2026-12-13: `dec(x)` of `1e-21` and of
   `0.1 * 0.0003` (*Decimal scale 21 exceeds the maximum of 20*), of `NaN` and of an infinity;
   `dec(x, 15)` of `1.23456789012345e-7` (scale 21) and of `5e-21` (scale 35), where `1e-20` and the
-  noise above at fifteen digits, `0.0000300000000000000`, are read; a count of places past 20,
-  digits below 1, and `dec`'s digits outside 1 to 17.
+  noise above at fifteen digits, `0.00003`, are read; a count of places past 20, digits below 1,
+  and `dec`'s digits outside 1 to 17. And a product is exact, its places its factors' added, so one
+  whose exact digits pass the twentieth place is refused: two factors of fifteen significant digits
+  between 1 and 10, `dec(4.0 / 3.0, 15) * dec(10.0 / 7.0, 15)`, have 28 (*Decimal scale 28 exceeds
+  the maximum of 20*). Rounding a factor first, `round(dec(a, 15), 6) * dec(b, 15)`, gives
+  1.90476142857143047619.
 - **`dec(x)` rests on the runtime.** ECMA-262 requires the fewest digits that read back to the
   double, and where more than one last digit would do it recommends the nearest rather than
   requiring it. V8, which Node 24.21 runs, takes the nearest — the smallest double, which every

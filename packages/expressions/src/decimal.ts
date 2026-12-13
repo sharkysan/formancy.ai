@@ -130,8 +130,8 @@ export function roundSignificant(value: Decimal, digits: number, mode: RoundingM
   if (value.units === 0n) return value
   const places = digits - abs(value.units).toString().length + value.scale
   // Before any work: `digits` is the author's, and a billion of them would otherwise build a power
-  // of ten a billion digits long before the ceiling refused it — 18 s, in the browser and in the
-  // server's replay of every response (0255).
+  // of ten a billion digits long before the ceiling refused it — 19.9 s on Node 24.21, in the browser
+  // and in the server's replay of every response (0255).
   assertScale(Math.max(places, 0))
   const rounded = roundAt(value, places, mode)
   // A carry into a new digit (9.99 to two is 10.0) leaves one digit too many. It is a trailing
@@ -175,8 +175,8 @@ export function decimalFromDouble(value: number): Decimal {
 
 /**
  * The double cut to `digits` significant digits first, 1 to 17, by `toPrecision`, then read as
- * `decimalFromDouble` reads: a spreadsheet keeps fifteen, so `1.2449999999999999` is
- * `1.24500000000000` there, and a half that rounds up rather than down.
+ * `decimalFromDouble` reads, with the fewest places that hold its digits: a spreadsheet keeps fifteen,
+ * so `1.2449999999999999` is 1.245 there, a half that rounds up rather than down.
  */
 export function decimalFromDoubleDigits(value: number, digits: number): Decimal {
   assertFinite(value)
@@ -187,22 +187,24 @@ export function decimalFromDoubleDigits(value: number, digits: number): Decimal 
 }
 
 /**
- * A double's text, as either reading writes it, read as a decimal: the exponent written out, then
- * the zeros past `MAX_DECIMAL_SCALE` dropped, which change nothing.
+ * A double's text, as either reading writes it, read as a decimal with the fewest places that hold
+ * its digits: the exponent written out, then the zeros after the last digit that is not one dropped.
  *
- * `toPrecision` pads to its digits, so below 1e-6 fifteen of them reach past the twentieth place:
- * 9.99e-7 is `9.99000000000000e-7`, twenty-one places written out, and every nonzero value that
- * small would be refused for its padding. Only zeros are dropped. A nonzero digit past the ceiling
- * stays, for `decimalFromString` to refuse, because cutting it would be another number. `String`
- * writes no trailing zero, so its text passes unchanged; it goes the same way so that the two
- * readings cannot come to differ in what they accept.
+ * `toPrecision` pads to its digits, and kept as places the padding is a scale every product adds:
+ * 3 to fifteen digits was `3.00000000000000`, scale 14, and times 19.9 read the same way, scale 27,
+ * past the ceiling, so `dec(qty, 15) * dec(price, 15)` was refused for nearly every quantity and
+ * price. Below 1e-6 the padding alone reached past the twentieth place. Only zeros are dropped: a
+ * nonzero digit past the ceiling stays, for `decimalFromString` to refuse, because cutting it would
+ * be another number. `String` writes no trailing zero, so its text passes unchanged; it goes the same
+ * way so that the two readings cannot come to differ in what they accept.
  */
 function decimalFromDoubleText(text: string): Decimal {
-  return decimalFromString(expandExponent(text).replace(PADDING_PAST_SCALE, '$1'))
+  const written = expandExponent(text)
+  return decimalFromString(written.includes('.') ? written.replace(TRAILING_ZEROS, '') : written)
 }
 
-/** The point, the places the ceiling allows, and nothing after them but zeros. */
-const PADDING_PAST_SCALE = new RegExp(`(\\.\\d{${String(MAX_DECIMAL_SCALE)}})0+$`)
+/** The zeros a fraction ends in, and its point if nothing else is left after it. */
+const TRAILING_ZEROS = /\.?0+$/
 
 /**
  * `1.5e-7` as `0.00000015` and `1e+21` as `1000000000000000000000`: `decimalFromString` reads no

@@ -607,7 +607,7 @@ divide(total, dec("3"), 2)   // division needs explicit places — it cannot sta
 
 A number field's answer is a double. In spec 7, `dec` takes one and gives the decimal it prints
 as — the shortest text that reads back to the same double, its exponent written out — so a number
-somebody typed arrives as they typed it:
+somebody typed arrives as the number they typed, `19.90` as 19.9:
 
 ```cel
 round(dec(qty) * dec(unitPrice), 2)   // 3 × 19.90 is 59.70, where qty * unitPrice is 59.699999999999996
@@ -619,7 +619,9 @@ rounded on the double's exact value, and with 15 — the fifteen significant dig
 keeps, as many as any decimal keeps through a double unchanged — the noise goes:
 `1.2449999999999999` rounds to 1.24 through `dec(x)` and to 1.25 through `dec(x, 15)`. Use `dec(x)`
 on what a person typed, and `dec(x, 15)` on a double something else computed. Fifteen digits is not
-always the answer: `dec(x, 15)` of a typed `1234567.891234567` is `1234567.89123457`.
+always the answer: `dec(x, 15)` of a typed `1234567.891234567` is `1234567.89123457`. Either way
+the decimal has the fewest places that hold its digits: `dec(3, 15)` is 3, not 3.00000000000000, and
+`dec(59.699999999999996, 15)` is 59.7.
 
 ### Rounding takes a mode, or a number of significant digits
 
@@ -639,6 +641,12 @@ rather than a nearby decimal, `Unknown rounding mode "half-up"; use "half-away-f
 when the rule runs: a `computed` field holds nothing while it errs
 ([0251](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)),
 and any other kind fails as [an error at runtime](#what-it-tolerates-at-runtime) does.
+
+A product is exact, so its places are its factors' added, and one whose exact digits pass the
+twentieth place is refused too. Two factors of fifteen significant digits between 1 and 10 have
+fourteen places each: `dec(a, 15) * dec(b, 15)` with `a` 4/3 and `b` 10/7, 1.33333333333333 times
+1.42857142857143, has 28 and errs with `Decimal scale 28 exceeds the maximum of 20`. Round a factor
+first: `round(dec(a, 15), 6) * dec(b, 15)` is 1.90476142857143047619.
 
 A document declaring version 6 or below that calls `roundSignificant`, `round` with a mode, or
 `dec` of a number is refused at publish as a version error naming the call: packages 0.14.0 refuse

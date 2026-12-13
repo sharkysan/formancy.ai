@@ -1323,9 +1323,10 @@ neighbour, or to significant digits, could not say so.
 ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)):
 
 1. **`dec(x)` is the decimal the double prints as**, its shortest round-trip text with the exponent
-   written out, so a number typed with up to fifteen significant digits arrives as typed; **`dec(x,
-   n)` is its first `n` significant digits**, rounded on the double's exact value, so `dec(x, 15)`
-   drops the noise arithmetic leaves. Which one a value needs is the author's to say.
+   written out, so a number typed with up to fifteen significant digits arrives as the number
+   typed, `19.90` as 19.9; **`dec(x, n)` is its first `n` significant digits**, rounded on the
+   double's exact value, so `dec(x, 15)` drops the noise arithmetic leaves. Either has the fewest
+   places that hold its digits, so a product of two adds only those. Which one a value needs is the author's to say.
 2. **What has no exact decimal is an evaluation error, never a nearby decimal**: `NaN`, an infinity,
    more than 20 places, digits past 20 places that are not zeros.
 3. **`round` and `roundSignificant` take `"half-away-from-zero"`, the default, or `"half-even"`**,
@@ -1349,6 +1350,11 @@ rounds 1.2449999999999999 to 1.25 and a misspelt mode errs naming both; by
 - **Choosing the wrong `dec` is silent.** `dec(x)` on a computed double keeps its noise, so
   1.2449999999999999 rounds to 1.24; `dec(x, 15)` on a typed number of sixteen digits cuts it,
   `1234567.891234567` becoming `1234567.89123457`. Nothing tells the author.
+- **A product whose exact digits pass the twentieth place is refused**, as an evaluation error, not
+  rounded: two factors of fifteen significant digits between 1 and 10 have fourteen places each,
+  and `dec(4.0 / 3.0, 15) * dec(10.0 / 7.0, 15)` errs with *Decimal scale 28 exceeds the maximum
+  of 20*. The author rounds a factor first; a computed rule that does not holds nothing while it
+  errs.
 - **A misspelt mode is found when the rule runs**, not at publish: `round(d, 2, "half-up")` errs on
   every evaluation, so a computed field holds nothing from the first answer.
 - **`dec(x)` reads the runtime's text for a double.** ECMA-262 requires the fewest digits that read

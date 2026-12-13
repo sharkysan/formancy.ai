@@ -206,25 +206,42 @@ describe('decimalFromDoubleDigits', () => {
   // Where a spreadsheet's fifteen digits and the shortest text disagree: cut to fifteen, the half is a half.
   test('cuts to the digits first, as a spreadsheet keeps fifteen', () => {
     expect((1.2449999999999999).toPrecision(15)).toBe('1.24500000000000')
-    expect(text(decimalFromDoubleDigits(1.2449999999999999, 15))).toBe('1.24500000000000')
-    expect(text(decimalFromDoubleDigits(0.1 + 0.2, 15))).toBe('0.300000000000000')
+    expect(text(decimalFromDoubleDigits(1.2449999999999999, 15))).toBe('1.245')
+    expect(text(decimalFromDoubleDigits(0.1 + 0.2, 15))).toBe('0.3')
+  })
+
+  // toPrecision pads to its digits, and kept as places the padding is a scale every product adds up:
+  // 3 to fifteen digits was 3.00000000000000, scale 14, and times 19.9 cut the same way, scale 27, it
+  // was refused past the ceiling — for almost every quantity and price below 10,000. The zeros change
+  // nothing, so the decimal has the fewest places that hold its digits.
+  test.each([
+    [3, '3', 0],
+    [59.699999999999996, '59.7', 1],
+    [19.9, '19.9', 1],
+    [1500, '1500', 0],
+    [-0.25, '-0.25', 2],
+    [0, '0', 0],
+  ])('reads %s to fifteen digits as %s, with %s places', (input, expected, scale) => {
+    const read = decimalFromDoubleDigits(input, 15)
+    expect(text(read)).toBe(expected)
+    expect(read.scale).toBe(scale)
   })
 
   // toPrecision writes 1.00000000000000e+21 for a large value and 1.50e-7 for a small one; both must expand.
   test('expands the exponent toPrecision writes', () => {
     expect(text(decimalFromDoubleDigits(1e21, 15))).toBe('1000000000000000000000')
-    expect(text(decimalFromDoubleDigits(1.5e-7, 3))).toBe('0.000000150')
+    expect(text(decimalFromDoubleDigits(1.5e-7, 3))).toBe('0.00000015')
   })
 
-  // toPrecision(15) pads to fifteen digits, and below 1e-6 the padding reaches past the twentieth place:
-  // 9.99e-7 is written 9.99000000000000e-7, twenty-one places written out, and every nonzero value that
-  // small was refused for zeros that change nothing.
+  // Below 1e-6 the padding reaches past the twentieth place: 9.99e-7 is written 9.99000000000000e-7,
+  // twenty-one places written out, and every nonzero value that small was refused for zeros that
+  // change nothing.
   test.each([
-    [9.99e-7, '9.99000000000000e-7', '0.00000099900000000000'],
-    [1e-7, '1.00000000000000e-7', '0.00000010000000000000'],
-    [-1.5e-7, '-1.50000000000000e-7', '-0.00000015000000000000'],
+    [9.99e-7, '9.99000000000000e-7', '0.000000999'],
+    [1e-7, '1.00000000000000e-7', '0.0000001'],
+    [-1.5e-7, '-1.50000000000000e-7', '-0.00000015'],
     [1e-20, '1.00000000000000e-20', '0.00000000000000000001'],
-  ])('reads %s cut to fifteen digits, its zeros past the twentieth place dropped', (input, written, expected) => {
+  ])('reads %s cut to fifteen digits, its padding dropped', (input, written, expected) => {
     expect(input.toPrecision(15)).toBe(written)
     expect(text(decimalFromDoubleDigits(input, 15))).toBe(expected)
   })
@@ -241,7 +258,7 @@ describe('decimalFromDoubleDigits', () => {
 
   // The noise plain dec(x) refuses, read as a spreadsheet reads it.
   test('reads float noise cut to fifteen digits', () => {
-    expect(text(decimalFromDoubleDigits(0.1 * 0.0003, 15))).toBe('0.0000300000000000000')
+    expect(text(decimalFromDoubleDigits(0.1 * 0.0003, 15))).toBe('0.00003')
   })
 
   // 18 would pass toPrecision and claim digits a double does not have; 0 and 1.5 are no count of digits.

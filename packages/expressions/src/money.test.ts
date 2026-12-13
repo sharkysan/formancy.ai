@@ -273,8 +273,23 @@ describe('a double becomes a decimal only through dec', () => {
   // A small measured value was a rule error for its padding zeros, and the float noise dec(x) cannot read
   // exactly is an error, never a number cut short.
   test('dec(x, 15) reads a value below 1e-6, and dec(x) refuses noise past the twentieth place', () => {
-    expect(run('string(dec(x, 15))', { ...half, x: 9.99e-7 })).toMatchObject({ ok: true, value: '0.00000099900000000000' })
+    expect(run('string(dec(x, 15))', { ...half, x: 9.99e-7 })).toMatchObject({ ok: true, value: '0.000000999' })
     expect(run('string(dec(x))', { ...half, x: 0.1 * 0.0003 })).toMatchObject({ ok: false })
+  })
+
+  // The use logic.md recommends: two answers cut to fifteen digits, multiplied, rounded to the cent. With
+  // toPrecision's padding kept as places, 3 was 3.00000000000000 and 19.9 19.9000000000000, and their
+  // product's 27 places were refused past the ceiling, so the computed field held nothing for any
+  // quantity and price below 10,000; and a small factor times a three-place rate was refused the same way.
+  test.each([
+    ['string(round(dec(qty, 15) * dec(price, 15), 2))', { qty: 3, price: 19.9 }, '59.70'],
+    ['string(round(dec(qty, 15) * dec(price, 15), 2))', { qty: 1234, price: 0.1 + 0.2 }, '370.20'],
+    ['string(dec(qty, 15) * dec(price, 15))', { qty: 7, price: 59.699999999999996 }, '417.9'],
+    ['string(dec(qty, 15) * dec("0.077"))', { qty: 0.000123, price: 0 }, '0.000009471'],
+  ])('%s with %o is %s', (source, values, expected) => {
+    const compiled = compile(source, { kind: 'computed', variables: { qty: 'double', price: 'double' } })
+    if (!compiled.ok) throw compiled.error
+    expect(evaluate(compiled.program, values, { capabilities })).toMatchObject({ ok: true, value: expected })
   })
 
   // A typo such as "up" must not quietly round some other way.
