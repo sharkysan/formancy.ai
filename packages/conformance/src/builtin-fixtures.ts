@@ -212,6 +212,53 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'a hidden field a rule computes draws nothing',
+    description:
+      'A computed field is read-only, and one whose own control has no read-only state is drawn as its answer in words (0216). A hidden field has no control at all and draws nothing: drawn as its answer because a rule computes it, it showed a person a value the document keeps out of sight. It is asked about as a control, by the name it carries, once the rule has something to compute, so a renderer that drew it would offer a control by that name.',
+    tags: ['computed', 'visibility'],
+    schema: {
+      specVersion: '7',
+      id: 'order-reference',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+          },
+          {
+            key: 'reference',
+            type: 'hidden',
+            label: 'Reference',
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'reference',
+            kind: 'computed',
+            cel: "'REF-' + customer",
+          },
+        ],
+      },
+    },
+    steps: [
+      {
+        set: {
+          customer: 'Ada',
+        },
+      },
+      {
+        expectVisible: ['customer'],
+      },
+      {
+        expectHidden: ['reference'],
+      },
+    ],
+  },
+  {
     name: 'conditional visibility follows country',
     description:
       'A field nobody can see is a field nobody can fix, so a hidden field is not validated: `state` is required and invisible in Switzerland, and must not block submit. Switching country moves the requirement rather than adding to it.',
@@ -1088,6 +1135,54 @@ export const builtinFixtures: readonly Fixture[] = [
       },
       {
         expectNoErrors: true,
+      },
+    ],
+  },
+  {
+    name: 'a form opened read-only draws no hidden field, and its static text as text',
+    description:
+      'Every field of a form opened read-only is read-only (0258), and that is not a reason to draw it differently when it has no answer a person operates. A hidden field draws nothing, whatever it holds: drawn as its answer, a record opened to be looked at would show a value the document never shows. Static text is prose and draws its words: drawn as an answer box, it became an empty one named by its text. Both are asked about as controls, by the names they carry, so a renderer that drew either as an answer box would offer a control by that name, which is what this case looks for and must not find.',
+    tags: ['read-only'],
+    readOnly: true,
+    schema: {
+      specVersion: '7',
+      id: 'order-note',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'intro',
+            type: 'static',
+            label: 'Prices include tax.',
+          },
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+          },
+          {
+            key: 'token',
+            type: 'hidden',
+            label: 'Internal reference',
+          },
+        ],
+      },
+    },
+    initialValues: {
+      customer: 'Ada',
+      token: 'TOKEN-123',
+    },
+    steps: [
+      {
+        expectVisible: ['customer'],
+      },
+      {
+        expectValue: {
+          customer: 'Ada',
+        },
+      },
+      {
+        expectHidden: ['intro', 'token'],
       },
     ],
   },

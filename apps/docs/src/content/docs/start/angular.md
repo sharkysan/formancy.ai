@@ -149,7 +149,7 @@ const engine = createFormEngine({ schema, initialValue: record, readOnly: true, 
 ```
 
 Every field is read-only, a choice from a source is said by the source's name for what is stored,
-and `<formancy-form>` ends in no submit and no **Check your answers**, even with `[review]`; a
+static text is still its words and a hidden field still draws nothing, and `<formancy-form>` ends in no submit and no **Check your answers**, even with `[review]`; a
 list has no add, remove or move. Opening it writes nothing into the record but what its computed
 rules work out — no default, no suggestion, no first or minimum rows, no answer cleared by a
 hiding — so what you save after showing it is what you opened. No error is shown, the wizard's

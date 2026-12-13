@@ -1,0 +1,47 @@
+{
+  "name": "a form opened read-only draws no hidden field, and its static text as text",
+  "description": "Every field of a form opened read-only is read-only (0258), and that is not a reason to draw it differently when it has no answer a person operates. A hidden field draws nothing, whatever it holds: drawn as its answer, a record opened to be looked at would show a value the document never shows. Static text is prose and draws its words: drawn as an answer box, it became an empty one named by its text. Both are asked about as controls, by the names they carry, so a renderer that drew either as an answer box would offer a control by that name, which is what this case looks for and must not find.",
+  "tags": ["read-only"],
+  "readOnly": true,
+  "schema": {
+    "specVersion": "7",
+    "id": "order-note",
+    "title": "An order",
+    "model": {
+      "fields": [
+        {
+          "key": "intro",
+          "type": "static",
+          "label": "Prices include tax."
+        },
+        {
+          "key": "customer",
+          "type": "text",
+          "label": "Customer"
+        },
+        {
+          "key": "token",
+          "type": "hidden",
+          "label": "Internal reference"
+        }
+      ]
+    }
+  },
+  "initialValues": {
+    "customer": "Ada",
+    "token": "TOKEN-123"
+  },
+  "steps": [
+    {
+      "expectVisible": ["customer"]
+    },
+    {
+      "expectValue": {
+        "customer": "Ada"
+      }
+    },
+    {
+      "expectHidden": ["intro", "token"]
+    }
+  ]
+}

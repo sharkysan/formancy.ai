@@ -2108,10 +2108,12 @@ engine then writes nothing but what its computed rules work out: no default, no 
 first or minimum rows, no answer cleared by a hiding, and opened with nothing it is an empty record,
 not a new form. `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
 answer false, every snapshot is read-only, and `submit` throws. React and Angular draw no submit,
-no check-answers step and no control to add, remove or move a row, and every box read-only.
-Verified by `packages/core/src/read-only-form.test.ts`, each of whose parts was reverted alone and
-failed its cases; by the `read-only-form` conformance fixture and its editable companion under
-React, Angular and Material; and by each binding's `read-only-form` test.
+no check-answers step and no control to add, remove or move a row, and every box read-only; static
+text is drawn as its words and a hidden field as nothing, as in any form (D21). Verified by
+`packages/core/src/read-only-form.test.ts`, each of whose parts was reverted alone and failed its
+cases; by the `read-only-form` conformance fixture and its editable companion, and the
+`read-only-hidden-and-static` fixture, under React, Angular and Material; and by each binding's
+`read-only-form` test.
 
 *Residual:*
 
@@ -3988,6 +3990,39 @@ rejects an answer without its message, where the document can hold one. Verified
 - **A document before spec 5 has no messages**, and a hand-written rule with none: its code is said
   as written. A rule the builder writes in such a document carries no code, and is said as the
   engine's `invalid` — that the answer is not valid, and not why.
+
+### D21. A field the document keeps out of sight is drawn, with its value
+
+*How it arises:* a renderer picks a field's component by more than its type, and a rule about
+read-only fields outranked what the type draws. A computed field whose own control has no
+read-only state is drawn as its answer in words, in a read-only box named by its label
+([0216](../decisions/0216-a-computed-answer-is-read-not-operated.md)), and from `0.10.0` a `hidden`
+field a rule computes was taken for one: React and Angular showed a person, in a box that looks
+like a question, a value the document keeps out of sight. In a form opened read-only, where every
+field is read-only, the same order drew every hidden field with its value, and static text as an
+empty box named by its words.
+
+*Severity:* a value kept for the record — a reference, a key, something worked out from the
+answers — is shown to the person as though it were one of their answers, and may be read as
+something they are asked to check. It discloses no secret: a hidden field's value is in the
+browser, where anybody with the developer tools reads it, so a document must never put in one
+what the person may not see (C2).
+
+*Constraint:* `hasReadOnlyControl` in `@formancy/core`, which both renderers ask where they pick a
+field's component, answers that static text and a hidden field are drawn by their own type when
+read-only: neither has an answer a person operates, so read-only changes nothing about how either
+is drawn. Decided once, for both renderers ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). Verified by the `computed-hidden` and
+`read-only-hidden-and-static` conformance fixtures under React, Angular and Material, which find
+no control by either field's label; by *draws static text as its words and a hidden field as
+nothing* in each binding's `read-only-form` test, which finds the hidden value nowhere in the page;
+and by `packages/core/src/computed-answer.test.ts`. Each failed before the fix.
+
+*Residual:*
+
+- **A control a host registers for a hidden field is drawn.** One registered for the field's path
+  or for the `hidden` type is the host's, and shows what the host has it show.
+- **The fixtures find a field by its label**, so they cannot see a hidden field drawn without one;
+  the bindings' tests, which look for the value itself, hold one document, not every shape of one.
 
 ## E — Provenance is lost
 

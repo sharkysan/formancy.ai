@@ -41,6 +41,14 @@ new optional `offers` and `readOnlyOf`. A read-only case ships with an editable 
 with the same record, which finds every control the first does not: without it, a driver that
 could find no control at all would pass (0258).
 
+**Fixed: a hidden field a computed rule writes was drawn, showing its value**, in React and Angular
+since 0.10.0. A computed field whose own control has no read-only state is drawn as its answer in
+words (0216), and a hidden field was taken for one: a person saw, in a box named by its label, a
+value the document keeps out of sight. It draws nothing again. `hasReadOnlyControl` now answers
+`true` for `static` and `hidden`, which read-only changes nothing about; asked the old way, a form
+opened read-only drew every hidden field with its value and static text as an empty box. Held by
+the `computed-hidden` and `read-only-hidden-and-static` conformance fixtures (0258, hazard D21).
+
 **Fixed: the server's image ran Node 22.12.0, without ten security releases of Node 22.** It runs
 Node 22.24.0 on Alpine 3.25, the newest 22, published on 2026-12-07. The Dockerfile named
 `node:22.12-alpine`, which no release moved, and Node published 22.13.1 on 2025-01-21 and nine more

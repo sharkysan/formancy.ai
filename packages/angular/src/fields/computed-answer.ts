@@ -13,10 +13,11 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
  * changes: a ticked box over `false`. `readonly`, never `disabled`, as a computed number's box
  * is. The words are a submission read back's, so the box says what the review and the admin say.
  *
- * Every field of a form opened read-only is drawn so too (0258), and a choice from a source is
- * said by the source's name for what is stored: asked for once, as the live chooser asks it, and
- * never searched, since a read-only field asks for no page. A key the source does not name is
- * said as stored, as an option the document does not list is.
+ * A field of a form opened read-only is drawn so too where its control has no read-only state
+ * (0258) — never static text or a hidden field, which are drawn by their type — and a choice from
+ * a source is said by the source's name for what is stored: asked for once, as the live chooser
+ * asks it, and never searched, since a read-only field asks for no page. A key the source does not
+ * name is said as stored, as an option the document does not list is.
  */
 @Component({
   selector: 'formancy-computed-answer-field',

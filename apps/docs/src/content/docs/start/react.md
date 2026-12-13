@@ -135,7 +135,8 @@ const engine = createFormEngine({ schema, initialValue: record, readOnly: true, 
 ```
 
 Every field is read-only — a box carries `readonly`, a choice is said in words, a choice from a
-source by the source's name for what is stored — and the form ends in no submit and no
+source by the source's name for what is stored, while static text is still its words and a hidden
+field still draws nothing — and the form ends in no submit and no
 **Check your answers**, even with `review`; a list has no add, remove or move. A wizard's Next and
 Back still move between pages. Opening it writes nothing into the record but what its computed
 rules work out: no default, no suggestion, no first or minimum rows for a list, and no answer

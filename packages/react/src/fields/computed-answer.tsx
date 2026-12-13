@@ -15,10 +15,11 @@ import type { FieldComponentProps } from './internals.js'
  * tab order and is not greyed out. The words are a submission read back's, so this box says what
  * the review and the admin say of the same answer. The Angular binding draws the same box.
  *
- * Every field of a form opened read-only is drawn so too (0258), and a choice from a source is
- * said by the source's name for what is stored: asked for once, as the live chooser asks it, and
- * never searched, since nobody can open a list here. A key the source does not name is said as
- * stored, as an option the document does not list is.
+ * A field of a form opened read-only is drawn so too where its control has no read-only state
+ * (0258) — never static text or a hidden field, which are drawn by their type — and a choice from
+ * a source is said by the source's name for what is stored: asked for once, as the live chooser
+ * asks it, and never searched, since nobody can open a list here. A key the source does not name
+ * is said as stored, as an option the document does not list is.
  */
 export function ComputedAnswerField({ path, label }: FieldComponentProps) {
   const field = useField(path)

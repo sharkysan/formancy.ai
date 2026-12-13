@@ -41,6 +41,13 @@
     form and its wizard's, Angular's one end of the form, the search left on for a read-only field
     and the source's names left unused in each binding, and React's move buttons drawn on a
     read-only list.
+  - **`packages/conformance/fixtures/read-only-hidden-and-static.json` and `computed-hidden.json`**,
+    under every driver, and *draws static text as its words and a hidden field as nothing* in each
+    binding's `read-only-form` test: a hidden field draws nothing and static text its words, read
+    only or computed, never an answer box. `packages/core/src/computed-answer.test.ts` holds
+    `hasReadOnlyControl` answering so for both types. Every case failed before the fix, in both
+    bindings and under Material: the first version of this change drew a hidden field's value and
+    static text as an empty box, and a hidden field a rule computes had been drawn since 0.10.0.
   - **`packages/conformance/src/runner.test.ts` and `validate.test.ts`**: `readOnly` reaching the
     driver's mount and absent when not asked; `expectOffered` and `expectReadOnly` passing, failing
     with both sides named and failing for a driver without `offers` or `readOnlyOf`; the validator
@@ -89,9 +96,12 @@ fixed when the engine is built.
 - **The renderers draw nothing that would change it.** React and Angular end the form in nothing —
   no submit, and no check-answers step where the host asks for one — on a flat form and on a
   wizard's last page, whose Next and Back still move between pages. A list draws no add, remove or
-  move control. Every field is drawn as its read-only control, or as its answer in words where it
-  has none (0216), and a choice from a source is said by the source's name for what is stored:
-  asked for once and never searched, a key the source does not name said as stored.
+  move control. A field that takes an answer is drawn as its read-only control, or as its answer in
+  words where it has none (0216); static text is drawn as its words and a hidden field as nothing,
+  as in any form, since neither has an answer to operate — drawn as an answer box, a hidden field
+  would show a value the document never shows. A choice from a source is said by the source's
+  name for what is stored: asked for once and never searched, a key the source does not name said
+  as stored.
 
 ## Consequences
 

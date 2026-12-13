@@ -55,6 +55,19 @@ const listed = {
   },
 } as unknown as FormSchema
 
+const noted = {
+  specVersion: '2',
+  id: 'noted',
+  title: 'A note',
+  model: {
+    fields: [
+      { key: 'intro', type: 'static', label: 'Prices include tax.' },
+      { key: 'customer', type: 'text', label: 'Customer' },
+      { key: 'token', type: 'hidden', label: 'Internal reference' },
+    ],
+  },
+} as unknown as FormSchema
+
 const COUNTRIES = [
   { value: 'ch', label: 'Switzerland' },
   { value: 'de', label: 'Germany' },
@@ -138,6 +151,19 @@ describe('a form opened read-only, in Angular', () => {
 
     expect(screen.getByRole('textbox', { name: 'Country' })).toHaveProperty('value', 'Germany')
     expect(asked.map((request) => [request.kind, request.values])).toEqual([['labels', ['de']]])
+  })
+
+  // Every field of a form opened read-only is read-only, which picked the answer box ahead of a
+  // hidden field's nothing and static text's words: the record showed a value the document never
+  // shows, and the text became an empty box. The suite holds that neither is a control; this
+  // holds what is drawn instead — the words, and nowhere the hidden value.
+  test('draws static text as its words and a hidden field as nothing', async () => {
+    await view(noted, { customer: 'Ada', token: 'TOKEN-123' })
+
+    expect(screen.getByText('Prices include tax.').tagName).toBe('P')
+    expect(screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)).toEqual(['Ada'])
+    expect(screen.queryByDisplayValue('TOKEN-123')).toBeNull()
+    expect(document.body.textContent).not.toContain('TOKEN-123')
   })
 
   // A key the source no longer names is the record's answer still: said as stored, not blanked.

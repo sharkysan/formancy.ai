@@ -134,6 +134,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | required field | submit blocked until a value exists |
 | conditional visibility | a field appears and disappears with its condition |
 | calculated value | a computed field tracks its inputs, and a value handed in for it is not shown or submitted |
+| computed hidden | a hidden field a rule computes draws nothing, where both renderers drew it as its answer, showing a value the document keeps out of sight |
 | clear on hide | whether a hidden field's answer is dropped or kept |
 | repeating group | per-row validation, and re-indexing when a row is removed |
 | repeater bounds | a repeater's own error — too many rows for its `maxItems`, none where it is required — drawn on the repeater and read off its group by its legend |
@@ -145,6 +146,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | temporal precision | a time or an instant with a `precision` keeps every digit it was given, byte for byte, stores typed digits at its width, and refuses an entry that stops short |
 | read only form | a stored record opened read-only offers no submit and no row control, every box read-only, and writes nothing into the record but what its rules compute: the list keeps the one row it was handed, below its minimum (spec 7) |
 | read only form editable | the same record opened to edit offers the submit and the row controls and boxes that take answers, so a control missing from the read-only case is the renderer's doing and not the driver's |
+| read only hidden and static | a form opened read-only draws a hidden field as nothing and static text as its words, neither as an answer box: both renderers drew the hidden value, and the text as an empty box named by it |
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |
 | suggested pair | two suggestions that read each other fill each other whichever is typed, again after the first was answered, and the form sends both as answers (spec 7) |
