@@ -172,6 +172,16 @@ describe('the starter schema', () => {
     }
   })
 
+  test('demonstrates money worked exactly: a line total holds the cents a person would write (0255)', () => {
+    // In doubles, 3 × 19.90 is 59.699999999999996: the field shows 59.70 and the answer sent holds
+    // the noise. The demo is what an author copies, so its line total is worked in decimals and
+    // rounded to the cent, the mode written out.
+    const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY, initialValue: { items: [{ qty: 3, unitPrice: 19.9 }] } })
+
+    expect(engine.getFieldSnapshot(['items', 0, 'lineTotal']).value).toBe(59.7)
+    expect(STARTER_SCHEMA.logic?.rules.find(({ target }) => target === 'items[].lineTotal')?.cel).toContain('"half-away-from-zero"')
+  })
+
   test('demonstrates a rule on a field in a repeater row, written by the editor', () => {
     // The builder writes one since 0129; a demo with none would leave the claim in prose.
     const inRow = (STARTER_SCHEMA.logic?.rules ?? []).filter((rule) => rule.target.includes('[]') && rule.editor !== undefined)
