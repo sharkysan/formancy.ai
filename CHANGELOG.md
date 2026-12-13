@@ -30,9 +30,9 @@ touched, and a wizard's Next leaves a page without judging it; `validate()` stil
 and Angular draw no submit, no **Check your answers** where `review` asks for it, and no control to
 add, remove or move a row, and every box read-only. It is a view, not access control: a server
 still refuses every write it did not authorise. The playground's Read-only switch opens both
-previews again with the answers each holds. `@formancy/core` measures 19.127 kB brotli with it,
+previews again with the answers each holds. `@formancy/core` measures 19.123 kB brotli with it,
 past its 19 kB budget, which the owner raised to 20 kB for this and the three changes planned after
-it; `@formancy/react` 17.714 kB
+it; `@formancy/react` 17.729 kB
 ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 **A choice from a source drawn as its answer is said by the source's name for what is stored**, in

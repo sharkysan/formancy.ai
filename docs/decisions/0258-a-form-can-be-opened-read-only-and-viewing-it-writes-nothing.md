@@ -113,8 +113,9 @@
     binding's *a choice from a source a rule computes, in a form opened to edit* holds the change
     outside read-only: the name asked for once, as `labels`, and said; each passed on arrival and
     failed with its answer box saying the key.
-  - **`apps/docs/src/bundles.test.ts`**, *hold every budget they have*: core's 19.013 kB failed
-    against the 19 kB §9.3 gave it until the limit was raised to 20.
+  - **`apps/docs/src/bundles.test.ts`**, *hold every budget they have*: core, measured 19.013 kB
+    on the first version of this change and 19.123 kB on the last, failed against the 19 kB §9.3
+    gave it until the limit was raised to 20.
 
 ## Context
 
@@ -213,12 +214,12 @@ without the companion, a driver that could find no control at all would pass the
 - **A third party's conformance driver without `offers` and `readOnlyOf` fails the two read-only
   cases**, saying so, rather than passing controls it never looked for, as one without `shownOf`
   fails the number display case (0254).
-- **Core grows by 0.185 kB, to 19.127 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
+- **Core grows by 0.181 kB, to 19.123 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
   it.** The owner raised the budget to 20 kB that day, for this and the three changes planned after
   it — an option a rule withdraws, a document's rules compiled once and shared between engines, and
-  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.873 kB is
+  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.877 kB is
   left. Like 0250's, the figure is chosen, not set at what this measured. `@formancy/react` grows by
-  0.105 kB to 17.714 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
+  0.120 kB to 17.729 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
   field's walk node is now the one type a repeater's was in `rows.ts`, `FieldNode`, which had the
   same shape, and that pays for the snapshot's `computed` and the refusal of `mode: 'server'`.
 
