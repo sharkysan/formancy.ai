@@ -2096,11 +2096,13 @@ and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
 *How it arises:* a host shows a stored record by opening the form over it. An ordinary form writes
 as it opens, rightly for a person about to answer it. Handed a record, it pads a list holding fewer
 rows than its minimum, gives a list a rule shows its first rows, and clears the answer of a field a
-rule hides. Handed nothing — no record stored yet, or a host passing `undefined` for one it could
-not find — it is a new form, given the document's defaults
+rule hides; and it works every computed value out again, with the viewer's clock and the rules as
+they are now, so a day recorded as `today()` becomes the day it is viewed. Handed nothing — no
+record stored yet, or a host passing `undefined` for one it could not find — it is a new form,
+given the document's defaults
 ([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)) and its suggestions (B13),
 a date suggested as today's. Over a stored record each is a change nobody made — an empty row added
-to a list, a stored answer gone — and the boxes still take answers. A host that saves what the form
+to a list, a stored answer gone, a computed value replaced — and the boxes still take answers. A host that saves what the form
 holds after showing it, an autosave or a close that writes back, stores a record nobody submitted,
 under the name of the person who sent the original.
 
@@ -2109,16 +2111,24 @@ person it is attributed to never gave it.
 
 *Constraint:* `FormEngineOptions.readOnly`
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). The
-engine then writes nothing but what its computed rules work out: no default, no suggestion, no
-first or minimum rows, no answer cleared by a hiding, and opened with nothing it is an empty record,
-not a new form. `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
+engine then writes nothing, computed rules included: it runs no computed rule and shows a computed
+value as stored, and it writes no default, no suggestion, no first or minimum rows and no answer
+cleared by a hiding; opened with nothing it is an empty record, not a new form. The one thing it
+adds is an id for a row stored without one, a row's identity rather than an answer
+([0041](../decisions/0041-repeater-row-identity.md)). `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
 answer false, every snapshot is read-only, and `submit` throws. React and Angular draw no submit,
 no check-answers step and no control to add, remove or move a row, and every box read-only; static
 text is drawn as its words and a hidden field as nothing, as in any form (D21). Verified by
-`packages/core/src/read-only-form.test.ts`, each of whose parts was reverted alone and failed its
-cases; by the `read-only-form` conformance fixture and its editable companion, and the
-`read-only-hidden-and-static` fixture, under React, Angular and Material; and by each binding's
-`read-only-form` test.
+`packages/core/src/replay.test.ts`, *a record opened read-only holds what was stored*: for every
+form the replay's walks cover, a body a browser hands over, with answers left out, rows with their
+ids or without and a computed value its rule may not make now, is held exactly, an id minted for
+each row without one and nothing else; it failed on every such form with a computed rule against
+an engine that worked them out again. By `packages/core/src/read-only-form.test.ts`, each of whose
+parts was reverted alone and failed its cases, among them a day recorded and an age held as stored
+on a later clock and no computed value written into a branch a rule hides; by the `read-only-form`
+conformance fixture, whose stored total is not what its rule makes now, and its editable companion,
+and the `read-only-hidden-and-static` fixture, under React, Angular and Material; and by each
+binding's `read-only-form` test.
 
 *Residual:*
 
@@ -2128,14 +2138,19 @@ cases; by the `read-only-form` conformance fixture and its editable companion, a
   prevents is a write nobody meant to make.
 - **A host that opens the ordinary form to show a record is not stopped.** Nothing in formancy
   knows a value handed in is a stored record rather than a draft or a prefill.
-- **What a computed field shows is what the rules work out now.** A value handed in for a computed
-  field is not its value (A3), so a record opened with another version of the document than the one
-  it was submitted under shows that version's computed values. Submissions never migrate (E2); the
-  host opens a record with its own version.
-- **A hidden answer is kept, and a computed rule reads it.** A record a formancy engine wrote holds
-  no answer a hiding cleared. One imported, or written under another version, can, and the view
-  then computes from an answer the editable form would have cleared: it may show a total the
-  server's replay would not store. Recorded in arc42 §11.2.
+- **A record stored without its computed values shows them empty.** The view shows what was
+  stored and works nothing out; a record a formancy engine wrote holds its computed values, one
+  imported may not. A host wanting what the current rules make of the answers opens the form to
+  edit, or replays them on the server.
+- **A rule deciding what is drawn reads the viewer's clock.** A `visible`, `disabled` or `required`
+  rule, or a page's `skip`, that asks `now()` or `today()` runs in the view with the viewer's
+  capabilities, so a field a date shows is shown or not by the day the record is viewed. It writes
+  nothing: the record is held either way. Shown by *decides what is drawn by the viewer's clock* in
+  `read-only-form.test.ts`, and recorded in arc42 §11.2.
+- **A hidden answer is kept, and the rules deciding what is drawn read it.** A record a formancy
+  engine wrote holds no answer a hiding cleared. One imported, or written under another version,
+  can, and the view then shows or hides a field by an answer the editable form would have cleared.
+  Recorded in arc42 §11.2.
 - **No error is drawn**, so a record below a list's minimum, or with a required field empty, is
   shown without saying so. `validate()` answers a host that asks.
 

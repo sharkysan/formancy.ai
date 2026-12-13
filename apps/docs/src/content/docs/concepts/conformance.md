@@ -145,10 +145,10 @@ Each encodes semantics the engine and the renderers must implement, and
 | placed group | a group a layout places whole is drawn as its fields, on the page they are on — where both renderers threw |
 | masked answer | a mask fills every position, and the answer holds only what was typed |
 | number display | a number field that groups and shows places shows `1.234,50` in German and stores 1234.5, keeps every place of a person's answer, rounds only what a computed rule writes, and sends that value whole (spec 7) |
-| number display read only | the same numbers opened read-only over a record: a person's 12,345 keeps every place under a field that shows two, where both renderers rounded it to 12,35 for being read-only, and only the computed value is rounded |
+| number display read only | the same numbers opened read-only over a record an engine stored: a person's 12,345 keeps every place under a field that shows two, where both renderers rounded it to 12,35 for being read-only, and only the computed value, as stored, is rounded |
 | temporal precision | a time or an instant with a `precision` keeps every digit it was given, byte for byte, stores typed digits at its width, and refuses an entry that stops short |
-| read only form | a stored record opened read-only offers no submit and no row control, every box read-only, and writes nothing into the record but what its rules compute: the list keeps the one row it was handed, below its minimum (spec 7) |
-| read only form editable | the same record opened to edit offers the submit and the row controls and boxes that take answers, so a control missing from the read-only case is the renderer's doing and not the driver's |
+| read only form | a stored record opened read-only offers no submit and no row control, every box read-only, and shows and writes nothing but the record: the total is the one stored, not what its rule makes of the answers now, and the list keeps the one row it was handed, below its minimum (spec 7) |
+| read only form editable | the same record opened to edit offers the submit and the row controls and boxes that take answers, and works the total out again, so a control missing from the read-only case is the renderer's doing and not the driver's |
 | read only hidden and static | a form opened read-only draws a hidden field as nothing and static text as its words, neither as an answer box: both renderers drew the hidden value, and the text as an empty box named by it |
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |

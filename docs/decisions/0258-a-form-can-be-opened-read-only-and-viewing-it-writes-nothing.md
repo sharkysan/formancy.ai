@@ -7,31 +7,50 @@
   whose options come from a source is said by its stored value*: the answer in words now asks the
   source for the name of what is stored, in a computed field as in a form opened read-only
 - **Extends:** [0218](0218-a-computed-repeater-is-the-rules-row-by-row.md), whose held rows are now
-  every list's in a form opened read-only, and [0197](0197-a-default-is-where-something-fresh-starts.md), whose
-  defaults a read-only form never gets, since it is never new
+  every list's in a form opened read-only, [0197](0197-a-default-is-where-something-fresh-starts.md), whose
+  defaults a read-only form never gets, since it is never new, and
+  [0181](0181-a-computed-value-is-the-engines.md), whose computed value a read-only form shows as
+  stored, running no rule
 - **Verified by:**
   - **`packages/core/src/read-only-form.test.ts`**, three blocks. *A form opened read-only*: every
     field's and every list's snapshot read-only, none unless asked, the member a compile error to
     assign (a `@ts-expect-error`), no write taken — a root write included — no row added, removed
-    or moved and `canAddRow` and `canRemoveRow` false, the computed total still worked out, and
-    `submit` throwing. *Viewing a record writes nothing into it*: the value is the record and what
-    its rules compute; no suggestion and no default, with nothing handed and with `null`; no list
-    padded to its minimum, one a rule shows not given its first rows, a hidden answer kept, and a
-    row handed without an id given one past those the list holds. *Shows no error and holds no
-    page*: nothing touched, so no `aria-invalid` and no visible error where the editable form has
-    both; `validate()` still reporting; the wizard leaving a page with a required field empty. All
-    but the computed total failed before the change, and each part of it was reverted alone and
-    failed its cases: the `readonly` modifier (TS2578, the directive unused), the empty record, the
+    or moved and `canAddRow` and `canRemoveRow` false, a computed total shown as stored and not
+    worked out again, a field hidden by a rule over the stored answers, and `submit` throwing.
+    *Viewing a record writes nothing into it*: the value is the record; the day it was recorded and
+    an age shown as stored on a later clock; no computed value written into a branch a rule hides;
+    no suggestion and no default, with nothing handed and with `null`; no list padded to its
+    minimum, one a rule shows not given its first rows, a hidden answer kept, and a row handed
+    without an id given one past those the list holds. *Shows no error and holds no page*: nothing
+    touched, so no `aria-invalid` and no visible error where the editable form has both;
+    `validate()` still reporting; the wizard leaving a page with a required field empty. The cases
+    written with the first version of this change failed before it, but one that held a total
+    worked out, which an ordinary engine did too; each part of it was reverted alone and failed
+    its cases: the `readonly` modifier (TS2578, the directive unused), the empty record, the
     hiding's guard, the held rows, the minted ids, `setValue`, `touch`, the wizard's page check,
-    `submit`, the snapshot's flag and the member's value.
+    `submit`, the snapshot's flag and the member's value. The first version of this change worked
+    the computed values out again, and four cases failed against it: 12 for a stored total of 99,
+    `2026-09-19` and 36 for a record of `2024-03-01` and 34, `extra.fee` written into the hidden
+    group, and the record held with a total it never had. *Still decides what is drawn by the
+    stored answers* holds what every engine does, over the record's answers. *Decides what is drawn
+    by the viewer's clock* pins the residual below: a field a date shows is shown by the day it is
+    viewed, and the record held either way; it failed with the rules that decide what is drawn left
+    unrun.
+  - **`packages/core/src/replay.test.ts`**, *a record opened read-only holds what was stored*: for
+    every form the replay's walks cover, the body a browser hands over at the end of a random walk,
+    with answers left out, rows with their ids or without, and a value of its own type for each
+    field a rule computes, is held exactly when opened read-only, an id minted for each row without
+    one and nothing else. Against the engine that worked the computed values out again it failed
+    on all nine forms with a computed rule; the five without one passed either way.
   - **`packages/conformance/fixtures/read-only-form.json` and `read-only-form-editable.json`**, run
     by `packages/react/src/conformance.test.tsx`, `packages/angular/src/conformance.test.ts` and
     `packages/angular/material/src/conformance.test.ts`: the record opened read-only offers no
-    submit, add or remove, every box read-only, the total computed, the choice said in words, the
-    one row it was handed and no error; the same record opened to edit offers all three, boxes that
-    take answers and the second row its list asks for. The first failed under Angular before that
-    binding's change, and under each binding with its end of the form put back or its driver's
-    `readOnly` dropped.
+    submit, add or remove, every box read-only, the total as stored, 15, where its rule makes 12 of
+    the answers, the choice said in words, the one row it was handed and no error; the same record
+    opened to edit offers all three, boxes that take answers, the total worked out to 12 and the
+    second row its list asks for. The first failed under Angular before that binding's change,
+    under each binding with its end of the form put back or its driver's `readOnly` dropped, and
+    under React against the engine that worked the total out again, which showed 12.
   - **`packages/react/src/read-only-form.test.tsx` and `packages/angular/src/read-only-form.test.ts`**,
     case for case: no check-answers step where the host asks for one, a wizard's pages read through
     to a last page with no submit, no control in a list of two rows, and a sourced choice said by
@@ -115,12 +134,15 @@ fixed when the engine is built.
   rounded to its places where it is shown by `computed` (0254), in both renderers' boxes and in the
   review, so a person's answer in a form opened read-only keeps every digit. `computed` is required
   on `FieldSnapshot`, and a snapshot a host builds by hand does not compile until it gives one.
-- **Viewing writes nothing but what the rules compute.** The computed rules run, so the form shows
-  what they work out from the answers. Nothing else is written: no suggestion, no default, no
-  first or minimum rows for a list, and no answer cleared by a hiding. A read-only form is never
-  new, so opened with nothing, or with `null`, it is an empty record. The one thing it adds is an
-  id for a row handed without one, minted past the ids the list holds — identity, not an answer
-  ([0041](0041-repeater-row-identity.md)).
+- **Viewing shows what was stored, and writes nothing.** No computed rule runs: a computed field
+  shows the value stored for it, and its snapshot still says `computed`, so a number is rounded
+  where it is shown as any computed one is (0254). Nothing is written: no value worked out again,
+  no suggestion, no default, no first or minimum rows for a list, and no answer cleared by a
+  hiding. The rules that decide what is drawn — `visible`, `disabled`, `required` and a page's
+  `skip` — run over the stored answers. A read-only form is never new, so opened with nothing, or
+  with `null`, it is an empty record. The one thing it adds is an id for a row handed without one,
+  minted past the ids the list holds — identity, not an answer
+  ([0041](0041-repeater-row-identity.md)) — so `value()` is what it was handed and those ids.
 - **No error is drawn.** Nothing is touched, so no field shows an error, and the wizard leaves a
   page without judging it. `validate()` still answers, for a host that asks.
 - **The renderers draw nothing that would change it.** React and Angular end the form in nothing —
@@ -136,11 +158,12 @@ fixed when the engine is built.
 
 ## Consequences
 
-**What it buys.** A record opened to be read is the record: a host that saves what the form holds
-after showing it saves what it opened. One option on the engine, so both renderers and a third
-party's read the same flag, and the conformance suite holds them to it with two new steps,
-`expectOffered` and `expectReadOnly`, and a read-only fixture with an editable companion — without
-the companion, a driver that could find no control at all would pass the first.
+**What it buys.** A record opened to be read is the record, its computed values as they were
+worked out when it was stored: a host that saves what the form holds after showing it saves what
+it opened, with an id for a row stored without one. One option on the engine, so both renderers
+and a third party's read the same flag, and the conformance suite holds them to it with two new
+steps, `expectOffered` and `expectReadOnly`, and a read-only fixture with an editable companion —
+without the companion, a driver that could find no control at all would pass the first.
 
 **What it costs.**
 
@@ -151,23 +174,29 @@ the companion, a driver that could find no control at all would pass the first.
   same form without it. A server still refuses every write it did not authorise, and decides who
   may read the record at all (SAFETY-ANALYSIS B15 and C2); the flag stops a write happening by
   accident, not one somebody means to make.
-- **What a computed field shows is what the rules work out now, not what was stored.** A value
-  handed in for a computed field is not its value (0181), so a record opened with another version
-  of the document than it was submitted under shows that version's totals. Submissions never
-  migrate; the host opens a record with its own version.
-- **A hidden answer is kept, and a computed rule reads it.** A record a formancy engine wrote holds
-  no answer a hiding cleared, but one imported, or written under another version, can: the view
-  then computes from an answer the editable form would have cleared, and may show a total the
-  replay would not store (§11.2).
+- **A record stored without its computed values shows them empty.** The view shows what was
+  stored, and a record imported, or written by something other than a formancy engine, may hold no
+  computed value: its total is empty, not worked out. A host that wants what the current rules
+  make of the answers opens the form to edit, where they run and nothing is stored unless the host
+  stores it, or replays the answers on the server.
+- **A rule deciding what is drawn reads the viewer's clock.** A `visible`, `disabled` or `required`
+  rule, or a page's `skip`, that asks `now()` or `today()` decides by the day the record is viewed,
+  not the day it was stored, since those rules run in the view and are given the viewer's
+  capabilities. It writes nothing by it: the record is held either way, and only what is drawn
+  differs (§11.2, B15).
+- **A hidden answer is kept, and the rules deciding what is drawn read it.** A record a formancy
+  engine wrote holds no answer a hiding cleared, but one imported, or written under another
+  version, can: the view then shows or hides a field by an answer the editable form would have
+  cleared (§11.2).
 - **A list may show fewer rows than its minimum, and a required field may be empty**, with no error
   said, since none is drawn. A record the server accepted under the same version has neither.
 - **A third party's conformance driver without `offers` and `readOnlyOf` fails the two read-only
   cases**, saying so, rather than passing controls it never looked for, as one without `shownOf`
   fails the number display case (0254).
-- **Core grows by 0.169 kB, to 19.111 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
+- **Core grows by 0.185 kB, to 19.127 kB brotli, measured 2026-12-13, past the 19 kB §9.3 gave
   it.** The owner raised the budget to 20 kB that day, for this and the three changes planned after
   it — an option a rule withdraws, a document's rules compiled once and shared between engines, and
-  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.889 kB is
+  a rule asking the viewer's role — rather than shrink code unrelated to any of them; 0.873 kB is
   left. Like 0250's, the figure is chosen, not set at what this measured. `@formancy/react` grows by
   0.105 kB to 17.714 kB, against a budget §11.2 says is not settled. `engine.ts` does not grow: a
   field's walk node is now the one type a repeater's was in `rows.ts`, `FieldNode`, which had the
@@ -213,6 +242,16 @@ what it holds.
 knows, `FormEngine.schema()` says a renderer recomputes nothing from the document that it can ask
 the engine, and a third party's renderer would have to know to do it — or round by `readOnly`, which
 shows a person's 12.345 as 12.35 in a form opened read-only and passes every case that opens none.
+
+**A view that works the computed values out again.** The first version of this change ran the
+computed rules over the stored answers, so the view showed what they made of them. It showed
+something other than the record: a rule asking `today()` or `now()` showed the day it was viewed as
+the day recorded, and an age as of that day; one asking `random()` drew a new value each time it
+was opened; a rule changed since the record was stored showed the new rule's total; and a computed
+field in a branch a rule hides, whose stored answers a view keeps, was written there, a value under
+a field nobody was shown. A host saving what the form held stored each of them as the record. A
+host that wants what the current rules make of the answers has the editable form and the server's
+replay for it.
 
 **Draw static text and hidden fields as themselves in each renderer's dispatch.** Two renderers
 would implement one decision, what a read-only field is drawn as, which `hasReadOnlyControl` in

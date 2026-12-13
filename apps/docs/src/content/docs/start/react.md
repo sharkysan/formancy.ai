@@ -138,14 +138,18 @@ Every field is read-only — a box carries `readonly`, a choice is said in words
 source by the source's name for what is stored, while static text is still its words and a hidden
 field still draws nothing — and the form ends in no submit and no
 **Check your answers**, even with `review`; a list has no add, remove or move. A wizard's Next and
-Back still move between pages. Opening it writes nothing into the record but what its computed
-rules work out: no default, no suggestion, no first or minimum rows for a list, and no answer
-cleared by a rule that hides its field, so what you save after showing it is what you opened.
-Nothing is touched, so no error is shown; `engine.validate()` still answers if you ask. Opened with
-nothing, it is an empty record rather than a new form, and `engine.submit()` throws. The one thing
-it adds is an id for a list's row handed without one, past the ids the list holds: the row's
-identity, not an answer, so a record a formancy engine wrote, whose rows carry theirs, is held as
-stored
+Back still move between pages. It shows the record as stored: a computed field shows the value
+stored for it, since no computed rule runs, so a total is the one worked out when the record was
+saved and a date written as `today()` the day it was, and a record stored without its computed
+values shows them empty. The rules that decide what is drawn still read the stored answers, with
+the viewer's clock where they ask for one. Opening it writes nothing into the record: no computed
+value worked out again, no default, no suggestion, no first or minimum rows for a list, and no
+answer cleared by a rule that hides its field. The one thing it adds is an id for a list's row
+handed without one, past the ids the list holds: the row's identity, not an answer, so a record a
+formancy engine wrote, whose rows carry theirs, is held as stored, and what you save after showing
+it is what you opened, with those ids. Nothing is touched, so no error is shown;
+`engine.validate()` still answers if you ask. Opened with nothing, it is an empty record rather
+than a new form, and `engine.submit()` throws
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 It is a view, not access control: anybody able to open the form can open it without the flag, so

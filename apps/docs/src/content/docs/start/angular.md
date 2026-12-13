@@ -151,12 +151,15 @@ const engine = createFormEngine({ schema, initialValue: record, readOnly: true, 
 Every field is read-only, a choice from a source is said by the source's name for what is stored,
 static text is still its words and a hidden field still draws nothing, and `<formancy-form>` ends
 in no submit and no **Check your answers**, even with `[review]`; a list has no add, remove or
-move. Opening it writes nothing into the record but what its computed rules work out — no default,
-no suggestion, no first or minimum rows, no answer cleared by a hiding — so what you save after
-showing it is what you opened. The one thing it adds is an id for a list's row handed without one,
-past the ids the list holds: the row's identity, not an answer, so a record a formancy engine
-wrote, whose rows carry theirs, is held as stored. No error is shown, the wizard's Next does not
-hold a page, and `engine.submit()` throws. The React binding draws the same
+move. It shows the record as stored: a computed field shows the value stored for it, since no
+computed rule runs, and a record stored without its computed values shows them empty; the rules
+that decide what is drawn still read the stored answers, with the viewer's clock where they ask for
+one. Opening it writes nothing into the record — no computed value worked out again, no default, no
+suggestion, no first or minimum rows, no answer cleared by a hiding. The one thing it adds is an id
+for a list's row handed without one, past the ids the list holds: the row's identity, not an
+answer, so a record a formancy engine wrote, whose rows carry theirs, is held as stored, and what
+you save after showing it is what you opened, with those ids. No error is shown, the wizard's
+Next does not hold a page, and `engine.submit()` throws. The React binding draws the same
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). It is a view, not access control: your server still decides who may read the record
 and refuses a write it did not authorise.
 

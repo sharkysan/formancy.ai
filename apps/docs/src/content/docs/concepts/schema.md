@@ -238,7 +238,9 @@ zero: in its read-only box, in the answers a person checks before sending, and i
 back. The form keeps, sends and computes with every digit, so 1000 ÷ 3 is shown `333.33` and sent
 as 333.3333333333333. The rounding is done on the number's decimal digits, not on its binary
 double, so 1.005 at two places is `1.01`. A computed value nearer zero than half the last place is
-shown as zero.
+shown as zero. A form opened read-only works nothing out and shows the value stored for a computed
+field, rounded the same way, and a person's answer there keeps every digit as anywhere else
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 **The separators are the reader's, or the host's.** By default, those of the locale the form is read
 in — `1,234.50` in English, `1.234,50` in German, and in Swiss German with the apostrophe the

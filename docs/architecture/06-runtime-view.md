@@ -960,7 +960,8 @@ host                         core: engine.ts, rows.ts                 browser: f
 ────                         ────────────────────────                 ───────────────────────────
 createFormEngine({ schema, initialValue: record, readOnly: true })
   ──▶ the record, as handed; nothing handed is an empty record, not a new form
-      computed targets stripped and worked out again by the rules
+      a computed value kept as stored: no computed rule runs
+      visible, disabled, required and skip rules run over the stored answers
       no default, no suggestion, no first or minimum rows, no hiding's clearing
       a row handed without an id given one past those its list holds
       every snapshot readOnly; canAddRow, canRemoveRow false
@@ -975,8 +976,9 @@ createFormEngine({ schema, initialValue: record, readOnly: true })
   engine.submit()    ──▶ throws: a read-only form offers no submit
 ```
 
-Opening writes nothing but what the computed rules work out, so a host that saves what the form
-holds after showing a record saves the record it opened
+Opening writes nothing — no computed value worked out again, with the viewer's clock or a rule
+changed since — but an id for a row stored without one, so a host that saves what the form holds
+after showing a record saves the record it opened
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
 SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch
 builds both engines again, with the answers each held, to open the form read-only or to edit.
