@@ -181,7 +181,8 @@ fixed when the engine is built.
 
 **What it buys.** A record opened to be read is the record, its computed values as they were
 worked out when it was stored: a host that saves what the form holds after showing it saves what
-it opened, with an id for a row stored without one. One option on the engine, so both renderers
+it opened, with an id for a row stored without one, and a row no engine writes (not an object,
+or an `_id` that is not a string) replaced as the editable form replaces it. One option on the engine, so both renderers
 and a third party's read the same flag, and the conformance suite holds them to it with two new
 steps, `expectOffered` and `expectReadOnly`, and a read-only fixture with an editable companion —
 without the companion, a driver that could find no control at all would pass the first.
