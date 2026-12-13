@@ -1,6 +1,6 @@
 {
   "name": "the same form opened to edit offers what a read-only one does not",
-  "description": "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
+  "description": "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, which it works out again from the answers rather than show the 15 stored, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
   "tags": ["read-only"],
   "schema": {
     "specVersion": "7",
@@ -92,6 +92,7 @@
     "country": "de",
     "price": 4,
     "quantity": 3,
+    "total": 15,
     "lines": [
       {
         "note": "first"
@@ -113,6 +114,11 @@
         "price": false,
         "total": true,
         "lines[0].note": false
+      }
+    },
+    {
+      "expectValue": {
+        "total": 12
       }
     },
     {

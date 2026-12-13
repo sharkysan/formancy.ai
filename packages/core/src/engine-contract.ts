@@ -65,11 +65,13 @@ export interface FormEngineOptions {
    * ([0258](../../../docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
    *
    * Every field is read-only; `setValue`, `touch` and the row commands do nothing, `canAddRow` and
-   * `canRemoveRow` answer false, and `submit` throws. The rules still run, so the form shows what
-   * they compute from the answers, and nothing else is written into them: no suggestion, no
-   * default, no first or minimum rows for a list, no answer cleared by a hiding. Nothing is touched,
-   * so no error is drawn, and the wizard leaves a page without judging it; `validate()` still
-   * answers for a host that asks. Opened with nothing, it is an empty record.
+   * `canRemoveRow` answer false, and `submit` throws. It holds what it is handed, a computed value
+   * as stored: no computed rule runs, and nothing is written into the record but an id for a row
+   * handed without one — no value worked out again, no suggestion, no default, no first or minimum
+   * rows for a list, no answer cleared by a hiding. The rules that decide what is drawn run over
+   * the stored answers. Nothing is touched, so no error is drawn, and the wizard leaves a page
+   * without judging it; `validate()` still answers for a host that asks. Opened with nothing, it is
+   * an empty record, and a record stored without its computed values shows them empty.
    *
    * Any truthy value opens it so, failing closed for a flag read from somewhere untyped. Refused
    * with `mode: 'server'`: the server's replay clears what a hiding clears, and read-only would keep

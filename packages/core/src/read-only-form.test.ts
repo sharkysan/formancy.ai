@@ -10,10 +10,11 @@ import { parsePath } from './path.js'
  * who may look at it and not change it.
  *
  * Every field is read-only and no write a person or a host makes lands, and viewing writes nothing
- * either: the rules still run, so what they compute from the answers is shown, and nothing else a
- * form opening or a pass would write — a suggestion, a default, a list's first or minimum rows, an
- * answer a hiding clears — is written. Each case below that says the editable engine does otherwise
- * builds that engine too, so the difference is the option's and not a form that never did it.
+ * either: what was stored is shown, a computed value among it, and nothing a form opening or a pass
+ * would write — a computed value worked out again, a suggestion, a default, a list's first or
+ * minimum rows, an answer a hiding clears — is written. The rules that decide what is drawn still
+ * run over the stored answers. Each case below that says the editable engine does otherwise builds
+ * that engine too, so the difference is the option's and not a form that never did it.
  */
 const CLOCK = { now: () => 1_726_000_000_000, today: () => '2026-09-19', random: () => 0.5 }
 
@@ -158,10 +159,29 @@ describe('a form opened read-only', () => {
     expect([0, 1].map((index) => valueAt(editable, 'lines', index, 'note'))).toEqual(['b', 'a'])
   })
 
-  // Read-only is not inert: a total shown empty, or as stored when its inputs say otherwise, would
-  // show the viewer something other than what the rules make of the answers.
-  test('still runs the computed rules over what was handed in', () => {
-    expect(valueAt(viewer(), 'total')).toBe(12)
+  // A computed value is part of the record: worked out again, it is what the rules make of the
+  // answers today, not what was stored, and a record whose rule has changed since shows a value it
+  // never held. One stored without it shows the field empty, the cost of showing the record (0258).
+  test('shows a computed value as stored, not as the rules work it out now', () => {
+    expect(valueAt(viewer({ ...record, total: 99 }), 'total')).toBe(99)
+    expect(valueAt(viewer(), 'total')).toBeUndefined()
+    // Editable, the rule works it out, so the stored value shown is the option's doing.
+    expect(valueAt(open(order, { initialValue: { ...record, total: 99 } }), 'total')).toBe(12)
+  })
+
+  // Running no computed rule is not running no rule: a view that ran none drew every field, the
+  // questions the stored answers ruled out among them, as though they had been asked and left empty.
+  test('still decides what is drawn by the stored answers', () => {
+    const hiding = formWith(
+      [
+        { key: 'kind', type: 'text' },
+        { key: 'detail', type: 'text' },
+      ],
+      [{ target: 'detail', kind: 'visible', cel: "kind != 'none'" }],
+    )
+
+    expect(open(hiding, { readOnly: true, initialValue: { kind: 'none' } }).getFieldSnapshot(['detail']).visible).toBe(false)
+    expect(open(hiding, { readOnly: true, initialValue: { kind: 'some' } }).getFieldSnapshot(['detail']).visible).toBe(true)
   })
 
   // A submit that could succeed would send a record nobody could have changed, and a host calling
@@ -172,11 +192,77 @@ describe('a form opened read-only', () => {
 })
 
 describe('viewing a record writes nothing into it', () => {
-  // The whole claim at once: what the engine holds is what it was handed, with what the computed
-  // rules make of it and nothing else. A suggestion filled, a list padded to its minimum or an answer
-  // cleared would each show here, and a host saving `value()` after showing it would store them.
-  test('holds what it was handed, with what the rules compute', () => {
-    expect(viewer().value()).toEqual({ ...record, total: 12 })
+  // The whole claim at once: what the engine holds is what it was handed and nothing else. A total
+  // worked out, a suggestion filled, a list padded to its minimum or an answer cleared would each show
+  // here, and a host saving `value()` after showing it would store them. `replay.test.ts` holds it
+  // for every form its walks reach.
+  test('holds what it was handed', () => {
+    expect(viewer().value()).toEqual(record)
+  })
+
+  // Worked out again with the viewer's clock, a record stored on one day showed the day it was
+  // opened as the day recorded, and an age as of that day: a saved view stored both.
+  test('shows the day it was recorded and the age worked out then, not on the day it is viewed', () => {
+    const visit = formWith(
+      [
+        { key: 'born', type: 'date' },
+        { key: 'recordedOn', type: 'date' },
+        { key: 'age', type: 'number' },
+      ],
+      [
+        { target: 'recordedOn', kind: 'computed', cel: 'string(today()).substring(0, 10)' },
+        { target: 'age', kind: 'computed', cel: 'int(string(today()).substring(0, 4)) - int(born.substring(0, 4))' },
+      ],
+    )
+    const stored = { born: '1990-05-01', recordedOn: '2024-03-01', age: 34 }
+
+    const engine = open(visit, { readOnly: true, initialValue: stored })
+    expect([valueAt(engine, 'recordedOn'), valueAt(engine, 'age')]).toEqual(['2024-03-01', 34])
+    expect(engine.value()).toEqual(stored)
+    // Editable, on CLOCK's later day, the rules work both out again.
+    const editable = open(visit, { initialValue: stored })
+    expect([valueAt(editable, 'recordedOn'), valueAt(editable, 'age')]).toEqual(['2026-09-19', 36])
+  })
+
+  // The residual this accepts: a rule deciding what is drawn reads the viewer's clock, not the day
+  // the record was stored, so a field a date shows is shown or not by the day it is viewed. It writes
+  // nothing by it — the stored answer is held either way. Pinned so the documents saying so (B15,
+  // §11.2) are held to what the engine does, and fail if it stops.
+  test("decides what is drawn by the viewer's clock, and writes nothing by it", () => {
+    const dated = formWith([{ key: 'note', type: 'text' }], [{ target: 'note', kind: 'visible', cel: "string(today()).substring(0, 10) < '2026-01-01'" }])
+    const stored = { note: 'kept' }
+    const on = (today: string): FormEngine => open(dated, { capabilities: { ...CLOCK, today: () => today }, readOnly: true, initialValue: stored })
+
+    expect(on('2025-06-01').getFieldSnapshot(['note']).visible).toBe(true)
+    expect(on('2026-09-19').getFieldSnapshot(['note']).visible).toBe(false)
+    expect(on('2026-09-19').value()).toEqual(stored)
+  })
+
+  // A branch a rule hides keeps its stored answers in a view, and a computed rule run over them
+  // wrote its value there: into the record, under a field nobody was shown.
+  test('writes no computed value into a branch a rule hides', () => {
+    const branch = formWith(
+      [
+        { key: 'kind', type: 'text' },
+        {
+          key: 'extra',
+          type: 'group',
+          fields: [
+            { key: 'qty', type: 'number' },
+            { key: 'fee', type: 'number' },
+          ],
+        },
+      ],
+      [
+        { target: 'extra', kind: 'visible', cel: "kind == 'paid'" },
+        { target: 'extra.fee', kind: 'computed', cel: 'extra.qty * 2.0' },
+      ],
+    )
+    const stored = { kind: 'free', extra: { qty: 3 } }
+
+    const engine = open(branch, { readOnly: true, initialValue: stored })
+    expect(engine.getFieldSnapshot(['extra', 'fee']).visible).toBe(false)
+    expect(engine.value()).toEqual(stored)
   })
 
   // A form handed a record suggests nothing into it (0249), so what this holds is the form opened

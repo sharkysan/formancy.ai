@@ -547,7 +547,7 @@ export const builtinFixtures: readonly Fixture[] = [
   {
     name: "a number opened read-only keeps every place of a person's answer, and rounds what a rule computes",
     description:
-      "The number display case, opened read-only over a record (0258). Every field of such a form is read-only, and a renderer that took read-only for computed rounded a person's stored 12.345 to 12,35 under a field that shows two places, the digit dropped that 0254 promises is never dropped from a person's answer. Only the value a computed rule writes is rounded where it is shown, opened either way.",
+      "The number display case, opened read-only over a record its engine stored (0258). Every field of such a form is read-only, and a renderer that took read-only for computed rounded a person's stored 12.345 to 12,35 under a field that shows two places, the digit dropped that 0254 promises is never dropped from a person's answer. Only the value a computed rule wrote is rounded where it is shown, opened either way: the third, stored to every digit and shown with two. A form opened read-only computes nothing, so the third shown is the one stored.",
     tags: ['fields', 'i18n', 'calculation', 'read-only'],
     locale: 'de',
     readOnly: true,
@@ -611,20 +611,21 @@ export const builtinFixtures: readonly Fixture[] = [
       },
     },
     initialValues: {
-      amount: 1234.5,
+      amount: 1234.57,
       concentration: 12.345,
+      share: 411.5233333333333,
     },
     steps: [
       {
         expectShown: {
-          amount: '1.234,50',
+          amount: '1.234,57',
           concentration: '12,345',
-          share: '411,50',
+          share: '411,52',
         },
       },
       {
         expectValue: {
-          amount: 1234.5,
+          amount: 1234.57,
           concentration: 12.345,
         },
       },
@@ -948,7 +949,7 @@ export const builtinFixtures: readonly Fixture[] = [
   {
     name: 'the same form opened to edit offers what a read-only one does not',
     description:
-      "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
+      "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, which it works out again from the answers rather than show the 15 stored, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
     tags: ['read-only'],
     schema: {
       specVersion: '7',
@@ -1040,6 +1041,7 @@ export const builtinFixtures: readonly Fixture[] = [
       country: 'de',
       price: 4,
       quantity: 3,
+      total: 15,
       lines: [
         {
           note: 'first',
@@ -1064,6 +1066,11 @@ export const builtinFixtures: readonly Fixture[] = [
         },
       },
       {
+        expectValue: {
+          total: 12,
+        },
+      },
+      {
         expectVisible: ['lines[1].note'],
       },
       {
@@ -1079,7 +1086,7 @@ export const builtinFixtures: readonly Fixture[] = [
   {
     name: 'a form opened read-only shows the record and offers nothing to change it',
     description:
-      "A stored record opened to be looked at (0258). Every control is there to be read and none takes an answer: each box is read-only, a choice is said in words, and there is no submit and no way to add or remove a row, so a person is not invited to change what the engine would not keep. The rules still run, so the total shows what they compute from the answers, and nothing else is written into the record: the list keeps the one row it was handed although it asks for two, where the same record opened to edit is given a second. The suggestion and the default stay empty, as in any form handed a record. A host saving what it shows saves what it opened. The same form opened to edit, the next case, offers every control this one does not, which is what shows a control missing here is the renderer's doing and not a name the driver looked for wrongly.",
+      "A stored record opened to be looked at (0258). Every control is there to be read and none takes an answer: each box is read-only, a choice is said in words, and there is no submit and no way to add or remove a row, so a person is not invited to change what the engine would not keep. The record is shown as it was stored, and nothing is written into it: the total is the 15 stored, not the 12 its rule makes of the answers now, which the editable case works out; the list keeps the one row it was handed although it asks for two, where the same record opened to edit is given a second. The suggestion and the default stay empty, as in any form handed a record. A host saving what it shows saves what it opened. The same form opened to edit, the next case, offers every control this one does not, which is what shows a control missing here is the renderer's doing and not a name the driver looked for wrongly.",
     tags: ['read-only'],
     readOnly: true,
     schema: {
@@ -1172,6 +1179,7 @@ export const builtinFixtures: readonly Fixture[] = [
       country: 'de',
       price: 4,
       quantity: 3,
+      total: 15,
       lines: [
         {
           note: 'first',
@@ -1204,7 +1212,7 @@ export const builtinFixtures: readonly Fixture[] = [
           currency: '',
           price: 4,
           quantity: 3,
-          total: 12,
+          total: 15,
           'lines[0].note': 'first',
         },
       },

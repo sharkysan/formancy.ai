@@ -1,6 +1,6 @@
 {
   "name": "a number opened read-only keeps every place of a person's answer, and rounds what a rule computes",
-  "description": "The number display case, opened read-only over a record (0258). Every field of such a form is read-only, and a renderer that took read-only for computed rounded a person's stored 12.345 to 12,35 under a field that shows two places, the digit dropped that 0254 promises is never dropped from a person's answer. Only the value a computed rule writes is rounded where it is shown, opened either way.",
+  "description": "The number display case, opened read-only over a record its engine stored (0258). Every field of such a form is read-only, and a renderer that took read-only for computed rounded a person's stored 12.345 to 12,35 under a field that shows two places, the digit dropped that 0254 promises is never dropped from a person's answer. Only the value a computed rule wrote is rounded where it is shown, opened either way: the third, stored to every digit and shown with two. A form opened read-only computes nothing, so the third shown is the one stored.",
   "tags": ["fields", "i18n", "calculation", "read-only"],
   "locale": "de",
   "readOnly": true,
@@ -26,9 +26,9 @@
       }
     }
   },
-  "initialValues": { "amount": 1234.5, "concentration": 12.345 },
+  "initialValues": { "amount": 1234.57, "concentration": 12.345, "share": 411.5233333333333 },
   "steps": [
-    { "expectShown": { "amount": "1.234,50", "concentration": "12,345", "share": "411,50" } },
-    { "expectValue": { "amount": 1234.5, "concentration": 12.345 } }
+    { "expectShown": { "amount": "1.234,57", "concentration": "12,345", "share": "411,52" } },
+    { "expectValue": { "amount": 1234.57, "concentration": 12.345 } }
   ]
 }

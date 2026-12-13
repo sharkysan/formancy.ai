@@ -251,14 +251,12 @@ describe('a number to review', () => {
 
   // In a form opened read-only every field is read-only, and the review took read-only for
   // computed: a person's 1000.125 was said 1,000.13, a digit dropped from what they gave (0258).
-  // Which answers a rule computes is the snapshot's `computed`, opened either way.
+  // Which answers a rule computes is the snapshot's `computed`, opened either way. The record is
+  // what an engine wrote, computed values among it, since a form opened read-only computes none.
   test('of a form opened read-only, rounds only what a rule computes', () => {
-    const engine = createFormEngine({
-      schema: order,
-      initialValue: { price: 1000.125, lines: [{ net: 1.005 }, { net: 12.5 }] },
-      readOnly: true,
-      capabilities: { now: () => 0, today: () => '2026-12-13', random: () => 0.5 },
-    })
+    const capabilities = { now: () => 0, today: () => '2026-12-13', random: () => 0.5 }
+    const stored = createFormEngine({ schema: order, initialValue: { price: 1000.125, lines: [{ net: 1.005 }, { net: 12.5 }] }, capabilities }).value()
+    const engine = createFormEngine({ schema: order, initialValue: stored, readOnly: true, capabilities })
     const text = createFormText({ locale: 'en' })
     const reviewed = Object.fromEntries(answersToReview(engine, text).map(({ path, said }) => [path, said]))
     expect(reviewed).toEqual({

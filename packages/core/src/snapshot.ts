@@ -30,7 +30,7 @@ export interface FieldSnapshot {
   readOnly: boolean
   /**
    * A `computed` rule writes this field, or the group or list it lies in, so its value is the
-   * rule's (0181). Read-only too, as every field of a form opened read-only is, and not the same
+   * rule's (0181) — in a form opened read-only, the one stored, which runs no rule. Read-only too, as every field of a form opened read-only is, and not the same
    * thing: a number is rounded to its places where it is shown only when a rule computed it, and a
    * person's answer keeps every digit, read-only or not (0254). Asked of `readOnly`, a form opened
    * read-only showed a person's stored 12.345 as 12.35 (0258).

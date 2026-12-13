@@ -295,17 +295,17 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   // ------------------------------------------------------------------- state
 
-  /** The fields only a computed rule writes: nothing handed in stands in for them (0181). */
+  /** The fields only a computed rule writes: nothing handed in stands in for them (0181), but in a record opened read-only (0258). */
   const computed = computedTargets(allRules)
   /** Those, and the fields that collect nothing: nothing handed in or set lands on either. */
   const unwritable = new Set([...computed, ...staticTargets(schema.model)])
   const refusal = refusedDefault(schema.model, computed)
   if (refusal !== undefined) throw new Error(refusal)
-  // A new form starts with the document's defaults; anything handed in, as it was handed (0197); a read-only one is never new (0258).
+  // A new form starts with its defaults, anything handed in as handed (0197); a read-only one is never new and, computing nothing, holds what was stored (0258).
   const readOnly = Boolean(options.readOnly)
   if (readOnly && mode === 'server') throw new Error('A form opened read-only cannot run on the server: a replay must clear what a hiding clears')
   const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
-  const store = createValueStore(withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
+  const store = createValueStore(readOnly ? initialValue : withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
   const interaction = createInteractionState()
   const rows = createRows(store, interaction, (repeater) => withinTarget(computed, repeater.wire), readOnly)
   const errorsByWire = new Map<string, string[]>()
@@ -417,7 +417,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       const shown: string[] = []
 
       store.transact(() => {
-        for (const entry of computedInOrder) {
+        for (const entry of readOnly ? [] : computedInOrder) {
           if (!suggestions.writes(entry.rule)) continue
           if (entry.row === undefined) {
             const outcome = evaluate(entry.program, bag, { capabilities })

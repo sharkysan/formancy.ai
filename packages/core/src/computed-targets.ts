@@ -10,7 +10,8 @@ import { getAt } from './value.js'
  * row's). Only the rule writes one: the engine refuses a value set on it, takes it out of
  * what it is handed, and says `readOnly` on its snapshot — because a value that stood
  * while the expression could not be evaluated was stored as though computed
- * ([0181](../../../docs/decisions/0181-a-computed-value-is-the-engines.md)).
+ * ([0181](../../../docs/decisions/0181-a-computed-value-is-the-engines.md)). A form opened
+ * read-only runs no rule, and shows the value stored (0258).
  */
 export function computedTargets(rules: readonly LogicRule[]): ReadonlySet<string> {
   return new Set(rules.filter((rule) => rule.kind === 'computed').map((rule) => rule.target))

@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import type { FieldDef, FormSchema } from '@formancy/spec'
+import { instancePaths } from './computed-targets.js'
 import { createFormEngine } from './engine.js'
 import type { FormEngine } from './engine-contract.js'
 import { parsePath } from './path.js'
 import type { Path } from './path.js'
+import { setAt } from './value.js'
 
 /**
  * The server's replay of what the browser hands over judges as the browser did, by the roads a
@@ -639,6 +641,74 @@ describe('a body whose rows carry no ids replays as the same body with them', ()
             // The ids themselves differ, minted on one side and sent on the other, so both readings lose them.
             const read = (engine: FormEngine) => withoutRowIds(readings(engine)) as ReturnType<typeof readings>
             expect(disagreements(read(withIds), read(withNone), ['with ids', 'without'])).toEqual([])
+          }),
+          { numRuns: 100 },
+        )
+      },
+      30_000,
+    )
+  }
+})
+
+/** How many rows in `value`, at any depth, carry no `_id` of their own. */
+const unkeyedRows = (value: unknown): number =>
+  Array.isArray(value)
+    ? value.reduce<number>(
+        (sum, held) =>
+          sum +
+          (held !== null && typeof held === 'object' && !Array.isArray(held) && typeof (held as Record<string, unknown>)._id !== 'string' ? 1 : 0) +
+          unkeyedRows(held),
+        0,
+      )
+    : value !== null && typeof value === 'object'
+      ? Object.values(value).reduce<number>((sum, held) => sum + unkeyedRows(held), 0)
+      : 0
+
+/**
+ * A stored record opened read-only holds what was stored, and nothing else but an id for a row
+ * stored without one (0258).
+ *
+ * The record is what a browser hands over at the end of a walk, as a client of the API might send
+ * it — answers left out, a computed one among them, rows with their ids or without — and, where a
+ * rule computes a field, a value of its type the rule may not make of the answers now: a record
+ * stored under a rule since changed, or worked out on another day. A view that ran the computed
+ * rules again showed what they make of the answers today instead, and filled a computed field the
+ * record left out; a host saving what the form held after showing it stored that. Against that
+ * view this failed on 2026-12-13 for every form here with a computed rule, nine of them; the five
+ * without one hold either way. `read-only-form.test.ts` holds the viewer's clock and a hidden
+ * branch, which no form here reaches by name.
+ */
+describe('a record opened read-only holds what was stored', () => {
+  for (const { name, schema, drafts } of forms) {
+    test(
+      name,
+      () => {
+        const walk = walkable(schema.model.fields)
+        const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
+        const wireOf = (leaf: Leaf): string => (leaf.row === undefined ? leaf.path.join('.') : `${leaf.row.join('.')}[].${leaf.path.join('.')}`)
+        // Each field a rule computes, with a value of its own type the rule may not make of the answers.
+        const computedLeaves = (schema.logic?.rules ?? [])
+          .filter((rule) => rule.kind === 'computed')
+          .map((rule) => walk.leaves.find((leaf) => wireOf(leaf) === rule.target)!)
+        const stale = fc.tuple(...computedLeaves.map((leaf) => fc.option(fc.constantFrom(...leaf.pool), { nil: undefined })))
+        fc.assert(
+          fc.property(walksOf(walk), start, fc.nat(), fc.boolean(), stale, (road, draft, leftOut, withIds, staleValues) => {
+            const browser = createFormEngine({ schema, capabilities, ...(draft === undefined ? {} : { initialValue: draft }) })
+            for (const step of road) take(browser, walk, step)
+            const sent = JSON.parse(JSON.stringify(browser.value())) as Record<string, unknown>
+            let body: unknown = Object.fromEntries(Object.entries(sent).filter((_, index) => Math.floor(leftOut / 2 ** index) % 2 === 0))
+            computedLeaves.forEach((leaf, index) => {
+              if (staleValues[index] === undefined) return
+              for (const path of instancePaths(body, wireOf(leaf))) body = setAt(body, path, staleValues[index])
+            })
+            if (!withIds) body = withoutRowIds(body)
+
+            const held = createFormEngine({ schema, initialValue: body, capabilities, readOnly: true }).value()
+
+            // Handed its ids, it holds the body exactly; handed none, the body with one minted for each row.
+            expect(withoutRowIds(held)).toEqual(withoutRowIds(body))
+            if (withIds) expect(held).toEqual(body)
+            expect(unkeyedRows(held)).toBe(0)
           }),
           { numRuns: 100 },
         )
