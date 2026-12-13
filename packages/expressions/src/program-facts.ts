@@ -5,6 +5,12 @@ import type { SourceSpan } from './errors.js'
 /** A function an expression calls, at the span of the whole call. */
 export interface FunctionCall {
   readonly name: string
+  /**
+   * The type the checker gave each argument, in order, `dyn` where it gave none; a method's
+   * receiver is not among them. One name is several functions — `dec("19.90")` and `dec(price)`
+   * read differently — and this is what tells them apart (0255).
+   */
+  readonly arguments: readonly string[]
   readonly position: SourceSpan
 }
 
@@ -27,11 +33,17 @@ export function calledFunctions(root: CelNode): readonly FunctionCall[] {
   const calls: FunctionCall[] = []
   const visit = (node: CelNode): void => {
     const name = calledFunctionName(node)
-    if (name !== undefined) calls.push({ name, position: spanOf(node) })
+    if (name !== undefined) calls.push({ name, arguments: argumentTypes(node), position: spanOf(node) })
     for (const child of childNodes(node)) visit(child)
   }
   visit(root)
   return calls
+}
+
+/** What a call is handed, past its name and, for a method, its receiver: `[name, args]` or `[name, receiver, args]`. */
+function argumentTypes(call: CelNode): readonly string[] {
+  const handed = (call.args as readonly unknown[]).at(-1)
+  return Array.isArray(handed) ? (handed as readonly CelNode[]).map((argument) => checkedTypeName(argument) ?? 'dyn') : []
 }
 
 /**

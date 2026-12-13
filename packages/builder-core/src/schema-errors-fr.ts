@@ -130,6 +130,8 @@ export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
     'Une règle « {kind} » nécessite specVersion « {version} ». Ce document indique « {declared} ». Passez-le à « {version} » — tout ce qui se trouve déjà dans le document continue de fonctionner, car une version ultérieure ne fait qu’ajouter.',
   'version.layoutKind':
     'Un nœud de disposition « {kind} » nécessite specVersion « {version} ». Ce document indique « {declared} ». Passez-le à « {version} » — tout ce qui se trouve déjà dans le document continue de fonctionner, car une version ultérieure ne fait qu’ajouter.',
+  'version.call':
+    'Un appel à {call} nécessite specVersion « {version} ». Ce document indique « {declared} ». Passez-le à « {version} » — tout ce qui se trouve déjà dans le document continue de fonctionner, car une version ultérieure ne fait qu’ajouter.',
 
   // ------------------------------------- the shape, as the JSON Schema checks it
   'options.twoSources':

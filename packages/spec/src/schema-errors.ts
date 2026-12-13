@@ -125,6 +125,10 @@ export const SCHEMA_ERRORS = {
     'A "{kind}" rule needs specVersion "{version}". This document says "{declared}". Change it to "{version}" — everything already in the document keeps working, because a later version only adds.',
   'version.layoutKind':
     'A "{kind}" layout node needs specVersion "{version}". This document says "{declared}". Change it to "{version}" — everything already in the document keeps working, because a later version only adds.',
+  // Said by `callVersionErrors` in `@formancy/core/authoring`, which reads a rule's CEL as this
+  // package cannot, and by the gates that run it — publish, the MCP check, a model's run (0255).
+  'version.call':
+    'A call to {call} needs specVersion "{version}". This document says "{declared}". Change it to "{version}" — everything already in the document keeps working, because a later version only adds.',
 
   // ------------------------------------- the shape, as the JSON Schema checks it
   'options.twoSources':

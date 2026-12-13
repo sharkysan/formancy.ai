@@ -107,6 +107,26 @@ describe('validate_form', () => {
     expect(crossWidthComparisons[0]?.paths).toEqual(['opens'])
   })
 
+  // Publish refuses a version 6 document calling what version 7 added (0255); passing it here would
+  // send an agent to publish a document the server then refuses, as an invalid one, by its code.
+  test('a call the declared version does not have is a version error, as publish refuses it', () => {
+    const result = validateForm({
+      ...valid,
+      specVersion: '6',
+      model: { fields: [...valid.model.fields, { key: 'total', type: 'number', label: 'Total' }] },
+      logic: { rules: [{ target: 'total', kind: 'computed', cel: 'round(dec(seats), 2, "half-even")' }] },
+    })
+
+    expect(result.ok).toBe(false)
+    const { valid: isValid, errors } = result.data as { valid: boolean; errors: { path: string; code: string; message: string }[] }
+    expect(isValid).toBe(false)
+    expect(errors.map(({ path, code }) => [path, code])).toEqual([
+      ['/logic/rules/0/cel', 'version.call'],
+      ['/logic/rules/0/cel', 'version.call'],
+    ])
+    expect(errors[0]?.message).toContain('round(decimal, int, string) needs specVersion "7"')
+  })
+
   test('and the summary says why nothing would report it at runtime', () => {
     // A total, not `seats` computed from itself: that is a cycle, which the
     // engine refuses before this check is ever reached — as the server does.

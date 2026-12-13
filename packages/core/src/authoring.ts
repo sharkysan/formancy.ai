@@ -5,6 +5,7 @@
  * its own, as the renderers' words and a summary of responses are, because every form loads the
  * engine's barrel and none of these is anything a form calls.
  */
+export { callVersionErrors } from './call-versions.js'
 export { expressionProblems, MIXED_NUMERIC_LITERAL_EXAMPLE } from './expression-problems.js'
 export type { ExpressionProblem } from './expression-problems.js'
 export { runScenarios } from './scenarios.js'

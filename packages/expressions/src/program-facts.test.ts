@@ -53,6 +53,30 @@ describe('a program says which functions it calls, each at its call', () => {
   test('is empty for an expression of operators alone', () => {
     expect(program('qty * 2 + 1').calls).toEqual([])
   })
+
+  // `dec("19.90")`, `dec(qty)` and `dec(price)` are one name and three readings, and only the last
+  // two arguments of `round(total, 2, "half-even")` say it takes a mode: a caller telling a call one
+  // reader knows from one it does not (0255) needs what the checker gave each argument.
+  test('says the type the checker gave each argument, in order, and dyn where it could not say', () => {
+    const handed = (source: string) => program(source).calls.map((call) => [call.name, call.arguments])
+
+    expect(handed('dec("19.90") + dec(qty) + dec(price) + dec(anything)')).toEqual([
+      ['dec', ['string']],
+      ['dec', ['int']],
+      ['dec', ['double']],
+      ['dec', ['dyn']],
+    ])
+    expect(handed('round(total, 2, "half-even")')).toEqual([['round', ['decimal', 'int', 'string']]])
+    expect(handed('roundSignificant(dec(price, 15), 3)')).toEqual([
+      ['roundSignificant', ['decimal', 'int']],
+      ['dec', ['double', 'int']],
+    ])
+  })
+
+  // A method's receiver is what it is called on, not one of what it is handed.
+  test('leaves a method’s receiver out of what it is handed', () => {
+    expect(program('items.size() > 0').calls.map((call) => call.arguments)).toEqual([[]])
+  })
 })
 
 /**
