@@ -27,6 +27,7 @@ import { createSuggestions } from './suggestions.js'
 import { createPersonsWrite } from './persons-write.js'
 import { preparationFor } from './prepared-form.js'
 import type { CompiledRule } from './prepared-form.js'
+import { assertCapabilities } from './capability-check.js'
 import { readNullListAsNoRows } from './top-level-fields.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
@@ -67,18 +68,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // ------------------------------------------------------------ the document
 
   // Its walk and its rules compiled and ordered: the prepared form's, made once for every engine built from it (0260).
-  const {
-    staticNodes,
-    repeaters,
-    repeaterByWire,
-    pageDefs,
-    groupDefs,
-    fieldsByKey,
-    compiledRules,
-    computedInOrder,
-    pairs,
-    skips: compiledSkips,
-  } = preparationFor(schema, options.prepared)
+  const preparation = preparationFor(schema, options.prepared)
+  const { staticNodes, repeaters, repeaterByWire, pageDefs, groupDefs, fieldsByKey, compiledRules, computedInOrder, pairs, skips: compiledSkips } = preparation
   const byWire = new Map(staticNodes.map((node) => [node.wire, node]))
 
   /** Template fields of one row, instantiated at that row's paths. A page
@@ -172,13 +163,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const messagesOf = ruleMessages(allRules, (text) => resolveText(schema, text, locale))
   const orders = optionOrders(schema.model, capabilitySource)
 
-  // Asked of each engine, a prepared one too: the capabilities are the engine's, never the document's, and a skip reads them as the form opens.
-  if (compiledRules.length + compiledSkips.length > 0 && capabilitySource === undefined) {
-    throw new Error(
-      `Schema "${schema.id}" has logic rules, so createFormEngine needs a capabilities source: ` +
-        `now()/today()/random() are injected, never ambient, or the server could not replay a submission.`,
-    )
-  }
+  // Asked of each engine, a prepared one too: the capabilities are the engine's, never the document's.
+  assertCapabilities(schema.id, preparation, capabilitySource)
 
   const metaRules = compiledRules.filter((entry) => entry.rule.kind === 'visible' || entry.rule.kind === 'required' || entry.rule.kind === 'disabled')
   // A rule that does not run on this side is dropped when the engine is built rather than skipped

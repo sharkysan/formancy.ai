@@ -47,3 +47,54 @@ describe('fixedCapabilities', () => {
     expect(() => fixedCapabilities({ nowMs: 0, today: '2026-09-19', random: -0.1 })).toThrow(RangeError)
   })
 })
+
+describe('the viewer’s roles', () => {
+  const clock = { now: () => 0, today: () => '2026-12-14', random: () => 0 }
+
+  // Read by reference, the host's own array could change the viewer part-way through a pass, and
+  // read twice, two rules of one pass could judge two viewers: the pass owns one frozen copy.
+  test('are drawn once, and the pass keeps a frozen copy', () => {
+    const live = ['reviewer']
+    let asked = 0
+    const captured = captureCapabilities({
+      ...clock,
+      roles: () => {
+        asked += 1
+        return live
+      },
+    })
+    live.push('admin')
+
+    expect(asked).toBe(1)
+    expect(captured.roles).toEqual(['reviewer'])
+    expect(Object.isFrozen(captured.roles)).toBe(true)
+  })
+
+  // "Nobody said" and "holds none" are different answers, and only the first may make `hasRole`
+  // an error: a source with no `roles` leaves them out, one answering none holds an empty list.
+  test('are left out for a source that has none, which is not an empty list', () => {
+    expect(captureCapabilities(clock).roles).toBeUndefined()
+    expect(captureCapabilities({ ...clock, roles: () => [] }).roles).toEqual([])
+  })
+
+  // A source with `roles` passed the engine's check when it was built. One answering nothing at run
+  // time, as a host reading a session not loaded yet does, would be captured as "nobody said": the
+  // call would err and a `disabled` rule written `!hasRole("reviewer")` fail open, enabling the
+  // control. A string would answer `hasRole` by its characters. The pass refuses all three.
+  test.each([
+    { said: 'undefined', answer: undefined },
+    { said: 'null', answer: null },
+    { said: 'a string', answer: 'reviewer' },
+  ])('are refused when roles() answers $said', ({ answer }) => {
+    expect(() => captureCapabilities({ ...clock, roles: () => answer as unknown as readonly string[] })).toThrow(RangeError)
+  })
+
+  // A set handed in whole, as a replay hands one, with a role that is not a string would answer
+  // `hasRole` by whatever the comparison made of it.
+  test('are refused by fixedCapabilities when one is not a string', () => {
+    const base = { nowMs: 0, today: '2026-12-14', random: 0 }
+
+    expect(() => fixedCapabilities({ ...base, roles: [1 as unknown as string] })).toThrow(RangeError)
+    expect(fixedCapabilities({ ...base, roles: ['reviewer'] }).roles).toEqual(['reviewer'])
+  })
+})

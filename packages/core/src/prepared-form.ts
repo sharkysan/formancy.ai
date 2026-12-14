@@ -77,6 +77,12 @@ export interface Preparation {
   readonly pairs: ReadonlyArray<readonly [string, string]>
   /** Each `skip` compiled, with the index of the page it walks past, or -1 when no page has its key. */
   readonly skips: ReadonlyArray<{ readonly program: Program; readonly index: number }>
+  /**
+   * Whether a rule or a skip calls `hasRole`, read from each compiled program's own calls rather
+   * than from its source, so a spelling nobody thought of is still found (0261). A fact of the
+   * document; whether the host can answer it is asked of each engine (`capability-check.ts`).
+   */
+  readonly readsRoles: boolean
 }
 
 /**
@@ -204,7 +210,20 @@ export function prepareForm(schema: FormSchema): PreparedForm {
       return { program: outcome.program, index: pageDefs.findIndex((page) => page.key === rule.target) }
     })
 
-  const preparation: Preparation = { staticNodes, repeaters, repeaterByWire, pageDefs, groupDefs, fieldsByKey, compiledRules, computedInOrder, pairs, skips }
+  const readsRoles = [...compiledRules, ...skips].some(({ program }) => program.calls.some(({ name }) => name === 'hasRole'))
+  const preparation: Preparation = {
+    staticNodes,
+    repeaters,
+    repeaterByWire,
+    pageDefs,
+    groupDefs,
+    fieldsByKey,
+    compiledRules,
+    computedInOrder,
+    pairs,
+    skips,
+    readsRoles,
+  }
   // Frozen, and each list in it with every entry, because every engine built from it reads it: a write
   // by one would be a write into all. Each list, so one added later is frozen too; a Map is read-only
   // by type alone, and what an entry holds — a rule, a program, a path — is not frozen.

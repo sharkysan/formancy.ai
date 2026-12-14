@@ -99,6 +99,29 @@ describe('a call version 7 added, in a document declaring 6', () => {
   })
 })
 
+describe('the viewer’s roles, in a document declaring 6', () => {
+  // `hasRole` arrived in version 7 (0261), and 0.14.0 has no such name: its engine refuses the rule.
+  // Published as version 6, the document would be one version 6's last reader cannot open. Every
+  // overload is version 7's, so whatever the call is handed, a role written out, a field's answer
+  // or a value the checker cannot type, it is named.
+  test.each(['hasRole("reviewer")', '!hasRole(code)', 'hasRole(dyn(price))'])('%s is refused, naming hasRole(string)', (cel) => {
+    expect(refused(document([{ target: 'code', kind: 'disabled', cel }]))).toEqual([['/logic/rules/0/cel', 'hasRole(string)']])
+  })
+
+  // And the engine, compiling for the version declared, refuses it as 0.14.0 does, rather than
+  // read the roles of a viewer that version could never be told about.
+  test('is a rule the engine refuses for version 6, and opens for version 7', () => {
+    const asked = (specVersion: SpecVersion) => () =>
+      createFormEngine({
+        schema: document([{ target: 'code', kind: 'disabled', cel: '!hasRole("reviewer")' }], specVersion),
+        capabilities: { now: () => 0, today: () => '2026-12-14', random: () => 0, roles: () => ['reviewer'] },
+      })
+
+    expect(asked('6')).toThrow(/hasRole/)
+    expect(asked('7')().getFieldSnapshot(['code']).disabled).toBe(false)
+  })
+})
+
 describe('what a document declaring 6 may still call', () => {
   // Each of these a 0.14.0 reader evaluates, so refusing one would make a document it reads
   // unpublishable here.
@@ -112,7 +135,7 @@ describe('a document declaring 7', () => {
   test('may make every call', () => {
     const rules = ['roundSignificant(dec(price, 15), 3, "half-even")', 'round(dec(price), 2, "half-away-from-zero")'].map((cel) => computed(cel))
 
-    expect(callVersionErrors(document(rules, '7'))).toEqual([])
+    expect(callVersionErrors(document([...rules, { target: 'code', kind: 'disabled', cel: '!hasRole("reviewer")' }], '7'))).toEqual([])
   })
 })
 
@@ -165,14 +188,20 @@ const SPEC_6_FUNCTIONS = [
   ...['dec', 'round', 'divide', 'now', 'today', 'random'],
 ]
 
+/** A call to each name the allow-list gained since version 6, as a rule makes one. */
+const GAINED: Readonly<Record<string, string>> = {
+  hasRole: 'hasRole("reviewer")',
+  roundSignificant: 'roundSignificant(dec("1.5"), 2)',
+}
+
 describe('a function the allow-list gains', () => {
   test('is one this gate knows the version of', () => {
     const allowed = new Set(Object.values(KIND_POLICIES).flatMap((policy) => [...policy.allowedFunctions]))
     const newer = [...allowed].filter((name) => !SPEC_6_FUNCTIONS.includes(name)).sort()
 
-    expect(newer).toEqual(['roundSignificant'])
+    expect(newer).toEqual(['hasRole', 'roundSignificant'])
     for (const name of newer) {
-      expect(refused(document([computed(`${name}(dec("1.5"), 2)`)])), name).not.toEqual([])
+      expect(refused(document([computed(GAINED[name]!)])), name).not.toEqual([])
     }
   })
 })

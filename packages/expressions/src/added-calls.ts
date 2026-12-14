@@ -13,4 +13,5 @@ export const ADDED_CALLS: Readonly<Record<string, number>> = Object.freeze({
   'round(decimal, int, string)': 7,
   'roundSignificant(decimal, int)': 7,
   'roundSignificant(decimal, int, string)': 7,
+  'hasRole(string)': 7,
 })

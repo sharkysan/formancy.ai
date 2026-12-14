@@ -119,8 +119,14 @@ export function createRuntime(spec: RuntimeSpec): CelRuntime {
     return pass
   }
 
-  registerDecimal(environment, current, spec.specVersion ?? Infinity)
-  registerCapabilityFunctions(environment, current)
+  const specVersion = spec.specVersion ?? Infinity
+  /** A call a later version added, registered only from that version on (`ADDED_CALLS`, 0255). */
+  const since: Since = (signature, returns, handler) => {
+    if ((ADDED_CALLS[signature] ?? 1) <= specVersion) environment.registerFunction(`${signature}: ${returns}`, handler)
+  }
+
+  registerDecimal(environment, current, since)
+  registerCapabilityFunctions(environment, current, since)
   registerMetering(environment, current)
 
   const declaredByMember = new Map<string, DeclaredByMember>()
@@ -184,6 +190,9 @@ function collectDeclaredByMember(path: string, members: MemberDeclarations, into
 
 type PassAccessor = (name: string) => EvaluationPass
 
+/** Registers a call `ADDED_CALLS` names only for a document of the version that added it or later. */
+type Since = (signature: string, returns: string, handler: RegisteredFunctionHandler) => void
+
 /** What a runtime value is, in words a form author uses, for error messages. */
 function runtimeTypeName(value: unknown): string {
   if (value === null) return 'null'
@@ -197,13 +206,8 @@ function runtimeTypeName(value: unknown): string {
  * or from `double`. The absence of a `decimal * double` overload is the whole
  * point: it turns `price * 0.19` into a check-time error.
  */
-function registerDecimal(environment: Environment, current: PassAccessor, specVersion: number): void {
+function registerDecimal(environment: Environment, current: PassAccessor, since: Since): void {
   environment.registerType('decimal', { ctor: Decimal, fields: {} })
-
-  /** A call a later version added, registered only from that version on (`ADDED_CALLS`, 0255). */
-  const since = (signature: string, returns: string, handler: RegisteredFunctionHandler): void => {
-    if ((ADDED_CALLS[signature] ?? 1) <= specVersion) environment.registerFunction(`${signature}: ${returns}`, handler)
-  }
 
   environment.registerFunction('dec(string): decimal', (text: string) => {
     current('dec')
@@ -481,11 +485,11 @@ function instrumentForMetering(root: SurgicalNode, environment: Environment): vo
 }
 
 /**
- * The three impure functions a form may call. They exist in the environment so
- * that an expression using them type-checks, but every one of them reads the
+ * The impure functions a form may call: the clock, a draw and who is viewing. They exist in the
+ * environment so that an expression using them type-checks, but every one of them reads the
  * frozen pass rather than any ambient source.
  */
-function registerCapabilityFunctions(environment: Environment, current: PassAccessor): void {
+function registerCapabilityFunctions(environment: Environment, current: PassAccessor, since: Since): void {
   environment.registerFunction('now(): google.protobuf.Timestamp', () => {
     return new Date(current('now').capabilities.nowMs)
   })
@@ -496,6 +500,14 @@ function registerCapabilityFunctions(environment: Environment, current: PassAcce
   })
   environment.registerFunction('random(): double', () => {
     return current('random').capabilities.random
+  })
+  // Who is viewing is the host's to say (0261). Without roles this is an error rather than false, or a
+  // `disabled` rule written `!hasRole(..)` would fail open: the engine refuses to be built first, and
+  // this is the floor under it for a caller that evaluates without one.
+  since('hasRole(string)', 'bool', (role: string) => {
+    const { roles } = current('hasRole').capabilities
+    if (roles === undefined) throw new Error('hasRole() needs the roles of whoever is filling the form in, and this pass carries none')
+    return roles.includes(role)
   })
   // CEL specifies string(timestamp) as RFC 3339; this implementation does not
   // have the overload, so we supply it rather than leave a hole in the surface.

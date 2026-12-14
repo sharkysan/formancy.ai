@@ -73,6 +73,12 @@ const READ_ONLY_CORE: readonly string[] = [
 const CLOCK: readonly string[] = ['now', 'today']
 
 /**
+ * Who is filling the form in. Injected as the clock is, and unlike it reproducible: the same roles
+ * give the same answer, so it is not in `UNREPRODUCIBLE` (0261).
+ */
+const VIEWER: readonly string[] = ['hasRole']
+
+/**
  * Randomness. Allowed only where the result is stored with the submission.
  * A `visible` or `required` expression that flips on a coin toss would make a
  * form's behaviour unreproducible for support and unverifiable on the server.
@@ -103,14 +109,14 @@ const BOOLEAN = new Set(['bool'])
 const BOOLEAN_OR_MESSAGE = new Set(['bool', 'string'])
 
 export const KIND_POLICIES: Readonly<Record<ExpressionKind, KindPolicy>> = Object.freeze({
-  visible: policy([READ_ONLY_CORE, CLOCK], BOOLEAN),
-  disabled: policy([READ_ONLY_CORE, CLOCK], BOOLEAN),
-  required: policy([READ_ONLY_CORE, CLOCK], BOOLEAN),
-  validate: policy([READ_ONLY_CORE, CLOCK], BOOLEAN_OR_MESSAGE),
-  computed: policy([READ_ONLY_CORE, CLOCK, RANDOM], 'any'),
+  visible: policy([READ_ONLY_CORE, CLOCK, VIEWER], BOOLEAN),
+  disabled: policy([READ_ONLY_CORE, CLOCK, VIEWER], BOOLEAN),
+  required: policy([READ_ONLY_CORE, CLOCK, VIEWER], BOOLEAN),
+  validate: policy([READ_ONLY_CORE, CLOCK, VIEWER], BOOLEAN_OR_MESSAGE),
+  computed: policy([READ_ONLY_CORE, CLOCK, VIEWER, RANDOM], 'any'),
   // Written into its field by the engine as a computed result is, so it may call what computed may and give
   // any type; the two differ in when the engine writes, not in what an expression may do (0249).
-  suggest: policy([READ_ONLY_CORE, CLOCK, RANDOM], 'any'),
+  suggest: policy([READ_ONLY_CORE, CLOCK, VIEWER, RANDOM], 'any'),
 })
 
 /**

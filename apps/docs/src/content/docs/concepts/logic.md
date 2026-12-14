@@ -372,6 +372,7 @@ comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 | The parts of a date handed in | `getFullYear` `getMonth` `getDayOfMonth` `getDayOfYear` `getDayOfWeek` `getDate` `getHours` `getMinutes` `getSeconds` `getMilliseconds` | every kind |
 | Money | `dec` `round` `roundSignificant` `divide` | every kind |
 | The clock, injected ([below](#nothing-ambient)) | `now` `today` | every kind |
+| Who is filling the form in, injected ([below](#who-is-filling-the-form-in)) | `hasRole` | every kind |
 | Chance, stored with the answer | `random` | `computed` `suggest` |
 
 `random` is the one a kind withholds: a `visible` or `required` rule that flipped on a coin toss
@@ -391,7 +392,8 @@ compile('today()', { kind: 'computed', variables, reproducible: true }) // funct
 ```
 
 It is an option of the compiler, not something a document can say: a form's rules are compiled as
-their kind allows.
+their kind allows. `hasRole` is not refused with them: the same roles give the same answer, so a
+reproducible program may call it, and one evaluated without roles errs at the call.
 
 **A compiled program says what it calls, and where its arithmetic is not exact.** Beside
 `references`, the paths it reads, a `Program` carries `calls`, each function it calls with the
@@ -633,6 +635,50 @@ createFormEngine({
 This is why the server can replay a submission months later and get
 byte-identical computed values, and why a schema with logic rules refuses to
 build without capabilities rather than quietly reaching for `Date.now`.
+
+### Who is filling the form in
+
+`hasRole("reviewer")` is true when the person filling the form in holds that role. The engine does
+not find out: the host says, as `roles`, a list of strings beside the clock, asked once a pass and
+frozen with it
+([0261](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)):
+
+```ts
+createFormEngine({
+  schema,
+  capabilities: { ...clock, roles: () => signedIn.roles },
+})
+```
+
+```json
+{ "target": "approvedAt", "kind": "disabled", "cel": "!hasRole(\"reviewer\") && !hasRole(\"admin\")" }
+```
+
+A role is compared exactly, case included: `"Reviewer"` is not `"reviewer"`, and the engine
+believes whatever list it is handed. A document that calls `hasRole` refuses to build without
+`roles`, when the engine is built rather than when a rule runs: a `disabled` rule that errors
+leaves its field enabled, so `!hasRole("reviewer")` over a host that never said who is viewing
+would unlock the control it was written to lock. A `roles()` that answers anything but a list of
+strings, `undefined` included, is refused on the pass that asked. A document that never calls
+`hasRole` needs no roles, and a program evaluating one without them gets an error from the call,
+never `false`.
+
+What checks or shows a document with nobody filling it in says no role: `runScenarios` unless its
+caller hands capabilities of its own, and so the builders' example panels, MCP's `check_scenarios`
+and the server's kept examples; `engineRefusal`, and so MCP's `validate_form` and the builder's
+authoring loop; both builders' translation previews; and the playground. A rule asking for a role
+then shows what somebody holding none sees, so an author previewing `hasRole("admin")` sees the
+form as it is for somebody who is not an admin, and an example about a role runs only for a caller
+that names the viewer.
+
+The server replays a response with the roles its deployment hands it, never with anything a browser
+sent. `@formancy/server` hands none, so it refuses to publish a document calling `hasRole`, in the
+words above: it could replay no response to it. A deployment composing `@formancy/server-core`
+itself passes `roles` in its `capabilities`, one source for every request.
+
+`hasRole` arrived in version 7. A document declaring 6 that calls it is refused at publish as a
+version error naming `hasRole(string)`, and the engine, compiling its rules for version 6, refuses
+it as packages 0.14.0 do.
 
 ## Money is not a double
 
