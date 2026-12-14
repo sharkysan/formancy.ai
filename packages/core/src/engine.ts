@@ -1,8 +1,7 @@
-import type { FieldDef, LogicRule } from '@formancy/spec'
-import { modelDataPaths, resolveText } from '@formancy/spec'
-import { captureCapabilities, compile, evaluate } from '@formancy/expressions'
-import type { Capabilities, DeclaredType, ExpressionKind, Program, VariableDeclarations } from '@formancy/expressions'
-import { computedOrder } from './computed-order.js'
+import type { FieldDef } from '@formancy/spec'
+import { resolveText } from '@formancy/spec'
+import { captureCapabilities, evaluate } from '@formancy/expressions'
+import type { Capabilities } from '@formancy/expressions'
 import type { FormEngine, FormEngineOptions } from './engine-contract.js'
 import { fieldIds } from './ids.js'
 import type { BuiltInErrorCode, ValidationReport } from './error-codes.js'
@@ -19,7 +18,6 @@ import { computedTargets, staticTargets, withinTarget, withoutValuesAt } from '.
 import { computedWriter } from './computed-value.js'
 import { filled, putBack, refusedDefault, reopened } from './defaults.js'
 import { getAt, setAt } from './value.js'
-import { refusedRule } from './rule-refusal.js'
 import { ruleMessages } from './rule-messages.js'
 import { optionOrders } from './option-order.js'
 import { createRows, pruneStale, repeaterViolations } from './rows.js'
@@ -27,34 +25,21 @@ import type { FieldNode } from './rows.js'
 import { createSkips } from './skips.js'
 import { createSuggestions } from './suggestions.js'
 import { createPersonsWrite } from './persons-write.js'
-import { bagType, readNullListAsNoRows, topLevelDataFields } from './top-level-fields.js'
+import { preparationFor } from './prepared-form.js'
+import type { CompiledRule } from './prepared-form.js'
+import { readNullListAsNoRows } from './top-level-fields.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
 
-interface CompiledRule {
-  rule: LogicRule
-  program: Program
-  /** Top-level rules: the target path. Row rules: unused (built per row). */
-  targetPath: Path
-  /** Present when the target is row-scoped (`items[].total`). */
-  row?: { repeater: FieldNode; memberPath: Path; templateWire: string }
-}
-
 const NO_ERRORS: readonly string[] = Object.freeze([])
-
-/** Variables every row-scoped rule sees on top of the form's fields. */
-const ROW_VARIABLES: Record<string, DeclaredType> = { item: 'map', index: 'int' }
 
 /*
  * The engine assembly for spec version 0.
  *
- * The schema walk fixes the data shape: a `group` scopes its children into a
- * nested object, a `repeater` into rows — but a `page` scopes NOTHING. Pages
- * are presentation; if they scoped data, moving a field to another wizard step
- * would be a data migration for every existing submission.
- *
- * Logic rules are compiled ONCE, when the engine is built: parse, type-check,
- * kind policy and the computed-dependency cycle check all happen here, so a
+ * The schema walk, which fixes the data shape and in which a `page` scopes
+ * NOTHING, and the compiling of the logic rules — parse, type-check, kind policy
+ * and the cycle check — are the prepared form's (`prepared-form.ts`): done ONCE
+ * for a document, by the engine or by a host building many engines over it, so a
  * form that can loop or read a ghost field never reaches a user. Evaluation
  * failures on half-filled forms, by contrast, are normal control flow and fail
  * OPEN for metadata (a broken visibility rule shows the field rather than
@@ -79,36 +64,22 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const elementNamespace = options.formId ?? schema.id
   fieldIds(elementNamespace, [])
 
-  // ---------------------------------------------------------------- the walk
+  // ------------------------------------------------------------ the document
 
-  const staticNodes: FieldNode[] = []
-  const repeaters: FieldNode[] = []
-  const pageDefs: Array<{ key: string; def: FieldDef; parent: Path }> = []
-  /** Groups by wire, for what a rule hiding one does to the answers in it. */
-  const groupDefs = new Map<string, FieldDef>()
-  let pageCount = 0
-
-  function walk(defs: readonly FieldDef[], parent: Path, page: number): void {
-    for (const def of defs) {
-      if (def.type === 'page') {
-        pageDefs.push({ key: def.key, def, parent })
-        walk(def.fields ?? [], parent, pageCount++)
-      } else if (def.type === 'group') {
-        groupDefs.set(formatPath([...parent, def.key]), def)
-        walk(def.fields ?? [], [...parent, def.key], page)
-      } else if (def.type === 'repeater') {
-        const path = [...parent, def.key]
-        repeaters.push({ path, wire: formatPath(path), def, page })
-      } else {
-        const path = [...parent, def.key]
-        staticNodes.push({ path, wire: formatPath(path), def, page })
-      }
-    }
-  }
-  walk(schema.model.fields, [], 0)
-
+  // Its walk and its rules compiled and ordered: the prepared form's, made once for every engine built from it (0260).
+  const {
+    staticNodes,
+    repeaters,
+    repeaterByWire,
+    pageDefs,
+    groupDefs,
+    fieldsByKey,
+    compiledRules,
+    computedInOrder,
+    pairs,
+    skips: compiledSkips,
+  } = preparationFor(schema, options.prepared)
   const byWire = new Map(staticNodes.map((node) => [node.wire, node]))
-  const repeaterByWire = new Map(repeaters.map((node) => [node.wire, node]))
 
   /** Template fields of one row, instantiated at that row's paths. A page
    *  inside a template cannot start a wizard step, so it scopes nothing and
@@ -185,30 +156,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return undefined
   }
 
-  // -------------------------------------------------- logic rule compilation
+  // ------------------------------------------------------------- logic rules
 
   const allRules = schema.logic?.rules ?? []
-  /**
-   * The rules that ARE an expression.
-   *
-   * A `check` is not one: it names a validator the deployment answers, so there is
-   * nothing to compile, nothing to derive a dependency from, and nothing for the
-   * graph to recompute. Separating them here rather than skipping them at each use
-   * is what keeps the compile step from having to ask, and what made the type
-   * checker point at every place that had assumed a rule has an expression.
-   */
-  const rules = allRules.filter(
-    // A predicate rather than a plain filter, so the compile step below reads
-    // `rule.cel` as a string and `rule.kind` as an expression kind without a cast.
-    // The schema guarantees both: a rule that is not a check requires `cel`.
-    //
-    // A `skip` leaves too, and for a different reason from a check: it HAS an
-    // expression, and its target is a page's key rather than a data path, so
-    // every walk here that resolves a target would resolve it to nothing.
-    (rule): rule is LogicRule & { cel: string; kind: ExpressionKind } => rule.kind !== 'check' && rule.kind !== 'skip' && rule.cel !== undefined,
-  )
   const checkRules = allRules.filter((rule) => rule.kind === 'check')
-  const skipRules = allRules.filter((rule) => rule.kind === 'skip')
   const capabilitySource = options.capabilities
   const checks = options.checks
 
@@ -221,66 +172,17 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const messagesOf = ruleMessages(allRules, (text) => resolveText(schema, text, locale))
   const orders = optionOrders(schema.model, capabilitySource)
 
-  if (rules.length > 0 && capabilitySource === undefined) {
+  // Asked of each engine, a prepared one too: the capabilities are the engine's, never the document's, and a skip reads them as the form opens.
+  if (compiledRules.length + compiledSkips.length > 0 && capabilitySource === undefined) {
     throw new Error(
       `Schema "${schema.id}" has logic rules, so createFormEngine needs a capabilities source: ` +
         `now()/today()/random() are injected, never ambient, or the server could not replay a submission.`,
     )
   }
 
-  const topLevel = topLevelDataFields(schema.model.fields)
-  const declarations: VariableDeclarations = Object.fromEntries(topLevel.map((def) => [def.key, bagType(def)]))
-  // A call a later version added is not there below it, so a published rule fails as on its version's readers (0255).
-  const specVersion = Number(schema.specVersion)
-
-  if (rules.some((rule) => rule.target.includes('[]'))) {
-    for (const reserved of Object.keys(ROW_VARIABLES)) {
-      if (reserved in declarations) {
-        throw new Error(`A top-level field is named "${reserved}", which row-scoped rules reserve for the current row. Rename the field.`)
-      }
-    }
-  }
-
-  /** For saying what to write instead when a rule is refused. */
-  const fieldsByKey = new Map(topLevel.map((def) => [def.key, def]))
-
-  const compiledRules: CompiledRule[] = rules.map((rule) => {
-    const marker = rule.target.indexOf('[]')
-
-    if (marker === -1) {
-      const outcome = compile(rule.cel, { kind: rule.kind, variables: declarations, specVersion })
-      if (!outcome.ok) throw new Error(refusedRule(rule, outcome.error, fieldsByKey))
-      return { rule, program: outcome.program, targetPath: parsePath(rule.target) }
-    }
-
-    const repeater = repeaterByWire.get(rule.target.slice(0, marker))
-    if (!repeater) {
-      throw new Error(`Rule on "${rule.target}": "${rule.target.slice(0, marker)}" is not a repeater.`)
-    }
-    const memberWire = rule.target.slice(marker + '[].'.length)
-    const outcome = compile(rule.cel, { kind: rule.kind, variables: { ...declarations, ...ROW_VARIABLES }, specVersion })
-    if (!outcome.ok) throw new Error(refusedRule(rule, outcome.error, fieldsByKey))
-    return {
-      rule,
-      program: outcome.program,
-      targetPath: parsePath(memberWire),
-      row: { repeater, memberPath: parsePath(memberWire), templateWire: rule.target },
-    }
-  })
-
-  // The cycle gate. Only computed and suggest rules WRITE, so only they can loop — and the graph is known
-  // before any evaluation, so a form that can loop is refused here, the cycle named, never
-  // persisted and never shipped to a user. What a rule depends on is `computed-order.ts`'s (0240, 0249).
-  /** Computed and suggest rules in dependency order, so one settled pass suffices, and the pairs of suggestions in it (0250). */
-  const { order: computedInOrder, pairs } = computedOrder(
-    compiledRules.filter((entry) => entry.rule.kind === 'computed' || entry.rule.kind === 'suggest'),
-    (entry) => ({ target: entry.rule.target, references: entry.program.references, suggests: entry.rule.kind === 'suggest' }),
-    modelDataPaths(schema.model),
-  )
-
   const metaRules = compiledRules.filter((entry) => entry.rule.kind === 'visible' || entry.rule.kind === 'required' || entry.rule.kind === 'disabled')
-  // A rule that does not run on this side is dropped at compile time rather
-  // than skipped at evaluation time, so it costs nothing per keystroke.
+  // A rule that does not run on this side is dropped when the engine is built rather than skipped
+  // at evaluation time, so it costs nothing per keystroke — here, not in the prepared form, which serves both sides.
   const mode = options.mode ?? 'client'
   // The side a rule must be marked for in order NOT to run here.
   const otherSide = mode === 'client' ? 'server' : 'client'
@@ -310,7 +212,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const rows = createRows(store, interaction, { written: (repeater) => withinTarget(computed, repeater.wire), readOnly })
   const errorsByWire = new Map<string, string[]>()
   const serverErrorsByWire = new Map<string, string[]>()
-  const skips = createSkips({ rules: skipRules, pages: pageDefs, declarations, specVersion, fields: fieldsByKey })
+  const skips = createSkips(compiledSkips, pageDefs)
 
   /** Absence means visible, enabled, and not expression-required. Row-scoped
    *  entries use instance wires (`items[0].discount`). */
@@ -368,7 +270,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   /** One value bag per pass: every declared top-level name present, read as the root's own
    *  (0185), with null standing in for an empty leaf so expressions bind rather than throw. */
   function buildBag(): Record<string, unknown> {
-    return Object.fromEntries(topLevel.map(({ key }) => [key, readBack(key)]))
+    return Object.fromEntries(Array.from(fieldsByKey.keys(), (key) => [key, readBack(key)]))
   }
 
   /** A row bag follows the same convention as the top-level bag: every leaf
@@ -885,9 +787,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     validate: runValidation,
 
     wizard() {
-      if (pageCount === 0) return undefined
+      if (pageDefs.length === 0) return undefined
       wizardInstance ??= createWizard({
-        pageCount,
+        pageCount: pageDefs.length,
         validatePage: readOnly ? () => true : validateOnePage,
         // Absolute page indices throughout: a skipped page is walked past rather
         // than removed, so `page()` still means the same thing it always did and

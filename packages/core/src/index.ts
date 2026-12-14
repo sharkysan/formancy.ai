@@ -16,6 +16,8 @@ export { createWizard } from './wizard.js'
 export type { Wizard, WizardOptions } from './wizard.js'
 export { createFormEngine } from './engine.js'
 export type { FormEngine, FormEngineOptions } from './engine-contract.js'
+export { prepareForm } from './prepared-form.js'
+export type { PreparedForm } from './prepared-form.js'
 export type { FieldSnapshot } from './snapshot.js'
 // What `validate()` answers, and the codes the engine puts in it of its own accord (0162).
 export type { BuiltInErrorCode, ValidationReport } from './error-codes.js'

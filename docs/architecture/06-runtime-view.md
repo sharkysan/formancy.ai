@@ -985,3 +985,37 @@ after showing a record saves the record it opened
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
 SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch
 builds both engines again, with the answers each held, to open the form read-only or to edit.
+
+## 6.19 Many engines over one document
+
+```
+host                              core: prepared-form.ts                   core: engine.ts
+────                              ──────────────────────                   ───────────────
+prepareForm(schema)
+  ──▶ the walk: fields, lists, pages, groups
+      the top-level fields declared; a field named item or index refused beside a row rule
+      every expression rule and skip compiled for the version the document declares
+      the computed and suggest rules ordered, a cycle refused, the pairs found
+      every list and entry frozen, kept beside the prepared form
+  ◀── PreparedForm: frozen, its schema the only thing readable
+
+for each record
+createFormEngine({ schema, prepared, initialValue, capabilities, mode, readOnly, locale })
+                                  from this very schema object, made by
+                                  prepareForm?  otherwise throws  ──▶
+                                  the preparation, shared  ──────────────▶ capabilities asked for
+                                                                           runsOn, option orders,
+                                                                           messages, suggestions,
+                                                                           read-only: this engine's
+                                                                           the first pass over the record
+```
+
+An engine handed no `prepared` calls `prepareForm` itself, so every engine is built this way
+([0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)),
+and refuses in one order either way: a form id the ids refuse, then what preparing the document
+refuses, then the rest as the engine is built — a shuffled field, and then rules or skips, with no
+capabilities source, a default its field refuses, a form opened read-only on the server.
+The prepared form is the host's to keep and to drop: when the document changes the host prepares
+it again, since one edited in place after it was prepared is the same object and runs the rules it
+was prepared with (SAFETY-ANALYSIS A15). Engines take turns with one compiled program, which is
+safe because evaluation is synchronous.

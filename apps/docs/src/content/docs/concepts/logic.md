@@ -265,8 +265,10 @@ subset and not JSONLogic. Four reasons, in order of weight:
 
 ## What the engine refuses outright
 
-Compilation happens once, when the engine is built — which is also what the
-server does at publish time. A form is **refused** if:
+Compilation happens once, when the engine is built — or, for every engine built
+from a prepared form, once when `prepareForm` prepares it
+([below](#compiled-once-for-many-engines)) — which is also what the server does
+at publish time. A form is **refused**, by whichever of the two compiles it, if:
 
 - an expression does not parse, or references a field that does not exist;
 - it returns the wrong type for its kind (`visible` must produce a boolean);
@@ -323,10 +325,43 @@ version published with one no longer opens;
 [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md)
 says how to find one.
 
+### Compiled once for many engines
+
+Every engine compiles its document's rules when it is built. Building many over one document — a
+server validating a batch of submissions, a list of records each calculated, a review screen per
+record — compiles the same rules each time, and that is most of what building an engine costs. Compile
+them once with `prepareForm` and hand the result to each engine:
+
+```ts
+import { createFormEngine, prepareForm } from '@formancy/core'
+
+const prepared = prepareForm(schema) // throws what createFormEngine would throw for the rules
+const engines = records.map((record) =>
+  createFormEngine({ schema, prepared, initialValue: record, capabilities }),
+)
+```
+
+Only the document is shared: its fields and its rules compiled and ordered. The answers, the
+capabilities, the locale, `mode` and `readOnly` are each engine's, so one prepared form serves the
+browser and the server, a form opened read-only and one opened to edit. Measured on Node 24.21 on
+2026-12-14 by
+[`packages/core/bench/prepared.mjs`](https://github.com/sharkysan/formancy.ai/blob/main/packages/core/bench/prepared.mjs),
+building an engine over a template of five rules took about 0.6 ms, and about 0.05 ms from a
+prepared form; over the document of 102 rules the script generates, about 14 ms, and under 0.9 ms
+([0260](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
+
+`prepared` must come from the very object you pass as `schema`. Another object is refused, a copy
+equal in every property included, and so is an object `prepareForm` did not make, which in
+TypeScript does not compile. **Prepare the
+document again when it changes**: one edited in place after it was prepared is still the same
+object, so it is not noticed, and an engine built from the old prepared form runs the old rules. A
+prepared form holds compiled code, so it lives in memory, in one JavaScript realm: it cannot be
+stored or sent to a worker. Without `prepared`, an engine prepares its own.
+
 ## What an expression may call
 
 Each kind allows a fixed set of functions, and a form calling anything else is refused when the
-engine is built, with the set named in the error. Operators are not on it: arithmetic,
+engine is built, or when the document is prepared, with the set named in the error. Operators are not on it: arithmetic,
 comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 
 | For | Functions | Allowed in |

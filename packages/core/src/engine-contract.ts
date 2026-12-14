@@ -3,6 +3,7 @@ import type { CapabilitySource } from '@formancy/expressions'
 import type { Check } from './checks.js'
 import type { ValidationReport } from './error-codes.js'
 import type { Path } from './path.js'
+import type { PreparedForm } from './prepared-form.js'
 import type { FieldSnapshot } from './snapshot.js'
 import type { Wizard } from './wizard.js'
 
@@ -79,6 +80,15 @@ export interface FormEngineOptions {
    * it. A view, not access control: a server still refuses every write it did not authorise.
    */
   readOnly?: boolean
+  /**
+   * The document's rules compiled once, by `prepareForm(schema)`, for a host that builds many
+   * engines over one document and would otherwise pay the compilation once per engine
+   * ([0260](../../../docs/decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
+   * It must have been prepared from this `schema` object: another one throws, an equal copy
+   * included. A document edited in place after it was prepared is not noticed, and runs the rules
+   * it was prepared with; prepare it again. Without it, the engine prepares its own.
+   */
+  prepared?: PreparedForm
 }
 
 export interface FormEngine {

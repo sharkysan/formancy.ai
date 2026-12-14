@@ -360,3 +360,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0257](0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | The image runs an exact Node 22 at its digest, the newest when it was pinned | accepted; the line and its tie to `verify` superseded by 0259 |
 | [0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md) | A form can be opened read-only, and viewing it writes nothing | accepted |
 | [0259](0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md) | The image runs an exact Node 26, the active LTS, and the node job runs the server on it | accepted |
+| [0260](0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md) | A document's rules are compiled once and shared by every engine | accepted |

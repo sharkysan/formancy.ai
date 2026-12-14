@@ -210,6 +210,17 @@ who may read a record and who may write one stay the server's to decide (SAFETY-
 C2). The same option has no room for a view that also suggests, which a host builds as an ordinary
 form.
 
+**A prepared form does not notice its document edited in place.** The cost of
+[0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md).
+`createFormEngine` takes a prepared form only from the very object it was prepared from, compared
+by identity, and an object written into after it was prepared is still that object: an engine built
+from the old prepared form runs the rules it was prepared with, whatever the document now says.
+Comparing by content would cost the walk a prepared form exists to save and catch nothing more, and
+freezing the document would freeze an object the host owns. A host that edits a document prepares
+it again; one that keeps the old prepared form computes, and on the server judges, by the old
+rules (SAFETY-ANALYSIS A15). Pinned by *a document edited in place after it was prepared runs the
+rules it was prepared with* in `packages/core/src/prepared-form.test.ts`.
+
 **Two renderers to maintain, forever.** The cost of
 [0004](../decisions/0004-headless-core.md). Paid down by the conformance suite,
 which makes drift a test failure rather than a discovery.

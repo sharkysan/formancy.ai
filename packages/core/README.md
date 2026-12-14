@@ -20,7 +20,8 @@ touched. (Measured: ~0.4 ms of engine work per keystroke at that size.)
 
 **Failure direction is chosen per concern.** Compilation failures — an
 unparseable expression, a ghost field reference, a dependency cycle — are
-refused when the engine is built, so a broken form never reaches a person.
+refused when the engine is built, or when `prepareForm` compiles the document
+for many engines, so a broken form never reaches a person.
 Evaluation failures during typing are normal, and there metadata fails **open**
 (a broken visibility rule shows the field, rather than silently swallowing what
 someone typed) while validation fails **closed** (a rule that cannot evaluate
@@ -41,6 +42,12 @@ engine.setValue(['email'], 'someone@example.com')
 const { value, errors, props, ids } = engine.getFieldSnapshot(['email'])
 const outcome = engine.submit()
 ```
+
+Building many engines over one document — a batch of submissions, a list of records — compile
+its rules once and share them: `const prepared = prepareForm(schema)`, then
+`createFormEngine({ schema, prepared, … })` for each. Only the document is shared; the answers,
+capabilities, locale and side stay each engine's. Prepare it again when the document changes: one
+edited in place after it was prepared is not noticed.
 
 The engine also mints accessibility ids and composes `aria-describedby`
 centrally, so every renderer emits identical wiring rather than three teams
