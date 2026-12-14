@@ -324,6 +324,29 @@ export class FormancySelectBoxesField extends FieldComponentBase {
     this.remote.retry()
   }
 
+  /**
+   * Unticked, a box nobody may newly tick — an option an `offered` rule withdraws (0262), or a row
+   * the source no longer lists (0215) — is drawn no more, and focus on an element that goes falls
+   * to the page. So the box beside it takes the focus, the next drawn or else the one before, once
+   * the answer no longer holds the value and the box is gone, as the React binding's does. A box
+   * still drawn keeps the focus.
+   */
+  private handOver: { gone: string; next: string | undefined } | undefined
+  private readonly focusAfterUntick = effect(() => {
+    const chosen = this.chosen()
+    const pending = this.handOver
+    if (pending === undefined || chosen.includes(pending.gone)) return
+    this.handOver = undefined
+    const { control } = this.field.snapshot().ids
+    afterNextRender(
+      () => {
+        if (pending.next === undefined || document.getElementById(`${control}:${pending.gone}`) !== null) return
+        if (document.activeElement === null || document.activeElement === document.body) document.getElementById(`${control}:${pending.next}`)?.focus()
+      },
+      { injector: this.injector },
+    )
+  })
+
   /** In a select's words — nobody types into a list of ticks — but a failure is its own. */
   protected readonly sourceStatus = computed(() =>
     optionsStatus(this.words, {
@@ -358,6 +381,11 @@ export class FormancySelectBoxesField extends FieldComponentBase {
 
   protected toggle(value: string, event: Event): void {
     const on = (event.target as HTMLInputElement).checked
+    if (!on) {
+      const drawn = this.offered()
+      const at = drawn.findIndex((option) => option.value === value)
+      this.handOver = { gone: value, next: (drawn[at + 1] ?? drawn[at - 1])?.value }
+    }
     // Rebuilt in the options' own order rather than the order they were ticked, so two people
     // choosing the same answers store the same array, and an exclusive option ticked alone —
     // the core's one function, so the React binding stores it identically (0199).

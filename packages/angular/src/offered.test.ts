@@ -7,6 +7,7 @@ import { createFormEngine } from '@formancy/core'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { FormancyForm, provideFormancy } from './index'
 import { provideFormancyMaterial } from '../material/src/index'
+import { createAngularDriver } from './conformance-driver'
 
 afterEach(() => {
   TestBed.resetTestingModule()
@@ -125,3 +126,44 @@ function withdrawnOptionCases(renderer: string, controls: readonly Control[], pr
 
 withdrawnOptionCases('the default controls', ['select', 'typeahead', 'radio', 'selectboxes', 'tagpicker'], [])
 withdrawnOptionCases('Material', ['select', 'radio', 'selectboxes'], [...provideFormancyMaterial()])
+
+describe.each([
+  ['the default list of ticks', []],
+  ['Material’s group of ticks', [...provideFormancyMaterial()]],
+] as Array<[string, Array<Provider | EnvironmentProviders>]>)('a held, withdrawn box unticked, in %s', (_name, providers) => {
+  // Unticked, the box is no longer drawn, and it had the focus: focus fell to the page's body, and
+  // a keyboard user was sent back to the top of the page (WCAG 2.4.3).
+  test('hands the focus to the box drawn beside it', async () => {
+    const { stable } = await mount('selectboxes', providers, { status: ['rejected'] })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Rejected' })
+    box.focus()
+    fireEvent.click(box)
+    await stable()
+
+    expect(screen.queryByRole('checkbox', { name: 'Rejected' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Approved' }))
+  })
+
+  // A box that stays drawn keeps the focus where the person put it: moving it would steal it.
+  test('but a box that stays drawn keeps it', async () => {
+    const { stable } = await mount('selectboxes', providers, { status: ['rejected', 'draft'] })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Draft' })
+    box.focus()
+    fireEvent.click(box)
+    await stable()
+
+    expect(box.checked).toBe(false)
+    expect(document.activeElement).toBe(box)
+  })
+})
+
+describe('the conformance driver, asked what a choice offers', () => {
+  // A typeahead or a tag picker lists nothing until somebody types. Read as offering nothing, an
+  // expectation of `{ status: [] }` passed for any renderer, one drawing every option included.
+  test.each(['typeahead', 'tagpicker'] as const)('refuses a %s rather than read it as offering nothing', async (control) => {
+    const driver = createAngularDriver()
+    await driver.mount({ specVersion: '7', id: 'listing', title: 'Listing', model: { fields: [fieldFor(control)] } })
+
+    await expect(driver.optionsOf?.('status')).rejects.toThrow('"status" is drawn with no list of options to read')
+  })
+})

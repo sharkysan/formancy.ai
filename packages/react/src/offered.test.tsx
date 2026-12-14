@@ -4,6 +4,7 @@ import { createFormEngine } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { FormancyForm, FormancyProvider } from './index.js'
+import { createReactDriver } from './conformance-driver.js'
 
 afterEach(cleanup)
 
@@ -110,5 +111,45 @@ describe.each(CONTROLS)('a withdrawn option, in the %s', (control) => {
     // Drawn among the others rather than in a place of its own, in a control that lists what it holds.
     if (control !== 'tagpicker' && control !== 'typeahead') expect(drawn(control)).toEqual(['Draft', 'Approved', 'Rejected'])
     expect(engine.getFieldSnapshot(['status']).withdrawn).toEqual(['rejected'])
+  })
+})
+
+describe('a held, withdrawn box unticked', () => {
+  // Unticked, the box is no longer drawn, and it had the focus: focus fell to the page's body, and a
+  // keyboard user was sent back to the top of the page (WCAG 2.4.3).
+  test('hands the focus to the box drawn beside it', async () => {
+    mount('selectboxes', { status: ['rejected'] })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Rejected' })
+    box.focus()
+    await act(async () => {
+      fireEvent.click(box)
+    })
+
+    expect(screen.queryByRole('checkbox', { name: 'Rejected' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Approved' }))
+  })
+
+  // A box that stays drawn keeps the focus where the person put it: moving it would steal it.
+  test('but a box that stays drawn keeps it', async () => {
+    mount('selectboxes', { status: ['rejected', 'draft'] })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Draft' })
+    box.focus()
+    await act(async () => {
+      fireEvent.click(box)
+    })
+
+    expect(box.checked).toBe(false)
+    expect(document.activeElement).toBe(box)
+  })
+})
+
+describe('the conformance driver, asked what a choice offers', () => {
+  // A typeahead or a tag picker lists nothing until somebody types. Read as offering nothing, an
+  // expectation of `{ status: [] }` passed for any renderer, one drawing every option included.
+  test.each(['typeahead', 'tagpicker'] as const)('refuses a %s rather than read it as offering nothing', async (control) => {
+    const driver = createReactDriver()
+    await driver.mount({ specVersion: '7', id: 'listing', title: 'Listing', model: { fields: [fieldFor(control)] } })
+
+    await expect(driver.optionsOf?.('status')).rejects.toThrow('"status" is drawn with no list of options to read')
   })
 })

@@ -88,6 +88,14 @@ const everyKind: FormSchema = {
           { key: 'total', type: 'number' },
           { key: 'note', type: 'text' },
           {
+            key: 'status',
+            type: 'select',
+            options: [
+              { value: 'draft', label: 'Draft' },
+              { value: 'rejected', label: 'Rejected' },
+            ],
+          },
+          {
             key: 'items',
             type: 'repeater',
             fields: [
@@ -108,6 +116,7 @@ const everyKind: FormSchema = {
       { target: 'remark', kind: 'required', cel: 'qty == null' },
       { target: 'price', kind: 'validate', cel: 'price == null || price >= 0.0', code: 'negative', runsOn: 'server' },
       { target: 'second', kind: 'skip', cel: 'qty == null' },
+      { target: 'status', kind: 'offered', option: 'rejected', cel: 'qty != null' },
     ],
   },
 }
@@ -173,7 +182,7 @@ describe('an engine built from a prepared form is the engine that prepares its o
           { key: 'first', skipped: false },
           { key: 'second', skipped: true },
         ],
-        snapshots: { total: { value: undefined }, remark: { required: true, visible: false } },
+        snapshots: { total: { value: undefined }, remark: { required: true, visible: false }, status: { withdrawn: ['rejected'] } },
       },
     ],
   ])('%s, over the same writes, after another engine has used it', (_, schema, initialValue, writes, settled) => {
@@ -411,6 +420,19 @@ describe('what a prepared form shares, and what stays with each engine', () => {
     expect(server.value()).not.toHaveProperty('qty')
     expect(client.validate().errors['price']).toBeUndefined()
     expect(server.validate().errors['price']).toEqual(['negative'])
+  })
+
+  test('two engines from one prepared form withdraw options by their own answers', () => {
+    // What an offered rule decided, held by the prepared form, would withdraw an option from one
+    // record because of another record's answers, and keep it on offer where the rule says not to.
+    const prepared = prepareForm(everyKind)
+    const one = createFormEngine({ schema: everyKind, prepared, capabilities: CLOCK })
+    const two = createFormEngine({ schema: everyKind, prepared, capabilities: CLOCK })
+
+    one.setValue(['qty'], 2)
+
+    expect(one.getFieldSnapshot(['status']).withdrawn).toEqual([])
+    expect(two.getFieldSnapshot(['status']).withdrawn).toEqual(['rejected'])
   })
 
   test('a form opened read-only and one opened to edit share one prepared form, built in either order', () => {

@@ -121,7 +121,9 @@ export function comparisonLabel(part: 'field' | 'comparison' | 'value', at: numb
  * `at` neither is offered: where it would go is not known.
  */
 export function ruleKindsFor(on: 'field' | 'page', at?: { document: FormSchema; target: string }): RuleKindChoice[] {
-  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (!(choice.id in PROBE) || (at !== undefined && takes(at.document, at.target, choice.id))))
+  // Asked only of a field's, where the probed kinds are: a page's panel validates nothing.
+  const taken = on === 'field' && at !== undefined ? takenKinds(at.document, at.target) : new Set<LogicRule['kind']>()
+  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (!(choice.id in PROBE) || taken.has(choice.id)))
 }
 
 /** The rule each kind offered only where the validator takes it is asked about with. */
@@ -133,14 +135,25 @@ const PROBE: Partial<Record<LogicRule['kind'], (document: FormSchema, target: st
   },
 }
 
-/** Whether the validator would take a rule of `kind` on `target`: no refusal of its own, whatever else the document has. */
-function takes(document: FormSchema, target: string, kind: LogicRule['kind']): boolean {
-  const probe = PROBE[kind]?.(document, target)
-  if (probe === undefined) return false
+/**
+ * Which probed kinds the validator would take on `target`: no refusal of a probe's own, whatever
+ * else the document has. Every probe is appended at once and judged by the errors at its own
+ * index, so a panel drawing its kinds validates the document once, not once a kind.
+ */
+function takenKinds(document: FormSchema, target: string): Set<LogicRule['kind']> {
+  const probes = (Object.keys(PROBE) as Array<LogicRule['kind']>).flatMap((kind) => {
+    const probe = PROBE[kind]?.(document, target)
+    return probe === undefined ? [] : [{ kind, rule: { target, ...probe } }]
+  })
+  if (probes.length === 0) return new Set()
   const rules = document.logic?.rules ?? []
-  const verdict = validateSchema({ ...document, logic: { ...document.logic, rules: [...rules, { target, ...probe }] } })
-  const at = `/logic/rules/${String(rules.length)}`
-  return verdict.valid || !verdict.errors.some((error) => error.path === at || error.path.startsWith(`${at}/`))
+  const verdict = validateSchema({ ...document, logic: { ...document.logic, rules: [...rules, ...probes.map((probe) => probe.rule)] } })
+  if (verdict.valid) return new Set(probes.map((probe) => probe.kind))
+  const refused = (index: number): boolean => {
+    const at = `/logic/rules/${String(rules.length + index)}`
+    return verdict.errors.some((error) => error.path === at || error.path.startsWith(`${at}/`))
+  }
+  return new Set(probes.filter((_, index) => !refused(index)).map((probe) => probe.kind))
 }
 
 /** What a kind is written with: a condition, a check's name, or an expression. */
@@ -253,6 +266,26 @@ export function ruleTakesMessage(specVersion: SpecVersion): boolean {
  */
 export function ruleSays(document: FormSchema, rule: LogicRule): string | undefined {
   return rule.message === undefined ? undefined : resolveText(document, rule.message, document.i18n?.defaultLocale ?? '')
+}
+
+/**
+ * The option an `offered` rule names, by its label in the document's language: what tells two such
+ * rules on one field apart, in both logic panels and the rules overview (0262). Undefined for any
+ * other kind.
+ */
+export function ruleOptionLabel(document: FormSchema, rule: LogicRule): string | undefined {
+  if (rule.kind !== 'offered' || rule.option === undefined) return undefined
+  return ownOptionsAt(document, rule.target).find((option) => option.value === rule.option)?.label ?? rule.option
+}
+
+/**
+ * A listed rule's remove button's name, as both logic panels give it: the kind, the option an
+ * offered rule names, and the field. Two buttons of one name are one button to a screen reader.
+ */
+export function ruleRemoveLabel(document: FormSchema, rule: LogicRule, target: string, text: BuilderText): string {
+  const option = ruleOptionLabel(document, rule)
+  const name = ruleKindLabel(rule.kind, text)
+  return option === undefined ? text('logic.remove', { rule: name, target }) : text('logic.remove.option', { rule: name, option, target })
 }
 
 /**

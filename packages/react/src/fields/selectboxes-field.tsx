@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
 import { narrowOptionsByLabel } from '@formancy/spec'
@@ -274,7 +274,29 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
           completeness: remote.completeness,
         })
 
+  /*
+   * Unticked, a box nobody may newly tick — an option an `offered` rule withdraws (0262), or a row
+   * the source no longer lists (0215) — is drawn no more, and focus on an element that goes falls
+   * to the page. So the box beside it takes the focus, the next drawn or else the one before,
+   * once the answer no longer holds the value: in the render that drops the box, and before the
+   * browser paints it gone, as the ranking moves its focus. A box still drawn keeps the focus.
+   */
+  const handOver = useRef<{ gone: string; next: string | undefined } | null>(null)
+  useLayoutEffect(() => {
+    const pending = handOver.current
+    if (pending === null || chosen.includes(pending.gone)) return
+    handOver.current = null
+    if (pending.next === undefined || document.getElementById(`${field.ids.control}:${pending.gone}`) !== null) return
+    if (document.activeElement === null || document.activeElement === document.body) {
+      document.getElementById(`${field.ids.control}:${pending.next}`)?.focus()
+    }
+  })
+
   const toggle = (value: string, on: boolean): void => {
+    if (!on) {
+      const at = options.findIndex((option) => option.value === value)
+      handOver.current = { gone: value, next: (options[at + 1] ?? options[at - 1])?.value }
+    }
     // Rebuilt in the options' own order rather than in the order they were ticked, so two
     // people choosing the same answers store the same array — and an exclusive option is
     // ticked alone, by the core's one function, so no control stores what the engine

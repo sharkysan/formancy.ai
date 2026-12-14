@@ -831,6 +831,16 @@ kbd {
   font-weight: 600;
 }
 
+/* The option an offered rule withdraws (0262), the one thing two such rules on a field differ by:
+   set as a chip, so it reads as the value the kind is about rather than more of its sentence. */
+[data-formancy-part='logic-option'] {
+  justify-self: start;
+  font-size: 0.75rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--wb-rule);
+  border-radius: 2px;
+}
+
 /* The generated expression, shown rather than hidden: a form author need not
    read it, and a developer should not have to guess it. Violet is what the
    inspector already uses for "the engine decided this". */

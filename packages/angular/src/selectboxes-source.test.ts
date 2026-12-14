@@ -123,6 +123,21 @@ describe('a list of ticks whose options come from a source', () => {
     expect(asked.filter((request) => request.kind === 'labels').map((request) => request.values)).toEqual([['VD', 'ZH']])
   })
 
+  // Unticked, a held row the source's rows do not include is drawn no more, and it had the focus:
+  // focus fell to the page's body, sending a keyboard user to the top of the page (WCAG 2.4.3).
+  test('unticking a held row the source does not list hands the focus to a box still drawn', async () => {
+    const { sources } = answering(CANTONS.slice(0, 2))
+    const { settle } = await mount({ sources, initialValue: { cantons: ['VD'] } })
+    await until(settle, () => expect([...boxes()].sort()).toEqual(['BE', 'VD', 'ZH']))
+    const vaud = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Vaud' })
+    vaud.focus()
+    fireEvent.click(vaud)
+    await settle()
+
+    expect(screen.queryByRole('checkbox', { name: 'Vaud' })).toBeNull()
+    expect(screen.getAllByRole('checkbox')).toContain(document.activeElement)
+  })
+
   test('says what its list leaves out, in a select’s words', async () => {
     const { settle } = await mount({ sources: { cantons: { debounceMs: 0, maxRows: 2, resolve: () => Promise.resolve(CANTONS) } } })
     await until(settle, () => expect(boxes()).toEqual(['ZH', 'BE']))

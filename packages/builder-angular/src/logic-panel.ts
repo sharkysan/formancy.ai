@@ -15,6 +15,8 @@ import {
   rowsOf,
   ruleKindHint,
   ruleKindLabel,
+  ruleOptionLabel,
+  ruleRemoveLabel,
   ruleSays,
   ruleTakesMessage,
   ruleKindsFor,
@@ -61,6 +63,10 @@ import { injectBuilderView } from './view.js'
           @for (entry of mine(); track entry.index) {
             <li data-formancy-part="logic-rule">
               <span data-formancy-part="logic-kind">{{ labelOf(entry.rule) }}</span>
+              <!-- Which option an offered rule withdraws: two on one field differ only here (0262). -->
+              @if (optionOf(entry.rule); as option) {
+                <span data-formancy-part="logic-option">{{ option }}</span>
+              }
               <!-- The expression, shown. A developer should not have to guess
                    what the condition compiled to. -->
               <code>{{ entry.rule.cel }}</code>
@@ -70,9 +76,7 @@ import { injectBuilderView } from './view.js'
               }
               <button
                 type="button"
-                [attr.aria-label]="
-                  'logic.remove' | builderText: text() : { rule: labelOf(entry.rule), target: target() }
-                "
+                [attr.aria-label]="removeLabelOf(entry.rule)"
                 (click)="remove(entry.index)"
               >
                 {{ 'list.remove' | builderText: text() }}
@@ -309,6 +313,14 @@ export class FormancyLogicPanel {
 
   protected labelOf(rule: LogicRule): string {
     return ruleKindLabel(rule.kind, this.text())
+  }
+
+  protected optionOf(rule: LogicRule): string | undefined {
+    return ruleOptionLabel(this.view().document, rule)
+  }
+
+  protected removeLabelOf(rule: LogicRule): string {
+    return ruleRemoveLabel(this.view().document, rule, this.target(), this.text())
   }
 
   protected kindLabel(kind: LogicRule['kind']): string {

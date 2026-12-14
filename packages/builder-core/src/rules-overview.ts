@@ -7,7 +7,7 @@ import { compileCondition, isGroup } from './conditions.js'
 import type { Condition, ConditionGroup } from './conditions.js'
 import { conditionFields } from './condition-draft.js'
 import type { ConditionField } from './condition-draft.js'
-import { kindWrites, operatorLabel, ownOptionsAt, ruleKindLabel, ruleTargetFor } from './logic.js'
+import { kindWrites, operatorLabel, ruleKindLabel, ruleOptionLabel, ruleTargetFor } from './logic.js'
 import type { BuilderMessageId, BuilderText } from './messages.js'
 import { flatten, nameOf } from './tree.js'
 
@@ -171,7 +171,7 @@ export function explainRule(
     text,
     capabilities,
     // The option an offered rule is about, by its label, so two such rules on one field are told apart (0262).
-    rule.kind === 'offered' ? (ownOptionsAt(document, rule.target).find((option) => option.value === rule.option)?.label ?? rule.option) : undefined,
+    ruleOptionLabel(document, rule),
   )
 }
 

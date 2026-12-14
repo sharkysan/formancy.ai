@@ -128,11 +128,15 @@ on a form without pages, where `false` asserts nothing
 
 `expectOptions` names, for a select, a radio group or a list of ticks, the option values a person
 can choose from, exactly and in the order drawn: `{ "status": ["draft", "approved"] }`. The driver's
-`optionsOf` reads them by role inside the control its accessible name finds — a select's options
-but its empty one, the group's radios or boxes. An option an `offered` rule withdraws is not among
-them, and one the field already holds is. The validator refuses the step for any other kind of
-field, which has no options to leave out, so an empty list there would assert nothing. A driver
-without `optionsOf` fails the case, saying so, as one without `shownOf` does
+`optionsOf` finds them by role inside the control its accessible name finds — a select's options
+but its empty one, the group's radios or boxes — and reads each by its own accessible name, said as
+the value the document gives that label, never by the value the element stores: a renderer that
+put one option's name on another's box would otherwise pass. An option an `offered` rule withdraws
+is not among them, and one the field already holds is. The validator refuses the step for any other
+kind of field, which has no options to leave out, and for a choice drawn as a typeahead or a tag
+picker, or listed by a source, which draw no list a driver can read by the document's names: an
+empty list there would assert nothing. A driver asked anyway throws, and one without `optionsOf`
+fails the case, saying so, as one without `shownOf` does
 ([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 
 A `false` from `offers` is only worth something next to a `true` for the same control, so the
@@ -167,7 +171,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |
 | suggested pair | two suggestions that read each other fill each other whichever is typed, again after the first was answered, and the form sends both as answers (spec 7) |
-| offered option | an option an `offered` rule withdraws is not offered by a select, a radio group or a list of ticks, comes back when the rule holds, and stays listed, chosen, on a field that already holds it; a withdrawn tick, once unticked, goes, and the answers holding withdrawn values are sent and accepted (spec 7) |
+| offered option | an option an `offered` rule withdraws is not offered by a select, a radio group or a list of ticks, comes back when the rule holds, and stays listed, chosen, on a field that already holds it; once the radio group is answered otherwise or the box unticked it goes, and an answer holding a withdrawn value is sent and accepted (spec 7) |
 | ranking | the order chosen is the answer, and an untouched ranking holds nothing |
 | matrix | a group per row of radios named by column, the answer per row, and a required one needs every row |
 | translated labels | a form written in message references renders in its default locale |

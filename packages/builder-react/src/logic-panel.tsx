@@ -24,6 +24,8 @@ import {
   rowsOf,
   ruleKindHint,
   ruleKindLabel,
+  ruleOptionLabel,
+  ruleRemoveLabel,
   ruleSays,
   ruleTakesMessage,
   ruleKindsFor,
@@ -77,16 +79,16 @@ export function LogicPanel({ session, keyPath }: LogicPanelProps): ReactElement 
           {mine.map(({ rule, index }) => (
             <li key={index} data-formancy-part="logic-rule">
               <span data-formancy-part="logic-kind">{ruleKindLabel(rule.kind, text)}</span>
+              {/* Which option an offered rule withdraws: two on one field differ only here (0262). */}
+              {ruleOptionLabel(view.document, rule) === undefined ? null : (
+                <span data-formancy-part="logic-option">{ruleOptionLabel(view.document, rule)}</span>
+              )}
               {/* The expression, shown. A developer should not have to guess
                   what the condition compiled to. */}
               <code>{rule.cel}</code>
               {/* And what it says when it rejects an answer, read back where it was written. */}
               {ruleSays(view.document, rule) === undefined ? null : <span data-formancy-part="logic-message">{ruleSays(view.document, rule)}</span>}
-              <button
-                type="button"
-                aria-label={text('logic.remove', { rule: ruleKindLabel(rule.kind, text), target })}
-                onClick={() => session.removeRule(index)}
-              >
+              <button type="button" aria-label={ruleRemoveLabel(view.document, rule, target, text)} onClick={() => session.removeRule(index)}>
                 {text('list.remove')}
               </button>
             </li>

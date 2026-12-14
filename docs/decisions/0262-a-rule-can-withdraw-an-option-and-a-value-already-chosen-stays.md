@@ -14,37 +14,63 @@
     naming the same are `rule.duplicate`, in a sentence saying one per option. *On a list of ticks
     whose options come from a source is refused, though it lists the value* and *offerableOptions
     are a choice field's own* failed again with the source check taken out of `offerableOptions`.
-  - **`packages/spec/src/diff.test.ts`**, *an offered rule, compared across versions*: dropping one
-    of two offered rules on one field is `rule.removed`, which failed while a rule's identity left
-    its option out and the two rules counted as one.
+  - **`packages/spec/src/diff.test.ts`**, *an offered rule, compared across versions*: *is one rule
+    per option, so dropping one of two is reported as removed* failed while a rule's identity left
+    its option out; *says which option each change is about, under a path of its own* failed while
+    every offered rule on a field had one path and a sentence naming no option, reading "A offered
+    rule".
   - **`packages/expressions/src/check.test.ts`**: *allows the clock and hasRole() in an offered
-    expression, and refuses random()* and *requires an offered expression to answer true or false*,
-    both failing before the kind had a policy.
-  - **`packages/core/src/offered.test.ts`**, eleven of whose cases failed against a stub before the
-    engine evaluated the rules. *That cannot be evaluated withdraws nothing* failed with a rule that
+    expression, and refuses random()* and *requires an offered expression to answer true or false,
+    and says so in English*, both failing before the kind had a policy, and the second again while
+    the sentence read "A offered expression".
+  - **`packages/core/src/offered.test.ts`**. Against an engine whose offered rules withdraw nothing,
+    re-run 2026-12-14, these fail: *withdraws its option while its expression is false, and offers it
+    while it holds*, *that cannot be evaluated withdraws nothing*, *leaves a value already chosen as
+    it is*, *neither refuses nor clears a withdrawn value set directly, on either side*, *follows the
+    answers it reads, with a new snapshot when what it withdraws changes*, *keeps the withdrawn list
+    itself when the field is rebuilt for another reason*, *next to another on the same field
+    withdraws each option by its own condition* and *is worked out in a form opened read-only, which
+    shows the stored value*. *That cannot be evaluated withdraws nothing* failed too with a rule that
     errors made to withdraw its option; *keeps the snapshot across a pass that changes nothing it
     withdraws* with every target reported changed on every pass; *keeps the withdrawn list itself
     when the field is rebuilt for another reason* with a new list made on every pass; and *is every
     option, as the same list, when nothing is withdrawn* with `withoutWithdrawn` filtering an empty
     list. *Neither refuses nor clears a withdrawn value set directly, on either side* pins the cost
-    below, for a client's `setValue` and a server-mode engine's `initialValue`, and *is worked out
-    in a form opened read-only* what such a form does with one.
+    below, for a client's `setValue` and a server-mode engine's `initialValue`.
+  - **`packages/core/src/prepared-form.test.ts`**: an offered rule is among *a rule of every kind*,
+    which two engines over one prepared form agree on, and *two engines from one prepared form
+    withdraw options by their own answers* failed with what the rules decided kept beside the
+    compiled rules, shared by every engine built from them.
   - **`packages/react/src/offered.test.tsx`** and **`packages/angular/src/offered.test.ts`**, one
     case per control: React's select, typeahead, radio group, list of ticks and tag picker, the same
     five of Angular's, and Material's select, radio group and group of ticks. Each *is not drawn
     while the rule's condition is false* case failed before the controls read `withdrawn`; each *the
     field already holds is drawn, chosen* case failed in React with `withoutWithdrawn` made to drop
-    a withdrawn option the field holds.
-  - **The conformance case `an option a rule withdraws is not offered, and an answer that holds it
-    keeps it`**, `packages/conformance/fixtures/offered-option.json`, run by React's, Angular's and
-    Material's drivers. It failed in all three with `withoutWithdrawn` made to offer every option,
-    and fails for a driver without `optionsOf`, saying so. **`packages/conformance/src/runner.test.ts`**
-    and **`validate.test.ts`**, *expectOptions*, failed before the step existed.
+    a withdrawn option the field holds. *A held, withdrawn box unticked hands the focus to the box
+    drawn beside it* failed in React's list of ticks, Angular's and Material's while focus fell to
+    the page, and *the conformance driver, asked what a choice offers, refuses a typeahead and a tag
+    picker* in both drivers while `optionsOf` answered an empty list. Each renderer's
+    **`selectboxes-source.test`**, *unticking a held row the source does not list hands the focus to
+    a box still drawn*, failed in both before the same change.
+  - **The conformance case `offered option`** — `packages/conformance/fixtures/offered-option.json`,
+    named *an option a rule withdraws is not offered, and an answer that holds it keeps it* — run by
+    React's, Angular's and Material's drivers. It failed in all three with `withoutWithdrawn` made
+    to offer every option, and again in each with its radio group alone drawing every option, at the
+    step where the radio group is answered otherwise. It fails for a driver without `optionsOf`,
+    saying so. The drivers tick a list of ticks and read what a choice offers by accessible name: with
+    the labels of React's or Angular's boxes rotated, one option's name on another's box, *several
+    answers from one list, stored in the list's own order* and this case fail, where they passed
+    while the drivers matched boxes by their stored value.
+    **`packages/conformance/src/runner.test.ts`** and **`validate.test.ts`**, *expectOptions*, failed
+    before the step existed, and *is refused for a choice drawn as a typeahead or a tag picker, or
+    listed by a source* before the validator refused those.
   - **`packages/builder-core/src/logic.test.ts`**, *an offered rule the editor composes*, and
     **`rules-overview.test.ts`**, *for an offered rule, whether its option is offered now* and *when
     an offered rule cannot be decided*, each failing before builder-core knew the kind; and both
     builders' **`logic-panel` tests**, *an option offered*, whose two cases writing and forgetting
-    the option failed in each before the panels had the picker.
+    the option failed in each before the panels had the picker, and whose *lists each rule with its
+    option, and removes the one its button names* failed in each while two offered rules on one
+    field were two identical rows with remove buttons of one name.
   - **`apps/playground/src/starter.test.ts`**, *demonstrates an option a rule withdraws*, and
     **`wizard.test.ts`**, *every rule kind*, both failing before the starter carried the rule.
   - **`apps/docs/src/size.test.ts`**, whose ceiling for `engine.ts` came down with the template walk
@@ -75,9 +101,12 @@ reviewer an empty status and store that emptiness with the note.
 ## Decision
 
 **An `offered` rule keeps one of its field's own options on offer while its expression holds**, in
-spec 7: `{ "target": "status", "kind": "offered", "option": "rejected", "cel":
-"hasRole(\"admin\")" }`. While the expression is false the option is *withdrawn*, out of what can be
-newly chosen. Positive, as `visible` is: the rule says when the option is there.
+spec 7: `{ "target": "delivery", "kind": "offered", "option": "express", "cel": "country != \"DE\"" }`.
+While the expression is false the option is *withdrawn*, out of what can be newly chosen. Positive,
+as `visible` is: the rule says when the option is there. Offered to one viewer and not another, it
+reads who is viewing: `{ "target": "status", "kind": "offered", "option": "rejected", "cel":
+"hasRole(\"admin\")" }`, which needs the viewer's roles wherever the document is built, the server
+included (below).
 
 **A rule that cannot be evaluated withdraws nothing**, as a `visible` rule that errors shows its
 field. A broken rule leaves the choice where it was rather than taking it from somebody.
@@ -107,7 +136,10 @@ pickers both read.
 **One rule per option.** Two offered rules on one field naming two options are two rules; two
 naming the same option are `rule.duplicate`, whose sentence now says a field carries one rule per
 kind and, of offered rules, one per option. `diffSchemas` keys an offered rule by its option too,
-so dropping one of two is a removed rule rather than none.
+so dropping one of two is a removed rule rather than none, and each change has a path of its own,
+`logic.rules.status.offered.rejected`, and a sentence naming the option. Every change to an offered
+rule is `lossy`, as a change to any rule is: no stored answer converts or is lost, but which
+answers a person may newly choose has changed.
 
 **Its expression is held to what `visible`'s is**: the clock and `hasRole` may be read, `random()`
 may not, and it answers true or false. An option offered on a coin toss would be on offer one
@@ -122,19 +154,27 @@ the stored value, withdrawn or not.
 **Every control choosing from a field's own options honours it**: in React, Angular and Angular
 Material, the select, the typeahead — where a withdrawn option is not found by typing either — the
 radio group, the list of ticks and the tag picker. A control reading the document's options
-directly reads what is offered now.
+directly reads what is offered now. A list of ticks whose held, withdrawn box is unticked hands the
+focus to the box drawn beside it, the next or else the one before, since focus on a box that goes
+would fall to the page (WCAG 2.4.3); a held row a source no longer lists, unticked, goes the same
+way and now does the same.
 
-**The builders write it with the condition editor**, as "Option offered", with a second select
-for which option, holding nothing until the author picks one, and listing only the options the
-validator would take — the field's own, none another offered rule there names yet. The kind is
-offered only on such a field. The rules overview says, by the option's label, whether it is
-offered now and why.
+**The builders write it with the condition editor**, as "Offer an option when", with a second
+select for which option, holding nothing until the author picks one, and listing only the options
+the validator would take — the field's own, none another offered rule there names yet. The kind is
+offered only on such a field. A listed rule shows its option by its label, and its remove button
+says it, so two on one field are told apart. The rules overview says, by the option's label,
+whether it is offered now and why.
 
 **The conformance suite reads what a control offers**, with an `expectOptions` step and the
-driver's `optionsOf(path)`: the option values a select, a radio group or a list of ticks draws, in
-order, found by role inside the control its accessible name finds
-([0034](0034-accessible-name-only.md)). The drivers fill a list of ticks from the boxes drawn
-rather than the document's options, so a withdrawn value cannot be ticked by a step either.
+driver's `optionsOf(path)`: the options a select, a radio group or a list of ticks draws, in order,
+found by role inside the control its accessible name finds, each read by its own accessible name and
+said as the value the document gives that label ([0034](0034-accessible-name-only.md)) — never by
+the value it stores, which a renderer could put on the wrong box. A typeahead, a tag picker and a
+list from a source draw no list a driver can read so: the validator refuses the step on them, and a
+driver asked anyway throws rather than answer an empty list. The drivers tick a list of ticks by
+each option's name, and refuse to tick a box that is not drawn, so a withdrawn value cannot be
+ticked by a step either.
 
 ## Consequences
 
@@ -158,6 +198,13 @@ holding a withdrawn value opens showing it, and is saved without anybody re-choo
 - **One rule per option.** Withdrawing four options is four rules, each with its own condition,
   even when the conditions are the same.
 - **Not in a repeater's rows.** A row's field cannot carry one.
+- **A rule asking for a role needs the roles everywhere.** An offered rule calling `hasRole` makes
+  the document one that calls it (0261), so every engine built over it needs `roles` — the
+  server's replay and publish included, though the server never uses what an offered rule decides.
+  `@formancy/server`, which has no option for roles, refuses to publish such a document until it
+  can supply them; a deployment composing `@formancy/server-core` hands its own. Leaving offered
+  rules out of that reading would take bytes the core's budget does not hold, and would make one
+  call to `hasRole` need roles and another not.
 - **A withdrawn value, once changed, is gone.** A person holding a withdrawn value who chooses
   another cannot choose the withdrawn one back; that is what withdrawn means, and a host wanting
   otherwise keeps the rule true for them.
@@ -165,7 +212,12 @@ holding a withdrawn value opens showing it, and is saved without anybody re-choo
   test — does not compile until it gives `withdrawn`; and a conformance driver without `optionsOf`
   fails the new case, saying so. MIGRATIONS says what to change.
 - **Size.** `@formancy/core` measures 19.859 kB brotli, 0.324 kB more, leaving 0.141 kB of its
-  20 kB budget; §9.3 has the parts.
+  20 kB budget; §9.3 has the parts. `withoutWithdrawn` is 0.087 kB of it and only renderers call
+  it, but it stays in the index beside `inOptionOrder` and `ticked`, the functions a control draws
+  its options by: `@formancy/core/words`, the one other entry both renderers load, holds what a form
+  says, and moving one of the three would split that family across entries for its own reason to
+  change. `@formancy/react` measures 17.862 kB, 0.133 kB more, of which 0.112 kB is the focus a
+  list of ticks hands on.
 
 **What it does not do.** It does not make a choice depend on data a document cannot read, and it
 does not hide that an option exists: the document lists every option, and anybody reading it, or

@@ -1508,7 +1508,7 @@ server composes.
 *How it arises:* an `offered` rule keeps one of a field's own options on offer while its expression
 holds and withdraws it while it does not
 ([0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)): a
-status only an administrator may set to *rejected*. Three things can go wrong. An integrator reads
+status only an administrator may set to *rejected*, `hasRole("admin")`. Three things can go wrong. An integrator reads
 the withdrawal as a guarantee and stores, unchecked, a value somebody was never offered. A control
 leaves out a withdrawn value the record already holds, so a reviewer opening a record an
 administrator rejected sees an empty status, and saving a note stores the emptiness (B6). Or a rule
@@ -1528,9 +1528,10 @@ cannot be evaluated withdraws nothing*, which failed with an erroring rule made 
 *neither refuses nor clears a withdrawn value set directly, on either side*, which pins the
 residual below for a client's `setValue` and a server-mode engine; by each renderer's
 `offered.test`, whose cases for a value the field holds failed with `withoutWithdrawn` made to
-drop it; by the conformance case `offered option` in React, Angular and Material, which ends by
-submitting withdrawn values and having them accepted; and by
-`packages/spec/src/offered-errors.test.ts`.
+drop it; by the conformance case `offered option` (`offered-option.json`) in React, Angular and
+Material, which ends by submitting a withdrawn value and having it accepted, and which the drivers
+read by each option's accessible name, so a renderer putting one option's name on another's box
+fails it; and by `packages/spec/src/offered-errors.test.ts`.
 
 *Residual:*
 
@@ -1543,6 +1544,12 @@ submitting withdrawn values and having them accepted; and by
   sees the withdrawn options too; a withdrawn option is not a secret.
 - **Static options only.** An option a source provides cannot be withdrawn by a rule; such a list
   is narrowed by its source.
+- **A rule asking for a role needs the roles everywhere.** An offered rule calling `hasRole` makes
+  the document one that calls it, so every engine built over it is refused without `roles` (A16) —
+  the server's replay and publish too, though the server never uses what an offered rule decides.
+  `@formancy/server` passes none and refuses to publish such a document; a deployment composing
+  `@formancy/server-core` hands its own. That is a refusal, not a wrong answer: nothing is judged
+  for a viewer nobody named.
 - **A control of a host's own decides for itself.** One drawing `def.options` as they are offers
   what the rule withdraws; one dropping the field's own value shows it emptied. The start pages say
   to draw through `withoutWithdrawn`; nothing in this repository can check a host's control.

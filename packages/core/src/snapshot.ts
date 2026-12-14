@@ -86,7 +86,7 @@ export interface FieldSnapshot {
    * by. One frozen empty list, shared, when nothing is withdrawn, and a list replaced only when what
    * it says changes, so the snapshot keeps its identity.
    */
-  readonly withdrawn: readonly string[]
+  withdrawn: readonly string[]
   /** The model definition, verbatim — renderers read options and extras from it. */
   def: FieldDef
   ids: FieldIds

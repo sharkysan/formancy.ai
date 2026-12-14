@@ -27,6 +27,11 @@ import type { LogicRule } from './rules.js'
 export function compareRules(previous: readonly LogicRule[], next: readonly LogicRule[], renamed: ReadonlyMap<string, string>): Change[] {
   const identity = (rule: LogicRule): string =>
     `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}${rule.option === undefined ? '' : `|${rule.option}`}`
+  // An offered rule's option is in its path and its sentence too: the builders' prompt panes list a
+  // diff's changes by kind and path, and two rules on one field are otherwise one line (0262).
+  const pathOf = (rule: LogicRule): string => `logic.rules.${rule.target}.${rule.kind}${rule.option === undefined ? '' : `.${rule.option}`}`
+  const named = (rule: LogicRule): string => `${rule.kind} rule${rule.option === undefined ? '' : ` for the option "${rule.option}"`}`
+  const article = (rule: LogicRule): string => (/^[aeiou]/.test(rule.kind) ? 'An' : 'A')
 
   /*
    * The before-side read as though the renames had already happened.
@@ -49,8 +54,8 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
       changes.push({
         severity: 'lossy',
         kind: 'rule.added',
-        path: `logic.rules.${rule.target}.${rule.kind}`,
-        detail: `A ${rule.kind} rule now applies to "${rule.target}". Whether an existing answer is still kept, still required or still correct depends on it.`,
+        path: pathOf(rule),
+        detail: `${article(rule)} ${named(rule)} now applies to "${rule.target}". Whether an existing answer is still kept, still required or still correct depends on it.`,
       })
       continue
     }
@@ -58,8 +63,8 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
       changes.push({
         severity: 'lossy',
         kind: 'rule.changed',
-        path: `logic.rules.${rule.target}.${rule.kind}`,
-        detail: `The ${rule.kind} rule on "${rule.target}" says something else now, so it may reach a different verdict on data already collected.`,
+        path: pathOf(rule),
+        detail: `The ${named(rule)} on "${rule.target}" says something else now, so it may reach a different verdict on data already collected.`,
       })
     }
   }
@@ -69,8 +74,12 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
     changes.push({
       severity: 'lossy',
       kind: 'rule.removed',
-      path: `logic.rules.${rule.target}.${rule.kind}`,
-      detail: `The ${rule.kind} rule on "${rule.target}" is gone. A field it kept hidden, optional or computed now behaves as the model declares it.`,
+      path: pathOf(rule),
+      detail: `The ${named(rule)} on "${rule.target}" is gone. ${
+        rule.option === undefined
+          ? 'A field it kept hidden, optional or computed now behaves as the model declares it.'
+          : 'The option it withdrew is on offer to everybody.'
+      }`,
     })
   }
 

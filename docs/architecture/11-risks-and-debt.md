@@ -240,7 +240,11 @@ value somebody allowed to set it set, whenever anybody else saved it. A host tha
 does so in its own authorisation. The document lists every option, so a withdrawn one is no secret
 either. Pinned by *neither refuses nor clears a withdrawn value set directly* in
 `packages/core/src/offered.test.ts` (SAFETY-ANALYSIS A17). And only a field's own options can be
-withdrawn, outside a repeater's rows, one rule per option.
+withdrawn, outside a repeater's rows, one rule per option. One calling `hasRole` needs `roles`
+wherever the document is built, the server included, which never uses what it decides: reading
+which rules call it once, when the document is prepared, does not tell an offered rule from a
+`disabled` one, and telling them apart would take bytes the core's budget does not hold, so
+`@formancy/server` refuses to publish such a document.
 
 **A server that cannot say who is viewing refuses a form that asks.** The publish gate builds its
 engine with the deployment's own capabilities, so a deployment passing no `roles` refuses to

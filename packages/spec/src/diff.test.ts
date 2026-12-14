@@ -747,4 +747,26 @@ describe('an offered rule, compared across versions (0262)', () => {
 
     expect(diffSchemas(before, after).map((change) => change.kind)).toEqual(['rule.removed'])
   })
+
+  // Under one path, two rules added at once were one key to the builders' prompt panes, which list a
+  // diff's changes by kind and path, and their sentences named neither option — nor read as English:
+  // "A offered rule".
+  test('says which option each change is about, under a path of its own', () => {
+    const before = reviewForm({ rules: [] })
+    const after = reviewForm({
+      rules: [
+        { target: 'status', kind: 'offered', option: 'rejected', cel: 'hasRole("admin")' },
+        { target: 'status', kind: 'offered', option: 'approved', cel: 'hasRole("reviewer")' },
+      ],
+    })
+
+    // In the diff's own order, by path.
+    const added = diffSchemas(before, after)
+    expect(added.map((change) => change.path)).toEqual(['logic.rules.status.offered.approved', 'logic.rules.status.offered.rejected'])
+    expect(added[1]?.detail).toMatch(/^An offered rule for the option "rejected" now applies to "status"\./)
+    expect(diffSchemas(after, before).map((change) => change.detail)).toEqual([
+      expect.stringMatching(/^The offered rule for the option "approved" on "status" is gone\. The option it withdrew is on offer to everybody\./),
+      expect.stringMatching(/^The offered rule for the option "rejected" on "status" is gone\./),
+    ])
+  })
 })

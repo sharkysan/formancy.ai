@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common'
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject } from '@angular/core'
 import { MatCheckboxModule } from '@angular/material/checkbox'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
@@ -243,7 +243,36 @@ export class FormancyMaterialSelectBoxesField extends MaterialFieldBase {
     return Array.isArray(value) ? value : []
   })
 
+  /**
+   * Unticked, a withdrawn box the field held is drawn no more (0262), and focus on an element that
+   * goes falls to the page: the box beside it takes the focus, the next drawn or else the one
+   * before, as the default control's does. A box still drawn keeps the focus.
+   */
+  private readonly injector = inject(Injector)
+  private handOver: { gone: string; next: string | undefined } | undefined
+  private readonly focusAfterUntick = effect(() => {
+    const chosen = this.chosen()
+    const pending = this.handOver
+    if (pending === undefined || chosen.includes(pending.gone)) return
+    this.handOver = undefined
+    const { control } = this.field.snapshot().ids
+    afterNextRender(
+      () => {
+        if (pending.next === undefined || document.getElementById(`${control}:${pending.gone}`) !== null) return
+        // Material's box is the input inside the host that carries the option's id.
+        if (document.activeElement === null || document.activeElement === document.body)
+          document.getElementById(`${control}:${pending.next}`)?.querySelector('input')?.focus()
+      },
+      { injector: this.injector },
+    )
+  })
+
   protected toggle(value: string, on: boolean): void {
+    if (!on) {
+      const drawn = this.offered() ?? []
+      const at = drawn.findIndex((option) => option.value === value)
+      this.handOver = { gone: value, next: (drawn[at + 1] ?? drawn[at - 1])?.value }
+    }
     // In the options' own order, and an exclusive option alone, as the default control stores
     // it — the core's one function (0199).
     this.field.setValue(ticked(this.field.snapshot().def, this.chosen(), value, on))

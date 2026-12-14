@@ -195,7 +195,8 @@ describe('what a control offers of a field’s options', () => {
     expect(withoutWithdrawn(options, { withdrawn: [], value: null })).toBe(options)
   })
 
-  // The decision both renderers draw by, made once so they cannot make it differently.
+  // Drawn anyway, a withdrawn option could be newly chosen by anybody, and the engine, which never
+  // refuses one, would store it: the rule would do nothing a person could see.
   test('leaves a withdrawn option out', () => {
     expect(withoutWithdrawn(options, { withdrawn: ['rejected'], value: 'draft' }).map((option) => option.value)).toEqual(['draft', 'approved'])
   })

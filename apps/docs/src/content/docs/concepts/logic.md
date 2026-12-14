@@ -257,15 +257,14 @@ An `offered` rule, new in spec version 7 and in no release yet, keeps one of its
 on offer while its expression is true:
 
 ```json
-{ "target": "status", "kind": "offered", "option": "rejected", "cel": "hasRole(\"admin\")" }
+{ "target": "delivery", "kind": "offered", "option": "express", "cel": "country != \"DE\"" }
 ```
 
-While the expression is false, *rejected* is withdrawn: the field's control leaves it out of what
+While the expression is false, *express* is withdrawn: the field's control leaves it out of what
 can be newly chosen — a select's list, a radio group, a list of ticks, a typeahead's matches and a
 tag picker's. **A value already chosen stays.** The engine never clears or refuses it, and the
-control still lists the field's own value, chosen, so a record an administrator rejected opens for
-a reviewer showing *Rejected*, and is saved with it when the reviewer adds a note. Changed, or
-unticked, it goes, like any option not on offer. A rule that cannot be evaluated withdraws nothing,
+control still lists the field's own value, chosen. Changed, or unticked, it goes, like any option
+not on offer; a list of ticks hands the focus of a box that goes to the one beside it. A rule that cannot be evaluated withdraws nothing,
 as a `visible` rule that cannot shows its field
 ([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 
@@ -273,8 +272,21 @@ as a `visible` rule that cannot shows its field
 row a source provides, nor a ranking's or a matrix's option, which use them all. It is required on
 an offered rule and refused on any other. The rule cannot be aimed at a field in a repeater's rows,
 where an option would be withdrawn row by row. Its expression may read the clock and `hasRole`, as a
-`visible` rule's may, and not `random()`. Both builders write it with the condition editor, offer it
-only on a field with an option left to name, and list the options to pick from by their labels.
+`visible` rule's may, and not `random()`. Both builders write it with the condition editor, as
+*Offer an option when*, offer it only on a field with an option left to name, list the options to
+pick from by their labels, and name the option beside each rule they list.
+
+An option offered to one viewer and not another reads who is viewing:
+
+```json
+{ "target": "status", "kind": "offered", "option": "rejected", "cel": "hasRole(\"admin\")" }
+```
+
+A record an administrator rejected then opens for a reviewer showing *Rejected*, and is saved with
+it when the reviewer adds a note. **It costs what any call to `hasRole` costs**
+([below](#who-is-filling-the-form-in)): the document then needs `roles` wherever it is built, the
+server's replay and publish included, although the server never uses what an offered rule decides,
+and `@formancy/server`, which has none to give, refuses to publish it.
 
 `FieldSnapshot.withdrawn` lists the values withdrawn now. A control of your own draws a field's
 options through `withoutWithdrawn(options, field)` from `@formancy/core`, as every shipped one does:

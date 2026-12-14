@@ -161,6 +161,8 @@ export {
   comparisonLabel,
   composeRule,
   ruleSays,
+  ruleOptionLabel,
+  ruleRemoveLabel,
   ruleTakesMessage,
   draftIsComplete,
   offerableOptionsAt,

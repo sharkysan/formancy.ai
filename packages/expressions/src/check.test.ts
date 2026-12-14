@@ -90,8 +90,12 @@ describe('the function allow-list is a property of the expression kind', () => {
   })
 
   // A condition answers yes or no: a value of another type cannot say whether the option is offered.
-  test('requires an offered expression to answer true or false', () => {
-    expect(rejection('"draft"', 'offered').code).toBe('result_type_not_allowed')
+  // The sentence said "A offered expression", the first kind whose name starts with a vowel.
+  test('requires an offered expression to answer true or false, and says so in English', () => {
+    const error = rejection('"draft"', 'offered')
+    expect(error.code).toBe('result_type_not_allowed')
+    expect(error.message).toMatch(/^An offered expression must produce bool/)
+    expect(rejection('"draft"', 'visible').message).toMatch(/^A visible expression must produce bool/)
   })
 
   test('allows the read-only core in every kind', () => {

@@ -609,6 +609,8 @@ describe('an option offered (0262)', () => {
     expect(optionChooser().value).toBe('')
   })
 
+  // Offered on a text field, the kind would let an author write a rule the validator refuses at
+  // publish, with no option to name and nothing to pick from.
   test('and is not offered on a field with no options of its own to withdraw', async () => {
     const user = userEvent.setup()
     mountOn(['note'])
@@ -617,6 +619,30 @@ describe('an option offered (0262)', () => {
 
     expect(kinds()).toContain('visible')
     expect(kinds()).not.toContain('offered')
+  })
+
+  // Two offered rules on one field with the same condition were two identical rows, with two remove
+  // buttons of one name: an author could not tell which option a rule withdraws, nor which a press
+  // would take away, and a screen reader heard the same button twice.
+  test('lists each rule with its option, and removes the one its button names', async () => {
+    const user = userEvent.setup()
+    const session = createBuilderSession({
+      ...review,
+      logic: {
+        rules: [
+          { target: 'status', kind: 'offered', option: 'rejected', cel: 'hasRole("admin")' },
+          { target: 'status', kind: 'offered', option: 'approved', cel: 'hasRole("admin")' },
+        ],
+      },
+    })
+    render(<LogicPanel session={session} keyPath={['status']} />)
+
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map((row) => row.querySelector('[data-formancy-part="logic-option"]')?.textContent)).toEqual(['Rejected', 'Approved'])
+    await user.click(screen.getByRole('button', { name: 'Remove the rule “Offer an option when” (Approved) on status' }))
+
+    expect(rulesOf(session)).toMatchObject([{ kind: 'offered', option: 'rejected' }])
+    expect(screen.getByRole('button', { name: 'Remove the rule “Offer an option when” (Rejected) on status' })).toBeDefined()
   })
 })
 

@@ -395,6 +395,25 @@ function choicePathProblems(path: string, at: string, schema: ConformanceSchema 
   if (field.type !== 'select' && field.type !== 'radio' && field.type !== 'selectboxes') {
     return [{ path: at, message: `expected a select, a radio group or a list of ticks, but ${JSON.stringify(path)} is a ${field.type}` }]
   }
+  // What a driver reads is a list drawn whole and named by the document's own labels (0034): a
+  // typeahead or a tag picker lists nothing until somebody types, and a source's rows are not the
+  // document's, so `[]` there would pass for any renderer.
+  if (field.widget !== undefined) {
+    return [
+      {
+        path: at,
+        message: `expected a choice drawn as a list, but ${JSON.stringify(path)} is drawn as a ${field.widget}, which lists nothing until somebody types`,
+      },
+    ]
+  }
+  if (field.optionsSource !== undefined) {
+    return [
+      {
+        path: at,
+        message: `expected a choice listing its own options, but ${JSON.stringify(path)} lists the rows of a source, which the document does not name`,
+      },
+    ]
+  }
   return []
 }
 

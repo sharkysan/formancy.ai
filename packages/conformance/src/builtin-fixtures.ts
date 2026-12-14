@@ -752,7 +752,7 @@ export const builtinFixtures: readonly Fixture[] = [
   {
     name: 'an option a rule withdraws is not offered, and an answer that holds it keeps it',
     description:
-      "An offered rule keeps one of a field's own options on offer while its expression is true; while it is false the option is withdrawn from what can be newly chosen, in a select, a radio group and a list of ticks alike. A value already chosen stays, drawn and chosen: the radio group and the list of ticks open holding the withdrawn option, and still list it, and the select keeps one chosen while it was on offer after the rule withdraws it again. A control that drew every option would let anybody newly choose the one the rule withdraws, and one that dropped a stored value would show an empty box over an answer somebody else gave. Once unticked, a withdrawn option is gone from the list like any other that is not on offer, and the form is accepted holding withdrawn values, because the rule decides what is offered, not what may be stored.",
+      "An offered rule keeps one of a field's own options on offer while its expression is true; while it is false the option is withdrawn from what can be newly chosen, in a select, a radio group and a list of ticks alike. A value already chosen stays, drawn and chosen: the radio group and the list of ticks open holding the withdrawn option, and still list it, and the select keeps one chosen while it was on offer after the rule withdraws it again. A control that drew every option would let anybody newly choose the one the rule withdraws, and one that dropped a stored value would show an empty box over an answer somebody else gave. Once the radio group is answered otherwise, or the box unticked, a withdrawn option is gone from the list like any other that is not on offer, and the form is accepted holding a withdrawn value, because the rule decides what is offered, not what may be stored.",
     tags: ['fields', 'spec7'],
     schema: {
       specVersion: '7',
@@ -898,6 +898,16 @@ export const builtinFixtures: readonly Fixture[] = [
       },
       {
         set: {
+          decision: 'draft',
+        },
+      },
+      {
+        expectOptions: {
+          decision: ['draft', 'approved'],
+        },
+      },
+      {
+        set: {
           labels: [],
         },
       },
@@ -915,7 +925,7 @@ export const builtinFixtures: readonly Fixture[] = [
           data: {
             note: 'pending',
             status: 'rejected',
-            decision: 'rejected',
+            decision: 'draft',
             labels: [],
           },
         },

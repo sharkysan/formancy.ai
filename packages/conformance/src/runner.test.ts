@@ -795,6 +795,8 @@ describe('expectReadOnly', () => {
 describe('expectOptions', () => {
   const listing: Fixture = { name: 'what can be chosen', schema: contact, steps: [{ expectOptions: { country: ['CH', 'DE'] } }] }
 
+  // A step that failed a renderer drawing what it should would be read as that renderer's defect,
+  // and the shipped case would fail every renderer at once.
   test('passes when the control draws the options the step says, in its order', async () => {
     expect((await runFixture(listing, createFakeDriver({ options: { country: ['CH', 'DE'] } }))).status).toBe('passed')
   })

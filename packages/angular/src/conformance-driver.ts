@@ -241,13 +241,18 @@ export function createAngularDriver(
       if (def?.type === 'selectboxes') {
         const group = screen.getByRole('group', { name: labelOf(path) })
         const wanted = new Set((Array.isArray(value) ? value : []).map(String))
-        // The boxes drawn, not the document's options: one an `offered` rule withdraws is not drawn
-        // (0262), and a value nobody can tick is refused here as the radio group's is above.
-        const boxes = within(group).getAllByRole<HTMLInputElement>('checkbox')
-        const missing = [...wanted].find((wish) => !boxes.some((box) => box.value === wish))
-        if (missing !== undefined) throw new Error(`No option "${missing}" on "${path}"`)
-        for (const box of boxes) {
-          if (box.checked !== wanted.has(box.value)) fireEvent.click(box)
+        const options = def.options ?? []
+        const unknown = [...wanted].find((wish) => !options.some((option) => option.value === wish))
+        if (unknown !== undefined) throw new Error(`No option "${unknown}" on "${path}"`)
+        // Each box by the name beside it, as the React driver ticks it (0034). A box not drawn — an
+        // option an `offered` rule withdraws (0262) — is left alone, and refused if it is wanted.
+        for (const option of options) {
+          const box = within(group).queryByLabelText<HTMLInputElement>(textOf(option.label) ?? option.value)
+          if (box === null) {
+            if (wanted.has(option.value)) throw new Error(`No option "${option.value}" drawn on "${path}"`)
+            continue
+          }
+          if (box.checked !== wanted.has(option.value)) fireEvent.click(box)
         }
         await settle()
         return
@@ -288,15 +293,29 @@ export function createAngularDriver(
     },
 
     async optionsOf(path) {
-      // Found by role inside the control its name finds, as a person meets them: a radio group's
-      // radios, a list of ticks' boxes, a select's options but its empty one (0262).
+      const { schema } = requireMounted()
+      const def = fieldAtPath(schema, path)
+      // A select's options, a radio group's radios, a list of ticks' boxes. A typeahead or a tag
+      // picker draws no list until somebody types, so it is refused rather than read as offering
+      // nothing, which every expectation of an empty list would pass (0262).
+      const role = def?.type === 'select' ? 'option' : def?.type === 'radio' ? 'radio' : def?.type === 'selectboxes' ? 'checkbox' : undefined
       const control = controlFor(path)
-      if (control === undefined) throw new Error(`No control in the tree for "${path}"`)
-      const role = control.tagName === 'SELECT' ? 'option' : within(control).queryAllByRole('radio').length > 0 ? 'radio' : 'checkbox'
-      return within(control)
-        .queryAllByRole<HTMLInputElement | HTMLOptionElement>(role)
-        .map((option) => option.value)
-        .filter((value) => value !== '')
+      const drawsList = role === 'option' ? control?.tagName === 'SELECT' : control?.matches('fieldset, [role="group"]') === true
+      if (role === undefined || control === undefined || !drawsList) throw new Error(`"${path}" is drawn with no list of options to read`)
+      // Each option drawn is said as the value whose label is its accessible name (0034), never by
+      // the value it stores: a renderer putting one option's name on another's box reads as the
+      // wrong list here. One with no option's name is said as its text, which matches no value.
+      const named = (def?.options ?? []).map((option) => ({
+        value: option.value,
+        found: within(control).queryAllByRole(role, { name: textOf(option.label) ?? option.value }),
+      }))
+      return (
+        within(control)
+          .queryAllByRole(role)
+          // The empty option a select opens on is no answer to choose.
+          .filter((drawn) => !(drawn instanceof HTMLOptionElement && drawn.value === ''))
+          .map((drawn) => named.find((option) => option.found.includes(drawn))?.value ?? `(unnamed) ${drawn.textContent ?? ''}`)
+      )
     },
 
     async visibleFields() {
