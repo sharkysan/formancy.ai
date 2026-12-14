@@ -20,7 +20,7 @@ export interface Capabilities {
   /**
    * Who is filling the form in, as the roles the host trusts: what `hasRole()` reads (0261).
    * Undefined when the host did not say, which is not the same as none: `hasRole` is then an
-   * error rather than `false`, so a rule written `!hasRole("reviewer")` cannot fail open.
+   * error rather than a guess, and an engine over a document calling it is refused instead.
    */
   readonly roles?: readonly string[] | undefined
 }
@@ -44,8 +44,8 @@ const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/
  */
 export function captureCapabilities(source: CapabilitySource): Capabilities {
   const roles = source.roles?.()
-  // A source with `roles` said it can name the viewer, and passed the engine's check for it. An answer of
-  // nothing would be captured as "nobody said", and `!hasRole("reviewer")` would fail open: refused instead.
+  // A source with `roles` said it can name the viewer, and passed the engine's check for it. An answer of nothing
+  // would be captured as "nobody said": the call would err, and a `disabled` rule over it fail open. Refused instead.
   if (source.roles !== undefined && roles === undefined) throw new RangeError('roles() must answer a list of strings, got undefined')
   return fixedCapabilities({
     nowMs: source.now(),

@@ -33,6 +33,22 @@ describe('a rule that reads the viewer’s roles', () => {
     expect(viewing(['reviewer']).getFieldSnapshot(['status']).disabled).toBe(false)
     expect(viewing(['admin']).getFieldSnapshot(['status']).disabled).toBe(false)
   })
+
+  // Pins what the documents say it is not: access control. A disabled field keeps its answer (B6a), so
+  // an answer an author posted for the field locked to them is accepted by the replay. The day this
+  // fails, the CHANGELOG, 0261, SAFETY-ANALYSIS A16 and arc42 §11.3 say something no longer true.
+  test('is not access control: the replay keeps an answer posted for the field it locks', () => {
+    const replay = createFormEngine({
+      schema: locked,
+      initialValue: { status: 'approved' },
+      mode: 'server',
+      capabilities: { ...CLOCK, roles: () => ['author'] },
+    })
+
+    expect(replay.getFieldSnapshot(['status']).disabled).toBe(true)
+    expect(replay.submit().ok).toBe(true)
+    expect(replay.submission()).toMatchObject({ status: 'approved' })
+  })
 })
 
 describe('a host that cannot say who is viewing', () => {

@@ -33,9 +33,9 @@ describe('hasRole', () => {
     expect(asViewer(['reviewer-trainee', 'review'])).toMatchObject({ ok: true, value: false })
   })
 
-  // Answering false for a pass that carries no roles would make `!hasRole("reviewer")` true, so a
-  // `disabled` rule written that way would enable the control for a viewer nobody named. The engine
-  // refuses to be built first; this is the floor under it for a caller evaluating without one.
+  // Answering false for a pass that carries no roles would guess that nobody holds one, and a rule
+  // keeping a field from a role, `visible` when `!hasRole("guest")`, would show it to a viewer nobody
+  // named. The engine refuses to be built first; this is the floor under it for a caller without one.
   test('is an error, not false, when the pass carries no roles', () => {
     const outcome = asViewer(undefined, '!hasRole("reviewer")')
 

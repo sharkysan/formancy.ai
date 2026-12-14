@@ -501,9 +501,9 @@ function registerCapabilityFunctions(environment: Environment, current: PassAcce
   environment.registerFunction('random(): double', () => {
     return current('random').capabilities.random
   })
-  // Who is viewing is the host's to say (0261). Without roles this is an error rather than false, or a
-  // `disabled` rule written `!hasRole(..)` would fail open: the engine refuses to be built first, and
-  // this is the floor under it for a caller that evaluates without one.
+  // Who is viewing is the host's to say (0261). Without roles this is an error, never false: false would
+  // guess that nobody holds a role, and `!hasRole("guest")` would show a field to everybody. Either way
+  // a rule could fail open, so the engine refuses to be built first; this is the floor for a caller without one.
   since('hasRole(string)', 'bool', (role: string) => {
     const { roles } = current('hasRole').capabilities
     if (roles === undefined) throw new Error('hasRole() needs the roles of whoever is filling the form in, and this pass carries none')
