@@ -16,7 +16,8 @@ import type { LogicRule } from './rules.js'
  * The form's behaviour.
  *
  * A rule has no id, so identity is `target`, `kind` and — for a `validate` —
- * its `code`, which is what distinguishes two validators on one field. Every
+ * its `code`, which is what distinguishes two validators on one field, and for
+ * an `offered` its `option`, which is what distinguishes two of those (0262). Every
  * difference is `lossy`: `visible` with `clearOnHide` decides whether an
  * answer is kept at all, `required` decides whether an existing submission is
  * still complete, and `computed` overwrites what was stored. None of that can
@@ -24,7 +25,8 @@ import type { LogicRule } from './rules.js'
  * the engine's job and not this function's.
  */
 export function compareRules(previous: readonly LogicRule[], next: readonly LogicRule[], renamed: ReadonlyMap<string, string>): Change[] {
-  const identity = (rule: LogicRule): string => `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}`
+  const identity = (rule: LogicRule): string =>
+    `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}${rule.option === undefined ? '' : `|${rule.option}`}`
 
   /*
    * The before-side read as though the renames had already happened.

@@ -211,7 +211,7 @@ export class FormancySelectField extends FieldComponentBase {
       @if (field.snapshot().description; as said) {
         <p data-formancy-part="description" [id]="field.snapshot().ids.description">{{ said }}</p>
       }
-      @for (option of options(); track option.value) {
+      @for (option of offered(); track option.value) {
         <span data-formancy-part="radio-option">
           <input
             type="radio"

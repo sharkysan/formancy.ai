@@ -1,0 +1,127 @@
+import { provideZonelessChangeDetection } from '@angular/core'
+import type { EnvironmentProviders, Provider } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { fireEvent, render, screen, within } from '@testing-library/angular'
+import { afterEach, describe, expect, test } from 'vitest'
+import { createFormEngine } from '@formancy/core'
+import type { FieldDef, FormSchema } from '@formancy/spec'
+import { FormancyForm, provideFormancy } from './index'
+import { provideFormancyMaterial } from '../material/src/index'
+
+afterEach(() => {
+  TestBed.resetTestingModule()
+  document.body.innerHTML = ''
+})
+
+/**
+ * The React binding's `offered.test.tsx`, case for case (0262): an option an `offered` rule
+ * withdraws is left out of every control that chooses from a field's own options, and still
+ * drawn, chosen, when the field holds it. Material's three controls of its own — its native
+ * select, its radio group, its group of ticks — run the same cases; a typeahead and a tag picker
+ * there are the default controls.
+ */
+const CLOCK = { now: () => 0, today: () => '2026-12-14', random: () => 0.5 }
+
+const STATUS = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+]
+
+type Control = 'select' | 'typeahead' | 'radio' | 'selectboxes' | 'tagpicker'
+
+const fieldFor = (control: Control): FieldDef => ({
+  key: 'status',
+  label: 'Status',
+  options: STATUS,
+  ...(control === 'typeahead'
+    ? { type: 'select', widget: 'typeahead' }
+    : control === 'tagpicker'
+      ? { type: 'selectboxes', widget: 'tagpicker' }
+      : { type: control }),
+})
+
+async function mount(control: Control, providers: Array<Provider | EnvironmentProviders>, initialValue?: Record<string, unknown>) {
+  const schema: FormSchema = {
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: { fields: [fieldFor(control), { key: 'note', type: 'text', label: 'Note' }] },
+    logic: { rules: [{ target: 'status', kind: 'offered', option: 'rejected', cel: 'note == "checked"' }] },
+  }
+  const engine = createFormEngine({ schema, capabilities: CLOCK, ...(initialValue === undefined ? {} : { initialValue }) })
+  const view = await render(FormancyForm, { providers: [provideZonelessChangeDetection(), provideFormancy(engine), ...providers] })
+  await view.fixture.whenStable()
+  return { engine, stable: () => view.fixture.whenStable() }
+}
+
+/** The option labels a control draws, opening the list first where it has one to open. */
+async function drawn(control: Control, stable: () => Promise<unknown>): Promise<string[]> {
+  switch (control) {
+    case 'select':
+      // The empty choice is the select's own, not one of the field's options.
+      return within(screen.getByRole('combobox', { name: 'Status' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent?.trim() ?? '')
+        .filter((label) => label !== '')
+    case 'radio':
+    case 'selectboxes':
+      return screen.getAllByRole<HTMLInputElement>(control === 'radio' ? 'radio' : 'checkbox').map((input) => input.labels?.[0]?.textContent?.trim() ?? '')
+    default: {
+      fireEvent.click(screen.getByRole('combobox', { name: 'Status' }))
+      await stable()
+      const labels = screen.queryAllByRole('option').map((option) => option.textContent?.trim() ?? '')
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Status' }), { key: 'Escape' })
+      await stable()
+      return labels
+    }
+  }
+}
+
+/** Every case, for the controls a set of providers draws. */
+function withdrawnOptionCases(renderer: string, controls: readonly Control[], providers: Array<Provider | EnvironmentProviders>): void {
+  describe.each(controls)(`a withdrawn option, in ${renderer}’s %s`, (control) => {
+    // The rule's purpose on screen: a control that drew every option would let anybody newly
+    // choose the one the rule withdraws, and the engine would not refuse it.
+    test('is not drawn while the rule’s condition is false, and is once it holds', async () => {
+      const { engine, stable } = await mount(control, providers)
+      expect(await drawn(control, stable)).toEqual(['Draft', 'Approved'])
+
+      engine.setValue(['note'], 'checked')
+      await stable()
+      expect(await drawn(control, stable)).toEqual(['Draft', 'Approved', 'Rejected'])
+    })
+
+    // A record holding the withdrawn value shows it, chosen. Left out, a select would show an
+    // empty box over a stored answer, and the next change would look as though the viewer had
+    // cleared it.
+    test('the field already holds is drawn, chosen', async () => {
+      const multiple = control === 'selectboxes' || control === 'tagpicker'
+      const { engine, stable } = await mount(control, providers, { status: multiple ? ['rejected'] : 'rejected' })
+
+      switch (control) {
+        case 'select':
+          expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' }).value).toBe('rejected')
+          break
+        case 'typeahead':
+          expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Status' }).value).toBe('Rejected')
+          break
+        case 'radio':
+          expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Rejected' }).checked).toBe(true)
+          break
+        case 'selectboxes':
+          expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Rejected' }).checked).toBe(true)
+          break
+        case 'tagpicker':
+          expect(screen.getByRole('button', { name: /Rejected/ })).toBeTruthy()
+          break
+      }
+      // Drawn among the others rather than in a place of its own, in a control that lists what it holds.
+      if (control !== 'tagpicker' && control !== 'typeahead') expect(await drawn(control, stable)).toEqual(['Draft', 'Approved', 'Rejected'])
+      expect(engine.getFieldSnapshot(['status']).withdrawn).toEqual(['rejected'])
+    })
+  })
+}
+
+withdrawnOptionCases('the default controls', ['select', 'typeahead', 'radio', 'selectboxes', 'tagpicker'], [])
+withdrawnOptionCases('Material', ['select', 'radio', 'selectboxes'], [...provideFormancyMaterial()])

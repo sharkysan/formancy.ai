@@ -1503,6 +1503,50 @@ server composes.
   `validate_form` and the authoring loop accept a document that a server passing no roles then
   refuses at publish, naming the roles.
 
+### A17. An option a rule withdraws is relied on to keep a value out
+
+*How it arises:* an `offered` rule keeps one of a field's own options on offer while its expression
+holds and withdraws it while it does not
+([0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)): a
+status only an administrator may set to *rejected*. Three things can go wrong. An integrator reads
+the withdrawal as a guarantee and stores, unchecked, a value somebody was never offered. A control
+leaves out a withdrawn value the record already holds, so a reviewer opening a record an
+administrator rejected sees an empty status, and saving a note stores the emptiness (B6). Or a rule
+that cannot be evaluated withdraws its option, and a person entitled to it cannot choose it.
+
+*Constraint:* the second and third are prevented; the first is not, and is stated. The engine never
+clears or refuses a withdrawn value, and every shipped choice control — the select, the typeahead,
+the radio group, the list of ticks and the tag picker, in React, Angular and Material — draws its
+options through one function, `withoutWithdrawn`, which keeps the field's own value listed, chosen.
+A rule that cannot be evaluated withdraws nothing (A5, [0022](../decisions/0022-fail-open-fail-closed.md)).
+The validator refuses an `option` the field does not list itself, so a misspelt rule cannot
+silently withdraw nothing, and an engine built over a document calling `hasRole` without roles is
+refused (A16).
+
+Verified by `packages/core/src/offered.test.ts` — *leaves a value already chosen as it is*, *that
+cannot be evaluated withdraws nothing*, which failed with an erroring rule made to withdraw, and
+*neither refuses nor clears a withdrawn value set directly, on either side*, which pins the
+residual below for a client's `setValue` and a server-mode engine; by each renderer's
+`offered.test`, whose cases for a value the field holds failed with `withoutWithdrawn` made to
+drop it; by the conformance case `offered option` in React, Angular and Material, which ends by
+submitting withdrawn values and having them accepted; and by
+`packages/spec/src/offered-errors.test.ts`.
+
+*Residual:*
+
+- **It is presentation, not access control.** A withdrawn value set with `setValue`, handed in as a
+  draft or posted to the server is stored, passes validation and is accepted by the replay. A host
+  that must refuse it does so in its own authorisation, which can tell a changed value from a kept
+  one; a `validate` rule saying the same as the offered one would also refuse a record holding the
+  value whenever anybody else saved it.
+- **The document lists every option.** Whoever reads the document, or the browser's copy of it,
+  sees the withdrawn options too; a withdrawn option is not a secret.
+- **Static options only.** An option a source provides cannot be withdrawn by a rule; such a list
+  is narrowed by its source.
+- **A control of a host's own decides for itself.** One drawing `def.options` as they are offers
+  what the rule withdraws; one dropping the field's own value shows it emptied. The start pages say
+  to draw through `withoutWithdrawn`; nothing in this repository can check a host's control.
+
 ## B — Correct data is lost or altered
 
 ### B1. Answers are orphaned when a field is renamed

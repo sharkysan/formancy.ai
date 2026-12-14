@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { withoutWithdrawn } from '@formancy/core'
 import { acceptRemoteAnswer, capRemoteAnswer, sameOptionsAnswers } from '@formancy/spec'
 import type { FieldDef, RemoteCompleteness, RemoteOption, RemoteOptionsAnswer } from '@formancy/spec'
 import { useFormEngine } from './context.js'
@@ -99,7 +100,7 @@ function ask(source: OptionsSource, request: OptionsRequest): Promise<RemoteOpti
 const NONE: readonly RemoteOption[] = []
 
 export function useSourcedOptions(
-  field: { def: FieldDef; value: unknown; path: string; disabled: boolean },
+  field: { def: FieldDef; value: unknown; withdrawn: readonly string[]; path: string; disabled: boolean },
   query: string,
   /**
    * Whether this instance is the one that will render.
@@ -306,12 +307,17 @@ export function useSourcedOptions(
     }
   }, [enabled, source, name, path, storedKey, named, engine, answersNow])
 
+  // The document's own options are the ones an `offered` rule can withdraw: those it does are left
+  // out, and the field's own answer stays among them, chosen, if it is one (0262).
   if (name === undefined) {
     return {
-      options: (field.def.options ?? []).map((option) => ({
-        value: option.value,
-        label: engine.text(option.label) ?? option.value,
-      })),
+      options: withoutWithdrawn(
+        (field.def.options ?? []).map((option) => ({
+          value: option.value,
+          label: engine.text(option.label) ?? option.value,
+        })),
+        field,
+      ),
       remote: null,
     }
   }

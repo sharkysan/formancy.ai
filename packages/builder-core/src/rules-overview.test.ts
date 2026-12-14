@@ -192,6 +192,31 @@ describe('why a field is shown or hidden now', () => {
     expect(engineSays(document, { age: 12 }, 'reason').required).toBe(true)
   })
 
+  // An offered rule is decided by a condition, as a visible one is. Without an effect of its own the
+  // overview listed it with nothing to say, and an author could not see why somebody lacks an
+  // option — nor, with two such rules on one field, which option each is about.
+  test('and for an offered rule, whether its option is offered now, as the engine withdraws it', () => {
+    const rule: LogicRule = { target: 'country', kind: 'offered', option: 'DE', cel: 'age != null && age >= 18.0' }
+    const document = { ...form([rule]), specVersion: '7' as const }
+
+    expect(explainRule(rule, document, { age: 30 }, english, capabilities)?.effect).toBe('“Germany” is offered now.')
+    expect(explainRule(rule, document, { age: 12 }, english, capabilities)?.effect).toBe('“Germany” is not offered now; a value already chosen stays.')
+    expect(explainRule(rule, document, { age: 12 }, german, capabilities)?.effect).toBe(
+      '„Germany“ wird jetzt nicht angeboten; ein schon gewählter Wert bleibt.',
+    )
+    expect(engineSays(document, { age: 12 }, 'country').withdrawn).toEqual(['DE'])
+  })
+
+  // The case an author most needs explained, as for visible: a rule that cannot be evaluated
+  // withdraws nothing, so the option is there while the condition says it should not be.
+  test('and when an offered rule cannot be decided, says that the option is offered because of it', () => {
+    const throwing: LogicRule = { target: 'country', kind: 'offered', option: 'DE', cel: 'address.city == "Bern"' }
+    const document = { ...form([throwing]), specVersion: '7' as const }
+
+    expect(explainRule(throwing, document, {}, english, capabilities)?.effect).toMatch(/^“Germany” is offered now, because the rule cannot be decided/)
+    expect(engineSays(document, {}, 'country').withdrawn).toEqual([])
+  })
+
   test('and no verdict for a rule in a repeater row, which has one per row', () => {
     // Evaluated against the form as a whole, `item` is not a variable and the rule
     // throws — so the overview would say "Shown now, because the rule cannot be

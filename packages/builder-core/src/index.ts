@@ -163,6 +163,7 @@ export {
   ruleSays,
   ruleTakesMessage,
   draftIsComplete,
+  offerableOptionsAt,
   operatorLabel,
   ruleKindHint,
   ruleKindLabel,

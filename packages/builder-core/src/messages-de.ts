@@ -275,6 +275,7 @@ export const BUILDER_MESSAGES_DE = {
   'logic.check.example': 'email-bereits-vergeben',
   'logic.message': 'Was sie sagt, wenn eine Antwort abgelehnt wird',
   'logic.message.example': 'Reisende müssen mindestens 18 sein.',
+  'logic.option': 'Welche Option',
   'logic.calculation': 'Die Berechnung',
   'logic.calculation.example': 'menge * stueckpreis',
   'logic.match': 'Zutreffen müssen',
@@ -322,6 +323,10 @@ export const BUILDER_MESSAGES_DE = {
   'overview.now.skip.holds': 'Wird jetzt übersprungen.',
   'overview.now.skip.fails': 'Wird jetzt nicht übersprungen.',
   'overview.now.skip.undecided': 'Wird jetzt nicht übersprungen, weil die Regel sich nicht entscheiden lässt.',
+  'overview.now.offered.holds': '„{option}“ wird jetzt angeboten.',
+  'overview.now.offered.fails': '„{option}“ wird jetzt nicht angeboten; ein schon gewählter Wert bleibt.',
+  'overview.now.offered.undecided':
+    '„{option}“ wird jetzt angeboten, weil die Regel sich nicht entscheiden lässt: Eine Regel, die scheitert, zieht nichts zurück.',
   'overview.row': 'Zeile {number}',
   'overview.rows.none': 'Die Vorschau hat noch keine Zeilen, also gibt es nichts zu entscheiden.',
   // Not "Regel hinzufügen" again: in German the draft's submit and the button that
@@ -494,6 +499,8 @@ export const BUILDER_MESSAGES_DE = {
   'rule.required.hint': 'Nur solange die Bedingung gilt.',
   'rule.disabled.label': 'Sperre dieses Feld, wenn',
   'rule.disabled.hint': 'Sichtbar, aber nicht bearbeitbar.',
+  'rule.offered.label': 'Option angeboten',
+  'rule.offered.hint': 'Bietet eine Option nur an, solange die Bedingung gilt',
   'rule.validate.label': 'Lehne die Antwort ab, außer wenn',
   'rule.validate.hint': 'Die Bedingung muss gelten, damit das Formular abgeschickt werden kann.',
   'rule.check.label': 'Frag die Installation nach der Antwort',

@@ -362,3 +362,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0259](0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md) | The image runs an exact Node 26, the active LTS, and the node job runs the server on it | accepted |
 | [0260](0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md) | A document's rules are compiled once and shared by every engine | accepted |
 | [0261](0261-a-rule-can-ask-who-is-filling-the-form-in.md) | A rule can ask who is filling the form in, and a host that cannot say is refused | accepted |
+| [0262](0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md) | A rule can withdraw an option, and a value already chosen stays | accepted |

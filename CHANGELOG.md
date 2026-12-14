@@ -10,6 +10,33 @@ later.
 
 ## Unreleased
 
+**Added: a rule can withdraw an option, and a value already chosen stays**, with an `offered` rule
+in spec 7: `{ "target": "status", "kind": "offered", "option": "rejected", "cel":
+"hasRole(\"admin\")" }`. A choice is often not the same choice for everybody — a status only an
+administrator may set to *rejected*, a delivery option not offered to one country — and a document
+could hide a whole field but not one of its options, so a host kept a document per viewer or
+filtered the options in its own markup, where the replay and the builders could not see it. While
+the expression holds the option is on offer; while it is false it is withdrawn from what can be
+newly chosen, in every choice control of React, Angular and Angular Material — the select, the
+typeahead, the radio group, the list of ticks and the tag picker. A value already chosen stays: the
+engine never clears or refuses it, and the control still lists the field's own value, chosen,
+because a record an administrator rejected would otherwise open empty for a reviewer, and the
+reviewer's next save would store that. A rule that cannot be evaluated withdraws nothing, as a
+broken `visible` rule shows its field. `FieldSnapshot.withdrawn` lists what is withdrawn now, and
+`withoutWithdrawn` in `@formancy/core` is the one function every shipped control draws by, and a
+control of a host's own can. `option` names one of the options a dropdown, a radio group or a list
+of ticks lists itself, with no source — anything else is refused at publish as
+`rule.unknownOption` — one rule per option; a field in a repeater's rows is refused as
+`rule.offeredInRow`. Its expression may read the clock and `hasRole`, as a `visible` rule's may, and
+not `random()`. Both builders write it with the condition editor, as "Option offered", with the
+option picked from the field's own and nothing picked until the author picks; the rules overview
+says, by the option's label, whether it is offered now. The conformance suite gains `expectOptions`,
+read by a driver's `optionsOf`, and a case holding all three renderers to it; the playground
+withdraws express delivery for Germany. It is presentation, not access control: a withdrawn value
+set directly, handed in or posted is kept and passes validation, on the server too (SAFETY-ANALYSIS
+A17). `@formancy/core` measures 19.859 kB brotli with it, of its 20 kB budget
+([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
 **Added: a rule can ask who is filling the form in**, with `hasRole("reviewer")`, in spec 7. A form
 often differs by who fills it in — a field a reviewer sets and an author may not — and a document
 had no way to say so: a host kept two documents, or hid the field in its own markup where the
@@ -771,6 +798,15 @@ calls them (0252).
   `read only form editable` cases**, saying so, and one that drops `readOnly` from its mount
   options fails the first: it finds the submit a form opened read-only does not draw. A driver for
   a renderer implements both and passes `readOnly` to the engine ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+- **`FieldSnapshot` has a required `withdrawn`**, in `@formancy/core`, and so React's
+  `FieldBinding`: a snapshot built by hand does not compile until it gives one, `withdrawn: []` for a
+  field no `offered` rule withdraws from. One from the engine has it
+  ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+- **A conformance driver without `optionsOf` fails the `offered option` case**, saying so, rather
+  than passing options it never read. A driver for a renderer implements it, reading the options by
+  role inside the control the field's accessible name finds; one with no page skips the case by
+  name, with its reason
+  ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 
 ## 0.14.0 — 2026-11-16
 

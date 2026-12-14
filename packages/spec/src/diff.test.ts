@@ -712,3 +712,39 @@ describe('a rename and the rules that mention the field', () => {
     expect(changes.map((change) => change.kind)).toEqual(['field.renamed'])
   })
 })
+
+describe('an offered rule, compared across versions (0262)', () => {
+  const reviewForm = (rules: NonNullable<FormSchema['logic']>): FormSchema => ({
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: {
+      fields: [
+        {
+          key: 'status',
+          type: 'select',
+          options: [
+            { value: 'approved', label: 'Approved' },
+            { value: 'rejected', label: 'Rejected' },
+          ],
+        },
+      ],
+    },
+    logic: rules,
+  })
+
+  test('is one rule per option, so dropping one of two is reported as removed', () => {
+    // Identified by target and kind alone, the two collapse into one and the survivor matches
+    // itself: taking away the rule that kept «rejected» from everybody but an administrator
+    // reported nothing.
+    const before = reviewForm({
+      rules: [
+        { target: 'status', kind: 'offered', option: 'rejected', cel: 'hasRole("admin")' },
+        { target: 'status', kind: 'offered', option: 'approved', cel: 'hasRole("reviewer")' },
+      ],
+    })
+    const after = reviewForm({ rules: [{ target: 'status', kind: 'offered', option: 'approved', cel: 'hasRole("reviewer")' }] })
+
+    expect(diffSchemas(before, after).map((change) => change.kind)).toEqual(['rule.removed'])
+  })
+})

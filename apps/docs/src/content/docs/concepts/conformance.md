@@ -32,7 +32,8 @@ Write it once, verify it in five places.
 A renderer adapts itself to the suite through a small driver interface —
 `mount`, `fill`, `activate`, `visibleFields`, `valueOf`, `errorsFor`,
 `currentPage`, `ariaSnapshot`, `submit`, `shownOf` for the text a control shows, and
-`offers` and `readOnlyOf` for whether a control is drawn and whether a box takes an answer —
+`offers` and `readOnlyOf` for whether a control is drawn and whether a box takes an answer, and
+`optionsOf` for the options a choice draws —
 and then:
 
 ```ts
@@ -123,6 +124,17 @@ the driver would look for the group it replaced. It refuses `expectOffered` of `
 on a form without pages, where `false` asserts nothing
 ([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
+### What a choice offers
+
+`expectOptions` names, for a select, a radio group or a list of ticks, the option values a person
+can choose from, exactly and in the order drawn: `{ "status": ["draft", "approved"] }`. The driver's
+`optionsOf` reads them by role inside the control its accessible name finds — a select's options
+but its empty one, the group's radios or boxes. An option an `offered` rule withdraws is not among
+them, and one the field already holds is. The validator refuses the step for any other kind of
+field, which has no options to leave out, so an empty list there would assert nothing. A driver
+without `optionsOf` fails the case, saying so, as one without `shownOf` does
+([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
 A `false` from `offers` is only worth something next to a `true` for the same control, so the
 read-only case ships with an editable companion, mounted with the same record, that finds every
 control the first does not. Both methods are optional, as `shownOf` is, and a case asking a driver
@@ -155,6 +167,7 @@ Each encodes semantics the engine and the renderers must implement, and
 | select boxes | several answers from one list, stored in the list's own order |
 | suggested value | a suggestion fills a new form and follows what it reads until somebody answers the field, so a control that writes its value back on its own, answering it for the person, is caught (spec 7) |
 | suggested pair | two suggestions that read each other fill each other whichever is typed, again after the first was answered, and the form sends both as answers (spec 7) |
+| offered option | an option an `offered` rule withdraws is not offered by a select, a radio group or a list of ticks, comes back when the rule holds, and stays listed, chosen, on a field that already holds it; a withdrawn tick, once unticked, goes, and the answers holding withdrawn values are sent and accepted (spec 7) |
 | ranking | the order chosen is the answer, and an untouched ranking holds nothing |
 | matrix | a group per row of radios named by column, the answer per row, and a required one needs every row |
 | translated labels | a form written in message references renders in its default locale |

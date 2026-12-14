@@ -1,4 +1,5 @@
 import { STARTER_MESSAGES } from './starter-messages.js'
+import { DELIVERY_PICTURES } from './starter-pictures.js'
 import type { FormSchema } from '@formancy/spec'
 
 /**
@@ -22,17 +23,6 @@ import type { FormSchema } from '@formancy/spec'
  * through, and the engine falls back to the default locale for the rest
  * rather than printing a message id at somebody.
  */
-/**
- * An option's picture, carried inside the document as a `data:image/svg+xml` address,
- * so the demo needs no image host and tells no third party who opened it (0126). A
- * mid-grey stroke, because a picture in an `<img>` does not inherit the page's colour
- * and has to read on a light theme and a dark one alike.
- */
-const picture = (body: string): string =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 36" fill="none" stroke="#8a94a6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`,
-  )}`
-
 /** The areas *Where to collect it* is narrowed by: the source is told the one chosen (0252). */
 const AREAS = ['german', 'french', 'italian'].map((area) => ({ value: area, label: { $t: `pickupArea.${area}` } }))
 
@@ -81,18 +71,8 @@ export const STARTER_SCHEMA = {
         // Pictures on the options: decoration here, since the label already says what
         // each one is — so no text alternative, and a screen reader hears the label alone.
         options: [
-          {
-            value: 'standard',
-            label: { $t: 'delivery.standard' },
-            image: { src: picture('<rect x="12" y="10" width="24" height="18" rx="2"/><path d="M12 16h24"/>') },
-          },
-          {
-            value: 'express',
-            label: { $t: 'delivery.express' },
-            image: {
-              src: picture('<rect x="18" y="10" width="24" height="18" rx="2"/><path d="M18 16h24M4 14h9M7 20h7M4 26h9"/>'),
-            },
-          },
+          { value: 'standard', label: { $t: 'delivery.standard' }, image: { src: DELIVERY_PICTURES.standard } },
+          { value: 'express', label: { $t: 'delivery.express' }, image: { src: DELIVERY_PICTURES.express } },
         ],
       },
       { key: 'wantedBy', type: 'date', label: { $t: 'wantedBy' } },
@@ -573,6 +553,10 @@ export const STARTER_SCHEMA = {
       },
       // Express delivery needs a date; standard does not.
       { target: 'wantedBy', kind: 'required', cel: 'delivery == "express"' },
+      // An option offered while a condition holds (spec 7, 0262): express is withdrawn for Germany. Pick Germany and it is no
+      // longer offered; choose express first and then Germany, and the choice stays, drawn and chosen — the rule decides
+      // what can be newly chosen, never clears an answer. Not access control: express handed in for Germany is accepted.
+      { target: 'delivery', kind: 'offered', option: 'express', cel: 'country != "DE"' },
       // A suggestion (spec 7, 0249): a week from today, in a new form, until somebody picks a
       // day of their own — from then on the day is theirs. `today()` is an instant, so the day is
       // its first ten characters; written whole, a date field would not take it.

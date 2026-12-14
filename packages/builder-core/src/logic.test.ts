@@ -7,6 +7,7 @@ import {
   ruleSays,
   ruleTakesMessage,
   draftIsComplete,
+  offerableOptionsAt,
   kindCarriesCondition,
   kindWrites,
   operatorLabel,
@@ -139,6 +140,98 @@ describe('where a suggestion is offered (0249)', () => {
   test('nor where the panel does not say which field the rule is for', () => {
     // Without a target there is no knowing whether the validator would take one.
     expect(ruleKindsFor('field').map((choice) => choice.id)).not.toContain('suggest')
+  })
+})
+
+describe('an offered rule the editor composes (0262)', () => {
+  const noted: ConditionDraft = { join: 'all', items: [{ field: 'note', operator: 'isAnswered', text: '' }] }
+  const fields = [{ path: 'note', label: 'Note', kind: 'text' as const, options: [] }]
+  const status = [
+    { value: 'draft', label: 'Draft' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'rejected', label: { $t: 'status.rejected' } },
+  ]
+  const document = {
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: {
+      fields: [
+        { key: 'status', type: 'select', label: 'Status', options: status },
+        { key: 'decision', type: 'radio', label: 'Decision', options: status },
+        { key: 'order', type: 'ranking', label: 'Order', options: status },
+        { key: 'region', type: 'select', label: 'Region', optionsSource: 'regions' },
+        { key: 'items', type: 'repeater', label: 'Items', fields: [{ key: 'phase', type: 'select', label: 'Phase', options: status }] },
+        { key: 'note', type: 'text', label: 'Note' },
+      ],
+    },
+    i18n: { defaultLocale: 'en', messages: { en: { 'status.rejected': 'Rejected' } } },
+  } as unknown as FormSchema
+  const offeredOn = (target: string, at: FormSchema = document): boolean =>
+    ruleKindsFor('field', { document: at, target }).some((choice) => choice.id === 'offered')
+
+  // The rule names the option it keeps on offer; composed without it, the schema refuses the rule
+  // and the panel's "Add rule" would add nothing.
+  test('carries the option it keeps on offer, beside the condition', () => {
+    const rule = composeRule({ kind: 'offered', target: 'status', draft: noted, fields, check: '', option: 'rejected' })
+
+    expect(rule).toMatchObject({ target: 'status', kind: 'offered', option: 'rejected' })
+    // Written as the condition editor writes every condition: CEL, with the comparison beside it.
+    expect(rule.cel).toContain('note')
+    expect(rule.editor).toBeDefined()
+    const outcome = validateSchema({ ...document, logic: { rules: [rule] } })
+    expect(outcome.valid ? [] : outcome.errors).toEqual([])
+  })
+
+  // Every other kind refuses an option: a panel still holding one from the kind chosen before
+  // would write a rule the schema refuses.
+  test('and no other kind carries one, whatever the panel still holds', () => {
+    expect(composeRule({ kind: 'visible', target: 'status', draft: noted, fields, check: '', option: 'rejected' })).not.toHaveProperty('option')
+  })
+
+  // A rule withdrawing nothing in particular cannot be added: the schema refuses an offered rule
+  // without an option, so the button would fail every time it was pressed.
+  test('is incomplete without an option, and complete with one', () => {
+    expect(draftIsComplete({ kind: 'offered', draft: noted, check: '' })).toBe(false)
+    expect(draftIsComplete({ kind: 'offered', draft: noted, check: '', option: '' })).toBe(false)
+    expect(draftIsComplete({ kind: 'offered', draft: noted, check: '', option: 'rejected' })).toBe(true)
+  })
+
+  // What the picker lists, decided once for both builders from the spec's own answer: a picker
+  // offering a ranking's or a source's values would offer an option refused every time.
+  test('may name only the options its field chooses from, labelled in the document’s language', () => {
+    expect(offerableOptionsAt(document, 'status')).toEqual([
+      { value: 'draft', label: 'Draft' },
+      { value: 'approved', label: 'Approved' },
+      { value: 'rejected', label: 'Rejected' },
+    ])
+    expect(['order', 'region', 'items[].phase', 'note'].filter((target) => offerableOptionsAt(document, target).length > 0)).toEqual([])
+  })
+
+  // A second rule for the same option is a duplicate the validator refuses; the picker lists only
+  // the options no offered rule on the field names yet.
+  test('and not one another offered rule on the field already names', () => {
+    const one = { ...document, logic: { rules: [{ target: 'status', kind: 'offered', option: 'rejected', cel: 'true' }] } } as FormSchema
+    expect(offerableOptionsAt(one, 'status').map((option) => option.value)).toEqual(['draft', 'approved'])
+    expect(offerableOptionsAt(one, 'decision').map((option) => option.value)).toEqual(['draft', 'approved', 'rejected'])
+  })
+
+  // Offered everywhere, the kind select would hold a choice the validator refuses on a ranking, a
+  // field with a source, a row, a text field, and in any document before version 7.
+  test('is offered on a field with options of its own to withdraw, and nowhere else', () => {
+    expect([offeredOn('status'), offeredOn('decision')]).toEqual([true, true])
+    expect(['order', 'region', 'items[].phase', 'note'].filter((target) => offeredOn(target))).toEqual([])
+    expect(offeredOn('status', { ...document, specVersion: '6' })).toBe(false)
+    expect(ruleKindsFor('field').map((choice) => choice.id)).not.toContain('offered')
+  })
+
+  // Once every option has a rule, a further one could only duplicate one of them.
+  test('and not on a field whose every option an offered rule already names', () => {
+    const all = {
+      ...document,
+      logic: { rules: ['draft', 'approved', 'rejected'].map((option) => ({ target: 'status', kind: 'offered', option, cel: 'true' })) },
+    } as FormSchema
+    expect(offeredOn('status', all)).toBe(false)
   })
 })
 

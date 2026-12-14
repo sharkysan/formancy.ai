@@ -629,3 +629,40 @@ describe('expectReadOnly', () => {
     expect(validateFixture(fixed({}))).toEqual([{ path: 'steps[0].expectReadOnly', message: 'expected at least one path' }])
   })
 })
+
+describe('expectOptions', () => {
+  const choices: ConformanceSchema = {
+    specVersion: '7',
+    id: 'choices',
+    title: 'Choices',
+    model: {
+      fields: [
+        { key: 'status', type: 'select', label: 'Status', options: [{ value: 'draft', label: 'Draft' }] },
+        { key: 'decision', type: 'radio', label: 'Decision', options: [{ value: 'draft', label: 'Draft' }] },
+        { key: 'labels', type: 'selectboxes', label: 'Labels', options: [{ value: 'draft', label: 'Draft' }] },
+        { key: 'note', type: 'text', label: 'Note' },
+      ],
+    },
+  }
+  const listing = (payload: unknown): unknown => ({ name: 'listing', schema: choices, steps: [{ expectOptions: payload }] })
+
+  test('is accepted for a select, a radio group and a list of ticks, and an empty list', () => {
+    expect(validateFixture(listing({ status: ['draft'], decision: [], labels: ['draft'] }))).toEqual([])
+  })
+
+  // A field with no options to draw has none to leave out, so an empty list for it would pass
+  // whatever the renderer drew: the case would assert nothing while reading as though it did.
+  test('is refused for a field that draws no options, a path no field has, and no paths', () => {
+    expect(validateFixture(listing({ note: [] }))).toEqual([
+      { path: 'steps[0].expectOptions.note', message: 'expected a select, a radio group or a list of ticks, but "note" is a text' },
+    ])
+    expect(validateFixture(listing({ phone: [] }))).toEqual([{ path: 'steps[0].expectOptions.phone', message: 'no field at path "phone"' }])
+    expect(validateFixture(listing({}))).toEqual([{ path: 'steps[0].expectOptions', message: 'expected at least one path' }])
+  })
+
+  test('is refused for an answer that is not a list of option values', () => {
+    expect(validateFixture(listing({ status: 'draft' }))).toEqual([
+      { path: 'steps[0].expectOptions.status', message: 'expected an array of option values, in the order drawn' },
+    ])
+  })
+})

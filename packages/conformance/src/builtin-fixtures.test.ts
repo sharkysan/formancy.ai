@@ -74,6 +74,7 @@ describe('builtinFixtures', () => {
       'a suggested value fills a new form until somebody answers the field',
       'a time or instant with a precision keeps the digits it was given, and refuses an entry that stops short',
       'a wizard validates the current page on next and the whole form on submit',
+      'an option a rule withdraws is not offered, and an answer that holds it keeps it',
       'conditional visibility follows country',
       "several answers from one list, stored in the list's own order",
       'the same form opened to edit offers what a read-only one does not',

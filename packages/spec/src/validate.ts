@@ -15,6 +15,7 @@ import { optionImageRefusal } from './option-image.js'
 import { schemaError } from './schema-errors.js'
 import { temporalBoundErrors } from './temporal-bounds.js'
 import { suggestErrors } from './suggest-errors.js'
+import { offeredErrors } from './offered-errors.js'
 import { optionsReadsErrors } from './options-reads-errors.js'
 import { numberDisplayErrors } from './number-display.js'
 import type { SchemaError } from './schema-errors.js'
@@ -251,7 +252,8 @@ function repeatedValues(entries: ReadonlyArray<{ value: string }>): number[] {
 
 /** Rules about the logic section: each rule must aim at a real field, and a
  *  field can carry at most one rule per kind (validate excepted: each validate
- *  rule is its own independent check). Two visibility rules on one field would
+ *  rule is its own independent check; and an offered rule one per option, since
+ *  each keeps a different option on offer). Two visibility rules on one field would
  *  have no defined winner, and silently picking one is worse than refusing. */
 function logicErrors(schema: FormSchema): SchemaError[] {
   const rules = schema.logic?.rules
@@ -298,7 +300,8 @@ function logicErrors(schema: FormSchema): SchemaError[] {
         errors.push(schemaError(`/logic/rules/${String(index)}/runsOn`, 'rule.runsOn', { kind: rule.kind }))
       }
 
-      const claim = `${rule.kind}:${rule.target}`
+      // One offered rule per option rather than per field: each keeps a different option on offer (0262).
+      const claim = rule.kind === 'offered' ? `${rule.kind}:${rule.target}:${rule.option ?? ''}` : `${rule.kind}:${rule.target}`
       if (claimedKinds.has(claim)) {
         errors.push(
           schemaError(`/logic/rules/${String(index)}`, 'rule.duplicate', {
@@ -311,7 +314,7 @@ function logicErrors(schema: FormSchema): SchemaError[] {
     }
   }
 
-  errors.push(...sharedCodeErrors(rules), ...suggestErrors(schema))
+  errors.push(...sharedCodeErrors(rules), ...suggestErrors(schema), ...offeredErrors(schema))
   return errors
 }
 

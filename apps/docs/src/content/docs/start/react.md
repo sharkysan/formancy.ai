@@ -422,6 +422,13 @@ the summary names and cannot take anybody to. The built-in controls do the same 
 carries it on its fieldset, and a signature on the box its name is typed into
 ([0186](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0186-a-fields-control-id-names-its-group-or-its-control.md)).
 
+A choice of your own draws what is on offer now. An `offered` rule can withdraw one of a field's
+options while its condition is false: `field.withdrawn` lists them, and `withoutWithdrawn(options, field)`
+from `@formancy/core` is what the shipped controls draw by — every option but the withdrawn ones,
+except the field's own value, which stays listed, chosen. A control drawing `def.options` as they
+are lets anybody choose what the rule withdraws
+([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
 A field a `computed` rule writes has `field.readOnly` set, and `setValue` on it
 does nothing: its value is the rule's. Draw it with `readOnly` as the built-in
 controls do, or the person types into a box that does not keep what they type

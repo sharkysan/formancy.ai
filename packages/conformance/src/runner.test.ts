@@ -787,3 +787,29 @@ describe('expectReadOnly', () => {
     expect(result.failure?.message).toContain('readOnlyOf')
   })
 })
+
+/**
+ * The options a control draws to choose from (0262): an option an `offered` rule withdraws is not
+ * among them, and a stored one stays. Read through `RendererDriver.optionsOf`.
+ */
+describe('expectOptions', () => {
+  const listing: Fixture = { name: 'what can be chosen', schema: contact, steps: [{ expectOptions: { country: ['CH', 'DE'] } }] }
+
+  test('passes when the control draws the options the step says, in its order', async () => {
+    expect((await runFixture(listing, createFakeDriver({ options: { country: ['CH', 'DE'] } }))).status).toBe('passed')
+  })
+
+  // A renderer that drew every option would let anybody newly choose one a rule withdraws.
+  test('fails, saying what was drawn, when the options differ', async () => {
+    const result = await runFixture(listing, createFakeDriver({ options: { country: ['CH', 'DE', 'FR'] } }))
+    expect(result.failure?.kind).toBe('expectOptions')
+    expect(result.failure?.actual).toEqual({ country: ['CH', 'DE', 'FR'] })
+  })
+
+  // Passing for a driver that cannot look would certify a renderer for options nobody looked at.
+  test('fails for a driver that cannot say what a control draws, saying so', async () => {
+    const result = await runFixture(listing, createFakeDriver())
+    expect(result.failure?.kind).toBe('expectOptions')
+    expect(result.failure?.message).toContain('optionsOf')
+  })
+})

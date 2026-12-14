@@ -133,6 +133,20 @@ export async function performStep(step: FixtureStep, context: RunContext): Promi
     return { detail: 'which controls take an answer differs', expected: step.expectReadOnly, actual }
   }
 
+  if ('expectOptions' in step) {
+    if (driver.optionsOf === undefined) {
+      return {
+        detail: 'this driver has no optionsOf, so it cannot say what a control offers to choose; implement it, or skip the case saying why',
+        expected: step.expectOptions,
+        actual: undefined,
+      }
+    }
+    const actual: Record<string, readonly string[]> = {}
+    for (const path of Object.keys(step.expectOptions)) actual[path] = await driver.optionsOf(path)
+    if (structuralEqual(step.expectOptions, actual)) return undefined
+    return { detail: 'the options a person can choose from differ', expected: step.expectOptions, actual }
+  }
+
   if ('expectErrors' in step) {
     const messages = await driver.errorsFor()
     const expected: Record<string, readonly string[]> = {}
@@ -212,6 +226,7 @@ export const MUTATES: Record<StepKind, boolean> = {
   expectShown: false,
   expectOffered: false,
   expectReadOnly: false,
+  expectOptions: false,
   expectErrors: false,
   expectNoErrors: false,
   expectSubmit: false,

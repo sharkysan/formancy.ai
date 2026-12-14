@@ -233,6 +233,15 @@ on its own would be a change for every capability, which the core's budget does 
 change still planned; a host keeps `roles()` answering for the engine's life instead (0261, pinned
 in `viewer-roles.test.ts`).
 
+**An option a rule withdraws is withdrawn from the controls, not from what is accepted.** The cost
+of [0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md). A withdrawn value set with `setValue`, handed in as a draft or posted is stored, passes
+validation and is accepted by the replay; the engine refusing it would refuse a record holding a
+value somebody allowed to set it set, whenever anybody else saved it. A host that must refuse it
+does so in its own authorisation. The document lists every option, so a withdrawn one is no secret
+either. Pinned by *neither refuses nor clears a withdrawn value set directly* in
+`packages/core/src/offered.test.ts` (SAFETY-ANALYSIS A17). And only a field's own options can be
+withdrawn, outside a repeater's rows, one rule per option.
+
 **A server that cannot say who is viewing refuses a form that asks.** The publish gate builds its
 engine with the deployment's own capabilities, so a deployment passing no `roles` refuses to
 publish a document calling `hasRole`, which it could replay no response to. `@formancy/server`

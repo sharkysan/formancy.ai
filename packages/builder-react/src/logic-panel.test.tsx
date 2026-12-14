@@ -537,6 +537,89 @@ describe('a suggested value (0249)', () => {
   })
 })
 
+describe('an option offered (0262)', () => {
+  /*
+   * Written with the condition editor, as `visible` is, and naming one of the field's own options,
+   * picked from a list rather than typed: a value typed wrong would be refused at publish. Which
+   * options the list holds, and on which fields the kind is offered, is the core's
+   * (`offerableOptionsAt`, `ruleKindsFor`), so this panel and the Angular one cannot differ.
+   */
+  const review: FormSchema = {
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: {
+      fields: [
+        {
+          key: 'status',
+          type: 'select',
+          label: 'Status',
+          options: [
+            { value: 'draft', label: 'Draft' },
+            { value: 'approved', label: 'Approved' },
+            { value: 'rejected', label: 'Rejected' },
+          ],
+        },
+        { key: 'note', type: 'text', label: 'Note' },
+      ],
+    },
+  }
+  const mountOn = (keyPath: string[]): ReturnType<typeof createBuilderSession> => {
+    const session = createBuilderSession(review)
+    render(<LogicPanel session={session} keyPath={keyPath} />)
+    return session
+  }
+  const kindChooser = (): HTMLSelectElement => screen.getByRole<HTMLSelectElement>('combobox', { name: /what the rule does/i })
+  const kinds = (): string[] => Array.from(kindChooser().options, (option) => option.value)
+  const optionChooser = (): HTMLSelectElement => screen.getByRole<HTMLSelectElement>('combobox', { name: /which option/i })
+  const addButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: /^add rule$/i })
+
+  // The whole path an author takes. Nothing is picked until they pick, so a rule cannot be added
+  // naming an option nobody chose, and the list holds the field's own options by their labels.
+  test('is offered on a field with options of its own, asks which, and writes it beside the condition', async () => {
+    const user = userEvent.setup()
+    const session = mountOn(['status'])
+
+    await user.click(screen.getByRole('button', { name: /add a rule/i }))
+    await user.selectOptions(kindChooser(), 'offered')
+    expect(optionChooser().value).toBe('')
+    expect(Array.from(optionChooser().options, (option) => option.textContent)).toEqual(['', 'Draft', 'Approved', 'Rejected'])
+    await user.selectOptions(screen.getByLabelText('Field'), 'note')
+    await user.type(screen.getByLabelText('Value'), 'checked')
+    expect(addButton().disabled).toBe(true)
+    await user.selectOptions(optionChooser(), 'rejected')
+    await user.click(addButton())
+
+    expect(rulesOf(session)).toMatchObject([{ target: 'status', kind: 'offered', option: 'rejected', cel: 'note == "checked"' }])
+  })
+
+  // A pick kept across a change of kind would be written for an option the author last saw chosen
+  // under another kind, if at all.
+  test('and forgets the option picked once the kind is changed', async () => {
+    const user = userEvent.setup()
+    mountOn(['status'])
+
+    await user.click(screen.getByRole('button', { name: /add a rule/i }))
+    await user.selectOptions(kindChooser(), 'offered')
+    await user.selectOptions(optionChooser(), 'rejected')
+    await user.selectOptions(kindChooser(), 'visible')
+    expect(screen.queryByRole('combobox', { name: /which option/i })).toBeNull()
+    await user.selectOptions(kindChooser(), 'offered')
+
+    expect(optionChooser().value).toBe('')
+  })
+
+  test('and is not offered on a field with no options of its own to withdraw', async () => {
+    const user = userEvent.setup()
+    mountOn(['note'])
+
+    await user.click(screen.getByRole('button', { name: /add a rule/i }))
+
+    expect(kinds()).toContain('visible')
+    expect(kinds()).not.toContain('offered')
+  })
+})
+
 describe('the condition editor, rebuilt on one model (0127)', () => {
   const trip: FormSchema = {
     specVersion: '4',

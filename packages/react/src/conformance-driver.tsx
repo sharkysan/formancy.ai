@@ -232,9 +232,13 @@ export function createReactDriver(): RendererDriver {
       if (def?.type === 'selectboxes') {
         const group = screen.getByRole('group', { name: labelOf(path) })
         const wanted = new Set((Array.isArray(value) ? value : []).map(String))
-        for (const option of def.options ?? []) {
-          const box = within(group).getByLabelText<HTMLInputElement>(textOf(option.label) ?? option.value)
-          if (box.checked !== wanted.has(option.value)) {
+        // The boxes drawn, not the document's options: one an `offered` rule withdraws is not drawn
+        // (0262), and a value nobody can tick is refused here as the radio group's is above.
+        const boxes = within(group).getAllByRole<HTMLInputElement>('checkbox')
+        const missing = [...wanted].find((wish) => !boxes.some((box) => box.value === wish))
+        if (missing !== undefined) throw new Error(`No option "${missing}" on "${path}"`)
+        for (const box of boxes) {
+          if (box.checked !== wanted.has(box.value)) {
             await settle(() => {
               fireEvent.click(box)
             })
@@ -274,6 +278,18 @@ export function createReactDriver(): RendererDriver {
       const control = controlFor(path)
       if (control === undefined) throw new Error(`No control in the tree for "${path}"`)
       return (control as HTMLInputElement).readOnly === true || control.getAttribute('aria-readonly') === 'true'
+    },
+
+    async optionsOf(path) {
+      // Found by role inside the control its name finds, as a person meets them: a radio group's
+      // radios, a list of ticks' boxes, a select's options but its empty one (0262).
+      const control = controlFor(path)
+      if (control === undefined) throw new Error(`No control in the tree for "${path}"`)
+      const role = control.tagName === 'SELECT' ? 'option' : within(control).queryAllByRole('radio').length > 0 ? 'radio' : 'checkbox'
+      return within(control)
+        .queryAllByRole<HTMLInputElement | HTMLOptionElement>(role)
+        .map((option) => option.value)
+        .filter((value) => value !== '')
     },
 
     async visibleFields() {

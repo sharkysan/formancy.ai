@@ -30,11 +30,14 @@ what depends on what.
 | `required` | the field is required, on top of any fixed `required` |
 | `computed` | the result is written into the field, and nothing else writes it ([below](#a-computed-field-is-read-only)) |
 | `suggest` | the result is written into the field in a new form until somebody answers it, spec 7 ([below](#a-suggested-value-is-the-persons-once-they-answer)) |
+| `offered` | the field's option named by `option` is on offer; while false it is withdrawn from what can be newly chosen, and a value already chosen stays, spec 7 ([below](#an-option-a-rule-withdraws)) |
 | `validate` | *false* means the field carries the error named by `code` |
 
 A field may carry one rule per kind — two visibility rules would have no defined
 winner, and silently picking one is worse than refusing. `validate` is the
 exception: each is an independent check, so a field can have as many as it needs.
+`offered` is one rule per option: a field can withdraw two options by two rules, each
+with its own condition, and not one option by two.
 
 ## What a rule says
 
@@ -247,6 +250,42 @@ What a pair does not do:
   In a new form that writes `null` into the later field, where the plain rule leaves it absent.
 - **Typing a field with the value it already holds fills the other at the next change**, not at
   once: nothing changed, so no pass runs.
+
+## An option a rule withdraws
+
+An `offered` rule, new in spec version 7 and in no release yet, keeps one of its field's own options
+on offer while its expression is true:
+
+```json
+{ "target": "status", "kind": "offered", "option": "rejected", "cel": "hasRole(\"admin\")" }
+```
+
+While the expression is false, *rejected* is withdrawn: the field's control leaves it out of what
+can be newly chosen — a select's list, a radio group, a list of ticks, a typeahead's matches and a
+tag picker's. **A value already chosen stays.** The engine never clears or refuses it, and the
+control still lists the field's own value, chosen, so a record an administrator rejected opens for
+a reviewer showing *Rejected*, and is saved with it when the reviewer adds a note. Changed, or
+unticked, it goes, like any option not on offer. A rule that cannot be evaluated withdraws nothing,
+as a `visible` rule that cannot shows its field
+([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
+`option` names one of the options a dropdown, a radio group or a list of ticks lists itself — not a
+row a source provides, nor a ranking's or a matrix's option, which use them all. It is required on
+an offered rule and refused on any other. The rule cannot be aimed at a field in a repeater's rows,
+where an option would be withdrawn row by row. Its expression may read the clock and `hasRole`, as a
+`visible` rule's may, and not `random()`. Both builders write it with the condition editor, offer it
+only on a field with an option left to name, and list the options to pick from by their labels.
+
+`FieldSnapshot.withdrawn` lists the values withdrawn now. A control of your own draws a field's
+options through `withoutWithdrawn(options, field)` from `@formancy/core`, as every shipped one does:
+every option but the withdrawn ones, except those the field holds.
+
+**It is presentation, not access control.** A withdrawn value set with `setValue`, handed in as a
+draft or posted to the server is stored and passes validation, on the server too. A host that must
+refuse it refuses it in its own authorisation, which can tell a value changed from one kept; a
+`validate` rule saying the same as the offered one cannot, and would refuse the reviewer's note on
+the administrator's *rejected*. And the document lists every option, so whoever reads it, or the
+browser's copy of it, sees the withdrawn ones too.
 
 ## Why CEL
 

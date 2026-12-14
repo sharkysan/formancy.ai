@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ticked } from '@formancy/core'
+import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
 import { narrowOptionsByLabel } from '@formancy/spec'
 import { useFormText } from '../context.js'
@@ -66,8 +66,9 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
   const listboxId = `${field.ids.control}:listbox`
 
   // The document's options, or the source's rows for what was typed, the chosen ones named
-  // among them (0215). Every hook before the branch below, as the select's are.
-  const written = useResolvedOptions(field)
+  // among them (0215). Every hook before the branch below, as the select's are. Of the document's,
+  // none an `offered` rule withdraws unless it is chosen (0262).
+  const written = withoutWithdrawn(useResolvedOptions(field), field)
   const sourced = useSourcedOptions({ ...field, path }, query)
   const remote = sourced.remote
   const options: readonly ResolvedOption[] = remote === null ? written : sourced.options
@@ -232,8 +233,9 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
   const field = useField(path)
   const text = useFormText()
   // The document's options, or the source's rows asked with the empty query, since nobody
-  // types into a list of ticks, with what the form holds among them (0215).
-  const written = useResolvedOptions(field)
+  // types into a list of ticks, with what the form holds among them (0215). Of the document's,
+  // none an `offered` rule withdraws unless it is ticked (0262).
+  const written = withoutWithdrawn(useResolvedOptions(field), field)
   const sourced = useSourcedOptions({ ...field, path }, '')
   const remote = sourced.remote
   const options: readonly ResolvedOption[] = remote === null ? written : sourced.options

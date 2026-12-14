@@ -4,7 +4,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
 import { MatRadioModule } from '@angular/material/radio'
-import { inOptionOrder, ticked } from '@formancy/core'
+import { inOptionOrder, ticked, withoutWithdrawn } from '@formancy/core'
 import { FormancyTextPipe } from '@formancy/angular'
 import { MaterialFieldBase } from './base.js'
 import { FormancyErrorText } from '@formancy/angular'
@@ -26,18 +26,19 @@ interface Offered {
   label: string
 }
 
-/** Options as written in the document, or undefined when the default control must draw them. */
+/** The options to draw, as written in the document, or undefined when the default control must draw them. */
 function plainOptions(field: MaterialFieldBase['field'], text: (label: unknown) => string | undefined) {
   const def = field.snapshot().def
   const options = def.options ?? []
   if (def.widget !== undefined || def.optionsSource !== undefined) return undefined
   if (options.some((option) => option.image !== undefined)) return undefined
-  // In the order the engine chose for a shuffled field, and as written otherwise (0200).
+  // In the order the engine chose for a shuffled field, and as written otherwise (0200), and
+  // without an option an `offered` rule withdraws unless the field holds it (0262).
   const offered = options.map((option): Offered => ({
     value: option.value,
     label: text(option.label) ?? option.value,
   }))
-  return inOptionOrder(offered, field.snapshot().optionOrder)
+  return withoutWithdrawn(inOptionOrder(offered, field.snapshot().optionOrder), field.snapshot())
 }
 
 @Component({

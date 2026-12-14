@@ -103,6 +103,15 @@ export interface ExpectReadOnlyStep {
   readonly expectReadOnly: Readonly<Record<string, boolean>>
 }
 
+/**
+ * The option values a person can choose from in each listed control — a select, a radio group, a
+ * list of ticks — exactly and in the order drawn. An option an `offered` rule withdraws is not
+ * among them, and one the field already holds stays (0262). Read by `RendererDriver.optionsOf`.
+ */
+export interface ExpectOptionsStep {
+  readonly expectOptions: Readonly<Record<string, readonly string[]>>
+}
+
 export interface SubmitStep {
   readonly submit: true
 }
@@ -159,6 +168,7 @@ export type FixtureStep =
   | ExpectShownStep
   | ExpectOfferedStep
   | ExpectReadOnlyStep
+  | ExpectOptionsStep
   | ExpectErrorsStep
   | ExpectNoErrorsStep
   | SubmitStep
@@ -185,6 +195,7 @@ export type StepKind =
   | 'expectShown'
   | 'expectOffered'
   | 'expectReadOnly'
+  | 'expectOptions'
   | 'expectErrors'
   | 'expectNoErrors'
   | 'expectSubmit'

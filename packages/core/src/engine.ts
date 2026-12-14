@@ -1,4 +1,3 @@
-import type { FieldDef } from '@formancy/spec'
 import { resolveText } from '@formancy/spec'
 import { captureCapabilities, evaluate } from '@formancy/expressions'
 import type { Capabilities } from '@formancy/expressions'
@@ -24,8 +23,9 @@ import { createRows, pruneStale, repeaterViolations } from './rows.js'
 import type { FieldNode } from './rows.js'
 import { createSkips } from './skips.js'
 import { createSuggestions } from './suggestions.js'
+import { createOfferedOptions } from './offered-options.js'
 import { createPersonsWrite } from './persons-write.js'
-import { preparationFor } from './prepared-form.js'
+import { preparationFor, resolveTemplate, walkTemplate } from './prepared-form.js'
 import type { CompiledRule } from './prepared-form.js'
 import { assertCapabilities } from './capability-check.js'
 import { readNullListAsNoRows } from './top-level-fields.js'
@@ -83,23 +83,6 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   } = preparationFor(schema, options.prepared)
   const byWire = new Map(staticNodes.map((node) => [node.wire, node]))
 
-  /** Template fields of one row, instantiated at that row's paths. A page
-   *  inside a template cannot start a wizard step, so it scopes nothing and
-   *  keeps the repeater's page; nested repeaters are rejected by
-   *  validateSchema and skipped defensively here. */
-  function walkTemplate(defs: readonly FieldDef[], parent: Path, page: number, out: FieldNode[]): void {
-    for (const def of defs) {
-      if (def.type === 'page') {
-        walkTemplate(def.fields ?? [], parent, page, out)
-      } else if (def.type === 'group') {
-        walkTemplate(def.fields ?? [], [...parent, def.key], page, out)
-      } else if (def.type !== 'repeater') {
-        const path = [...parent, def.key]
-        out.push({ path, wire: formatPath(path), def, page })
-      }
-    }
-  }
-
   /** Every field that exists RIGHT NOW: static fields plus one template
    *  instantiation per existing row — and, for what is validated, touched and listed
    *  as an error, each repeater itself just before its rows, since it has bounds,
@@ -129,21 +112,6 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
       const def = resolveTemplate(repeater.def.fields ?? [], path.slice(repeater.path.length + 1))
       if (def) return { path, wire, def, page: repeater.page }
-    }
-    return undefined
-  }
-
-  function resolveTemplate(defs: readonly FieldDef[], rest: Path): FieldDef | undefined {
-    const head = rest[0]
-    if (head === undefined) return undefined
-    for (const def of defs) {
-      if (def.type === 'page') {
-        const found = resolveTemplate(def.fields ?? [], rest)
-        if (found) return found
-      } else if (def.key === head) {
-        if (def.type === 'group') return resolveTemplate(def.fields ?? [], rest.slice(1))
-        return rest.length === 1 && def.type !== 'repeater' ? def : undefined
-      }
     }
     return undefined
   }
@@ -179,6 +147,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   assertCapabilities(schema.id, compiledRules.length + compiledSkips.length, readsRoles, capabilitySource)
 
   const metaRules = compiledRules.filter((entry) => entry.rule.kind === 'visible' || entry.rule.kind === 'required' || entry.rule.kind === 'disabled')
+  const offered = createOfferedOptions(compiledRules)
   // A rule that does not run on this side is dropped when the engine is built rather than skipped
   // at evaluation time, so it costs nothing per keystroke — here, not in the prepared form, which serves both sides.
   const mode = options.mode ?? 'client'
@@ -388,6 +357,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
             applyMeta(entry, instanceWire(entry, index), instancePath(entry, index), outcome.ok, outcome.ok ? outcome.value : undefined)
           })
         }
+        // What the offered rules withdraw, read off the values the rules above settled, in a form opened read-only too (0262).
+        metaChanged.push(...offered.apply(bag, capabilities))
 
         // A repeater shown again opens as it opened the first time, with its minimum, not with the
         // rows its hiding cleared (0023); and the rows a rule wrote are given ids to be drawn by (0218).
@@ -716,6 +687,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         description: resolveText(schema, node.def.description, locale),
         messages: messagesOf(templateWire(wire)),
         optionOrder: orders.get(templateWire(wire)),
+        withdrawn: offered.withdrawn(wire),
         def: node.def,
         required,
         visible: !hiddenAt(node.path),

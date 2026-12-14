@@ -10,6 +10,7 @@ import {
   groupOf,
   isRowGroup,
   kindWrites,
+  offerableOptionsAt,
   removeFromDraft,
   rowsOf,
   ruleKindHint,
@@ -93,6 +94,18 @@ import { injectBuilderView } from './view.js'
               }
             </select>
           </label>
+
+          @if (kind() === 'offered') {
+            <label>
+              {{ 'logic.option' | builderText: text() }}
+              <select [value]="option()" (change)="onOption($event)">
+                <option value="" [selected]="option() === ''"></option>
+                @for (candidate of offerable(); track candidate.value) {
+                  <option [value]="candidate.value" [selected]="candidate.value === option()">{{ candidate.label }}</option>
+                }
+              </select>
+            </label>
+          }
 
           @if (writes() === 'check') {
             <label>
@@ -246,6 +259,8 @@ export class FormancyLogicPanel {
   protected readonly check = signal('')
   protected readonly expression = signal('')
   protected readonly message = signal('')
+  /** The option an offered rule keeps on offer: none until the author picks one (0262). */
+  protected readonly option = signal('')
   protected readonly draft = signal<ConditionDraft>({ join: 'all', items: [] })
 
   /** What a rule here is addressed by, and which kinds apply. Decided by the core. */
@@ -253,6 +268,8 @@ export class FormancyLogicPanel {
   protected readonly target = computed(() => this.addressed().target)
   /** A suggestion only where the validator takes one (0249). */
   protected readonly applicable = computed(() => ruleKindsFor(this.addressed().on, { document: this.view().document, target: this.target() }))
+  /** The options an offered rule here may name: the field's own, by label, none another names yet (0262). */
+  protected readonly offerable = computed(() => offerableOptionsAt(this.view().document, this.target()))
   protected readonly writes = computed(() => kindWrites(this.kind()))
   protected readonly hint = computed(() => ruleKindHint(this.kind(), this.text()))
   /** Asked of a rule that rejects an answer, where the document can hold it (0198). */
@@ -277,6 +294,7 @@ export class FormancyLogicPanel {
       draft: this.draft(),
       check: this.check(),
       expression: this.expression(),
+      option: this.option(),
       ...this.messageOf(),
     }),
   )
@@ -327,12 +345,19 @@ export class FormancyLogicPanel {
     this.check.set('')
     this.expression.set('')
     this.message.set('')
+    this.option.set('')
     this.draft.set(emptyDraft(this.fields()))
     this.drafting.set(true)
   }
 
   protected onKind(event: Event): void {
     this.kind.set((event.target as HTMLSelectElement).value as LogicRule['kind'])
+    // Picked for the kind before, so not picked for this one.
+    this.option.set('')
+  }
+
+  protected onOption(event: Event): void {
+    this.option.set((event.target as HTMLSelectElement).value)
   }
 
   protected onCheck(event: Event): void {
@@ -385,6 +410,7 @@ export class FormancyLogicPanel {
         check: this.check().trim(),
         expression: this.expression().trim(),
         ...this.messageOf(),
+        option: this.option(),
         rules: this.view().document.logic?.rules ?? [],
       }),
     )

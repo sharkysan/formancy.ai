@@ -121,6 +121,11 @@ what was sent. Both builders offer it only on a field that can take one
 Two suggestions that read each other, litres and cubic metres, are a pair, the one loop a form may
 have: whichever of the two is typed fills the other, even if it was answered before
 ([0250](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
+The `offered` rule kind keeps one of a choice's own options on offer while its condition holds — a
+status only an administrator may set to *rejected* — and withdraws it from what can be newly chosen
+while it does not, in every choice control of both renderers; a value already chosen stays, listed
+and chosen, so a record somebody else set opens as it was. It is presentation, not access control
+([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 A new document is written in it.
 
 **Spec version 6 is frozen** ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), with one property: a

@@ -337,6 +337,80 @@ describe('a suggested value (0249)', () => {
   })
 })
 
+describe('an option offered (0262)', () => {
+  /*
+   * Written with the condition editor, as `visible` is, and naming one of the field's own options,
+   * picked from a list rather than typed: a value typed wrong would be refused at publish. Which
+   * options the list holds, and on which fields the kind is offered, is the core's
+   * (`offerableOptionsAt`, `ruleKindsFor`), so this panel and the React one cannot differ.
+   */
+  const review: FormSchema = {
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: {
+      fields: [
+        {
+          key: 'status',
+          type: 'select',
+          label: 'Status',
+          options: [
+            { value: 'draft', label: 'Draft' },
+            { value: 'approved', label: 'Approved' },
+            { value: 'rejected', label: 'Rejected' },
+          ],
+        },
+        { key: 'note', type: 'text', label: 'Note' },
+      ],
+    },
+  }
+  const kinds = (): Array<string | null> => [...kindChooser().querySelectorAll('option')].map((option) => option.getAttribute('value'))
+  const optionChooser = (): HTMLSelectElement => screen.getByRole<HTMLSelectElement>('combobox', { name: /which option/i })
+  const addButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: /^add rule$/i })
+
+  // The whole path an author takes. Nothing is picked until they pick, so a rule cannot be added
+  // naming an option nobody chose, and the list holds the field's own options by their labels.
+  test('is offered on a field with options of its own, asks which, and writes it beside the condition', async () => {
+    const { session, click, type, select } = await mountOn(['status'], review)
+
+    await click(screen.getByRole('button', { name: /add a rule/i }))
+    await select(kindChooser(), 'offered')
+    expect(optionChooser().value).toBe('')
+    expect([...optionChooser().options].map((option) => option.textContent?.trim())).toEqual(['', 'Draft', 'Approved', 'Rejected'])
+    await select(screen.getByLabelText('Field'), 'note')
+    await type(screen.getByLabelText('Value'), 'checked')
+    expect(addButton().disabled).toBe(true)
+    await select(optionChooser(), 'rejected')
+    await click(addButton())
+
+    expect(rulesOf(session)).toMatchObject([{ target: 'status', kind: 'offered', option: 'rejected', cel: 'note == "checked"' }])
+  })
+
+  // A pick kept across a change of kind would be written for an option the author last saw chosen
+  // under another kind, if at all.
+  test('and forgets the option picked once the kind is changed', async () => {
+    const { click, select } = await mountOn(['status'], review)
+
+    await click(screen.getByRole('button', { name: /add a rule/i }))
+    await select(kindChooser(), 'offered')
+    await select(optionChooser(), 'rejected')
+    await select(kindChooser(), 'visible')
+    expect(screen.queryByRole('combobox', { name: /which option/i })).toBeNull()
+    await select(kindChooser(), 'offered')
+
+    expect(optionChooser().value).toBe('')
+  })
+
+  test('and is not offered on a field with no options of its own to withdraw', async () => {
+    const { click } = await mountOn(['note'], review)
+
+    await click(screen.getByRole('button', { name: /add a rule/i }))
+
+    expect(kinds()).toContain('visible')
+    expect(kinds()).not.toContain('offered')
+  })
+})
+
 describe('the condition editor, rebuilt on one model (0127)', () => {
   // The cases React's panel is held to, near-copied on purpose.
   const trip: FormSchema = {

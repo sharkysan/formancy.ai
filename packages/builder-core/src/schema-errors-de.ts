@@ -73,7 +73,7 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
   'rule.runsOn':
     'Nur eine Regel vom Typ „validate“ oder „check“ kann wählen, wo sie läuft. Eine Regel vom Typ „{kind}“, die sich im Browser anders verhielte als auf dem Server, ließe den Server nicht prüfen, was der Browser getan hat.',
   'rule.duplicate':
-    '„{target}“ hat bereits eine Regel vom Typ „{kind}“. Ein Feld kann eine Regel pro Typ tragen, weil bei zweien kein Gewinner festgelegt wäre.',
+    '„{target}“ hat bereits eine Regel vom Typ „{kind}“. Ein Feld kann eine Regel pro Typ tragen, und von Regeln vom Typ „offered“ eine pro Option, weil bei zweien kein Gewinner festgelegt wäre.',
   'rule.codeShared':
     'Eine andere Regel auf „{target}“ meldet bereits „{code}“, und eine der beiden hat eine Meldung. Ein Code wird auf einem Feld nur auf eine Weise gesagt – geben Sie dieser Regel einen eigenen Code.',
   'rule.suggestInRow':
@@ -88,6 +88,10 @@ export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
     '„{target}“ hat auch eine Regel vom Typ „computed“, die das Feld schreibt, was auch immer getippt wird – den Vorschlag könnte also nie jemand beantworten. Behalte eine der beiden.',
   'rule.suggestInComputed':
     'Eine Regel vom Typ „suggest“ kann nicht auf „{target}“ zielen, das in „{computed}“ liegt, das eine Regel vom Typ „computed“ als Ganzes schreibt: Diese Regel würde den Vorschlag und alles, was getippt wird, überschreiben. Entferne eine der beiden.',
+  'rule.unknownOption':
+    '„{target}“ bietet keine eigene Option „{option}“ zur Auswahl, also zöge diese Regel nichts zurück. Eine Regel vom Typ „offered“ nennt eine der Optionen, die eine Auswahlliste, eine Optionsgruppe oder eine Liste von Häkchen ohne Quelle im Dokument selbst aufführt: keine Zeile, die eine Quelle liefert, und keine einer Rangfolge oder einer Matrix, die alle verwendet.',
+  'rule.offeredInRow':
+    'Eine Regel vom Typ „offered“ kann nicht auf „{target}“ zielen, ein Feld in den Zeilen einer Wiederholung: Eine Option wird auf einem Feld des Formulars angeboten oder nicht, nicht Zeile für Zeile. Ziele auf ein Feld außerhalb der Wiederholung.',
 
   // ------------------------------------------------------- translations
   'i18n.noDefaultCatalogue': 'Es gibt keinen Katalog für „{locale}“ – die Sprache, auf die alles zurückfällt, enthält also keine Wörter.',
