@@ -72,16 +72,19 @@ value the document keeps out of sight. It draws nothing again. `hasReadOnlyContr
 opened read-only drew every hidden field with its value and static text as an empty box. Held by
 the `computed-hidden` and `read-only-hidden-and-static` conformance fixtures (0258, hazard D21).
 
-**Fixed: the server's image ran Node 22.12.0, without ten security releases of Node 22.** It runs
-Node 22.24.0 on Alpine 3.25, the newest 22, published on 2026-12-07. The Dockerfile named
-`node:22.12-alpine`, which no release moved, and Node published 22.13.1 on 2025-01-21 and nine more
-security releases since, by nodejs.org's release index; every image released here, `0.14.0`'s
-among them, has none of them. Both stages now name an exact release at the digest of its tag's
-index, so a release pulls the base CI built, and a test holds it to formancy's range and to the
-major `verify` runs the server's suites on; a newer Node is still a change made by hand, and
-nothing here sees one appear. The image's build starts pnpm with the corepack 22.24.0 bundles, and
-installs none from the network. What a host notices is the runtime under the server, the same
-major ([0257](docs/decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)).
+**Changed: the server's image runs Node 26.15.0, the active LTS, where `0.14.0`'s ran 22.12.0
+without ten security releases of Node 22.** The Dockerfile named `node:22.12-alpine`, which no
+release moved, and Node published 22.13.1 on 2025-01-21 and nine more security releases of 22
+since, by nodejs.org's release index; every image released here has none of them. The image now
+runs 26.15.0 on Alpine 3.25, published on 2026-12-07, in both stages at the digest of its tag's
+index, so a release pulls the base CI built; 22 ends on 2027-04-30, 26 on 2029-04-30. CI's `node`
+job runs the engine and the server, its integration tests included, on 26 beside 22.19.0 and 24,
+and a test holds the image to a major that job runs and to formancy's range, which stays
+`>=22.19.0`. Node 25 and later ship no corepack, so the image installs pnpm with npm at the version
+the root `package.json` pins, and a Dockerfile built `FROM` this image that ran `corepack`
+installs it first. A newer Node is still a change made by hand
+([0257](docs/decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md),
+[0259](docs/decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **Breaking: formancy runs on Node 22.19 or later, where it said 22.12, and the server takes undici
 8.14.1, for five advisories, four of them high.** The server delivers webhooks and reaches the

@@ -14,7 +14,7 @@ its new bound
 | --- | --- | --- | --- |
 | React | `^19.0.0` (peer) | 19.0.0 | the newest 19 |
 | Angular | `^22.0.0` (peer) | 22.0.0 | the newest 22 |
-| Node.js | `>=22.19.0` | 22.19.0 | 24 |
+| Node.js | `>=22.19.0` | 22.19.0 | 24 and 26 |
 
 **Angular Material** follows Angular: `@formancy/angular/material` needs `@angular/material`
 and `@angular/cdk` at the same version as Angular, and each Angular run installs them at it.
@@ -39,9 +39,9 @@ highest any package they install declares it needs: undici's, which the server s
 through. A test reads every such package from the lockfile and fails when one declares a Node
 the lowest here does not reach
 ([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
-The server's image runs neither Node in the table: it runs 22.24.0, the newest 22 when it was
-pinned, at its digest, and `verify` runs the server's suites on a recent 22, as setup-node resolves it
-([0257](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md)).
+The server's image runs 26.15.0, the newest 26 when it was pinned, at its digest, and the run on
+26, as setup-node resolves it, is the server's suites on that line
+([0259](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 ## What is not tested
 

@@ -1,6 +1,7 @@
 # 0257 — The image runs an exact Node 22 at its digest, the newest when it was pinned
 
-- **Status:** accepted
+- **Status:** accepted; the line, 22, and its tie to `verify` superseded by
+  [0259](0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md), which runs Node 26 and holds it to the `node` job
 - **Date:** 2026-12-13
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/docs/src/compatibility.test.ts`, "and the image runs one exact Node at

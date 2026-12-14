@@ -6,21 +6,20 @@
 #   docker build -f packages/server/Dockerfile -t formancy/server .
 
 # ---------------------------------------------------------------- build stage
-# Node 22.24.0, the newest 22 and a security release, on Alpine 3.25, at the
-# digest of the tag's multi-platform index, read from the registry's
-# Docker-Content-Digest on 2026-12-13. One exact release in both stages, so
-# the image a release builds is the one CI built, and a newer Node is a change
-# of two lines here; apps/docs/src/compatibility.test.ts holds it to the range
-# formancy declares and to the major `verify` runs the server's suites on
-# (0257).
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+# Node 26.15.0, the newest 26, the active LTS line, and a security release, on
+# Alpine 3.25, at the digest of the tag's multi-platform index, read from the
+# registry's Docker-Content-Digest on 2026-12-14. One exact release in both
+# stages, so the image a release builds is the one CI built, and a newer Node is
+# a change of two lines here; apps/docs/src/compatibility.test.ts holds it to the
+# range formancy declares and to a Node the node job runs the server's suites on
+# (0257, 0259).
+FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /repo
 
-# Node 22.24.0 bundles corepack 0.37.0, which starts the pnpm the root
-# package.json pins, where 22.12's and 22.19's could not
-# (docs/architecture/02-constraints.md); so nothing is installed from the
-# network to run it.
-RUN corepack enable pnpm
+# Node 25 and later ship no corepack, so pnpm is installed by npm, at the
+# version the root package.json pins, which the same test holds this line to,
+# and with no install script of its own.
+RUN npm install --global --ignore-scripts pnpm@12.4.2
 
 # The manifests and the lockfile first, so that a change to source code does not
 # invalidate the dependency layer. This is most of the build time.
@@ -58,7 +57,7 @@ RUN pnpm --filter @formancy/server --prod deploy /app
 
 # -------------------------------------------------------------- runtime stage
 # The build stage's Node, at the same digest.
-FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
+FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runtime
 WORKDIR /app
 
 # Nothing here needs to write to its own filesystem, and nothing needs root.
