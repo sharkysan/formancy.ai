@@ -34,7 +34,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check:pkg": "publint && attw --pack . --profile esm-only",
-    "bench": "node bench/perf.mjs"
+    "bench": "node bench/perf.mjs",
+    "bench:prepared": "node bench/prepared.mjs"
   },
   "dependencies": {
     "@formancy/expressions": "workspace:*",

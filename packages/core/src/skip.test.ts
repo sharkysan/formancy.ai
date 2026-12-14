@@ -522,3 +522,13 @@ describe('the replay of what the browser hands over', () => {
     })
   }
 })
+
+describe('a form whose only rules are skips', () => {
+  test('is refused without a capabilities source, saying so, like a form with any other rule', () => {
+    // A skip is evaluated as the form opens, with the capabilities the engine was handed. The check
+    // that asks for them counted every rule but a skip, so a form whose only rule is one passed it
+    // and then failed inside the first evaluation with a TypeError reading `now` of undefined, which
+    // names nothing the host did.
+    expect(() => createFormEngine({ schema })).toThrow(/needs a capabilities source/)
+  })
+})

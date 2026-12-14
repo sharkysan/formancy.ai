@@ -172,8 +172,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const messagesOf = ruleMessages(allRules, (text) => resolveText(schema, text, locale))
   const orders = optionOrders(schema.model, capabilitySource)
 
-  // Asked of each engine, a prepared one too: the capabilities are the engine's, never the document's.
-  if (compiledRules.length > 0 && capabilitySource === undefined) {
+  // Asked of each engine, a prepared one too: the capabilities are the engine's, never the document's, and a skip reads them as the form opens.
+  if (compiledRules.length + compiledSkips.length > 0 && capabilitySource === undefined) {
     throw new Error(
       `Schema "${schema.id}" has logic rules, so createFormEngine needs a capabilities source: ` +
         `now()/today()/random() are injected, never ambient, or the server could not replay a submission.`,

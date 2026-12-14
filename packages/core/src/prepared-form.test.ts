@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { compile } from '@formancy/expressions'
 import type * as Expressions from '@formancy/expressions'
-import type { FormSchema } from '@formancy/spec'
+import type { FieldDef, FormSchema } from '@formancy/spec'
 import { createFormEngine } from './engine.js'
 import type { FormEngine } from './engine-contract.js'
 import { GraphCycleError } from './graph.js'
@@ -237,9 +237,12 @@ describe('a prepared form belongs to the schema object it was made from', () => 
     expect(() => createFormEngine({ schema: copy, prepared: prepareForm(order), capabilities: CLOCK })).toThrow(NOT_ITS_OWN)
   })
 
-  test('a lookalike prepareForm did not make is refused', () => {
-    // `{ schema }` written by hand satisfies the type and carries no compiled rules: without a
-    // refusal that says so, the engine fails with a TypeError that names nothing the host did.
+  test('a lookalike prepareForm did not make is refused, by the compiler and when it runs', () => {
+    // `{ schema }` written by hand carries no compiled rules. A structural type would accept it, and
+    // the engine would fail with a TypeError that names nothing the host did. The directive holds
+    // the type's brand: without it, `{ schema }` compiles and the directive is unused (TS2578). The
+    // refusal at run time is for a JavaScript host, or one that casts, which the compiler cannot stop.
+    // @ts-expect-error -- a PreparedForm is branded, so only prepareForm makes one
     expect(() => createFormEngine({ schema: order, prepared: { schema: order }, capabilities: CLOCK })).toThrow(NOT_ITS_OWN)
   })
 
@@ -279,16 +282,24 @@ describe('prepareForm refuses what createFormEngine refuses, in the same words',
         ],
       },
     },
+    'a row rule that does not compile': { ...order, logic: { rules: [{ target: 'items[].lineTotal', kind: 'computed', cel: 'prise * 2.0' }] } },
     'a row rule on a field that is not a repeater': { ...order, logic: { rules: [{ target: 'price[].x', kind: 'computed', cel: '1.0' }] } },
     'a top-level field a row rule reserves': {
       ...order,
       model: { fields: [...fields, { key: 'item', type: 'text' }] },
       logic: { rules: [{ target: 'items[].lineTotal', kind: 'computed', cel: 'item.amount * 2.0' }] },
     },
+    // With a rule beside it that compiles: a document whose only rule is a skip was never asked for
+    // capabilities before this change, and is the subject of skip.test.ts.
     'a skip that does not compile': {
       ...order,
       model: { fields: [{ key: 'only', type: 'page', fields }] },
-      logic: { rules: [{ target: 'only', kind: 'skip', cel: 'prise == null' }] },
+      logic: {
+        rules: [
+          { target: 'total', kind: 'computed', cel: 'price * qty' },
+          { target: 'only', kind: 'skip', cel: 'prise == null' },
+        ],
+      },
     },
     'a call the version the document declares does not have': {
       ...order,
@@ -313,35 +324,73 @@ describe('prepareForm refuses what createFormEngine refuses, in the same words',
     expect(() => prepareForm(refused['a cycle']!)).toThrow(GraphCycleError)
   })
 
-  /** A document that cannot compile, and one more thing an engine refuses, which on its own it would refuse first. */
-  const andThen = (schema: FormSchema, change: Partial<FormSchema>): FormSchema => ({ ...schema, specVersion: '7', ...change })
+  /** A field shown in a shuffled order, which needs `random()` and so a capabilities source. */
+  const shuffled: FieldDef = { key: 'size', type: 'radio', shuffle: true, options: [{ value: 's', label: 'S' }] }
+  const withShuffle = (schema: FormSchema): FormSchema => ({ ...schema, model: { fields: [...schema.model.fields, shuffled] } })
+
+  test.each(
+    Object.entries(refused).flatMap(([name, schema]) => [
+      [`${name}, without a capabilities source`, schema],
+      [`${name}, with a shuffled field and without a capabilities source`, withShuffle(schema)],
+    ]),
+  )('%s, is refused for what preparing it refuses', (_, schema) => {
+    // The order moved here: an engine prepares its document before it asks for the capabilities its
+    // rules or a shuffled field need, as prepareForm, which is handed none, must. A host building an
+    // engine without them is told what is wrong with the document, in prepareForm's words, rather
+    // than to supply a capabilities source for a document no engine can open; an engine asking first
+    // would say the opposite of what preparing the same document says.
+    const fromEngine = refusal(() => createFormEngine({ schema }))
+
+    expect(fromEngine).toBeDefined()
+    expect(fromEngine).not.toMatch(/capabilities source/)
+    expect(fromEngine).toBe(refusal(() => prepareForm(schema)))
+  })
+
+  /** A skip that does not compile, with something else the engine refuses as it is built. */
   const skipping = refused['a skip that does not compile']!
   test.each<[string, FormSchema, object]>([
-    ['without capabilities, a document with logic rules', refused['a rule that does not compile']!, {}],
     [
-      'without capabilities, a document with a field shown in a shuffled order',
-      andThen(refused['a rule that does not compile']!, {
-        model: { fields: [...fields, { key: 'size', type: 'radio', shuffle: true, options: [{ value: 's', label: 'S' }] }] },
-      }),
-      {},
-    ],
-    [
-      'a document with a default its field refuses',
-      andThen(skipping, { model: { fields: [{ key: 'only', type: 'page', fields: [{ key: 'qty', type: 'number', min: 1, default: 0 }] }] } }),
+      'a default its field refuses',
+      { ...skipping, model: { fields: [{ key: 'only', type: 'page', fields: [...fields, { key: 'count', type: 'number', min: 1, default: 0 }] }] } },
       { capabilities: CLOCK },
     ],
     ['a form opened read-only on the server', skipping, { capabilities: CLOCK, readOnly: true, mode: 'server' }],
-  ])('%s, is refused for its rules first', (_, schema, options) => {
-    // The order the refusals come in moved, and these are the four it moved for: an engine prepares
-    // its document before it asks for the capabilities its rules or a shuffle need, as prepareForm,
-    // which is handed none, must; and a skip compiles with the other rules, before the engine reads
-    // a default or its options. So the refusal of the rules is the one a host reads, the same words
-    // whatever the engine is handed, rather than being told to fix a call or a default for a
-    // document no engine can open.
+  ])('a skip that does not compile, beside %s, is refused for the skip', (_, schema, options) => {
+    // The order moved here too, for a skip alone: skips were compiled after the engine had refused a
+    // default and a read-only form on the server, and they now compile with the other rules, which
+    // already came before both. A skip that cannot compile is the document's problem, said in
+    // prepareForm's words whatever the engine is handed.
     const fromEngine = refusal(() => createFormEngine({ schema, ...options }))
 
-    expect(fromEngine).toMatch(/prise/)
+    expect(fromEngine).toMatch(/Rule on "only" \(skip\)/)
     expect(fromEngine).toBe(refusal(() => prepareForm(schema)))
+  })
+
+  test.each<[string, FormSchema, object, RegExp]>([
+    [
+      'a form id the ids refuse, beside a rule that does not compile',
+      refused['a rule that does not compile']!,
+      { formId: 'two words', capabilities: CLOCK },
+      /whitespace/,
+    ],
+    [
+      'a default its field refuses, beside a rule that does not compile',
+      { ...refused['a rule that does not compile']!, model: { fields: [...fields, { key: 'count', type: 'number', min: 1, default: 0 }] } },
+      { capabilities: CLOCK },
+      /prise/,
+    ],
+    [
+      'a form opened read-only on the server, with a rule that does not compile',
+      refused['a rule that does not compile']!,
+      { capabilities: CLOCK, readOnly: true, mode: 'server' },
+      /prise/,
+    ],
+  ])('and nothing else moved: %s', (_, schema, options, first) => {
+    // What the order did not change, pinned so that the record's account of what moved stays the
+    // whole account: a form id is still refused before the document is read, as the argument it is,
+    // and a rule that is not a skip was already refused before a default or the server's refusal of
+    // a read-only form.
+    expect(refusal(() => createFormEngine({ schema, ...options }))).toMatch(first)
   })
 })
 

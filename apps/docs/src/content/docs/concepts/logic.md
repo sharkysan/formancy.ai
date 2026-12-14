@@ -265,8 +265,10 @@ subset and not JSONLogic. Four reasons, in order of weight:
 
 ## What the engine refuses outright
 
-Compilation happens once, when the engine is built — which is also what the
-server does at publish time. A form is **refused** if:
+Compilation happens once, when the engine is built — or, for every engine built
+from a prepared form, once when `prepareForm` prepares it
+([below](#compiled-once-for-many-engines)) — which is also what the server does
+at publish time. A form is **refused**, by whichever of the two compiles it, if:
 
 - an expression does not parse, or references a field that does not exist;
 - it returns the wrong type for its kind (`visible` must produce a boolean);
@@ -342,12 +344,15 @@ const engines = records.map((record) =>
 Only the document is shared: its fields and its rules compiled and ordered. The answers, the
 capabilities, the locale, `mode` and `readOnly` are each engine's, so one prepared form serves the
 browser and the server, a form opened read-only and one opened to edit. Measured on Node 24.21 on
-2026-12-14, building an engine over a template of five rules took about 0.6 ms, and 0.04–0.05 ms
-from a prepared form; over a document of 102 rules about 13 ms, and under 0.75 ms
+2026-12-14 by
+[`packages/core/bench/prepared.mjs`](https://github.com/sharkysan/formancy.ai/blob/main/packages/core/bench/prepared.mjs),
+building an engine over a template of five rules took about 0.6 ms, and about 0.05 ms from a
+prepared form; over the document of 102 rules the script generates, about 14 ms, and under 0.9 ms
 ([0260](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
 
 `prepared` must come from the very object you pass as `schema`. Another object is refused, a copy
-equal in every property included, and so is an object `prepareForm` did not make. **Prepare the
+equal in every property included, and so is an object `prepareForm` did not make, which in
+TypeScript does not compile. **Prepare the
 document again when it changes**: one edited in place after it was prepared is still the same
 object, so it is not noticed, and an engine built from the old prepared form runs the old rules. A
 prepared form holds compiled code, so it lives in memory, in one JavaScript realm: it cannot be
@@ -356,7 +361,7 @@ stored or sent to a worker. Without `prepared`, an engine prepares its own.
 ## What an expression may call
 
 Each kind allows a fixed set of functions, and a form calling anything else is refused when the
-engine is built, with the set named in the error. Operators are not on it: arithmetic,
+engine is built, or when the document is prepared, with the set named in the error. Operators are not on it: arithmetic,
 comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 
 | For | Functions | Allowed in |

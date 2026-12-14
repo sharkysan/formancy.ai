@@ -33,11 +33,20 @@ import { bagType, topLevelDataFields } from './top-level-fields.js'
  * **Opaque**, and frozen: a host reads `schema` and nothing else, so what is compiled can change
  * shape without that being a break; and `schema` cannot be reassigned, which would carry one
  * document's rules into an engine over another past the identity check.
+ *
+ * **Nominal**: `{ schema }` written by hand has the one property a host can read, and is a compile
+ * error rather than a refusal when the engine is built, because only `prepareForm` holds the brand.
+ * The refusal stays, for a host in JavaScript or one that casts.
  */
 export interface PreparedForm {
   /** The document it was prepared from: an engine is built from this object and no other. */
   readonly schema: FormSchema
+  /** A type and never a property: nothing at run time carries it, so it costs no bytes. */
+  readonly [made]: true
 }
+
+/** The brand only `prepareForm` gives, by the one cast it makes. */
+declare const made: unique symbol
 
 /** A rule that is an expression, compiled. */
 export interface CompiledRule {
@@ -200,7 +209,7 @@ export function prepareForm(schema: FormSchema): PreparedForm {
   // by one would be a write into all. Each list, so one added later is frozen too; a Map is read-only
   // by type alone, and what an entry holds — a rule, a program, a path — is not frozen.
   for (const shared of Object.values(preparation)) if (Array.isArray(shared)) Object.freeze(shared).forEach(Object.freeze)
-  const prepared: PreparedForm = Object.freeze({ schema })
+  const prepared = Object.freeze({ schema }) as PreparedForm
   preparations.set(prepared, Object.freeze(preparation))
   return prepared
 }

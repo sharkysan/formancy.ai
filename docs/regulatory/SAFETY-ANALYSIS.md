@@ -1388,12 +1388,14 @@ stored, by rules its form no longer has (A1, A2, A3).
 refuses one whose `schema` is not the very object handed as `schema`, compared by identity, so an
 edited copy and a copy equal in every property are refused; it refuses a `{ schema }` that
 `prepareForm` did not make, since what an engine reads is kept beside each prepared form, not on
-it; and a prepared form is frozen, so its `schema` cannot be reassigned past the check. Nothing of
+it, and in TypeScript such an object does not compile, the type carrying a brand no value has; and
+a prepared form is frozen, so its `schema` cannot be reassigned past the check. Nothing of
 an engine's is in it — answers, capabilities, locale, side, read-only — and what it shares is
 frozen, each list and each entry in it, so one engine cannot write into what the next reads. An
 engine handed none prepares its own, so the rules an engine runs are compiled by one path either
 way. Verified by `packages/core/src/prepared-form.test.ts`: the copies and the lookalike refused,
-each case failing with its check removed; the `schema` not reassignable; a client and a server
+each case failing with its check removed, and the lookalike a compile error, which `pnpm typecheck`
+holds by a `@ts-expect-error` it reports unused without the brand; the `schema` not reassignable; a client and a server
 engine, and a form opened read-only and one opened to edit, keeping their own answers, side and
 behaviour from one prepared form; every shared list and entry frozen; and engines built from a
 prepared form another engine has used showing what an engine preparing its own shows.
