@@ -42,6 +42,12 @@ const { value, errors, props, ids } = engine.getFieldSnapshot(['email'])
 const outcome = engine.submit()
 ```
 
+Building many engines over one document — a batch of submissions, a list of records — compile
+its rules once and share them: `const prepared = prepareForm(schema)`, then
+`createFormEngine({ schema, prepared, … })` for each. Only the document is shared; the answers,
+capabilities, locale and side stay each engine's. Prepare it again when the document changes: one
+edited in place after it was prepared is not noticed.
+
 The engine also mints accessibility ids and composes `aria-describedby`
 centrally, so every renderer emits identical wiring rather than three teams
 each getting it nearly right.

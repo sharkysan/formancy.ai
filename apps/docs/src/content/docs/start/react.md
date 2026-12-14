@@ -157,6 +157,10 @@ than a new form, and `engine.submit()` throws
 It is a view, not access control: anybody able to open the form can open it without the flag, so
 your server still decides who may read the record and refuses a write it did not authorise.
 
+Showing many records of one form, compile its rules once with `prepareForm(schema)` and hand
+`prepared` to each engine, read-only or not
+([compiled once for many engines](/docs/concepts/logic/#compiled-once-for-many-engines)).
+
 ### Content of your own under a field
 
 `fieldAddition` draws something of yours under a field, inside the form: a summary of the record a

@@ -1,9 +1,8 @@
-import type { FieldDef, LogicRule } from '@formancy/spec'
-import { compile, evaluate } from '@formancy/expressions'
-import type { Capabilities, VariableDeclarations } from '@formancy/expressions'
+import type { FieldDef } from '@formancy/spec'
+import { evaluate } from '@formancy/expressions'
+import type { Capabilities, Program } from '@formancy/expressions'
 import { formatPath, withinAny } from './path.js'
 import type { Path } from './path.js'
-import { refusedRule } from './rule-refusal.js'
 import { stripPaths } from './strip.js'
 
 /**
@@ -11,10 +10,10 @@ import { stripPaths } from './strip.js'
  * ([0087](../../../docs/decisions/0087-a-page-can-be-walked-past.md)), and what a response stores
  * without them ([0246](../../../docs/decisions/0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md)).
  *
- * A `skip` rule is an expression like `visible`, and it is compiled as one: same policy, same
- * boolean result, same refusal of anything that could reach outside the document. What differs
- * is its TARGET — a page's key rather than a data path, because a page is transparent for data
- * and has no path at all.
+ * A `skip` rule is an expression like `visible`, and it is compiled as one, with the document's
+ * other rules (`prepared-form.ts`): same policy, same boolean result, same refusal of anything that
+ * could reach outside the document. What differs is its TARGET — a page's key rather than a data
+ * path, because a page is transparent for data and has no path at all.
  *
  * The fields on a skipped page are hidden, so not validated: a required answer on a page
  * somebody never saw does not hold the form up where they cannot reach it. Hidden in a set of
@@ -44,25 +43,17 @@ export interface Skips {
   strip(root: unknown): unknown
 }
 
-export function createSkips(options: {
-  rules: readonly LogicRule[]
-  /** Each page by absolute index: its key, its definition, and the data path it stands at. */
-  pages: ReadonlyArray<{ key: string; def: FieldDef; parent: Path }>
-  declarations: VariableDeclarations
-  /** The document's version, which the rules are compiled for, as the engine compiles its own (0255). */
-  specVersion: number
-  fields: ReadonlyMap<string, FieldDef>
-}): Skips {
-  const compiled = options.rules.map((rule) => {
-    // `visible` rather than a policy of its own: the question is the same shape, the result is
-    // the same boolean, and giving it a second policy would be a second list of allowed
-    // functions for somebody to forget to keep level.
-    const outcome = compile(rule.cel ?? '', { kind: 'visible', variables: options.declarations, specVersion: options.specVersion })
-    if (!outcome.ok) throw new Error(refusedRule(rule, outcome.error, options.fields))
-    return { program: outcome.program, index: options.pages.findIndex((page) => page.key === rule.target) }
-  })
+/**
+ * `compiled` is each skip rule compiled, with the index of the page it walks past, and `pages` each
+ * page by absolute index: its key, its definition, and the data path it stands at — both the
+ * document's, shared by every engine built from one prepared form.
+ */
+export function createSkips(
+  compiled: ReadonlyArray<{ readonly program: Program; readonly index: number }>,
+  pages: ReadonlyArray<{ readonly def: FieldDef; readonly parent: Path }>,
+): Skips {
   /** What walking past each page hides whole: each field, group and list standing directly on it. */
-  const items = options.pages.map(({ def, parent }) => (def.fields ?? []).map((child) => ({ path: [...parent, child.key], def: child })))
+  const items = pages.map(({ def, parent }) => (def.fields ?? []).map((child) => ({ path: [...parent, child.key], def: child })))
 
   const skipped = new Set<number>()
   const hidden = new Set<string>()

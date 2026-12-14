@@ -1373,6 +1373,42 @@ rounds 1.2449999999999999 to 1.25 and a misspelt mode errs naming both; by
   a row's member, `dyn()`, any field in a rule that compares a field with null — as on 0.14.0, so
   the author learns of it from a rule that does nothing, not at publish (E5).
 
+### A15. An engine runs rules other than its document's
+
+*How it arises:* a host building many engines over one document compiles it once with
+`prepareForm` and hands the prepared form to each
+([0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
+The prepared form holds the document's rules compiled. Handed with another document — the next
+version of a form, an edited copy, a document read again from storage — an engine would run the
+first document's rules against the second's fields: a total worked out by last version's formula,
+a field shown or required by a rule since changed, and on the server a submission judged, and
+stored, by rules its form no longer has (A1, A2, A3).
+
+*Constraint:* a prepared form serves only the object it was prepared from. `createFormEngine`
+refuses one whose `schema` is not the very object handed as `schema`, compared by identity, so an
+edited copy and a copy equal in every property are refused; it refuses a `{ schema }` that
+`prepareForm` did not make, since what an engine reads is kept beside each prepared form, not on
+it; and a prepared form is frozen, so its `schema` cannot be reassigned past the check. Nothing of
+an engine's is in it — answers, capabilities, locale, side, read-only — and what it shares is
+frozen, each list and each entry in it, so one engine cannot write into what the next reads. An
+engine handed none prepares its own, so the rules an engine runs are compiled by one path either
+way. Verified by `packages/core/src/prepared-form.test.ts`: the copies and the lookalike refused,
+each case failing with its check removed; the `schema` not reassignable; a client and a server
+engine, and a form opened read-only and one opened to edit, keeping their own answers, side and
+behaviour from one prepared form; every shared list and entry frozen; and engines built from a
+prepared form another engine has used showing what an engine preparing its own shows.
+
+*Residual:*
+
+- **A document edited in place after it was prepared is not noticed.** It is still the object the
+  prepared form was made from, so it passes the check, and an engine built from the old prepared
+  form runs the rules it was prepared with against whatever the document now says. Pinned by *a
+  document edited in place after it was prepared runs the rules it was prepared with*, and recorded
+  in arc42 §11.3. A host that edits a document in place prepares it again, and drops the old one.
+- **What an entry holds is not frozen**: a rule, which is the document's own object, a node's path,
+  and a compiled program. Nothing in the engine writes into them; nothing stops code that reaches
+  them from doing so.
+
 ## B — Correct data is lost or altered
 
 ### B1. Answers are orphaned when a field is renamed

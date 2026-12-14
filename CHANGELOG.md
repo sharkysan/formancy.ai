@@ -10,6 +10,24 @@ later.
 
 ## Unreleased
 
+**Added: a document's rules can be compiled once and shared by every engine built over it**, with
+`prepareForm(schema)` and `createFormEngine({ schema, prepared, … })`. Every engine compiled its
+document's rules again, and a host building many engines over one document — a server validating a
+batch of submissions, a list of records each calculated, a review screen per record — paid that
+for every one: measured on Node 24.21 on 2026-12-14, building an engine over a template of five
+rules took 0.58–0.61 ms, and 0.04–0.05 ms from a prepared form; over a document of 102 rules,
+12.6–13.0 ms and 0.72–0.74 ms. Only the document is shared: answers, capabilities, locale, side
+and read-only stay each engine's, so one prepared form serves the client and the server, a view and
+an editor. `prepared` must come from the very object handed as `schema`: another one is refused, an
+equal copy included, and so is a lookalike `prepareForm` did not make. A document edited in place
+after it was prepared is not noticed and runs the rules it was prepared with; prepare it again.
+`prepareForm` refuses what the engine refuses, in its words, and an engine now compiles before it
+asks for capabilities, so a document whose rules cannot compile is refused for them first, where it
+was refused for missing capabilities, a shuffled field's capabilities, a default or, read-only, for
+the server. An engine handed none prepares its own, one path either way. `@formancy/core` measures
+19.381 kB brotli with it, of its 20 kB budget
+([0260](docs/decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
+
 **Added: a form can be opened read-only, and viewing it writes nothing**, with
 `createFormEngine({ …, readOnly: true })` and `engine.readOnly`. A host showing a stored record had
 an ordinary form to show it in, and an ordinary form writes as it opens: handed a record, it pads a
