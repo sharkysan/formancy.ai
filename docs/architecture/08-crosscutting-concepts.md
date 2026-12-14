@@ -66,8 +66,8 @@ Who is filling the form in arrives the same way. `hasRole("reviewer")` reads `ro
 strings the host's capability source answers beside the clock, asked once a pass and frozen with
 it, so the server's replay judges with the roles its deployment hands it and never with anything a
 browser sent ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)). Like the
-clock, they are captured for the replay and not handed in as data, so a reproducible compile, whose
-caller has nowhere to capture them, refuses `hasRole` as it refuses `today()` (0228). A document calling
+clock, they come from outside the values handed in, so a reproducible compile, whose caller has
+nothing to capture them in, refuses `hasRole` as it refuses `today()` (0228). A document calling
 `hasRole` refuses to build over a host with no `roles`, as one with rules refuses to build with no
 source, and for a sharper reason: a `disabled` rule that errors fails open
 ([0022](../decisions/0022-fail-open-fail-closed.md)), so `!hasRole("reviewer")` over a viewer

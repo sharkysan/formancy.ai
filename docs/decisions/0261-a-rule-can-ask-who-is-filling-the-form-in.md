@@ -14,7 +14,7 @@
     any kind, which failed while `hasRole` was outside `UNREPRODUCIBLE`; and *from version 7, and
     not in a version 6 document*, which failed with `hasRole(string)` taken out of `ADDED_CALLS`.
   - **`packages/expressions/src/check.test.ts`**, *a reproducible expression reads neither the
-    clock, a random source nor who is viewing*: its `hasRole("reviewer")` row, refused at the call
+    clock nor a random source*: its `hasRole("reviewer")` row, refused at the call
     with the reason in the hint, failed before `hasRole` joined `UNREPRODUCIBLE`.
   - **`packages/expressions/src/capabilities.test.ts`**, *the viewer's roles*: *are drawn once,
     and the pass keeps a frozen copy*, which failed with the copy removed; *are left out for a
@@ -43,9 +43,9 @@
     `hasRole(string)`, and the engine refuses the rule for version 6 and opens it for version 7.
     Five cases failed with `hasRole(string)` taken out of `ADDED_CALLS`.
   - **`packages/builder-core/src/rules-overview.test.ts`**: a version 4 document's
-    `hasRole("reviewer")`, and its `roundSignificant`, cannot be decided, and the same rule in a
-    version 7 document holds. Both failed while the overview compiled without the document's
-    version.
+    `hasRole("reviewer")`, its `roundSignificant` and its `dec` of a number cannot be decided, and
+    the same rule in a version 7 document holds. Each failed while the overview compiled without the
+    document's version.
   - **Each place that builds an engine only to check or show a document**, each case failing before
     it said no role: *a document that asks who is viewing* in
     `packages/core/src/engine-refusal.test.ts` and `packages/core/src/scenarios.test.ts`, whose
@@ -103,10 +103,11 @@ built. A version 7 document is refused by a version 6 reader's validation, as ev
 `VIEWER` group in `kinds.ts`.
 
 **It is in `UNREPRODUCIBLE`**, as 0228 asks of a function that reads outside the values handed in:
-the roles arrive as a capability, beside the clock, not as data. A form captures them with the
-submission, so its replay judges the viewer it was given; a reproducible compile, whose caller has
-nowhere to capture them, refuses `hasRole` at the call as it refuses `today()`, with a hint saying
-it reads who is viewing. Allowed there, `hasRole("reviewer") ? total : 0` would print 42 for one
+the roles arrive as a capability, beside the clock, not as data, so a reproducible caller has
+nothing to capture them in. A reproducible compile refuses `hasRole` at the call as it refuses
+`today()`, with a hint saying it reads who is viewing. A form's replay is another matter: the
+server judges it with the roles its deployment supplies, `ServerDeps.capabilities`, never with any
+a browser sent — a stored submission holds no capabilities. Allowed there, `hasRole("reviewer") ? total : 0` would print 42 for one
 reader and 0 for another over the same data, and err for a caller with no roles to give.
 
 **The host answers through `capabilities.roles`, a function returning a list of strings**, asked
@@ -174,17 +175,20 @@ not from a field quietly enabled for everybody.
   admin's form (SAFETY-ANALYSIS A16, arc42 §11.3).
 - **It is not access control, for writing or for reading.** A `disabled` rule greys a field out
   and the engine keeps a value set on it, so an answer posted for a field locked to that viewer is
-  kept, on the server too (SAFETY-ANALYSIS B6a). A `visible` rule hides a field from the view, but
-  a stored answer to it is in the engine, which the browser was handed with the record, as C2 says
-  of a form opened read-only ([0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+  kept, on the server too (SAFETY-ANALYSIS B6a). A `visible` rule hides a field from the view
+  only: the browser was handed its stored answer with the record, and a form opened read-only still
+  holds it in its value, as C2 says of such a form ([0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
   *Is not access control* and *is not access control on reading* in `viewer-roles.test.ts` pin
   both. Who may write a record and who may read one stay the server's authorisation.
 - **A `roles()` that stops answering leaves the form stale and its Submit throwing.** A later pass
   whose `roles()` is refused is abandoned, as one is for any capability that fails, a clock that
   throws included — the pass code is the engine's and this decision did not change it. The write
   that started it is stored, every rule keeps its last decision, not only those asking for a role,
-  and `validate()` and `submit()` throw until `roles()` answers a list again; neither renderer
-  catches an error from the engine, so the person is shown nothing unless the host catches it. A
+  and `validate()` and `submit()` throw until `roles()` answers a list again. A typed answer and
+  Submit leave the renderer's handler uncaught and show the person nothing: in React the host has
+  no call around them to catch from, only a listener for the window's `error` event, and in Angular
+  it reaches the `ErrorHandler`. A scanned code is the exception, caught by the scanner's handler
+  and said as a scanner that did not work, its code kept and the field not touched. A
   host keeps `roles()` answering for the engine's life, closing over the list the session started
   with, and builds a new engine when the viewer changes. Making the engine recover from a failing
   capability on its own is a change to every capability, not to this one, and the core's budget has
@@ -195,8 +199,9 @@ not from a field quietly enabled for everybody.
   pass roles. A deployment wanting such forms composes `@formancy/server-core`.
 - **server-core does not supply the sender's roles.** Its use cases take their dependencies on
   every call and ask `roles()` once a pass, so a deployment gives each response its sender's roles
-  by composing the dependencies for the request, or by reading the request's context in `roles()`,
-  as *never trusts the client with who it is* does. server-core does not do it for it — what a
+  by composing the dependencies for the request, or by reading the request's context in `roles()`.
+  *Never trusts the client with who it is* shows what that relies on: the replay judges with the
+  roles in the dependencies it is handed, whatever the client sent. server-core does not do it for it — what a
   submission knows of its sender is only whether they signed in — and a deployment handing one fixed
   list judges every response as the same viewer (arc42 §11.2).
 - **A check passes what a publish then refuses.** `validate_form` and the authoring loop say no

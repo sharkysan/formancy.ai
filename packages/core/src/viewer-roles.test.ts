@@ -128,8 +128,8 @@ describe('a host whose roles() stops answering after the engine is built', () =>
 
   // The write is stored and the pass it starts is abandoned, so every rule keeps its last decision,
   // the one that never asks for a role too: `status` stays enabled and optional under "lock". And
-  // validate and submit throw for as long as roles() does not answer; nothing is shown to the person
-  // unless the host catches it. The engine takes up again on the first pass that gets a list.
+  // validate and submit throw for as long as roles() does not answer, out of the renderer's handler
+  // and past the host, which has no call around them. The engine takes up again on the first pass that gets a list.
   test('throws from the write, keeps every decision stale, refuses validate and submit, and recovers', () => {
     let roles: readonly string[] | undefined = ['reviewer']
     const engine = createFormEngine({ schema: twoRules, capabilities: { ...CLOCK, roles: () => roles as readonly string[] } })

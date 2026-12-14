@@ -217,8 +217,8 @@ strings the host's `roles()` answers, exactly and case included, and cannot tell
 right one: a host that hands every visitor `"admin"` gives every visitor the admin's form. Nor is a
 rule asking for a role access control, for writing or for reading. A `disabled` rule greys a field
 out and the engine keeps an answer set on it, so an answer posted for a field locked to that viewer
-is kept, as for any disabled field; a `visible` rule hides a field from the view, but a stored answer
-to it is in the engine, handed to the browser with the record. *Is not access control* and *is not
+is kept, as for any disabled field; a `visible` rule hides a field from the view only, since the
+browser was handed its stored answer with the record and a form opened read-only still holds it. *Is not access control* and *is not
 access control on reading* in `packages/core/src/viewer-roles.test.ts` pin both (SAFETY-ANALYSIS
 B6a and A16). A `visible` rule's hidden answer is stripped from what the replay stores, but only by
 the roles the server is handed. Who may write a record and who may read one stay the server's
@@ -226,7 +226,9 @@ authorisation to decide (C2).
 
 **A `roles()` that stops answering leaves the form stale.** A later pass whose capture is refused is
 abandoned, as for any capability that fails, a clock that throws included: every rule keeps its last
-decision and `submit()` throws until a capture succeeds, and neither renderer catches it. Recovering
+decision and `submit()` throws until a capture succeeds. A typed answer and Submit leave the
+renderer's handler uncaught — in React only a listener for the window's `error` event sees it, in
+Angular the `ErrorHandler` — and a scanned code is said as a scanner that did not work. Recovering
 on its own would be a change for every capability, which the core's budget does not hold beside the
 change still planned; a host keeps `roles()` answering for the engine's life instead (0261, pinned
 in `viewer-roles.test.ts`).

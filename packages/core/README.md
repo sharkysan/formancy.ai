@@ -44,7 +44,8 @@ const outcome = engine.submit()
 ```
 
 A rule may ask who is filling the form in, `hasRole("reviewer")`, from spec version 7. The host
-says, as it says the time: `capabilities: { now: Date.now, …, roles: () => signedIn.roles }`. An
+says, as it says the time: `capabilities: { now: Date.now, …, roles: () => roles }`, closing over
+the list the session started with. An
 engine over a document calling `hasRole` is refused when it is built without `roles`, since a
 `disabled` rule that errors leaves its field enabled; a host with nobody to name passes
 `roles: () => []`. Keep `roles()` answering for the engine's life — a pass whose answer is refused

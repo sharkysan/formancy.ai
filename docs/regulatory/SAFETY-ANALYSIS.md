@@ -1466,19 +1466,22 @@ server composes.
   rule greys a field out and the engine keeps a value set on it (B6a), so an answer posted for a
   field locked to that viewer is kept, on the server too — pinned by *is not access control: the
   replay keeps an answer posted for the field it locks* in `viewer-roles.test.ts`. A `visible` rule
-  hides a field from the view, but a stored answer to it is in the engine, handed to the browser
-  with the record — pinned by *is not access control on reading*, beside it, as C2 says of a form
-  opened read-only. A `visible` rule's hidden answer is stripped from what the replay stores,
+  hides a field from the view only: the browser was handed its stored answer with the record, and
+  a form opened read-only still holds it in its value — pinned by *is not access control on
+  reading*, beside it, as C2 says of such a form. A `visible` rule's hidden answer is stripped from what the replay stores,
   judged with the deployment's roles. Who may write a record and who may read one stay the
   server's authorisation (C2).
 - **A `roles()` that stops answering abandons the pass, and the engine goes on without one.** The
   refusal on a later pass is the engine's behaviour for any capability that fails, a clock that
   throws included: the write that started the pass is stored and the pass abandoned, so every rule,
   not only those asking for a role, keeps its last decision — a field a rule should now lock stays
-  enabled — and `validate()` and `submit()` throw until `roles()` answers a list again. Neither
-  renderer catches an error from the engine, so it leaves the handler that made the write, and
-  Submit's, and the person is shown nothing unless the host catches it; that is read from the
-  renderers' code, which wraps no engine call, and no test holds it. A host keeps `roles()` answering for the engine's life,
+  enabled — and `validate()` and `submit()` throw until `roles()` answers a list again. A typed
+  answer and Submit leave the renderer's handler uncaught, and the person is shown nothing: in React
+  the host has no call around the engine's write or Submit to catch it from, and only a listener for
+  the window's `error` event sees it; in Angular it reaches the `ErrorHandler`. A scanned code is
+  the one exception: both renderers' scanner handlers catch what the write throws, so the code is
+  kept, the field is not touched, and the person is told scanning did not work, with the refusal as
+  the reason (`scanner.failed`). That is read from the renderers' code, and no test holds it. A host keeps `roles()` answering for the engine's life,
   closing over the list the session started with rather than reading a session that may be
   reloading, and builds a new engine when the viewer changes. Pinned by *a host whose roles() stops
   answering after the engine is built* in `viewer-roles.test.ts`, for roles and for the clock, and
@@ -1486,8 +1489,10 @@ server composes.
 - **The server judges by the roles the deployment hands it, and the deployment must hand the
   sender's.** server-core's use cases take their dependencies on every call and ask `roles()` once
   a pass, so a deployment composing `@formancy/server-core` can give each response its sender's
-  roles, composing the dependencies for the request or reading the request's context in `roles()`
-  — as the replay case in `use-cases.test.ts` does. server-core does not supply them: what a
+  roles, composing the dependencies for the request or reading the request's context in `roles()`;
+  the replay case in `use-cases.test.ts`, *never trusts the client with who it is*, shows that the
+  replay judges with the roles in the dependencies it is handed, whatever the client sent.
+  server-core does not supply them: what a
   submission knows of its sender is only whether they signed in, and a deployment handing one fixed
   list judges every response as the same viewer (arc42 §11.2). `@formancy/server` has no option for
   roles and refuses to publish a document calling `hasRole`.

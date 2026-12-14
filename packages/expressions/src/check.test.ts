@@ -111,7 +111,7 @@ describe('the function allow-list is a property of the expression kind', () => {
  * Without this it could only find a call afterwards, by probing the source, and a call it missed
  * changes what the same data gives.
  */
-describe('a reproducible expression reads neither the clock, a random source nor who is viewing', () => {
+describe('a reproducible expression reads neither the clock nor a random source', () => {
   function reproducibly(source: string, kind: ExpressionKind) {
     const parsed = parse(source, { variables })
     if (!parsed.ok) throw parsed.error

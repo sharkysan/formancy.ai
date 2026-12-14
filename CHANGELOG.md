@@ -41,10 +41,12 @@ what the browser was handed. `@formancy/core` measures 19.535 kB brotli with it,
 ([0261](docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
 
 **Fixed: the builders' rules overview explained a call the document's version does not have as
-though it ran.** It compiled each rule without the document's `specVersion`, so an older
-document's `roundSignificant`, which the engine refuses there, was explained as deciding its field,
-since 0255 versioned the calls version 7 added. It compiles for the document's version now, as the
-engine does, and such a rule cannot be decided there.
+though it ran.** It compiled each rule without the document's `specVersion`, so in an older
+document a call version 7 added — `roundSignificant`, `dec` of a number and now `hasRole` among
+them — was explained as deciding its field, where the engine refuses the
+document or fails the rule as it runs: `dec(price) > dec("10")` in a version 6 document was said to
+hold. It compiles for the document's version now, as the engine does, and such a rule cannot be
+decided there; wrong since 0255 versioned those calls.
 
 **Added: a document's rules can be compiled once and shared by every engine built over it**, with
 `prepareForm(schema)` and `createFormEngine({ schema, prepared, … })`. Every engine compiled its
