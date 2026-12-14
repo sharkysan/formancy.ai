@@ -674,7 +674,9 @@ that names the viewer.
 The server replays a response with the roles its deployment hands it, never with anything a browser
 sent. `@formancy/server` hands none, so it refuses to publish a document calling `hasRole`, in the
 words above: it could replay no response to it. A deployment composing `@formancy/server-core`
-itself passes `roles` in its `capabilities`, one source for every request.
+itself passes `roles` in its `capabilities`, one source for every request. A rule asking for a
+role is not access control: a field a `disabled` rule locks keeps an answer posted for it, on the
+server too, as any disabled field does, and who may write what stays the server's to decide.
 
 `hasRole` arrived in version 7. A document declaring 6 that calls it is refused at publish as a
 version error naming `hasRole(string)`, and the engine, compiling its rules for version 6, refuses

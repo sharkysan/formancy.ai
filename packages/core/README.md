@@ -43,6 +43,13 @@ const { value, errors, props, ids } = engine.getFieldSnapshot(['email'])
 const outcome = engine.submit()
 ```
 
+A rule may ask who is filling the form in, `hasRole("reviewer")`, from spec version 7. The host
+says, as it says the time: `capabilities: { now: Date.now, …, roles: () => signedIn.roles }`. An
+engine over a document calling `hasRole` is refused when it is built without `roles`, since a
+`disabled` rule that errors leaves its field enabled; a host with nobody to name passes
+`roles: () => []`. The engine believes the list it is handed, and a rule asking for a role is not
+access control ([0261](../../docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
+
 Building many engines over one document — a batch of submissions, a list of records — compile
 its rules once and share them: `const prepared = prepareForm(schema)`, then
 `createFormEngine({ schema, prepared, … })` for each. Only the document is shared; the answers,

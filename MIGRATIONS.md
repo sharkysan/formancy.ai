@@ -60,6 +60,12 @@ the documents.
   refused at publish, naming the call: 0.14.0 refuses the last two and `dec` with digits when the
   engine is built, and fails `dec(price)` at every evaluation
   ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+- In a rule, `hasRole("reviewer")`: whether whoever is filling the form in holds a role, as the
+  host says through `capabilities.roles`. A document calling it is refused by an engine whose host
+  passes no `roles`, so a server that passes none refuses to publish it, `@formancy/server` among
+  them. A call to it in a document declaring a version below 7 is refused at publish, naming the
+  call, and does not compile for that version: 0.14.0 refuses it when the engine is built
+  ([0261](docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
 answers it was given, whether a person typed them or kept what a rule suggested. A `number` answer

@@ -1014,7 +1014,9 @@ An engine handed no `prepared` calls `prepareForm` itself, so every engine is bu
 ([0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)),
 and refuses in one order either way: a form id the ids refuse, then what preparing the document
 refuses, then the rest as the engine is built — a shuffled field, and then rules or skips, with no
-capabilities source, a default its field refuses, a form opened read-only on the server.
+capabilities source, a document the preparation found calling `hasRole` with no `roles`
+([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)), a default its field
+refuses, a form opened read-only on the server.
 The prepared form is the host's to keep and to drop: when the document changes the host prepares
 it again, since one edited in place after it was prepared is the same object and runs the rules it
 was prepared with (SAFETY-ANALYSIS A15). Engines take turns with one compiled program, which is

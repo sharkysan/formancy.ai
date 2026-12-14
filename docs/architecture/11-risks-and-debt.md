@@ -132,6 +132,7 @@ defect would be most costly.
 | **A version 6 document's `dec` of a value the checker cannot type is published, and fails when it runs** | The publish check reads a call's argument types from the rule checked with the fields as the model declares them, and `dec` of a value typed `dyn` compiles for version 6: the engine, compiling a version 6 rule without what version 7 added, decides it when it runs (0255) | `dec` of a row's member, a group's, `dyn()`, or of any field in a rule that compares a field with null, holding a number, fails at every evaluation, as on 0.14.0, so both readers of version 6 work the document out alike; the author learns of it from a rule that does nothing — a computed field empty, a `validate` rule refusing every response — and not at publish. Pinned by *what this cannot see* in `packages/core/src/call-versions.test.ts` |
 | **An adapter that ignores `answers` checks against its whole list** | `members` takes the answers as a second argument nothing makes an adapter read, so an adapter written before them keeps compiling and keeps working (0252) | A value from the list for other answers — a room of another building — is stored as a member, as before the answers existed. Nothing tells a deployment its adapter ignores them (SAFETY-ANALYSIS A7) |
 | **A stored value's name is not asked again when the answers change** | A `labels` request carries the answers as they are when it is asked and follows nothing, since a value's name should not depend on what the list is narrowed by (0252) | A source whose one code means another thing under another country shows the name it gave when the value was first named, until the control is drawn again |
+| **The server's replay asks the deployment for the roles, not the person who sent the response** | `ServerDeps` carries one capability source for every use case, and `createSubmission` does not hand it the actor it already knows ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)) | A deployment composing `@formancy/server-core` with `roles` replays every response as for whatever its one `roles()` answers, so a form whose rules differ by role is judged on the server for one viewer, whoever sent it. Nothing in server-core hands that source the sender. `@formancy/server` passes no roles and publishes no such form |
 | **A form opened read-only keeps a hidden answer, and the rules deciding what is drawn read it** | Viewing writes nothing, and a hiding's clearing is a write ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) | A record a formancy engine wrote holds no answer a hiding cleared, so it shows as it was sent. One imported, or written under another version of the document, can hold one, and the view then shows or hides a field by an answer the editable form would have cleared. It computes nothing from it: no computed rule runs in the view. SAFETY-ANALYSIS B15 |
 | **A form opened read-only decides what is drawn with the viewer's clock** | The rules that decide what is drawn run in the view, over the stored answers, with the capabilities the engine is given (0258) | A `visible`, `disabled` or `required` rule, or a page's `skip`, that asks `now()` or `today()` shows or hides a field by the day the record is viewed, not the day it was stored. It writes nothing by it: the record is held either way. Pinned by *decides what is drawn by the viewer's clock* in `packages/core/src/read-only-form.test.ts`. A record stored without its computed values shows them empty, since none is worked out; a host wanting what the current rules make of the answers opens the form to edit or replays them on the server. SAFETY-ANALYSIS B15 |
 | **A repeater's `minItems` is met, not refused** | A repeater is validated as a field is ([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)), but a short submission is topped up as the browser opens the form, so the server and the browser agree on what an empty form is ([0023](../decisions/0023-model-properties-in-engine.md)) | A script posting fewer rows than the minimum is stored with empty rows, refused only where a field in the row is required. And a group an arrangement draws whole keeps its heading while a rule hides its fields, because a group has no snapshot to ask |
@@ -209,6 +210,24 @@ It is the browser's, and anybody can open the same form without it or post to th
 who may read a record and who may write one stay the server's to decide (SAFETY-ANALYSIS B15 and
 C2). The same option has no room for a view that also suggests, which a host builds as an ordinary
 form.
+
+**A rule about who is filling the form in believes the roles it is handed.** The cost of
+[0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md). `hasRole` compares the
+strings the host's `roles()` answers, exactly and case included, and cannot tell a wrong list from a
+right one: a host that hands every visitor `"admin"` gives every visitor the admin's form. Nor is a
+rule asking for a role access control. A `disabled` rule greys a field out and the engine keeps an
+answer set on it, so an answer posted for a field locked to that viewer is kept, as for any
+disabled field, as *is not access control* in `packages/core/src/viewer-roles.test.ts` pins
+(SAFETY-ANALYSIS B6a and A16); a `visible` rule's hidden answer is stripped by the
+replay, but only by the roles the server is handed. Who may write what stays the server's
+authorisation to decide (C2).
+
+**A server that cannot say who is viewing refuses a form that asks.** The publish gate builds its
+engine with the deployment's own capabilities, so a deployment passing no `roles` refuses to
+publish a document calling `hasRole`, which it could replay no response to. `@formancy/server`
+passes none and has no option for them, so it refuses every such document; a deployment composing
+`@formancy/server-core` itself passes `roles` in `ServerDeps.capabilities` (0261, and §11.2 for what
+that source is not handed).
 
 **A prepared form does not notice its document edited in place.** The cost of
 [0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md).

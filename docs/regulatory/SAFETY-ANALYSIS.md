@@ -1411,6 +1411,64 @@ prepared form another engine has used showing what an engine preparing its own s
   and a compiled program. Nothing in the engine writes into them; nothing stops code that reaches
   them from doing so.
 
+### A16. A rule about who is filling the form in is judged for a viewer nobody named
+
+*How it arises:* a rule can ask whether the person filling the form in holds a role,
+`hasRole("reviewer")`, and the host answers through `capabilities.roles`
+([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)). Over a host that never
+said who is viewing, the call has nothing to answer. As an error, every `visible` and `disabled`
+rule calling it fails open (A5, [0022](../decisions/0022-fail-open-fail-closed.md)): `disabled`
+when `!hasRole("reviewer")`, written to keep a field from everybody but a reviewer, enables it for
+everybody. As `false`, every rule is decided as though nobody held a role, which is a guess, and
+one keeping a field from a role fails open: `visible` when `!hasRole("guest")` shows it to
+everybody, `disabled` when `hasRole("author")` unlocks it. Either way a person the rule was
+written about changes, or sees, a field it was written to keep from them, and nothing on the
+screen says the rule did not decide. A host whose `roles()` answers nothing at run time, as one
+reading a session not loaded yet does, has the same effect after saying it could answer.
+
+*Constraint:* the failure is refused before any rule runs. A document that calls `hasRole` — read
+once, when it is prepared, from every compiled rule's and skip's own calls, so a spelling nobody
+thought of is found — refuses to build an engine whose capabilities have no `roles`, in a sentence
+naming `capabilities.roles`; asked of each engine, so one prepared form cannot carry one host's
+answer to another. A `roles()` that answers anything but a list of strings, `undefined` included,
+is refused with a `RangeError` on the pass that asked, at construction for the first. The call
+never answers `false` for a pass without roles: a caller evaluating without an engine gets an
+error. The roles are drawn once a pass and frozen as a copy, so a pass judges one viewer. On the
+server the replay judges with the roles the deployment hands it, never with anything a browser
+sent, and the publish gate builds its engine with them, so a server that passes none refuses to
+publish such a document rather than accept one it cannot replay. Verified by
+`packages/core/src/viewer-roles.test.ts`, whose refusals failed, five of them, against the engine
+before the check and again with it removed, and whose skip case failed with skips left out of the
+reading; by `packages/expressions/src/has-role.test.ts`, whose case *is an error, not false, when
+the pass carries no roles* failed with the call answering `false`; by
+`packages/expressions/src/capabilities.test.ts`, *the viewer's roles*, whose case for `roles()`
+answering `undefined` failed with its refusal removed and whose frozen copy failed with the copy
+removed; and by `packages/server-core/src/use-cases.test.ts`, whose publish case failed with the
+engine's check removed and whose replay case failed with the roles captured from somewhere other
+than the deployment.
+
+*Residual:*
+
+- **A wrong list is believed.** The engine compares the strings it is handed, exactly, case
+  included, and cannot tell a wrong role from a right one. Which roles a person holds is the
+  host's to establish.
+- **A rule asking for a role is not access control.** A `disabled` rule greys a field out and the
+  engine keeps a value set on it (B6a), so an answer posted for a field locked to that viewer is
+  kept, on the server too — pinned by *is not access control: the replay keeps an answer posted for
+  the field it locks* in `viewer-roles.test.ts`. A `visible` rule's hidden answer is stripped by the
+  replay, judged with the deployment's roles. Who may write what stays the server's authorisation
+  (C2).
+- **The server asks one source.** `ServerDeps.capabilities` is the deployment's, and nothing hands
+  it the person who sent the response, so a deployment composing `@formancy/server-core` with
+  `roles` judges every response as for one viewer (arc42 §11.2). `@formancy/server` passes no roles
+  and refuses to publish a document calling `hasRole`.
+- **A check or a preview with nobody viewing says no role.** `engineRefusal`, `runScenarios` by
+  default, both builders' translation previews and the playground judge such a rule as for
+  somebody holding none, so what an author previews or an example checks is the narrowest viewer's
+  form, and an example about a role passes only for a caller that hands capabilities naming one.
+  `validate_form` and the authoring loop accept a document that a server passing no roles then
+  refuses at publish, naming the roles.
+
 ## B — Correct data is lost or altered
 
 ### B1. Answers are orphaned when a field is renamed
@@ -4245,10 +4303,14 @@ at every evaluation. `callVersionErrors` in `@formancy/core/authoring` names eac
 the validator names a later property, `version.call`, and the publish refuses it as
 `invalid_schema`, MCP's `validate_form` reports it and a model's run sends it back
 ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+`hasRole`, which version 7 added and 0.14.0 refuses when the engine is built, is named the same
+way, whatever it is handed, since no version 6 overload exists
+([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
 Verified by `packages/core/src/call-versions.test.ts`, which failed against a check reading
 only the engine's declarations, only the strict ones, ignoring the version, or without
 `dec(double)`, and fails when a kind's allow-list gains a name the check does not know the
-version of; and by `packages/server-core/src/use-cases.test.ts`,
+version of — as it did when `hasRole` joined the allow-list, and with `hasRole(string)` left out
+of `ADDED_CALLS`; and by `packages/server-core/src/use-cases.test.ts`,
 `packages/mcp/src/tools.test.ts` and `packages/builder-core/src/authoring.test.ts`, each of
 which failed before its gate called the check.
 

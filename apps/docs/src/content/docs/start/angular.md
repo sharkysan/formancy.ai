@@ -79,6 +79,12 @@ get **byte-identical** computed values. Injecting `now`, `today` and `random`
 is what makes that replay possible — and it is why a schema carrying logic
 rules refuses to build without them.
 
+The viewer's roles are injected the same way, for a rule that asks
+`hasRole("reviewer")`: add `roles: () => session.roles` beside the clock. A schema
+calling `hasRole` refuses to build without `roles`, rather than guess who is
+filling it in; with nobody to name, pass `roles: () => []` — see
+[Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
+
 ### The form's own words, in its language
 
 The questions are yours. The words around them — Next, Back, Submit, a repeater's Add and
