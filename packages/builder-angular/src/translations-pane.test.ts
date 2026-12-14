@@ -162,6 +162,21 @@ describe('seeing the language being translated', () => {
     expect(JSON.parse(before).i18n.defaultLocale).toBe(mounted.session.document().i18n?.defaultLocale)
   })
 
+  test('a form that asks who is viewing is previewed too, as for a viewer holding no role', async () => {
+    // The preview's engine said nothing about roles, so the engine refused every document calling
+    // hasRole and the pane showed no preview, with nothing to say why. A translator previews the
+    // words, not a viewer, so the preview is somebody holding none: the field such a rule locks is
+    // shown locked (0261).
+    const mounted = await mount({ ...plain, specVersion: '7', logic: { rules: [{ target: 'email', kind: 'disabled', cel: '!hasRole("reviewer")' }] } })
+    await mounted.click(screen.getByRole('button', { name: /make this form translatable/i }))
+    await mounted.type(screen.getByRole('textbox', { name: /new language/i }), 'de')
+    await mounted.click(screen.getByRole('button', { name: /add language/i }))
+    await mounted.settle()
+
+    const preview = screen.getByLabelText(/preview in de/i)
+    expect(within(preview).getByLabelText('Email')).toHaveProperty('disabled', true)
+  })
+
   test('shows the translation once there is one, which is what the locale is for', async () => {
     /*
      * The case that distinguishes the preview from the pane around it. Written

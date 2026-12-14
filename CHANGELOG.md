@@ -10,6 +10,44 @@ later.
 
 ## Unreleased
 
+**Added: a rule can ask who is filling the form in**, with `hasRole("reviewer")`, in spec 7. A form
+often differs by who fills it in — a field a reviewer sets and an author may not — and a document
+had no way to say so: a host kept two documents, or hid the field in its own markup where the
+server's replay could not see it. The host says who is viewing as `capabilities.roles`, a function
+answering a list of strings beside the clock, asked once a pass and frozen with it, so a replay
+judges with the roles the server is handed and never with anything a browser sent. Every rule kind
+may call it, `suggest` included; a reproducible compile refuses it, as it refuses the clock, since
+its caller has nothing to capture the roles in. Roles are compared exactly, case included. A
+document calling `hasRole` is refused when the engine is built over a host with no `roles`, rather
+than when a rule runs, because a `disabled` rule that errors fails open: `!hasRole("reviewer")` over
+a viewer nobody named would unlock the control it was written to lock. Whether a document calls it
+is read from its compiled programs, skips and row rules included, so a spelling nobody thought of is
+found. A `roles` that is not a function, or that answers anything but a list of strings, `undefined`
+included, is refused with a `RangeError` on the pass that asked. On a later pass that leaves the
+form as a clock that throws does: the write is kept, every rule keeps its last decision and
+`submit()` throws until `roles()` answers again, so a host keeps it answering for the engine's life
+and builds a new engine when the viewer changes. What checks or previews a document with nobody
+behind it says no role — `runScenarios` by default, and so the builders' example panels, MCP's
+`check_scenarios` and the server's kept examples; `engineRefusal`, and so MCP's `validate_form` and
+the authoring loop; both builders' translation previews; and the playground — so a rule asking for a
+role shows what somebody holding none sees. The publish gate keeps the deployment's own
+capabilities: `@formancy/server` passes no roles, so it refuses to publish a document calling
+`hasRole`, which it could replay no response to; a deployment composing `@formancy/server-core`
+hands each request's roles in the dependencies it passes. A version 6 document calling it is
+refused at publish as a version error naming `hasRole(string)`, and does not compile for version 6,
+as on 0.14.0. A rule asking for a role is not access control: an answer posted for a field it
+disables is kept, as for any disabled field, and a field it hides still has its stored answer in
+what the browser was handed. `@formancy/core` measures 19.535 kB brotli with it, of its 20 kB budget
+([0261](docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
+
+**Fixed: the builders' rules overview explained a call the document's version does not have as
+though it ran.** It compiled each rule without the document's `specVersion`, so in an older
+document a call version 7 added — `roundSignificant`, `dec` of a number and now `hasRole` among
+them — was explained as deciding its field, where the engine refuses the
+document or fails the rule as it runs: `dec(price) > dec("10")` in a version 6 document was said to
+hold. It compiles for the document's version now, as the engine does, and such a rule cannot be
+decided there; wrong since 0255 versioned those calls.
+
 **Added: a document's rules can be compiled once and shared by every engine built over it**, with
 `prepareForm(schema)` and `createFormEngine({ schema, prepared, … })`. Every engine compiled its
 document's rules again, and a host building many engines over one document — a server validating a

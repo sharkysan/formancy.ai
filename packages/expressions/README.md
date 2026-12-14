@@ -41,8 +41,8 @@ every member read out of it charged as any read is
 A map an expression writes still holds no `constructor`, `prototype` or
 `__proto__`: the library leaves them out of a literal.
 
-Capabilities (`now`, `today`, `random`) arrive as frozen values. This package
-structurally cannot read a clock.
+Capabilities (`now`, `today`, `random`, and `roles` for who is filling the form in)
+arrive as frozen values. This package structurally cannot read a clock.
 
 ## Use
 
@@ -69,6 +69,15 @@ rounding mode, and `roundSignificant(d, 3)` keeps three significant digits. A ca
 of the format added, listed in `ADDED_CALLS`, is not there for an expression compiled with an
 earlier `specVersion`, so a published document's rules work as its version's readers worked them
 ([0255](../../docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+
+`hasRole("reviewer")`, from version 7, asks whether whoever is filling the form in holds a role,
+compared exactly, case included, against the list the capabilities carry: a host passes
+`roles: () => ['reviewer']` to `captureCapabilities`, and one that cannot say passes no `roles`.
+Evaluated without them the call is an error, never `false` — though `&&` and `||` answer past it
+when the other side decides, so the guard is the engine's refusal to be built without `roles`. A
+`roles` that is not a function, or that answers anything but a list of strings, is refused when it
+is captured, and a reproducible compile refuses `hasRole` as it refuses the clock
+([0261](../../docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
 
 A variable may be declared by member, `{ row: { amount: 'decimal', copies: 'int' } }`,
 so that `row.amount` is checked as a decimal and a member nobody declared is

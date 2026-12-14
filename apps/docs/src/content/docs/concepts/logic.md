@@ -372,6 +372,7 @@ comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 | The parts of a date handed in | `getFullYear` `getMonth` `getDayOfMonth` `getDayOfYear` `getDayOfWeek` `getDate` `getHours` `getMinutes` `getSeconds` `getMilliseconds` | every kind |
 | Money | `dec` `round` `roundSignificant` `divide` | every kind |
 | The clock, injected ([below](#nothing-ambient)) | `now` `today` | every kind |
+| Who is filling the form in, injected ([below](#who-is-filling-the-form-in)) | `hasRole` | every kind |
 | Chance, stored with the answer | `random` | `computed` `suggest` |
 
 `random` is the one a kind withholds: a `visible` or `required` rule that flipped on a coin toss
@@ -381,7 +382,7 @@ would make a form behave differently each time it was opened, and unverifiable o
 `now`, `today` and `random` with the submission ([below](#nothing-ambient)), so replaying it gives
 what the person saw. A program that calls `@formancy/expressions` itself and must give the same
 answer for the same values every time, such as a report whose preview has to be the PDF, has
-nowhere to keep them. It compiles with `reproducible: true`, which refuses all three in any kind,
+nowhere to keep them. It compiles with `reproducible: true`, which refuses all three, and `hasRole`, in any kind,
 at the call, with the reason in the hint
 ([0228](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0228-an-expression-can-be-asked-to-be-reproducible.md)):
 
@@ -391,7 +392,10 @@ compile('today()', { kind: 'computed', variables, reproducible: true }) // funct
 ```
 
 It is an option of the compiler, not something a document can say: a form's rules are compiled as
-their kind allows.
+their kind allows. `hasRole` is refused with them: the viewer's roles come from outside the values
+handed in, as the clock does, and a program with nothing to capture them in has none to answer by.
+A form's replay on the server judges with the roles its deployment supplies, never with any a
+browser sent.
 
 **A compiled program says what it calls, and where its arithmetic is not exact.** Beside
 `references`, the paths it reads, a `Program` carries `calls`, each function it calls with the
@@ -633,6 +637,78 @@ createFormEngine({
 This is why the server can replay a submission months later and get
 byte-identical computed values, and why a schema with logic rules refuses to
 build without capabilities rather than quietly reaching for `Date.now`.
+
+### Who is filling the form in
+
+`hasRole("reviewer")` is true when the person filling the form in holds that role. The engine does
+not find out: the host says, as `roles`, a function answering a list of strings beside the clock,
+asked once a pass and frozen with it
+([0261](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)):
+
+```ts
+const roles = signedIn.roles // the list the session started with
+createFormEngine({
+  schema,
+  capabilities: { ...clock, roles: () => roles },
+})
+```
+
+```json
+{ "target": "approvedAt", "kind": "disabled", "cel": "!hasRole(\"reviewer\") && !hasRole(\"admin\")" }
+```
+
+A role is compared exactly, case included: `"Reviewer"` is not `"reviewer"`, and the engine
+believes whatever list it is handed. A document that calls `hasRole` refuses to build without
+`roles`, when the engine is built rather than when a rule runs: a `disabled` rule that errors
+leaves its field enabled, so `!hasRole("reviewer")` over a host that never said who is viewing
+would unlock the control it was written to lock. A `roles` that is not a function, or one that
+answers anything but a list of strings, `undefined` included, is refused with a `RangeError`. A
+document that never calls `hasRole` needs no roles.
+
+That refusal is the guard, not the call's own error. Without roles the call errs and never answers
+`false`, but a rule around it can still answer, because `&&` and `||` answer when one side decides:
+`!hasRole("guest") && status == "x"` is false whenever `status` is not `"x"`. A program evaluating a
+rule without an engine and without roles — the builders' rules overview handed capabilities that
+name none is one — gets such an answer as though a viewer had been asked.
+
+**Keep `roles()` answering for the engine's life.** It is asked on every pass, and a pass whose
+answer is refused is abandoned, as one is for any capability that fails — a clock that throws does
+the same. The write that started it is stored, every rule keeps its last decision, not only those
+asking for a role, and `validate()` and `submit()` throw until `roles()` answers a list again. A
+typed answer and Submit leave the renderer's handler uncaught, and nothing is shown to the person:
+in React the host has no call around the engine's write or Submit to catch it from, and only a
+listener for the window's `error` event sees it; in Angular it reaches the `ErrorHandler`. A code a
+scanner read is the exception: the scanner's own handler catches it, keeps the code, leaves the
+field untouched and says scanning did not work, giving the refusal as the reason. Close over the
+list the session started with rather than reading a session that may be reloading, and build a new
+engine when the viewer changes.
+
+What checks or shows a document with nobody filling it in says no role: `runScenarios` unless its
+caller hands capabilities of its own, and so the builders' example panels, MCP's `check_scenarios`
+and the server's kept examples; `engineRefusal`, and so MCP's `validate_form` and the builder's
+authoring loop; both builders' translation previews; and the playground. A rule asking for a role
+then shows what somebody holding none sees, so an author previewing `hasRole("admin")` sees the
+form as it is for somebody who is not an admin, and an example about a role runs only for a caller
+that names the viewer.
+
+The server replays a response with the roles its deployment hands it, never with anything a browser
+sent. `@formancy/server` hands none, so it refuses to publish a document calling `hasRole`, in the
+words above: it could replay no response to it. A deployment composing `@formancy/server-core`
+passes `roles` in the `capabilities` of the dependencies it hands each use case. They are handed on
+every call and `roles()` is asked once a pass, so the deployment can give each response its
+sender's roles, composing the dependencies for the request or reading the request's context in
+`roles()`. server-core does not do it for it: of a sender it knows only whether they signed in, and
+a deployment handing one fixed list judges every response as the same viewer.
+
+A rule asking for a role is not access control, for writing or for reading. A field a `disabled`
+rule locks keeps an answer posted for it, on the server too, as any disabled field does; and a
+field a `visible` rule hides is hidden from the view only, since the browser was handed its stored
+answer with the record — a form opened read-only still holds it in its value. Who may write a record and who may read one stay the server's to decide.
+
+`hasRole` arrived in version 7. A document declaring 6 that calls it is refused at publish as a
+version error naming `hasRole(string)`, and the engine, compiling its rules for version 6, refuses
+it as packages 0.14.0 do. A program compiling with `reproducible: true` is refused it, as it is
+refused the clock ([above](#what-an-expression-may-call)).
 
 ## Money is not a double
 

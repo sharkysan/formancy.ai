@@ -122,3 +122,23 @@ describe('the engine says what to write instead', () => {
     expect(engineRefusal(money)).toContain('Write dec("2.0") instead of 2.0')
   })
 })
+
+describe('a document that asks who is viewing', () => {
+  const reviewed: FormSchema = {
+    ...form(FIELDS, [{ target: 'total', kind: 'disabled', cel: '!hasRole("reviewer")' }]),
+    specVersion: '7',
+  }
+
+  // The check builds an engine with fixed capabilities, and they said nothing about roles, so every
+  // sound document calling hasRole was refused: the builder's authoring loop and MCP's validate_form
+  // called it broken. Whether a host can say who is viewing is a question about the host, not the
+  // document, and the check answers for nobody in particular, who holds no role (0261).
+  test('is not refused for the host’s sake', () => {
+    expect(engineRefusal(reviewed)).toBeUndefined()
+  })
+
+  // Still the engine's own compile: a call version 6 does not have is refused, as it is when built.
+  test('is refused where its version does not have the call', () => {
+    expect(engineRefusal({ ...reviewed, specVersion: '6' })).toMatch(/hasRole/)
+  })
+})

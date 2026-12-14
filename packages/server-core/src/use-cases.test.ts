@@ -118,6 +118,22 @@ describe('publishForm', () => {
     expect(outcome.errors!.length).toBeGreaterThan(0)
   })
 
+  test('a document that asks who is viewing is refused by a deployment that cannot say, and published by one that can', async () => {
+    // The publish gate builds its engine with the deployment's own capabilities, not with fixed ones
+    // saying no role: a server that passes no roles could replay no submission to this form, so
+    // publishing it would accept a version every response to it then fails on (0261).
+    const reviewed: FormSchema = { ...schema, specVersion: '7', logic: { rules: [{ target: 'canton', kind: 'disabled', cel: '!hasRole("reviewer")' }] } }
+
+    const refused = await publishForm(deps, { path: 'reviewed', schema: reviewed })
+    expect(refused).toMatchObject({ ok: false, kind: 'invalid_logic' })
+    if (refused.ok || refused.kind !== 'invalid_logic') return
+    expect(refused.message).toContain('needs capabilities.roles')
+    expect(await resolveForm(deps, 'reviewed')).toBeUndefined()
+
+    const able = { ...deps, capabilities: { ...deps.capabilities, roles: () => ['reviewer'] } }
+    expect(await publishForm(able, { path: 'reviewed', schema: reviewed })).toMatchObject({ ok: true, version: 1 })
+  })
+
   test('a cyclic logic graph is rejected at publish, never persisted', async () => {
     const cyclic: FormSchema = {
       ...schema,
@@ -314,6 +330,32 @@ describe('createSubmission', () => {
     const canonical = outcome.canonicalData as Record<string, unknown>
     expect('canton' in canonical).toBe(false)
     expect(canonical['total']).toBe(20)
+  })
+
+  test('never trusts the client with who it is: the replay judges with the roles the deployment says', async () => {
+    // A browser could claim any viewer. What a rule makes of the roles is worked out again with the
+    // ones the server is handed, so a value written for a reviewer is not kept from a response the
+    // deployment says no reviewer sent (0261).
+    const reviewed: FormSchema = {
+      ...schema,
+      specVersion: '7',
+      model: { fields: [...schema.model.fields, { key: 'reviewedBy', type: 'text' }] },
+      logic: { rules: [{ target: 'reviewedBy', kind: 'computed', cel: 'hasRole("reviewer") ? "a reviewer" : "nobody"' }] },
+    }
+    const author = { ...deps, capabilities: { ...deps.capabilities, roles: () => ['author'] } }
+    const published = await publishForm(author, { path: 'reviewed', schema: reviewed })
+    if (!published.ok) throw new Error('publish failed')
+
+    const outcome = await createSubmission(author, {
+      path: 'reviewed',
+      declaredSchemaHash: published.schemaHash,
+      actor: 'authenticated',
+      data: { email: 'a@b.ch', reviewedBy: 'a reviewer' },
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect((outcome.canonicalData as Record<string, unknown>)['reviewedBy']).toBe('nobody')
   })
 
   test('never trusts the client with a page the answers walk past: what it sent for it is stripped', async () => {

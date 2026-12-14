@@ -36,6 +36,9 @@ export function previewInjector(document: FormSchema, locale: string, parent: En
         now: () => Date.now(),
         today: () => new Date().toISOString().slice(0, 10),
         random: () => Math.random(),
+        // A translator previews the words, not a viewer, so no role: a rule asking for one shows what it
+        // shows somebody holding none. Left out, a document calling hasRole was refused and nothing shown (0261).
+        roles: () => [],
       },
     })
     return createEnvironmentInjector([provideFormancy(engine)], parent)

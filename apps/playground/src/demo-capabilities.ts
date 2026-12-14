@@ -13,6 +13,7 @@
  * `docs/architecture/11-risks-and-debt.md` rather than moved, because moving a
  * published type is a change to two packages' public surfaces.
  */
+import type { CapabilitySource } from '@formancy/core'
 import type { OptionsSources, Scanner } from '@formancy/react'
 import type { RelayChat } from '@formancy/builder-core'
 
@@ -133,6 +134,22 @@ export const DEMO_OPTIONS_SOURCES: OptionsSources = {
 }
 
 export const DEMO_SCANNER: Scanner = async ({ label }) => window.prompt(`Stand-in for a camera. What does the code for "${label}" read?`)
+
+/**
+ * The clock the rules read, and who is viewing, for both renderers' engines and the rules tab's
+ * explanation alike, so a rule is explained by the date and the viewer the form beside it used.
+ *
+ * A visitor is nobody in particular, so the viewer holds no role, and a rule asking for one shows
+ * what it shows somebody holding none. Said rather than left out: without `roles` the engine
+ * refuses a document calling `hasRole` (0261), and a visitor read a sentence meant for a host where
+ * the form should have been.
+ */
+export const DEMO_CAPABILITIES: CapabilitySource = {
+  now: () => Date.now(),
+  today: () => new Date().toISOString().slice(0, 10),
+  random: () => Math.random(),
+  roles: () => [],
+}
 
 /**
  * Where a visitor takes the model's turn: a chat of their own, in a new tab.

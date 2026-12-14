@@ -171,6 +171,27 @@ describe('seeing the language being translated', () => {
     expect(within(preview).getByRole('textbox', { name: 'Adresse professionnelle' })).toBeTruthy()
   })
 
+  test('a form that asks who is viewing is previewed too, as for a viewer holding no role', async () => {
+    // The preview's engine said nothing about roles, so the engine refused every document calling
+    // hasRole and the pane showed no preview, with nothing to say why. A translator previews the
+    // words, not a viewer, so the preview is somebody holding none: the field such a rule locks is
+    // shown locked (0261).
+    const user = userEvent.setup()
+    const session = createBuilderSession({
+      ...untranslated,
+      specVersion: '7',
+      logic: { rules: [{ target: 'email', kind: 'disabled', cel: '!hasRole("reviewer")' }] },
+    })
+    session.extractAllText()
+    session.setMessage('fr', 'email.label', 'Adresse professionnelle')
+    render(<TranslationsPane session={session} />)
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /language/i }), 'fr')
+
+    const preview = await screen.findByRole('region', { name: /preview/i })
+    expect(within(preview).getByRole('textbox', { name: 'Adresse professionnelle' })).toHaveProperty('disabled', true)
+  })
+
   test('and its button is the visitor’s word in that language, not the builder’s', async () => {
     // The pane named the preview's button from the builder's catalogue, so an English
     // builder previewing French showed "Submit" under French questions — a word no visitor

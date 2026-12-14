@@ -629,3 +629,31 @@ describe('an example on a page the answers walk past', () => {
     }
   })
 })
+
+describe('a document that asks who is viewing', () => {
+  const reviewed: FormSchema = {
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: { fields: [{ key: 'verdict', type: 'text', label: 'Verdict' }] },
+    logic: { rules: [{ target: 'verdict', kind: 'visible', cel: 'hasRole("reviewer")' }] },
+  }
+
+  // The fixed clock said nothing about roles, so the engine refused the document and every example
+  // failed with a sentence about the host, in both builders' panels, MCP's check_scenarios and the
+  // server's kept examples alike. With no role, a rule asking for one is judged as for somebody who
+  // holds none, the narrowest viewer there is (0261).
+  test('runs, as for a viewer holding no role', () => {
+    const [result] = runScenarios(reviewed, [{ name: 'hidden from a viewer without the role', changes: {}, valid: true, visible: { verdict: false } }])
+
+    expect(result?.failures).toEqual([])
+  })
+
+  // An example about the role needs a viewer holding it, which only the caller can say.
+  test('runs as the viewer a caller names, when it hands capabilities of its own', () => {
+    const reviewer = { now: () => 0, today: () => '2026-12-14', random: () => 0.5, roles: () => ['reviewer'] }
+    const [result] = runScenarios(reviewed, [{ name: 'shown to a reviewer', changes: {}, valid: true, visible: { verdict: true } }], { capabilities: reviewer })
+
+    expect(result?.failures).toEqual([])
+  })
+})

@@ -17,7 +17,7 @@ import {
 } from '@formancy/react'
 import { createRichTextEditor } from '@formancy/tiptap'
 import { playgroundUploader } from './demo-uploader.js'
-import { DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
+import { DEMO_CAPABILITIES, DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
 import { pickupPointAddition } from './demo-addition.js'
 import { besideDemo } from './demo-beside.js'
 import { createBuilderSession, createDraftRun, createPromptRun, createRelay, createTranslationRun } from '@formancy/builder-core'
@@ -286,11 +286,7 @@ export function App() {
         // are identity-stable and a locale moving under them would leave
         // every cached one stale.
         locale,
-        capabilities: {
-          now: () => Date.now(),
-          today: () => new Date().toISOString().slice(0, 10),
-          random: () => Math.random(),
-        },
+        capabilities: DEMO_CAPABILITIES,
         // This tab is the deployment. A `check` names a validator and carries no
         // expression, so with nothing here a document naming one fails CLOSED:
         // the field shows an error the visitor cannot clear and nothing says that

@@ -168,6 +168,22 @@ describe('why a field is shown or hidden now', () => {
     expect(engineSays(document, {}, 'canton').visible).toBe(true)
   })
 
+  // A call the document's version does not have is not there for it, and the engine refuses the
+  // document or fails the rule as it runs (0255). Compiled without the version, the overview
+  // explained such a rule as decided: a verdict the form never gives, shown to the author as though
+  // it did. `dec` of a number is one of them, read here from an answer the checker cannot type.
+  test.each(['hasRole("reviewer")', 'roundSignificant(dec("1.5"), 2) == dec("1.5")', 'dec(age) > dec("10")'])(
+    'and %s, a call the document’s version does not have, cannot be decided',
+    (cel) => {
+      const rule: LogicRule = { target: 'canton', kind: 'visible', cel }
+      const viewer = fixedCapabilities({ nowMs: 0, today: '2026-10-09', random: 0.5, roles: ['reviewer'] })
+      const answers = { age: 20 }
+
+      expect(explainRule(rule, form([rule]), answers, english, viewer)?.outcome).toBe('undecided')
+      expect(explainRule(rule, { ...form([rule]), specVersion: '7' }, answers, english, viewer)?.outcome).toBe('holds')
+    },
+  )
+
   test('and for a required rule, what that does to the field', () => {
     const rule: LogicRule = { target: 'reason', kind: 'required', cel: 'age != null && age < 18.0' }
     const document = form([rule])

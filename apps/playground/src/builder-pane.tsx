@@ -28,7 +28,7 @@ import type { Scenario } from '@formancy/core/authoring'
 import type { BuilderBlock, BuilderSession, BuilderText, Relay } from '@formancy/builder-core'
 import { AngularBuilderPane } from './angular-builder-pane.js'
 import type { BuilderTab, ModelRuns, PreviewState } from './angular-builder-host.js'
-import { RELAY_CHAT } from './demo-capabilities.js'
+import { DEMO_CAPABILITIES, RELAY_CHAT } from './demo-capabilities.js'
 import { SuggestionsList } from './suggestions-list.js'
 import type { Suggestion } from './suggestions.js'
 
@@ -314,9 +314,9 @@ export const TAB_NAMES: Readonly<Record<BuilderTab, string>> = {
 const NO_PREVIEW = (): (() => void) => () => undefined
 
 /**
- * What the form pane's preview holds, for the rules tab to explain: its answers, and a
- * clock read the way the preview's engine reads one, so a rule about today's date is
- * explained by the date the preview used.
+ * What the form pane's preview holds, for the rules tab to explain: its answers, and the
+ * capabilities the preview's engine reads, so a rule about today's date is explained by the
+ * date the preview used, and a rule about a role by the viewer it has.
  */
 function usePreviewState(preview: FormEngine | undefined): PreviewState | undefined {
   const answers = useSyncExternalStore(preview === undefined ? NO_PREVIEW : (listener) => preview.subscribe(listener), () => preview?.value())
@@ -326,11 +326,7 @@ function usePreviewState(preview: FormEngine | undefined): PreviewState | undefi
         ? undefined
         : {
             answers: answers as Readonly<Record<string, unknown>>,
-            capabilities: captureCapabilities({
-              now: () => Date.now(),
-              today: () => new Date().toISOString().slice(0, 10),
-              random: () => Math.random(),
-            }),
+            capabilities: captureCapabilities(DEMO_CAPABILITIES),
           },
     [answers],
   )
