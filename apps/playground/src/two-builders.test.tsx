@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import type { BoundFunctions, queries } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { MODEL_REQUEST_KINDS, missingMessages, referencedMessages, relayLeaves } from '@formancy/builder-core'
 import type { ModelRequestKind } from '@formancy/builder-core'
@@ -55,8 +56,24 @@ afterEach(cleanup)
  * locally; under coverage on CI, "switching back keeps the document and the undo stack"
  * took 15.6s on one run and passed 20s on the next with nothing changed in its path. The
  * factor the shared constant records, up to fourteen, puts a 2s case near 30s.
+ *
+ * Measured again on 2026-12-14, locally under coverage with the file run alone: the
+ * slowest case 5.5s and the file 141s; on CI the same day its first cases took up to 33.5s. A CPU
+ * profile put 43% of the file in role queries over the whole page, the cost
+ * `theme-editor.test.tsx` explains, and nearly half of that in `builtWith` and
+ * `undoButton` below. Those two now ask the Editor pane: 4.6s and 125s. The rest is spread
+ * over the cases' own queries, none above 2% of the file, and React and Angular rendering.
  */
 vi.setConfig({ testTimeout: 60_000 })
+
+/**
+ * The Editor pane, where the mode buttons, the builder chooser and the toolbar are drawn.
+ *
+ * The two helpers below ask it rather than the whole page, by role and accessible name as
+ * before (0034). They run in nearly every case, Undo inside `waitFor` as well, and they
+ * were the most expensive queries in this file: see the note above `vi.setConfig`.
+ */
+const editorPane = (): BoundFunctions<typeof queries> => within(screen.getByRole('region', { name: 'Editor' }))
 
 /**
  * The toolbar's Undo, read fresh each time.
@@ -64,13 +81,14 @@ vi.setConfig({ testTimeout: 60_000 })
  * `disabled` rather than a jest-dom matcher, which this suite does not install —
  * and the property is the thing the browser acts on anyway.
  */
-const undoButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' })
+const undoButton = (): HTMLButtonElement => editorPane().getByRole<HTMLButtonElement>('button', { name: 'Undo' })
 
 /** Open the Build pane, then choose which builder is on screen. */
 const builtWith = async (which: 'React' | 'Angular'): Promise<void> => {
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: 'Build' }))
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Builder' }), which.toLowerCase())
+  const pane = editorPane()
+  await user.click(pane.getByRole('button', { name: 'Build' }))
+  await user.selectOptions(pane.getByRole('combobox', { name: 'Builder' }), which.toLowerCase())
 }
 
 /** The Angular builder's own structure tree, waited for rather than assumed. */
