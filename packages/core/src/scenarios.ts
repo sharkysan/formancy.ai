@@ -127,6 +127,10 @@ const FIXED: CapabilitySource = {
   now: () => 1_791_244_800_000,
   today: () => '2026-10-06',
   random: () => 0.5,
+  // Nobody in particular is viewing, so no role: a rule asking for one is judged as for somebody
+  // holding none, the narrowest viewer. Left out, a document calling `hasRole` was refused and every
+  // example failed with a sentence about the host (0261). An example about a role passes its own.
+  roles: () => [],
 }
 
 export function runScenarios(schema: FormSchema, scenarios: readonly Scenario[], options: ScenarioOptions = {}): ScenarioResult[] {

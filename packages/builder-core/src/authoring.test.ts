@@ -187,6 +187,17 @@ describe('an answer that does not work', () => {
     expect(second.user).toContain('emial')
   })
 
+  test('a document that asks who is viewing is not sent back', async () => {
+    // The engine's check was built with no roles at all, so a sound document calling hasRole was
+    // sent back as one the engine would not open, every attempt, until the loop gave up on it. The
+    // check answers for nobody in particular now, who holds no role (0261).
+    const reviewed = { ...GOOD, specVersion: '7', logic: { rules: [{ target: 'seats', kind: 'disabled', cel: '!hasRole("reviewer")' }] } }
+
+    const result = await authorForm(scripted(JSON.stringify(reviewed)), 'only a reviewer changes the seats', { attempts: 1 })
+
+    expect(result).toMatchObject({ ok: true, attempts: 1 })
+  })
+
   test('and one that never opens is never returned as a success', async () => {
     const callback = {
       ...GOOD,

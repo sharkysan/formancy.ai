@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -111,5 +111,34 @@ describe('editing the schema by hand', () => {
     schemaTextarea.onChange?.(undefined)
 
     expect(() => screen.getByRole('button', { name: 'Schema' })).not.toThrow()
+  })
+})
+
+describe('a document that asks who is viewing', () => {
+  const reviewed = JSON.stringify({
+    specVersion: '7',
+    id: 'review',
+    title: 'Review',
+    model: { fields: [{ key: 'verdict', type: 'text', label: 'Verdict' }] },
+    logic: { rules: [{ target: 'verdict', kind: 'disabled', cel: '!hasRole("reviewer")' }] },
+  })
+
+  // The page passed no roles, so the engine refused every document calling hasRole and a visitor
+  // read a sentence meant for a host where the form should have been; and the rules tab, judging
+  // with no roles either, said the field was enabled because the rule could not be decided, beside
+  // a form that showed it locked. A visitor is nobody in particular, who holds no role (0261).
+  test('opens for a visitor holding no role, and the rules tab says what the form shows', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Schema' }))
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Schema' }), { target: { value: reviewed } })
+
+    const react = screen.getByRole('region', { name: 'React' })
+    expect(within(react).getByRole('textbox', { name: 'Verdict' })).toHaveProperty('disabled', true)
+    await user.click(screen.getByRole('button', { name: 'Build' }))
+    await user.click(screen.getByRole('button', { name: 'Rules' }))
+    const overview = screen.getByRole('region', { name: 'Every rule in this form' })
+    expect(within(overview).getByText('Disabled now.')).toBeTruthy()
   })
 })

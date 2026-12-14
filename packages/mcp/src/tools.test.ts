@@ -203,6 +203,17 @@ describe('validate_form', () => {
 
       expect(result).toMatchObject({ ok: true })
     })
+
+    test('a document that asks who is viewing is not refused for the host’s sake', () => {
+      // The engine was built with no roles at all, so every document calling hasRole came back as
+      // one the engine refuses, and a model was told to remove a rule that was right (0261).
+      const result = validateForm({
+        ...withRules([{ key: 'notes', type: 'text', label: 'Notes' }], [{ target: 'notes', kind: 'disabled', cel: '!hasRole("reviewer")' }]),
+        specVersion: '7',
+      })
+
+      expect(result).toMatchObject({ ok: true })
+    })
   })
 })
 
@@ -577,6 +588,17 @@ describe('checking a form against examples', () => {
 
     expect(result.ok).toBe(false)
     expect(result.summary).toMatch(/would not have worked/i)
+  })
+
+  test('runs the examples of a form that asks who is viewing, as for a viewer holding no role', () => {
+    // The fixed clock said no roles at all, so the engine refused the document and every example
+    // failed with a sentence about the host. No role is the narrowest viewer (0261).
+    const reviewed = { ...form, specVersion: '7', logic: { rules: [{ target: 'reason', kind: 'visible', cel: 'hasRole("reviewer")' }] } }
+    const result = checkScenarios(reviewed, [
+      { name: 'hidden from a viewer without the role', changes: { kind: 'other' }, valid: true, visible: { reason: false } },
+    ])
+
+    expect(result.ok).toBe(true)
   })
 
   test('and refuses an empty set rather than reporting that everything holds', () => {

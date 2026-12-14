@@ -40,9 +40,15 @@ export function engineRefusal(schema: FormSchema): string | undefined {
  * thrown away. The engine insists on a source whenever a document has rules,
  * because a form must never read the clock ambiently; nothing here is ever
  * shown to anybody, so any fixed values do.
+ *
+ * No role, but `roles` all the same: an engine whose host cannot say who is
+ * viewing refuses a document calling `hasRole`, and that refusal is about a
+ * host, not the document. Left out, every such document was called one the
+ * engine would not open (0261).
  */
 const INERT: CapabilitySource = {
   now: () => 0,
   today: () => '1970-01-01',
   random: () => 0,
+  roles: () => [],
 }
