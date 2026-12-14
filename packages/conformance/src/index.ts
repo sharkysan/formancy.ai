@@ -23,7 +23,7 @@ export { ACCESSIBILITY_EXCLUSIONS, ACCESSIBILITY_TAGS, ACCESSIBILITY_UNMEASURABL
 
 export type { AccessibilityViolation, ConformanceMessage, DriverFactory, MountOptions, RendererDriver, SubmitResult } from './driver.js'
 
-export { BACK_COMMAND, COMMAND_SEPARATOR, NEXT_COMMAND, addItemCommand, fieldAtPath, pageKeys, removeItemCommand } from './paths.js'
+export { BACK_COMMAND, COMMAND_SEPARATOR, NEXT_COMMAND, SUBMIT_COMMAND, addItemCommand, fieldAtPath, pageKeys, removeItemCommand } from './paths.js'
 
 export { FixtureError, parseFixture, stepKind, validateFixture } from './validate.js'
 export type { FixtureProblem } from './validate.js'
@@ -38,7 +38,9 @@ export type {
   ExpectErrorsStep,
   ExpectHiddenStep,
   ExpectNoErrorsStep,
+  ExpectOfferedStep,
   ExpectPageStep,
+  ExpectReadOnlyStep,
   ExpectShownStep,
   ExpectSubmitStep,
   ExpectValueStep,

@@ -848,8 +848,9 @@ is waiting for. The generation that marks the current request moves before any e
 the abort sent by a newer keystroke, a query backspaced under the minimum or a rule disabling the
 field lands in a handler that knows it is stale: it reports no failure, and leaves `busy` to the
 search that replaced it. A disabled field asks for no page at all, and says nothing. The name of
-what a field holds comes from a `labels` request, asked at most once per value and whether the
-field is disabled or not, because a resumed draft or a read-only record holds a value no row on
+what a field holds comes from a `labels` request, asked once per value — again only when its
+request is taken back before it answers, whose answer is then not read — and whether the field is
+disabled or not, because a resumed draft or a read-only record holds a value no row on
 the screen names
 ([0177](../decisions/0177-a-source-may-say-its-list-goes-on.md)).
 
@@ -952,3 +953,35 @@ one it does not ask has no line. `answersInWords` takes the same walk with nothi
 submission read back has no line for it ([0204](../decisions/0204-answers-can-be-checked-before-they-are-sent.md),
 [0214](../decisions/0214-the-review-names-a-question-left-unanswered.md)).
 
+
+## 6.18 A record opened read-only
+
+```
+host                         core: engine.ts, rows.ts                 browser: form.tsx / form.ts
+────                         ────────────────────────                 ───────────────────────────
+createFormEngine({ schema, initialValue: record, readOnly: true })
+  ──▶ the record, as handed; nothing handed is an empty record, not a new form
+      a computed value kept as stored: no computed rule runs
+      visible, disabled, required and skip rules run over the stored answers
+      no default, no suggestion, no first or minimum rows, no hiding's clearing
+      a row handed without an id given one past those its list holds
+      every snapshot readOnly; canAddRow, canRemoveRow false
+                                                      ──▶  engine.readOnly: no submit, no check-answers
+                                                           every box read-only; a field with no read-only
+                                                           control said in words, a sourced choice by
+                                                           its source's name, asked once, never searched
+                                                           (again after StrictMode's rehearsal)
+                                                           a list with no add, remove or move
+  a person types, presses Next, tries a row  ◀────────────  setValue, touch, add, remove, move: nothing
+                                                           Next leaves the page unjudged; no error drawn
+  engine.validate()  ──▶ the report, for a host that asks; drawn nowhere, since nothing is touched
+  engine.submit()    ──▶ throws: a read-only form offers no submit
+```
+
+Opening writes nothing — no computed value worked out again, with the viewer's clock or a rule
+changed since — but an id for a row stored without one, and a row that is not an object, or whose
+`_id` is not a string, replaced as the editable form replaces it, so a host that saves what the form holds
+after showing a record saves the record it opened
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md),
+SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch
+builds both engines again, with the answers each held, to open the form read-only or to edit.

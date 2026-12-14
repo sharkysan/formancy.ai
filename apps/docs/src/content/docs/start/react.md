@@ -125,6 +125,38 @@ A question the form asks and nobody answered is listed too, as *Not answered*, s
 mistake is seen; one a rule hides or disables is not asked and has no line
 ([0214](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0214-the-review-names-a-question-left-unanswered.md)).
 
+### Showing a record, read-only
+
+To show answers somebody sent to a person who may read them and not change them, open the engine
+read-only over them:
+
+```tsx
+const engine = createFormEngine({ schema, initialValue: record, readOnly: true, capabilities })
+```
+
+Every field is read-only — a box carries `readonly`, a choice is said in words, a choice from a
+source by the source's name for what is stored, while static text is still its words and a hidden
+field still draws nothing — and the form ends in no submit and no
+**Check your answers**, even with `review`; a list has no add, remove or move. A wizard's Next and
+Back still move between pages. It shows the record as stored: a computed field shows the value
+stored for it, since no computed rule runs, so a total is the one worked out when the record was
+saved and a date written as `today()` the day it was, and a record stored without its computed
+values shows them empty. The rules that decide what is drawn still read the stored answers, with
+the viewer's clock where they ask for one. Opening it writes nothing into the record: no computed
+value worked out again, no default, no suggestion, no first or minimum rows for a list, and no
+answer cleared by a rule that hides its field. The one thing it adds is an id for a list's row
+handed without one, past the ids the list holds: the row's identity, not an answer, so a record a
+formancy engine wrote, whose rows carry theirs, is held as stored, and what you save after showing
+it is what you opened, with those ids. A row that is not an object, or whose `_id` is not a string,
+is replaced as any form replaces it, by an object with a minted id. Nothing is touched, so no error
+is shown;
+`engine.validate()` still answers if you ask. Opened with nothing, it is an empty record rather
+than a new form, and `engine.submit()` throws
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+It is a view, not access control: anybody able to open the form can open it without the flag, so
+your server still decides who may read the record and refuses a write it did not authorise.
+
 ### Content of your own under a field
 
 `fieldAddition` draws something of yours under a field, inside the form: a summary of the record a
@@ -149,7 +181,10 @@ const addition = (path: string) => (path === 'customer' ? <Customer path={path} 
 Keep the function a constant, outside the component or in `useCallback`: a new one on every render
 redraws every field's addition. It adds no role and no name, and no control is described by it:
 your links and buttons carry their own names. In a matrix or a ranking, which are drawn as a
-fieldset disabled with its field, your controls are disabled with the field.
+fieldset disabled with its field, your controls are disabled with the field. It is drawn in a form
+opened read-only too, and under a field a rule computes, where the engine takes no answer: a control
+of yours that changes one reads `field.readOnly` first and draws nothing then
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ### Content of your own beside a field's control
 
@@ -160,7 +195,9 @@ two in a `data-formancy-part="field-control-row"` and yours in a
 `data-formancy-part="field-beside"`. Every theme draws a button there with the box as one field;
 anything else is laid out on the box's line and not dressed. The field's status and error stay under
 the box. Return nothing and nothing is wrapped, so the field is drawn as without it. No other
-control asks: a text field, a select whose source the deployment lacks and the fieldsets draw no row
+control asks: a text field, a select whose source the deployment lacks and the fieldsets draw no row,
+and nor does a field drawn as its answer — one a rule computes, and every select and typeahead of a
+form opened read-only — so nothing of yours is drawn beside a field that takes no answer
 ([0237](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0237-a-host-may-add-content-beside-a-fields-control.md)):
 
 ```tsx
@@ -362,6 +399,12 @@ controls do, or the person types into a box that does not keep what they type
 ([logic](/docs/concepts/logic/#a-computed-field-is-read-only)). A control you register by type for
 a type with no read-only box — a tick box, a choice, a list — is not mounted for such a field: the
 renderer draws its answer in words instead. Register it for the field's path to draw it yourself.
+
+In a form opened read-only every field has `field.readOnly` set, and a control registered for a
+field's path is mounted for it there too: draw it read-only, as the built-in controls are, since
+nothing set on it takes. `field.computed` says which of them a rule computes: round a number to
+its places by it, as the built-in box does, so a person's answer keeps every digit, read-only or not
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## A time or an instant of your own, at a precision
 

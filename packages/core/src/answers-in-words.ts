@@ -43,13 +43,14 @@ export function answersInWords(schema: FormSchema, data: unknown, text: FormText
 
 /*
  * Whether a computed rule writes the answer at `path`, a row's included, or the group or list it
- * lies in — what the engine's `readOnly` says of a live form, worked out from the document for a
+ * lies in — what the engine's `computed` says of a live form, worked out from the document for a
  * stored submission, which has no engine (0254).
  *
  * The engine's `withinTarget`, written again: `templateWire` is shared, but moving the rest beside
  * it, into the chunk the engine and the words share, measured 0.027 kB more on the engine's
- * barrel, which has 0.089 kB left. So two, held together by the review's cases, which compare the
- * engine's `readOnly` with this for a field, a row's field, a whole list and a whole group.
+ * barrel, which then had 0.089 kB left. So two, held together by the review's cases, which
+ * compare the engine's `computed` with this for a field, a row's field, a whole list and a whole
+ * group.
  */
 function computedIn(schema: FormSchema): (path: string) => boolean {
   const targets = (schema.logic?.rules ?? []).flatMap((rule) => (rule.kind === 'computed' ? [rule.target] : []))

@@ -10,6 +10,68 @@ later.
 
 ## Unreleased
 
+**Added: a form can be opened read-only, and viewing it writes nothing**, with
+`createFormEngine({ …, readOnly: true })` and `engine.readOnly`. A host showing a stored record had
+an ordinary form to show it in, and an ordinary form writes as it opens: handed a record, it pads a
+list to its minimum, gives a list a rule shows its first rows and clears the answer a rule hides;
+handed nothing, it is a new form, with the document's defaults and its suggestions. A host saving
+what the form held after showing it stored a record nobody submitted. Read-only, the engine shows
+what was stored, a computed value as stored, and writes nothing into it but an id for a row stored
+without one (a row that is not an object, or whose `_id` is not a string, is replaced as the
+editable form replaces it, an object with a minted id): no computed rule runs, since one worked out again would show the viewer's `today()` as
+the day recorded and write its value into a branch a rule hides. A record stored without its
+computed values shows them empty. The rules that decide what is drawn still read the stored
+answers, with the viewer's clock where they ask for one. Opened with nothing it is an empty
+record, not a new form; `setValue`, `touch` and the row commands do nothing, `canAddRow` and
+`canRemoveRow` are false, and `submit()` throws. Any truthy `readOnly` opens it so, a flag read
+from somewhere untyped failing closed, and with `mode: 'server'` the engine refuses to be built,
+since the server's replay must clear what a hiding clears. No error is drawn, since nothing is
+touched, and a wizard's Next leaves a page without judging it; `validate()` still answers. React
+and Angular draw no submit, no **Check your answers** where `review` asks for it, and no control to
+add, remove or move a row, and every box read-only. It is a view, not access control: a server
+still refuses every write it did not authorise. The playground's Read-only switch opens both
+previews again with the answers each holds. `@formancy/core` measures 19.123 kB brotli with it,
+past its 19 kB budget, which the owner raised to 20 kB for this and the three changes planned after
+it; `@formancy/react` 17.729 kB
+([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+**A choice from a source drawn as its answer is said by the source's name for what is stored**, in
+a field a computed rule writes and in every field of a form opened read-only: it said the stored
+key, `de` for Germany. It asks the source for names once, a `labels` request a source was not sent
+for such a field before, and never searches; a key the source does not name is said as stored. In
+Angular, a field that is read-only searches its source for nothing, as a disabled one does (0258).
+
+**The conformance suite opens a fixture read-only**, with `"readOnly": true`, and reads what a
+person can do with what is drawn: `expectOffered` whether the control a command path names is there
+— `#submit`, exported as `SUBMIT_COMMAND`, beside `#next`, `#back`, `lines#add` and
+`lines[0]#remove` — and `expectReadOnly` whether a field's box takes an answer, through the drivers'
+new optional `offers` and `readOnlyOf`. A read-only case ships with an editable companion mounted
+with the same record, which finds every control the first does not: without it, a driver that
+could find no control at all would pass. The validator refuses a read-only fixture that presses,
+with any step, a control such a form does not draw, or gives an answer with `set`, which no box
+there takes, and `expectOffered` of Next or Back on a form without pages, which asserts nothing
+(0258).
+
+**Fixed: React kept the review open when the host swapped the provider's engine**, showing the new
+engine's answers as checked, and for an engine opened read-only, ending in a Submit that threw. A
+review is now of the engine it checked; one swapped in is drawn as its form (0258).
+
+**Fixed: under React's StrictMode, a choice from a source said its stored value**, `de` for
+Germany, where the source honours the request's `signal`: the value was marked as asked before the
+request, StrictMode's rehearsal aborted it, and nothing asked again. The live chooser said it until
+somebody searched; drawn as its answer, read-only or computed, it said it for good. A value is asked
+again when its request is aborted unanswered, and the answer an aborted request gives anyway, from a
+source that ignores its signal, is not read: read, it set the names again and asked again, a request
+each round trip for as long as the form was open (0258).
+
+**Fixed: a hidden field a computed rule writes was drawn, showing its value**, in React and Angular
+since 0.10.0. A computed field whose own control has no read-only state is drawn as its answer in
+words (0216), and a hidden field was taken for one: a person saw, in a box named by its label, a
+value the document keeps out of sight. It draws nothing again. `hasReadOnlyControl` now answers
+`true` for `static` and `hidden`, which read-only changes nothing about; asked the old way, a form
+opened read-only drew every hidden field with its value and static text as an empty box. Held by
+the `computed-hidden` and `read-only-hidden-and-static` conformance fixtures (0258, hazard D21).
+
 **Fixed: the server's image ran Node 22.12.0, without ten security releases of Node 22.** It runs
 Node 22.24.0 on Alpine 3.25, the newest 22, published on 2026-12-07. The Dockerfile named
 `node:22.12-alpine`, which no release moved, and Node published 22.13.1 on 2025-01-21 and nine more
@@ -622,6 +684,16 @@ calls them (0252).
 - **A conformance driver without `shownOf` fails the `number display` case**, saying so, rather
   than passing a look it never read. A driver for a renderer implements it; one with no DOM skips
   the case by name, with its reason ([0254](docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- **`FieldSnapshot` has a required `computed`**, in `@formancy/core`, and so React's `FieldBinding`,
+  which extends it: a snapshot built by hand — a fake in a host's test of its own control — does not
+  compile until it gives one. One from the engine has it. It says a rule computes the field, as
+  `readOnly` did until a form could be opened read-only, and is what a number is rounded by where
+  it is shown: rounded by `readOnly`, a person's stored 12.345 shows as 12.35 in a form opened
+  read-only ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+- **A conformance driver without `offers` and `readOnlyOf` fails the `read only form` and
+  `read only form editable` cases**, saying so, and one that drops `readOnly` from its mount
+  options fails the first: it finds the submit a form opened read-only does not draw. A driver for
+  a renderer implements both and passes `readOnly` to the engine ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## 0.14.0 — 2026-11-16
 

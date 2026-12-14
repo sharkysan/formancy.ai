@@ -1258,7 +1258,10 @@ carry, or for the summary and a read-back outside a form, the document's default
    stores a number other than the one typed. Refusing a third place is a `validate` rule's.
 3. **Only a value a computed rule writes is rounded**, to exactly the field's places, in its
    read-only box, in the review and in a submission read back; the engine keeps, sends and computes
-   with every digit, so the server, replaying the rule, judges the number the browser sent.
+   with every digit, so the server, replaying the rule, judges the number the browser sent. Which
+   values those are is the snapshot's `computed`, not its `readOnly`, which every field of a form
+   opened read-only has: rounded by `readOnly`, such a form showed a person's stored 12.345 as
+   12.35, found in review before it was merged ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 `grouping` and `decimals` are display only: the answer is the number, and an entry is read
 strictly, in the form's separators — in a field that groups, groups of three after a first that is
@@ -1279,9 +1282,11 @@ words and fails against a read-back that misses a row's computed field or a list
 whole; by *says a number's range and mean as a person reads them* in `summary.test.ts` and
 `apps/admin/src/responses-summary.test.tsx`, which failed on the summary as drawn, "Lowest 1e-7"
 and "mean 1" for 1.005; by the React and Angular `number-field` tests, whose German `0.125` and
-`2.500` cases failed against the first version of the box; and by the `number-display` conformance fixture, whose `expectShown` steps
-failed against React drawing the browser's number input and against a computed value shown
-unrounded.
+`2.500` cases failed against the first version of the box; by the `number-display` conformance
+fixture, whose `expectShown` steps failed against React drawing the browser's number input and
+against a computed value shown unrounded; and by its read-only variant, `number-display-read-only`,
+with *of a form opened read-only, rounds only what a rule computes* in `review.test.ts`, which
+failed under every binding and in the review while they rounded by `readOnly`.
 
 *Residual:*
 
@@ -2086,6 +2091,72 @@ and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
   mount none, so a sourced control draws no control to fill; the two renderers are held by the
   near-copies above, by case name.
 
+### B15. Viewing a record changes it, and a later save stores the change
+
+*How it arises:* a host shows a stored record by opening the form over it. An ordinary form writes
+as it opens, rightly for a person about to answer it. Handed a record, it pads a list holding fewer
+rows than its minimum, gives a list a rule shows its first rows, and clears the answer of a field a
+rule hides; and it works every computed value out again, with the viewer's clock and the rules as
+they are now, so a day recorded as `today()` becomes the day it is viewed. Handed nothing — no
+record stored yet, or a host passing `undefined` for one it could not find — it is a new form,
+given the document's defaults
+([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)) and its suggestions (B13),
+a date suggested as today's. Over a stored record each is a change nobody made — an empty row added
+to a list, a stored answer gone, a computed value replaced — and the boxes still take answers. A host that saves what the form
+holds after showing it, an autosave or a close that writes back, stores a record nobody submitted,
+under the name of the person who sent the original.
+
+*Severity:* the record stored is wrong and looks right: every change is a plausible answer, and the
+person it is attributed to never gave it.
+
+*Constraint:* `FormEngineOptions.readOnly`
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). The
+engine then writes nothing, computed rules included: it runs no computed rule and shows a computed
+value as stored, and it writes no default, no suggestion, no first or minimum rows and no answer
+cleared by a hiding; opened with nothing it is an empty record, not a new form. The one thing it
+adds is an id for a row stored without one, a row's identity rather than an answer
+([0041](../decisions/0041-repeater-row-identity.md)); a row that is not an object, or whose `_id`
+is not a string, none of which a formancy engine writes, is replaced as the editable form replaces
+it, by an object with a minted id. `setValue`, `touch` and the row commands do nothing, `canAddRow` and `canRemoveRow`
+answer false, every snapshot is read-only, and `submit` throws. React and Angular draw no submit,
+no check-answers step and no control to add, remove or move a row, and every box read-only; static
+text is drawn as its words and a hidden field as nothing, as in any form (D21). Verified by
+`packages/core/src/replay.test.ts`, *a record opened read-only holds what was stored*: for every
+form the replay's walks cover, a body a browser hands over, with answers left out, rows with their
+ids, without, or some with and some without, and a computed value its rule may not make now, is
+held exactly, every id handed kept and one minted for each row without, none repeated in a list,
+and nothing else; it failed on every such form with a computed rule against
+an engine that worked them out again. By `packages/core/src/read-only-form.test.ts`, each of whose
+parts was reverted alone and failed its cases, among them a day recorded and an age held as stored
+on a later clock and no computed value written into a branch a rule hides; by the `read-only-form`
+conformance fixture, whose stored total is not what its rule makes now, and its editable companion,
+and the `read-only-hidden-and-static` fixture, under React, Angular and Material; and by each
+binding's `read-only-form` test.
+
+*Residual:*
+
+- **Read-only is a view, not access control.** The flag is set in the browser, and anybody able to
+  open the form can open it without the flag, or post to the server directly. A server must still
+  refuse every write it did not authorise, and decide who may read the record (C2). What the flag
+  prevents is a write nobody meant to make.
+- **A host that opens the ordinary form to show a record is not stopped.** Nothing in formancy
+  knows a value handed in is a stored record rather than a draft or a prefill.
+- **A record stored without its computed values shows them empty.** The view shows what was
+  stored and works nothing out; a record a formancy engine wrote holds its computed values, one
+  imported may not. A host wanting what the current rules make of the answers opens the form to
+  edit, or replays them on the server.
+- **A rule deciding what is drawn reads the viewer's clock.** A `visible`, `disabled` or `required`
+  rule, or a page's `skip`, that asks `now()` or `today()` runs in the view with the viewer's
+  capabilities, so a field a date shows is shown or not by the day the record is viewed. It writes
+  nothing: the record is held either way. Shown by *decides what is drawn by the viewer's clock* in
+  `read-only-form.test.ts`, and recorded in arc42 §11.2.
+- **A hidden answer is kept, and the rules deciding what is drawn read it.** A record a formancy
+  engine wrote holds no answer a hiding cleared. One imported, or written under another version,
+  can, and the view then shows or hides a field by an answer the editable form would have cleared.
+  Recorded in arc42 §11.2.
+- **No error is drawn**, so a record below a list's minimum, or with a required field empty, is
+  shown without saying so. `validate()` answers a host that asks.
+
 
 
 ### C1. An account's existence is disclosed by a failed login
@@ -2127,6 +2198,11 @@ matched exactly, with a missing `Origin` header refused
 *Residual:* **no release has multi-tenancy**. Authorisation is per-user and
 per-form, and there is no tenant boundary. A deployment serving more than one
 organisation must provide that boundary itself.
+
+A form opened read-only to show a record
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides
+neither who may read it nor who may write it: the flag is the browser's, and refusing a reader or
+a write is for the server's authorisation (B15).
 
 ### C3. Submission content is written to logs
 
@@ -3937,6 +4013,39 @@ rejects an answer without its message, where the document can hold one. Verified
 - **A document before spec 5 has no messages**, and a hand-written rule with none: its code is said
   as written. A rule the builder writes in such a document carries no code, and is said as the
   engine's `invalid` — that the answer is not valid, and not why.
+
+### D21. A field the document keeps out of sight is drawn, with its value
+
+*How it arises:* a renderer picks a field's component by more than its type, and a rule about
+read-only fields outranked what the type draws. A computed field whose own control has no
+read-only state is drawn as its answer in words, in a read-only box named by its label
+([0216](../decisions/0216-a-computed-answer-is-read-not-operated.md)), and from `0.10.0` a `hidden`
+field a rule computes was taken for one: React and Angular showed a person, in a box that looks
+like a question, a value the document keeps out of sight. In a form opened read-only, where every
+field is read-only, the same order drew every hidden field with its value, and static text as an
+empty box named by its words.
+
+*Severity:* a value kept for the record — a reference, a key, something worked out from the
+answers — is shown to the person as though it were one of their answers, and may be read as
+something they are asked to check. It discloses no secret: a hidden field's value is in the
+browser, where anybody with the developer tools reads it, so a document must never put in one
+what the person may not see (C2).
+
+*Constraint:* `hasReadOnlyControl` in `@formancy/core`, which both renderers ask where they pick a
+field's component, answers that static text and a hidden field are drawn by their own type when
+read-only: neither has an answer a person operates, so read-only changes nothing about how either
+is drawn. Decided once, for both renderers ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). Verified by the `computed-hidden` and
+`read-only-hidden-and-static` conformance fixtures under React, Angular and Material, which find
+no control by either field's label; by *draws static text as its words and a hidden field as
+nothing* in each binding's `read-only-form` test, which finds the hidden value nowhere in the page;
+and by `packages/core/src/computed-answer.test.ts`. Each failed before the fix.
+
+*Residual:*
+
+- **A control a host registers for a hidden field is drawn.** One registered for the field's path
+  or for the `hidden` type is the host's, and shows what the host has it show.
+- **The fixtures find a field by its label**, so they cannot see a hidden field drawn without one;
+  the bindings' tests, which look for the value itself, hold one document, not every shape of one.
 
 ## E — Provenance is lost
 

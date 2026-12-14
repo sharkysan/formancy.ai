@@ -38,7 +38,8 @@ import type { FormancyFormProps, Registry } from './fields/internals.js'
  * A paged schema renders a stepper, one page at a time, navigation, and the
  * submit control on the last page — a failed submit navigates to the first
  * page with a problem instead of leaving the user on a clean review page
- * staring at a rejection.
+ * staring at a rejection. A form opened read-only ends in neither a submit nor
+ * a check-answers step: it has nothing to send (0258).
  */
 export function FormancyForm(props: FormancyFormProps) {
   const engine = useFormEngine()
@@ -52,6 +53,7 @@ export function FormancyForm(props: FormancyFormProps) {
 }
 
 function FlatForm(props: FormancyFormProps) {
+  const engine = useFormEngine()
   const review = useReview()
   if (review.reviewing)
     return (
@@ -62,7 +64,7 @@ function FlatForm(props: FormancyFormProps) {
   return (
     <>
       <FieldList {...props} />
-      {props.review === true ? <CheckAnswersButton onCheck={review.check} /> : <SubmitButton {...props} />}
+      {engine.readOnly ? null : props.review === true ? <CheckAnswersButton onCheck={review.check} /> : <SubmitButton {...props} />}
     </>
   )
 }
@@ -119,7 +121,7 @@ function PagedForm(props: FormancyFormProps) {
           <button type="button" onClick={() => void wizard.next()}>
             {text('form.next')}
           </button>
-        ) : props.review === true ? (
+        ) : engine.readOnly ? null : props.review === true ? (
           <CheckAnswersButton onCheck={review.check} />
         ) : (
           <SubmitButton {...props} onFailedNavigate={(page) => wizard.goTo(page)} />

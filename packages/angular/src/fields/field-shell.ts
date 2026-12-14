@@ -136,7 +136,10 @@ export abstract class FieldComponentBase {
     answers: injectOptionsAnswers(this.field.snapshot().def.optionsReads, this.context.path),
     locale: () => this.engine.locale(),
     enabled: computed(() => this.sourceEnabled()),
-    disabled: computed(() => this.field.snapshot().disabled),
+    // Searched for nothing where nobody can choose: a disabled field, and a read-only one — a
+    // computed answer, every field of a form opened read-only (0258) — whose stored answer is
+    // still named, which is all it shows.
+    disabled: computed(() => this.field.snapshot().disabled || this.field.snapshot().readOnly),
   })
 
   /**
@@ -144,9 +147,9 @@ export abstract class FieldComponentBase {
    *
    * True unless the control has nothing to ask for: it hands the field over to a
    * component that asks for itself (the typeahead behind a select, the tag picker behind
-   * a list of ticks), or it chooses nothing (a computed answer). All of them extend this base,
-   * so without the distinction a handed-over control asked the source too, twice per
-   * search, and read one set of answers (0215).
+   * a list of ticks). All of them extend this base, so without the distinction a
+   * handed-over control asked the source too, twice per search, and read one set of
+   * answers (0215).
    */
   protected sourceEnabled(): boolean {
     return true

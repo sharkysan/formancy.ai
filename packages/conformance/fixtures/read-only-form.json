@@ -1,0 +1,148 @@
+{
+  "name": "a form opened read-only shows the record and offers nothing to change it",
+  "description": "A stored record opened to be looked at (0258). Every control is there to be read and none takes an answer: each box is read-only, a choice is said in words, and there is no submit and no way to add or remove a row, so a person is not invited to change what the engine would not keep. The record is shown as it was stored, and nothing is written into it: the total is the 15 stored, not the 12 its rule makes of the answers now, which the editable case works out; the list keeps the one row it was handed although it asks for two, where the same record opened to edit is given a second. The suggestion and the default stay empty, as in any form handed a record. A host saving what it shows saves what it opened. The same form opened to edit, the next case, offers every control this one does not, which is what shows a control missing here is the renderer's doing and not a name the driver looked for wrongly.",
+  "tags": ["read-only"],
+  "readOnly": true,
+  "schema": {
+    "specVersion": "7",
+    "id": "order",
+    "title": "An order",
+    "model": {
+      "fields": [
+        {
+          "key": "customer",
+          "type": "text",
+          "label": "Customer",
+          "required": true
+        },
+        {
+          "key": "reference",
+          "type": "text",
+          "label": "Reference"
+        },
+        {
+          "key": "currency",
+          "type": "text",
+          "label": "Currency",
+          "default": "CHF"
+        },
+        {
+          "key": "country",
+          "type": "select",
+          "label": "Country",
+          "options": [
+            {
+              "value": "ch",
+              "label": "Switzerland"
+            },
+            {
+              "value": "de",
+              "label": "Germany"
+            }
+          ]
+        },
+        {
+          "key": "price",
+          "type": "number",
+          "label": "Price"
+        },
+        {
+          "key": "quantity",
+          "type": "number",
+          "label": "Quantity"
+        },
+        {
+          "key": "total",
+          "type": "number",
+          "label": "Total"
+        },
+        {
+          "key": "lines",
+          "type": "repeater",
+          "label": "Lines",
+          "minItems": 2,
+          "addLabel": "Add line",
+          "removeLabel": "Remove line",
+          "fields": [
+            {
+              "key": "note",
+              "type": "text",
+              "label": "Note"
+            }
+          ]
+        }
+      ]
+    },
+    "logic": {
+      "rules": [
+        {
+          "target": "total",
+          "kind": "computed",
+          "cel": "price * quantity"
+        },
+        {
+          "target": "reference",
+          "kind": "suggest",
+          "cel": "'REF-' + customer"
+        }
+      ]
+    }
+  },
+  "initialValues": {
+    "customer": "Ada",
+    "country": "de",
+    "price": 4,
+    "quantity": 3,
+    "total": 15,
+    "lines": [
+      {
+        "note": "first"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expectOffered": {
+        "#submit": false,
+        "lines#add": false,
+        "lines[0]#remove": false
+      }
+    },
+    {
+      "expectReadOnly": {
+        "customer": true,
+        "reference": true,
+        "currency": true,
+        "country": true,
+        "price": true,
+        "total": true,
+        "lines[0].note": true
+      }
+    },
+    {
+      "expectValue": {
+        "customer": "Ada",
+        "reference": "",
+        "currency": "",
+        "price": 4,
+        "quantity": 3,
+        "total": 15,
+        "lines[0].note": "first"
+      }
+    },
+    {
+      "expectShown": {
+        "country": "Germany"
+      }
+    },
+    {
+      "expectVisible": ["lines[0].note"]
+    },
+    {
+      "expectHidden": ["lines[1].note"]
+    },
+    {
+      "expectNoErrors": true
+    }
+  ]
+}

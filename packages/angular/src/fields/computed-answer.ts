@@ -12,6 +12,12 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
  * engine refused, and here went on showing it, since a bound value is written only when it
  * changes: a ticked box over `false`. `readonly`, never `disabled`, as a computed number's box
  * is. The words are a submission read back's, so the box says what the review and the admin say.
+ *
+ * A field of a form opened read-only is drawn so too where its control has no read-only state
+ * (0258) — never static text or a hidden field, which are drawn by their type — and a choice from
+ * a source is said by the source's name for what is stored: asked for once, as the live chooser
+ * asks it, and never searched, since a read-only field asks for no page. A key the source does not
+ * name is said as stored, as an option the document does not list is.
  */
 @Component({
   selector: 'formancy-computed-answer-field',
@@ -38,11 +44,7 @@ export class FormancyComputedAnswerField extends FieldComponentBase {
 
   protected readonly said = computed(() => {
     const snapshot = this.field.snapshot()
-    return answerInWords(this.engine.schema(), snapshot.def, snapshot.value, this.words, this.engine.locale())
+    const def = this.remote.sourced() ? { ...snapshot.def, options: [...this.remote.named()].map(([value, label]) => ({ value, label })) } : snapshot.def
+    return answerInWords(this.engine.schema(), def, snapshot.value, this.words, this.engine.locale())
   })
-
-  /** Nothing is chosen here, so a source is asked for no page. */
-  protected override sourceEnabled(): boolean {
-    return false
-  }
 }

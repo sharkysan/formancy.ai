@@ -56,11 +56,15 @@ describe('builtinFixtures', () => {
       'a calculated field recomputes from its inputs and is never typed into',
       'a form mounted in a locale other than the default renders in that locale',
       "a form mounted in another locale says the renderer's own words in it too",
+      'a form opened read-only draws no hidden field, and its static text as text',
+      'a form opened read-only shows the record and offers nothing to change it',
       'a form written in message references renders in the default locale',
       'a group a layout places whole is drawn as its fields, on the page it belongs to',
+      'a hidden field a rule computes draws nothing',
       'a hidden value is dropped only when the field asks for it',
       'a masked answer fills every position, and holds only what was typed',
       'a matrix answers one question per row, and a required one needs every row',
+      "a number opened read-only keeps every place of a person's answer, and rounds what a rule computes",
       'a number shown grouped and with places is stored as the number',
       'a paged form drawn with a layout shows the page somebody is on, as the layout arranges it',
       'a ranking stores the order chosen, and starts with nothing in it',
@@ -72,6 +76,7 @@ describe('builtinFixtures', () => {
       'a wizard validates the current page on next and the whole form on submit',
       'conditional visibility follows country',
       "several answers from one list, stored in the list's own order",
+      'the same form opened to edit offers what a read-only one does not',
       'two suggested values that read each other fill each other, whichever is typed',
     ])
   })

@@ -13,6 +13,7 @@ import {
   BACK_COMMAND,
   COMMAND_SEPARATOR,
   NEXT_COMMAND,
+  SUBMIT_COMMAND,
   fieldAtPath,
 } from '@formancy/conformance'
 import type {
@@ -104,6 +105,28 @@ export function createReactDriver(): RendererDriver {
     return screen.queryAllByRole('group', { name: label })[index]
   }
 
+  /** The accessible name of the button a command path names, in the words the form is drawn in. */
+  function commandName(path: string): string | RegExp {
+    const { schema, words } = requireMounted()
+    if (path === SUBMIT_COMMAND) return words('form.submit')
+    if (path === NEXT_COMMAND) return words('form.next')
+    if (path === BACK_COMMAND) return words('form.back')
+    const separator = path.lastIndexOf(COMMAND_SEPARATOR)
+    const target = path.slice(0, separator)
+    const command = path.slice(separator + 1)
+    const repeaterWire = target.replace(/\[\d+\]$/, '')
+    const def = fieldAtPath(schema, repeaterWire) as { addLabel?: string; removeLabel?: string; label?: Text } | undefined
+    // The document's words, or the form's when it has none — the renderer's rule.
+    const label = textOf(def?.label) ?? repeaterWire
+    if (command === 'add') return def?.addLabel ?? words('repeater.add', { label })
+    if (command === 'remove') {
+      const remove = def?.removeLabel ?? words('repeater.remove', { label })
+      // The row's position is in its name; how many rows there are is left open.
+      return pattern(words('repeater.removeRow', { remove, position: (rowIndexOf(target) ?? 0) + 1 }))
+    }
+    throw new Error(`Unknown command path "${path}"`)
+  }
+
   async function settle(action: () => void): Promise<void> {
     await act(async () => {
       action()
@@ -123,6 +146,9 @@ export function createReactDriver(): RendererDriver {
         // The suite may ask for a locale; a driver that drops it certifies
         // nothing about translation. Both drivers dropped it.
         ...(options?.locale === undefined ? {} : { locale: options.locale }),
+        // Read-only as the suite asks, for the reason the locale is: dropped, a fixture about a
+        // record that offers nothing to change would find the submit and fail for the driver.
+        ...(options?.readOnly === true ? { readOnly: true } : {}),
         capabilities: {
           now: () => Date.now(),
           today: () => new Date().toISOString().slice(0, 10),
@@ -232,38 +258,22 @@ export function createReactDriver(): RendererDriver {
     },
 
     async activate(path) {
-      const { schema, words } = requireMounted()
+      const name = commandName(path)
       await settle(() => {
-        if (path === NEXT_COMMAND) {
-          fireEvent.click(screen.getByRole('button', { name: words('form.next') }))
-          return
-        }
-        if (path === BACK_COMMAND) {
-          fireEvent.click(screen.getByRole('button', { name: words('form.back') }))
-          return
-        }
-        const separator = path.lastIndexOf(COMMAND_SEPARATOR)
-        const target = path.slice(0, separator)
-        const command = path.slice(separator + 1)
-        const repeaterWire = target.replace(/\[\d+\]$/, '')
-        const def = fieldAtPath(schema, repeaterWire) as { addLabel?: string; removeLabel?: string; label?: Text } | undefined
-        // The document's words, or the form's when it has none — the renderer's rule.
-        const label = textOf(def?.label) ?? repeaterWire
-        if (command === 'add') {
-          const name = def?.addLabel ?? words('repeater.add', { label })
-          fireEvent.click(screen.getByRole('button', { name }))
-          return
-        }
-        if (command === 'remove') {
-          const index = rowIndexOf(target) ?? 0
-          const remove = def?.removeLabel ?? words('repeater.remove', { label })
-          // The row's position is in its name; how many rows there are is left open.
-          const name = pattern(words('repeater.removeRow', { remove, position: index + 1 }))
-          fireEvent.click(screen.getByRole('button', { name }))
-          return
-        }
-        throw new Error(`Unknown command path "${path}"`)
+        fireEvent.click(screen.getByRole('button', { name }))
       })
+    },
+
+    async offers(command) {
+      // Looked for by the name `activate` and `submit` press it by, so a control found here is
+      // the one a step would press, and one missing is missing for them too.
+      return screen.queryAllByRole('button', { name: commandName(command) }).length > 0
+    },
+
+    async readOnlyOf(path) {
+      const control = controlFor(path)
+      if (control === undefined) throw new Error(`No control in the tree for "${path}"`)
+      return (control as HTMLInputElement).readOnly === true || control.getAttribute('aria-readonly') === 'true'
     },
 
     async visibleFields() {
@@ -409,9 +419,9 @@ export function createReactDriver(): RendererDriver {
     },
 
     async submit(): Promise<SubmitResult> {
-      const { words } = requireMounted()
+      const name = commandName(SUBMIT_COMMAND)
       await settle(() => {
-        fireEvent.click(screen.getByRole('button', { name: words('form.submit') }))
+        fireEvent.click(screen.getByRole('button', { name }))
       })
       if (lastOutcome === undefined) throw new Error('the submit control reported no outcome')
       const outcome = lastOutcome

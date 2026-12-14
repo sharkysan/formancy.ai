@@ -34,10 +34,27 @@ export interface FakeDriverOptions {
    * means it has no `shownOf` at all, as a driver with no DOM has none.
    */
   readonly shows?: boolean
+  /** The command paths a person can find a control for. Absent means the driver has no `offers` at all. */
+  readonly offers?: readonly string[]
+  /** The paths whose control takes no answer. Absent means the driver has no `readOnlyOf` at all. */
+  readonly readOnly?: readonly string[]
 }
 
 export type FakeDriverMethod =
-  'mount' | 'fill' | 'activate' | 'visibleFields' | 'valueOf' | 'shownOf' | 'errorsFor' | 'currentPage' | 'ariaSnapshot' | 'submit' | 'unmount' | 'audit'
+  | 'mount'
+  | 'fill'
+  | 'activate'
+  | 'visibleFields'
+  | 'valueOf'
+  | 'shownOf'
+  | 'offers'
+  | 'readOnlyOf'
+  | 'errorsFor'
+  | 'currentPage'
+  | 'ariaSnapshot'
+  | 'submit'
+  | 'unmount'
+  | 'audit'
 
 export function createFakeDriver(options: FakeDriverOptions = {}): RendererDriver {
   let schema: ConformanceSchema | undefined
@@ -167,6 +184,26 @@ export function createFakeDriver(options: FakeDriverOptions = {}): RendererDrive
           },
         }
       : {}),
+
+    ...(options.offers === undefined
+      ? {}
+      : {
+          async offers(command: string): Promise<boolean> {
+            guard('offers')
+            mounted()
+            return options.offers?.includes(command) === true
+          },
+        }),
+
+    ...(options.readOnly === undefined
+      ? {}
+      : {
+          async readOnlyOf(path: string): Promise<boolean> {
+            guard('readOnlyOf')
+            mounted()
+            return options.readOnly?.includes(path) === true
+          },
+        }),
 
     ...(options.auditReports === undefined
       ? {}

@@ -22,12 +22,20 @@ export interface FieldSnapshot {
   visible: boolean
   disabled: boolean
   /**
-   * A `computed` rule writes this field, so its value is the engine's: a value set on it
-   * does not take. A control draws it read-only where it has a read-only state — never
-   * disabled, which would take it out of the tab order and grey out a value meant to be
-   * read (0181).
+   * Nothing a person does changes this field's value: a `computed` rule writes it, or the form was
+   * opened read-only (`FormEngineOptions.readOnly`, 0258), and a value set on it does not take. A
+   * control draws it read-only where it has a read-only state — never disabled, which would take
+   * it out of the tab order and grey out a value meant to be read (0181).
    */
   readOnly: boolean
+  /**
+   * A `computed` rule writes this field, or the group or list it lies in, so its value is the
+   * rule's (0181) — in a form opened read-only, the one stored, which runs no rule. Read-only too, as every field of a form opened read-only is, and not the same
+   * thing: a number is rounded to its places where it is shown only when a rule computed it, and a
+   * person's answer keeps every digit, read-only or not (0254). Asked of `readOnly`, a form opened
+   * read-only showed a person's stored 12.345 as 12.35 (0258).
+   */
+  computed: boolean
   touched: boolean
   /**
    * A check about this answer is in flight.

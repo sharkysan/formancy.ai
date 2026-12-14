@@ -232,6 +232,15 @@ export function App() {
     })
   }
 
+  /*
+   * The form opened again with what each renderer held, read-only or to edit (0258): a stored
+   * record shown to be looked at is the same answers in a form that offers nothing to change. Kept
+   * with the document it was opened over, so an edit to the JSON opens a new form, to edit, rather
+   * than an empty record nobody can fill.
+   */
+  const [reopening, setReopening] = useState<{ source: string; readOnly: boolean; answers: Readonly<Record<string, unknown>> } | undefined>(undefined)
+  const reopened = reopening?.source === source ? reopening : undefined
+
   const parsed = useMemo(() => {
     try {
       return { document: JSON.parse(source) as unknown }
@@ -287,6 +296,7 @@ export function App() {
         // the field shows an error the visitor cannot clear and nothing says that
         // the deployment, not the answer, is what is missing.
         checks: PLAYGROUND_CHECKS,
+        ...(reopened === undefined ? {} : { readOnly: reopened.readOnly, initialValue: reopened.answers[formId] }),
       })
 
     try {
@@ -296,7 +306,12 @@ export function App() {
       // dependency cycle. Exactly what a form author needs to see verbatim.
       return { engineError: error instanceof Error ? error.message : String(error) }
     }
-  }, [validated, locale])
+  }, [validated, locale, reopened])
+
+  const reopen = (readOnly: boolean): void => {
+    if (built?.engine === undefined) return
+    setReopening({ source, readOnly, answers: { react: built.engine.value(), angular: built.angular.value() } })
+  }
 
   return (
     <div className="app">
@@ -444,27 +459,32 @@ export function App() {
               // command the tree and the keyboard use, so the two views cannot
               // disagree: the drop edits the document, the document rewrites
               // the JSON, and the JSON rebuilds this engine.
-              <FormancyArrangeSurface
-                session={session ?? PLACEHOLDER_SESSION}
-                layout="web"
-                enabled={session !== null && pane === 'build' && builderTab === 'arrangement'}
-              >
-                <div className="renderers">
-                  {/* The playground provides the editor, so the richtext
+              <>
+                <label className="read-only-switch">
+                  <input type="checkbox" checked={reopened?.readOnly === true} onChange={(event) => reopen(event.target.checked)} />
+                  Read-only
+                </label>
+                <FormancyArrangeSurface
+                  session={session ?? PLACEHOLDER_SESSION}
+                  layout="web"
+                  enabled={session !== null && pane === 'build' && builderTab === 'arrangement'}
+                >
+                  <div className="renderers">
+                    {/* The playground provides the editor, so the richtext
                       field here is the one a visitor would actually use rather
                       than the textarea fallback. `createRichTextEditor` matches
                       the factory interface exactly, which is the point of it
                       being an interface. */}
-                  <RichTextEditorProvider value={createRichTextEditor}>
-                    {/* And an uploader, and a scanner, for the same reason in both cases:
+                    <RichTextEditorProvider value={createRichTextEditor}>
+                      {/* And an uploader, and a scanner, for the same reason in both cases:
                         each control's real behaviour only exists where a host supplies the
                         capability, so a playground without them would show the fallback and
                         call it the feature. The uploader keeps the bytes in this tab and its
                         storage key says so. */}
-                    <UploaderProvider value={playgroundUploader}>
-                      <ScannerProvider value={DEMO_SCANNER}>
-                        <OptionsSourcesProvider value={DEMO_OPTIONS_SOURCES}>
-                          {/* A region with an accessible name, so a test — and a
+                      <UploaderProvider value={playgroundUploader}>
+                        <ScannerProvider value={DEMO_SCANNER}>
+                          <OptionsSourcesProvider value={DEMO_OPTIONS_SOURCES}>
+                            {/* A region with an accessible name, so a test — and a
                           screen reader moving by landmark — can say which
                           renderer it means. Two forms on one page otherwise give
                           every query two answers.
@@ -473,34 +493,35 @@ export function App() {
                           the theme styles a FORM, and each renderer renders its
                           own. One sheet around the pair also capped the two at
                           the width written for one. */}
-                          <section className="react-pane" aria-labelledby="renderer-react">
-                            <h3 id="renderer-react">React</h3>
-                            <form
-                              className="sheet"
-                              aria-label="React form preview"
-                              onSubmit={(event) => event.preventDefault()}
-                              noValidate
-                              data-formancy-theme={theme}
-                              ref={setThemeHost}
-                              style={overrides}
-                            >
-                              <FormancyProvider engine={built.engine} key={source}>
-                                <ErrorSummary />
-                                <FormancyForm layout="web" review fieldAddition={pickupPointAddition} fieldBeside={besideDemo} />
-                              </FormancyProvider>
-                            </form>
-                          </section>
-                          {/* The same document, under the other renderer. One engine
+                            <section className="react-pane" aria-labelledby="renderer-react">
+                              <h3 id="renderer-react">React</h3>
+                              <form
+                                className="sheet"
+                                aria-label="React form preview"
+                                onSubmit={(event) => event.preventDefault()}
+                                noValidate
+                                data-formancy-theme={theme}
+                                ref={setThemeHost}
+                                style={overrides}
+                              >
+                                <FormancyProvider engine={built.engine} key={`${source}:${String(reopened?.readOnly === true)}`}>
+                                  <ErrorSummary />
+                                  <FormancyForm layout="web" review fieldAddition={pickupPointAddition} fieldBeside={besideDemo} />
+                                </FormancyProvider>
+                              </form>
+                            </section>
+                            {/* The same document, under the other renderer. One engine
                           build, two framework-native bindings, side by side —
                           which is the project's central claim and was until now
                           only ever asserted. */}
-                          <AngularPane engine={built.angular} theme={theme} />
-                        </OptionsSourcesProvider>
-                      </ScannerProvider>
-                    </UploaderProvider>
-                  </RichTextEditorProvider>
-                </div>
-              </FormancyArrangeSurface>
+                            <AngularPane engine={built.angular} theme={theme} />
+                          </OptionsSourcesProvider>
+                        </ScannerProvider>
+                      </UploaderProvider>
+                    </RichTextEditorProvider>
+                  </div>
+                </FormancyArrangeSurface>
+              </>
             ) : null}
           </div>
         </section>

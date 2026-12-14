@@ -192,7 +192,7 @@ describe('a page the answers walk past', () => {
 
 /**
  * The review says a number as its box shows it (0254): a computed answer rounded to its field's
- * places, from the engine's own `readOnly`, and a person's never cut. The read-back works out which
+ * places, from the engine's own `computed`, and a person's never cut. The read-back works out which
  * answers a rule computes from the document, so the two are held to one answer here: a reviewer and
  * an admin reading the same submission must read the same number.
  */
@@ -249,7 +249,28 @@ describe('a number to review', () => {
     expect(readBack).toEqual(reviewed)
   })
 
-  // Which answers a computed rule writes is the engine's `readOnly` in a review and is worked out
+  // In a form opened read-only every field is read-only, and the review took read-only for
+  // computed: a person's 1000.125 was said 1,000.13, a digit dropped from what they gave (0258).
+  // Which answers a rule computes is the snapshot's `computed`, opened either way. The record is
+  // what an engine wrote, computed values among it, since a form opened read-only computes none.
+  test('of a form opened read-only, rounds only what a rule computes', () => {
+    const capabilities = { now: () => 0, today: () => '2026-12-13', random: () => 0.5 }
+    const stored = createFormEngine({ schema: order, initialValue: { price: 1000.125, lines: [{ net: 1.005 }, { net: 12.5 }] }, capabilities }).value()
+    const engine = createFormEngine({ schema: order, initialValue: stored, readOnly: true, capabilities })
+    const text = createFormText({ locale: 'en' })
+    const reviewed = Object.fromEntries(answersToReview(engine, text).map(({ path, said }) => [path, said]))
+    expect(reviewed).toEqual({
+      price: '1,000.125',
+      share: '333.38',
+      'lines[0].net': '1.005',
+      'lines[0].gross': '1.09',
+      'lines[1].net': '12.50',
+      'lines[1].gross': '13.51',
+      'totals.tax': '81.01',
+    })
+  })
+
+  // Which answers a computed rule writes is the engine's `computed` in a review and is worked out
   // from the document for a submission read back, by the one test of a path against a target. A
   // rule may write a whole list or a whole group, and every number inside is then the rule's: a
   // read-back that knew only a field's own path would say these with every digit while the

@@ -257,13 +257,14 @@ export class FormancyNumberField extends FieldComponentBase {
    * Blurred, the answer as the field shows it; focused, the draft while the answer is the one it
    * wrote, and the plain answer once something else — a rule, a reset, the host — wrote over it.
    * A computed value is rounded to its places, focused too: its box shows what its words say.
+   * Computed, not read-only: a person's answer in a form opened read-only keeps every digit.
    */
   protected readonly shownText = computed(() => {
     const snapshot = this.field.snapshot()
     const value = snapshot.value ?? null
     const draft = this.draft()
     if (draft !== null && !snapshot.readOnly) return draft.wrote === value ? draft.text : this.plainText()
-    return typeof value === 'number' ? formatNumberForDisplay(value, snapshot.def, this.separators, snapshot.readOnly) : this.plainText()
+    return typeof value === 'number' ? formatNumberForDisplay(value, snapshot.def, this.separators, snapshot.computed) : this.plainText()
   })
 
   protected onEntryPress(event: Event): void {

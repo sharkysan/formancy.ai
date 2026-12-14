@@ -519,3 +519,113 @@ describe('stepKind', () => {
     expect(fixture.steps.map(stepKind)).toEqual(['set'])
   })
 })
+
+/**
+ * A fixture opened read-only (0258), and the two steps that say what a person can do with what is
+ * drawn. A typo in either would assert against nothing: a command no driver knows is never found,
+ * so `false` for it passes whatever the renderer draws.
+ */
+describe('a fixture opened read-only', () => {
+  const opened = (readOnly: unknown, steps: readonly unknown[] = [{ expectVisible: ['firstName'] }]): unknown => ({
+    name: 'viewed',
+    schema: nested,
+    readOnly,
+    steps,
+  })
+
+  test('is refused for what it is when readOnly is not a boolean', () => {
+    expect(validateFixture(opened('yes'))).toEqual([{ path: 'readOnly', message: 'expected true or false' }])
+  })
+
+  // The control is not drawn, so the driver would crash looking for it: a case that cannot run is
+  // a bug in the suite, refused here rather than reported as the renderer's.
+  test('is refused when a step presses a control a read-only form does not draw', () => {
+    expect(validateFixture(opened(true, [{ submit: true }, { addItem: 'contacts' }, { removeItem: { path: 'contacts', index: 0 } }]))).toEqual([
+      { path: 'steps[0].submit', message: 'a form opened read-only draws no control for this step to press' },
+      { path: 'steps[1].addItem', message: 'a form opened read-only draws no control for this step to press' },
+      { path: 'steps[2].removeItem', message: 'a form opened read-only draws no control for this step to press' },
+    ])
+  })
+
+  // `activate` presses a command path as `submit` and the row steps do, so the same controls are
+  // missing: these validated, and the driver crashed looking for them — a case that cannot run,
+  // reported as the renderer's. Next and Back are drawn read-only, and a field is pressed as ever.
+  test('is refused when a step activates a command a read-only form does not draw', () => {
+    const activating = [
+      { activate: '#submit' },
+      { activate: 'contacts#add' },
+      { activate: 'contacts[0]#remove' },
+      { activate: '#next' },
+      { activate: 'firstName' },
+    ]
+    expect(validateFixture(opened(true, activating))).toEqual([
+      { path: 'steps[0].activate', message: 'a form opened read-only draws no control for this step to press' },
+      { path: 'steps[1].activate', message: 'a form opened read-only draws no control for this step to press' },
+      { path: 'steps[2].activate', message: 'a form opened read-only draws no control for this step to press' },
+    ])
+    expect(validateFixture(opened(false, activating))).toEqual([])
+  })
+
+  // No box of a read-only form takes an answer, and a choice is drawn as its answer in words: on a
+  // radio, a list of ticks, a matrix or a ranking the driver looks for the group the answer box
+  // replaced and throws, and on a text box it types into one that keeps nothing. A case that cannot
+  // run, reported as the renderer's.
+  test('is refused when a step gives an answer, which a read-only form takes from nobody', () => {
+    const answering = [{ set: { firstName: 'Ada' } }]
+    expect(validateFixture(opened(true, answering))).toEqual([
+      { path: 'steps[0].set', message: 'a form opened read-only takes no answer for this step to give' },
+    ])
+    expect(validateFixture(opened(false, answering))).toEqual([])
+  })
+
+  test('but accepted otherwise, and those steps with it when it is not read-only', () => {
+    expect(validateFixture(opened(true))).toEqual([])
+    expect(validateFixture(opened(false, [{ submit: true }, { addItem: 'contacts' }]))).toEqual([])
+  })
+})
+
+describe('expectOffered', () => {
+  const offered = (payload: unknown): unknown => ({ name: 'offered', schema: nested, steps: [{ expectOffered: payload }] })
+
+  test('is accepted for the form commands and a repeater’s add and remove', () => {
+    expect(validateFixture(offered({ '#submit': false, '#next': true, '#back': false, 'contacts#add': false, 'contacts[0]#remove': false }))).toEqual([])
+  })
+
+  test('is refused for a key that is not a command, a command no driver knows, or a path with no repeater', () => {
+    expect(validateFixture(offered({ firstName: true, '#send': true, 'firstName#add': false, 'contacts[0]#add': false }))).toEqual([
+      { path: 'steps[0].expectOffered.firstName', message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' },
+      { path: 'steps[0].expectOffered.#send', message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' },
+      { path: 'steps[0].expectOffered.firstName#add', message: 'expected a repeater, but "firstName" is a text' },
+      { path: 'steps[0].expectOffered.contacts[0]#add', message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' },
+    ])
+  })
+
+  // Next and Back are drawn only in a wizard: on a form without pages, `false` for either passes
+  // whatever the renderer draws, and asserts nothing.
+  test('is refused for Next or Back on a form without pages', () => {
+    const flat = { name: 'flat', schema: minimal.schema, steps: [{ expectOffered: { '#next': false, '#back': false, '#submit': true } }] }
+    expect(validateFixture(flat)).toEqual([
+      { path: 'steps[0].expectOffered.#next', message: 'a form without pages draws no Next or Back for this to find' },
+      { path: 'steps[0].expectOffered.#back', message: 'a form without pages draws no Next or Back for this to find' },
+    ])
+  })
+
+  test('is refused for an answer that is not true or false, and for no commands', () => {
+    expect(validateFixture(offered({ '#submit': 'no' }))).toEqual([{ path: 'steps[0].expectOffered.#submit', message: 'expected true or false' }])
+    expect(validateFixture(offered({}))).toEqual([{ path: 'steps[0].expectOffered', message: 'expected at least one command' }])
+  })
+})
+
+describe('expectReadOnly', () => {
+  const fixed = (payload: unknown): unknown => ({ name: 'fixed', schema: nested, steps: [{ expectReadOnly: payload }] })
+
+  test('is accepted for fields the schema has', () => {
+    expect(validateFixture(fixed({ firstName: true, 'address.street': false, 'contacts[0].email': true }))).toEqual([])
+  })
+
+  test('is refused for a path no field has, an answer that is not true or false, and no paths', () => {
+    expect(validateFixture(fixed({ phone: true }))).toEqual([{ path: 'steps[0].expectReadOnly.phone', message: 'no field at path "phone"' }])
+    expect(validateFixture(fixed({ firstName: 1 }))).toEqual([{ path: 'steps[0].expectReadOnly.firstName', message: 'expected true or false' }])
+    expect(validateFixture(fixed({}))).toEqual([{ path: 'steps[0].expectReadOnly', message: 'expected at least one path' }])
+  })
+})

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { parsePath } from '@formancy/core'
+import type { FormEngine } from '@formancy/core'
 import { answersToReview } from '@formancy/core/words'
 import type { ReviewedAnswer } from '@formancy/core/words'
 import { useFormEngine, useFormText } from './context.js'
@@ -40,23 +41,27 @@ export function SubmitButton({ submitLabel, onSubmit, onFailedNavigate }: Forman
  * Whether the answers are being checked, and the two ways out of it: checking, which validates
  * everything as a send would and opens the review only when nothing is wrong; and changing one,
  * which leaves the review for the page the question is on and focuses it once that is drawn.
+ *
+ * Held as the engine that was checked rather than a flag: a review is of those answers, so an
+ * engine the host swaps in is not being reviewed. A flag outlived the swap, and an engine opened
+ * read-only in its place was drawn as a review ending in a Submit that threw (0258).
  */
 export function useReview(goTo?: (page: number) => void) {
   const engine = useFormEngine()
   const submit = useSubmit()
-  const [reviewing, setReviewing] = useState(false)
+  const [checked, setChecked] = useState<FormEngine | null>(null)
   const goToField = useGoToField()
 
   return {
-    reviewing,
+    reviewing: checked === engine,
     check: (): void => {
       const outcome = submit()
-      if (outcome.ok) return setReviewing(true)
+      if (outcome.ok) return setChecked(engine)
       const firstInvalid = engine.firstInvalid()
       if (firstInvalid !== null) goTo?.(engine.pageOf(parsePath(firstInvalid)))
     },
     change: (answer: ReviewedAnswer): void => {
-      setReviewing(false)
+      setChecked(null)
       goToField(answer.field)
     },
   }

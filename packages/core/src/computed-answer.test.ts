@@ -29,6 +29,16 @@ describe('a control with a read-only state of its own', () => {
       expect(hasReadOnlyControl(field({ type })), type).toBe(false)
     }
   })
+
+  // Static text and a hidden field have no answer a person operates, so they are drawn as they
+  // always are when read-only. Drawn as an answer box instead — in a form opened read-only,
+  // where every field is read-only, or for a hidden field a computed rule writes — static text
+  // became an empty box and a hidden field showed a value the document never shows (0258).
+  test('is how static text and a hidden field are drawn: as themselves, never as an answer box', () => {
+    for (const type of ['static', 'hidden'] as const) {
+      expect(hasReadOnlyControl(field({ type })), type).toBe(true)
+    }
+  })
 })
 
 describe('an answer in words', () => {

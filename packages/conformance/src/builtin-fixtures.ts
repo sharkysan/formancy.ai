@@ -212,6 +212,53 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'a hidden field a rule computes draws nothing',
+    description:
+      'A computed field is read-only, and one whose own control has no read-only state is drawn as its answer in words (0216). A hidden field has no control at all and draws nothing: drawn as its answer because a rule computes it, it showed a person a value the document keeps out of sight. It is asked about as a control, by the name it carries, once the rule has something to compute, so a renderer that drew it would offer a control by that name.',
+    tags: ['computed', 'visibility'],
+    schema: {
+      specVersion: '7',
+      id: 'order-reference',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+          },
+          {
+            key: 'reference',
+            type: 'hidden',
+            label: 'Reference',
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'reference',
+            kind: 'computed',
+            cel: "'REF-' + customer",
+          },
+        ],
+      },
+    },
+    steps: [
+      {
+        set: {
+          customer: 'Ada',
+        },
+      },
+      {
+        expectVisible: ['customer'],
+      },
+      {
+        expectHidden: ['reference'],
+      },
+    ],
+  },
+  {
     name: 'conditional visibility follows country',
     description:
       'A field nobody can see is a field nobody can fix, so a hidden field is not validated: `state` is required and invisible in Switzerland, and must not block submit. Switching country moves the requirement rather than adding to it.',
@@ -493,6 +540,93 @@ export const builtinFixtures: readonly Fixture[] = [
               delivery: 'fine',
             },
           },
+        },
+      },
+    ],
+  },
+  {
+    name: "a number opened read-only keeps every place of a person's answer, and rounds what a rule computes",
+    description:
+      "The number display case, opened read-only over a record its engine stored (0258). Every field of such a form is read-only, and a renderer that took read-only for computed rounded a person's stored 12.345 to 12,35 under a field that shows two places, the digit dropped that 0254 promises is never dropped from a person's answer. Only the value a computed rule wrote is rounded where it is shown, opened either way: the third, stored to every digit and shown with two. A form opened read-only computes nothing, so the third shown is the one stored.",
+    tags: ['fields', 'i18n', 'calculation', 'read-only'],
+    locale: 'de',
+    readOnly: true,
+    schema: {
+      specVersion: '7',
+      id: 'number-display',
+      title: 'Amounts',
+      model: {
+        fields: [
+          {
+            key: 'amount',
+            type: 'number',
+            label: {
+              $t: 'amount',
+            },
+            grouping: true,
+            decimals: 2,
+          },
+          {
+            key: 'concentration',
+            type: 'number',
+            label: {
+              $t: 'concentration',
+            },
+            decimals: 2,
+          },
+          {
+            key: 'share',
+            type: 'number',
+            label: {
+              $t: 'share',
+            },
+            grouping: true,
+            decimals: 2,
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'share',
+            kind: 'computed',
+            cel: 'amount / 3.0',
+          },
+        ],
+      },
+      i18n: {
+        defaultLocale: 'en',
+        messages: {
+          en: {
+            amount: 'Amount',
+            concentration: 'Concentration',
+            share: 'A third of it',
+          },
+          de: {
+            amount: 'Betrag',
+            concentration: 'Konzentration',
+            share: 'Ein Drittel davon',
+          },
+        },
+      },
+    },
+    initialValues: {
+      amount: 1234.57,
+      concentration: 12.345,
+      share: 411.5233333333333,
+    },
+    steps: [
+      {
+        expectShown: {
+          amount: '1.234,57',
+          concentration: '12,345',
+          share: '411,52',
+        },
+      },
+      {
+        expectValue: {
+          amount: 1234.57,
+          concentration: 12.345,
         },
       },
     ],
@@ -809,6 +943,340 @@ export const builtinFixtures: readonly Fixture[] = [
             drinks: ['water', 'tea', 'coffee'],
           },
         },
+      },
+    ],
+  },
+  {
+    name: 'the same form opened to edit offers what a read-only one does not',
+    description:
+      "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, which it works out again from the answers rather than show the 15 stored, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
+    tags: ['read-only'],
+    schema: {
+      specVersion: '7',
+      id: 'order',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+            required: true,
+          },
+          {
+            key: 'reference',
+            type: 'text',
+            label: 'Reference',
+          },
+          {
+            key: 'currency',
+            type: 'text',
+            label: 'Currency',
+            default: 'CHF',
+          },
+          {
+            key: 'country',
+            type: 'select',
+            label: 'Country',
+            options: [
+              {
+                value: 'ch',
+                label: 'Switzerland',
+              },
+              {
+                value: 'de',
+                label: 'Germany',
+              },
+            ],
+          },
+          {
+            key: 'price',
+            type: 'number',
+            label: 'Price',
+          },
+          {
+            key: 'quantity',
+            type: 'number',
+            label: 'Quantity',
+          },
+          {
+            key: 'total',
+            type: 'number',
+            label: 'Total',
+          },
+          {
+            key: 'lines',
+            type: 'repeater',
+            label: 'Lines',
+            minItems: 2,
+            addLabel: 'Add line',
+            removeLabel: 'Remove line',
+            fields: [
+              {
+                key: 'note',
+                type: 'text',
+                label: 'Note',
+              },
+            ],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'total',
+            kind: 'computed',
+            cel: 'price * quantity',
+          },
+          {
+            target: 'reference',
+            kind: 'suggest',
+            cel: "'REF-' + customer",
+          },
+        ],
+      },
+    },
+    initialValues: {
+      customer: 'Ada',
+      country: 'de',
+      price: 4,
+      quantity: 3,
+      total: 15,
+      lines: [
+        {
+          note: 'first',
+        },
+      ],
+    },
+    steps: [
+      {
+        expectOffered: {
+          '#submit': true,
+          'lines#add': true,
+        },
+      },
+      {
+        expectReadOnly: {
+          customer: false,
+          reference: false,
+          currency: false,
+          price: false,
+          total: true,
+          'lines[0].note': false,
+        },
+      },
+      {
+        expectValue: {
+          total: 12,
+        },
+      },
+      {
+        expectVisible: ['lines[1].note'],
+      },
+      {
+        addItem: 'lines',
+      },
+      {
+        expectOffered: {
+          'lines[0]#remove': true,
+        },
+      },
+    ],
+  },
+  {
+    name: 'a form opened read-only shows the record and offers nothing to change it',
+    description:
+      "A stored record opened to be looked at (0258). Every control is there to be read and none takes an answer: each box is read-only, a choice is said in words, and there is no submit and no way to add or remove a row, so a person is not invited to change what the engine would not keep. The record is shown as it was stored, and nothing is written into it: the total is the 15 stored, not the 12 its rule makes of the answers now, which the editable case works out; the list keeps the one row it was handed although it asks for two, where the same record opened to edit is given a second. The suggestion and the default stay empty, as in any form handed a record. A host saving what it shows saves what it opened. The same form opened to edit, the next case, offers every control this one does not, which is what shows a control missing here is the renderer's doing and not a name the driver looked for wrongly.",
+    tags: ['read-only'],
+    readOnly: true,
+    schema: {
+      specVersion: '7',
+      id: 'order',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+            required: true,
+          },
+          {
+            key: 'reference',
+            type: 'text',
+            label: 'Reference',
+          },
+          {
+            key: 'currency',
+            type: 'text',
+            label: 'Currency',
+            default: 'CHF',
+          },
+          {
+            key: 'country',
+            type: 'select',
+            label: 'Country',
+            options: [
+              {
+                value: 'ch',
+                label: 'Switzerland',
+              },
+              {
+                value: 'de',
+                label: 'Germany',
+              },
+            ],
+          },
+          {
+            key: 'price',
+            type: 'number',
+            label: 'Price',
+          },
+          {
+            key: 'quantity',
+            type: 'number',
+            label: 'Quantity',
+          },
+          {
+            key: 'total',
+            type: 'number',
+            label: 'Total',
+          },
+          {
+            key: 'lines',
+            type: 'repeater',
+            label: 'Lines',
+            minItems: 2,
+            addLabel: 'Add line',
+            removeLabel: 'Remove line',
+            fields: [
+              {
+                key: 'note',
+                type: 'text',
+                label: 'Note',
+              },
+            ],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'total',
+            kind: 'computed',
+            cel: 'price * quantity',
+          },
+          {
+            target: 'reference',
+            kind: 'suggest',
+            cel: "'REF-' + customer",
+          },
+        ],
+      },
+    },
+    initialValues: {
+      customer: 'Ada',
+      country: 'de',
+      price: 4,
+      quantity: 3,
+      total: 15,
+      lines: [
+        {
+          note: 'first',
+        },
+      ],
+    },
+    steps: [
+      {
+        expectOffered: {
+          '#submit': false,
+          'lines#add': false,
+          'lines[0]#remove': false,
+        },
+      },
+      {
+        expectReadOnly: {
+          customer: true,
+          reference: true,
+          currency: true,
+          country: true,
+          price: true,
+          total: true,
+          'lines[0].note': true,
+        },
+      },
+      {
+        expectValue: {
+          customer: 'Ada',
+          reference: '',
+          currency: '',
+          price: 4,
+          quantity: 3,
+          total: 15,
+          'lines[0].note': 'first',
+        },
+      },
+      {
+        expectShown: {
+          country: 'Germany',
+        },
+      },
+      {
+        expectVisible: ['lines[0].note'],
+      },
+      {
+        expectHidden: ['lines[1].note'],
+      },
+      {
+        expectNoErrors: true,
+      },
+    ],
+  },
+  {
+    name: 'a form opened read-only draws no hidden field, and its static text as text',
+    description:
+      'Every field of a form opened read-only is read-only (0258), and that is not a reason to draw it differently when it has no answer a person operates. A hidden field draws nothing, whatever it holds: drawn as its answer, a record opened to be looked at would show a value the document never shows. Static text is prose and draws its words: drawn as an answer box, it became an empty one named by its text. Both are asked about as controls, by the names they carry, so a renderer that drew either as an answer box would offer a control by that name, which is what this case looks for and must not find.',
+    tags: ['read-only'],
+    readOnly: true,
+    schema: {
+      specVersion: '7',
+      id: 'order-note',
+      title: 'An order',
+      model: {
+        fields: [
+          {
+            key: 'intro',
+            type: 'static',
+            label: 'Prices include tax.',
+          },
+          {
+            key: 'customer',
+            type: 'text',
+            label: 'Customer',
+          },
+          {
+            key: 'token',
+            type: 'hidden',
+            label: 'Internal reference',
+          },
+        ],
+      },
+    },
+    initialValues: {
+      customer: 'Ada',
+      token: 'TOKEN-123',
+    },
+    steps: [
+      {
+        expectVisible: ['customer'],
+      },
+      {
+        expectValue: {
+          customer: 'Ada',
+        },
+      },
+      {
+        expectHidden: ['intro', 'token'],
       },
     ],
   },

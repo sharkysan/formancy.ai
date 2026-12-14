@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import type { FieldDef, FormSchema } from '@formancy/spec'
+import { instancePaths } from './computed-targets.js'
 import { createFormEngine } from './engine.js'
 import type { FormEngine } from './engine-contract.js'
 import { parsePath } from './path.js'
 import type { Path } from './path.js'
+import { setAt } from './value.js'
 
 /**
  * The server's replay of what the browser hands over judges as the browser did, by the roads a
@@ -640,6 +642,99 @@ describe('a body whose rows carry no ids replays as the same body with them', ()
             const read = (engine: FormEngine) => withoutRowIds(readings(engine)) as ReturnType<typeof readings>
             expect(disagreements(read(withIds), read(withNone), ['with ids', 'without'])).toEqual([])
           }),
+          { numRuns: 100 },
+        )
+      },
+      30_000,
+    )
+  }
+})
+
+/** Every list's rows in `value`, at any depth, as the lists that hold them, in one order. */
+function listsOf(value: unknown): Array<Array<Record<string, unknown>>> {
+  if (Array.isArray(value)) {
+    const rows = value.filter((held): held is Record<string, unknown> => held !== null && typeof held === 'object' && !Array.isArray(held))
+    return [...(rows.length === 0 ? [] : [rows]), ...value.flatMap(listsOf)]
+  }
+  return value !== null && typeof value === 'object' ? Object.values(value).flatMap(listsOf) : []
+}
+
+/** `value` with each row's `_id`, counted in one order at any depth, kept where `kept` has its bit set. */
+function withSomeRowIds(value: unknown, kept: number): unknown {
+  let row = 0
+  const walk = (held: unknown, isRow: boolean): unknown => {
+    if (Array.isArray(held)) return held.map((each) => walk(each, true))
+    if (held === null || typeof held !== 'object') return held
+    const keep = !isRow || Math.floor(kept / 2 ** row++) % 2 === 1
+    return Object.fromEntries(Object.entries(held).flatMap(([key, inner]) => (key === '_id' && !keep ? [] : [[key, walk(inner, false)]])))
+  }
+  return walk(value, false)
+}
+
+/**
+ * A stored record opened read-only holds what was stored, and nothing else but an id for a row
+ * stored without one (0258).
+ *
+ * The record is what a browser hands over at the end of a walk, as a client of the API might send
+ * it — answers left out, a computed one among them, rows with their ids or without — and, where a
+ * rule computes a field, a value of its type the rule may not make of the answers now: a record
+ * stored under a rule since changed, or worked out on another day. Rows carry their ids, none, or
+ * some and not others. A view that ran the computed
+ * rules again showed what they make of the answers today instead, and filled a computed field the
+ * record left out; a host saving what the form held after showing it stored that. Against that
+ * view this failed on 2026-12-13 for every form here with a computed rule, nine of them; the five
+ * without one hold either way. `read-only-form.test.ts` holds the viewer's clock and a hidden
+ * branch, which no form here reaches by name.
+ */
+describe('a record opened read-only holds what was stored', () => {
+  for (const { name, schema, drafts } of forms) {
+    test(
+      name,
+      () => {
+        const walk = walkable(schema.model.fields)
+        const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
+        const wireOf = (leaf: Leaf): string => (leaf.row === undefined ? leaf.path.join('.') : `${leaf.row.join('.')}[].${leaf.path.join('.')}`)
+        // Each field a rule computes, with a value of its own type the rule may not make of the answers.
+        const computedLeaves = (schema.logic?.rules ?? [])
+          .filter((rule) => rule.kind === 'computed')
+          .map((rule) => walk.leaves.find((leaf) => wireOf(leaf) === rule.target)!)
+        const stale = fc.tuple(...computedLeaves.map((leaf) => fc.option(fc.constantFrom(...leaf.pool), { nil: undefined })))
+        fc.assert(
+          fc.property(
+            walksOf(walk),
+            start,
+            fc.nat(),
+            fc.oneof(fc.constant(0), fc.constant(2 ** 31 - 1), fc.nat()),
+            stale,
+            (road, draft, leftOut, kept, staleValues) => {
+              const browser = createFormEngine({ schema, capabilities, ...(draft === undefined ? {} : { initialValue: draft }) })
+              for (const step of road) take(browser, walk, step)
+              const sent = JSON.parse(JSON.stringify(browser.value())) as Record<string, unknown>
+              let body: unknown = Object.fromEntries(Object.entries(sent).filter((_, index) => Math.floor(leftOut / 2 ** index) % 2 === 0))
+              computedLeaves.forEach((leaf, index) => {
+                if (staleValues[index] === undefined) return
+                for (const path of instancePaths(body, wireOf(leaf))) body = setAt(body, path, staleValues[index])
+              })
+              // Every row's id, none, or some rows' and not others', as a client of the API might send them.
+              body = withSomeRowIds(body, kept)
+
+              const held = createFormEngine({ schema, initialValue: body, capabilities, readOnly: true }).value()
+
+              // The body, every id it was handed where it was handed, and one minted for each row without,
+              // none of them the same as another in its list.
+              expect(withoutRowIds(held)).toEqual(withoutRowIds(body))
+              const handed = listsOf(body)
+                .flat()
+                .map((row) => row._id)
+              listsOf(held)
+                .flat()
+                .forEach((row, index) => {
+                  expect(typeof row._id).toBe('string')
+                  if (handed[index] !== undefined) expect(row._id).toBe(handed[index])
+                })
+              for (const rows of listsOf(held)) expect(new Set(rows.map((row) => row._id)).size).toBe(rows.length)
+            },
+          ),
           { numRuns: 100 },
         )
       },

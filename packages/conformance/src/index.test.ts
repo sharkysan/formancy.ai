@@ -18,6 +18,7 @@ describe('the public API', () => {
       'ConformanceAssertionError',
       'FixtureError',
       'NEXT_COMMAND',
+      'SUBMIT_COMMAND',
       'addItemCommand',
       'assertFixtureResult',
       'builtinFixtures',

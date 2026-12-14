@@ -177,7 +177,13 @@ matched on data the person cannot see. A search is superseded by aborting the on
 source that honours `signal` stops work nobody is waiting for.
 
 A `labels` request names what a resumed draft or a saved record already holds, so the field is not
-an empty box over a stored answer. It is asked at most once per value.
+an empty box over a stored answer. It is asked once per value, and again only when its request is
+taken back before it answers — React's StrictMode runs the effect twice, and a value can change
+while its request is out. The answer to a request taken back is not read, whether or not the source
+honours `signal`. A choice drawn as its answer
+in words — one a computed rule writes, and every choice in a form opened read-only — asks only
+that, and never searches; a value the source does not name is said as stored
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 ## What a source may answer
 

@@ -7,13 +7,10 @@
  * rejected here, with the position in the file that caused it.
  */
 
-import { SPEC_VERSIONS, modelDataPaths } from '@formancy/spec'
-import type { FieldDef } from '@formancy/spec'
-import { COMMAND_SEPARATOR, fieldAtPath, pageKeys } from './paths.js'
+import { COMMAND_SEPARATOR, fieldAtPath, pageKeys, parseCommand } from './paths.js'
 import type { ConformanceSchema, Fixture, FixtureStep, StepKind } from './types.js'
-import { accessibleNameProblem, messageCatalogue, validateI18n } from './validate-text.js'
-import { CONTAINER_TYPE_SET, FIELD_TYPES, FIELD_TYPE_SET, RULE_KINDS, RULE_KIND_SET, UNLABELLED_TYPES } from './vocabulary.js'
-import { validateMount } from './mount.js'
+import { validateSchema } from './validate-schema.js'
+import { refusedReadOnly, validateMount } from './mount.js'
 import { asRecord, describeValue, isJsonValue, isStringArray } from './values.js'
 
 export interface FixtureProblem {
@@ -58,6 +55,8 @@ const STEP_KEYS: Record<StepKind, true> = {
   expectHidden: true,
   expectValue: true,
   expectShown: true,
+  expectOffered: true,
+  expectReadOnly: true,
   expectErrors: true,
   expectNoErrors: true,
   expectSubmit: true,
@@ -80,19 +79,6 @@ export function stepKind(step: FixtureStep): StepKind {
   // Unreachable for a parsed fixture: `validateFixture` rejects any other shape.
   if (keys.length !== 1) throw new TypeError(`Not a step: ${JSON.stringify(step)}`)
   return keys[0] as StepKind
-}
-
-/**
- * Field properties the pre-spec fixture dialect used and the spec then landed
- * differently. Each one must be a loud error rather than an ignored extra key:
- * the review proved a `children` schema mounts as an EMPTY form in the engine
- * — and passes, because none of its assertions can reach a field.
- */
-const RETIRED_FIELD_KEYS: Readonly<Record<string, string>> = {
-  children: 'renamed: the spec calls this "fields"',
-  visibleWhen: 'moved: behaviour lives in schema.logic rules, e.g. { "target": "...", "kind": "visible", "cel": "..." }',
-  requiredWhen: 'moved: behaviour lives in schema.logic rules, e.g. { "target": "...", "kind": "required", "cel": "..." }',
-  calculate: 'moved: behaviour lives in schema.logic rules, e.g. { "target": "...", "kind": "computed", "cel": "..." }',
 }
 
 /** Validate and narrow, or throw a `FixtureError` naming every problem. */
@@ -156,212 +142,13 @@ export function validateFixture(value: unknown): readonly FixtureProblem[] {
     steps.forEach((step, index) => {
       problems.push(...validateStep(step, `steps[${index}]`, schema, submitted))
       if (asRecord(step)?.['submit'] === true) submitted = true
+      if (fixture['readOnly'] !== true) return
+      for (const [key, payload] of Object.entries(asRecord(step) ?? {})) {
+        const refusal = refusedReadOnly(key, payload)
+        if (refusal !== undefined) problems.push({ path: `steps[${index}].${key}`, message: refusal })
+      }
     })
   }
-
-  return problems
-}
-
-function validateSchema(value: unknown, at: string): FixtureProblem[] {
-  const schema = asRecord(value)
-  if (schema === undefined) {
-    return [{ path: at, message: `expected an object, got ${describeValue(value)}` }]
-  }
-
-  const problems: FixtureProblem[] = []
-
-  if (!SPEC_VERSIONS.includes(schema['specVersion'] as never)) {
-    problems.push({
-      path: `${at}.specVersion`,
-      message: `expected one of ${SPEC_VERSIONS.map((version) => `"${version}"`).join(', ')}`,
-    })
-  }
-  for (const key of ['id', 'title'] as const) {
-    if (typeof schema[key] !== 'string' || schema[key] === '') {
-      problems.push({ path: `${at}.${key}`, message: 'expected a non-empty string' })
-    }
-  }
-
-  const model = asRecord(schema['model'])
-  if (model === undefined) {
-    problems.push({
-      path: `${at}.model`,
-      message: `expected an object, got ${describeValue(schema['model'])}`,
-    })
-    return problems
-  }
-
-  const fields = model['fields']
-  if (!Array.isArray(fields)) {
-    problems.push({
-      path: `${at}.model.fields`,
-      message: `expected an array, got ${describeValue(fields)}`,
-    })
-    return problems
-  }
-
-  // The names a message reference may resolve to. A fixture is allowed to be
-  // written in references instead of literals, but THE RULE still holds: every
-  // control must end up with an accessible name, so a reference that resolves
-  // nowhere is exactly as unfindable as no label at all.
-  const messages = messageCatalogue(schema['i18n'])
-  problems.push(...validateI18n(schema['i18n'], `${at}.i18n`))
-
-  const fieldProblems = validateFields(fields, `${at}.model.fields`, messages)
-  problems.push(...fieldProblems)
-
-  // Rule targets are only checked against a model that is itself sound, for
-  // the same reason step paths are: one broken field would otherwise report a
-  // problem per rule and bury its cause.
-  const targets =
-    fieldProblems.length === 0
-      ? // The spec's own walk, so a rule target means exactly what it means to
-        // the engine and to diffSchemas. The cast bridges the fixture's readonly
-        // field tree to the spec's mutable one; the walk never mutates.
-        new Set(modelDataPaths({ fields: fields as FieldDef[] }))
-      : undefined
-  problems.push(...validateLogic(schema['logic'], `${at}.logic`, targets))
-
-  return problems
-}
-
-/**
- * The logic section is the spec's `FormLogic`, verbatim. A rule aimed at a
- * path the model does not define would evaluate against nothing, so targets
- * are held to the model the same way step paths are — in the spec's data-path
- * grammar, where a row-scoped target reads `contacts[].email`.
- */
-function validateLogic(value: unknown, at: string, targets: ReadonlySet<string> | undefined): FixtureProblem[] {
-  if (value === undefined) return []
-  const logic = asRecord(value)
-  if (logic === undefined) {
-    return [{ path: at, message: `expected an object with a rules array, got ${describeValue(value)}` }]
-  }
-
-  const rules = logic['rules']
-  if (!Array.isArray(rules)) {
-    return [{ path: `${at}.rules`, message: `expected an array, got ${describeValue(rules)}` }]
-  }
-  if (rules.length === 0) {
-    return [{ path: `${at}.rules`, message: 'expected at least one rule; drop the logic section instead' }]
-  }
-
-  const problems: FixtureProblem[] = []
-  rules.forEach((value, index) => {
-    const where = `${at}.rules[${index}]`
-    const rule = asRecord(value)
-    if (rule === undefined) {
-      problems.push({ path: where, message: `expected an object, got ${describeValue(value)}` })
-      return
-    }
-
-    const target = rule['target']
-    if (typeof target !== 'string' || target === '') {
-      problems.push({ path: `${where}.target`, message: 'expected a data path, e.g. "address.city" or "items[].qty"' })
-    } else if (targets !== undefined && !targets.has(target)) {
-      problems.push({ path: `${where}.target`, message: `no field at data path ${JSON.stringify(target)}` })
-    }
-
-    const kind = rule['kind']
-    if (typeof kind !== 'string' || !RULE_KIND_SET.has(kind)) {
-      problems.push({
-        path: `${where}.kind`,
-        message: `expected one of ${Object.keys(RULE_KINDS).join(', ')}, got ${JSON.stringify(kind)}`,
-      })
-    }
-
-    if (typeof rule['cel'] !== 'string' || rule['cel'] === '') {
-      problems.push({ path: `${where}.cel`, message: 'expected a non-empty CEL expression' })
-    }
-
-    if (rule['code'] !== undefined && (typeof rule['code'] !== 'string' || rule['code'] === '')) {
-      problems.push({ path: `${where}.code`, message: 'expected a non-empty string' })
-    }
-  })
-
-  return problems
-}
-
-function validateFields(fields: readonly unknown[], at: string, messages: ReadonlySet<string> | undefined): FixtureProblem[] {
-  const problems: FixtureProblem[] = []
-  const seen = new Set<string>()
-
-  fields.forEach((value, index) => {
-    const where = `${at}[${index}]`
-    const field = asRecord(value)
-    if (field === undefined) {
-      problems.push({ path: where, message: `expected an object, got ${describeValue(value)}` })
-      return
-    }
-
-    const key = field['key']
-    if (typeof key !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
-      problems.push({
-        path: `${where}.key`,
-        message: 'expected an identifier: a letter or underscore followed by letters, digits or underscores',
-      })
-    } else if (seen.has(key)) {
-      problems.push({ path: `${where}.key`, message: `duplicate key "${key}" among its siblings` })
-    } else {
-      seen.add(key)
-    }
-
-    for (const [retired, hint] of Object.entries(RETIRED_FIELD_KEYS)) {
-      if (field[retired] !== undefined) {
-        problems.push({ path: `${where}.${retired}`, message: hint })
-      }
-    }
-
-    const type = field['type']
-    if (typeof type !== 'string' || !FIELD_TYPE_SET.has(type)) {
-      problems.push({
-        path: `${where}.type`,
-        message: `expected one of ${Object.keys(FIELD_TYPES).join(', ')}, got ${JSON.stringify(type)}`,
-      })
-      return
-    }
-
-    const nested = field['fields']
-    const isContainer = CONTAINER_TYPE_SET.has(type)
-    if (isContainer) {
-      if (!Array.isArray(nested) || nested.length === 0) {
-        problems.push({ path: `${where}.fields`, message: `a ${type} needs at least one field` })
-      } else {
-        problems.push(...validateFields(nested, `${where}.fields`, messages))
-      }
-    } else if (nested !== undefined) {
-      problems.push({ path: `${where}.fields`, message: `a ${type} cannot hold fields` })
-    }
-
-    const labelProblem = accessibleNameProblem(field['label'], messages)
-    if (!isContainer && !UNLABELLED_TYPES.has(type)) {
-      // A driver reaches a control by role and accessible name, and nothing
-      // else — see driver.ts. A control without a label is therefore a control
-      // no conforming driver can find, so the case could not run honestly.
-      if (labelProblem !== undefined) {
-        problems.push({
-          path: `${where}.label`,
-          message: `a ${type} ${labelProblem}: drivers resolve controls by accessible name only`,
-        })
-      }
-    } else if (field['label'] !== undefined && labelProblem !== undefined) {
-      problems.push({ path: `${where}.label`, message: labelProblem })
-    }
-
-    // Option labels are accessible names too: a driver clicks a radio by the
-    // name beside it, not by its stored value.
-    const options = field['options']
-    if (Array.isArray(options)) {
-      for (const [index, option] of options.entries()) {
-        const record = asRecord(option)
-        if (record === undefined) continue
-        const problem = accessibleNameProblem(record['label'], messages)
-        if (problem !== undefined) {
-          problems.push({ path: `${where}.options[${String(index)}].label`, message: problem })
-        }
-      }
-    }
-  })
 
   return problems
 }
@@ -414,6 +201,28 @@ function validateStep(value: unknown, at: string, schema: ConformanceSchema | un
       return Object.entries(record).flatMap(([path, text]) => {
         const problems = fieldPathProblems(path, `${where}.${path}`, schema)
         if (typeof text !== 'string') problems.push({ path: `${where}.${path}`, message: 'expected the text the control shows' })
+        return problems
+      })
+    }
+
+    case 'expectOffered': {
+      const record = asRecord(payload)
+      if (record === undefined) return [{ path: where, message: 'expected an object of command path to true or false' }]
+      if (Object.keys(record).length === 0) return [{ path: where, message: 'expected at least one command' }]
+      return Object.entries(record).flatMap(([path, offered]) => {
+        const problems = commandPathProblems(path, `${where}.${path}`, schema)
+        if (typeof offered !== 'boolean') problems.push({ path: `${where}.${path}`, message: 'expected true or false' })
+        return problems
+      })
+    }
+
+    case 'expectReadOnly': {
+      const record = asRecord(payload)
+      if (record === undefined) return [{ path: where, message: 'expected an object of path to true or false' }]
+      if (Object.keys(record).length === 0) return [{ path: where, message: 'expected at least one path' }]
+      return Object.entries(record).flatMap(([path, readOnly]) => {
+        const problems = fieldPathProblems(path, `${where}.${path}`, schema)
+        if (typeof readOnly !== 'boolean') problems.push({ path: `${where}.${path}`, message: 'expected true or false' })
         return problems
       })
     }
@@ -542,6 +351,23 @@ function fieldPathProblems(path: string, at: string, schema: ConformanceSchema |
   if (schema === undefined) return []
   if (fieldAtPath(schema, path) === undefined) {
     return [{ path: at, message: `no field at path ${JSON.stringify(path)}` }]
+  }
+  return []
+}
+
+/**
+ * A command a step asks about must be one a driver knows and, for a row's control, name a
+ * repeater with the label it is found by: a command nobody can find is never there, so `false`
+ * for it would pass whatever the renderer draws.
+ */
+function commandPathProblems(path: string, at: string, schema: ConformanceSchema | undefined): FixtureProblem[] {
+  const parsed = parseCommand(path)
+  if (parsed === undefined) return [{ path: at, message: 'expected a command path such as "#submit", "contacts#add" or "contacts[0]#remove"' }]
+  if (parsed.command === 'add') return repeaterPathProblems(parsed.repeater, at, schema, 'addLabel')
+  if (parsed.command === 'remove') return repeaterPathProblems(parsed.repeater, at, schema, 'removeLabel')
+  // Next and Back are drawn only in a wizard, so on a form without pages `false` for either asserts nothing.
+  if ((parsed.command === 'next' || parsed.command === 'back') && schema !== undefined && pageKeys(schema).length === 0) {
+    return [{ path: at, message: 'a form without pages draws no Next or Back for this to find' }]
   }
   return []
 }

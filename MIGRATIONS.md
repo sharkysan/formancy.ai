@@ -470,6 +470,29 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A form can be opened read-only (Unreleased)
+
+**If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's
+`FieldBinding`, which extends it — it does not compile until it gives `computed`: `computed: false`
+for a field no rule computes. One from the engine has it. Read it, not `readOnly`, to decide whether
+a number is rounded to its places where you show it: every field of a form opened read-only is
+read-only, and a control of yours that rounds for `readOnly` shows a person's stored 12.345 there
+as 12.35 ([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
+**If you run a conformance driver of your own**, the shipped `read only form` case and its
+`read only form editable` companion ask it two new things, through optional methods:
+`offers(command)`, whether the control a command path names is there to press, and
+`readOnlyOf(path)`, whether a field's control takes no answer. A case asking a driver without the
+method fails, saying so, as one without `shownOf` fails the `number display` case. Its `mount` is
+handed `readOnly: true` in `MountOptions` for a fixture that says `"readOnly": true` — those two
+cases' first, `read only hidden and static` and `number display read only` — and must open the
+engine with it, as it may not ignore `locale`: a driver that drops it mounts an editable form, and
+`read only form` fails on the submit it finds. A driver for a renderer reads both answers from the
+page, by role and accessible name as it finds everything else; one with no page skips the cases by
+name, with its reason, through `describeConformance`'s `skip`.
+
+Nothing stored converts, and a form not opened read-only draws what it drew.
+
 ## A request to a source, and `members`, carry the answers (Unreleased)
 
 **If you implement an options source or a `members` function, nothing has to change.** A `resolve`

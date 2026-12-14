@@ -91,6 +91,14 @@ stores, and a rule reading it would judge by another value there
 For a total that counts an empty input as nothing, say so in the rule:
 `(qty == null ? 0.0 : qty) * 10.0`.
 
+A form opened read-only to show a stored record is the one exception. It runs no computed rule, and
+a computed field shows the value stored for it — what the rule wrote when the record was stored, not
+what it makes of the answers now, so a date written as `today()` is the day the record was made, not
+the day it is read. A record stored without its computed values shows them empty. The rules that
+decide what is drawn still run there over the stored answers, with the viewer's clock where they
+ask for one
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+
 A rule reading a computed field reads it empty while it is, as on a form nobody
 has touched yet. `total > 100.0` cannot be evaluated then, and a `visible` rule
 that cannot be evaluated shows its field, as
@@ -102,7 +110,7 @@ computed field keeps nothing from one answer to the next, so there it is empty,
 and read empty
 ([0247](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
 
-The field snapshot says so with `readOnly`, and both renderers draw the text,
+The field snapshot says so with `computed` and `readOnly`, and both renderers draw the text,
 paragraph, number, date, time and date-and-time controls with `readonly`, which
 leaves the value in the tab order and announced as read-only. Not `disabled`:
 that would take it out of the tab order and grey out a number somebody is meant

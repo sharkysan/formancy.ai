@@ -1,0 +1,136 @@
+{
+  "name": "the same form opened to edit offers what a read-only one does not",
+  "description": "The companion of the read-only case, mounted with the same record and nothing else changed: its submit and its row controls are there to press, its boxes take answers but for the total a rule computes, which it works out again from the answers rather than show the 15 stored, and the list is given the second row it asks for. Its one row's remove control appears once a third row is added, since a list at its minimum offers none. Without this case, a driver that could find no control at all would pass the read-only one.",
+  "tags": ["read-only"],
+  "schema": {
+    "specVersion": "7",
+    "id": "order",
+    "title": "An order",
+    "model": {
+      "fields": [
+        {
+          "key": "customer",
+          "type": "text",
+          "label": "Customer",
+          "required": true
+        },
+        {
+          "key": "reference",
+          "type": "text",
+          "label": "Reference"
+        },
+        {
+          "key": "currency",
+          "type": "text",
+          "label": "Currency",
+          "default": "CHF"
+        },
+        {
+          "key": "country",
+          "type": "select",
+          "label": "Country",
+          "options": [
+            {
+              "value": "ch",
+              "label": "Switzerland"
+            },
+            {
+              "value": "de",
+              "label": "Germany"
+            }
+          ]
+        },
+        {
+          "key": "price",
+          "type": "number",
+          "label": "Price"
+        },
+        {
+          "key": "quantity",
+          "type": "number",
+          "label": "Quantity"
+        },
+        {
+          "key": "total",
+          "type": "number",
+          "label": "Total"
+        },
+        {
+          "key": "lines",
+          "type": "repeater",
+          "label": "Lines",
+          "minItems": 2,
+          "addLabel": "Add line",
+          "removeLabel": "Remove line",
+          "fields": [
+            {
+              "key": "note",
+              "type": "text",
+              "label": "Note"
+            }
+          ]
+        }
+      ]
+    },
+    "logic": {
+      "rules": [
+        {
+          "target": "total",
+          "kind": "computed",
+          "cel": "price * quantity"
+        },
+        {
+          "target": "reference",
+          "kind": "suggest",
+          "cel": "'REF-' + customer"
+        }
+      ]
+    }
+  },
+  "initialValues": {
+    "customer": "Ada",
+    "country": "de",
+    "price": 4,
+    "quantity": 3,
+    "total": 15,
+    "lines": [
+      {
+        "note": "first"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expectOffered": {
+        "#submit": true,
+        "lines#add": true
+      }
+    },
+    {
+      "expectReadOnly": {
+        "customer": false,
+        "reference": false,
+        "currency": false,
+        "price": false,
+        "total": true,
+        "lines[0].note": false
+      }
+    },
+    {
+      "expectValue": {
+        "total": 12
+      }
+    },
+    {
+      "expectVisible": ["lines[1].note"]
+    },
+    {
+      "addItem": "lines"
+    },
+    {
+      "expectOffered": {
+        "lines[0]#remove": true
+      }
+    }
+  ]
+}
