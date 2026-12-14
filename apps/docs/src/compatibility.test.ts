@@ -167,12 +167,13 @@ describe('the versions formancy says it supports', () => {
     expect(refusing).toEqual([])
   })
 
-  test('and the image runs one exact Node at its digest, which the range admits and `verify` runs the major of', () => {
+  test('and the image runs one exact Node at its digest, which the range admits and the node job runs the major of', () => {
     // The image ran 22.12.0 for a year, a tag nothing moved, while Node published ten security
     // releases of 22. Pinned to an exact release at its index's digest, a bump is a reviewed
     // change of two lines and the image a release builds is the one CI built; held to the
-    // range and to the major `verify` runs, so the server's suites run on that line (0257). A
-    // newer release than the pin is not seen here: that needs the network.
+    // range, and to a Node the node job runs the server's suites on, its integration tests
+    // included, so no image runs a major nothing here ran the server on (0257, 0259). A newer
+    // release than the pin is not seen here: that needs the network.
     const bases = read('packages/server/Dockerfile')
       .split('\n')
       .filter((line) => line.startsWith('FROM '))
@@ -184,9 +185,20 @@ describe('the versions formancy says it supports', () => {
 
     const node = pinned![1]!
     expect(semver.satisfies(node, declared().node), `Node ${node} is outside ${declared().node}`).toBe(true)
-    const workflow = parse(read('.github/workflows/ci.yml')) as { jobs: Record<string, { steps: { with?: { 'node-version'?: string | number } }[] }> }
-    const verified = workflow.jobs.verify!.steps.flatMap((step) => (step.with?.['node-version'] === undefined ? [] : [String(step.with['node-version'])]))
-    expect(verified).toEqual([String(semver.major(node))])
+    const majors = tested.node.map((version) => semver.minVersion(version)!.major)
+    expect(majors, `the node job runs no Node ${semver.major(node)}`).toContain(semver.major(node))
+  })
+
+  test('and the image installs the pnpm the root package.json pins', () => {
+    // Node 25 and later ship no corepack, which read the pin from package.json itself; so the
+    // image names pnpm's version, and a pin moved in one place alone would build the image with
+    // a pnpm the lockfile was not written by (0259).
+    const pin = /^pnpm@(\d+\.\d+\.\d+)$/.exec(json<{ packageManager: string }>('package.json').packageManager)
+    expect(pin, 'the root package.json pins no exact pnpm').not.toBeNull()
+    const installs = [...read('packages/server/Dockerfile').matchAll(/^RUN npm install (?:--global|-g) --ignore-scripts pnpm@(\S+)$/gm)].map(
+      (match) => match[1],
+    )
+    expect(installs).toEqual([pin![1]])
   })
 
   test('and Angular Material is promised at the range Angular is', () => {

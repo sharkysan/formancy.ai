@@ -166,7 +166,7 @@ would be submitted. Switch language or theme without reloading.
   runs it in the page. The shared engine handles the rules while you control how the
   form fits your product.
 - **Tested on the versions it declares.** React 19.0 and the newest 19, Angular 22.0
-  and the newest 22, Node.js 22.19 and 24 — each a CI run; the
+  and the newest 22, Node.js 22.19, 24 and 26 — each a CI run; the
   [compatibility page](https://formancy.ai/docs/start/compatibility/) says what
   each proves.
 - **Accessibility built in. Continuously checked.** Designed with WCAG 2.2 in
