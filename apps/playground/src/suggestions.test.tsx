@@ -36,16 +36,29 @@ vi.mock('@monaco-editor/react', () => ({
 afterEach(cleanup)
 
 // The whole playground and then the Angular builder, as in `two-builders.test.tsx`, whose
-// note on this timeout applies here unchanged.
+// note on this timeout applies here unchanged. Measured on 2026-12-14, locally under
+// coverage with the file run alone: the slowest case 6.1s and the file 43s, and on CI the
+// same day a case took 44s of the 60 below. With the helpers that follow asking the Editor
+// pane, 5.4s and 39s.
 vi.setConfig({ testTimeout: 60_000 })
 
 const BUILDERS = ['React', 'Angular'] as const
 
+/*
+ * The Editor pane, where the builder, its toolbar and the suggestions are drawn — so the
+ * helpers ask it rather than the whole page, by role and accessible name as before. They
+ * run in every case and inside `waitFor`, and a CPU profile put them first among this
+ * file's queries, which were 44% of it; why a query over the whole page costs that much
+ * is in `theme-editor.test.tsx`.
+ */
+const editor = (): HTMLElement => screen.getByRole('region', { name: 'Editor' })
+
 /** Open the Build pane and choose a builder; the Angular one waited for until it draws its tree. */
 const builtWith = async (which: (typeof BUILDERS)[number]): Promise<void> => {
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: 'Build' }))
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Builder' }), which.toLowerCase())
+  const pane = within(editor())
+  await user.click(pane.getByRole('button', { name: 'Build' }))
+  await user.selectOptions(pane.getByRole('combobox', { name: 'Builder' }), which.toLowerCase())
   if (which === 'Angular') {
     await waitFor(() => expect(screen.getAllByRole('tree', { name: /structure/i }).length).toBeGreaterThan(0), {
       timeout: 10_000,
@@ -53,12 +66,11 @@ const builtWith = async (which: (typeof BUILDERS)[number]): Promise<void> => {
   }
 }
 
-const editor = (): HTMLElement => screen.getByRole('region', { name: 'Editor' })
-const undoButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' })
+const undoButton = (): HTMLButtonElement => within(editor()).getByRole<HTMLButtonElement>('button', { name: 'Undo' })
 const relayPane = (): HTMLElement | null => screen.queryByRole('region', { name: 'Take this request to a model' })
 const suggestion = (words: string): Promise<HTMLButtonElement> => within(editor()).findByRole<HTMLButtonElement>('button', { name: words }, { timeout: 10_000 })
 /** Whether the suggestion with these words is disabled now. */
-const disabled = (words: string): boolean => screen.getByRole<HTMLButtonElement>('button', { name: words }).disabled
+const disabled = (words: string): boolean => within(editor()).getByRole<HTMLButtonElement>('button', { name: words }).disabled
 
 /**
  * Every way a page sends something, spied — the same four `two-builders.test.tsx` spies, for
