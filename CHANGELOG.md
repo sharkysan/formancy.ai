@@ -36,7 +36,8 @@ rule with its option, in its remove button's name too; the rules overview says, 
 label, whether it is offered now, and `diffSchemas` names the option in each change's path and
 sentence. Unticking a held box that is then drawn no more — a withdrawn option, or a row a list's
 source no longer lists, which lost the focus to the page before this — hands the focus to the box
-beside it, in both renderers and Material. The conformance suite gains `expectOptions`, read by a
+beside it, the next or else the one before, and with none left to the group, in both renderers and
+Material. The conformance suite gains `expectOptions`, read by a
 driver's `optionsOf` by each option's accessible name, and a case holding all three renderers to it,
 `offered option` (`offered-option.json`); the drivers now tick a list of ticks by each box's name
 rather than its stored value, which a renderer putting one option's name on another's box passed.

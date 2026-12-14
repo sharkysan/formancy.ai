@@ -8,6 +8,8 @@ import type { FieldDef, FormSchema } from '@formancy/spec'
 import { FormancyForm, provideFormancy } from './index'
 import { provideFormancyMaterial } from '../material/src/index'
 import { createAngularDriver } from './conformance-driver'
+import axe from 'axe-core'
+import { ACCESSIBILITY_EXCLUSIONS, ACCESSIBILITY_TAGS, ACCESSIBILITY_UNMEASURABLE_IN_JSDOM } from '@formancy/conformance'
 
 afterEach(() => {
   TestBed.resetTestingModule()
@@ -142,6 +144,58 @@ describe.each([
 
     expect(screen.queryByRole('checkbox', { name: 'Rejected' })).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Approved' }))
+  })
+
+  // The last box drawn, unticked, left no box to hand the focus to, and it fell to the page's body.
+  // The group takes it, named by its legend, and is focusable only then: a group focusable while it
+  // holds boxes would be one more place for a pointer to drop the focus on.
+  test('hands it to the group when no box is left drawn', async () => {
+    const schema: FormSchema = {
+      specVersion: '7',
+      id: 'review',
+      title: 'Review',
+      model: {
+        fields: [
+          {
+            key: 'status',
+            type: 'selectboxes',
+            label: 'Status',
+            options: [
+              { value: 'draft', label: 'Draft' },
+              { value: 'rejected', label: 'Rejected' },
+            ],
+          },
+          { key: 'note', type: 'text', label: 'Note' },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'status', kind: 'offered', option: 'draft', cel: 'note == "checked"' },
+          { target: 'status', kind: 'offered', option: 'rejected', cel: 'note == "checked"' },
+        ],
+      },
+    }
+    const engine = createFormEngine({ schema, capabilities: CLOCK, initialValue: { status: ['rejected'] } })
+    const view = await render(FormancyForm, { providers: [provideZonelessChangeDetection(), provideFormancy(engine), ...providers] })
+    await view.fixture.whenStable()
+    const group = screen.getByRole('group', { name: 'Status' })
+    expect(group.getAttribute('tabindex')).toBeNull()
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Rejected' })
+    box.focus()
+    fireEvent.click(box)
+    await view.fixture.whenStable()
+
+    expect(screen.queryAllByRole('checkbox')).toEqual([])
+    expect(document.activeElement).toBe(group)
+    expect(group.getAttribute('tabindex')).toBe('-1')
+    // Audited as the conformance suite audits a form, by its rule set.
+    const disabled = Object.keys({ ...ACCESSIBILITY_EXCLUSIONS, ...ACCESSIBILITY_UNMEASURABLE_IN_JSDOM })
+    const audit = await axe.run(document.body, {
+      runOnly: { type: 'tag', values: [...ACCESSIBILITY_TAGS] },
+      rules: Object.fromEntries(disabled.map((id) => [id, { enabled: false }])),
+      resultTypes: ['violations'],
+    })
+    expect(audit.violations.map((violation) => violation.id)).toEqual([])
   })
 
   // A box that stays drawn keeps the focus where the person put it: moving it would steal it.

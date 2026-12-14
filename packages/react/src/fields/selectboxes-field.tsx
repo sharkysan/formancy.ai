@@ -277,18 +277,19 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
   /*
    * Unticked, a box nobody may newly tick — an option an `offered` rule withdraws (0262), or a row
    * the source no longer lists (0215) — is drawn no more, and focus on an element that goes falls
-   * to the page. So the box beside it takes the focus, the next drawn or else the one before,
-   * once the answer no longer holds the value: in the render that drops the box, and before the
-   * browser paints it gone, as the ranking moves its focus. A box still drawn keeps the focus.
+   * to the page. So the box beside it takes the focus, the next drawn or else the one before, and
+   * with none left the group, named by its legend: once the answer no longer holds the value, in
+   * the render that drops the box, and before the browser paints it gone, as the ranking moves its
+   * focus. A box still drawn keeps the focus.
    */
   const handOver = useRef<{ gone: string; next: string | undefined } | null>(null)
   useLayoutEffect(() => {
     const pending = handOver.current
     if (pending === null || chosen.includes(pending.gone)) return
     handOver.current = null
-    if (pending.next === undefined || document.getElementById(`${field.ids.control}:${pending.gone}`) !== null) return
+    if (document.getElementById(`${field.ids.control}:${pending.gone}`) !== null) return
     if (document.activeElement === null || document.activeElement === document.body) {
-      document.getElementById(`${field.ids.control}:${pending.next}`)?.focus()
+      ;(pending.next === undefined ? group.current : document.getElementById(`${field.ids.control}:${pending.next}`))?.focus()
     }
   })
 
@@ -315,6 +316,9 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
       data-state={showError ? 'invalid' : 'valid'}
       aria-describedby={field.controlProps['aria-describedby']}
       aria-busy={remote?.busy === true ? true : undefined}
+      // Focusable, out of the Tab order, only while it holds no box: then it is where the focus of the
+      // last box unticked goes, rather than to the page.
+      tabIndex={options.length === 0 ? -1 : undefined}
     >
       <legend data-formancy-part="label">{label}</legend>
       <RequiredHint field={field} />

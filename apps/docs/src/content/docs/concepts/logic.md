@@ -264,7 +264,8 @@ While the expression is false, *express* is withdrawn: the field's control leave
 can be newly chosen — a select's list, a radio group, a list of ticks, a typeahead's matches and a
 tag picker's. **A value already chosen stays.** The engine never clears or refuses it, and the
 control still lists the field's own value, chosen. Changed, or unticked, it goes, like any option
-not on offer; a list of ticks hands the focus of a box that goes to the one beside it. A rule that cannot be evaluated withdraws nothing,
+not on offer; a list of ticks hands the focus of a box that goes to the one beside it, or with none
+left to the group. A rule that cannot be evaluated withdraws nothing,
 as a `visible` rule that cannot shows its field
 ([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 

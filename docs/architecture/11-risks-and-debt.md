@@ -241,10 +241,12 @@ does so in its own authorisation. The document lists every option, so a withdraw
 either. Pinned by *neither refuses nor clears a withdrawn value set directly* in
 `packages/core/src/offered.test.ts` (SAFETY-ANALYSIS A17). And only a field's own options can be
 withdrawn, outside a repeater's rows, one rule per option. One calling `hasRole` needs `roles`
-wherever the document is built, the server included, which never uses what it decides: reading
-which rules call it once, when the document is prepared, does not tell an offered rule from a
-`disabled` one, and telling them apart would take bytes the core's budget does not hold, so
-`@formancy/server` refuses to publish such a document.
+wherever the document is built, the server included, which never uses what it decides, so
+`@formancy/server` refuses to publish such a document. Exempting offered rules in server mode was
+measured at +0.038 kB on 2026-12-14 and is not done: server-core's publish gate builds a client
+engine, which would still refuse the document, and a gate moved to server mode would publish one
+that the admin's fill pane, a client engine with no roles, then cannot open. The rule stays one
+rule, refused before anything is published.
 
 **A server that cannot say who is viewing refuses a form that asks.** The publish gate builds its
 engine with the deployment's own capabilities, so a deployment passing no `roles` refuses to

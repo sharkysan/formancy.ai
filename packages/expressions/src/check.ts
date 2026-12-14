@@ -67,7 +67,8 @@ export function check(ast: ExpressionAst, options: CheckOptions): CheckOutcome {
       error: new ExpressionError({
         kind: 'policy',
         code: 'result_type_not_allowed',
-        // "An offered expression": every kind is a plain English word, read with its own article.
+        // "An offered expression": every kind is a plain English word, read with its own article —
+        // as `spec/src/diff-rules.ts` reads it too, which cannot import this package (0008).
         message: `${/^[aeiou]/.test(options.kind) ? 'An' : 'A'} ${options.kind} expression must produce ${describe(policy.resultTypes)}, but this one produces ${outcome.type}.`,
         source: parsed.source,
         position: { start: parsed.node.start, end: parsed.node.end },

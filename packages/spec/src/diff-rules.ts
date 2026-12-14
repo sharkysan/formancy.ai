@@ -28,9 +28,12 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
   const identity = (rule: LogicRule): string =>
     `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}${rule.option === undefined ? '' : `|${rule.option}`}`
   // An offered rule's option is in its path and its sentence too: the builders' prompt panes list a
-  // diff's changes by kind and path, and two rules on one field are otherwise one line (0262).
+  // diff's changes by kind and path, and two rules on one field are otherwise one line (0262). The
+  // path is a key to show and to list by, never read back, so an option with a dot in it is no harm:
+  // the one reader that parses a change's path, server-core's draft migration, reads `field.removed`.
   const pathOf = (rule: LogicRule): string => `logic.rules.${rule.target}.${rule.kind}${rule.option === undefined ? '' : `.${rule.option}`}`
   const named = (rule: LogicRule): string => `${rule.kind} rule${rule.option === undefined ? '' : ` for the option "${rule.option}"`}`
+  // The rule `expressions/src/check.ts` reads a kind with too; spec sits below that package (0008).
   const article = (rule: LogicRule): string => (/^[aeiou]/.test(rule.kind) ? 'An' : 'A')
 
   /*

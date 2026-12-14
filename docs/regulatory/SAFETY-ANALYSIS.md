@@ -1549,7 +1549,10 @@ fails it; and by `packages/spec/src/offered-errors.test.ts`.
   the server's replay and publish too, though the server never uses what an offered rule decides.
   `@formancy/server` passes none and refuses to publish such a document; a deployment composing
   `@formancy/server-core` hands its own. That is a refusal, not a wrong answer: nothing is judged
-  for a viewer nobody named.
+  for a viewer nobody named. Exempting offered rules on the server was measured at +0.038 kB on
+  2026-12-14 and is not done: the publish gate builds a client engine, which would still refuse,
+  and a document let through would not open in the admin's fill pane, a client engine with no
+  roles.
 - **A control of a host's own decides for itself.** One drawing `def.options` as they are offers
   what the rule withdraws; one dropping the field's own value shows it emptied. The start pages say
   to draw through `withoutWithdrawn`; nothing in this repository can check a host's control.

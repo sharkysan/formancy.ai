@@ -47,8 +47,9 @@
     while the rule's condition is false* case failed before the controls read `withdrawn`; each *the
     field already holds is drawn, chosen* case failed in React with `withoutWithdrawn` made to drop
     a withdrawn option the field holds. *A held, withdrawn box unticked hands the focus to the box
-    drawn beside it* failed in React's list of ticks, Angular's and Material's while focus fell to
-    the page, and *the conformance driver, asked what a choice offers, refuses a typeahead and a tag
+    drawn beside it* and *hands it to the group when no box is left drawn*, the second with an axe
+    pass by the conformance suite's rules, failed in React's list of ticks, Angular's and Material's
+    while focus fell to the page, and *the conformance driver, asked what a choice offers, refuses a typeahead and a tag
     picker* in both drivers while `optionsOf` answered an empty list. Each renderer's
     **`selectboxes-source.test`**, *unticking a held row the source does not list hands the focus to
     a box still drawn*, failed in both before the same change.
@@ -155,9 +156,10 @@ the stored value, withdrawn or not.
 Material, the select, the typeahead — where a withdrawn option is not found by typing either — the
 radio group, the list of ticks and the tag picker. A control reading the document's options
 directly reads what is offered now. A list of ticks whose held, withdrawn box is unticked hands the
-focus to the box drawn beside it, the next or else the one before, since focus on a box that goes
-would fall to the page (WCAG 2.4.3); a held row a source no longer lists, unticked, goes the same
-way and now does the same.
+focus to the box drawn beside it, the next or else the one before, and with no box left to the
+group itself, named by its legend and focusable, out of the Tab order, only while it holds no box —
+since focus on a box that goes would fall to the page (WCAG 2.4.3); a held row a source no longer
+lists, unticked, goes the same way and now does the same.
 
 **The builders write it with the condition editor**, as "Offer an option when", with a second
 select for which option, holding nothing until the author picks one, and listing only the options
@@ -202,9 +204,15 @@ holding a withdrawn value opens showing it, and is saved without anybody re-choo
   the document one that calls it (0261), so every engine built over it needs `roles` — the
   server's replay and publish included, though the server never uses what an offered rule decides.
   `@formancy/server`, which has no option for roles, refuses to publish such a document until it
-  can supply them; a deployment composing `@formancy/server-core` hands its own. Leaving offered
-  rules out of that reading would take bytes the core's budget does not hold, and would make one
-  call to `hasRole` need roles and another not.
+  can supply them; a deployment composing `@formancy/server-core` hands its own. Exempting offered
+  rules from that reading in server mode was measured at +0.038 kB on 2026-12-14, within the
+  budget, and is not done, because it would not make such a document usable. The publish gate,
+  `publishing.ts` in server-core, builds its engine in client mode, so the document would still
+  be refused there; and moved to server mode, it would let through a document that then fails to
+  open where formancy fills it in: the admin's fill pane, `fill-pane.tsx` in `apps/admin`, builds
+  a client engine with no roles, which refuses a document calling `hasRole`. One
+  rule — every engine over a document calling `hasRole` needs roles — keeps the refusal in one
+  place, before anything is published.
 - **A withdrawn value, once changed, is gone.** A person holding a withdrawn value who chooses
   another cannot choose the withdrawn one back; that is what withdrawn means, and a host wanting
   otherwise keeps the rule true for them.

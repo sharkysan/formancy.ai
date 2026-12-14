@@ -207,6 +207,7 @@ export class FormancyMaterialRadioGroupField extends MaterialFieldBase {
         [attr.data-formancy-field-path]="context.path"
         [attr.data-state]="showError() ? 'invalid' : 'valid'"
         [attr.aria-describedby]="control()['aria-describedby']"
+        [attr.tabindex]="offered.length === 0 ? -1 : null"
       >
         <legend data-formancy-part="label">{{ context.label }}</legend>
         @if (field.snapshot().required) {
@@ -246,7 +247,8 @@ export class FormancyMaterialSelectBoxesField extends MaterialFieldBase {
   /**
    * Unticked, a withdrawn box the field held is drawn no more (0262), and focus on an element that
    * goes falls to the page: the box beside it takes the focus, the next drawn or else the one
-   * before, as the default control's does. A box still drawn keeps the focus.
+   * before, and with none left the group, focusable only while it holds no box, as the default
+   * control's does. A box still drawn keeps the focus.
    */
   private readonly injector = inject(Injector)
   private handOver: { gone: string; next: string | undefined } | undefined
@@ -258,10 +260,12 @@ export class FormancyMaterialSelectBoxesField extends MaterialFieldBase {
     const { control } = this.field.snapshot().ids
     afterNextRender(
       () => {
-        if (pending.next === undefined || document.getElementById(`${control}:${pending.gone}`) !== null) return
-        // Material's box is the input inside the host that carries the option's id.
-        if (document.activeElement === null || document.activeElement === document.body)
-          document.getElementById(`${control}:${pending.next}`)?.querySelector('input')?.focus()
+        if (document.getElementById(`${control}:${pending.gone}`) !== null) return
+        if (document.activeElement === null || document.activeElement === document.body) {
+          // Material's box is the input inside the host that carries the option's id.
+          if (pending.next === undefined) document.getElementById(control)?.focus()
+          else document.getElementById(`${control}:${pending.next}`)?.querySelector('input')?.focus()
+        }
       },
       { injector: this.injector },
     )
