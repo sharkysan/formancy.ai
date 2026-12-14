@@ -330,15 +330,16 @@ const ROW_VARIABLES: VariableDeclarations = { item: 'map', index: 'int' }
 
 /**
  * Every top-level answer is a variable, declared \`dyn\` as the engine declares them; in
- * a row, so are the row and its index. Undefined for CEL that does not compile, which
- * cannot be decided.
+ * a row, so are the row and its index. For the version the document declares, as the
+ * engine compiles it, so a call that version does not have is not explained as though it
+ * ran (0255). Undefined for CEL that does not compile, which cannot be decided.
  */
 function compiledFor(cel: string, document: FormSchema, inRow: boolean): Program | undefined {
   const variables: VariableDeclarations = {
     ...Object.fromEntries(topLevelKeys(document).map((key) => [key, 'dyn' as const])),
     ...(inRow ? ROW_VARIABLES : {}),
   }
-  const compiled = compile(cel, { kind: 'visible', variables })
+  const compiled = compile(cel, { kind: 'visible', variables, specVersion: Number(document.specVersion) })
   return compiled.ok ? compiled.program : undefined
 }
 
