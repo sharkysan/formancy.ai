@@ -46,8 +46,11 @@
     dropped and the third case with its skips dropped.
   - **Every engine test in `packages/core`**: an engine handed no prepared form prepares its own,
     so every test that builds an engine runs `prepareForm`. With the preparation's skips dropped,
-    most of `skip.test.ts` failed; its *a form whose only rules are skips* case failed with the
-    `TypeError` below before the capabilities check counted skips.
+    most of `skip.test.ts` failed. Its *a form whose only rules are skips* block holds the fix
+    beside this: its first case failed with the `TypeError` below before the capabilities check
+    counted skips, and the two after it — such a form with a default its field refuses, and opened
+    read-only on the server, refused for the capabilities first — failed with that check moved
+    after the default's refusal and the server's.
   - **`apps/docs/src/bundles.test.ts`**, *hold every budget they have*: core within the 20 kB §9.3
     gives it.
   - **`apps/docs/src/size.test.ts`**: `engine.ts`'s ceiling lowered with it, and
@@ -129,20 +132,24 @@ shrank by 98 lines, the compiling now a module asked about the document alone.
   document edited in place after it was prepared runs the rules it was prepared with*, which shows
   a total worked out by the old rule (SAFETY-ANALYSIS A15, arc42 §11.3). A single engine had the
   same blind spot for its own life; a prepared form lasts as long as the host keeps it.
-- **Two refusals come in another order, and nothing else does.** An engine now prepares its
+- **Three refusals come in another order, and nothing else does.** An engine now prepares its
   document before it asks for the capabilities its rules or a shuffled field need, as
   `prepareForm`, handed none, must. So built without a capabilities source, a document with a rule
-  or a skip that does not compile, a cycle, a row rule on a field that is not a repeater, a
-  top-level field named as a row variable or a call its declared version does not have is refused
-  for that, where it was refused for the missing capabilities. And skips compile with the other
-  rules, so a skip that does not compile is refused before a default its field refuses and before
-  a form opened read-only on the server, which were refused first; a rule of any other kind that
-  does not compile already came before both. A form id the ids refuse is still refused before the
-  document is read. Each of these is a test, what did not move included. Keeping the old order for
-  an engine handed no prepared form would have given the two ways of building one two orders. A
-  document whose only rules are skips had never been asked for capabilities, and failed as it
-  opened with a `TypeError` reading `now`; the check counts skips now, a fix of its own that
-  arrived with this one.
+  that does not compile, a cycle, a row rule on a field that is not a repeater, a top-level field
+  named as a row variable or a call its declared version does not have is refused for that, where
+  it was refused for the missing capabilities; and so is one with a skip that does not compile,
+  where another rule or a shuffled field asked for capabilities, a skip alone having been refused
+  for itself already. And skips compile with the other rules, so a skip that does not compile is
+  refused before a default its field refuses and before a form opened read-only on the server,
+  which were refused first; a rule of any other kind that does not compile already came before
+  both. Keeping the old order for an engine handed no prepared form would have given the two ways
+  of building one two orders. The third is a fix's that arrived with this one: a document whose
+  only rules are skips had never been asked for capabilities, and failed as it opened with a
+  `TypeError` reading `now`. The check counts skips now, so built without a capabilities source,
+  such a document with a default its field refuses, or opened read-only on the server, is refused
+  for the capabilities, as a document with any other rule is, where it was refused for the default
+  or for the server; it opened in neither case. A form id the ids refuse is still refused before
+  the document is read. Each of these is a test, what did not move included.
 - **`prepareForm` refuses only what compiling refuses.** A document whose default its field would
   refuse is still refused by each engine, as before, and so is anything wrong with what an engine
   is handed. A host that prepares a document learns of every rule it cannot compile there, and not

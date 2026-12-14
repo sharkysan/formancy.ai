@@ -24,12 +24,14 @@ handed as `schema`: another one is refused, an equal copy included, and so is a 
 after it was prepared is not noticed and runs the rules it was prepared with; prepare it again.
 `prepareForm` refuses what the engine refuses, in its words, so the engine now prepares its document
 before it asks for capabilities, and two refusals come in another order. Built without a
-capabilities source, a document with a rule or a skip that does not compile, a cycle, a row rule on
-a field that is not a repeater, a top-level field named as a row variable or a call its version does
-not have is refused for that, where it was refused for the capabilities its rules or a shuffled
-field need. And a skip that does not compile is refused before a default its field refuses and
-before a form opened read-only on the server, as a rule of any other kind already was. Nothing else
-moved: a form id the ids refuse is still refused first. An engine handed no prepared form prepares
+capabilities source, a document with a rule that does not compile, a cycle, a row rule on a field
+that is not a repeater, a top-level field named as a row variable or a call its version does not
+have is refused for that, where it was refused for the capabilities its rules or a shuffled field
+need; and so is one with a skip that does not compile, where another rule or a shuffled field asked
+for them, a skip alone having been refused for itself already. And a skip that does not compile is
+refused before a default its field refuses and before a form opened read-only on the server, as a
+rule of any other kind already was. With the fix below, which moves a third, nothing else moved: a
+form id the ids refuse is still refused first. An engine handed no prepared form prepares
 its own, one path either way. `@formancy/core` measures 19.384 kB brotli with it, of its 20 kB
 budget ([0260](docs/decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
 
@@ -39,7 +41,10 @@ capabilities source counted every rule but a skip, so such a form passed it and 
 with `TypeError: Cannot read properties of undefined (reading 'now')`. A skip is evaluated with the
 capabilities as any rule is, so it is counted now, and the engine refuses to be built in the words it
 uses for a form with any other rule. No such form opened before either, so nothing that worked
-stops working.
+stops working. Counting them moves one refusal: built without a capabilities source, such a form
+with a default its field refuses, or opened read-only on the server, is refused for the
+capabilities first, as a form with any other rule is, where it was refused for the default or for
+the server. It opened in neither case, then or now.
 
 **Added: a form can be opened read-only, and viewing it writes nothing**, with
 `createFormEngine({ …, readOnly: true })` and `engine.readOnly`. A host showing a stored record had
