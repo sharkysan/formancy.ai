@@ -43,6 +43,8 @@ const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/
  * computed fields must agree with itself about what time it is.
  */
 export function captureCapabilities(source: CapabilitySource): Capabilities {
+  // The engine's check asks only that `roles` is there; a list handed in its place would fail every pass on the call.
+  if (source.roles !== undefined && typeof source.roles !== 'function') throw new RangeError('roles must be a function answering a list of strings')
   const roles = source.roles?.()
   // A source with `roles` said it can name the viewer, and passed the engine's check for it. An answer of nothing
   // would be captured as "nobody said": the call would err, and a `disabled` rule over it fail open. Refused instead.
@@ -70,7 +72,7 @@ export function fixedCapabilities(values: Capabilities): Capabilities {
   if (values.roles !== undefined && !(Array.isArray(values.roles) && values.roles.every((role) => typeof role === 'string'))) {
     throw new RangeError(`roles must be a list of strings, got ${JSON.stringify(values.roles)}`)
   }
-  // A copy, so the host's own array cannot change the viewer part-way through a pass.
-  const roles = values.roles && Object.freeze([...values.roles])
-  return Object.freeze({ nowMs: values.nowMs, today: values.today, random: values.random, roles })
+  // A copy, so the host's own array cannot change the viewer part-way through a pass; no key at all when nobody said.
+  const roles = values.roles && { roles: Object.freeze([...values.roles]) }
+  return Object.freeze({ nowMs: values.nowMs, today: values.today, random: values.random, ...roles })
 }

@@ -106,12 +106,12 @@ describe('the function allow-list is a property of the expression kind', () => {
 })
 
 /**
- * A caller with nothing to capture the clock or a draw in (a report rendered twice from the same
- * data must print the same thing) asks for neither, whatever its kind allows. Without this it
- * could only find a call afterwards, by probing the source, and a call it missed changes what the
- * same data gives.
+ * A caller with nothing to capture the clock, a draw or the viewer's roles in (a report rendered
+ * twice from the same data must print the same thing) asks for none, whatever its kind allows.
+ * Without this it could only find a call afterwards, by probing the source, and a call it missed
+ * changes what the same data gives.
  */
-describe('a reproducible expression reads neither the clock nor a random source', () => {
+describe('a reproducible expression reads neither the clock, a random source nor who is viewing', () => {
   function reproducibly(source: string, kind: ExpressionKind) {
     const parsed = parse(source, { variables })
     if (!parsed.ok) throw parsed.error
@@ -123,6 +123,7 @@ describe('a reproducible expression reads neither the clock nor a random source'
     ['today()', 'computed'],
     ['random()', 'computed'],
     ['now() > timestamp("2026-01-01T00:00:00Z")', 'visible'],
+    ['hasRole("reviewer")', 'computed'],
   ] as const)('refuses %s in a %s expression, at the call', (source, kind) => {
     const result = reproducibly(source, kind)
     if (result.ok) throw new Error(`expected ${source} to be refused`)

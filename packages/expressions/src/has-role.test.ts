@@ -42,6 +42,23 @@ describe('hasRole', () => {
     expect(outcome.ok).toBe(false)
     if (!outcome.ok) expect(outcome.error.kind).toBe('runtime')
   })
+
+  // The floor is the call, not the rule. CEL's `&&` and `||` answer when one side decides and the
+  // other errs, so a rule around the call can still answer without roles, as though it had judged a
+  // viewer. A caller with no engine, the builder's explanation of a rule among them, is not saved by
+  // the error: the refusal when the engine is built is the guard. Pinned so the documents saying so
+  // stay true; it errs only where the other side does not decide.
+  test('errs without roles, but a rule around it answers where the other side decides', () => {
+    const around = (source: string, status: string) => {
+      const compiled = compile(source, { kind: 'disabled', variables: { status: 'string' } })
+      if (!compiled.ok) throw compiled.error
+      return evaluate(compiled.program, { status }, { capabilities: fixedCapabilities(clock) })
+    }
+
+    expect(around('!hasRole("guest") && status == "x"', 'y')).toMatchObject({ ok: true, value: false })
+    expect(around('hasRole("reviewer") || status == "x"', 'x')).toMatchObject({ ok: true, value: true })
+    expect(around('!hasRole("guest") && status == "x"', 'x').ok).toBe(false)
+  })
 })
 
 describe('which expressions may call it', () => {
@@ -51,10 +68,14 @@ describe('which expressions may call it', () => {
     expect(compile('hasRole("reviewer")', { kind, variables: {} }).ok).toBe(true)
   })
 
-  // The same roles give the same answer, so a caller asking to be reproducible is not refused it
-  // as it is refused the clock: in `UNREPRODUCIBLE` it would be refused for no reason.
-  test.each(EXPRESSION_KINDS)('a reproducible %s expression', (kind) => {
-    expect(compile('hasRole("reviewer")', { kind, variables: {}, reproducible: true }).ok).toBe(true)
+  // A reproducible caller — a report rendered twice from the same data — has nothing to capture the
+  // roles in, as it has nothing for the clock: allowed, `hasRole("reviewer") ? total : 0` would print
+  // 42 for one reader and 0 for another over the same data. Refused, with a reason true of the call (0228).
+  test.each(EXPRESSION_KINDS)('not a reproducible %s expression', (kind) => {
+    const compiled = compile('hasRole("reviewer")', { kind, variables: {}, reproducible: true })
+
+    expect(compiled.ok ? undefined : compiled.error.code).toBe('function_not_allowed')
+    expect(compiled.ok ? undefined : compiled.error.hint).toMatch(/who is viewing/)
   })
 
   // Version 7 added it. A version 6 document calling it is one packages 0.14.0, version 6's last

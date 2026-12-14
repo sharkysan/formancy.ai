@@ -73,8 +73,8 @@ const READ_ONLY_CORE: readonly string[] = [
 const CLOCK: readonly string[] = ['now', 'today']
 
 /**
- * Who is filling the form in. Injected as the clock is, and unlike it reproducible: the same roles
- * give the same answer, so it is not in `UNREPRODUCIBLE` (0261).
+ * Who is filling the form in. Injected as the clock is, captured with it for a replay, and like it
+ * outside the values handed in, so in `UNREPRODUCIBLE` too (0261).
  */
 const VIEWER: readonly string[] = ['hasRole']
 
@@ -120,11 +120,11 @@ export const KIND_POLICIES: Readonly<Record<ExpressionKind, KindPolicy>> = Objec
 })
 
 /**
- * What a reproducible expression may not call, whatever its kind allows: the clock and the random
- * source, which give two evaluations of the same values two answers. A form captures both with the
- * submission; a caller with nothing to capture them in asks for neither (0228).
+ * What a reproducible expression may not call, whatever its kind allows: the clock, the random source
+ * and who is viewing, which give two evaluations of the same values two answers. A form captures them
+ * with the submission; a caller with nothing to capture them in asks for none (0228, 0261).
  */
-export const UNREPRODUCIBLE: ReadonlySet<string> = new Set([...CLOCK, ...RANDOM])
+export const UNREPRODUCIBLE: ReadonlySet<string> = new Set([...CLOCK, ...RANDOM, ...VIEWER])
 
 /** A kind's policy without `UNREPRODUCIBLE`. */
 export function reproducibleOf(kindPolicy: KindPolicy): KindPolicy {

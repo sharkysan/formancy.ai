@@ -100,7 +100,7 @@ function findForbiddenCall(node: CelNode, policy: KindPolicy, asked: AskedFor, s
       source,
       position: { start: node.start, end: node.end },
       hint: unreproducible
-        ? 'It reads the clock or a random source, so the same values could give two results. Hand the value in instead.'
+        ? 'It reads the clock or a random source, or who is viewing, so the same values could give two results. Hand the value in instead.'
         : `Allowed here: ${[...policy.allowedFunctions].sort().join(', ')}.`,
     })
   }

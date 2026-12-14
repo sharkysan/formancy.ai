@@ -71,9 +71,11 @@ describe('the viewer’s roles', () => {
   })
 
   // "Nobody said" and "holds none" are different answers, and only the first may make `hasRole`
-  // an error: a source with no `roles` leaves them out, one answering none holds an empty list.
+  // an error: a source with no `roles` leaves them out, one answering none holds an empty list. Left
+  // out as a key too, or `'roles' in` a capture, or its keys, would say a host named a viewer.
   test('are left out for a source that has none, which is not an empty list', () => {
-    expect(captureCapabilities(clock).roles).toBeUndefined()
+    expect(captureCapabilities(clock)).not.toHaveProperty('roles')
+    expect(fixedCapabilities({ nowMs: 0, today: '2026-12-14', random: 0 })).not.toHaveProperty('roles')
     expect(captureCapabilities({ ...clock, roles: () => [] }).roles).toEqual([])
   })
 
@@ -87,6 +89,15 @@ describe('the viewer’s roles', () => {
     { said: 'a string', answer: 'reviewer' },
   ])('are refused when roles() answers $said', ({ answer }) => {
     expect(() => captureCapabilities({ ...clock, roles: () => answer as unknown as readonly string[] })).toThrow(RangeError)
+  })
+
+  // A JavaScript host handing the list itself, `roles: ['reviewer']`, passes the engine's check, which
+  // asks only that `roles` is there, and then failed every pass with "source.roles is not a function".
+  // Refused as any other answer that is not one, in words saying what `roles` must be.
+  test('are refused when roles is not a function', () => {
+    expect(() => captureCapabilities({ ...clock, roles: ['reviewer'] as unknown as () => readonly string[] })).toThrow(
+      new RangeError('roles must be a function answering a list of strings'),
+    )
   })
 
   // A set handed in whole, as a replay hands one, with a role that is not a string would answer
