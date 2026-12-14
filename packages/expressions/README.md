@@ -73,8 +73,10 @@ earlier `specVersion`, so a published document's rules work as its version's rea
 `hasRole("reviewer")`, from version 7, asks whether whoever is filling the form in holds a role,
 compared exactly, case included, against the list the capabilities carry: a host passes
 `roles: () => ['reviewer']` to `captureCapabilities`, and one that cannot say passes no `roles`.
-Evaluated without them the call is an error, never `false`, and a `roles()` answering anything
-but a list of strings is refused when it is captured
+Evaluated without them the call is an error, never `false` — though `&&` and `||` answer past it
+when the other side decides, so the guard is the engine's refusal to be built without `roles`. A
+`roles` that is not a function, or that answers anything but a list of strings, is refused when it
+is captured, and a reproducible compile refuses `hasRole` as it refuses the clock
 ([0261](../../docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
 
 A variable may be declared by member, `{ row: { amount: 'decimal', copies: 'int' } }`,

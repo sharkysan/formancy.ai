@@ -351,15 +351,25 @@ and the host answers with `roles`, a function returning the viewer's roles as a 
 of strings:
 
 ```tsx
-const capabilities = { now: Date.now, today, random: Math.random, roles: () => session.roles }
+const roles = session.roles // the list the session started with
+const engine = createFormEngine({
+  schema,
+  capabilities: {
+    now: () => Date.now(),
+    today: () => new Date().toISOString().slice(0, 10),
+    random: () => Math.random(),
+    roles: () => roles,
+  },
+})
 ```
 
 A form whose rules call `hasRole` refuses to start without `roles`, because a
-`disabled` rule that fails leaves its field enabled: guessing would unlock the
-field for everybody. A preview with nobody signed in passes `roles: () => []`. The
-list is believed as it is handed, so it comes from wherever your application
-already knows who is signed in — see
-[Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
+`disabled` rule that fails leaves its field enabled: `!hasRole("reviewer")` over a
+viewer nobody named would unlock the field it was written to lock. A preview with
+nobody signed in passes `roles: () => []`. The list is believed as it is handed, so
+it comes from wherever your application already knows who is signed in; keep it
+answering for the engine's life, and build a new engine when the viewer changes —
+see [Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
 
 ## Bring your own markup
 

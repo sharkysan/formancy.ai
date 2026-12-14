@@ -80,8 +80,9 @@ is what makes that replay possible — and it is why a schema carrying logic
 rules refuses to build without them.
 
 The viewer's roles are injected the same way, for a rule that asks
-`hasRole("reviewer")`: add `roles: () => session.roles` beside the clock. A schema
-calling `hasRole` refuses to build without `roles`, rather than guess who is
+`hasRole("reviewer")`: add `roles: () => roles` beside the clock, closing over the
+list the session started with, and build a new form when the viewer changes. A
+schema calling `hasRole` refuses to build without `roles`, rather than guess who is
 filling it in; with nobody to name, pass `roles: () => []` — see
 [Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
 

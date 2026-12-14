@@ -65,8 +65,9 @@ also why the engine's tests never need to mock a clock.
 Who is filling the form in arrives the same way. `hasRole("reviewer")` reads `roles`, a list of
 strings the host's capability source answers beside the clock, asked once a pass and frozen with
 it, so the server's replay judges with the roles its deployment hands it and never with anything a
-browser sent ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)). The roles
-are not unreproducible, as the clock is: the same roles give the same answer. A document calling
+browser sent ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)). Like the
+clock, they are captured for the replay and not handed in as data, so a reproducible compile, whose
+caller has nowhere to capture them, refuses `hasRole` as it refuses `today()` (0228). A document calling
 `hasRole` refuses to build over a host with no `roles`, as one with rules refuses to build with no
 source, and for a sharper reason: a `disabled` rule that errors fails open
 ([0022](../decisions/0022-fail-open-fail-closed.md)), so `!hasRole("reviewer")` over a viewer
@@ -75,6 +76,9 @@ document's, read once when it is prepared; whether the host can answer is each e
 What builds an engine only to check or show a document — `engineRefusal`, `runScenarios`, the
 builders' translation previews, the playground — says no role, the narrowest viewer: saying
 nothing would have the engine refuse a sound document for the sake of a host that is not there.
+And a host keeps `roles()` answering for the engine's life: a pass whose capture fails is
+abandoned, for the roles as for a clock that throws, and the engine goes on with every rule's last
+decision until a capture succeeds.
 
 The same argument decides who may change an answer beyond the one written. A person's write, and
 only a person's, clears a choice from a list that reads what it changed

@@ -1423,45 +1423,74 @@ everybody. As `false`, every rule is decided as though nobody held a role, which
 one keeping a field from a role fails open: `visible` when `!hasRole("guest")` shows it to
 everybody, `disabled` when `hasRole("author")` unlocks it. Either way a person the rule was
 written about changes, or sees, a field it was written to keep from them, and nothing on the
-screen says the rule did not decide. A host whose `roles()` answers nothing at run time, as one
-reading a session not loaded yet does, has the same effect after saying it could answer.
+screen says the rule did not decide.
 
 *Constraint:* the failure is refused before any rule runs. A document that calls `hasRole` — read
-once, when it is prepared, from every compiled rule's and skip's own calls, so a spelling nobody
-thought of is found — refuses to build an engine whose capabilities have no `roles`, in a sentence
-naming `capabilities.roles`; asked of each engine, so one prepared form cannot carry one host's
-answer to another. A `roles()` that answers anything but a list of strings, `undefined` included,
-is refused with a `RangeError` on the pass that asked, at construction for the first. The call
-never answers `false` for a pass without roles: a caller evaluating without an engine gets an
-error. The roles are drawn once a pass and frozen as a copy, so a pass judges one viewer. On the
+once, when it is prepared, from every compiled rule's, row rule's and skip's own calls, so a
+spelling nobody thought of is found — refuses to build an engine whose capabilities have no
+`roles`, in a sentence naming `capabilities.roles`; asked of each engine, so one prepared form
+cannot carry one host's answer to another. That refusal is the guard. The call itself errs without
+roles and never answers `false`, but the error does not reach every rule around it: CEL's `&&` and
+`||` answer when one side decides, so `!hasRole("guest") && status == "x"` is false, without roles,
+whenever `status` is not `"x"`. A caller evaluating a rule without an engine and without roles, as
+the builders' rules overview does when handed capabilities naming none, gets such an answer. The
+roles are drawn once a pass and frozen as a copy, so a pass judges one viewer. A `roles` that is
+not a function, or that answers anything but a list of strings, `undefined` included, is refused
+with a `RangeError` on the pass that asked — when the engine is built, for the first. On the
 server the replay judges with the roles the deployment hands it, never with anything a browser
 sent, and the publish gate builds its engine with them, so a server that passes none refuses to
-publish such a document rather than accept one it cannot replay. Verified by
-`packages/core/src/viewer-roles.test.ts`, whose refusals failed, five of them, against the engine
-before the check and again with it removed, and whose skip case failed with skips left out of the
-reading; by `packages/expressions/src/has-role.test.ts`, whose case *is an error, not false, when
-the pass carries no roles* failed with the call answering `false`; by
+publish such a document rather than accept one it cannot replay; `@formancy/server` passes none.
+
+Verified by `packages/core/src/viewer-roles.test.ts`, whose refusals failed, five of them, against
+the engine before the check and again with it removed, whose skip case failed with skips left out
+of the reading and whose row rule's case with row rules left out; by
+`packages/expressions/src/has-role.test.ts`, whose case *is an error, not false, when the pass
+carries no roles* failed with the call answering `false`, and whose case *errs without roles, but a
+rule around it answers where the other side decides* pins the absorption and failed with the CEL
+library's absorption of an error on the left of `&&` and `||` taken out; by
 `packages/expressions/src/capabilities.test.ts`, *the viewer's roles*, whose case for `roles()`
-answering `undefined` failed with its refusal removed and whose frozen copy failed with the copy
-removed; and by `packages/server-core/src/use-cases.test.ts`, whose publish case failed with the
-engine's check removed and whose replay case failed with the roles captured from somewhere other
-than the deployment.
+answering `undefined` failed with its refusal removed, whose case for a `roles` that is not a
+function failed before it was refused, and whose frozen copy failed with the copy removed; by
+`packages/server-core/src/use-cases.test.ts`, whose publish case failed with the engine's check
+removed and whose replay case failed with the roles captured from somewhere other than the
+deployment; and by `packages/server/src/viewer-roles.test.ts`, which publishes such a document to
+`@formancy/server` with the memory storage and failed with roles added to the capabilities the
+server composes.
 
 *Residual:*
 
 - **A wrong list is believed.** The engine compares the strings it is handed, exactly, case
   included, and cannot tell a wrong role from a right one. Which roles a person holds is the
   host's to establish.
-- **A rule asking for a role is not access control.** A `disabled` rule greys a field out and the
-  engine keeps a value set on it (B6a), so an answer posted for a field locked to that viewer is
-  kept, on the server too — pinned by *is not access control: the replay keeps an answer posted for
-  the field it locks* in `viewer-roles.test.ts`. A `visible` rule's hidden answer is stripped by the
-  replay, judged with the deployment's roles. Who may write what stays the server's authorisation
-  (C2).
-- **The server asks one source.** `ServerDeps.capabilities` is the deployment's, and nothing hands
-  it the person who sent the response, so a deployment composing `@formancy/server-core` with
-  `roles` judges every response as for one viewer (arc42 §11.2). `@formancy/server` passes no roles
-  and refuses to publish a document calling `hasRole`.
+- **A rule asking for a role is not access control, for writing or for reading.** A `disabled`
+  rule greys a field out and the engine keeps a value set on it (B6a), so an answer posted for a
+  field locked to that viewer is kept, on the server too — pinned by *is not access control: the
+  replay keeps an answer posted for the field it locks* in `viewer-roles.test.ts`. A `visible` rule
+  hides a field from the view, but a stored answer to it is in the engine, handed to the browser
+  with the record — pinned by *is not access control on reading*, beside it, as C2 says of a form
+  opened read-only. A `visible` rule's hidden answer is stripped from what the replay stores,
+  judged with the deployment's roles. Who may write a record and who may read one stay the
+  server's authorisation (C2).
+- **A `roles()` that stops answering abandons the pass, and the engine goes on without one.** The
+  refusal on a later pass is the engine's behaviour for any capability that fails, a clock that
+  throws included: the write that started the pass is stored and the pass abandoned, so every rule,
+  not only those asking for a role, keeps its last decision — a field a rule should now lock stays
+  enabled — and `validate()` and `submit()` throw until `roles()` answers a list again. Neither
+  renderer catches an error from the engine, so it leaves the handler that made the write, and
+  Submit's, and the person is shown nothing unless the host catches it; that is read from the
+  renderers' code, which wraps no engine call, and no test holds it. A host keeps `roles()` answering for the engine's life,
+  closing over the list the session started with rather than reading a session that may be
+  reloading, and builds a new engine when the viewer changes. Pinned by *a host whose roles() stops
+  answering after the engine is built* in `viewer-roles.test.ts`, for roles and for the clock, and
+  failed with a failing capture made to skip the pass quietly.
+- **The server judges by the roles the deployment hands it, and the deployment must hand the
+  sender's.** server-core's use cases take their dependencies on every call and ask `roles()` once
+  a pass, so a deployment composing `@formancy/server-core` can give each response its sender's
+  roles, composing the dependencies for the request or reading the request's context in `roles()`
+  — as the replay case in `use-cases.test.ts` does. server-core does not supply them: what a
+  submission knows of its sender is only whether they signed in, and a deployment handing one fixed
+  list judges every response as the same viewer (arc42 §11.2). `@formancy/server` has no option for
+  roles and refuses to publish a document calling `hasRole`.
 - **A check or a preview with nobody viewing says no role.** `engineRefusal`, `runScenarios` by
   default, both builders' translation previews and the playground judge such a rule as for
   somebody holding none, so what an author previews or an example checks is the narrowest viewer's
