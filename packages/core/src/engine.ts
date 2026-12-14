@@ -68,8 +68,19 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // ------------------------------------------------------------ the document
 
   // Its walk and its rules compiled and ordered: the prepared form's, made once for every engine built from it (0260).
-  const preparation = preparationFor(schema, options.prepared)
-  const { staticNodes, repeaters, repeaterByWire, pageDefs, groupDefs, fieldsByKey, compiledRules, computedInOrder, pairs, skips: compiledSkips } = preparation
+  const {
+    staticNodes,
+    repeaters,
+    repeaterByWire,
+    pageDefs,
+    groupDefs,
+    fieldsByKey,
+    compiledRules,
+    computedInOrder,
+    pairs,
+    skips: compiledSkips,
+    readsRoles,
+  } = preparationFor(schema, options.prepared)
   const byWire = new Map(staticNodes.map((node) => [node.wire, node]))
 
   /** Template fields of one row, instantiated at that row's paths. A page
@@ -164,7 +175,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const orders = optionOrders(schema.model, capabilitySource)
 
   // Asked of each engine, a prepared one too: the capabilities are the engine's, never the document's.
-  assertCapabilities(schema.id, preparation, capabilitySource)
+  // A skip reads them as the form opens, so it counts as a rule does.
+  assertCapabilities(schema.id, compiledRules.length + compiledSkips.length, readsRoles, capabilitySource)
 
   const metaRules = compiledRules.filter((entry) => entry.rule.kind === 'visible' || entry.rule.kind === 'required' || entry.rule.kind === 'disabled')
   // A rule that does not run on this side is dropped when the engine is built rather than skipped

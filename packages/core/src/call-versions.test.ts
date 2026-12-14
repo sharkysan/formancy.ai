@@ -195,11 +195,15 @@ const GAINED: Readonly<Record<string, string>> = {
 }
 
 describe('a function the allow-list gains', () => {
+  // A name a kind's allow-list gains after version 6 is a call 0.14.0 refuses when it builds the
+  // engine. Unless the gate knows its version, a version 6 document making it publishes here and is
+  // refused by every version 6 reader of it. A new name fails here first, by name, asking for a call
+  // in `GAINED`; then on the gate, until `ADDED_CALLS` gives its version.
   test('is one this gate knows the version of', () => {
     const allowed = new Set(Object.values(KIND_POLICIES).flatMap((policy) => [...policy.allowedFunctions]))
     const newer = [...allowed].filter((name) => !SPEC_6_FUNCTIONS.includes(name)).sort()
 
-    expect(newer).toEqual(['hasRole', 'roundSignificant'])
+    expect(newer, 'each name the allow-list gained since version 6 needs a call in GAINED').toEqual(Object.keys(GAINED).sort())
     for (const name of newer) {
       expect(refused(document([computed(GAINED[name]!)])), name).not.toEqual([])
     }
