@@ -47,6 +47,7 @@ import { checkTemporalEntry } from './temporal-entry-browser-test.mjs'
 import { checkNumberEntry } from './number-entry-browser-test.mjs'
 import { checkFieldBeside } from './field-beside-browser-test.mjs'
 import { checkPaneSwitchClear } from './pane-switch-browser-test.mjs'
+import { checkViewerSwitch } from './viewer-browser-test.mjs'
 import { checkBuildersLayAlike } from './builders-layout-browser-test.mjs'
 import { REFUSALS, checkServedUnderItsPolicies, servedUnder } from './policy-browser-test.mjs'
 import { PRODUCT_PAGES, checkProductPages } from './product-pages-browser-test.mjs'
@@ -227,6 +228,7 @@ async function run() {
     await checkTemporalEntry(browser, url, check)
     await checkNumberEntry(browser, url, check)
     await checkPaneSwitchClear(browser, url, check)
+    await checkViewerSwitch(browser, url, check)
     await checkFieldBeside(browser, url, check)
     await checkBuildersLayAlike(browser, url, check)
     for (const { label, width, height } of WIDTHS) {
