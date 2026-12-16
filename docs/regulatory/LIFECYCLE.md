@@ -283,8 +283,10 @@ Each gate exists for a reason that was paid for at least once:
   Since 2026-12-16 it also opens the playground at 320 pixels and works its *Viewing as* switch
   from the keyboard: the switch lies inside the form pane and shows all of the viewer it names,
   ArrowDown chooses a reviewer and both previews draw the note only a reviewer is shown, and
-  ArrowUp takes it away. The width check failed on a select squeezed to 40 of the 120 pixels its
-  words need, and the keyboard checks with the switch's handler emptied
+  ArrowUp takes it away, with the keyboard left in the switch while both previews are built again
+  and the line describing it inside the pane. The width check failed on a select squeezed to 40 of
+  the 120 pixels its words need, the keyboard checks with the switch's handler emptied, and the
+  focus check with the switch remounted on every choice
   ([0265](../decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
   **A different kind of test from the rest of this list**, and the reason is
   structural rather than a coverage gap: jsdom applies no CSS, resolves no media

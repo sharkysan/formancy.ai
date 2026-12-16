@@ -78,7 +78,8 @@ builders' translation previews, the playground as it opens — says no role, the
 nothing would have the engine refuse a sound document for the sake of a host that is not there.
 The playground's *Viewing as* switch shows the starter to a reviewer as well, by building both
 previews' engines again for that viewer with the answers each held, and hands the rules tab the
-capabilities they were built with, so the explanation and the form judge one viewer
+capabilities they were built with, so the explanation and the form judge one viewer; a line under it
+says which panes do not
 ([0265](../decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
 And a host keeps `roles()` answering for the engine's life: a pass whose capture fails is
 abandoned, for the roles as for a clock that throws, and the engine goes on with every rule's last

@@ -8,8 +8,9 @@
 - **Verified by:**
   - **`apps/playground/src/starter.test.ts`**, *demonstrates a rule asking who is filling it in,
     which every viewer the playground offers sees differently*: it opens the starter once for each
-    viewer `VIEWERS` offers and compares every top-level field's `visible`, `required`, `disabled`
-    and `withdrawn`, and requires the first viewer to hold no role. It failed before the starter had
+    viewer `VIEWERS` offers, with that viewer's own capabilities, and compares every top-level
+    field's `visible`, `required`, `disabled` and `withdrawn`, and requires the first viewer to hold
+    no role. It failed before the starter had
     the internal note and its rules, both viewers shown the same form, so a rule asking for a role
     the switch does not offer fails it as well.
   - **`apps/playground/src/viewer-switch.test.tsx`**, in both previews by role and accessible name:
@@ -20,17 +21,30 @@
     round trip, with `clearOnHide: false` on the note; *is the viewer the rules tab explains with*,
     in the React and the Angular builder, failed in both with the switch reaching the engines and
     the rules tab still capturing a source of its own, *Hidden now.* beside a form showing the note;
-    and *is named, and next in the keyboard order after Read-only* failed before the switch existed,
-    and only then.
+    *is named, and next in the keyboard order after Read-only* failed before the switch existed,
+    and only then; *carries nothing it opened with into a form the Language switch opens later*
+    failed with what a switch carried kept by the document's text, First name back as *Ada* where
+    *Grace* had been typed and Last name empty; and *says beside it which panes follow it, in the
+    form's language* failed before the hint existed.
+  - **`apps/playground/src/form-previews.test.ts`**, the hook without the page: *carries nothing a
+    viewer switch opened with* into a form the Language switch opens later, and into the same
+    document opened again, and *carries nothing a read-only round trip opened with* into a later
+    language, each failed on the hook as it came out of `app.tsx`, the answers kept by the document;
+    *keeps a record opened read-only, read-only, when the Language switch opens it again* failed with
+    what is carried dropped on every change of language; and *keeps a reviewer's note through nobody
+    in a record opened read-only, hidden but held* failed with the switch opening editable engines.
   - **`scripts/viewer-browser-test.mjs`**, in `pnpm test:browser`, at 320×720: the switch and its
     label lie inside the form pane, its select shows all of the viewer it names, ArrowDown chooses
     the reviewer, both previews draw the note with `aria-required`, and ArrowUp takes it away. The
     width check failed with the select under the header's `switcher` class, which drew "Nobody, with
     no role" in 40 of the 120 pixels it needs; the keyboard checks failed with the select's change
-    handler emptied.
+    handler emptied. The hint describing the select is held inside the pane too, which failed with
+    the select described by nothing, and the keyboard is held to stay in the select while both
+    previews are built again, unhelped, which failed with the switches keyed on the viewer, the focus
+    then on the page's body.
   - **`apps/playground/src/editor-pane.test.tsx`**, *opens for a visitor holding no role*, unchanged:
     a document pasted into the playground calling `hasRole` still opens for nobody.
-  - **`apps/docs/src/size.test.ts`**, which holds `app.tsx` and `starter.ts` under its 600 lines.
+  - **`apps/docs/src/size.test.ts`**, which holds every file here under its 600 lines.
 
 ## Context
 
@@ -67,9 +81,21 @@ viewer and read-only or not as it was. The Angular pane is handed its new engine
 every new one, as a new application, since its engine arrives through the injector. No engine is
 told anything, and no `roles()` reads the page's state.
 
+**What a switch carries is for the engines it opens.** The answers a reopening carries, for
+Read-only or another viewer, seed the pair it builds and no later one: another document, even the
+same text opened again, is a new form to edit (0258), and another language empties a form being
+filled in, as the Language switch always has. A record opened read-only keeps its answers in another
+language, since nothing can have been typed into it.
+
 **The rules tab explains with the capabilities the form was built with.** The builder pane is handed
 the React engine and its capabilities as one value, `FormPreview`, rather than reading a source of
 its own, so both builders' overviews explain the viewer the form beside them shows.
+
+**How the previews are opened is a hook of its own**, `useFormPreviews` in `form-previews.ts`: the
+document, the language, the viewer, Read-only and the answers carried change together and for one
+reason, and what a reopening carries is tested there without the page. The two switches are
+`FormSwitches`, in `form-switches.tsx`, with a line under them saying which panes follow the viewer,
+as the select's description, in the form's language.
 
 ## Consequences
 
@@ -84,20 +110,27 @@ viewer changes.
   touched and the errors shown on them, an open check-answers step and the Angular application with
   its focus. A suggestion already written is carried as an answer, as a form handed a record keeps
   one, so a day suggested for *Wanted by* stays that day.
-- **What a reviewer typed in the note goes on the way back**, as any answer a hiding clears does
-  ([0013](0013-hidden-field-semantics.md), SAFETY-ANALYSIS A4), and a visitor switching back to a
-  reviewer finds the note empty. The starter's comment says so, rather than the page keeping the
-  note somewhere the engine does not.
-- **Only the form pane and the rules tab follow it.** The builders' translation previews, the
-  examples panel, the prompt pane's checks and the authoring loop say no role, as 0261 decided for
-  what checks or shows a document with nobody behind it. An example about the reviewer's note
-  cannot pass in the playground's examples panel while the rules tab, viewed as a reviewer, says the
-  note is required.
-- **The viewer is the page's, not the document's.** It stays when another demo is opened or the JSON
-  is edited, which open new engines for the same viewer with no answers, as they always did.
-- **`app.tsx` and `starter.ts` are each within ten lines of the 600 `size.test.ts` allows**,
-  measured 2026-12-16. The next addition to either splits it: the form pane is the seam in
-  `app.tsx`, and the starter's layout or its rules in `starter.ts`.
+- **In a form being filled in, what a reviewer typed in the note goes on the way back**, as any
+  answer a hiding clears does ([0013](0013-hidden-field-semantics.md), SAFETY-ANALYSIS A4), and a
+  visitor switching back to a reviewer finds the note empty. The starter's comment says so, rather
+  than the page keeping the note somewhere the engine does not. A record opened read-only clears
+  nothing (0258): there the note survives a round trip through nobody, hidden, and the engine still
+  holds it, so the Engine pane shows it among the answers while the form is viewed as nobody.
+- **Only the form pane, the Engine pane and the rules tab follow it**, and the line under the switch
+  says so. The builders' translation previews, the scenarios panel, the prompt pane's checks and the
+  authoring loop say no role, as 0261 decided for what checks or shows a document with nobody behind
+  it. An example about the reviewer's note cannot pass in the playground's scenarios panel while the
+  rules tab, viewed as a reviewer, says the note is required.
+- **The viewer is the page's, not the document's.** It stays when another demo is opened, the JSON
+  is edited or the language changes, each of which opens new engines for the same viewer, and with
+  nothing a switch carried. As this was first written, a switch's answers were kept by the
+  document's text and came back on every later rebuild over that text — the Language switch, a demo
+  opened and the starter again, an undo to the same text — over whatever had been typed since. The
+  fault was 0258's Read-only round trip's, which kept them the same way; the switch put it on the path
+  every visitor takes, and review found it.
+- **`starter.ts` is within ten lines of the 600 `size.test.ts` allows**, measured 2026-12-16. The
+  next addition splits it, its layout or its rules. `app.tsx`, which was as near, gave how the
+  previews are opened to `form-previews.ts` and the switches to `form-switches.tsx`.
 - **The browser gate opens the playground once more**, at 320 pixels, and presses keys in it. And
   one of its checks read the starter's layout by position: the drop between two stacked fields
   expected their section at layout path `'1'`, and the note placed above the section moved it to
@@ -110,6 +143,9 @@ viewer changes.
   and a stored note still reaches whoever's browser opens the record (0261).
 - **It changes no engine.** `@formancy/core` is as it was; an engine whose viewer can change while
   it lives would be a decision about every capability, not this page's.
+- **It announces nothing.** No live region says the note appeared: it follows a choice the visitor
+  made in the select, the keyboard stays there, and the note is drawn below it, under the form's
+  intro.
 
 ## Alternatives considered
 

@@ -18,9 +18,16 @@ the React and the Angular preview at once, and the rules tab explains it for the
 opens as nobody, so it looks as it did. Switching builds both previews' engines again with the
 answers each held, as Read-only does, because an engine draws the roles once a pass and is never
 told they changed: the page does what 0261 asks of a host, one capabilities source per viewer, its
-`roles()` closing over a list that never changes, and a new engine when the viewer changes. What a
-reviewer typed in the note goes on the way back, as a hidden answer does, and the builders'
-translation previews and example panels still judge as nobody. No package changed
+`roles()` closing over a list that never changes, and a new engine when the viewer changes. The
+answers a switch carries seed those engines and no later ones: the Read-only switch, unreleased
+before this, kept them for the document's text, and the Language switch, another demo and the
+starter again, or an undo to the same text brought them back over whatever had been typed since. A
+form being filled in now opens empty in another language, as it always did without a switch, and a
+record opened read-only keeps its answers. In a form being filled in, what a reviewer typed in the
+note goes on the way back, as a hidden answer does; a record opened read-only clears nothing, and
+keeps it, hidden. A line under the switch, in the form's language, says the form, the Engine pane
+and Rules follow it, and that the builders' scenarios and translation previews still judge with no
+role. No package changed
 ([0265](docs/decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
 
 **Fixed: `@formancy/mcp` could not publish or list through any server**, in every release from

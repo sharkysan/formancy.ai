@@ -986,7 +986,9 @@ after showing a record saves the record it opened
 SAFETY-ANALYSIS B15). The flag is fixed for the engine's life: the playground's Read-only switch
 builds both engines again, with the answers each held, to open the form read-only or to edit. Its
 *Viewing as* switch takes the same road for who is filling the form in, whose roles an engine draws
-once a pass and is never told have changed ([0265](../decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
+once a pass and is never told have changed. What either carries seeds the engines it opens and no
+later ones: another document, or another language for a form being filled in, opens with nothing
+carried ([0265](../decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
 
 ## 6.19 Many engines over one document
 
