@@ -186,7 +186,7 @@ the `computed-hidden` and `read-only-hidden-and-static` conformance fixtures (02
 without ten security releases of Node 22.** The Dockerfile named `node:22.12-alpine`, which no
 release moved, and Node published 22.13.1 on 2025-01-21 and nine more security releases of 22
 since, by nodejs.org's release index; every image released here has none of them. The image now
-runs 26.15.0 on Alpine 3.25, published on 2026-12-07, in both stages at the digest of its tag's
+runs 26.15.0, published on 2026-12-07, on Alpine 3.25.1, in both stages at the digest of its tag's
 index, so a release pulls the base CI built; 22 ends on 2027-04-30, 26 on 2029-04-30. CI's `node`
 job runs the engine and the server, its integration tests included, on 26 beside 22.19.0 and 24,
 and a test holds the image to a major that job runs and to formancy's range, which stays
