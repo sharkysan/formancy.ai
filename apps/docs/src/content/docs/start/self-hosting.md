@@ -444,10 +444,11 @@ under, signed for this form. Hence `no-store` — a cache in front of the server
 this reply anyway would hand one token to everybody behind it, and every response after the
 first would be refused as already sent.
 
-A server composed with `senderRoles` adds `"roles":[…]`, the roles it holds this reader to,
-which a page builds its engine with; a resumed draft carries them too. Send the response as
-the same person who read the form — the replay asks again, and judges by its own answer.
-The image has no `roles` in either reply.
+A server composed with `senderRoles` adds `"roles":[…]` to a form whose rules ask who is
+filling it in, the roles it holds this reader to, which a page builds its engine with; a
+resumed draft of one carries them too, and says `no-store` as this reply does. Send the
+response as the same person who read the form — the replay asks again, and judges by its own
+answer. A form that does not ask, and every form on the image, has no `roles` in either reply.
 
 ### Submit (public)
 

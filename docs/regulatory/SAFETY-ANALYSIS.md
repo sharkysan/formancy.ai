@@ -1438,12 +1438,13 @@ roles are drawn once a pass and frozen as a copy, so a pass judges one viewer. A
 not a function, or that answers anything but a list of strings, `undefined` included, is refused
 with a `RangeError` on the pass that asked — when the engine is built, for the first. On the
 server the replay judges with the roles the deployment hands it, never with anything a browser
-sent, and the publish gate builds its engine with them, so a server that passes none refuses to
-publish such a document rather than accept one it cannot replay. `@formancy/server` passes none
-unless it is given `senderRoles` ([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)): then it asks the
-deployment once a request, hands the browser that list with the form and the replay the list it
-resolves for the submission, and its publish gate judges with no role held — and A18 says what it
-believes in doing so.
+sent, and the publish gate builds its engine with the capabilities the deployment composes, so a
+server whose capabilities name no roles refuses to publish such a document rather than accept one
+it cannot replay. `@formancy/server` composes none unless it is given `senderRoles`
+([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)): then its
+publish gate judges with no role held, and about a form that asks it asks the deployment once a
+request, hands the browser that list with the form and the replay the list it resolves for the
+submission — and A18 says what it believes in doing so.
 
 Verified by `packages/core/src/viewer-roles.test.ts`, whose refusals failed, five of them, against
 the engine before the check and again with it removed, whose skip case failed with skips left out
@@ -1501,8 +1502,9 @@ that failed before the option existed.
   server-core does not supply them: what a
   submission knows of its sender is only whether they signed in, and a deployment handing one fixed
   list judges every response as the same viewer (arc42 §11.2). `@formancy/server` asks the
-  deployment's `senderRoles` for them, once a request, and hands the browser the same list with the
-  form; given none, it refuses to publish a document calling `hasRole` (0263, A18).
+  deployment's `senderRoles` for them, once a request and only about a form that asks, and hands
+  the browser the same list with the form; given none, it refuses to publish a document calling
+  `hasRole` (0263, A18).
 - **A check or a preview with nobody viewing says no role.** `engineRefusal`, `runScenarios` by
   default, both builders' translation previews and the playground judge such a rule as for
   somebody holding none, so what an author previews or an example checks is the narrowest viewer's
@@ -1568,7 +1570,8 @@ fails it; and by `packages/spec/src/offered-errors.test.ts`.
 ### A18. A sender's roles are taken from what the browser sent
 
 *How it arises:* `@formancy/server` asks the deployment's `senderRoles` for the roles of whoever
-reads a form, resumes a draft or sends a response, and a form's `hasRole` rules are judged by them
+reads a form whose rules ask who is filling it in, resumes a draft of one or sends a response to
+one, and the form's `hasRole` rules are judged by them
 in the browser and in the replay (A16, [0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)). The function is
 handed the request. One that answers from a header, a cookie, the query or the body — an `X-Roles`
 the reverse proxy was meant to set, a role a page posts — answers from what the browser can write,
@@ -1579,26 +1582,41 @@ it handed the browser with the form, would believe the browser in the same way.
 
 *Constraint:* the server never reads roles from the request. It hands the deployment `actor`, the
 principal it verified — a session token it signed with `FORMANCY_AUTH_SECRET`, or an API key whose
-secret it checked — or `undefined` for anything else, a token signed with another key included,
-and asks once a request. The submission route asks again rather than reading back the list the form
-went out with, and the replay's dependencies are composed from that answer alone. The answer is
-checked to be a list of strings, copied and frozen; one that is not, or a function that throws,
-fails the request with a `500` that says nothing (C3), and is never read as no role. Without
-`senderRoles` nothing is asked and no reply carries roles.
+secret it checked — or `undefined` for anything else, a token signed with another key or a key that
+does not verify included, and asks once a request. It asks only about a form whose document calls
+`hasRole`, which the engine decides: one it builds with no role held and not without. A response is
+asked about again by its replay, once the challenge, the access policy, the token and the version
+have let it through, rather than by reading back the list the form went out with, and the replay is
+judged with that answer alone. The answer is checked to be a list of strings, copied and frozen; one
+that is not, a function that throws, or one that has not answered within five seconds fails the
+request with a `500` that says nothing (C3), and is never read as no role. Without `senderRoles`
+nothing is asked and no reply carries roles.
 
 What the server does **not** check is anything the function reads from `request`. A header a
 reverse proxy set cannot be told from one a browser sent through a proxy that passed it on, and
 `FORMANCY_TRUST_PROXY` names the peers whose `X-Forwarded-For` the rate limits believe and says
-nothing of any other header. Nor does it check whether the roles are right (A16).
+nothing of any other header. `request.ip` is the proxy's address until that setting names the
+proxy, and then the address the proxy forwarded, which is as true as the proxy. Nor does the server
+check whether the roles are right (A16), or what else the answer says: the list goes to the browser
+whole.
 
 Verified by `packages/server/src/viewer-roles.test.ts`: *never takes roles from what the browser
 sends* — a body field, a query parameter, two headers, a computed answer claiming a reviewer and a
 session token naming the reviewer signed with another key — failed with the submission route made to
-read a header; *judges a response by the server's view of its sender when it is sent* failed with
-the replay asking without the sender; both cases of *fails the request with a 500 saying nothing*
-failed with a failure read as no role; and *asks the deployment once a request* failed with the
-submission route asking twice. By `packages/server/src/sender-roles.test.ts`, whose frozen copy
-failed with the copy taken out and whose refusals failed with a failure answered as no role.
+read a header; *hands the deployment an API key the server verified as the actor, and nothing for
+one it did not* failed with a key that does not verify handed over as one; *judges a response by the
+server's view of its sender when it is sent* failed with the replay asking without the sender; both
+cases of *fails the request with a 500 saying nothing* — on the read, the resume and the response —
+failed with a failure read as no role, and with the resume's alone so read; the case for a function
+that *does not answer within the bound* failed by waiting before there was one; *asks the
+deployment once a request* failed with the submission route asking twice; *asks nothing, and
+verifies nothing, about a form that does not ask* failed with the read asking about every form; and
+*asks nothing about a response whose challenge is not solved* failed with the route asking before
+the challenge. By `packages/server/src/sender-roles.test.ts`, whose frozen copy failed with the copy
+taken out, whose refusals failed with a failure answered as no role, and whose bound failed before
+it existed. By `packages/server-core/src/who-is-filling.test.ts`, whose cases for each place a call
+can be failed with the answer always no, and whose replay asks nothing about a response refused
+before it is judged, failed with the replay asking first.
 
 *Residual:*
 
@@ -1613,6 +1631,13 @@ failed with the copy taken out and whose refusals failed with a failure answered
 - **A sender whose identity changes between reading and sending is shown one form and judged by
   another.** The server's view when the response arrives wins, and is the one stored; the person
   learns of it from a `422` naming a field, or from a computed value stored otherwise than drawn.
+- **The whole answer reaches the browser.** A function answering every group a directory holds for
+  a person discloses them to whoever reads the form as that person, an API key's holder included.
+  Nothing filters it; the documentation says to answer the roles forms ask about.
+- **A form that asks depends on the deployment's directory.** One that is down fails each read,
+  resume and response of such a form with a `500`, and one that stalls holds each for five seconds
+  first; nothing is stored wrongly, and nothing is stored. The bound is chosen, not measured, and is
+  not a setting. Forms that do not ask are not touched.
 - **Removing `senderRoles` strands a current version that asks.** It is handed out without roles,
   every browser's engine refuses it, and every response to it fails its replay with a `500`; nothing
   is stored wrongly, and nothing can be stored until a version that does not ask is published or the

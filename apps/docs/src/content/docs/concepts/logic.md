@@ -755,19 +755,29 @@ createApp(storage, {
 })
 ```
 
-It is asked once a request, sync or async, and its answer copied and frozen. Reading a form,
-`GET /f/:path`, and resuming a draft return the list as `roles` beside the form: build the
-browser's engine with `roles: () => roles`, so it judges the person the server will. Sending the
-response asks again, and the replay judges with that answer, never with the list the form went out
-with — if somebody signed in or out in between, the server's view when the response arrives wins,
-and a field it requires that the page did not comes back as a `422` naming it. An answer that is
-not a list of strings, or a function that throws, fails the request with a `500` that says nothing;
-it is never taken for no role. The publish gate then judges a document with nobody viewing.
+It is asked only about a form that asks who is filling it in — one whose rules or skips call
+`hasRole` — once a request, sync or async, and its answer copied and frozen. A form that does not
+ask is served as if `senderRoles` were not there, so your directory being down or slow touches only
+the forms that ask. Reading such a form, `GET /f/:path`, and resuming a draft of one return the list
+as `roles` beside the form: build the browser's engine with `roles: () => roles`, so it judges the
+person the server will. Sending the response asks again, once the server has let the response
+through to its replay, and the replay judges with that answer, never with the list the form went
+out with — if somebody signed in or out in between, the server's view when the response arrives
+wins, and a field it requires that the page did not comes back as a `422` naming it. An answer that
+is not a list of strings, a function that throws, or one that has not answered within five seconds
+fails the request with a `500` that says nothing; it is never taken for no role. Keep your call
+well under that bound, with a timeout of your own if your directory can be slow. The publish gate
+judges a document with nobody viewing.
+
+The whole list goes to the browser with the form, for anybody reading it to see. Answer the roles
+your forms ask about, not every group your directory holds for a person.
 
 `request` is there for a deployment that reads its own context, and **nothing in it is checked**: a
 header, a cookie, the query and the body are the browser's to write. Read one only if something you
 control sets it and nothing else reaches the server — a reverse proxy that strips the header from
-every request before setting it — because the server cannot tell the two apart. Without
+every request before setting it — because the server cannot tell the two apart. `request.ip` is no
+better than `FORMANCY_TRUST_PROXY`: the proxy's own address until that names it, and then whatever
+the proxy forwarded. Without
 `senderRoles`, as in the published image, the server hands out no roles and refuses to publish a
 document calling `hasRole`, in the words above: it could replay no response to it. The management
 roles, `admin`, `editor` and `viewer`, are not form roles; they are what somebody may do to the

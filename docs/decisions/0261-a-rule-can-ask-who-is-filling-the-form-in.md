@@ -160,9 +160,9 @@ with no roles and has no option for them, so it refuses every such document at p
 composing `@formancy/server-core` passes `roles` in the dependencies it hands each use case.
 
 > **Superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md):** `@formancy/server` takes `senderRoles`, a function
-> the deployment supplies, asks it once a request for whoever reads a form, resumes a draft or sends
-> a response, hands the browser that list with the form and the replay the list it resolves for the
-> submission. With it, the publish gate judges with no role held, as a check does; without it,
+> the deployment supplies, asks it once a request for whoever reads a form that asks, resumes a
+> draft of one or sends a response to one, hands the browser that list with the form and the replay
+> the list it resolves for the submission. With it, the publish gate judges with no role held, as a check does; without it,
 > nothing changes, and such a document is refused at publish as decided here.
 
 ## Consequences

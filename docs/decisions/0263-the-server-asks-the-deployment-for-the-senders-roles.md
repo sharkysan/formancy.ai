@@ -22,17 +22,45 @@
     without the sender. *Asks the deployment once a request* failed with the submission route asking
     twice. *Awaits a deployment that answers later* failed with the replay handed the function's
     answer unawaited, as did both cases of *fails the request with a 500 saying nothing … and stores
-    nothing*, which failed too with a failure read as no role. Every case under the option failed
-    with the publish gate handed the deployment's own capabilities rather than no role.
+    nothing*, which failed too with a failure read as no role, and again with the resume's alone so
+    read. Every case under the option failed with the publish gate handed the deployment's own
+    capabilities rather than no role. *Asks nothing, and verifies nothing, about a form that does not
+    ask who is filling it in* failed before a form's document decided whether it is asked, and with
+    the read made to ask about every form; *asks nothing about a response refused before it is
+    judged* answered `500` where `404` and `403` belong before the replay asked for itself.
+    *Hands out the roles with a draft resumed read-only against its own version* failed with the
+    read-only resume not asked. *Asks nothing about a response whose challenge is not solved* failed
+    with the route asking before the challenge; *reads a form, and resumes a draft, without
+    verifying the credential either carries*, under *a server given no senderRoles*, with the read
+    made to verify one always; *hands the deployment an API key the server verified as the actor,
+    and nothing for one it did not* with a key that does not verify handed over as one. *Fails the
+    request … when the deployment's function does not answer within the bound* failed by waiting,
+    before there was one. The resume's `no-store` failed until it was sent.
   - **`packages/server/src/sender-roles.test.ts`**: *are a frozen copy of what the deployment
     answered* failed with the copy taken out; the six *are refused, never read as no role* cases,
     *are refused when the deployment throws* and *when its promise rejects* failed with a failure
-    answered as no role.
+    answered as no role, and the gap case with the original list checked rather than the copy.
+    *Are refused … when the deployment has not answered within the bound* failed before the bound;
+    *leave no timer behind once the deployment has answered* with the bound's timer not cleared.
+  - **`packages/server-core/src/who-is-filling.test.ts`**: *is yes for a form whose only call is in*
+    a required, a disabled, an offered or a row's rule, a skip or a list's test failed with the answer
+    always no, and *is no for a form whose rules never call hasRole* with it always yes, which a form
+    the engine builds without roles makes sure is about the rules; *is no for a form the engine
+    refuses with roles too* failed with the answer
+    taken from the build without roles alone; *is kept by the schema hash* failed with nothing kept.
+    Under *a replay given the sender's roles to ask for*, *asks once, and judges the response with
+    the answer* failed before the input existed, and the six *asks nothing* cases — a form that does
+    not ask, one not there, no token, a token not this server's, a version not current, a sender the
+    access policy refuses — failed with the input asked as the use case began.
   - **`apps/admin/src/fill-pane.test.tsx`**, *a form that asks who is filling it in*: drawn for the
     roles the server handed out, for none when it handed `[]`, and resumed for the draft's — each
     failed against the pane building its engine with no roles; *is read and resumed signed in*
     failed with both reads anonymous, and again with the form's read alone made anonymous; *says why
-    it cannot be opened when the server handed out no roles* failed with nothing drawn.
+    it cannot be opened when the server handed out no roles* failed with nothing drawn. *A draft the
+    server does not reopen … is kept when the server* fails, is unavailable, limits the page or
+    cannot be reached failed, all four, before the pane told a failure from a draft gone, and the
+    three refusals again with any refusal forgetting the key; *shows the fields the server refused*
+    failed while a `422` was shown as its code.
   - **`apps/admin/src/build-pane.test.tsx`**, *shows a form that asks who is filling it in as
     somebody holding no role sees it*, and **`apps/admin/src/workspace.test.tsx`**, *a form that asks
     who is filling it in previews for somebody holding no role, and can be published*: both failed
@@ -84,17 +112,33 @@ createApp(storage, {
 ```
 
 `server/sender-roles.ts` holds it, with `Sender` and `SenderRoles` exported from the package. The
-answer is awaited, checked to be a list of strings, copied and frozen, once a request, before any
-use case runs. The use case is handed the deployment's dependencies with `capabilities.roles`
-answering that list, `judgedAs(deps, roles)` — the shape 0261's server-core test hands, so
-server-core changes not at all, and what a request is stays in the HTTP composition.
+answer is awaited for at most `SENDER_ROLES_BOUND_MS`, five seconds, checked to be a list of
+strings, copied and frozen, once a request. What a request is stays in the HTTP composition:
+server-core is handed a list, or a function that resolves one, never a request.
 
-**It is asked on the routes that hand out a form to fill, and on the one that replays one.**
+**It is asked only about a form that asks who is filling it in**, one whose rules or skips call
+`hasRole`. The deployment's directory is then a dependency of those forms and of no other: a form
+that does not ask is read, resumed and replayed as without the option, its read authenticates
+nothing, and a directory that is down or stalled cannot touch it. Whether a document asks is the
+engine's answer, `asksWhoIsFilling` in `server-core/who-is-filling.ts`: built without roles, an
+engine refuses exactly such a document (0261), so a document it builds with no role held and not
+without asks. Asked of the engine rather than read from the rules a second time, the server cannot
+come to hand out without roles a form whose engine needs them. Building two engines costs
+milliseconds — 3.2 ms for the playground's starter, twelve rules, measured 2026-12-16 — on a read
+that otherwise costs a lookup, so the answer is kept by the schema hash, which names the content;
+one entry for each version a process has handed out, which only a publish adds.
+
+**It is asked on the routes that hand out such a form to fill, and on the replay of one.**
 `GET /f/:path` and a draft's resume, `GET /f/:path/drafts/:draftId`, return `roles` beside the form,
 the list the server would judge this reader by now, so the engine a browser builds judges the same
-person. `POST /f/:path/submissions` asks again, after the challenge and before the use case, and
-never reads back the list a form went out with. The other public routes — starting and saving a
-draft, offering and receiving a file — build no engine and ask nothing.
+person. A draft resumed read-only comes back against its own version, and that version's document
+is the one asked about. A submission is asked about by its use case: `createSubmission` takes
+`senderRoles`, a function resolving the list, and calls it only once the access policy, the token
+and the version have let the response through and the document asks — so a form that is not there
+answers `404`, a sender the policy refuses `403`, a spent token `409`, whatever the directory is
+doing. The route builds that function after the challenge, so an unsolved one costs the deployment
+nothing, and it never reads back the list a form went out with. The other public routes — starting
+and saving a draft, offering and receiving a file — build no engine and ask nothing.
 
 **The server's view when the response is sent wins.** If the two lists differ — somebody signed in
 between reading the form and sending it, a session that ran out meanwhile, a directory that changed
@@ -104,16 +148,22 @@ judged by another: a field the page did not require of them that the replay does
 recomputed and a hidden field stripped, as for any response. Nothing is stored under roles the
 server did not resolve for that request.
 
-**An answer that is not a list of strings, or a function that throws or rejects, fails the request**
-with a `500` that says only its status ([0172](0172-a-5xx-says-nothing-of-what-was-thrown.md)), and
-nothing is stored. It is never read as no role: no role is a real answer, the narrowest viewer, and
-a directory that is down is not that viewer. The log's line names the fault `SenderRolesError`, and
+**An answer that is not a list of strings, a function that throws or rejects, or one that has not
+answered within the bound fails the request** with a `500` that says only its status
+([0172](0172-a-5xx-says-nothing-of-what-was-thrown.md)), and nothing is stored. It is never read as
+no role: no role is a real answer, the narrowest viewer, and a directory that is down or stalled is
+not that viewer. The bound is chosen, not measured: well past what a directory on the deployment's
+own network takes, and short of the minute a reverse proxy commonly waits for the server, so a
+person is told something rather than nothing. It is not a setting. A deployment whose directory may
+take longer bounds its own call below it and decides for itself what a slow directory means. The log's line names the fault `SenderRolesError`, and
 keeps the code of what the function threw — a directory's `ECONNREFUSED` — never its message
 ([0168](0168-the-log-is-built-from-a-list-of-fields.md)).
 
 **Without the option, nothing changes.** No reply carries `roles`, the read authenticates nothing,
 the replay is handed no roles, and a document calling `hasRole` is refused at publish, as 0261
-decided: a server that cannot say who is viewing could replay no response to it.
+decided: a server that cannot say who is viewing could replay no response to it. A resume now says
+`Cache-Control: no-store`, as the read does, with or without it: it holds a person's answers and
+the token their response is sent with, and with the option what the reader holds.
 
 **With it, the publish gate judges a document with nobody viewing**, `roles: () => []`, as 0261's
 hosts that only check a document do. The publisher is not a respondent, and asking the deployment's
@@ -126,8 +176,9 @@ holding none.
 **The image names no roles.** Reusing the management role as a form role — anonymous `[]`, a
 signed-in user or key `[its role]` — was the obvious setting for the image, and is not sound. The
 three roles are permissions over this server: the only way to give somebody the reviewer's form would
-be to let them publish forms and export every response, as an `editor`, or create users, as an
-`admin`, and a form author writing `hasRole("editor")` would make one lever of the two. The public
+be to let them read every response to every form, as a `viewer`, publish forms and export responses
+too, as an `editor`, or create users, as an `admin`, and a form author writing `hasRole("viewer")`
+would make one lever of the two. The public
 cannot sign in, so for any public form it answers `[]` for everybody, and among the deployment's own
 operators it offers only the distinctions the management plane draws. A deployment that wants
 exactly that writes it in one line, `({ actor }) => (actor === undefined ? [] : [actor.role])`,
@@ -139,7 +190,12 @@ a server naming its senders' roles names one person for all three, and builds it
 `roles` the server handed out. A reply without them gets an engine without them, as before, and a
 document that engine refuses is said in the engine's words rather than drawn as nothing. The
 editor's and the builder's previews say no role, as every preview does (0261): built with none, they
-refused a sound document, and the editor's Publish waited for its preview.
+refused a sound document, and the editor's Publish waited for its preview. Two things the pane did
+already, which a directory makes likelier, it no longer does: a resume refused for any reason forgot
+the key to the draft, which only the browser holds, so a `500` lost a draft the server still had —
+it is now forgotten on a `404` alone, and anything else offers to try again; and a `422` was shown as
+its code, `invalid` — its fields are now shown the replay's verdict, through the engine's
+`applyServerErrors`.
 
 ### Every place the server builds an engine or runs rules
 
@@ -147,7 +203,8 @@ refused a sound document, and the editor's Publish waited for its preview.
 | --- | --- |
 | The publish gate, `publishForm` in `server-core/publishing.ts` | With the option, none held, `[]`; without it, none at all, so a document calling `hasRole` is refused |
 | A form's kept examples, run at publish by `examplesThatStopHolding` | `[]`, `runScenarios`'s own fixed capabilities, unchanged (0261) |
-| The replay, `createSubmission` in `server-core/submitting.ts` | The sender's, resolved for that submission; without the option none, and no such document is published |
+| The replay, `createSubmission` in `server-core/submitting.ts` | The sender's, asked for by the use case once the response reaches the replay and only for a document that asks; without the option none, and no such document is published |
+| Whether a document asks, `asksWhoIsFilling` in `server-core/who-is-filling.ts` | Two engines built and dropped, one with none, one with `[]`, once a schema hash; nothing is filled in |
 | Drafts: start, save, resume | No engine. A resume migrates a draft by its schemas' diff, not by running rules; it hands out the form, with the reader's roles beside it |
 | Files, the access policy, a summary of responses | No engine and no rule: `createSummary` counts answers |
 | Migrations | None run rules: a submission never migrates, and a draft's is the diff above |
@@ -175,18 +232,28 @@ same person by the same list, and the list always the server's.
 - **A function trusting what the browser sends gives anybody any form.** The request is handed over
   unchecked: a header, a cookie, the query and the body are the browser's to write unless something
   the deployment controls set them and nothing else can reach the server. The server cannot tell a
-  header its proxy set from one the browser sent that the proxy passed on (SAFETY-ANALYSIS A18).
-- **The read authenticates, with the option set.** `GET /f/:path` verifies whatever credential it
-  carries: a session token by an HMAC, an API key by a lookup and, for a key whose twelve-character
-  prefix matches, an argon2 verification, on the one public route no limit counts (0169). Every
-  management route but the model's already pays that with no limit, so it is more of an exposure the
-  server has rather than a new one. Without the option the read authenticates nothing.
-- **The deployment is asked on every read of a form and every response**, for every form, not
-  only one whose rules ask: whether a document calls `hasRole` is read when the engine prepares it
-  and kept there, and exposing it would cost the core's budget. A slow directory slows every read
-  it is asked about, and one that is down fails them, so a function answering an anonymous sender
-  without asking its directory keeps the public's forms open meanwhile. The server caches nothing;
-  a deployment that must, caches.
+  header its proxy set from one the browser sent that the proxy passed on, and `request.ip` is the
+  proxy's address unless `FORMANCY_TRUST_PROXY` names it, and then whatever the proxy forwarded
+  (SAFETY-ANALYSIS A18).
+- **The answer goes to the browser whole.** The list is handed out beside the form so the page can
+  build its engine, and anybody reading the form sees it. A function answering a directory's every
+  group for a person discloses all of them; one answering only the roles the deployment's forms ask
+  about discloses those.
+- **The read of a form that asks authenticates.** `GET /f/:path` and the resume verify whatever
+  credential they carry: a session token by an HMAC, an API key by a lookup and, for a key whose
+  twelve-character prefix matches, an argon2 verification, on the one public route no limit counts
+  (0169). Every management route but the model's already pays that with no limit, so it is more of
+  an exposure the server has rather than a new one. The read of a form that does not ask, and every
+  read without the option, authenticates nothing.
+- **A form that asks depends on the deployment's directory.** It is asked on every read of such a
+  form, every resume of a draft of one, and every response to one that reaches the replay. One that
+  is down fails each of them with a `500`; one that stalls holds each for the bound, five seconds,
+  and then fails it — a person waits to be told nothing they can act on. A function answering an
+  anonymous sender without asking its directory keeps such public forms open meanwhile. The server
+  caches no answer; a deployment that must, caches. A form that does not ask is not touched.
+- **Building two engines to find out whether a document asks** costs a few milliseconds the first
+  time a process meets a version, and the answer is kept, never evicted: one small entry for each
+  version handed out since the process started.
 - **Removing the option strands what it published.** A current version calling `hasRole`, published
   while the option was set, is then handed out without roles, which every browser's engine refuses —
   the admin's pane says so — and every response to it fails building the replay's engine, a `500`.
@@ -200,7 +267,7 @@ same person by the same list, and the list always the server's.
   keeps the list it was handed with the form, which is about the person, not the version; the replay
   asks again either way.
 - **The admin's fill pane sends its session on the read and the resume.** A server without the
-  option ignores it.
+  option, and the read of a form that does not ask, ignore it.
 - **The image cannot publish such a form.** A deployment wanting `hasRole` composes `createApp`.
 - **Size.** No core bytes: `@formancy/core` is untouched, at 19.859 kB of its 20 kB budget, and
   `@formancy/server` has no budget.
@@ -237,9 +304,34 @@ per request. It needs no composition per request. `roles()` is asked synchronous
 where a directory answers asynchronously, and an ambient context is what 0019 refuses.
 
 **A port in server-core, a directory of senders in `ServerDeps`.** It would put the asking inside the
-use case. Who sent a request — a session, a key, the request itself — is the HTTP composition's, and
-server-core already judges with the dependencies it is handed on every call; a port would carry the
-request into server-core or invent a second identity beside `Actor`, with one implementation.
+use case. Who sent a request — a session, a key, the request itself — is the HTTP composition's; a
+port would carry the request into server-core or invent a second identity beside `Actor`, with one
+implementation. What the replay takes instead is an input of the call, a function the route builds
+from the request: the use case decides only *when* to call it, which is what it alone knows.
+
+**The route asking before the use case runs**, as this record first decided. Only the use case knows
+when a response reaches the replay. Asked before, the deployment was asked about a form that is not
+there, a sender the access policy refuses, a spent token and a version not current, and a directory
+that was down turned each of those answers into a `500`. The route resolving the form and the
+policy itself first would read the form twice, decide the policy in two places, and race a publish
+between the two reads.
+
+**Asking about every form**, as this record also first decided, on the claim that knowing whether a
+document asks would cost core's budget. That made the directory a dependency of every public form:
+one that threw failed a form with no `hasRole` in it, and one that stalled held its read with nothing
+to bound it. The budget measures core's main entry and the chunks it loads; the fact is not
+exported from any entry, and is asked of the engine here instead.
+
+**Whether a document asks, read from its rules by the server, or exported from core's authoring
+entry.** The first is a second reading of the calls the engine reads, which could miss a spelling
+the engine finds, and then hand out without roles a form every browser refuses. The second reads
+the engine's own fact, but the fact lives in the chunk core's main entry loads, and an export of it
+from another entry adds a name to that chunk — bytes in the budget, for what two engines built once
+per version answer without any.
+
+**No bound, or a bound the deployment sets.** Without one a stalled directory holds a request for as
+long as it stalls, and a challenge solved for it is spent meanwhile. A setting would let a
+deployment raise it past what a person waits for; one that needs less bounds its own call.
 
 **Every route's dependencies holding `roles: () => []` once the option is set**, rather than
 composing them for the request. It is simpler. A route that forgot to compose would judge every

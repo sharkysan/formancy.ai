@@ -16,22 +16,30 @@ capabilities with no roles and had no option for them, so it refused every such 
 and a deployment wanting one composed `@formancy/server-core` itself. `createApp` takes
 `senderRoles`, a function given the principal the server verified — a session it signed or an API
 key it checked, `undefined` for anybody else — and the request, answering a list of strings, sync or
-async. It is asked once a request, its answer copied and frozen: `GET /f/:path` and a draft's resume
-return the list as `roles` beside the form, so the engine a browser builds judges the person the
-server will, and the submission route asks again and hands the replay the list it resolves then,
-never the one the browser sent or was handed — the server's view when the response is sent wins. An
-answer that is not a list of strings, or a function that throws, fails the request with a `500`
-saying nothing, and is never read as no role, since a directory that is down is not somebody holding
-none. With the option set the publish gate judges a document with nobody viewing, as a check does;
-without it nothing changes, no reply carries `roles`, and such a document is still refused. The
+async. It is asked once a request and only about a form that asks — whether one does is the engine's
+own answer, so a directory that is down or slow touches no other form — and its answer is copied and
+frozen: `GET /f/:path` and a draft's resume return the list as `roles` beside the form, so the engine
+a browser builds judges the person the server will, and the replay asks again, once the access
+policy, the token and the version have let the response through, never reading the list the browser
+sent or was handed — the server's view when the response is sent wins. An answer that is not a list
+of strings, a function that throws, or one that has not answered within five seconds fails the
+request with a `500` saying nothing, and is never read as no role, since a directory that is down or
+stalled is not somebody holding none. The list reaches the browser whole, so answer the roles forms
+ask about rather than every group a person holds. With the option set the publish gate judges a
+document with nobody viewing, as a check does; without it nothing changes, no reply carries `roles`,
+and such a document is still refused. The
 image sets none: the management roles are permissions over the server, and reusing them as a form's
 would make the reviewer's form a lever on who may publish. The admin's fill pane reads the form and
 resumes a draft signed in, as it sends the response, builds its engine with the roles handed out,
 and says the engine's sentence for a document it cannot open; its editor and builder previews say no
 role, as every preview does, so a document calling `hasRole` previews and publishes from the editor.
-A deployment's function that trusts a header the browser can write gives anybody any form, and the
-server cannot tell (SAFETY-ANALYSIS A18). With the option set, reading a form authenticates the
-credential it carries, as the management routes do
+The pane also forgets the key to a draft only when the server says the draft is gone, a `404`: a
+`500` from a directory that is down forgot it too, and lost a draft the server still held. And a
+`422` now marks the fields it names rather than showing the word `invalid`. A draft's resume is
+sent `no-store`, as the read is, since it holds a person's answers. A deployment's function that
+trusts a header the browser can write gives anybody any form, and the server cannot tell
+(SAFETY-ANALYSIS A18). With the option set, reading a form that asks authenticates the credential it
+carries, as the management routes do
 ([0263](docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
 
 **Added: a rule can withdraw an option, and a value already chosen stays**, with an `offered` rule
@@ -53,8 +61,8 @@ of ticks lists itself, with no source — anything else is refused at publish as
 `rule.unknownOption` — one rule per option; a field in a repeater's rows is refused as
 `rule.offeredInRow`. Its expression may read the clock and `hasRole`, as a `visible` rule's may, and
 not `random()`; one calling `hasRole("admin")` makes the document need `roles` wherever it is built,
-the server's replay and publish included, so `@formancy/server`, which has none to give, refuses to
-publish it (0261). Both builders write it with the condition editor, as "Offer an option when", with
+the server's replay and publish included, so `@formancy/server` refuses to publish it unless the
+deployment supplies `senderRoles` (0261, 0263). Both builders write it with the condition editor, as "Offer an option when", with
 the option picked from the field's own and nothing picked until the author picks, and list each
 rule with its option, in its remove button's name too; the rules overview says, by the option's
 label, whether it is offered now, and `diffSchemas` names the option in each change's path and
@@ -91,9 +99,10 @@ behind it says no role — `runScenarios` by default, and so the builders' examp
 `check_scenarios` and the server's kept examples; `engineRefusal`, and so MCP's `validate_form` and
 the authoring loop; both builders' translation previews; and the playground — so a rule asking for a
 role shows what somebody holding none sees. The publish gate keeps the deployment's own
-capabilities: `@formancy/server` passes no roles, so it refuses to publish a document calling
-`hasRole`, which it could replay no response to; a deployment composing `@formancy/server-core`
-hands each request's roles in the dependencies it passes. A version 6 document calling it is
+capabilities: `@formancy/server` passes no roles unless the deployment supplies `senderRoles`
+(0263), and without them refuses to publish a document calling `hasRole`, which it could replay no
+response to; a deployment composing `@formancy/server-core` hands each request's roles in the
+dependencies it passes. A version 6 document calling it is
 refused at publish as a version error naming `hasRole(string)`, and does not compile for version 6,
 as on 0.14.0. A rule asking for a role is not access control: an answer posted for a field it
 disables is kept, as for any disabled field, and a field it hides still has its stored answer in
