@@ -149,16 +149,16 @@ describe('with no server configured', () => {
 })
 
 describe('with a server', () => {
-  test('publish_form reaches it, and carries the key', async () => {
-    let seen: { url: string; authorization: string | undefined } | undefined
+  test('publish_form reaches it', async () => {
+    // A tool registered with the access dropped on the way would never send anything. Which header
+    // the key goes in is the real server's to say, and `real-server.test.ts` asks it: this stub
+    // asserted a bearer header for as long as the server refused one.
+    let seen: { url: string } | undefined
     const client = await connect({
       baseUrl: 'http://localhost:4380',
       apiKey: 'k_test',
-      fetch: ((url: string, init?: RequestInit) => {
-        seen = {
-          url: String(url),
-          authorization: (init?.headers as Record<string, string> | undefined)?.['authorization'],
-        }
+      fetch: ((url: string) => {
+        seen = { url: String(url) }
         return Promise.resolve(
           new Response(JSON.stringify({ version: 1 }), {
             status: 200,
@@ -183,7 +183,6 @@ describe('with a server', () => {
 
     expect(result.isError).toBeUndefined()
     expect(seen?.url).toBe('http://localhost:4380/forms')
-    expect(seen?.authorization).toBe('Bearer k_test')
   })
 
   test('and refuses to send a document that would not work', async () => {

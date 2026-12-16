@@ -64,9 +64,11 @@ const { eslint: ESLINT, prettier: PRETTIER } = JSON.parse(readFileSync(join(repo
  * an Angular project rather than a few lines of TypeScript. `apps/playground` is
  * that project, and it builds both from the workspace on every CI run.
  *
- * `@formancy/server` and `@formancy/mcp` are out for the reason the consumer
- * guard gives: nothing imports a server. The `container` job proves the server
- * image starts, which is the equivalent question for an application.
+ * `@formancy/server` and `@formancy/mcp` are out because they are applications:
+ * somebody runs them rather than importing them. The `container` job proves the
+ * server image starts, which is the equivalent question for an application. (MCP's
+ * own suite imports the server, to run its tools against a real one — a test of
+ * the two together, not a consumer's install.)
  */
 const NOT_IMPORTED = {
   '@formancy/angular': 'needs the Angular build toolchain to consume, not just an import',

@@ -10,6 +10,23 @@ later.
 
 ## Unreleased
 
+**Fixed: `@formancy/mcp` could not publish or list through any server**, in every release from
+`0.2.0`, the first that carried it, through `0.14.0` — read from both releases' code. `publish_form`,
+`list_forms` and `list_submissions` came back `401` and told the agent to check `FORMANCY_API_KEY`,
+which was right: MCP sent the key as `authorization: Bearer …`, which the server reads as a session
+token it signed, and the server finds an API key only in `x-formancy-api-key`, as its self-hosting
+guide says. The header was never right. MCP sent the bearer from its first commit, and the server's
+auth plane, five days older, has read keys from its own header since then and has not changed;
+`get_form` and `propose_form_edit` read a public route and got the form, though a server given the
+`senderRoles` below would have handed it out as to nobody. MCP sends the key in `x-formancy-api-key`
+now, and nowhere else, so a session token from `/auth/login` in `FORMANCY_API_KEY`, which the old
+header let in for the fifteen minutes it lives, is refused: mint a key with `POST /api-keys`. Nothing
+caught it because MCP's tests stubbed `fetch`, and two of them asserted the bearer header. Its suite
+now runs the server tools through the protocol against a real `@formancy/server` on loopback, with a
+key the server minted, and fails if either side renames the header; the server and server-core are
+devDependencies of `@formancy/mcp` for it, which no consumer installs
+([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
 **Added: `@formancy/server` can ask the deployment for the roles of whoever sends a response**, so a
 form whose rules call `hasRole` can be published, filled in and answered there. It composed its
 capabilities with no roles and had no option for them, so it refused every such document at publish,

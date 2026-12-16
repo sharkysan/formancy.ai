@@ -1092,6 +1092,12 @@ importers:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
         version: 0.18.5
+      '@formancy/server':
+        specifier: workspace:*
+        version: link:../server
+      '@formancy/server-core':
+        specifier: workspace:*
+        version: link:../server-core
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.3

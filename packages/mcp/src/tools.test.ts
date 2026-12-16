@@ -301,7 +301,11 @@ describe('publish_form', () => {
     expect(result.summary).toContain('compnay')
   })
 
-  test('a good document is sent, with the key', async () => {
+  test('a good document is sent', async () => {
+    // A document that passes every check is one the agent expects to exist afterwards. How the key
+    // travels is not asserted here: a stub says only what its author believes the server reads, and
+    // this case asserted a bearer header for as long as the server refused one.
+    // `real-server.test.ts` asks the server itself.
     let seen: { url: string; init: RequestInit | undefined } | undefined
     const server = access((url, init) => {
       seen = { url, init }
@@ -312,7 +316,6 @@ describe('publish_form', () => {
 
     expect(result.ok).toBe(true)
     expect(seen?.url).toBe('http://localhost:4380/forms')
-    expect((seen?.init?.headers as Record<string, string>).authorization).toBe('Bearer k_test')
     expect(JSON.parse(seen?.init?.body as string)).toMatchObject({ path: 'quote' })
   })
 })

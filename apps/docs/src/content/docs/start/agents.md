@@ -225,7 +225,7 @@ and paste, and they give the **order** rather than the tool names:
 
 ```bash
 FORMANCY_URL=http://localhost:4380 \
-FORMANCY_API_KEY=fk_… \
+FORMANCY_API_KEY=fmc_… \
   npx -y @formancy/mcp
 ```
 
@@ -233,7 +233,12 @@ Set both or neither. Half-configured is refused at startup: a URL with no key
 returns 401 on every call and a key with no URL does nothing, and both look
 like a broken tool rather than an unconfigured one.
 
-See [self-hosting](/docs/start/self-hosting/) for how to mint an API key.
+`FORMANCY_API_KEY` is an API key the server minted — see
+[self-hosting](/docs/start/self-hosting/) for how, and for the role each route
+needs: a viewer's key reads, an editor's publishes. A session token from
+`/auth/login` is not a key, and the server refuses it. Through `0.14.0` the
+tools sent the key where the server does not read one, so publishing and every
+listing came back 401 whatever the key was; upgrade if that is what you see.
 
 ## Other clients
 
@@ -247,7 +252,7 @@ port:
     "formancy": {
       "command": "npx",
       "args": ["-y", "@formancy/mcp"],
-      "env": { "FORMANCY_URL": "http://localhost:4380", "FORMANCY_API_KEY": "fk_…" }
+      "env": { "FORMANCY_URL": "http://localhost:4380", "FORMANCY_API_KEY": "fmc_…" }
     }
   }
 }

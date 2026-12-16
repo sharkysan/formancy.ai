@@ -32,6 +32,7 @@ export interface ToolResult {
 /** Where a formancy server is, and how to prove who you are to it. */
 export interface ServerAccess {
   readonly baseUrl: string
+  /** An API key the server minted, from `POST /api-keys`. A session token from `/auth/login` is not one. */
   readonly apiKey: string
   /** Injected so tests do not need a socket. */
   readonly fetch?: typeof globalThis.fetch
@@ -374,6 +375,17 @@ export async function listSubmissions(access: ServerAccess, path: string): Promi
 }
 
 /**
+ * The header `@formancy/server` reads an API key from, its own `API_KEY_HEADER`.
+ *
+ * Not `authorization: Bearer`, which is what this sent from `0.2.0`: the server reads a bearer as a
+ * session token it signed, so every key was refused with a 401 that blamed the key. Written here
+ * rather than imported, because the server is no runtime dependency of a stdio tool;
+ * `real-server.test.ts` sends it to a real server, which is what fails if the two spellings part
+ * ([0264](../../../docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+ */
+const API_KEY_HEADER = 'x-formancy-api-key'
+
+/**
  * One request, and one place that knows how a failure is reported.
  *
  * Every error comes back as `ok: false` with the server's own words rather
@@ -390,7 +402,7 @@ async function request(access: ServerAccess, route: string, init: RequestInit = 
       ...init,
       headers: {
         ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
-        authorization: `Bearer ${access.apiKey}`,
+        [API_KEY_HEADER]: access.apiKey,
         ...init.headers,
       },
     })
