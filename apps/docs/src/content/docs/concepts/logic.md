@@ -287,7 +287,7 @@ A record an administrator rejected then opens for a reviewer showing *Rejected*,
 it when the reviewer adds a note. **It costs what any call to `hasRole` costs**
 ([below](#who-is-filling-the-form-in)): the document then needs `roles` wherever it is built, the
 server's replay and publish included, although the server never uses what an offered rule decides,
-and `@formancy/server`, which has none to give, refuses to publish it.
+so `@formancy/server` publishes it only when it is given its senders' roles.
 
 `FieldSnapshot.withdrawn` lists the values withdrawn now. A control of your own draws a field's
 options through `withoutWithdrawn(options, field)` from `@formancy/core`, as every shipped one does:
@@ -744,13 +744,40 @@ form as it is for somebody who is not an admin, and an example about a role runs
 that names the viewer.
 
 The server replays a response with the roles its deployment hands it, never with anything a browser
-sent. `@formancy/server` hands none, so it refuses to publish a document calling `hasRole`, in the
-words above: it could replay no response to it. A deployment composing `@formancy/server-core`
-passes `roles` in the `capabilities` of the dependencies it hands each use case. They are handed on
-every call and `roles()` is asked once a pass, so the deployment can give each response its
-sender's roles, composing the dependencies for the request or reading the request's context in
-`roles()`. server-core does not do it for it: of a sender it knows only whether they signed in, and
-a deployment handing one fixed list judges every response as the same viewer.
+sent. `@formancy/server` takes them from `senderRoles`, a function you pass `createApp`
+([0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)):
+
+```ts
+createApp(storage, {
+  authSecret,
+  // actor: the user or API key the server verified, or undefined for anybody else.
+  senderRoles: async ({ actor }) => (actor === undefined ? [] : await directory.rolesOf(actor.id)),
+})
+```
+
+It is asked once a request, sync or async, and its answer copied and frozen. Reading a form,
+`GET /f/:path`, and resuming a draft return the list as `roles` beside the form: build the
+browser's engine with `roles: () => roles`, so it judges the person the server will. Sending the
+response asks again, and the replay judges with that answer, never with the list the form went out
+with — if somebody signed in or out in between, the server's view when the response arrives wins,
+and a field it requires that the page did not comes back as a `422` naming it. An answer that is
+not a list of strings, or a function that throws, fails the request with a `500` that says nothing;
+it is never taken for no role. The publish gate then judges a document with nobody viewing.
+
+`request` is there for a deployment that reads its own context, and **nothing in it is checked**: a
+header, a cookie, the query and the body are the browser's to write. Read one only if something you
+control sets it and nothing else reaches the server — a reverse proxy that strips the header from
+every request before setting it — because the server cannot tell the two apart. Without
+`senderRoles`, as in the published image, the server hands out no roles and refuses to publish a
+document calling `hasRole`, in the words above: it could replay no response to it. The management
+roles, `admin`, `editor` and `viewer`, are not form roles; they are what somebody may do to the
+server, and only its operators sign in.
+
+A deployment composing `@formancy/server-core` instead passes `roles` in the `capabilities` of the
+dependencies it hands each use case, on every call, so it can give each response its sender's roles
+by composing them for the request. server-core does not do it for it: of a sender it knows only
+whether they signed in, and a deployment handing one fixed list judges every response as the same
+viewer.
 
 A rule asking for a role is not access control, for writing or for reading. A field a `disabled`
 rule locks keeps an answer posted for it, on the server too, as any disabled field does; and a

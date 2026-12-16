@@ -10,6 +10,30 @@ later.
 
 ## Unreleased
 
+**Added: `@formancy/server` can ask the deployment for the roles of whoever sends a response**, so a
+form whose rules call `hasRole` can be published, filled in and answered there. It composed its
+capabilities with no roles and had no option for them, so it refused every such document at publish,
+and a deployment wanting one composed `@formancy/server-core` itself. `createApp` takes
+`senderRoles`, a function given the principal the server verified — a session it signed or an API
+key it checked, `undefined` for anybody else — and the request, answering a list of strings, sync or
+async. It is asked once a request, its answer copied and frozen: `GET /f/:path` and a draft's resume
+return the list as `roles` beside the form, so the engine a browser builds judges the person the
+server will, and the submission route asks again and hands the replay the list it resolves then,
+never the one the browser sent or was handed — the server's view when the response is sent wins. An
+answer that is not a list of strings, or a function that throws, fails the request with a `500`
+saying nothing, and is never read as no role, since a directory that is down is not somebody holding
+none. With the option set the publish gate judges a document with nobody viewing, as a check does;
+without it nothing changes, no reply carries `roles`, and such a document is still refused. The
+image sets none: the management roles are permissions over the server, and reusing them as a form's
+would make the reviewer's form a lever on who may publish. The admin's fill pane reads the form and
+resumes a draft signed in, as it sends the response, builds its engine with the roles handed out,
+and says the engine's sentence for a document it cannot open; its editor and builder previews say no
+role, as every preview does, so a document calling `hasRole` previews and publishes from the editor.
+A deployment's function that trusts a header the browser can write gives anybody any form, and the
+server cannot tell (SAFETY-ANALYSIS A18). With the option set, reading a form authenticates the
+credential it carries, as the management routes do
+([0263](docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+
 **Added: a rule can withdraw an option, and a value already chosen stays**, with an `offered` rule
 in spec 7: `{ "target": "delivery", "kind": "offered", "option": "express", "cel": "country !=
 \"DE\"" }`. A choice is often not the same choice for everybody — a status only an

@@ -57,7 +57,7 @@ export async function submissionRoutes(
    * And, when the deployment names senders' roles, the list it names this reader's, so the engine
    * the browser builds judges the person the replay will (0263). That is per reader too, and it
    * authenticates whatever credential the read carries: for an API key, a password hash's
-   * verification, the price every management route already pays unlimited.
+   * verification, the price every management route but the model's already pays with no limit.
    */
   app.get('/f/:path', async (request, reply) => {
     const { path } = request.params as { path: string }

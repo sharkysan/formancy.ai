@@ -1044,3 +1044,39 @@ The rules write nothing, so nothing in the pass waits on them, and a form opened
 them out too, showing its stored value whether it is withdrawn or not. The withdrawal is the
 controls': the engine keeps a withdrawn value from whatever wrote it, a person who chose it while
 it was on offer, a draft or a post, which is the cost the record names ([0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
+## 6.21 A form for a sender the deployment names
+
+```
+browser                                server: routes, sender-roles.ts                 deployment
+───────                                ───────────────────────────────                 ──────────
+GET /f/review                   ───▶  the form, and its token
+  (a session, a key, or none)          actorOf: the principal it verified, or none
+                                       senderRoles({ actor, request })  ──────────────▶ its directory
+                                       ◀──────────────────────────────── ['reviewer']
+                                       awaited; a list of strings?  otherwise 500, nothing said
+                                       copied and frozen
+                                ◀───  { version, schemaHash, schema, submissionToken,
+                                        roles: ['reviewer'] }
+createFormEngine({ schema,
+  capabilities: { …clock, roles: () => roles } })
+  the form as hasRole decides it for that list
+        │
+POST /f/review/submissions      ───▶  the challenge, when nobody is signed in
+  (the same credential)                actorOf again; senderRoles asked again  ───────▶
+                                       ◀──────────────────────────────── the list for the sender now
+                                       createSubmission(judgedAs(deps, list), …)
+                                         the replay: hasRole reads this list,
+                                         never the one the form went out with
+                                ◀───  201, or 422 naming what the server's view requires
+```
+
+The deployment is asked once a request, and only where a form is handed out to fill — the read and
+a draft's resume — or replayed. Its answer is the server's word on who sent the request, so the
+replay asks for its own rather than reading back what the browser was handed, and a sender who
+signed in or out in between is judged as the server sees them when the response arrives
+([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)). The publish
+gate asks nobody: with the option set it judges a document with no role held, as a check of one
+does. Without the option nothing is asked, no reply carries `roles`, and a document calling
+`hasRole` is refused at publish. What the function reads from the request is the deployment's to
+vouch for (SAFETY-ANALYSIS A18).

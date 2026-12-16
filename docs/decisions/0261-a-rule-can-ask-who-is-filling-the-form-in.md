@@ -1,6 +1,7 @@
 # 0261 — A rule can ask who is filling the form in, and a host that cannot say is refused
 
-- **Status:** accepted
+- **Status:** accepted; `@formancy/server` composing no roles and so refusing every document that
+  calls `hasRole`, superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md), which gives it `senderRoles`
 - **Date:** 2026-12-14
 - **Deciders:** Daniel Bacher
 - **Verified by:**
@@ -158,6 +159,12 @@ deployment's own capabilities, so a server passing no `roles` refuses to publish
 with no roles and has no option for them, so it refuses every such document at publish. A deployment
 composing `@formancy/server-core` passes `roles` in the dependencies it hands each use case.
 
+> **Superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md):** `@formancy/server` takes `senderRoles`, a function
+> the deployment supplies, asks it once a request for whoever reads a form, resumes a draft or sends
+> a response, hands the browser that list with the form and the replay the list it resolves for the
+> submission. With it, the publish gate judges with no role held, as a check does; without it,
+> nothing changes, and such a document is refused at publish as decided here.
+
 ## Consequences
 
 **What it buys.** A rule can differ by who fills the form in, in the document, where the server's
@@ -197,6 +204,10 @@ not from a field quietly enabled for everybody.
   a host whose identity provider spells roles otherwise maps them in `roles()`.
 - **`@formancy/server` refuses to publish a document that calls `hasRole`**, and has no option to
   pass roles. A deployment wanting such forms composes `@formancy/server-core`.
+
+  > **Superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md):** it refuses one only when it is given no
+  > `senderRoles`. The image is given none, so it still refuses; a deployment composing `createApp`
+  > names its senders' roles there rather than composing `@formancy/server-core`.
 - **server-core does not supply the sender's roles.** Its use cases take their dependencies on
   every call and ask `roles()` once a pass, so a deployment gives each response its sender's roles
   by composing the dependencies for the request, or by reading the request's context in `roles()`.

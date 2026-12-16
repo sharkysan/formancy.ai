@@ -729,7 +729,8 @@ the server's list put back after a save that fails —
 and draws `ScenarioPane` over them in server mode, with drafting through the server's model when
 it has one; `build-pane.tsx` hands the same examples to the prompt pane. `api.ts` is the
 management plane's client, and `public-plane.ts` the routes a respondent's browser calls, which the
-fill-in pane calls the same way; they parted when paging the submissions needed lines `api.ts` had
+fill-in pane calls the same way — reading the form, resuming a draft and sending the response signed
+in, so a server naming its senders' roles names one person for all three (0263); they parted when paging the submissions needed lines `api.ts` had
 no room for ([0223](../decisions/0223-responses-are-summarised-on-the-server.md)).
 
 The webhook outbox shows the split at its sharpest. `server-core/outbox.ts` has
@@ -764,6 +765,19 @@ form's examples do.
 `server/header-values.ts` makes a response header's value from data — a file's name, a form's
 path — in what Node will write, and is the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).
+
+Who sent a request on the public plane, in roles, is `server/sender-roles.ts`
+([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)): `SenderRoles`, the function a deployment passes
+`createApp` as `senderRoles`, given the principal `actorOf` verified and the request;
+`rolesOfSender`, which asks it once, awaits it and keeps a frozen copy, or throws
+`SenderRolesError`, so a wrong answer is never read as no role; and `judgedAs`, the dependencies one
+request's use case is handed. The two route families that hand out a form to fill,
+`routes/submissions.ts` and `routes/drafts.ts`, ask it and put the list beside the form, and the
+submission route asks again and hands the replay `judgedAs` its answer. `app.ts` hands the publish
+plugin `judgedAs(deps, NOBODY)` when the option is set, and the dependencies every other route gets
+keep no roles. server-core is unchanged: its use cases took their dependencies on every call already
+([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)), and what a request is
+stays in the composition.
 
 ## Starter template collection and gallery
 

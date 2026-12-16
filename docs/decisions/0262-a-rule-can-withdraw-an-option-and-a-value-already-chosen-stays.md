@@ -1,6 +1,7 @@
 # 0262 — A rule can withdraw an option, and a value already chosen stays
 
-- **Status:** accepted
+- **Status:** accepted; `@formancy/server` refusing such a document for want of roles, and the
+  admin's fill pane building its engine with none, superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md)
 - **Date:** 2026-12-14
 - **Deciders:** Daniel Bacher
 - **Verified by:**
@@ -216,6 +217,12 @@ holding a withdrawn value opens showing it, and is saved without anybody re-choo
   a client engine with no roles, which refuses a document calling `hasRole`. One
   rule — every engine over a document calling `hasRole` needs roles — keeps the refusal in one
   place, before anything is published.
+
+  > **Superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md):** `@formancy/server` given `senderRoles`
+  > supplies them — the sender's to the replay, none held to the publish gate — and publishes such a
+  > document; given none, as the image is, it refuses it as said here. The admin's fill pane builds
+  > its engine with the roles the server hands out with the form. The rule itself stands: every
+  > engine over such a document needs roles, and an offered rule is not exempted on the server.
 - **A withdrawn value, once changed, is gone.** A person holding a withdrawn value who chooses
   another cannot choose the withdrawn one back; that is what withdrawn means, and a host wanting
   otherwise keeps the rule true for them.
