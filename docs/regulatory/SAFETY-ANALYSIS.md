@@ -1587,7 +1587,8 @@ does not verify included, and asks once a request. It asks only about a form who
 `hasRole`, which the engine decides: one it builds with no role held and not without. A response is
 asked about again by its replay, once the challenge, the access policy, the token and the version
 have let it through, rather than by reading back the list the form went out with, and the replay is
-judged with that answer alone. The answer is checked to be a list of strings, copied and frozen; one
+judged with that answer alone. A draft's resume asks before it writes the draft's rebind past a
+changed form, so a resume that fails writes nothing and the next one reports the change (B2). The answer is checked to be a list of strings, copied and frozen; one
 that is not, a function that throws, or one that has not answered within five seconds fails the
 request with a `500` that says nothing (C3), and is never read as no role. Without `senderRoles`
 nothing is asked and no reply carries roles.
@@ -1636,8 +1637,13 @@ before it is judged, failed with the replay asking first.
   Nothing filters it; the documentation says to answer the roles forms ask about.
 - **A form that asks depends on the deployment's directory.** One that is down fails each read,
   resume and response of such a form with a `500`, and one that stalls holds each for five seconds
-  first; nothing is stored wrongly, and nothing is stored. The bound is chosen, not measured, and is
-  not a setting. Forms that do not ask are not touched.
+  first. Nothing is written: no response is stored, and no draft's rebind, which waits for a resume
+  that is answered. The bound is chosen, not measured, and is not a setting. Forms that do not ask
+  are not touched.
+- **A failure at the replay costs an anonymous sender their solved challenge.** The challenge is
+  spent before the response reaches the replay, as for every refusal after it, so a retry with the
+  same solution is refused `challenge_spent` and must solve another. The response's token is not
+  spent, so the response is still stored once.
 - **Removing `senderRoles` strands a current version that asks.** It is handed out without roles,
   every browser's engine refuses it, and every response to it fails its replay with a `500`; nothing
   is stored wrongly, and nothing can be stored until a version that does not ask is published or the
@@ -1769,8 +1775,19 @@ with no notice. Both renderers now ship a `resume-notice` component that names
 what was set aside, says the answers are still kept, and takes focus so it is not
 missed on a form somebody has scrolled.
 
+*Constraint, added with 0263:* the report goes out with the resume that writes
+the rebind, and with no other, so nothing that can fail is asked after the write:
+a server naming its senders' roles asks for them before it, and a resume that
+fails writes nothing. Verified by *reports what a change took from a draft on the
+resume that succeeds, after one that failed* in
+`packages/server/src/viewer-roles.test.ts`, which failed while the roles were
+asked after the write, and *asks before the rebind is written* in
+`packages/server-core/src/who-is-filling.test.ts`.
+
 *Residual:* orphaned data persists indefinitely, which is a data-retention
-question a deployment must answer. And **a library cannot make a host render the
+question a deployment must answer. A resume whose reply is lost after the rebind
+is written — a connection dropped on the way back — leaves the draft current and
+its report unsaid: the next resume has nothing to report. And **a library cannot make a host render the
 notice**: resuming a draft is the host's call, because the host holds the
 transport. The component exists and is documented, and showing it is the
 deployment's responsibility. That is weaker than a guarantee, and this sentence

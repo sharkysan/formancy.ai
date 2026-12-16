@@ -772,17 +772,19 @@ Who sent a request on the public plane, in roles, is `server/sender-roles.ts`
 `rolesOfSender`, which asks it once, awaits it for at most `SENDER_ROLES_BOUND_MS` and keeps a
 frozen copy, or throws `SenderRolesError`, so a wrong answer, a failure or a stall is never read as
 no role; and `judgedAs`, the dependencies the publish plugin is handed, `judgedAs(deps, NOBODY)`,
-when the option is set. The two route families that hand out a form to fill, `routes/submissions.ts`
-and `routes/drafts.ts`, ask it about a form that asks and put the list beside the form, and the
-submission route hands `createSubmission` a function that asks it again. The dependencies every
-route gets keep no roles.
+when the option is set. The two route families that hand out a form to fill or replay one,
+`routes/submissions.ts` and `routes/drafts.ts`, build for each request a function that asks it, and
+hand that to the use case. The dependencies every route gets keep no roles.
 
-Whether a form asks is server-core's, `who-is-filling.ts`: `asksWhoIsFilling` builds an engine for
-the document without roles and with none held, and a document refused by the first and not the
-second asks — the engine's own answer (0261), kept by schema hash. `createSubmission` takes the
-sender's roles as an input, a function, and calls it only once the access policy, the token and the
-version have let the response through to a replay of a document that asks. What a request is stays
-in the composition: server-core is handed a function, never a request.
+When to ask is server-core's. `formToFill`, `resumeDraft` and `createSubmission` take the function as
+an input, `ResolveSenderRoles`, and call it only for a form that asks, at the point nothing else can
+refuse the request and before anything is written — the resume before it writes a draft's rebind,
+whose report goes out with that resume alone. Whether a form asks is `who-is-filling.ts`, internal
+to the package: `asksWhoIsFilling` builds an engine for the document without roles and, when that
+is refused, one with none held, and a document refused by the first and not the second asks — the
+engine's own answer (0261), kept by the stored schema hash, which only the use cases pair with its
+document. What a request is stays in the composition: server-core is handed a function, never a
+request.
 
 ## Starter template collection and gallery
 

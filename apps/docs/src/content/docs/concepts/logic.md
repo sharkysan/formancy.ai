@@ -783,11 +783,17 @@ document calling `hasRole`, in the words above: it could replay no response to i
 roles, `admin`, `editor` and `viewer`, are not form roles; they are what somebody may do to the
 server, and only its operators sign in.
 
-A deployment composing `@formancy/server-core` instead passes `roles` in the `capabilities` of the
-dependencies it hands each use case, on every call, so it can give each response its sender's roles
-by composing them for the request. server-core does not do it for it: of a sender it knows only
-whether they signed in, and a deployment handing one fixed list judges every response as the same
-viewer.
+A deployment composing `@formancy/server-core` instead hands the three use cases that give out or
+replay a form the same question `@formancy/server` does: `formToFill(deps, path, senderRoles)`,
+`resumeDraft(deps, { …, senderRoles })` and `createSubmission(deps, { …, senderRoles })` each take
+`senderRoles`, a function you build for the request that resolves the list (`ResolveSenderRoles`),
+and call it only for a form that asks, before anything is written — `formToFill` and the resume
+return the answer as `roles`. Whether a form asks is decided inside server-core and not exported:
+the answer is kept by the version's stored hash, which only the use cases pair with its document.
+Or it passes `roles` in the `capabilities` of the dependencies it hands each use case, on every
+call, composing them for the request. server-core does not decide who a sender is for it: of a
+sender it knows only whether they signed in, and a deployment handing one fixed list judges every
+response as the same viewer.
 
 A rule asking for a role is not access control, for writing or for reading. A field a `disabled`
 rule locks keeps an answer posted for it, on the server too, as any disabled field does; and a

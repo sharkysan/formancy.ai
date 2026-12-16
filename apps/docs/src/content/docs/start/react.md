@@ -351,14 +351,15 @@ and the host answers with `roles`, a function returning the viewer's roles as a 
 of strings:
 
 ```tsx
-const roles = form.roles // what GET /f/:path handed out with the form
+const roles = form.roles // what GET /f/:path handed out, only for a form that asks
 const engine = createFormEngine({
   schema,
   capabilities: {
     now: () => Date.now(),
     today: () => new Date().toISOString().slice(0, 10),
     random: () => Math.random(),
-    roles: () => roles,
+    // Absent for a form that does not ask: a roles() answering nothing is refused.
+    ...(roles === undefined ? {} : { roles: () => roles }),
   },
 })
 ```

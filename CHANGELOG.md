@@ -27,15 +27,25 @@ request with a `500` saying nothing, and is never read as no role, since a direc
 stalled is not somebody holding none. The list reaches the browser whole, so answer the roles forms
 ask about rather than every group a person holds. With the option set the publish gate judges a
 document with nobody viewing, as a check does; without it nothing changes, no reply carries `roles`,
-and such a document is still refused. The
-image sets none: the management roles are permissions over the server, and reusing them as a form's
+and such a document is still refused. `@formancy/server-core`'s `formToFill`, `resumeDraft` and
+`createSubmission` take the same question as `senderRoles`, a `ResolveSenderRoles` function the
+caller builds for the request, and ask it only for a form that asks and before anything is written:
+a resume asks before it writes a draft's rebind past a changed form, so a directory that is down
+fails that resume without moving the draft, and the next resume still reports what the change
+took. A deployment composing server-core gets the same as the server, and whether a form asks stays
+inside it, since that answer is kept by a hash only the use cases pair with the right document. A
+failure at the replay costs an anonymous sender the challenge they solved, as every refusal after
+the challenge does, though not the response's token. A page of your own adds `roles` to its engine's
+capabilities only when the reply carries it, since a form that does not ask has none and a `roles()`
+answering nothing is refused. The image sets none: the management roles are permissions over the server, and reusing them as a form's
 would make the reviewer's form a lever on who may publish. The admin's fill pane reads the form and
 resumes a draft signed in, as it sends the response, builds its engine with the roles handed out,
 and says the engine's sentence for a document it cannot open; its editor and builder previews say no
 role, as every preview does, so a document calling `hasRole` previews and publishes from the editor.
 The pane also forgets the key to a draft only when the server says the draft is gone, a `404`: a
 `500` from a directory that is down forgot it too, and lost a draft the server still held. And a
-`422` now marks the fields it names rather than showing the word `invalid`. A draft's resume is
+`422` now marks the fields it names rather than showing the word `invalid`, and says what it refused
+when no field it names is on the page. A draft's resume is
 sent `no-store`, as the read is, since it holds a person's answers. A deployment's function that
 trusts a header the browser can write gives anybody any form, and the server cannot tell
 (SAFETY-ANALYSIS A18). With the option set, reading a form that asks authenticates the credential it

@@ -83,8 +83,10 @@ The viewer's roles are injected the same way, for a rule that asks
 `hasRole("reviewer")`: add `roles: () => roles` beside the clock, closing over the
 list `@formancy/server` handed out with the form as `roles` — the list its replay will
 judge the response by — or, without that server, the one your session started with,
-and build a new form when the viewer changes. A
-schema calling `hasRole` refuses to build without `roles`, rather than guess who is
+and build a new form when the viewer changes. The server hands `roles` out only with a
+form that asks, so add it only when the reply has it,
+`...(roles === undefined ? {} : { roles: () => roles })`: a `roles()` answering nothing
+is refused. A schema calling `hasRole` refuses to build without `roles`, rather than guess who is
 filling it in; with nobody to name, pass `roles: () => []` — see
 [Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
 

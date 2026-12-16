@@ -59,7 +59,9 @@ sent `no-store`: it holds the answers and the token they are sent with.
 
 Forget the key only when the resume answers **404**. Anything else — a `500` because the
 deployment's directory is down, a `429`, a server not reached — leaves the draft where it was,
-and the key is the only way back to it.
+and the key is the only way back to it. A resume that fails also writes nothing: the server asks
+for the reader's roles before it moves a draft past a changed form, so the resume that
+succeeds is the one that carries `migration`, and the notice below still has something to say.
 
 ## Why the token, and why you cannot choose the id
 

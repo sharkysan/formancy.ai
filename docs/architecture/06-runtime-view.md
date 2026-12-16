@@ -1050,10 +1050,10 @@ it was on offer, a draft or a post, which is the cost the record names ([0262](.
 ```
 browser                                server: routes, sender-roles.ts                 deployment
 ───────                                ───────────────────────────────                 ──────────
-GET /f/review                   ───▶  the form, and its token
-  (a session, a key, or none)          asksWhoIsFilling(form)? the engine's answer,
-                                         kept by schema hash; no: reply without roles
-                                       actorOf: the principal it verified, or none
+GET /f/review                   ───▶  formToFill(deps, path, ask): the form, its token
+  (a session, a key, or none)            asksWhoIsFilling(form)? the engine's answer,
+                                           kept by schema hash; no: reply without roles
+                                         ask(): actorOf, the principal it verified, or none
                                        senderRoles({ actor, request })  ──────────────▶ its directory
                                        ◀──────────────────────────────── ['reviewer']
                                        awaited for 5 s at most; a list of strings?
@@ -1080,13 +1080,15 @@ POST /f/review/submissions      ───▶  the challenge, when nobody is sign
 The deployment is asked once a request, only about a form whose rules ask who is filling it in, and
 only where such a form is handed out to fill — the read and a draft's resume — or replayed. A form
 that does not ask is read, resumed and replayed as if the option were not set, so the directory is a
-dependency of the forms that ask and of no other. Whether a form asks is the engine's answer: built
-without roles it refuses exactly such a document. The deployment's answer is the server's word on
+dependency of the forms that ask and of no other. A resume asks as the read does, through
+`resumeDraft`, and before it writes a draft's rebind past a changed form: the report of what the
+change took goes out with the resume that writes it, so one that fails writes nothing. Whether a
+form asks is the engine's answer: built without roles it refuses exactly such a document. The deployment's answer is the server's word on
 who sent the request, so the replay asks for its own rather than reading back what the browser was
 handed, and a sender who signed in or out in between is judged as the server sees them when the
 response arrives ([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
-The use case asks, through the function the route hands it, because only it knows when a response
-has got past everything that could refuse it before the replay. The publish gate asks nobody: with
+The use cases ask, through the function the route hands them, because only they know when a request
+has got past everything that could refuse it and nothing has yet been written. The publish gate asks nobody: with
 the option set it judges a document with no role held, as a check of one does. Without the option
 nothing is asked, no reply carries `roles`, and a document calling `hasRole` is refused at publish.
 What the function reads from the request is the deployment's to vouch for (SAFETY-ANALYSIS A18).

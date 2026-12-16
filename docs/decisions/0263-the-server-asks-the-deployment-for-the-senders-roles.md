@@ -28,6 +28,9 @@
     ask who is filling it in* failed before a form's document decided whether it is asked, and with
     the read made to ask about every form; *asks nothing about a response refused before it is
     judged* answered `500` where `404` and `403` belong before the replay asked for itself.
+    *Reports what a change took from a draft on the resume that succeeds, after one that failed*
+    failed while the resume asked after writing the rebind: the second resume came back current,
+    with no report.
     *Hands out the roles with a draft resumed read-only against its own version* failed with the
     read-only resume not asked. *Asks nothing about a response whose challenge is not solved* failed
     with the route asking before the challenge; *reads a form, and resumes a draft, without
@@ -49,9 +52,13 @@
     refuses with roles too* failed with the answer
     taken from the build without roles alone; *is kept by the schema hash* failed with nothing kept.
     Under *a replay given the sender's roles to ask for*, *asks once, and judges the response with
-    the answer* failed before the input existed, and the six *asks nothing* cases — a form that does
-    not ask, one not there, no token, a token not this server's, a version not current, a sender the
-    access policy refuses — failed with the input asked as the use case began.
+    the answer* failed before the input existed, and the seven *asks nothing* cases — a form that
+    does not ask, one not there, no token, a token not this server's, a token already spent, a
+    version not current, a sender the access policy refuses — failed with the input asked as the use
+    case began. *Hands the roles out with a form that asks* failed before `formToFill` took the
+    input. Under *resuming a draft*, *asks before the rebind is written* failed with the rebind
+    written first, and *asks nothing about a draft not there* with the resume asking before the
+    token.
   - **`apps/admin/src/fill-pane.test.tsx`**, *a form that asks who is filling it in*: drawn for the
     roles the server handed out, for none when it handed `[]`, and resumed for the draft's — each
     failed against the pane building its engine with no roles; *is read and resumed signed in*
@@ -60,7 +67,8 @@
     server does not reopen … is kept when the server* fails, is unavailable, limits the page or
     cannot be reached failed, all four, before the pane told a failure from a draft gone, and the
     three refusals again with any refusal forgetting the key; *shows the fields the server refused*
-    failed while a `422` was shown as its code.
+    failed while a `422` was shown as its code, and *says what the server refused when no field it
+    names is on the page* while one naming `_files` was said to be on the fields.
   - **`apps/admin/src/build-pane.test.tsx`**, *shows a form that asks who is filling it in as
     somebody holding no role sees it*, and **`apps/admin/src/workspace.test.tsx`**, *a form that asks
     who is filling it in previews for somebody holding no role, and can be published*: both failed
@@ -114,7 +122,7 @@ createApp(storage, {
 `server/sender-roles.ts` holds it, with `Sender` and `SenderRoles` exported from the package. The
 answer is awaited for at most `SENDER_ROLES_BOUND_MS`, five seconds, checked to be a list of
 strings, copied and frozen, once a request. What a request is stays in the HTTP composition:
-server-core is handed a list, or a function that resolves one, never a request.
+server-core is handed a function that resolves the list, never a request.
 
 **It is asked only about a form that asks who is filling it in**, one whose rules or skips call
 `hasRole`. The deployment's directory is then a dependency of those forms and of no other: a form
@@ -123,21 +131,33 @@ nothing, and a directory that is down or stalled cannot touch it. Whether a docu
 engine's answer, `asksWhoIsFilling` in `server-core/who-is-filling.ts`: built without roles, an
 engine refuses exactly such a document (0261), so a document it builds with no role held and not
 without asks. Asked of the engine rather than read from the rules a second time, the server cannot
-come to hand out without roles a form whose engine needs them. Building two engines costs
-milliseconds — 3.2 ms for the playground's starter, twelve rules, measured 2026-12-16 — on a read
-that otherwise costs a lookup, so the answer is kept by the schema hash, which names the content;
-one entry for each version a process has handed out, which only a publish adds.
+come to hand out without roles a form whose engine needs them. It costs milliseconds on a read that
+otherwise costs a lookup — a median of 2.3 ms for the playground's starter, which does not ask and
+builds one engine, and 3.7 ms for the starter with one rule asking, which builds two (200 runs
+each, measured 2026-12-16 on the machine this was written on; re-measured, not incremented) — so
+the answer is kept by the schema hash, which names the content; one entry for each version a
+process has handed out, which only a publish adds.
+
+**The use cases ask, and decide when.** `formToFill`, `resumeDraft` and `createSubmission` each take
+`senderRoles`, a function resolving the list (`ResolveSenderRoles`), and call it only for a form
+that asks, at the point nothing else can refuse the request and before anything is written. Only a
+use case knows that point: the resume writes a draft's rebind past a changed form, and the report
+of what the change took goes out with the resume that writes it and with no other, so asked after
+the write, a directory that was down failed that resume with the draft already moved, and nobody
+was told. `asksWhoIsFilling` stays internal to server-core: its answer is kept for the life of the
+process by the hash a caller pairs with the schema, a pairing the three use cases make from the
+stored version and a caller outside could get wrong, and no caller needs the answer on its own.
 
 **It is asked on the routes that hand out such a form to fill, and on the replay of one.**
 `GET /f/:path` and a draft's resume, `GET /f/:path/drafts/:draftId`, return `roles` beside the form,
 the list the server would judge this reader by now, so the engine a browser builds judges the same
 person. A draft resumed read-only comes back against its own version, and that version's document
-is the one asked about. A submission is asked about by its use case: `createSubmission` takes
-`senderRoles`, a function resolving the list, and calls it only once the access policy, the token
-and the version have let the response through and the document asks — so a form that is not there
-answers `404`, a sender the policy refuses `403`, a spent token `409`, whatever the directory is
-doing. The route builds that function after the challenge, so an unsolved one costs the deployment
-nothing, and it never reads back the list a form went out with. The other public routes — starting
+is the one asked about; a draft that is not there or a token that does not match is a `404` that
+asks nobody. A submission is asked about only once the access policy, the token and the version
+have let the response through and the document asks — so a form that is not there answers `404`, a
+sender the policy refuses `403`, a spent token `409`, whatever the directory is doing. The route
+builds that function after the challenge, so an unsolved one costs the deployment nothing, and it
+never reads back the list a form went out with. The other public routes — starting
 and saving a draft, offering and receiving a file — build no engine and ask nothing.
 
 **The server's view when the response is sent wins.** If the two lists differ — somebody signed in
@@ -150,7 +170,8 @@ server did not resolve for that request.
 
 **An answer that is not a list of strings, a function that throws or rejects, or one that has not
 answered within the bound fails the request** with a `500` that says only its status
-([0172](0172-a-5xx-says-nothing-of-what-was-thrown.md)), and nothing is stored. It is never read as
+([0172](0172-a-5xx-says-nothing-of-what-was-thrown.md)), and nothing is written: no response, and no
+draft's rebind, which waits for a resume that is answered. It is never read as
 no role: no role is a real answer, the narrowest viewer, and a directory that is down or stalled is
 not that viewer. The bound is chosen, not measured: well past what a directory on the deployment's
 own network takes, and short of the minute a reverse proxy commonly waits for the server, so a
@@ -204,8 +225,8 @@ its code, `invalid` — its fields are now shown the replay's verdict, through t
 | The publish gate, `publishForm` in `server-core/publishing.ts` | With the option, none held, `[]`; without it, none at all, so a document calling `hasRole` is refused |
 | A form's kept examples, run at publish by `examplesThatStopHolding` | `[]`, `runScenarios`'s own fixed capabilities, unchanged (0261) |
 | The replay, `createSubmission` in `server-core/submitting.ts` | The sender's, asked for by the use case once the response reaches the replay and only for a document that asks; without the option none, and no such document is published |
-| Whether a document asks, `asksWhoIsFilling` in `server-core/who-is-filling.ts` | Two engines built and dropped, one with none, one with `[]`, once a schema hash; nothing is filled in |
-| Drafts: start, save, resume | No engine. A resume migrates a draft by its schemas' diff, not by running rules; it hands out the form, with the reader's roles beside it |
+| Whether a document asks, `asksWhoIsFilling` in `server-core/who-is-filling.ts`, internal | Engines built and dropped, one with none and, when it is refused, one with `[]`, once a schema hash; nothing is filled in |
+| Drafts: start, save, resume | No engine. A resume migrates a draft by its schemas' diff, not by running rules; it hands out the form, with the reader's roles beside it, asked before the rebind is written |
 | Files, the access policy, a summary of responses | No engine and no rule: `createSummary` counts answers |
 | Migrations | None run rules: a submission never migrates, and a draft's is the diff above |
 
@@ -216,7 +237,7 @@ its code, `invalid` — its fields are now shown the replay's verdict, through t
 | `apps/admin`'s fill pane | Reads the form and resumes a draft signed in, and builds its engine with the `roles` handed out |
 | `apps/admin`'s editor and builder previews | Do not fetch a form to fill; preview the document being edited, saying no role |
 | `@formancy/mcp`'s `get_form` | Hands the server's reply, `roles` and all, to the model, and builds no engine over it; `validate_form` and `check_scenarios` say no role (0261) |
-| A host's own page | Takes `roles` from the reply and passes `roles: () => roles`; the renderers fetch nothing themselves |
+| A host's own page | Takes `roles` from the reply when it is there, `...(roles === undefined ? {} : { roles: () => roles })`, since a form that does not ask has none and a `roles()` answering nothing is refused; the renderers fetch nothing themselves |
 | `apps/angular-starter`, `apps/site`, `apps/playground`, `@formancy/cli` | Fetch nothing from a server: the starter and the playground build engines over documents of their own, the site's `POST /f/visitors/submissions` is a drawn receipt, and the CLI prints types |
 
 ## Consequences
@@ -251,7 +272,16 @@ same person by the same list, and the list always the server's.
   and then fails it — a person waits to be told nothing they can act on. A function answering an
   anonymous sender without asking its directory keeps such public forms open meanwhile. The server
   caches no answer; a deployment that must, caches. A form that does not ask is not touched.
-- **Building two engines to find out whether a document asks** costs a few milliseconds the first
+- **A failure after the challenge costs an anonymous sender the challenge they solved.** The
+  challenge is spent before the response reaches the replay, as for every refusal after it, so a
+  `500` or a stall there is answered `400 challenge_spent` if the page retries with the same
+  solution; it must ask for a new one. The response's token is not spent, so the retry with a new
+  solution is stored once.
+- **A resume that fails writes nothing.** The roles are asked before a draft's rebind is written, so
+  the report of what a change took goes out with the resume that succeeds. The report is still
+  given once: a resume whose reply is lost after the rebind is written — a connection dropped —
+  leaves the draft current and the report unsaid, as before this record (SAFETY-ANALYSIS B2).
+- **Building the engines to find out whether a document asks** costs a few milliseconds the first
   time a process meets a version, and the answer is kept, never evicted: one small entry for each
   version handed out since the process started.
 - **Removing the option strands what it published.** A current version calling `hasRole`, published
