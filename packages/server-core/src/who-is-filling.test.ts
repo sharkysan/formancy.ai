@@ -90,10 +90,10 @@ describe('whether a form asks who is filling it in', () => {
     expect(asks(form([{ target: 'note', kind: 'required', cel: 'hasRole("reviewer") && nowhere == 1' }]))).toBe(false)
   })
 
-  // Building the engines to find out costs milliseconds a read (2.3 ms for the playground's starter,
-  // 3.7 ms for one that asks, measured 2026-12-16), where the read otherwise costs a lookup. A
-  // version is immutable (0025) and its hash names its content, so the answer is kept by the hash
-  // and the engines built once.
+  // Building the engines to find out costs milliseconds a read (2.3 ms for the playground's starter
+  // before it asked, 3.7 ms for it with a rule that asks, measured 2026-12-16), where the read
+  // otherwise costs a lookup. A version is immutable (0025) and its hash names its content, so the
+  // answer is kept by the hash and the engines built once.
   test('is kept by the schema hash, so the engine is built once for a version', () => {
     const answered = asksWhoIsFilling({ schema: form([{ target: 'note', kind: 'required', cel: 'hasRole("reviewer")' }]), schemaHash: 'kept-by-hash' })
 

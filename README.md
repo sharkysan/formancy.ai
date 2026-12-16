@@ -588,6 +588,14 @@ it: choose French there, in either builder, and every message still to translate
 is marked beside its English — and a model of your own can be asked for them, through the
 same relay as describing a change, with each message reviewed before any of it lands.
 
+**Viewing as**, over the form, says who is filling it in. The page opens for nobody, holding no
+role; choose a reviewer and an internal note appears at the top of the starter, required, in both
+renderers, and *Rules* says why for the same viewer: `hasRole("reviewer")`, answered from the roles
+the host hands the engine. Each viewer gets a new pair of engines, opened with what was typed, which
+is what a host does when the viewer changes; the line under the switch says the builders' scenarios
+and translation previews still judge with no role
+([0265](./docs/decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
+
 **Describe a change in words** under *Fields*, in either builder, and the playground
 shows the exact request it would send a model — it calls none, because formancy.ai asks no
 other site for anything. Copy it into a chat of your own, paste the answer back, and the

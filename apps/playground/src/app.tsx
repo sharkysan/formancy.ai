@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useMonaco } from '@monaco-editor/react'
-import { createFormEngine } from '@formancy/core'
 import type { Scenario } from '@formancy/core/authoring'
 import { validateSchema } from '@formancy/spec/validate'
 import formancySchemaJson from '@formancy/spec/schema.json'
@@ -17,7 +16,7 @@ import {
 } from '@formancy/react'
 import { createRichTextEditor } from '@formancy/tiptap'
 import { playgroundUploader } from './demo-uploader.js'
-import { DEMO_CAPABILITIES, DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
+import { DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
 import { pickupPointAddition } from './demo-addition.js'
 import { besideDemo } from './demo-beside.js'
 import { createBuilderSession, createDraftRun, createPromptRun, createRelay, createTranslationRun } from '@formancy/builder-core'
@@ -39,8 +38,9 @@ import type { BuilderTab, ModelRuns } from './angular-builder-host.js'
 import type { PaneId } from './panes.js'
 import { PLACEHOLDER_SESSION, builderTextFor } from './builder-pane.js'
 import { DEMO_BLOCKS } from './demo-blocks.js'
-import { PLAYGROUND_CHECKS } from './demo-checks.js'
 import { Problem, SchemaProblems } from './problems.js'
+import { useFormPreviews } from './form-previews.js'
+import { FormSwitches } from './form-switches.js'
 
 /**
  * The playground: the whole thesis on one screen. A schema on the left, the
@@ -88,23 +88,6 @@ const REPO = 'https://github.com/sharkysan/formancy.ai'
  * site's link to this page.
  */
 const SITE = import.meta.env.DEV ? 'http://localhost:4384/' : '/'
-
-/**
- * The playground's stand-in for a camera.
- *
- * `widget: "scanner"` needs a host to supply the camera, the permission prompt and the
- * decoder, because no renderer may own any of the three
- * ([0071](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0071-a-scanner-is-supplied-not-built.md)).
- * This page has none of them and is not going to grow a decoder to demonstrate a
- * widget, so it supplies the honest version: a prompt, exactly as the rich-text link
- * button asks for an address rather than building a dialog this project would then own
- * the accessibility of.
- *
- * It demonstrates everything about the widget except the decoding — the button, its
- * name, the value landing in the engine, and the `pattern` refusing a scan the same way
- * it refuses typing. `window.prompt` even has the contract's own shape: a string, or
- * `null` when somebody cancels.
- */
 
 export function App() {
   const [demo, setDemo] = useState(() => initialDemo(window.location.search).id)
@@ -232,15 +215,6 @@ export function App() {
     })
   }
 
-  /*
-   * The form opened again with what each renderer held, read-only or to edit (0258): a stored
-   * record shown to be looked at is the same answers in a form that offers nothing to change. Kept
-   * with the document it was opened over, so an edit to the JSON opens a new form, to edit, rather
-   * than an empty record nobody can fill.
-   */
-  const [reopening, setReopening] = useState<{ source: string; readOnly: boolean; answers: Readonly<Record<string, unknown>> } | undefined>(undefined)
-  const reopened = reopening?.source === source ? reopening : undefined
-
   const parsed = useMemo(() => {
     try {
       return { document: JSON.parse(source) as unknown }
@@ -254,60 +228,7 @@ export function App() {
     return validateSchema(parsed.document)
   }, [parsed])
 
-  // A fresh engine per valid schema: the playground shows what a consumer
-  // gets, and a consumer gets a new engine when the schema changes.
-  const built = useMemo(() => {
-    if (validated === undefined || !validated.valid) return undefined
-    /*
-     * One engine per renderer, from one schema, with its own id namespace.
-     *
-     * Not a shared instance, and not an oversight. Element ids are minted from
-     * the form id — `f:everything:email:control` — so two renderers of one
-     * schema on one page emit every id twice, and a duplicate id breaks exactly
-     * the two things the engine mints them for: `<label for>` and
-     * `aria-describedby` both resolve to the FIRST match in the document, which
-     * here would be the other framework's. Each renderer is correct about its
-     * own tree and neither can see the collision, which is why the engine takes
-     * a `formId` rather than the renderers taking a prefix
-     * ([0021](../../../docs/decisions/0021-engine-owns-aria.md)).
-     *
-     * The cost is that the two previews hold their own answers rather than
-     * mirroring each other. That is the right trade for what this demonstrates:
-     * the claim is that one engine build behaves identically under both
-     * renderers, which is shown by filling the same field in each and getting
-     * the same validation — not by one typing into the other.
-     */
-    const forRenderer = (formId: string) =>
-      createFormEngine({
-        schema: validated.schema,
-        formId,
-        // Fixed for the engine's lifetime, so switching locale rebuilds it —
-        // which is exactly what the spec says must happen, because snapshots
-        // are identity-stable and a locale moving under them would leave
-        // every cached one stale.
-        locale,
-        capabilities: DEMO_CAPABILITIES,
-        // This tab is the deployment. A `check` names a validator and carries no
-        // expression, so with nothing here a document naming one fails CLOSED:
-        // the field shows an error the visitor cannot clear and nothing says that
-        // the deployment, not the answer, is what is missing.
-        checks: PLAYGROUND_CHECKS,
-        ...(reopened === undefined ? {} : { readOnly: reopened.readOnly, initialValue: reopened.answers[formId] }),
-      })
-
-    try {
-      return { engine: forRenderer('react'), angular: forRenderer('angular') }
-    } catch (error) {
-      // validateSchema passed but the engine refused: an expression error or a
-      // dependency cycle. Exactly what a form author needs to see verbatim.
-      return { engineError: error instanceof Error ? error.message : String(error) }
-    }
-  }, [validated, locale, reopened])
-
-  const reopen = (readOnly: boolean): void => {
-    if (built?.engine === undefined) return
-    setReopening({ source, readOnly, answers: { react: built.engine.value(), angular: built.angular.value() } })
-  }
+  const { built, viewer, readOnly, openReadOnly, viewAs } = useFormPreviews(validated?.valid === true ? validated.schema : undefined, locale)
 
   return (
     <div className="app">
@@ -425,7 +346,7 @@ export function App() {
           scenarios={scenarios}
           sample={examples?.sample}
           onScenarios={keepScenarios}
-          preview={built?.engine}
+          preview={built?.engine === undefined ? undefined : built}
           relay={relay}
           runs={runs}
           suggestions={opened?.suggestions}
@@ -456,10 +377,7 @@ export function App() {
               // disagree: the drop edits the document, the document rewrites
               // the JSON, and the JSON rebuilds this engine.
               <>
-                <label className="read-only-switch">
-                  <input type="checkbox" checked={reopened?.readOnly === true} onChange={(event) => reopen(event.target.checked)} />
-                  Read-only
-                </label>
+                <FormSwitches locale={locale} readOnly={readOnly} onReadOnly={openReadOnly} viewer={viewer} onViewer={viewAs} />
                 <FormancyArrangeSurface
                   session={session ?? PLACEHOLDER_SESSION}
                   layout="web"
@@ -500,7 +418,7 @@ export function App() {
                                 ref={setThemeHost}
                                 style={overrides}
                               >
-                                <FormancyProvider engine={built.engine} key={`${source}:${String(reopened?.readOnly === true)}`}>
+                                <FormancyProvider engine={built.engine} key={`${source}:${String(readOnly)}`}>
                                   <ErrorSummary />
                                   <FormancyForm layout="web" review fieldAddition={pickupPointAddition} fieldBeside={besideDemo} />
                                 </FormancyProvider>
@@ -538,13 +456,6 @@ export function App() {
   )
 }
 
-/**
- * The JSON editor, in the page's colours.
- *
- * Monaco draws its own surface, so a dark workbench around the stock light
- * editor reads as two products glued together. Keys, strings and literals
- * take the same three colours the landing page gives them.
- */
 /**
  * The mark — the same one as the favicon and the landing page's bar. Hidden
  * from assistive technology: the link text beside it already says the name.

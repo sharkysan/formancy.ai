@@ -11,6 +11,8 @@ import type { FormI18n } from '@formancy/spec'
 export const STARTER_MESSAGES: FormI18n['messages'] = {
   en: {
     intro: 'Every field type except the two that nest, in one form.',
+    internalNote: 'Internal note',
+    'internalNote.help': 'For the team handling the order. A reviewer is asked for one.',
     'section.you': 'About you',
     'section.where': 'Where it goes',
     'section.order': 'What you want',
@@ -94,6 +96,8 @@ export const STARTER_MESSAGES: FormI18n['messages'] = {
   },
   de: {
     intro: 'Jeder Feldtyp ausser den zwei verschachtelnden, in einem Formular.',
+    internalNote: 'Interne Notiz',
+    'internalNote.help': 'Für das Team, das die Bestellung bearbeitet. Wer prüft, wird um eine gebeten.',
     'section.you': 'Über Sie',
     'section.where': 'Lieferadresse',
     'section.order': 'Ihre Bestellung',

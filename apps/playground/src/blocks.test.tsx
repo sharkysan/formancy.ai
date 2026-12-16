@@ -24,7 +24,8 @@ vi.mock('@monaco-editor/react', () => ({
 
 afterEach(cleanup)
 
-const CLOCK = { now: () => 0, today: () => '2026-10-09', random: () => 0.5 }
+/** A fixed clock, and nobody viewing: the starter asks who is filling it in, so its engine needs roles (0261). */
+const CLOCK = { now: () => 0, today: () => '2026-10-09', random: () => 0.5, roles: () => [] }
 
 describe('the demo block', () => {
   test('lands in the starter with its keys made unique, and its rule follows them', () => {

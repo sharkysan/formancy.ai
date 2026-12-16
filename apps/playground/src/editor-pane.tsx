@@ -1,4 +1,3 @@
-import type { FormEngine } from '@formancy/core'
 import type { Scenario } from '@formancy/core/authoring'
 import type { BuilderTab } from './angular-builder-host.js'
 import { useMemo } from 'react'
@@ -7,6 +6,7 @@ import type { BuilderBlock, BuilderSession, Relay } from '@formancy/builder-core
 import type { ModelRuns } from './angular-builder-host.js'
 import { FoldPane } from './panes.js'
 import { BuilderBody } from './builder-pane.js'
+import type { FormPreview } from './form-previews.js'
 import { ThemePane } from './theme-pane.js'
 import type { Suggestion } from './suggestions.js'
 
@@ -73,8 +73,8 @@ export function EditorPane({
   /** Where every example starts: the form's fictional sample, if it has examples. */
   sample: Readonly<Record<string, unknown>> | undefined
   onScenarios: (next: readonly Scenario[]) => void
-  /** The form pane's engine, whose answers the rules tab explains. */
-  preview: FormEngine | undefined
+  /** The form pane's engine, whose answers the rules tab explains, for the viewer it was built for. */
+  preview: FormPreview | undefined
   /** The page's model: a person carrying each turn, for both builders' prompt panes. */
   relay: Relay
   /** The model runs, held by the page so they outlive the Build view (0163, 0164). */
@@ -157,6 +157,13 @@ export function EditorPane({
   )
 }
 
+/**
+ * The JSON editor, in the page's colours.
+ *
+ * Monaco draws its own surface, so a dark workbench around the stock light
+ * editor reads as two products glued together. Keys, strings and literals
+ * take the same three colours the landing page gives them.
+ */
 export function defineNightTheme(monaco: ThemeHost): void {
   monaco.editor.defineTheme('formancy-night', {
     base: 'vs-dark',

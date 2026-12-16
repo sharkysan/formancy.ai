@@ -133,23 +133,60 @@ export const DEMO_OPTIONS_SOURCES: OptionsSources = {
   },
 }
 
+/**
+ * The playground's stand-in for a camera.
+ *
+ * `widget: "scanner"` needs a host to supply the camera, the permission prompt and the
+ * decoder, because no renderer may own any of the three
+ * ([0071](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0071-a-scanner-is-supplied-not-built.md)).
+ * This page has none of them and is not going to grow a decoder to demonstrate a
+ * widget, so it supplies the honest version: a prompt, exactly as the rich-text link
+ * button asks for an address rather than building a dialog this project would then own
+ * the accessibility of.
+ *
+ * It demonstrates everything about the widget except the decoding — the button, its
+ * name, the value landing in the engine, and the `pattern` refusing a scan the same way
+ * it refuses typing. `window.prompt` even has the contract's own shape: a string, or
+ * `null` when somebody cancels.
+ */
 export const DEMO_SCANNER: Scanner = async ({ label }) => window.prompt(`Stand-in for a camera. What does the code for "${label}" read?`)
 
-/**
- * The clock the rules read, and who is viewing, for both renderers' engines and the rules tab's
- * explanation alike, so a rule is explained by the date and the viewer the form beside it used.
- *
- * A visitor is nobody in particular, so the viewer holds no role, and a rule asking for one shows
- * what it shows somebody holding none. Said rather than left out: without `roles` the engine
- * refuses a document calling `hasRole` (0261), and a visitor read a sentence meant for a host where
- * the form should have been.
- */
-export const DEMO_CAPABILITIES: CapabilitySource = {
+/** The clock the rules read, the same for every viewer. */
+const CLOCK = {
   now: () => Date.now(),
   today: () => new Date().toISOString().slice(0, 10),
   random: () => Math.random(),
-  roles: () => [],
 }
+
+/** Who the playground can be viewed as. What the switch calls each is the form switches' (`form-switches.tsx`), in the form's language. */
+export type ViewerId = 'nobody' | 'reviewer'
+
+/** Somebody the playground can be viewed as: what the page's *Viewing as* switch offers. */
+export interface Viewer {
+  readonly id: ViewerId
+  /**
+   * The clock and their roles, for both renderers' engines and the rules tab's explanation alike,
+   * so a rule is explained by the date and the viewer the form beside it used. Made once per
+   * viewer, and `roles()` closes over a list that never changes, as 0261 asks of a host: another
+   * viewer is another source, and so another pair of engines, rather than this one answering otherwise.
+   */
+  readonly capabilities: CapabilitySource
+}
+
+function viewer(id: ViewerId, roles: readonly string[]): Viewer {
+  return { id, capabilities: { ...CLOCK, roles: () => roles } }
+}
+
+/**
+ * Who the playground can be viewed as, the first being who it opens as.
+ *
+ * Nobody first, as a visitor is nobody in particular, so a rule asking for a role shows what it shows
+ * somebody holding none. Said rather than left out: without `roles` the engine refuses a document
+ * calling `hasRole` (0261), and a visitor read a sentence meant for a host where the form should have
+ * been. Then a reviewer, the role the starter's internal note asks for, so a visitor can watch a rule
+ * answer differently for somebody else.
+ */
+export const VIEWERS: readonly [Viewer, ...Viewer[]] = [viewer('nobody', []), viewer('reviewer', ['reviewer'])]
 
 /**
  * Where a visitor takes the model's turn: a chat of their own, in a new tab.

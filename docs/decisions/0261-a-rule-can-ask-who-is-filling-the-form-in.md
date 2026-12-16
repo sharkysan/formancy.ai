@@ -1,7 +1,9 @@
 # 0261 — A rule can ask who is filling the form in, and a host that cannot say is refused
 
 - **Status:** accepted; `@formancy/server` composing no roles and so refusing every document that
-  calls `hasRole`, superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md), which gives it `senderRoles`
+  calls `hasRole`, superseded in part by [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md), which gives it `senderRoles`;
+  the playground's starter not demonstrating it, superseded in part by
+  [0265](0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)
 - **Date:** 2026-12-14
 - **Deciders:** Daniel Bacher
 - **Verified by:**
@@ -241,6 +243,12 @@ not from a field quietly enabled for everybody.
   viewer into the builder pane's preview, and add a control the browser gate measures at four
   viewports. The playground does run a document calling `hasRole` pasted into it, for a viewer
   holding no role, and its rules tab says so (`editor-pane.test.tsx`).
+
+  > **Superseded in part by [0265](0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md):**
+  > the starter shows an internal note, required, only to a reviewer, on a field of its own, and a
+  > *Viewing as* switch beside Read-only builds both previews' engines again for the viewer chosen,
+  > with the answers each held, and hands the rules tab the capabilities they were built with. It
+  > opens as nobody, as decided here.
 - **It says nothing about who a person is.** Which roles somebody holds is the host's to establish
   and to hand over; nothing here reads a session, a token or an identity provider.
 
