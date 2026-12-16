@@ -181,6 +181,16 @@ function severityOf(changes: readonly Change[]): 'none' | 'compatible' | 'lossy'
 // --------------------------------------------------------------- server tools
 
 /**
+ * What a schema hash is: `@formancy/spec`'s `schemaHash`, a SHA-256 in lowercase hexadecimal, which
+ * the server also stores and answers with.
+ *
+ * A `basedOn` is held to it before anything is sent, because the server reads an empty or blank
+ * header as no header: a `basedOn` of `""` would publish over whatever is current, the lost update it
+ * exists to refuse (0264). The tool's input schema uses the same pattern, so a model is told the shape.
+ */
+export const SCHEMA_HASH = /^[0-9a-f]{64}$/
+
+/**
  * Publish, but check first.
  *
  * The local validation is not an optimisation. A model that gets a 422 back
@@ -204,6 +214,17 @@ export async function publishForm(
    */
   basedOn?: string,
 ): Promise<ToolResult> {
+  if (basedOn !== undefined && !SCHEMA_HASH.test(basedOn)) {
+    return {
+      ok: false,
+      summary:
+        `Not published: basedOn is not a schema hash, and sent as it is the server would read it as ` +
+        `no basedOn at all. Pass the basedOn propose_form_edit or get_form gave, or leave it out to ` +
+        `create a form.`,
+      data: { basedOn },
+    }
+  }
+
   const checked = validateForm(document)
   if (!checked.ok) {
     return {
@@ -219,11 +240,13 @@ export async function publishForm(
    * older version over a newer one discards that version's change entirely —
    * and the publish succeeds, so nothing reports it.
    *
-   * So the hash goes with the publish and the server compares it as it writes
-   * (0092). This compared it here, against a version it read first, and then
-   * published without it: another publish landing between the read and the
-   * write was overwritten with `ok: true`. A check made before the write can
-   * always be overtaken, so there is no second one here (0264).
+   * So the hash goes with the publish and the server compares it (0092). This
+   * compared it here, against a version it read first, and then published
+   * without it: another publish landing between the read and the write was
+   * overwritten with `ok: true`. A check a round trip before the write is the
+   * widest window there is, so there is no second one here. The server's own
+   * comparison also comes before its write, which leaves a narrower window
+   * open on the server until its own fix (0264).
    */
   return request(
     access,
@@ -254,7 +277,8 @@ function overtaken(path: string, basedOn: string, { current }: VersionChanged): 
       ok: false,
       summary:
         `Not published: nothing is published at "${path}", so there is nothing for this edit to be based on. ` +
-        `Check the path; to create the form, publish without basedOn.`,
+        `The path may be wrong, or this may be another server than the one the edit came from, or the ` +
+        `form may have been taken away. Stop, and ask the person whether the form should be created at this path.`,
       data: { basedOn },
     }
   }

@@ -17,8 +17,14 @@ import { describe, expect, test } from 'vitest'
  *
  * So the source is read, not the build, since a bundled package leaves no import in the output to
  * find. Every `@formancy/*` that a published package's shipped source names must be in its
- * `dependencies`, `peerDependencies` or `optionalDependencies`. MCP's tsdown is also told to bundle no
- * dependency at all (`deps.onlyBundle: []`), which refuses the same import at build time.
+ * `dependencies`, `peerDependencies` or `optionalDependencies`. This is the guard for every published
+ * package. MCP's build refuses the same import as well (its `tsdown.config.ts`), which no other
+ * package's does.
+ *
+ * **Only formancy's own packages.** A third-party package imported from shipped source while the
+ * manifest lists it only as a devDependency is not this test's business yet: `@formancy/angular` and
+ * `@formancy/builder-angular` do exactly that with `@angular/common`, and widening the guard is its
+ * own change (`docs/architecture/11-risks-and-debt.md`).
  *
  * **Every import form, by TypeScript's own scanner.** `ts.preProcessFile` reads `import … from`, a
  * side-effect `import '…'`, `export … from`, `import type`, `import x = require(…)` and a dynamic
@@ -66,7 +72,10 @@ function reached(entries: readonly string[], sources: ReadonlyMap<string, string
     for (const specifier of specifiersOf(sources.get(file)!)) {
       if (!specifier.startsWith('.')) continue
       const target = resolveRelative(file, specifier, files)
-      if (target !== undefined) pending.push(target)
+      // Not skipped: whatever lies past a hop the reader cannot follow would ship unread.
+      if (target === undefined)
+        throw new Error(`${file} imports '${specifier}', which is none of the package's source files: teach this reader where it resolves`)
+      pending.push(target)
     }
   }
   return seen
@@ -103,11 +112,13 @@ function sourcesUnder(directory: string): Map<string, string> {
 }
 
 /** The string literals of the `entry` array in a tsdown configuration, read from its syntax tree. */
-function tsdownEntries(file: string): string[] {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest)
+function tsdownEntries(file: string, text = readFileSync(file, 'utf8')): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
   let entries: string[] | undefined
   const visit = (node: ts.Node): void => {
     if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'entry') {
+      // One list per file, since a second build in the same file would otherwise go unread.
+      if (entries !== undefined) throw new Error(`${file} names more than one entry, which this reader cannot follow`)
       if (!ts.isArrayLiteralExpression(node.initializer) || !node.initializer.elements.every(ts.isStringLiteral)) {
         throw new Error(`${file}: an entry that is not a list of strings, which this reader cannot follow`)
       }
@@ -164,6 +175,13 @@ function publishedPackages(): Array<{ dir: string; manifest: Manifest & { name: 
     })
 }
 
+/**
+ * The packages, read once for the file: walking every package's sources takes long enough under
+ * coverage that doing it per test ran close to the test timeout.
+ */
+let readOnce: ReturnType<typeof publishedPackages> | undefined
+const thePublishedPackages = (): ReturnType<typeof publishedPackages> => (readOnce ??= publishedPackages())
+
 /** A sentence for each formancy package a published package's shipped source imports without depending on it at runtime. */
 function strayImports(packages: ReturnType<typeof publishedPackages>): string[] {
   return packages.flatMap(({ manifest, sources, ships }) => {
@@ -215,10 +233,26 @@ describe('what a published package’s shipped source imports from formancy', ()
     expect([...reached(['p/src/index.ts'], sources)].sort()).toEqual(['p/src/deeper/index.ts', 'p/src/index.ts', 'p/src/shared.ts'])
   })
 
+  test('refuses a relative import it cannot find, rather than stopping there', () => {
+    // A hop the reader cannot follow is a file it does not read: everything past it would ship unread,
+    // and the walk would report a clean package it never finished.
+    const sources = new Map([['p/src/index.ts', "export * from './moved.js'"]])
+
+    expect(() => reached(['p/src/index.ts'], sources)).toThrow("p/src/index.ts imports './moved.js'")
+  })
+
+  test('refuses a tsdown configuration naming more than one entry, rather than reading only the last', () => {
+    // Two configurations in one file, each with its own `entry`: keeping one list would leave the other
+    // build's sources out of the walk, and a stray import there would pass.
+    const text = "export default defineConfig([{ entry: ['src/a.ts'] }, { entry: ['src/b.ts'] }])"
+
+    expect(() => tsdownEntries('p/tsdown.config.ts', text)).toThrow('more than one entry')
+  })
+
   test('is asking about the real packages, from the entries their builds are given', () => {
     // A guard on the guard: the assertion below is about absence, so a walk that found nothing would
     // pass it. Each kind of entry is named, so a reader that stopped finding one fails here.
-    const packages = publishedPackages()
+    const packages = thePublishedPackages()
     const named = (name: string) => packages.find(({ manifest }) => manifest.name === name)!
     expect(packages.length).toBeGreaterThan(10)
     // tsdown's `entry`, two of them for a package with a command.
@@ -237,6 +271,9 @@ describe('what a published package’s shipped source imports from formancy', ()
   })
 
   test('is a runtime dependency of the package, never only a devDependency', () => {
-    expect(strayImports(publishedPackages())).toEqual([])
+    // The defect: a devDependency imported from shipped source resolves, type-checks and is bundled.
+    // `@formancy/server` imported by MCP's `tools.ts` built into 7.51 MB of MCP with every other
+    // gate green, and `@formancy/server-core` into MCP's bundle past tsdown's `onlyBundle`.
+    expect(strayImports(thePublishedPackages())).toEqual([])
   })
 })

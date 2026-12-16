@@ -1,4 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'tsdown'
+
+const manifest = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as {
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+}
 
 export default defineConfig({
   entry: ['src/index.ts', 'src/main.ts'],
@@ -11,9 +17,17 @@ export default defineConfig({
   // survives but the file is not executable, and the client reports that it
   // could not start the server rather than why.
   shims: true,
-  // Bundle no package at all, and fail the build if one would be. tsdown carries inside whatever
-  // is not a dependency, and `@formancy/server` is a devDependency here for the tests (0264): one
-  // import of it from the shipped source built cleanly into 7.5 MB of server, with a win32-only
-  // argon2 binary. A clean build bundles nothing, so the list is empty.
-  deps: { onlyBundle: [] },
+  // Carry no package inside, and fail the build where one would be carried or imported without
+  // being a runtime dependency. tsdown bundles whatever is not a dependency, and the server and
+  // server-core are devDependencies here for the tests (0264). Two routes in, one option each:
+  // - `onlyBundle: []` refuses a package resolved from `node_modules`, so a third party. It does
+  //   not see a workspace package, which pnpm resolves through a link to its own directory:
+  //   server-core built cleanly into MCP's bundle past it.
+  // - So `neverBundle` leaves every formancy package outside as an import, and `onlyImport`
+  //   refuses an import of anything the manifest does not depend on at runtime.
+  deps: {
+    onlyBundle: [],
+    neverBundle: [/^@formancy\//],
+    onlyImport: Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }),
+  },
 })

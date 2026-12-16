@@ -482,13 +482,14 @@ describe('publishing against the version the edit was based on', () => {
     }
   }
 
-  test('reads nothing before it writes: the server compares the hash as it publishes', async () => {
+  test('reads nothing before it writes: the server compares the hash', async () => {
     /*
      * The lost update, which is the one mistake an agent makes that nobody
      * sees until the form is wrong. This compared the hash against a version
      * it read first and then published without it, so a publish landing in
-     * between was overwritten. A check before the write can always be
-     * overtaken: the server's, made as it writes, is the only one (0092, 0264).
+     * between was overwritten. A comparison a round trip before the write is
+     * one more window than the server's own, so the server's is the only one
+     * (0092, 0264).
      * Whether the server refuses is the server's to say, and
      * `real-server.test.ts` asks it; what a stub can see is that nothing is
      * read first.
@@ -499,6 +500,24 @@ describe('publishing against the version the edit was based on', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual(['POST https://forms.example/forms'])
+  })
+
+  test('refuses a basedOn that is no schema hash, and sends nothing', async () => {
+    /*
+     * The server reads an empty or blank header as no header, and `fetch`
+     * trims a blank one to empty: called directly, as the package exports it,
+     * `publishForm` with `basedOn: ''` published over whatever was current.
+     * The tool's input schema refuses it too; this is the function's own.
+     */
+    for (const basedOn of ['', '   ', 'not-a-hash', schemaHash(document).toUpperCase()]) {
+      const { access, calls } = serverOn(document)
+
+      const result = await publishForm(access, 'contact', document, basedOn)
+
+      expect(result.ok).toBe(false)
+      expect(result.summary).toContain('basedOn is not a schema hash')
+      expect(calls).toEqual([])
+    }
   })
 
   test('and without one, publishes as it always did', async () => {

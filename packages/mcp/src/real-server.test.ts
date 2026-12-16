@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { createApp } from '@formancy/server'
@@ -69,8 +69,10 @@ beforeAll(async () => {
     senderRoles: ({ actor }) => (actor === undefined ? [] : ['reviewer']),
   })
   app = server
-  // The other author arrives through the server's own hook, so the window is the real one, however
-  // MCP's publish is put together: after everything it sent before, and before its write is handled.
+  // The other author arrives through the server's own hook, so the client's window is the real one,
+  // however MCP's publish is put together: after everything it sent before, and before the server
+  // starts on its write. The server's own span, from its read of the current version to its write,
+  // is past this hook and not reached by it.
   server.addHook('onRequest', async (request) => {
     const competing = beforeTheAgentsNextPublish
     if (competing === undefined || request.method !== 'POST' || request.url !== '/forms' || request.headers.authorization !== undefined) return
@@ -89,6 +91,11 @@ beforeAll(async () => {
   await publishedByAnotherAuthor('review', review)
 
   baseUrl = await server.listen({ port: 0, host: '127.0.0.1' })
+})
+
+afterEach(() => {
+  // A competing publish a case armed and its publish never reached would land in the next case's.
+  beforeTheAgentsNextPublish = undefined
 })
 
 afterAll(async () => {
@@ -118,7 +125,10 @@ async function call(apiKey: string, name: string, args: Record<string, unknown> 
   await Promise.all([server.connect(serverSide), client.connect(clientSide)])
   try {
     const result = await client.callTool({ name, arguments: args })
-    return result.structuredContent as { ok: boolean; summary: string; data?: unknown }
+    if (result.structuredContent !== undefined) return result.structuredContent as { ok: boolean; summary: string; data?: unknown }
+    // Arguments outside a tool's input schema are refused by the SDK before the tool runs, in text.
+    const text = (result.content as Array<{ text?: string }>).map((part) => part.text ?? '').join('')
+    return { ok: result.isError !== true, summary: text }
   } finally {
     await client.close()
   }
@@ -213,6 +223,11 @@ describe('the server tools, with something that is not a key', () => {
  * the edit was based on. MCP compared it with a version it read itself and then published without it,
  * so a publish landing between that read and the write was overwritten with `ok: true`. The server makes
  * the comparison, as it does for a builder, when the publish declares the hash it was based on.
+ *
+ * These hold MCP's half. The server's own comparison is not made in the write: it reads the current
+ * version, does more work, and then writes, and a publish landing in that span is not refused. That
+ * window is narrower than MCP's round trip was, is the server's, and is open until its own fix
+ * (`docs/architecture/11-risks-and-debt.md`); nothing here places a publish inside it.
  */
 describe('publishing an edit based on a version', () => {
   const based = (id: string, extra?: string) => ({
@@ -235,9 +250,11 @@ describe('publishing an edit based on a version', () => {
     expect(await currentAt('roster')).toMatchObject({ version: 2 })
   })
 
-  test('is refused when another author publishes between what MCP read and its write, and theirs stays current', async () => {
-    // The race: whatever MCP checks before it writes, another publish can land after the check. Only
-    // the server, comparing as it writes, can refuse it, and only if the publish says what it was based on.
+  test('is refused when another author publishes before the server takes the agent’s publish, and theirs stays current (the client’s window)', async () => {
+    // The client's race: whatever MCP checks before it sends, another publish can land after the check.
+    // The hook lands it after MCP's last request and before the server starts on the publish, so this
+    // holds MCP to handing the comparison to the server. It does not reach the server's own span from
+    // its read of the current version to its write, which stays open (see above).
     await publishedByAnotherAuthor('handover', based('handover'))
     const proposed = await call(key, 'propose_form_edit', { path: 'handover', document: based('handover', 'agents') })
     const { basedOn } = proposed.data as { basedOn: string }
@@ -268,14 +285,29 @@ describe('publishing an edit based on a version', () => {
     expect(await currentAt('rota')).toMatchObject({ version: 2, schemaHash: theirs.schemaHash })
   })
 
-  test('is refused when nothing is published at the path, and nothing is created', async () => {
-    // An edit based on a form this server does not have — a path mistyped, or another installation's.
-    // Published anyway, it would become version 1 of a form the agent believes has a history.
+  test('is refused when basedOn is empty, rather than sent as a header the server reads as none', async () => {
+    // An empty basedOn declares nothing, and the server reads an empty header as no header: sent, it
+    // published over the other author's version with `ok: true`, where main's own comparison refused it.
+    await publishedByAnotherAuthor('ledger', based('ledger'))
+    const theirs = await publishedByAnotherAuthor('ledger', based('ledger', 'theirs'))
+
+    const result = await call(key, 'publish_form', { path: 'ledger', document: based('ledger', 'agents'), basedOn: '' })
+
+    expect(result.ok).toBe(false)
+    expect(result.summary).toContain('basedOn')
+    expect(await currentAt('ledger')).toMatchObject({ version: 2, schemaHash: theirs.schemaHash })
+  })
+
+  test('is refused when nothing is published at the path, nothing is created, and the agent asks rather than retries', async () => {
+    // An edit based on a form this server does not have — a path mistyped, another installation's, or a
+    // form taken away. Published anyway, it would become version 1 of a form the agent believes has a
+    // history, so the agent is sent to the person, not told how to publish past the refusal (0092).
     const result = await call(key, 'publish_form', { path: 'nowhere', document: based('nowhere'), basedOn: 'a'.repeat(64) })
 
     expect(result.ok).toBe(false)
-    expect(result.summary).toContain('Not published')
     expect(result.summary).toContain('nothing is published at "nowhere"')
+    expect(result.summary).toContain('ask the person whether the form should be created at this path')
+    expect(result.summary).not.toContain('without basedOn')
     expect(await currentAt('nowhere')).toEqual({ status: 404 })
   })
 })

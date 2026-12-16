@@ -319,9 +319,27 @@ landing between that read and its write is replaced, with `ok: true` (SAFETY-ANA
 `basedOn` already stale when it reads is refused. Reachable only by an editor's or an
 administrator's session token in `FORMANCY_API_KEY`, within its fifteen minutes, since a key is
 refused (above). Reproduced against a real server on 2026-12-16 with the other publish placed in
-that window. The next release sends the hash with the publish, and the server compares it as it
-writes
+that window. The next release sends the hash with the publish and leaves the comparison to the
+server, which narrows the window to the server's own (below) and does not close it
 ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**`@formancy/server`, from `0.3.0`, can let a publish that declares its base replace a version
+published concurrently.** The comparison 0092 added is made before the write, not in it: the publish
+reads the form's current version, compares, then lists the form's versions, takes the next number
+and runs the form's examples, and only then writes, and the write moves the form's current version
+whatever happened in between. A publish completing inside that span is replaced, and the declaring
+one answers `201`. Reproduced on 2026-12-16 on the memory storage, with the other publish placed
+inside it: the declaring publish, based on version 1, became version 3 over the other author's
+version 2. On PostgreSQL, read from `postgres-storage.ts` and not run, the write updates
+`current_version_id` unconditionally, so the same interleaving replaces it there too, and one landing
+after the version number is taken fails the `UNIQUE (form_id, version)` index with a `500` instead.
+The span is the server's work between its read and its write, not a client's round trip, so it is
+narrow, and it reaches a builder as it reaches MCP. The replaced version stays stored and readable, as
+every published version does
+([0025](../decisions/0025-immutability-in-the-database.md)); what is lost is that anybody was told.
+Open on 2026-12-16, and not fixed by the change to MCP above; it needs a conditional write or a lock
+in both storages, and its own change
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md), SAFETY-ANALYSIS E4).
 
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,

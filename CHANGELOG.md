@@ -26,8 +26,10 @@ bearer header. Its suite now runs the server tools through the protocol against 
 `@formancy/server` on loopback, with a key the server minted, and fails if either side renames the
 header; the server and server-core are devDependencies of `@formancy/mcp` for it, which no consumer
 installs. So that the server stays out of MCP's package, a guard fails when a published package's
-shipped source imports a formancy package it does not depend on at runtime, and MCP's build refuses to
-bundle any package: one import of the server built cleanly into 7.5 MB of it before either
+shipped source imports a formancy package it does not depend on at runtime, and MCP's build fails when
+it would carry a package from `node_modules` inside or import a formancy package that is not among its
+runtime dependencies; before either, one import of the server built cleanly into 7.5 MB of it, and one
+of server-core into MCP's bundle
 ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **Fixed: `@formancy/mcp`'s `publish_form` with `basedOn` could replace another author's version without
@@ -37,14 +39,20 @@ read first and then published without declaring it, so another author's publish 
 read and its write was replaced, with `ok: true` (SAFETY-ANALYSIS E4). It was reachable only where MCP
 could publish at all: with a session token in `FORMANCY_API_KEY`, within its fifteen minutes (above).
 The hash now goes with the publish as `x-formancy-schema-hash`, as a builder's does, and the server
-compares it as it writes; MCP reads nothing first, since a check before the write can always be
-overtaken. A refusal names the version now current and hands back its document to redo the edit
-against, and a `basedOn` for a path where nothing is published is refused as such rather than as a
-`404`. Two answers change, and neither loses an update: a stale `basedOn` whose document is already
-the current one was refused, and is now answered as the server answers any republish of the current
-document, with the version that holds it and no new one; and a form published in a spec version newer
-than the tools read is no longer refused before the comparison, which the server makes on the hash it
-stored
+makes the comparison; MCP reads nothing first. That narrows the window to the server's own and does
+not close it: the server reads the current version, does more work and then writes, and a publish
+landing in that span is still not refused, for MCP or a builder, until the server's own fix. A
+`basedOn` must be a schema hash, 64 lowercase hexadecimal characters, and anything else is refused
+before a request: sent as it was, an empty one reached the server as no `basedOn` and published over
+the other author's version, where `0.14.0`'s own comparison refused it. A refusal names the version now
+current and hands back its document to redo the edit against; a `basedOn` for a path where nothing is
+published is refused as such rather than as a `404`, and the agent is told to ask the person whether
+to create the form there. Two answers change. A stale `basedOn` whose document is already the current
+one was refused, and is now answered as the server answers any republish of the current document, a
+`201` with the version that holds it and no new one, which loses nothing. And a form published in a
+spec version newer than the tools read is no longer refused, since the comparison is the server's on
+the hash it stored: given a `basedOn` from `get_form`, the tools can publish a document in their older
+version over it, which `propose_form_edit` still will not compare, so nobody was shown what it drops
 ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **Added: `@formancy/server` can ask the deployment for the roles of whoever sends a response**, so a

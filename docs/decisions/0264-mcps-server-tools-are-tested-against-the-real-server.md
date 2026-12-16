@@ -15,20 +15,30 @@
     that need the key failed again: the three management calls with `401`, and `get_form` with
     `roles: []`.
   - **The same file's *publishing an edit based on a version***, which publishes with `basedOn` over a
-    form another author changed. Before MCP sent the hash, *another author publishes between what MCP
-    read and its write* published the agent's document over theirs with `ok: true`, *the basedOn is
-    simply stale* was refused without the version now current, and *nothing is published at the path*
+    form another author changed. Before MCP sent the hash, the race case — another author's publish
+    placed, by the server's `onRequest` hook, after MCP's last request and before the server starts
+    on the agent's — published the agent's document over theirs with `ok: true`; *the basedOn is
+    simply stale* was refused without the version now current; and *nothing is published at the path*
     was refused as a bare `404`. With the server's `SCHEMA_HASH_HEADER` renamed and the server
     rebuilt, all three failed again. *Is published when nothing moved* is their guard, and passes
-    either way.
+    either way. *basedOn is empty* published over the other author's version with `ok: true` until
+    `basedOn` was held to a schema hash; `tools.test.ts`'s *refuses a basedOn that is no schema hash*
+    holds the exported function to the same.
   - **`apps/docs/src/shipped-imports.test.ts`**, which follows every published package's build entries
     through its relative imports and fails when a file it reaches imports an `@formancy/*` package the
     manifest does not name in `dependencies`, `peerDependencies` or `optionalDependencies`. With
     `import { SCHEMA_HASH_HEADER } from '@formancy/server'` planted in `tools.ts` it failed, naming
-    the file and the devDependency, where `published-packages`, `soup` and the SBOM passed. Behind it,
-    **`packages/mcp/tsdown.config.ts`**'s `deps: { onlyBundle: [] }`: with the same import, the build
-    failed, naming the packages from `node_modules` it would have bundled, where without it the build
-    exited 0 and wrote 7.51 MB, an argon2 binary for win32-x64 among it.
+    the file and the devDependency, where `published-packages`, `soup` and the SBOM passed; and with
+    `export { createMemoryStorage } from '@formancy/server-core'` planted in `index.ts`, the same.
+  - **`packages/mcp/tsdown.config.ts`**, MCP's own build, which refuses both routes a package takes
+    into its bundle. `onlyBundle: []` refuses a package resolved from `node_modules`, a third party:
+    with `publint` exported from `index.ts`, the build failed naming it. It does not see a workspace
+    package, which pnpm links to its own directory: with only that option, the server-core plant built
+    cleanly, 176.33 kB with server-core's code inside. So `neverBundle` leaves every `@formancy/*`
+    outside as an import and `onlyImport` allows an import only of what the manifest depends on at
+    runtime: with those, the server-core plant and the server plant each failed the build, naming the
+    package. Before either option, the server plant built cleanly into 7.51 MB, an argon2 binary for
+    win32-x64 among it.
   - **`apps/docs/src/published-packages.test.ts`**, *every excuse is still true*, failed once the
     suite above imported `@formancy/server` by name while the server was still excused as imported by
     nothing; that is how its entry came off.
@@ -56,7 +66,7 @@ The review of that fix found a second defect behind the first. From `0.4.0`,
 refuse when the server had moved past it. It did so by reading the form, comparing the hash itself
 and then publishing **without** the hash, so another author's publish landing between the read and
 the write was replaced with `ok: true` — the lost update of SAFETY-ANALYSIS E4, through the client
-E4 named as a defence against it. The server has refused a stale publish as it writes since
+E4 named as a defence against it. The server has refused a stale publish since
 [0092](0092-publishing-declares-what-it-opened.md), for any client that declares the version it was
 based on; MCP never declared one. Through `0.14.0` it was reachable only with a session token in
 `FORMANCY_API_KEY`, since a key was refused; fixing the key made it reachable with every key that
@@ -76,24 +86,41 @@ configured as `main.ts` configures one, with no `fetch` handed in. The header's 
 in `tools.ts`; that test, not an import, is what holds it to the server's.
 
 **The version an edit was based on goes with the publish**, as `x-formancy-schema-hash`, the header a
-builder declares it with (0092), and the server refuses the publish as it writes. MCP no longer reads
-the form first or compares anything: a check made before the write can always be overtaken, and a
-second implementation of 0092's comparison is one that can disagree with it. Every publish MCP's own
-comparison refused as overtaken, the server refuses. Two answers change, and neither loses an update.
-A stale `basedOn` with a document that is already the current one is the server's idempotent
-republish, `200` with the version that holds it, where MCP refused it. And a form published in a spec
-version newer than this MCP reads was refused before anything was compared, because MCP could not
-hash a document it could not read; the server compares the hash it stored, so that publish is decided
-like any other. MCP turns the server's `409`
-`FORM_VERSION_CHANGED` into the *Not published* answer it gave before, now naming the version that is
-there and handing back its document to redo the edit against, or saying that nothing is published at
-the path at all.
+builder declares it with (0092), and the server makes the comparison. MCP no longer reads the form
+first or compares anything: its check ran a round trip before the write, and a second implementation
+of 0092's comparison is one that can disagree with it. That narrows the window rather than closing
+it. The server's own comparison is check-then-write too: it reads the current version, then lists
+the form's versions, takes the next number and runs the form's examples, and only then writes, and
+the write moves the form's current version whatever happened in between. A publish landing in that
+span is not refused, the same for a builder as for MCP. It is the server's defect, older than this
+record, and needs a conditional write or a lock in both storages; it is accepted here and recorded in
+[§11](../architecture/11-risks-and-debt.md) until its own change.
+
+**A `basedOn` is a schema hash or nothing.** The server reads an empty or blank header as none, and
+`fetch` trims a blank one to empty, so `basedOn: ""` sent as it is would publish over whatever is
+current. The tool's input schema and the exported `publishForm` both hold it to 64 lowercase
+hexadecimal characters, `@formancy/spec`'s `schemaHash`, through one pattern, and refuse anything
+else before a request is made.
+
+Every publish MCP's own comparison refused as overtaken, the server refuses, outside its own window.
+Two answers change. A stale `basedOn` with a document that is already the current one is the
+server's idempotent republish, `201` with the version that holds it and no new one, where MCP refused
+it; nothing is lost, since the document is the one there. And a form published in a spec version
+newer than this MCP reads was refused before anything was compared, because MCP could not hash a
+document it could not read; now that publish is decided on the hash the server stored. That one can
+lose something (below). MCP turns the server's `409` `FORM_VERSION_CHANGED` into the *Not published*
+answer it gave before, now naming the version that is there and handing back its document to redo
+the edit against. Where nothing is published at the path it says so and sends the agent to ask the
+person whether the form should be created there, rather than how to publish past the refusal, since
+0092 refuses that case as a wrong path, a wrong instance or a form taken away.
 
 **The server stays out of MCP's package, and something fails if it does not.** A devDependency is in
 reach of the shipped source: it resolves, it type-checks, and tsdown carries inside the bundle
 whatever is not a dependency. So `shipped-imports.test.ts` holds every published package's shipped
-source to the formancy packages its manifest depends on at runtime, and MCP's build bundles no
-package at all, which a clean build never needed.
+source to the formancy packages its manifest depends on at runtime. MCP's build refuses the same,
+by two options since one does not see the other's route: `onlyBundle: []` for anything resolved from
+`node_modules`, and `neverBundle` of `@formancy/*` with `onlyImport` of the manifest's runtime
+dependencies for the workspace's own packages, which pnpm links outside `node_modules`.
 
 ## Consequences
 
@@ -104,12 +131,12 @@ on in use. Each of the four requests MCP makes — `POST /forms`, `GET /forms`, 
 `GET /f/:path/submissions` — goes through it once. And the server is now imported by name, through
 its `exports`, by a workspace consumer, so `published-packages.test.ts` no longer excuses it.
 
-An agent's edit based on a version is refused when another author's publish lands at any moment
-before the server writes it, not only before MCP happened to look, and the other author's version
-stays current. The race is tested by placing that publish in the server's own `onRequest` hook, after
-everything MCP sent before its write. The case that publishes when nothing moved also holds the hash
-`propose_form_edit` computes to the server's: if the two hashed a document differently, every edit an
-agent proposed would be refused.
+An agent's edit based on a version is refused when another author's publish lands before the server
+starts on the agent's, not only before MCP happened to look, and the other author's version stays
+current. The race is tested by placing that publish in the server's own `onRequest` hook, after
+everything MCP sent before its write: the client's window, which is the one this record closes. The
+case that publishes when nothing moved also holds the hash `propose_form_edit` computes to the
+server's: if the two hashed a document differently, every edit an agent proposed would be refused.
 
 **What it costs.** A published package names the server among its devDependencies: `pnpm pack` writes
 `"@formancy/server": "0.14.0"` into the tarball's manifest. npm installs no devDependency of a
@@ -120,8 +147,9 @@ bundles neither: `turbo run build --filter=@formancy/mcp --dry=json` lists `@for
 `@formancy/server-core#build` among `@formancy/mcp#build`'s dependencies, so every change to the server
 misses MCP's build cache and rebuilds it. Avoiding that means a `turbo.json` in `packages/mcp` naming
 the builds MCP's build does need, a second list of its runtime dependencies beside `package.json`'s,
-which would go stale without failing wherever the old `dist` was still on disk; a rebuild of 78 kB is
-the cheaper cost. MCP's suite loads the server's argon2 native binding and opens a socket on loopback,
+which would go stale without failing wherever the old `dist` was still on disk; rebuilding a package
+this small is the cheaper cost. MCP's `tsdown.config.ts` reads its own manifest for `onlyImport`, so
+the list it allows is the manifest's, not a second one. MCP's suite loads the server's argon2 native binding and opens a socket on loopback,
 closed when the file ends. A session token put in `FORMANCY_API_KEY`, which the bearer header let in
 for the fifteen minutes it lives, is refused now: it looked like a key that worked and then stopped,
 and the documentation says to mint a key. A `basedOn` costs nothing more: MCP sends one request where
@@ -135,11 +163,31 @@ That second one is the point.
 the server, and now say so: they assert that a request goes out, to which URL and with which body,
 and leave how the key and the hash travel to this file. A publish **without** `basedOn` still replaces
 whatever is current, as E4's residual says of any client that declares nothing, and the tool's
-description is still the only thing steering an agent to declare. The import guard reads `@formancy/*`
-names only: a third-party package a shipped file imports while the manifest lists it among
-devDependencies is not its business. When it was written, Angular's two packages had exactly that
-with `@angular/common`, which their builds do not bundle, since ng-packagr leaves every bare import
-outside.
+description is still the only thing steering an agent to declare.
+
+**It does not close the server's window.** A publish landing between the server's read of the
+current version and its write is not refused, for MCP or a builder; MCP's own round trip is gone, and
+the tests place nothing inside the server's span. Its own change, with PostgreSQL integration tests,
+is what closes it.
+
+**It lets an older MCP publish over a newer spec unseen.** Given a `basedOn` from `get_form` for a
+form published in a spec version newer than it reads, an MCP publishes a document in its own older
+version, and the server, comparing hashes, takes it if nothing moved. `propose_form_edit` still
+refuses to compare against a document it cannot read, so the person was never shown a change list,
+and whatever the newer version said that the older one cannot is gone from the form's current
+version, though not from the stored versions. MCP's own check refused this, for the reason that it
+could not hash the document rather than to protect it; nothing refuses it now.
+
+**The import guard reads `@formancy/*` names only, and not because a third party is harmless.** Every
+package built by tsdown, MCP aside, bundles a devDependency a shipped file imports, with an
+informational line and no failure, as MCP bundled the server. The guard is narrower because widening
+it fails today: `@formancy/angular` and `@formancy/builder-angular` import `@angular/common` from
+shipped source, and list it only as a devDependency; the manifests their builds write for npm do not
+name it at all.
+ng-packagr leaves it outside the bundle, so the build is right and the manifest is not, which by how
+those linkers resolve leaves the packages unable to find it under pnpm with `hoist=false` or Yarn
+Plug'n'Play without its fallback; not tried here. Widening the guard and declaring the peer are one
+change, recorded in [§11](../architecture/11-risks-and-debt.md) until it is made.
 
 ## Alternatives considered
 

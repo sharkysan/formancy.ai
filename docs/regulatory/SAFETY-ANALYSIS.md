@@ -4444,12 +4444,14 @@ through the client the paragraph named as a defence against it. It was reachable
 only where MCP could publish at all: with a session token in `FORMANCY_API_KEY`,
 for the fifteen minutes it lives, since MCP sent a key where the server does not
 read one (SOUP-DECLARATION, *Known anomalies*). `packages/mcp/src/real-server.test.ts`
-now runs `publish_form` against a real server with another author's publish landing
-between MCP's read and its write, with one landing before, and with nothing
-published at the path; all three are refused, with the other author's version left
-current. The race case failed on the code before the fix, the agent's document
-published over theirs with `ok: true`
-([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+now runs `publish_form` against a real server: with another author's publish landing
+after MCP's last request and before the server starts on the agent's, with one
+landing between the agent's proposal and its publish, and with an empty `basedOn`, each is refused and
+the other author's version stays current; with nothing published at the path, it is
+refused and nothing is created. The race case failed on the code before the fix, the
+agent's document published over theirs with `ok: true`, and so did the empty
+`basedOn` on the fix's first version, which sent it as a header the server reads as
+none ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 *Residual:* **a client that does not declare still overwrites silently**, and
 that is deliberate: a non-interactive publisher has no version to declare — and
@@ -4461,6 +4463,26 @@ no published form can be replaced unnoticed must either restrict publishing to
 clients that declare, or restrict `form.publish` to one role. There is also
 **no merge** — the refusal shows the difference and a person decides. Nothing
 detects two authors editing concurrently *before* one of them publishes.
+
+**The server's comparison is not made in its write**, and that is accepted until
+its own fix. A publish reads the current version, compares, does more work — the
+form's versions listed, the next number taken, the form's examples run — and then
+writes, moving the current version unconditionally. A publish landing in that span
+is replaced although the replacing one declared its base: reproduced on the memory
+storage on 2026-12-16; on PostgreSQL read from the code, not run, the same or a
+`500` from the unique version index. It is narrower than the round trip MCP's own
+check left, and it reaches a builder as it reaches an agent. No test places a
+publish inside it (SOUP-DECLARATION, *Known anomalies*;
+`docs/architecture/11-risks-and-debt.md`).
+
+**An MCP older than the server's spec can publish over a newer form unseen.** Given
+a `basedOn` from `get_form` for a form in a spec version it cannot read, it
+publishes a document in its own older version, and the server takes it if nothing
+moved; `propose_form_edit` refuses to compare against a document it cannot read,
+so the person was shown no change list, and what the newer version said that the
+older cannot is gone from the current version, though still stored in the
+version before it. Through `0.14.0` MCP refused this, because it could not hash the
+document; nothing refuses it now (0264).
 
 ---
 
