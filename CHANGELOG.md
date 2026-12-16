@@ -10,6 +10,19 @@ later.
 
 ## Unreleased
 
+**Added: the playground shows a rule asking who is filling the form in**, with a *Viewing as*
+switch over the form. `hasRole` was the one kind of rule a visitor could not watch answer: the
+playground said no role, and its starter called it nowhere. The starter now has an internal note,
+visible and required while `hasRole("reviewer")`; choose *A reviewer* and it appears, required, in
+the React and the Angular preview at once, and the rules tab explains it for the same viewer. The page
+opens as nobody, so it looks as it did. Switching builds both previews' engines again with the
+answers each held, as Read-only does, because an engine draws the roles once a pass and is never
+told they changed: the page does what 0261 asks of a host, one capabilities source per viewer, its
+`roles()` closing over a list that never changes, and a new engine when the viewer changes. What a
+reviewer typed in the note goes on the way back, as a hidden answer does, and the builders'
+translation previews and example panels still judge as nobody. No package changed
+([0265](docs/decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
+
 **Fixed: `@formancy/mcp` could not publish or list through any server**, in every release from
 `0.2.0`, the first that carried it, through `0.14.0` — read from both releases' code. `publish_form`,
 `list_forms` and `list_submissions` came back `401` and told the agent to check `FORMANCY_API_KEY`,
@@ -152,8 +165,8 @@ form as a clock that throws does: the write is kept, every rule keeps its last d
 and builds a new engine when the viewer changes. What checks or previews a document with nobody
 behind it says no role — `runScenarios` by default, and so the builders' example panels, MCP's
 `check_scenarios` and the server's kept examples; `engineRefusal`, and so MCP's `validate_form` and
-the authoring loop; both builders' translation previews; and the playground — so a rule asking for a
-role shows what somebody holding none sees. The publish gate keeps the deployment's own
+the authoring loop; both builders' translation previews; and the playground as it opens — so a rule
+asking for a role shows what somebody holding none sees. The publish gate keeps the deployment's own
 capabilities: `@formancy/server` passes no roles unless the deployment supplies `senderRoles`
 (0263), and without them refuses to publish a document calling `hasRole`, which it could replay no
 response to; a deployment composing `@formancy/server-core` hands each request's roles in the

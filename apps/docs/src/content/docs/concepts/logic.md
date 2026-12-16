@@ -733,15 +733,17 @@ listener for the window's `error` event sees it; in Angular it reaches the `Erro
 scanner read is the exception: the scanner's own handler catches it, keeps the code, leaves the
 field untouched and says scanning did not work, giving the refusal as the reason. Close over the
 list the session started with rather than reading a session that may be reloading, and build a new
-engine when the viewer changes.
+engine when the viewer changes. The [playground](https://formancy.ai/playground/) does that: its
+starter shows an internal note only to a reviewer, and *Viewing as* above the form builds both
+previews' engines again for the viewer chosen, with the answers each held.
 
 What checks or shows a document with nobody filling it in says no role: `runScenarios` unless its
 caller hands capabilities of its own, and so the builders' example panels, MCP's `check_scenarios`
 and the server's kept examples; `engineRefusal`, and so MCP's `validate_form` and the builder's
-authoring loop; both builders' translation previews; and the playground. A rule asking for a role
-then shows what somebody holding none sees, so an author previewing `hasRole("admin")` sees the
-form as it is for somebody who is not an admin, and an example about a role runs only for a caller
-that names the viewer.
+authoring loop; both builders' translation previews; and the playground until a visitor chooses
+somebody else. A rule asking for a role then shows what somebody holding none sees, so an author
+previewing `hasRole("admin")` sees the form as it is for somebody who is not an admin, and an
+example about a role runs only for a caller that names the viewer.
 
 The server replays a response with the roles its deployment hands it, never with anything a browser
 sent. `@formancy/server` takes them from `senderRoles`, a function you pass `createApp`
