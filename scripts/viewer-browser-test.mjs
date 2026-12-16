@@ -7,9 +7,10 @@
  * that a person with a keyboard changes who is viewing with it, and that at the narrowest width WCAG's
  * reflow criterion names it is all on the screen beside the tick box rather than past the pane's edge.
  *
- * So, at 320×720: the switch and its label lie inside the form pane and the window; the keyboard is
- * put in the select and ArrowDown pressed, which chooses the reviewer; both previews then draw the
- * starter's internal note, required; and ArrowUp takes it away again (0261). Found by role and
+ * So, at 320×720: the switch, its label and the hint describing it lie inside the form pane and the
+ * window; the keyboard is put in the select and ArrowDown pressed, which chooses the reviewer; both
+ * previews then draw the starter's internal note, required, and the keyboard is still in the select,
+ * which nothing put back; and ArrowUp takes the note away again (0261, 0265). Found by role and
  * accessible name (0034).
  */
 export async function checkViewerSwitch(browser, url, check) {
@@ -25,21 +26,24 @@ export async function checkViewerSwitch(browser, url, check) {
     const placed = await viewing.evaluate((select) => {
       const pane = select.closest('.pane')?.getBoundingClientRect()
       const label = select.closest('label')?.getBoundingClientRect()
+      const described = select.getAttribute('aria-describedby')
+      const hint = described === null ? undefined : document.getElementById(described)?.getBoundingClientRect()
       const box = select.getBoundingClientRect()
       const width = document.documentElement.clientWidth
       const outside = [
         ['the select', box],
         ['its label', label],
+        ['the hint describing it', hint],
       ].flatMap(([name, rect]) =>
         rect === undefined || pane === undefined
-          ? [`${name} has no pane around it`]
+          ? [`${name} is not there, or has no pane around it`]
           : rect.left < Math.max(pane.left, 0) - 0.5 || rect.right > Math.min(pane.right, width) + 0.5
             ? [`${name} runs ${rect.left.toFixed(1)}–${rect.right.toFixed(1)}px in a pane of ${pane.left.toFixed(1)}–${pane.right.toFixed(1)}px`]
             : [],
       )
       return { outside, text: select.selectedOptions[0]?.textContent ?? '' }
     })
-    check('the switch and its label lie inside the form pane and the window', placed.outside.length === 0 ? null : placed.outside.join('; '))
+    check('the switch, its label and its hint lie inside the form pane and the window', placed.outside.length === 0 ? null : placed.outside.join('; '))
     check('and it opens as nobody', placed.text.startsWith('Nobody') ? null : `it opened as "${placed.text}"`)
     check('and its select shows all of who that is', await clipped(viewing))
 
@@ -60,7 +64,13 @@ export async function checkViewerSwitch(browser, url, check) {
     const required = await notes.evaluateAll((boxes) => boxes.map((box) => box.getAttribute('aria-required')))
     check('required in each', required.length === 2 && required.every((flag) => flag === 'true') ? null : `aria-required: ${JSON.stringify(required)}`)
 
-    await viewing.focus()
+    // The previews were built again around it, and a focus that went with them would leave a keyboard
+    // user at the top of the page (WCAG 2.4.3). Not put back first, so the check can see it stayed.
+    const kept = await viewing.evaluate((select) =>
+      document.activeElement === select ? null : `the focus is on ${document.activeElement?.tagName ?? 'nothing'}`,
+    )
+    check('and the keyboard is still in the switch once both previews are built again', kept)
+
     await page.keyboard.press('ArrowUp')
     // Only once it was drawn: a note never drawn is trivially gone, and would pass this for the wrong reason.
     const gone =
