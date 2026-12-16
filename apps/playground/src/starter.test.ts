@@ -6,6 +6,7 @@ import type { FieldDef, FieldType } from '@formancy/spec'
 import { compileGroup } from '@formancy/builder-core'
 import type { ConditionGroup } from '@formancy/builder-core'
 import { createFormEngine } from '@formancy/core'
+import type { CapabilitySource } from '@formancy/core'
 import { STARTER_SCHEMA } from './starter.js'
 import { VIEWERS } from './demo-capabilities.js'
 
@@ -288,9 +289,10 @@ describe('the starter schema', () => {
     // A hasRole rule in the format and none in the demo is the documented-but-inert failure, and so is
     // one the playground's Viewing as switch cannot flip: a rule asking for "admin" beside a switch
     // offering a reviewer shows every visitor the same form. Held to what each viewer the page offers
-    // is shown on opening, field by field, rather than read off an expression.
-    const opened = (roles: readonly string[]): string => {
-      const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: { ...SOME_DAY, roles: () => roles } })
+    // is shown on opening, field by field, rather than read off an expression, and with each viewer's
+    // own capabilities, the ones the page builds its engines with.
+    const opened = (capabilities: CapabilitySource): string => {
+      const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities })
       const shown = STARTER_SCHEMA.model.fields.map(({ key }) => {
         const { visible, required, disabled, withdrawn } = engine.getFieldSnapshot([key])
         return { key, visible, required, disabled, withdrawn }
@@ -299,8 +301,8 @@ describe('the starter schema', () => {
     }
 
     expect(VIEWERS.length, 'a switch with one viewer switches nothing').toBeGreaterThan(1)
-    expect(VIEWERS[0].roles, 'the playground opens as somebody holding a role').toEqual([])
-    const forms = VIEWERS.map(({ roles }) => opened(roles))
+    expect(VIEWERS[0].capabilities.roles?.(), 'the playground opens as somebody holding a role').toEqual([])
+    const forms = VIEWERS.map(({ capabilities }) => opened(capabilities))
     expect(new Set(forms).size, 'two viewers the playground offers are shown the same form').toBe(VIEWERS.length)
   })
 })

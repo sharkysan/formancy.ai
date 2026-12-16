@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   FormancyBuilder,
   FormancyLayoutPane,
@@ -23,7 +23,6 @@ import {
   createBuilderSession,
   createBuilderText,
 } from '@formancy/builder-core'
-import type { CapabilitySource, FormEngine } from '@formancy/core'
 import type { Scenario } from '@formancy/core/authoring'
 import type { BuilderBlock, BuilderSession, BuilderText, Relay } from '@formancy/builder-core'
 import { AngularBuilderPane } from './angular-builder-pane.js'
@@ -31,6 +30,7 @@ import type { BuilderTab, ModelRuns, PreviewState } from './angular-builder-host
 import { RELAY_CHAT } from './demo-capabilities.js'
 import { SuggestionsList } from './suggestions-list.js'
 import type { Suggestion } from './suggestions.js'
+import type { FormPreview } from './form-previews.js'
 
 /**
  * The builder pane: two trees over one document, in either framework.
@@ -312,18 +312,6 @@ export const TAB_NAMES: Readonly<Record<BuilderTab, string>> = {
 }
 
 /**
- * The form pane's React engine with the capabilities it was built with. One value, because the
- * engine does not hand its capabilities out, and a rules tab handed its own would explain another
- * viewer's form beside this one (0261).
- */
-export interface FormPreview {
-  readonly engine: FormEngine
-  readonly capabilities: CapabilitySource
-}
-
-const NO_PREVIEW = (): (() => void) => () => undefined
-
-/**
  * What the form pane's preview holds, for the rules tab to explain: its answers, and the
  * capabilities the preview's engine reads, so a rule about today's date is explained by the
  * date the preview used, and a rule about a role by the viewer it has.
@@ -331,7 +319,9 @@ const NO_PREVIEW = (): (() => void) => () => undefined
 function usePreviewState(preview: FormPreview | undefined): PreviewState | undefined {
   const engine = preview?.engine
   const source = preview?.capabilities
-  const answers = useSyncExternalStore(engine === undefined ? NO_PREVIEW : (listener) => engine.subscribe(listener), () => engine?.value())
+  // One subscription per engine: a function made afresh each render is a new subscription each render.
+  const subscribe = useCallback((listener: () => void) => (engine === undefined ? () => undefined : engine.subscribe(listener)), [engine])
+  const answers = useSyncExternalStore(subscribe, () => engine?.value())
   return useMemo(
     () =>
       source === undefined || answers === undefined || answers === null || typeof answers !== 'object'

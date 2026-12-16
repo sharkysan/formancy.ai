@@ -580,6 +580,15 @@ body {
   color: #c3cad9;
 }
 
+/* Which panes follow the viewer: a line of its own under the switches, at any width. */
+.viewer-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .renderers > * > h3 {
   margin: 0 0 0.5rem;
   font-size: 0.8125rem;

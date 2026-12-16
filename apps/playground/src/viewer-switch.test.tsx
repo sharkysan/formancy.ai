@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { App } from './app.js'
 
 /*
@@ -84,6 +85,56 @@ describe('the Viewing as switch', () => {
 
     await user.selectOptions(viewingAs(), 'A reviewer')
     await waitFor(() => expect(notes().map((note) => (note === null ? null : (note as HTMLTextAreaElement).value))).toEqual(['', '']), { timeout: 10_000 })
+  })
+
+  // What a switch carries is for the pair of engines it opens, and no other. Kept for the document
+  // instead, a later rebuild for the Language switch opened the answers held at the switch over
+  // what had been typed since: Ada came back where Grace had been written, and Hopper went. The
+  // Language switch empties a form being filled in, as it did before there was a viewer to switch.
+  test('carries nothing it opened with into a form the Language switch opens later', async () => {
+    const user = userEvent.setup()
+    await mounted()
+    for (const pane of panes()) await user.type(within(pane).getByRole('textbox', { name: 'First name' }), 'Ada')
+    await user.selectOptions(viewingAs(), 'A reviewer')
+    await waitFor(() => expect(notes().every((note) => note !== null)).toBe(true), { timeout: 10_000 })
+    for (const pane of panes()) {
+      const first = within(pane).getByRole('textbox', { name: 'First name' })
+      await user.clear(first)
+      await user.type(first, 'Grace')
+      await user.type(within(pane).getByRole('textbox', { name: 'Last name' }), 'Hopper')
+    }
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de')
+
+    const names = (): string[][] =>
+      panes().map((pane) => ['Vorname', 'Nachname'].map((name) => within(pane).getByRole<HTMLInputElement>('textbox', { name }).value))
+    await waitFor(
+      () =>
+        expect(names()).toEqual([
+          ['', ''],
+          ['', ''],
+        ]),
+      { timeout: 10_000 },
+    )
+  })
+
+  // As a reviewer, the rules tab says the note is required while the scenarios and the translation
+  // previews still judge for nobody (0261), and nothing on the page said which was which: a visitor
+  // reading both would take one of them for a defect. The hint is the select's description, so it is
+  // heard with it, and in the form's language, as the rules tab beside it speaks.
+  test('says beside it which panes follow it, in the form’s language', async () => {
+    const user = userEvent.setup()
+    await mounted()
+    expect(computeAccessibleDescription(viewingAs())).toBe('Form, Engine and Rules follow this; scenarios and translation previews still judge with no role.')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de')
+
+    const german = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Anzeigen als' }, { timeout: 10_000 })
+    expect(computeAccessibleDescription(german)).toBe(
+      'Form, Engine und Rules folgen dieser Wahl; Szenarien und Übersetzungsvorschauen urteilen weiter ohne Rolle.',
+    )
+    expect([...german.options].map((option) => option.textContent)).toEqual(['Niemand, ohne Rolle', 'Jemand, der prüft'])
+    expect(screen.queryByRole('checkbox', { name: 'Nur lesen' })).not.toBeNull()
   })
 
   // The rules tab explains the form beside it. Judging with a viewer of its own, it said the note

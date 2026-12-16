@@ -6,7 +6,7 @@ import type { BuilderBlock, BuilderSession, Relay } from '@formancy/builder-core
 import type { ModelRuns } from './angular-builder-host.js'
 import { FoldPane } from './panes.js'
 import { BuilderBody } from './builder-pane.js'
-import type { FormPreview } from './builder-pane.js'
+import type { FormPreview } from './form-previews.js'
 import { ThemePane } from './theme-pane.js'
 import type { Suggestion } from './suggestions.js'
 
@@ -157,6 +157,13 @@ export function EditorPane({
   )
 }
 
+/**
+ * The JSON editor, in the page's colours.
+ *
+ * Monaco draws its own surface, so a dark workbench around the stock light
+ * editor reads as two products glued together. Keys, strings and literals
+ * take the same three colours the landing page gives them.
+ */
 export function defineNightTheme(monaco: ThemeHost): void {
   monaco.editor.defineTheme('formancy-night', {
     base: 'vs-dark',

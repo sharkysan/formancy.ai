@@ -133,6 +133,22 @@ export const DEMO_OPTIONS_SOURCES: OptionsSources = {
   },
 }
 
+/**
+ * The playground's stand-in for a camera.
+ *
+ * `widget: "scanner"` needs a host to supply the camera, the permission prompt and the
+ * decoder, because no renderer may own any of the three
+ * ([0071](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0071-a-scanner-is-supplied-not-built.md)).
+ * This page has none of them and is not going to grow a decoder to demonstrate a
+ * widget, so it supplies the honest version: a prompt, exactly as the rich-text link
+ * button asks for an address rather than building a dialog this project would then own
+ * the accessibility of.
+ *
+ * It demonstrates everything about the widget except the decoding — the button, its
+ * name, the value landing in the engine, and the `pattern` refusing a scan the same way
+ * it refuses typing. `window.prompt` even has the contract's own shape: a string, or
+ * `null` when somebody cancels.
+ */
 export const DEMO_SCANNER: Scanner = async ({ label }) => window.prompt(`Stand-in for a camera. What does the code for "${label}" read?`)
 
 /** The clock the rules read, the same for every viewer. */
@@ -142,13 +158,12 @@ const CLOCK = {
   random: () => Math.random(),
 }
 
+/** Who the playground can be viewed as. What the switch calls each is the form switches' (`form-switches.tsx`), in the form's language. */
+export type ViewerId = 'nobody' | 'reviewer'
+
 /** Somebody the playground can be viewed as: what the page's *Viewing as* switch offers. */
 export interface Viewer {
-  readonly id: string
-  /** What the switch calls them. */
-  readonly label: string
-  /** What `hasRole` reads for them. */
-  readonly roles: readonly string[]
+  readonly id: ViewerId
   /**
    * The clock and their roles, for both renderers' engines and the rules tab's explanation alike,
    * so a rule is explained by the date and the viewer the form beside it used. Made once per
@@ -158,8 +173,8 @@ export interface Viewer {
   readonly capabilities: CapabilitySource
 }
 
-function viewer(id: string, label: string, roles: readonly string[]): Viewer {
-  return { id, label, roles, capabilities: { ...CLOCK, roles: () => roles } }
+function viewer(id: ViewerId, roles: readonly string[]): Viewer {
+  return { id, capabilities: { ...CLOCK, roles: () => roles } }
 }
 
 /**
@@ -171,7 +186,7 @@ function viewer(id: string, label: string, roles: readonly string[]): Viewer {
  * been. Then a reviewer, the role the starter's internal note asks for, so a visitor can watch a rule
  * answer differently for somebody else.
  */
-export const VIEWERS: readonly [Viewer, ...Viewer[]] = [viewer('nobody', 'Nobody, with no role', []), viewer('reviewer', 'A reviewer', ['reviewer'])]
+export const VIEWERS: readonly [Viewer, ...Viewer[]] = [viewer('nobody', []), viewer('reviewer', ['reviewer'])]
 
 /**
  * Where a visitor takes the model's turn: a chat of their own, in a new tab.
