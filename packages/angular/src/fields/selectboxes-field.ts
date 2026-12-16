@@ -236,7 +236,7 @@ export class FormancyTagPickerField extends FieldComponentBase {
       [attr.data-state]="showError() ? 'invalid' : 'valid'"
       [attr.aria-describedby]="control()['aria-describedby']"
       [attr.aria-busy]="remote.busy() ? true : null"
-      [attr.tabindex]="offered().length === 0 ? -1 : null"
+      [attr.tabindex]="offered().length === 0 && !remote.unavailable() ? -1 : null"
     >
       <legend data-formancy-part="label">{{ context.label }}</legend>
       @if (field.snapshot().required) {
@@ -329,7 +329,8 @@ export class FormancySelectBoxesField extends FieldComponentBase {
    * Unticked, a box nobody may newly tick — an option an `offered` rule withdraws (0262), or a row
    * the source no longer lists (0215) — is drawn no more, and focus on an element that goes falls
    * to the page. So the box beside it takes the focus, the next drawn or else the one before, and
-   * with none left the group, named by its legend and focusable only while it holds no box, once
+   * with none left the group, named by its legend and focusable only while it holds no box and no
+   * sentence saying its source is missing (focus moved by its id lands on that sentence, 0221), once
    * the answer no longer holds the value and the box is gone, as the React binding's does. A box
    * still drawn keeps the focus.
    */

@@ -316,9 +316,10 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
       data-state={showError ? 'invalid' : 'valid'}
       aria-describedby={field.controlProps['aria-describedby']}
       aria-busy={remote?.busy === true ? true : undefined}
-      // Focusable, out of the Tab order, only while it holds no box: then it is where the focus of the
-      // last box unticked goes, rather than to the page.
-      tabIndex={options.length === 0 ? -1 : undefined}
+      // Focusable, out of the Tab order, only while it holds no box and no sentence saying its source
+      // is missing: then it is where the focus of the last box unticked goes, rather than to the
+      // page. With that sentence drawn, focus moved by the group's id lands on the sentence (0221).
+      tabIndex={options.length === 0 && remote?.unavailable !== true ? -1 : undefined}
     >
       <legend data-formancy-part="label">{label}</legend>
       <RequiredHint field={field} />
