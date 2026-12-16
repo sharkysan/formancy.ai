@@ -112,6 +112,7 @@ export const RULE_KIND_SINCE = {
   check: 3,
   skip: 3,
   suggest: 7,
+  offered: 7,
 } as const satisfies Record<RuleKind, SpecVersionNumber>
 
 export const RULE_PROPERTY_SINCE = {
@@ -123,6 +124,7 @@ export const RULE_PROPERTY_SINCE = {
   runsOn: 1,
   editor: 1,
   check: 3,
+  option: 7,
 } as const satisfies Record<keyof LogicRule, SpecVersionNumber>
 
 export const LAYOUT_KIND_SINCE = {

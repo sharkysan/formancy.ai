@@ -1,10 +1,10 @@
 import { NgComponentOutlet } from '@angular/common'
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject } from '@angular/core'
 import { MatCheckboxModule } from '@angular/material/checkbox'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
 import { MatRadioModule } from '@angular/material/radio'
-import { inOptionOrder, ticked } from '@formancy/core'
+import { inOptionOrder, ticked, withoutWithdrawn } from '@formancy/core'
 import { FormancyTextPipe } from '@formancy/angular'
 import { MaterialFieldBase } from './base.js'
 import { FormancyErrorText } from '@formancy/angular'
@@ -26,18 +26,19 @@ interface Offered {
   label: string
 }
 
-/** Options as written in the document, or undefined when the default control must draw them. */
+/** The options to draw, as written in the document, or undefined when the default control must draw them. */
 function plainOptions(field: MaterialFieldBase['field'], text: (label: unknown) => string | undefined) {
   const def = field.snapshot().def
   const options = def.options ?? []
   if (def.widget !== undefined || def.optionsSource !== undefined) return undefined
   if (options.some((option) => option.image !== undefined)) return undefined
-  // In the order the engine chose for a shuffled field, and as written otherwise (0200).
+  // In the order the engine chose for a shuffled field, and as written otherwise (0200), and
+  // without an option an `offered` rule withdraws unless the field holds it (0262).
   const offered = options.map((option): Offered => ({
     value: option.value,
     label: text(option.label) ?? option.value,
   }))
-  return inOptionOrder(offered, field.snapshot().optionOrder)
+  return withoutWithdrawn(inOptionOrder(offered, field.snapshot().optionOrder), field.snapshot())
 }
 
 @Component({
@@ -206,6 +207,7 @@ export class FormancyMaterialRadioGroupField extends MaterialFieldBase {
         [attr.data-formancy-field-path]="context.path"
         [attr.data-state]="showError() ? 'invalid' : 'valid'"
         [attr.aria-describedby]="control()['aria-describedby']"
+        [attr.tabindex]="offered.length === 0 ? -1 : null"
       >
         <legend data-formancy-part="label">{{ context.label }}</legend>
         @if (field.snapshot().required) {
@@ -242,7 +244,39 @@ export class FormancyMaterialSelectBoxesField extends MaterialFieldBase {
     return Array.isArray(value) ? value : []
   })
 
+  /**
+   * Unticked, a withdrawn box the field held is drawn no more (0262), and focus on an element that
+   * goes falls to the page: the box beside it takes the focus, the next drawn or else the one
+   * before, and with none left the group, focusable only while it holds no box, as the default
+   * control's does. A box still drawn keeps the focus.
+   */
+  private readonly injector = inject(Injector)
+  private handOver: { gone: string; next: string | undefined } | undefined
+  private readonly focusAfterUntick = effect(() => {
+    const chosen = this.chosen()
+    const pending = this.handOver
+    if (pending === undefined || chosen.includes(pending.gone)) return
+    this.handOver = undefined
+    const { control } = this.field.snapshot().ids
+    afterNextRender(
+      () => {
+        if (document.getElementById(`${control}:${pending.gone}`) !== null) return
+        if (document.activeElement === null || document.activeElement === document.body) {
+          // Material's box is the input inside the host that carries the option's id.
+          if (pending.next === undefined) document.getElementById(control)?.focus()
+          else document.getElementById(`${control}:${pending.next}`)?.querySelector('input')?.focus()
+        }
+      },
+      { injector: this.injector },
+    )
+  })
+
   protected toggle(value: string, on: boolean): void {
+    if (!on) {
+      const drawn = this.offered() ?? []
+      const at = drawn.findIndex((option) => option.value === value)
+      this.handOver = { gone: value, next: (drawn[at + 1] ?? drawn[at - 1])?.value }
+    }
     // In the options' own order, and an exclusive option alone, as the default control stores
     // it — the core's one function (0199).
     this.field.setValue(ticked(this.field.snapshot().def, this.chosen(), value, on))

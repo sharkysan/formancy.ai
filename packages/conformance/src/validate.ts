@@ -57,6 +57,7 @@ const STEP_KEYS: Record<StepKind, true> = {
   expectShown: true,
   expectOffered: true,
   expectReadOnly: true,
+  expectOptions: true,
   expectErrors: true,
   expectNoErrors: true,
   expectSubmit: true,
@@ -227,6 +228,17 @@ function validateStep(value: unknown, at: string, schema: ConformanceSchema | un
       })
     }
 
+    case 'expectOptions': {
+      const record = asRecord(payload)
+      if (record === undefined) return [{ path: where, message: 'expected an object of path to the option values drawn' }]
+      if (Object.keys(record).length === 0) return [{ path: where, message: 'expected at least one path' }]
+      return Object.entries(record).flatMap(([path, values]) => {
+        const problems = choicePathProblems(path, `${where}.${path}`, schema)
+        if (!isStringArray(values)) problems.push({ path: `${where}.${path}`, message: 'expected an array of option values, in the order drawn' })
+        return problems
+      })
+    }
+
     case 'expectVisible':
     case 'expectHidden': {
       if (!isStringArray(payload)) return [{ path: where, message: 'expected an array of paths' }]
@@ -368,6 +380,39 @@ function commandPathProblems(path: string, at: string, schema: ConformanceSchema
   // Next and Back are drawn only in a wizard, so on a form without pages `false` for either asserts nothing.
   if ((parsed.command === 'next' || parsed.command === 'back') && schema !== undefined && pageKeys(schema).length === 0) {
     return [{ path: at, message: 'a form without pages draws no Next or Back for this to find' }]
+  }
+  return []
+}
+
+/**
+ * A control `expectOptions` reads must be one that draws options to choose from: a field with
+ * none has none to leave out, so an empty list for it would pass whatever the renderer drew.
+ */
+function choicePathProblems(path: string, at: string, schema: ConformanceSchema | undefined): FixtureProblem[] {
+  if (schema === undefined) return []
+  const field = fieldAtPath(schema, path)
+  if (field === undefined) return [{ path: at, message: `no field at path ${JSON.stringify(path)}` }]
+  if (field.type !== 'select' && field.type !== 'radio' && field.type !== 'selectboxes') {
+    return [{ path: at, message: `expected a select, a radio group or a list of ticks, but ${JSON.stringify(path)} is a ${field.type}` }]
+  }
+  // What a driver reads is a list drawn whole and named by the document's own labels (0034): a
+  // typeahead or a tag picker lists nothing until somebody types, and a source's rows are not the
+  // document's, so `[]` there would pass for any renderer.
+  if (field.widget !== undefined) {
+    return [
+      {
+        path: at,
+        message: `expected a choice drawn as a list, but ${JSON.stringify(path)} is drawn as a ${field.widget}, which lists nothing until somebody types`,
+      },
+    ]
+  }
+  if (field.optionsSource !== undefined) {
+    return [
+      {
+        path: at,
+        message: `expected a choice listing its own options, but ${JSON.stringify(path)} lists the rows of a source, which the document does not name`,
+      },
+    ]
   }
   return []
 }

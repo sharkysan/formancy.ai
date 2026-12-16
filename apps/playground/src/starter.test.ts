@@ -256,4 +256,27 @@ describe('the starter schema', () => {
       }
     }
   })
+
+  test('demonstrates an option a rule withdraws, which a visitor can flip and which leaves a chosen value alone (0262)', () => {
+    // An offered rule in the format and none in the demo is the documented-but-inert failure. Held to
+    // what it does rather than read off the expression: each rule's option is withdrawn for one of the
+    // countries a visitor can pick and offered for the other, and a value chosen while it was on offer
+    // stays chosen once it is withdrawn.
+    const offered = (STARTER_SCHEMA.logic?.rules ?? []).filter((rule) => rule.kind === 'offered')
+    expect(offered.length).toBeGreaterThan(0)
+
+    for (const { target, option } of offered) {
+      const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: SOME_DAY })
+      const withdrawnBy = (country: string): boolean => {
+        engine.setValue(['country'], country)
+        return engine.getFieldSnapshot([target]).withdrawn.includes(option ?? '')
+      }
+      expect([withdrawnBy('CH'), withdrawnBy('DE')], target).toEqual([false, true])
+
+      engine.setValue(['country'], 'CH')
+      engine.setValue([target], option)
+      engine.setValue(['country'], 'DE')
+      expect(engine.getFieldSnapshot([target]).value, target).toBe(option)
+    }
+  })
 })

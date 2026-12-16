@@ -1,3 +1,4 @@
+import { withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
@@ -146,7 +147,8 @@ export function SelectField({ path, label }: FieldComponentProps) {
 
 export function RadioGroupField({ path, label }: FieldComponentProps) {
   const field = useField(path)
-  const options = useResolvedOptions(field)
+  // What can be newly chosen: an option an `offered` rule withdraws is not, unless it is the answer (0262).
+  const options = withoutWithdrawn(useResolvedOptions(field), field)
   const showError = field.touched && field.errors.length > 0
   return (
     // The field's control id on the group, as the rating, the ranking and the matrix carry

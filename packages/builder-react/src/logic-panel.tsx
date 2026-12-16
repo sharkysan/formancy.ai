@@ -16,6 +16,7 @@ import {
   isRowGroup,
   isTypedTemporal,
   kindWrites,
+  offerableOptionsAt,
   operatorLabel,
   operatorTakesValue,
   operatorsFor,
@@ -23,6 +24,8 @@ import {
   rowsOf,
   ruleKindHint,
   ruleKindLabel,
+  ruleOptionLabel,
+  ruleRemoveLabel,
   ruleSays,
   ruleTakesMessage,
   ruleKindsFor,
@@ -76,16 +79,16 @@ export function LogicPanel({ session, keyPath }: LogicPanelProps): ReactElement 
           {mine.map(({ rule, index }) => (
             <li key={index} data-formancy-part="logic-rule">
               <span data-formancy-part="logic-kind">{ruleKindLabel(rule.kind, text)}</span>
+              {/* Which option an offered rule withdraws: two on one field differ only here (0262). */}
+              {ruleOptionLabel(view.document, rule) === undefined ? null : (
+                <span data-formancy-part="logic-option">{ruleOptionLabel(view.document, rule)}</span>
+              )}
               {/* The expression, shown. A developer should not have to guess
                   what the condition compiled to. */}
               <code>{rule.cel}</code>
               {/* And what it says when it rejects an answer, read back where it was written. */}
               {ruleSays(view.document, rule) === undefined ? null : <span data-formancy-part="logic-message">{ruleSays(view.document, rule)}</span>}
-              <button
-                type="button"
-                aria-label={text('logic.remove', { rule: ruleKindLabel(rule.kind, text), target })}
-                onClick={() => session.removeRule(index)}
-              >
+              <button type="button" aria-label={ruleRemoveLabel(view.document, rule, target, text)} onClick={() => session.removeRule(index)}>
                 {text('list.remove')}
               </button>
             </li>
@@ -102,6 +105,8 @@ export function LogicPanel({ session, keyPath }: LogicPanelProps): ReactElement 
           // named a field inside a page by a path no field has (0127). Scoped to the
           // rule's target, so a rule in a repeater row may compare that row (0129).
           fields={conditionFields(view.document, { target: ruleTarget, text })}
+          // The options an offered rule here may name: the field's own, by label, none another names yet (0262).
+          offerable={offerableOptionsAt(view.document, ruleTarget)}
           rules={rules}
           takesMessage={ruleTakesMessage(view.document.specVersion)}
           text={text}
@@ -124,6 +129,7 @@ function RuleDraft({
   applicable,
   target,
   fields,
+  offerable,
   rules,
   takesMessage,
   text,
@@ -135,6 +141,8 @@ function RuleDraft({
   /** What the rule will be addressed by, decided by the core. */
   target: string
   fields: readonly ConditionField[]
+  /** The options an offered rule here may name, decided by the core. */
+  offerable: ReadonlyArray<{ value: string; label: string }>
   /** The document's rules, so a rule's code is its own on its field. */
   rules: readonly LogicRule[]
   /** Whether the document can hold a rule's own message (0198). */
@@ -149,6 +157,8 @@ function RuleDraft({
   const carriesCondition = writes === 'condition'
   const [expression, setExpression] = useState('')
   const [message, setMessage] = useState('')
+  /** The option an offered rule keeps on offer: none until the author picks one (0262). */
+  const [option, setOption] = useState('')
   /** Asked of a rule that rejects an answer, where the document can hold it (0198). */
   const asked = kind === 'validate' && takesMessage ? message : undefined
   /**
@@ -188,7 +198,14 @@ function RuleDraft({
     <div data-formancy-part="logic-draft">
       <label>
         {text('logic.what')}
-        <select value={kind} onChange={(event) => setKind(event.target.value as LogicRule['kind'])}>
+        <select
+          value={kind}
+          onChange={(event) => {
+            setKind(event.target.value as LogicRule['kind'])
+            // Picked for the kind before, so not picked for this one.
+            setOption('')
+          }}
+        >
           {applicable.map((candidate) => (
             <option key={candidate.id} value={candidate.id}>
               {ruleKindLabel(candidate.id, text)}
@@ -196,6 +213,20 @@ function RuleDraft({
           ))}
         </select>
       </label>
+
+      {kind !== 'offered' ? null : (
+        <label>
+          {text('logic.option')}
+          <select value={option} onChange={(event) => setOption(event.target.value)}>
+            <option value="" />
+            {offerable.map((candidate) => (
+              <option key={candidate.value} value={candidate.value}>
+                {candidate.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {writes !== 'check' ? null : (
         <label>
@@ -288,11 +319,12 @@ function RuleDraft({
                 check: check.trim(),
                 expression: expression.trim(),
                 ...(asked === undefined ? {} : { message: asked }),
+                option,
                 rules,
               }),
             )
           }
-          disabled={!draftIsComplete({ kind, draft, check, expression, ...(asked === undefined ? {} : { message: asked }) })}
+          disabled={!draftIsComplete({ kind, draft, check, expression, option, ...(asked === undefined ? {} : { message: asked }) })}
         >
           {text('logic.addRule')}
         </button>

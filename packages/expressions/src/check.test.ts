@@ -80,6 +80,24 @@ describe('the function allow-list is a property of the expression kind', () => {
     expect(checkFor('[1, 2]', 'suggest').ok).toBe(true)
   })
 
+  // Whether one option is on offer is a condition like a visible one, and may ask the clock and who
+  // is viewing as one may. An option that came and went on a coin toss would be offered to somebody
+  // one moment and withdrawn the next, and the server could not say which they saw (0262).
+  test('allows the clock and hasRole() in an offered expression, and refuses random()', () => {
+    expect(checkFor('hasRole("admin")', 'offered').ok).toBe(true)
+    expect(checkFor('today() > timestamp("2026-01-01T00:00:00Z")', 'offered').ok).toBe(true)
+    expect(rejection('random() > 0.5', 'offered').code).toBe('function_not_allowed')
+  })
+
+  // A condition answers yes or no: a value of another type cannot say whether the option is offered.
+  // The sentence said "A offered expression", the first kind whose name starts with a vowel.
+  test('requires an offered expression to answer true or false, and says so in English', () => {
+    const error = rejection('"draft"', 'offered')
+    expect(error.code).toBe('result_type_not_allowed')
+    expect(error.message).toMatch(/^An offered expression must produce bool/)
+    expect(rejection('"draft"', 'visible').message).toMatch(/^A visible expression must produce bool/)
+  })
+
   test('allows the read-only core in every kind', () => {
     expect(checkFor('items.filter(i, i.active).size() > 0', 'visible').ok).toBe(true)
     expect(checkFor('name.startsWith("a")', 'required').ok).toBe(true)

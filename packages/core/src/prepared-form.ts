@@ -252,3 +252,38 @@ export function preparationFor(schema: FormSchema, prepared: PreparedForm = prep
   }
   return preparation
 }
+
+/**
+ * The fields of one row of a repeater, at that row's paths: the walk `prepareForm` makes of the
+ * document, made of a row's template. A page inside a template cannot start a wizard step, so it
+ * scopes nothing and keeps the repeater's page; nested repeaters are refused by `validateSchema`
+ * and skipped defensively here.
+ */
+export function walkTemplate(defs: readonly FieldDef[], parent: Path, page: number, out: FieldNode[]): void {
+  for (const def of defs) {
+    if (def.type === 'page') {
+      walkTemplate(def.fields ?? [], parent, page, out)
+    } else if (def.type === 'group') {
+      walkTemplate(def.fields ?? [], [...parent, def.key], page, out)
+    } else if (def.type !== 'repeater') {
+      const path = [...parent, def.key]
+      out.push({ path, wire: formatPath(path), def, page })
+    }
+  }
+}
+
+/** The definition at `rest`, a path inside one row of a repeater's template, or undefined for none. */
+export function resolveTemplate(defs: readonly FieldDef[], rest: Path): FieldDef | undefined {
+  const head = rest[0]
+  if (head === undefined) return undefined
+  for (const def of defs) {
+    if (def.type === 'page') {
+      const found = resolveTemplate(def.fields ?? [], rest)
+      if (found) return found
+    } else if (def.key === head) {
+      if (def.type === 'group') return resolveTemplate(def.fields ?? [], rest.slice(1))
+      return rest.length === 1 && def.type !== 'repeater' ? def : undefined
+    }
+  }
+  return undefined
+}

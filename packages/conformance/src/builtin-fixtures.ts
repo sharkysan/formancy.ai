@@ -750,6 +750,189 @@ export const builtinFixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'an option a rule withdraws is not offered, and an answer that holds it keeps it',
+    description:
+      "An offered rule keeps one of a field's own options on offer while its expression is true; while it is false the option is withdrawn from what can be newly chosen, in a select, a radio group and a list of ticks alike. A value already chosen stays, drawn and chosen: the radio group and the list of ticks open holding the withdrawn option, and still list it, and the select keeps one chosen while it was on offer after the rule withdraws it again. A control that drew every option would let anybody newly choose the one the rule withdraws, and one that dropped a stored value would show an empty box over an answer somebody else gave. Once the radio group is answered otherwise, or the box unticked, a withdrawn option is gone from the list like any other that is not on offer, and the form is accepted holding a withdrawn value, because the rule decides what is offered, not what may be stored.",
+    tags: ['fields', 'spec7'],
+    schema: {
+      specVersion: '7',
+      id: 'review',
+      title: 'Review',
+      model: {
+        fields: [
+          {
+            key: 'note',
+            type: 'text',
+            label: 'Note',
+          },
+          {
+            key: 'status',
+            type: 'select',
+            label: 'Status',
+            options: [
+              {
+                value: 'draft',
+                label: 'Draft',
+              },
+              {
+                value: 'approved',
+                label: 'Approved',
+              },
+              {
+                value: 'rejected',
+                label: 'Rejected',
+              },
+            ],
+          },
+          {
+            key: 'decision',
+            type: 'radio',
+            label: 'Decision',
+            options: [
+              {
+                value: 'draft',
+                label: 'Draft',
+              },
+              {
+                value: 'approved',
+                label: 'Approved',
+              },
+              {
+                value: 'rejected',
+                label: 'Rejected',
+              },
+            ],
+          },
+          {
+            key: 'labels',
+            type: 'selectboxes',
+            label: 'Labels',
+            options: [
+              {
+                value: 'draft',
+                label: 'Draft',
+              },
+              {
+                value: 'approved',
+                label: 'Approved',
+              },
+              {
+                value: 'rejected',
+                label: 'Rejected',
+              },
+            ],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          {
+            target: 'status',
+            kind: 'offered',
+            option: 'rejected',
+            cel: "note == 'checked'",
+          },
+          {
+            target: 'decision',
+            kind: 'offered',
+            option: 'rejected',
+            cel: "note == 'checked'",
+          },
+          {
+            target: 'labels',
+            kind: 'offered',
+            option: 'rejected',
+            cel: "note == 'checked'",
+          },
+        ],
+      },
+    },
+    initialValues: {
+      decision: 'rejected',
+      labels: ['rejected'],
+    },
+    steps: [
+      {
+        expectOptions: {
+          status: ['draft', 'approved'],
+          decision: ['draft', 'approved', 'rejected'],
+          labels: ['draft', 'approved', 'rejected'],
+        },
+      },
+      {
+        expectValue: {
+          decision: 'rejected',
+          labels: ['rejected'],
+        },
+      },
+      {
+        set: {
+          note: 'checked',
+        },
+      },
+      {
+        expectOptions: {
+          status: ['draft', 'approved', 'rejected'],
+        },
+      },
+      {
+        set: {
+          status: 'rejected',
+        },
+      },
+      {
+        set: {
+          note: 'pending',
+        },
+      },
+      {
+        expectOptions: {
+          status: ['draft', 'approved', 'rejected'],
+        },
+      },
+      {
+        expectValue: {
+          status: 'rejected',
+          decision: 'rejected',
+        },
+      },
+      {
+        set: {
+          decision: 'draft',
+        },
+      },
+      {
+        expectOptions: {
+          decision: ['draft', 'approved'],
+        },
+      },
+      {
+        set: {
+          labels: [],
+        },
+      },
+      {
+        expectOptions: {
+          labels: ['draft', 'approved'],
+        },
+      },
+      {
+        submit: true,
+      },
+      {
+        expectSubmit: {
+          status: 'accepted',
+          data: {
+            note: 'pending',
+            status: 'rejected',
+            decision: 'draft',
+            labels: [],
+          },
+        },
+      },
+    ],
+  },
+  {
     name: 'a group a layout places whole is drawn as its fields, on the page it belongs to',
     description:
       "A layout may place a group's path rather than each of its fields, and the validator accepts it. Both renderers asked the engine for a field at that path and threw, so the form did not render at all — in a preview and in production alike. Placed whole, a group is drawn as its fields, in the order a form with no layout draws them; on a paged form it is drawn on the page its fields are on, and on no other.",

@@ -602,7 +602,7 @@ required · string · min length 1 · max length 512
 
 #### `kind`
 
-required · one of `"visible"`, `"disabled"`, `"required"`, `"computed"`, `"validate"`, `"check"`, `"skip"`, `"suggest"`
+required · one of `"visible"`, `"disabled"`, `"required"`, `"computed"`, `"validate"`, `"check"`, `"skip"`, `"suggest"`, `"offered"`
 
 **Kind.** What the rule decides about its field.
 
@@ -642,6 +642,12 @@ optional · string · min length 1 · max length 128 · pattern `^[a-zA-Z][a-zA-
 
 **Check name.** The name of a validator the deployment answers, for a `check` rule. A NAME and never an address: a URL here would be a deployment detail in a portable format, frozen forever in a published version, and a way to make an instance inside a private network fetch something for you.
 
+#### `option`
+
+optional · string · min length 1 · max length 200
+
+**Option.** For an offered rule: the value of the option it keeps on offer while its expression is true — one of the options its field lists itself, on a dropdown, a radio group or a list of ticks with no options source. Required on an offered rule, and refused on every other kind. Needs spec version 7.
+
 ### Rule kinds
 
 - `"visible"` — **Visible.** Shows the field while the expression is true. A hidden field is not validated, and by default its answer is removed from the submission.
@@ -652,6 +658,7 @@ optional · string · min length 1 · max length 128 · pattern `^[a-zA-Z][a-zA-
 - `"check"` — **Check.** Asks the deployment about an answer — whether this email is already registered, whether this reference exists. The rule names a check rather than carrying an expression, and the deployment answers it; nothing in formancy fetches anything. Needs spec version 3.
 - `"skip"` — **Skip.** Walks past a page while the expression is true — a visa page for somebody who does not need a visa. Its target is the PAGE’s key rather than a data path, because a page carries no answer of its own. The fields on a skipped page are hidden, as a `visible` rule hides one, so not validated, and each field, group and list on it is left out of what a response stores unless its own `clearOnHide` is false. The answers stay in the form's value while the page is away, and every rule reads them, so walking back into it finds them. Needs spec version 3.
 - `"suggest"` — **Suggest.** Fills the field with the expression's result, and keeps it up to date with what it reads, until somebody answers the field: from the first value typed or chosen there — even the one suggested, even an empty one — the rule leaves it alone, and what is answered is stored like any answer. Only a new form is filled: a form started from answers handed in, such as a draft, a prefill or a submission the server checks, keeps what it was handed. A field shown again after its hiding cleared it is filled again. Two suggestions that read each other's field, with nothing else in a loop with them, are a pair — the one loop between rules a form may have, such as litres and cubic metres: whichever of the two somebody answers, the other is filled from it again, even if it was answered before, and only one of them is filled at a time, in a new form the later of the two. A pair handed in with both values keeps both: that they agree is a `validate` rule for the author to write. A result that errors, or that is not an answer the field holds, is not written. Aimed at a field outside a repeater's rows that collects an answer, never a group, a repeater or a static field, and not at one with a `default` or a `computed` rule. Needs spec version 7.
+- `"offered"` — **Offered.** Keeps one of the field's own options, the one named by "option", on offer while the expression is true. While it is false the option is withdrawn: a control leaves it out of what can be newly chosen. A value already chosen stays — the engine never clears or refuses it, and a control still lists it, chosen, when the field holds it — so a record somebody else set is not shown emptied. A rule that cannot be evaluated withdraws nothing, as a visible rule that cannot shows its field. It is presentation, not access control: a withdrawn value set directly, or handed in, is kept and passes validation, on the server too. One rule per option, on a dropdown, a radio group or a list of ticks with options of its own and no options source, outside a repeater's rows. Needs spec version 7.
 
 ### Per-kind properties
 
@@ -678,6 +685,14 @@ Requires `cel`.
 #### Every other kind
 
 `message` is not allowed here.
+
+#### `offered`
+
+Requires `option`.
+
+#### Every other kind
+
+`option` is not allowed here.
 
 ## Named definitions
 

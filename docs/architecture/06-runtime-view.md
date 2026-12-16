@@ -1021,3 +1021,26 @@ The prepared form is the host's to keep and to drop: when the document changes t
 it again, since one edited in place after it was prepared is the same object and runs the rules it
 was prepared with (SAFETY-ANALYSIS A15). Engines take turns with one compiled program, which is
 safe because evaluation is synchronous.
+
+## 6.20 An option a rule withdraws
+
+```
+person or host                core: engine.ts, offered-options.ts           renderer: a choice control
+──────────────                ───────────────────────────────────           ──────────────────────────
+engine.setValue(['note'], 'checked')
+  ──▶ the pass: computed and suggest rules write; visible, required, disabled decide
+      then every offered rule, against the same values
+        true: its option on offer   false: withdrawn   an error: withdraws nothing
+      a field's withdrawn list replaced only when it says something else
+        ──▶ that field's snapshot invalidated with the pass's others
+                                                            ──▶ withoutWithdrawn(options, snapshot):
+                                                                every option but those withdrawn,
+                                                                the field's own value kept, chosen
+engine.setValue(['status'], 'rejected') while it is withdrawn
+  ──▶ stored, valid, submitted, and accepted by the replay: nothing refuses it
+```
+
+The rules write nothing, so nothing in the pass waits on them, and a form opened read-only works
+them out too, showing its stored value whether it is withdrawn or not. The withdrawal is the
+controls': the engine keeps a withdrawn value from whatever wrote it, a person who chose it while
+it was on offer, a draft or a post, which is the cost the record names ([0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).

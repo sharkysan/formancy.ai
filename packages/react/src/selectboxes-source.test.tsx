@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { createFormEngine } from '@formancy/core'
@@ -114,6 +114,22 @@ describe('a list of ticks whose options come from a source', () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Zürich' }).checked).toBe(true)
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Bern' }).checked).toBe(false)
     expect(asked.filter((request) => request.kind === 'labels').map((request) => request.values)).toEqual([['VD', 'ZH']])
+  })
+
+  // Unticked, a held row the source's rows do not include is drawn no more, and it had the focus:
+  // focus fell to the page's body, sending a keyboard user to the top of the page (WCAG 2.4.3).
+  test('unticking a held row the source does not list hands the focus to a box still drawn', async () => {
+    const { sources } = answering(CANTONS.slice(0, 2))
+    mount({ sources, initialValue: { cantons: ['VD'] } })
+    await waitFor(() => expect([...boxes()].sort()).toEqual(['BE', 'VD', 'ZH']), WAITING)
+    const vaud = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Vaud' })
+    vaud.focus()
+    await act(async () => {
+      fireEvent.click(vaud)
+    })
+
+    expect(screen.queryByRole('checkbox', { name: 'Vaud' })).toBeNull()
+    expect(screen.getAllByRole('checkbox')).toContain(document.activeElement)
   })
 
   // A cut list must not look like the whole one (hazard A7a): said in a select's words, since

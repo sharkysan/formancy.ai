@@ -94,6 +94,14 @@ export interface RendererDriver {
   readOnlyOf?(path: string): Promise<boolean>
 
   /**
+   * The option values a person can choose from in the control at `path` — a select's options but
+   * its empty one, a radio group's radios, a list of ticks' boxes — in the order drawn, found by
+   * role inside the control its accessible name finds. For `expectOptions`: an option an `offered`
+   * rule withdraws is not among them, and one the field holds is (0262). Optional, as `offers` is.
+   */
+  optionsOf?(path: string): Promise<readonly string[]>
+
+  /**
    * Validation messages, from the accessible error text associated with the
    * control (`aria-describedby`, `aria-errormessage`, `role="alert"`). With no
    * argument, every message in the form.

@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core'
-import { inOptionOrder } from '@formancy/core'
+import { inOptionOrder, withoutWithdrawn } from '@formancy/core'
 import { isImageSource } from '@formancy/spec'
 import type { FieldOption } from '@formancy/spec'
 import { injectField } from '../field.js'
@@ -161,10 +161,11 @@ export abstract class FieldComponentBase {
    * A stored answer is always offerable even when the current query does not match it — a
    * control that dropped it would show an empty box over an answer the form holds, and the
    * next blur would look like the person cleared it, or, in a list of ticks, an untick
-   * nobody could make (0215).
+   * nobody could make (0215). Of the document's own, an option an `offered` rule withdraws
+   * is not offered, unless it is the answer, for the same reason (0262).
    */
   protected readonly offered = computed<ReadonlyArray<{ value: string; label: string; image?: { src: string; alt: string } }>>(() => {
-    if (!this.remote.sourced()) return this.options()
+    if (!this.remote.sourced()) return withoutWithdrawn(this.options(), this.field.snapshot())
     const rows = this.remote.rows()
     const named = this.remote.named()
     const unlisted = storedValues(this.field.snapshot().value).filter((value) => !rows.some((row) => row.value === value))

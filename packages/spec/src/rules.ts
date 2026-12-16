@@ -34,7 +34,7 @@ export const SPEC_2_RULE_KINDS = ['visible', 'disabled', 'required', 'computed',
  * makes the dependency graph derivable and the evaluation bounded, so an
  * asynchronous validator cannot be an expression with a property on it.
  */
-export const RULE_KINDS = [...SPEC_2_RULE_KINDS, 'check', 'skip', 'suggest'] as const
+export const RULE_KINDS = [...SPEC_2_RULE_KINDS, 'check', 'skip', 'suggest', 'offered'] as const
 
 /**
  * Rule kinds whose `target` is a PAGE KEY rather than a data path.
@@ -103,6 +103,15 @@ export interface LogicRule {
    * ([0086](../../../docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)).
    */
   check?: string
+  /**
+   * offered only: the value of one of the target's own options, which the rule keeps on offer while
+   * its expression holds and withdraws from what can be newly chosen while it does not. A value
+   * already chosen stays. One of the options a dropdown, a radio group or a list of ticks with no
+   * `optionsSource` lists in the document; required on an offered rule and refused on every other
+   * kind. Spec version 7
+   * ([0262](../../../docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+   */
+  option?: string
   /** Regenerated visual-editor metadata. Never evaluated. */
   editor?: unknown
 }

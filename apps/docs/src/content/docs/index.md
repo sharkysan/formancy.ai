@@ -6,7 +6,7 @@ description: A visual form builder for Angular and React. Conditional fields, va
 :::caution[Status: beta, version 0.14.0]
 formancy is beta software: **every released spec version is frozen; the package APIs are not.**
 
-`specVersion: "7"` — the newest, **open**, with the `suggest` rule kind — is in no release yet;
+`specVersion: "7"` — the newest, **open**, with the `suggest` and `offered` rule kinds — is in no release yet;
 write `"6"` with the packages you can install.
 `specVersion: "6"` — frozen, with a `time` or `datetime` field's `precision` — needs
 `0.14.0` or newer.

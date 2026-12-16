@@ -16,7 +16,8 @@ import type { LogicRule } from './rules.js'
  * The form's behaviour.
  *
  * A rule has no id, so identity is `target`, `kind` and — for a `validate` —
- * its `code`, which is what distinguishes two validators on one field. Every
+ * its `code`, which is what distinguishes two validators on one field, and for
+ * an `offered` its `option`, which is what distinguishes two of those (0262). Every
  * difference is `lossy`: `visible` with `clearOnHide` decides whether an
  * answer is kept at all, `required` decides whether an existing submission is
  * still complete, and `computed` overwrites what was stored. None of that can
@@ -24,7 +25,16 @@ import type { LogicRule } from './rules.js'
  * the engine's job and not this function's.
  */
 export function compareRules(previous: readonly LogicRule[], next: readonly LogicRule[], renamed: ReadonlyMap<string, string>): Change[] {
-  const identity = (rule: LogicRule): string => `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}`
+  const identity = (rule: LogicRule): string =>
+    `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}${rule.option === undefined ? '' : `|${rule.option}`}`
+  // An offered rule's option is in its path and its sentence too: the builders' prompt panes list a
+  // diff's changes by kind and path, and two rules on one field are otherwise one line (0262). The
+  // path is a key to show and to list by, never read back, so an option with a dot in it is no harm:
+  // the one reader that parses a change's path, server-core's draft migration, reads `field.removed`.
+  const pathOf = (rule: LogicRule): string => `logic.rules.${rule.target}.${rule.kind}${rule.option === undefined ? '' : `.${rule.option}`}`
+  const named = (rule: LogicRule): string => `${rule.kind} rule${rule.option === undefined ? '' : ` for the option "${rule.option}"`}`
+  // The rule `expressions/src/check.ts` reads a kind with too; spec sits below that package (0008).
+  const article = (rule: LogicRule): string => (/^[aeiou]/.test(rule.kind) ? 'An' : 'A')
 
   /*
    * The before-side read as though the renames had already happened.
@@ -47,8 +57,8 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
       changes.push({
         severity: 'lossy',
         kind: 'rule.added',
-        path: `logic.rules.${rule.target}.${rule.kind}`,
-        detail: `A ${rule.kind} rule now applies to "${rule.target}". Whether an existing answer is still kept, still required or still correct depends on it.`,
+        path: pathOf(rule),
+        detail: `${article(rule)} ${named(rule)} now applies to "${rule.target}". Whether an existing answer is still kept, still required or still correct depends on it.`,
       })
       continue
     }
@@ -56,8 +66,8 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
       changes.push({
         severity: 'lossy',
         kind: 'rule.changed',
-        path: `logic.rules.${rule.target}.${rule.kind}`,
-        detail: `The ${rule.kind} rule on "${rule.target}" says something else now, so it may reach a different verdict on data already collected.`,
+        path: pathOf(rule),
+        detail: `The ${named(rule)} on "${rule.target}" says something else now, so it may reach a different verdict on data already collected.`,
       })
     }
   }
@@ -67,8 +77,12 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
     changes.push({
       severity: 'lossy',
       kind: 'rule.removed',
-      path: `logic.rules.${rule.target}.${rule.kind}`,
-      detail: `The ${rule.kind} rule on "${rule.target}" is gone. A field it kept hidden, optional or computed now behaves as the model declares it.`,
+      path: pathOf(rule),
+      detail: `The ${named(rule)} on "${rule.target}" is gone. ${
+        rule.option === undefined
+          ? 'A field it kept hidden, optional or computed now behaves as the model declares it.'
+          : 'The option it withdrew is on offer to everybody.'
+      }`,
     })
   }
 

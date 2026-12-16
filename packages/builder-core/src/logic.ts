@@ -1,4 +1,4 @@
-import { resolveText } from '@formancy/spec'
+import { modelDataFields, offerableOptions, resolveText } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import type { FormSchema, LogicRule, SpecVersion } from '@formancy/spec'
 import type { Operator } from './conditions.js'
@@ -54,6 +54,7 @@ export const RULE_KIND_CHOICES: readonly RuleKindChoice[] = [
   kindChoice('visible', 'field', 'condition'),
   kindChoice('required', 'field', 'condition'),
   kindChoice('disabled', 'field', 'condition'),
+  kindChoice('offered', 'field', 'condition'),
   kindChoice('validate', 'field', 'condition'),
   kindChoice('check', 'field', 'check'),
   kindChoice('computed', 'field', 'expression'),
@@ -115,19 +116,44 @@ export function comparisonLabel(part: 'field' | 'comparison' | 'value', at: numb
  * A `suggest` is refused in more places than any other kind — a field in a repeater's rows, a group
  * or a repeater, a static field, one with a default or a computed rule, any document before version
  * 7 (0249) — so it is offered only where the validator takes one, asked of the document with the
- * rule added rather than decided a second time here. Without `at` it is not offered: where it would
- * go is not known.
+ * rule added rather than decided a second time here. An `offered` rule is offered where it has an
+ * option left to name — `offerableOptionsAt` — and the validator takes one naming it (0262). Without
+ * `at` neither is offered: where it would go is not known.
  */
 export function ruleKindsFor(on: 'field' | 'page', at?: { document: FormSchema; target: string }): RuleKindChoice[] {
-  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (choice.id !== 'suggest' || (at !== undefined && takesSuggestion(at.document, at.target))))
+  // Asked only of a field's, where the probed kinds are: a page's panel validates nothing.
+  const taken = on === 'field' && at !== undefined ? takenKinds(at.document, at.target) : new Set<LogicRule['kind']>()
+  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (!(choice.id in PROBE) || taken.has(choice.id)))
 }
 
-/** Whether the validator would take a suggest rule on `target`: no refusal of its own, whatever else the document has. */
-function takesSuggestion(document: FormSchema, target: string): boolean {
+/** The rule each kind offered only where the validator takes it is asked about with. */
+const PROBE: Partial<Record<LogicRule['kind'], (document: FormSchema, target: string) => Omit<LogicRule, 'target'> | undefined>> = {
+  suggest: () => ({ kind: 'suggest', cel: 'null' }),
+  offered: (document, target) => {
+    const option = offerableOptionsAt(document, target)[0]?.value
+    return option === undefined ? undefined : { kind: 'offered', option, cel: 'true' }
+  },
+}
+
+/**
+ * Which probed kinds the validator would take on `target`: no refusal of a probe's own, whatever
+ * else the document has. Every probe is appended at once and judged by the errors at its own
+ * index, so a panel drawing its kinds validates the document once, not once a kind.
+ */
+function takenKinds(document: FormSchema, target: string): Set<LogicRule['kind']> {
+  const probes = (Object.keys(PROBE) as Array<LogicRule['kind']>).flatMap((kind) => {
+    const probe = PROBE[kind]?.(document, target)
+    return probe === undefined ? [] : [{ kind, rule: { target, ...probe } }]
+  })
+  if (probes.length === 0) return new Set()
   const rules = document.logic?.rules ?? []
-  const verdict = validateSchema({ ...document, logic: { ...document.logic, rules: [...rules, { target, kind: 'suggest', cel: 'null' }] } })
-  const at = `/logic/rules/${String(rules.length)}`
-  return verdict.valid || !verdict.errors.some((error) => error.path === at || error.path.startsWith(`${at}/`))
+  const verdict = validateSchema({ ...document, logic: { ...document.logic, rules: [...rules, ...probes.map((probe) => probe.rule)] } })
+  if (verdict.valid) return new Set(probes.map((probe) => probe.kind))
+  const refused = (index: number): boolean => {
+    const at = `/logic/rules/${String(rules.length + index)}`
+    return verdict.errors.some((error) => error.path === at || error.path.startsWith(`${at}/`))
+  }
+  return new Set(probes.filter((_, index) => !refused(index)).map((probe) => probe.kind))
 }
 
 /** What a kind is written with: a condition, a check's name, or an expression. */
@@ -187,6 +213,8 @@ export function composeRule(input: {
   expression?: string
   /** validate only: what the person reads while the rule fails (0198). */
   message?: string
+  /** offered only: the value of the target's own option the rule keeps on offer (0262). */
+  option?: string
   /** The document's rules, so a validate rule's code is its own on its field. */
   rules?: readonly LogicRule[]
 }): LogicRule {
@@ -209,6 +237,9 @@ export function composeRule(input: {
     // the engine's `invalid`, said in the reader's language — every rule used to carry
     // `condition`, which no catalogue words, and the person read that word (0198).
     ...(message === '' ? {} : { code: freshCode(input.rules ?? [], input.target), message }),
+    // On an offered rule only: every other kind refuses one, and a panel may still hold the one
+    // picked before its kind was changed.
+    ...(input.kind === 'offered' && input.option !== undefined ? { option: input.option } : {}),
   }
 }
 
@@ -237,8 +268,57 @@ export function ruleSays(document: FormSchema, rule: LogicRule): string | undefi
   return rule.message === undefined ? undefined : resolveText(document, rule.message, document.i18n?.defaultLocale ?? '')
 }
 
+/**
+ * The option an `offered` rule names, by its label in the document's language: what tells two such
+ * rules on one field apart, in both logic panels and the rules overview (0262). Undefined for any
+ * other kind.
+ */
+export function ruleOptionLabel(document: FormSchema, rule: LogicRule): string | undefined {
+  if (rule.kind !== 'offered' || rule.option === undefined) return undefined
+  return ownOptionsAt(document, rule.target).find((option) => option.value === rule.option)?.label ?? rule.option
+}
+
+/**
+ * A listed rule's remove button's name, as both logic panels give it: the kind, the option an
+ * offered rule names, and the field. Two buttons of one name are one button to a screen reader.
+ */
+export function ruleRemoveLabel(document: FormSchema, rule: LogicRule, target: string, text: BuilderText): string {
+  const option = ruleOptionLabel(document, rule)
+  const name = ruleKindLabel(rule.kind, text)
+  return option === undefined ? text('logic.remove', { rule: name, target }) : text('logic.remove.option', { rule: name, option, target })
+}
+
+/**
+ * The options an `offered` rule on `target` may name, as both builders' option pickers list them
+ * (0262): the field's own, where one is chosen from them, labelled in the document's language, less
+ * those another offered rule on the field already names, which a second would duplicate. Read
+ * through the spec's `offerableOptions`, which the validator reads too, so a picker never lists a
+ * value the validator refuses. None for a field in a repeater's rows, which cannot carry one.
+ */
+export function offerableOptionsAt(document: FormSchema, target: string): Array<{ value: string; label: string }> {
+  const named = new Set((document.logic?.rules ?? []).filter((rule) => rule.kind === 'offered' && rule.target === target).map((rule) => rule.option))
+  return ownOptionsAt(document, target).filter((option) => !named.has(option.value))
+}
+
+/** Every option an `offered` rule on `target` could name, labelled, whether a rule names it yet or not. */
+export function ownOptionsAt(document: FormSchema, target: string): Array<{ value: string; label: string }> {
+  if (target.includes('[]')) return []
+  const locale = document.i18n?.defaultLocale ?? ''
+  return offerableOptions(modelDataFields(document.model).find((field) => field.path === target)?.def).map((option) => ({
+    value: option.value,
+    label: resolveText(document, option.label, locale) || option.value,
+  }))
+}
+
 /** Whether what is on screen is enough to add. */
-export function draftIsComplete(input: { kind: LogicRule['kind']; draft: ConditionDraft; check: string; expression?: string; message?: string }): boolean {
+export function draftIsComplete(input: {
+  kind: LogicRule['kind']
+  draft: ConditionDraft
+  check: string
+  expression?: string
+  message?: string
+  option?: string
+}): boolean {
   // A check with no name asks nobody, an empty expression calculates nothing,
   // and an empty comparison compiles to an expression about nothing. Which of
   // the three applies depends on the kind.
@@ -251,7 +331,12 @@ export function draftIsComplete(input: { kind: LogicRule['kind']; draft: Conditi
       // A validate rule says what is wrong as well, where it is asked to — an error that says
       // only that something is leaves the person to guess what would be right. `undefined` is
       // not asked: a document older than spec 5 cannot hold one (0198).
-      return rowsOf(input.draft).every((row) => row.field !== '') && (input.kind !== 'validate' || input.message === undefined || input.message.trim() !== '')
+      // An offered rule names the option it keeps on offer, without which it withdraws nothing (0262).
+      return (
+        rowsOf(input.draft).every((row) => row.field !== '') &&
+        (input.kind !== 'validate' || input.message === undefined || input.message.trim() !== '') &&
+        (input.kind !== 'offered' || (input.option ?? '') !== '')
+      )
   }
 }
 

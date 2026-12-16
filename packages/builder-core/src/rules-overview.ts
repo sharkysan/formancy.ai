@@ -7,7 +7,7 @@ import { compileCondition, isGroup } from './conditions.js'
 import type { Condition, ConditionGroup } from './conditions.js'
 import { conditionFields } from './condition-draft.js'
 import type { ConditionField } from './condition-draft.js'
-import { kindWrites, operatorLabel, ruleKindLabel, ruleTargetFor } from './logic.js'
+import { kindWrites, operatorLabel, ruleKindLabel, ruleOptionLabel, ruleTargetFor } from './logic.js'
 import type { BuilderMessageId, BuilderText } from './messages.js'
 import { flatten, nameOf } from './tree.js'
 
@@ -170,6 +170,8 @@ export function explainRule(
     conditionFields(document),
     text,
     capabilities,
+    // The option an offered rule is about, by its label, so two such rules on one field are told apart (0262).
+    ruleOptionLabel(document, rule),
   )
 }
 
@@ -266,6 +268,7 @@ function verdictOn(
   fields: readonly ConditionField[],
   text: BuilderText,
   capabilities: Capabilities,
+  option?: string,
 ): RuleVerdict {
   const outcome = decide(compiled.rule, values, capabilities)
   const because = compiled.comparisons.map(({ condition, program }) => {
@@ -279,14 +282,15 @@ function verdictOn(
       ? text('overview.because.failsEmpty', { comparison: said })
       : text('overview.because.fails', { comparison: said, actual: valueInWords(actual, field, text) })
   })
-  return { outcome, effect: text(EFFECT[kind][outcome]), because }
+  return { outcome, effect: text(EFFECT[kind][outcome], option === undefined ? undefined : { option }), because }
 }
 
 /**
  * What each kind a condition decides does with its field, by outcome — measured
  * against the engine, including what it does when the condition cannot be decided:
  * a `visible` rule shows its field, `required` and `disabled` leave it free and
- * open, `skip` keeps the page, and `validate` refuses the answer (0022).
+ * open, `skip` keeps the page, `offered` keeps its option on offer (0262), and
+ * `validate` refuses the answer (0022).
  */
 const EFFECT = {
   visible: {
@@ -313,6 +317,11 @@ const EFFECT = {
     holds: 'overview.now.skip.holds',
     fails: 'overview.now.skip.fails',
     undecided: 'overview.now.skip.undecided',
+  },
+  offered: {
+    holds: 'overview.now.offered.holds',
+    fails: 'overview.now.offered.fails',
+    undecided: 'overview.now.offered.undecided',
   },
 } as const satisfies Record<string, Record<RuleVerdict['outcome'], BuilderMessageId>>
 

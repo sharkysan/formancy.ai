@@ -15,6 +15,8 @@ export const LOGIC_MESSAGES = {
   'logic.heading': 'Rules',
   'logic.empty': 'This field always behaves the same way.',
   'logic.remove': 'Remove the rule “{rule}” on {target}',
+  // An offered rule's, with its option: two on one field are otherwise one name (0262).
+  'logic.remove.option': 'Remove the rule “{rule}” ({option}) on {target}',
   'logic.add': 'Add a rule',
   'logic.what': 'What the rule does',
   'logic.check': 'Which check',
@@ -24,6 +26,8 @@ export const LOGIC_MESSAGES = {
   // error that says only that something is wrong leaves the person to guess what is right.
   'logic.message': 'What it says when an answer is rejected',
   'logic.message.example': 'Travellers must be 18 or older.',
+  // The option an offered rule keeps on offer: one of its field's own, picked rather than typed (0262).
+  'logic.option': 'Which option',
   'logic.calculation': 'The calculation',
   'logic.calculation.example': 'qty * unitPrice',
   'logic.match': 'Match',
@@ -45,6 +49,8 @@ export const LOGIC_MESSAGES = {
   'rule.required.hint': 'Only while the condition holds.',
   'rule.disabled.label': 'Disable this field when',
   'rule.disabled.hint': 'Visible but not editable.',
+  'rule.offered.label': 'Offer an option when',
+  'rule.offered.hint': 'Withdrawn otherwise from what can be newly chosen; an answer already chosen stays.',
   'rule.validate.label': 'Reject the answer unless',
   'rule.validate.hint': 'The condition must hold for the form to be submitted.',
   'rule.check.label': 'Ask the deployment about the answer',
@@ -111,6 +117,9 @@ export const LOGIC_MESSAGES = {
   'overview.now.skip.holds': 'Skipped now.',
   'overview.now.skip.fails': 'Not skipped now.',
   'overview.now.skip.undecided': 'Not skipped now, because the rule cannot be decided.',
+  'overview.now.offered.holds': '“{option}” is offered now.',
+  'overview.now.offered.fails': '“{option}” is not offered now; a value already chosen stays.',
+  'overview.now.offered.undecided': '“{option}” is offered now, because the rule cannot be decided: a rule that fails withdraws nothing.',
   /** A rule in a repeater row is decided once per row; this names the row. */
   'overview.row': 'Row {number}',
   'overview.rows.none': 'No rows in the preview yet, so there is nothing to decide.',

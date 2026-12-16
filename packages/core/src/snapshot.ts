@@ -79,6 +79,14 @@ export interface FieldSnapshot {
    * `inOptionOrder` applies it to what a renderer draws, and nothing stored follows it.
    */
   optionOrder: readonly string[] | undefined
+  /**
+   * The option values an `offered` rule withdraws now: not to be offered for choosing (0262). Never a
+   * value to clear: a control still lists the field's own value when it is one of them, chosen, since
+   * a record already holding a withdrawn option keeps it — `withoutWithdrawn` is what a control draws
+   * by. One frozen empty list, shared, when nothing is withdrawn, and a list replaced only when what
+   * it says changes, so the snapshot keeps its identity.
+   */
+  withdrawn: readonly string[]
   /** The model definition, verbatim — renderers read options and extras from it. */
   def: FieldDef
   ids: FieldIds

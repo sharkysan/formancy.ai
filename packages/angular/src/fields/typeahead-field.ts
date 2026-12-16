@@ -178,9 +178,11 @@ export class FormancyTypeaheadSelect extends FieldComponentBase {
    * A source is the AUTHORITY on what matches: it was handed the query, and
    * re-folding its rows here would drop ones it matched on data the person cannot
    * see. A host wanting fetch-once-filter-locally composes `narrowOptionsByLabel` in
-   * its own resolver, which is why that function lives in `@formancy/spec`.
+   * its own resolver, which is why that function lives in `@formancy/spec`. The document's
+   * own options are narrowed from what is offered, so one an `offered` rule withdraws is
+   * not found by typing either (0262).
    */
-  protected readonly matches = computed(() => (this.remote.sourced() ? this.offered() : narrowOptionsByLabel(this.options(), this.query() ?? '')))
+  protected readonly matches = computed(() => (this.remote.sourced() ? this.offered() : narrowOptionsByLabel(this.offered(), this.query() ?? '')))
 
   /** Collapsed whenever there is nothing on the screen, so `aria-expanded` never
    *  claims a popup a person cannot see. */

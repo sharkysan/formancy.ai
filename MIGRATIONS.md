@@ -66,9 +66,19 @@ the documents.
   them. A call to it in a document declaring a version below 7 is refused at publish, naming the
   call, and does not compile for that version: 0.14.0 refuses it when the engine is built
   ([0261](docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
+- The `offered` rule kind and its `option`: one of the options a dropdown, a radio group or a list
+  of ticks lists itself, on offer while the expression holds and withdrawn from what can be newly
+  chosen while it does not. A value already chosen stays, and is stored, submitted and accepted
+  whether it is on offer or not. `option` is required on an offered rule and refused on any other;
+  a value the field does not list itself, a field with a source, a ranking, a matrix and a field in
+  a repeater's rows are refused at publish, and a field carries one offered rule per option. One
+  calling `hasRole` needs `roles` wherever the document is built, as any rule calling it does, so a
+  server passing none — `@formancy/server` — refuses to publish it
+  ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
-answers it was given, whether a person typed them or kept what a rule suggested. A `number` answer
+answers it was given, whether a person typed them or kept what a rule suggested, and whether an
+`offered` rule withdraws one of them now or not. A `number` answer
 is the number it always was, whatever its field shows.
 
 ## Spec version 6 is FROZEN
@@ -475,6 +485,31 @@ again.
   in spec 3 that names a check the deployment answers
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
+
+## A rule can withdraw an option (Unreleased)
+
+**If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's
+`FieldBinding`, which extends it — it does not compile until it gives `withdrawn`: `withdrawn: []`
+for a field no `offered` rule withdraws an option from. One from the engine has it. **If you draw a
+choice of your own**, draw its options through `withoutWithdrawn(options, field)` from
+`@formancy/core` rather than `def.options` as they are: a control that lists every option lets
+anybody choose one a rule withdraws, and one that leaves out the field's own value shows an empty
+choice over a stored answer ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
+**If you run a conformance driver of your own**, the shipped `offered option` case
+(`offered-option.json`) asks it, through the optional `optionsOf(path)`, which option values a
+select, a radio group or a list of ticks draws, in order. A case asking a driver without it fails,
+saying so, as one without `shownOf` fails the `number display` case. A driver for a renderer reads
+them from the page by role inside the control the field's accessible name finds, each option by its
+own accessible name, said as the value the document gives that label — not by the value the element
+stores, which a renderer could put on another option's box — with a select's empty option left out,
+and throws for a field it finds no such list on: the fixture validator refuses `expectOptions` on a
+choice drawn as a typeahead or a tag picker, or listed by a source. Tick a list of ticks the same
+way, by each option's name, and refuse to tick one that is not drawn. One with no page skips the
+case through `describeConformance`'s `skip`, which takes the case's name: *an option a rule
+withdraws is not offered, and an answer that holds it keeps it*.
+
+Nothing stored converts, and a document with no `offered` rule draws what it drew.
 
 ## A form can be opened read-only (Unreleased)
 

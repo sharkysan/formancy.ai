@@ -67,7 +67,8 @@ export const SCHEMA_ERRORS = {
   'rule.unknownTarget': 'No field has the data path "{target}". A rule can only apply to a field the model defines.',
   'rule.runsOn':
     'Only a validate or check rule can choose where it runs. A {kind} rule that behaved differently in the browser and on the server would leave the server unable to check what the browser did.',
-  'rule.duplicate': '"{target}" already has a {kind} rule. A field can carry one rule per kind, because two would have no defined winner.',
+  'rule.duplicate':
+    'Another {kind} rule already applies to "{target}". A field can carry one rule per kind, and of offered rules one per option, because two would have no defined winner.',
   'rule.codeShared':
     'Another rule on "{target}" already reports "{code}", and one of them has a message. One code on a field is said one way, so give this rule a code of its own.',
   'rule.suggestInRow':
@@ -79,6 +80,10 @@ export const SCHEMA_ERRORS = {
     '"{target}" has a default, and a suggestion fills a new form too, so one of the two would be overwritten unseen. Remove the default or the suggest rule.',
   'rule.suggestOnComputed':
     '"{target}" also has a computed rule, which writes the field whatever is typed, so nobody could ever answer the suggestion. Keep one of the two.',
+  'rule.unknownOption':
+    '"{target}" offers no option "{option}" of its own to choose, so this rule would withdraw nothing. An offered rule names one of the options a dropdown, a radio group or a list of ticks with no source lists in the document: not a row a source provides, and not one of a ranking\'s or a matrix\'s, which use them all.',
+  'rule.offeredInRow':
+    'An offered rule cannot be aimed at "{target}", a field in a repeater\'s rows: an option is offered or not on a field of the form, not row by row. Aim it at a field outside the repeater.',
   'rule.suggestInComputed':
     'A suggest rule cannot be aimed at "{target}", inside "{computed}", which a computed rule writes whole: that rule would write over the suggestion and over whatever is typed. Remove one of the two.',
 

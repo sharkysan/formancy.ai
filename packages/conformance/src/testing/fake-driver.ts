@@ -38,6 +38,8 @@ export interface FakeDriverOptions {
   readonly offers?: readonly string[]
   /** The paths whose control takes no answer. Absent means the driver has no `readOnlyOf` at all. */
   readonly readOnly?: readonly string[]
+  /** The option values each control draws. Absent means the driver has no `optionsOf` at all. */
+  readonly options?: Readonly<Record<string, readonly string[]>>
 }
 
 export type FakeDriverMethod =
@@ -49,6 +51,7 @@ export type FakeDriverMethod =
   | 'shownOf'
   | 'offers'
   | 'readOnlyOf'
+  | 'optionsOf'
   | 'errorsFor'
   | 'currentPage'
   | 'ariaSnapshot'
@@ -202,6 +205,16 @@ export function createFakeDriver(options: FakeDriverOptions = {}): RendererDrive
             guard('readOnlyOf')
             mounted()
             return options.readOnly?.includes(path) === true
+          },
+        }),
+
+    ...(options.options === undefined
+      ? {}
+      : {
+          async optionsOf(path: string): Promise<readonly string[]> {
+            guard('optionsOf')
+            mounted()
+            return options.options?.[path] ?? []
           },
         }),
 

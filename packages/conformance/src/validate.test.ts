@@ -629,3 +629,76 @@ describe('expectReadOnly', () => {
     expect(validateFixture(fixed({}))).toEqual([{ path: 'steps[0].expectReadOnly', message: 'expected at least one path' }])
   })
 })
+
+describe('expectOptions', () => {
+  const choices: ConformanceSchema = {
+    specVersion: '7',
+    id: 'choices',
+    title: 'Choices',
+    model: {
+      fields: [
+        { key: 'status', type: 'select', label: 'Status', options: [{ value: 'draft', label: 'Draft' }] },
+        { key: 'decision', type: 'radio', label: 'Decision', options: [{ value: 'draft', label: 'Draft' }] },
+        { key: 'labels', type: 'selectboxes', label: 'Labels', options: [{ value: 'draft', label: 'Draft' }] },
+        { key: 'note', type: 'text', label: 'Note' },
+      ],
+    },
+  }
+  const listing = (payload: unknown): unknown => ({ name: 'listing', schema: choices, steps: [{ expectOptions: payload }] })
+
+  // Refused, a case could not say what a plain choice offers, the one thing the step is for; an
+  // empty list is what a choice whose every option is withdrawn draws.
+  test('is accepted for a select, a radio group and a list of ticks, and an empty list', () => {
+    expect(validateFixture(listing({ status: ['draft'], decision: [], labels: ['draft'] }))).toEqual([])
+  })
+
+  // A field with no options to draw has none to leave out, so an empty list for it would pass
+  // whatever the renderer drew: the case would assert nothing while reading as though it did.
+  test('is refused for a field that draws no options, a path no field has, and no paths', () => {
+    expect(validateFixture(listing({ note: [] }))).toEqual([
+      { path: 'steps[0].expectOptions.note', message: 'expected a select, a radio group or a list of ticks, but "note" is a text' },
+    ])
+    expect(validateFixture(listing({ phone: [] }))).toEqual([{ path: 'steps[0].expectOptions.phone', message: 'no field at path "phone"' }])
+    expect(validateFixture(listing({}))).toEqual([{ path: 'steps[0].expectOptions', message: 'expected at least one path' }])
+  })
+
+  // A string where the list belongs would be compared with a list and fail in every renderer, the
+  // fixture's mistake reported as theirs.
+  test('is refused for an answer that is not a list of option values', () => {
+    expect(validateFixture(listing({ status: 'draft' }))).toEqual([
+      { path: 'steps[0].expectOptions.status', message: 'expected an array of option values, in the order drawn' },
+    ])
+  })
+
+  // A typeahead or a tag picker draws no list until somebody types, and a list from a source names
+  // rows the document does not: a driver has nothing it can read by name there, and `{ status: [] }`
+  // passed for any renderer.
+  test('is refused for a choice drawn as a typeahead or a tag picker, or listed by a source', () => {
+    const drawnOtherwise = {
+      specVersion: '7',
+      id: 'listing',
+      title: 'Listing',
+      model: {
+        fields: [
+          { key: 'status', type: 'select', label: 'Status', widget: 'typeahead', options: [{ value: 'draft', label: 'Draft' }] },
+          { key: 'labels', type: 'selectboxes', label: 'Labels', widget: 'tagpicker', options: [{ value: 'draft', label: 'Draft' }] },
+          { key: 'canton', type: 'select', label: 'Canton', optionsSource: 'cantons' },
+        ],
+      },
+    }
+    expect(validateFixture({ name: 'listing', schema: drawnOtherwise, steps: [{ expectOptions: { status: [], labels: [], canton: [] } }] })).toEqual([
+      {
+        path: 'steps[0].expectOptions.status',
+        message: 'expected a choice drawn as a list, but "status" is drawn as a typeahead, which lists nothing until somebody types',
+      },
+      {
+        path: 'steps[0].expectOptions.labels',
+        message: 'expected a choice drawn as a list, but "labels" is drawn as a tagpicker, which lists nothing until somebody types',
+      },
+      {
+        path: 'steps[0].expectOptions.canton',
+        message: 'expected a choice listing its own options, but "canton" lists the rows of a source, which the document does not name',
+      },
+    ])
+  })
+})

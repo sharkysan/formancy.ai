@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ticked } from '@formancy/core'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
 import { narrowOptionsByLabel } from '@formancy/spec'
 import { useFormText } from '../context.js'
@@ -66,8 +66,9 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
   const listboxId = `${field.ids.control}:listbox`
 
   // The document's options, or the source's rows for what was typed, the chosen ones named
-  // among them (0215). Every hook before the branch below, as the select's are.
-  const written = useResolvedOptions(field)
+  // among them (0215). Every hook before the branch below, as the select's are. Of the document's,
+  // none an `offered` rule withdraws unless it is chosen (0262).
+  const written = withoutWithdrawn(useResolvedOptions(field), field)
   const sourced = useSourcedOptions({ ...field, path }, query)
   const remote = sourced.remote
   const options: readonly ResolvedOption[] = remote === null ? written : sourced.options
@@ -232,8 +233,9 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
   const field = useField(path)
   const text = useFormText()
   // The document's options, or the source's rows asked with the empty query, since nobody
-  // types into a list of ticks, with what the form holds among them (0215).
-  const written = useResolvedOptions(field)
+  // types into a list of ticks, with what the form holds among them (0215). Of the document's,
+  // none an `offered` rule withdraws unless it is ticked (0262).
+  const written = withoutWithdrawn(useResolvedOptions(field), field)
   const sourced = useSourcedOptions({ ...field, path }, '')
   const remote = sourced.remote
   const options: readonly ResolvedOption[] = remote === null ? written : sourced.options
@@ -272,7 +274,30 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
           completeness: remote.completeness,
         })
 
+  /*
+   * Unticked, a box nobody may newly tick — an option an `offered` rule withdraws (0262), or a row
+   * the source no longer lists (0215) — is drawn no more, and focus on an element that goes falls
+   * to the page. So the box beside it takes the focus, the next drawn or else the one before, and
+   * with none left the group, named by its legend: once the answer no longer holds the value, in
+   * the render that drops the box, and before the browser paints it gone, as the ranking moves its
+   * focus. A box still drawn keeps the focus.
+   */
+  const handOver = useRef<{ gone: string; next: string | undefined } | null>(null)
+  useLayoutEffect(() => {
+    const pending = handOver.current
+    if (pending === null || chosen.includes(pending.gone)) return
+    handOver.current = null
+    if (document.getElementById(`${field.ids.control}:${pending.gone}`) !== null) return
+    if (document.activeElement === null || document.activeElement === document.body) {
+      ;(pending.next === undefined ? group.current : document.getElementById(`${field.ids.control}:${pending.next}`))?.focus()
+    }
+  })
+
   const toggle = (value: string, on: boolean): void => {
+    if (!on) {
+      const at = options.findIndex((option) => option.value === value)
+      handOver.current = { gone: value, next: (options[at + 1] ?? options[at - 1])?.value }
+    }
     // Rebuilt in the options' own order rather than in the order they were ticked, so two
     // people choosing the same answers store the same array — and an exclusive option is
     // ticked alone, by the core's one function, so no control stores what the engine
@@ -291,6 +316,10 @@ export function SelectBoxesField({ path, label }: FieldComponentProps) {
       data-state={showError ? 'invalid' : 'valid'}
       aria-describedby={field.controlProps['aria-describedby']}
       aria-busy={remote?.busy === true ? true : undefined}
+      // Focusable, out of the Tab order, only while it holds no box and no sentence saying its source
+      // is missing: then it is where the focus of the last box unticked goes, rather than to the
+      // page. With that sentence drawn, focus moved by the group's id lands on the sentence (0221).
+      tabIndex={options.length === 0 && remote?.unavailable !== true ? -1 : undefined}
     >
       <legend data-formancy-part="label">{label}</legend>
       <RequiredHint field={field} />
