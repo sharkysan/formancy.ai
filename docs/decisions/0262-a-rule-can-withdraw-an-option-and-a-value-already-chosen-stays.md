@@ -159,7 +159,10 @@ directly reads what is offered now. A list of ticks whose held, withdrawn box is
 focus to the box drawn beside it, the next or else the one before, and with no box left to the
 group itself, named by its legend and focusable, out of the Tab order, only while it holds no box —
 since focus on a box that goes would fall to the page (WCAG 2.4.3); a held row a source no longer
-lists, unticked, goes the same way and now does the same.
+lists, unticked, goes the same way and now does the same. A list whose source the deployment lacks
+also holds no box, but it draws the sentence saying so, and focus moved by the group's id lands on
+that sentence (0221), so the group is not made focusable while the sentence is there
+(*control-id.test.tsx*, which failed when it was).
 
 **The builders write it with the condition editor**, as "Offer an option when", with a second
 select for which option, holding nothing until the author picks one, and listing only the options
@@ -224,8 +227,9 @@ holding a withdrawn value opens showing it, and is saved without anybody re-choo
   it, but it stays in the index beside `inOptionOrder` and `ticked`, the functions a control draws
   its options by: `@formancy/core/words`, the one other entry both renderers load, holds what a form
   says, and moving one of the three would split that family across entries for its own reason to
-  change. `@formancy/react` measures 17.862 kB, 0.133 kB more, of which 0.112 kB is the focus a
-  list of ticks hands on.
+  change. `@formancy/react` measures 17.887 kB, 0.158 kB more, of which 0.137 kB is the focus a
+  list of ticks hands on, to the box beside it or, with none left, to its group (re-measured
+  2026-12-16).
 
 **What it does not do.** It does not make a choice depend on data a document cannot read, and it
 does not hide that an option exists: the document lists every option, and anybody reading it, or
