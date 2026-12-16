@@ -336,7 +336,7 @@ describe('a server given senderRoles', () => {
     })
     await publish(app, asAdmin, 'review', review)
     const started = await draftOf(app, 'review')
-    const withoutNote = { ...review, model: { fields: review.model.fields.filter((field) => field.key !== 'note') } } as FormSchema
+    const withoutNote = { ...review, model: { fields: review.model.fields.filter((field) => field.key !== 'note') } }
     expect((await app.inject({ method: 'POST', url: '/forms', headers: asAdmin, payload: { path: 'review', schema: withoutNote } })).statusCode).toBe(201)
     const resume = () =>
       app.inject({ method: 'GET', url: `/f/review/drafts/${started.draftId}`, headers: { ...asReviewer, 'x-formancy-draft-token': started.token } })
