@@ -86,7 +86,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0005](0005-not-web-components.md) | Do not distribute the renderers as Web Components | accepted |
 | [0006](0006-one-engine-build.md) | One engine build runs in the browser and on the server | accepted |
 | [0007](0007-react-and-angular-first.md) | React and Angular first; Vue deferred | accepted |
-| [0008](0008-layered-packages.md) | Layer the packages and enforce the dependency direction | accepted; its "no linter at all" made untrue by 0225, which adds no boundary rule |
+| [0008](0008-layered-packages.md) | Layer the packages and enforce the dependency direction | accepted; its "no linter at all" made untrue by 0225, which adds no boundary rule; who declares `@types/node` corrected in a dated note, 2026-12-16 |
 
 ### The spec
 
@@ -219,7 +219,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0106](0106-one-shell-for-every-page-of-the-site.md) | One shell for every page of the site, and the two pages are compared in a browser | accepted |
 | [0107](0107-layout-text-is-read-in-the-engines-locale.md) | Layout text is read in the engine's locale, and the suite can mount in one | accepted; the renderers' own words, left English here, decided by 0171 |
 | [0108](0108-the-diff-reports-everything-that-changed.md) | The diff reports everything that changed, and never answers nothing | accepted |
-| [0109](0109-an-ai-edit-is-reviewed-before-it-lands.md) | An AI edit is reviewed before it lands, and a stale one is refused | accepted; the stand-in model superseded by 0160 |
+| [0109](0109-an-ai-edit-is-reviewed-before-it-lands.md) | An AI edit is reviewed before it lands, and a stale one is refused | accepted; the stand-in model superseded by 0160; MCP's refusal, made by MCP a round trip before the write, handed to the server by 0264, whose own read-to-write window stays open |
 | [0110](0110-a-form-is-checked-against-examples.md) | A form is checked against examples, and the runner is published | accepted |
 | [0111](0111-a-scenario-panel-names-what-stopped-holding.md) | A scenario panel names what stopped holding, and the scenarios are the host's | accepted |
 | [0112](0112-the-mcp-server-says-what-its-tools-do.md) | The MCP server says what its tools do, answers in structure, and ships the order of operations | accepted |
@@ -364,3 +364,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0261](0261-a-rule-can-ask-who-is-filling-the-form-in.md) | A rule can ask who is filling the form in, and a host that cannot say is refused | accepted; `@formancy/server` composing no roles and so refusing every document that calls `hasRole`, superseded in part by 0263 |
 | [0262](0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md) | A rule can withdraw an option, and a value already chosen stays | accepted; `@formancy/server` refusing such a document for want of roles, and the admin's fill pane building its engine with none, superseded in part by 0263 |
 | [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md) | The server asks the deployment for the sender's roles, and hands the browser the same list | accepted |
+| [0264](0264-mcps-server-tools-are-tested-against-the-real-server.md) | MCP's server tools are tested against the real server, and send the key, and the version an edit was based on, where the server reads them | accepted |

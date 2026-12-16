@@ -301,6 +301,46 @@ taken; the run at the floor passed, because the lockfile's undici loads there. R
 advisories 8.10.2 lacks
 ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 
+**`@formancy/mcp`, in every release from `0.2.0` through `0.14.0`, cannot publish, list forms or
+list submissions with an API key.** It sends `FORMANCY_API_KEY` as `authorization: Bearer`, which
+`@formancy/server` reads as a session token it signed and never as a key, so `publish_form`,
+`list_forms` and `list_submissions` are refused with `401` whatever key is set, and tell the agent
+to check the key. `get_form` and `propose_form_edit` read a form by its public route and work, and
+the local tools need no server. Read from `0.2.0`'s and `0.14.0`'s code, and reproduced against a
+real server on 2026-12-16. There is no workaround with a key: a session token from `/auth/login`
+in `FORMANCY_API_KEY` is let in, for the fifteen minutes it lives, and brings the next anomaly with
+it. The next release sends the key in `x-formancy-api-key`, and refuses a session token
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**With a session token, `@formancy/mcp`'s `publish_form` from `0.4.0` through `0.14.0` can replace
+another author's version without saying so, even given `basedOn`.** It compares the hash with a
+version it reads first and then publishes without declaring it, so another author's publish
+landing between that read and its write is replaced, with `ok: true` (SAFETY-ANALYSIS E4); a
+`basedOn` already stale when it reads is refused. Reachable only by an editor's or an
+administrator's session token in `FORMANCY_API_KEY`, within its fifteen minutes, since a key is
+refused (above). Reproduced against a real server on 2026-12-16 with the other publish placed in
+that window. The next release sends the hash with the publish and leaves the comparison to the
+server, which narrows the window to the server's own (below) and does not close it
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**`@formancy/server`, from `0.3.0`, can let a publish that declares its base replace a version
+published concurrently.** The comparison 0092 added is made before the write, not in it: the publish
+reads the form's current version, compares, then lists the form's versions, takes the next number
+and runs the form's examples, and only then writes, and the write moves the form's current version
+whatever happened in between. A publish completing inside that span is replaced, and the declaring
+one answers `201`. Reproduced on 2026-12-16 on the memory storage, with the other publish placed
+inside it: the declaring publish, based on version 1, became version 3 over the other author's
+version 2. On PostgreSQL, read from `postgres-storage.ts` and not run, the write updates
+`current_version_id` unconditionally, so the same interleaving replaces it there too, and one landing
+after the version number is taken fails the `UNIQUE (form_id, version)` index with a `500` instead.
+The span is the server's work between its read and its write, not a client's round trip, so it is
+narrow, and it reaches a builder as it reaches MCP. The replaced version stays stored and readable, as
+every published version does
+([0025](../decisions/0025-immutability-in-the-database.md)); what is lost is that anybody was told.
+Open on 2026-12-16, and not fixed by the change to MCP above; it needs a conditional write or a lock
+in both storages, and its own change
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md), SAFETY-ANALYSIS E4).
+
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,
 `departs > "2026-10-08T10:30"`, and a rule compares that as text with answers stored in UTC with

@@ -2792,7 +2792,8 @@ a good deal — the conditions a clinical intake form asks about, its options, a
 somebody typed — and it leaves the deployment.
 
 *Severity:* a disclosure of the form, to a company the operator chose, under that company's
-terms. Not of a submission: no request is built from one.
+terms. Not of a submission through the server's route: no request is built from one. Through an
+agent, submissions can leave too (the residual's last sentences).
 
 *Constraint:* **off unless the operator sets all three variables**, and refused at startup
 when only part of it is set, so no deployment sends a form anywhere by default or by half a
@@ -2825,7 +2826,13 @@ and a person can paste anything into it, a submission included; nothing reads it
 The admin's line naming the provider is English, as the admin is. A deployment that must not
 let forms leave should not configure a model — or should wait for a base URL of its own
 choosing, which 0165 defers. A host that writes its own `AskModel` sends what it decides; this
-entry covers the admin and the server's route.
+entry covers the admin and the server's route. And an agent using `@formancy/mcp` runs on a model
+provider of its own: `list_submissions` hands the agent every submission of a form, which then sits in
+that model's context, under that provider's terms and not the deployment's. It needs `submission.read`,
+which a `viewer`'s key holds as well as an `editor`'s (`packages/mcp/src/real-server.test.ts`, *a
+viewer's key lists submissions and does not publish*). Through `0.14.0` only a session token could
+do it, since MCP's key was refused (0264). Which key an agent is given, and so whether it can
+read submissions, is the deployment's choice, and formancy does not prevent it.
 
 ### C9. A cost is run up on the operator's key by somebody allowed to ask
 
@@ -4421,12 +4428,30 @@ the guarantee is available to any client that opens a version, and the builder
 does.
 
 Two more clients declare now, and both are ones where the author is not
-watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and refuses
-when the server has moved past it, and `propose_form_edit` is what hands an
-agent that hash along with what its edit would cost. Inside a builder the same
-rule holds against the session rather than the server: an edit proposed by a
-model is refused if the document changed while it sat on screen
+watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and sends it
+with the publish, as the builder does, so the server refuses the publish when the
+form has moved past it, and `propose_form_edit` is what hands an agent that hash
+along with what its edit would cost. Inside a builder the same rule holds against
+the session rather than the server: an edit proposed by a model is refused if the
+document changed while it sat on screen
 ([0109](../decisions/0109-an-ai-edit-is-reviewed-before-it-lands.md)).
+
+**Through `0.14.0` the MCP half of that paragraph was not true.** From `0.4.0`,
+`publish_form` compared the hash itself, with a version it read first, and then
+published without declaring it, so another author's publish landing between that
+read and the write was replaced with `ok: true` and nothing said — this hazard,
+through the client the paragraph named as a defence against it. It was reachable
+only where MCP could publish at all: with a session token in `FORMANCY_API_KEY`,
+for the fifteen minutes it lives, since MCP sent a key where the server does not
+read one (SOUP-DECLARATION, *Known anomalies*). `packages/mcp/src/real-server.test.ts`
+now runs `publish_form` against a real server: with another author's publish landing
+after MCP's last request and before the server starts on the agent's, with one
+landing between the agent's proposal and its publish, and with an empty `basedOn`, each is refused and
+the other author's version stays current; with nothing published at the path, it is
+refused and nothing is created. The race case failed on the code before the fix, the
+agent's document published over theirs with `ok: true`, and so did the empty
+`basedOn` on the fix's first version, which sent it as a header the server reads as
+none ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 *Residual:* **a client that does not declare still overwrites silently**, and
 that is deliberate: a non-interactive publisher has no version to declare — and
@@ -4438,6 +4463,26 @@ no published form can be replaced unnoticed must either restrict publishing to
 clients that declare, or restrict `form.publish` to one role. There is also
 **no merge** — the refusal shows the difference and a person decides. Nothing
 detects two authors editing concurrently *before* one of them publishes.
+
+**The server's comparison is not made in its write**, and that is accepted until
+its own fix. A publish reads the current version, compares, does more work — the
+form's versions listed, the next number taken, the form's examples run — and then
+writes, moving the current version unconditionally. A publish landing in that span
+is replaced although the replacing one declared its base: reproduced on the memory
+storage on 2026-12-16; on PostgreSQL read from the code, not run, the same or a
+`500` from the unique version index. It is narrower than the round trip MCP's own
+check left, and it reaches a builder as it reaches an agent. No test places a
+publish inside it (SOUP-DECLARATION, *Known anomalies*;
+`docs/architecture/11-risks-and-debt.md`).
+
+**An MCP older than the server's spec can publish over a newer form unseen.** Given
+a `basedOn` from `get_form` for a form in a spec version it cannot read, it
+publishes a document in its own older version, and the server takes it if nothing
+moved; `propose_form_edit` refuses to compare against a document it cannot read,
+so the person was shown no change list, and what the newer version said that the
+older cannot is gone from the current version, though still stored in the
+version before it. Through `0.14.0` MCP refused this, because it could not hash the
+document; nothing refuses it now (0264).
 
 ---
 

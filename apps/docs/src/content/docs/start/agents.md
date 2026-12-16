@@ -188,9 +188,17 @@ person; publish with the hash when they agree.
 The hash is not ceremony. **A formancy document is the whole form**, so
 publishing an edit based on an older version silently reverts whatever somebody
 published in between — and the publish succeeds, so nothing reports it.
-`publish_form` with `basedOn` refuses that; without it, the older behaviour is
+`publish_form` with `basedOn` sends the hash with the publish, and the server
+refuses the publish if the form has moved past it, answering with the version
+that is there now to redo the edit against; without it, the older behaviour is
 still there, because a form being created for the first time has nothing to be
-based on. The two builders hold the same rule against a session rather than a
+based on. Through `0.14.0` the tool compared the hash itself, a round trip
+before it wrote, and a publish landing in between was replaced without a word;
+the server compares it now. That narrows the window without closing it: the
+server reads the current version, does more work and then writes, and a publish
+landing in that span is not refused yet, from an agent or a builder. A `basedOn`
+must be the hash as a tool gave it, and anything else is refused before it is
+sent. The two builders hold the same rule against a session rather than a
 server ([0109](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0109-an-ai-edit-is-reviewed-before-it-lands.md)).
 
 ## What a tool says about itself
@@ -225,7 +233,7 @@ and paste, and they give the **order** rather than the tool names:
 
 ```bash
 FORMANCY_URL=http://localhost:4380 \
-FORMANCY_API_KEY=fk_… \
+FORMANCY_API_KEY=<the key's secret> \
   npx -y @formancy/mcp
 ```
 
@@ -233,7 +241,12 @@ Set both or neither. Half-configured is refused at startup: a URL with no key
 returns 401 on every call and a key with no URL does nothing, and both look
 like a broken tool rather than an unconfigured one.
 
-See [self-hosting](/docs/start/self-hosting/) for how to mint an API key.
+`FORMANCY_API_KEY` is the `secret` of an API key the server minted — see
+[self-hosting](/docs/start/self-hosting/) for how, and for the role each route
+needs: a viewer's key reads, an editor's publishes. A session token from
+`/auth/login` is not a key, and the server refuses it. Through `0.14.0` the
+tools sent the key where the server does not read one, so publishing and every
+listing came back 401 whatever the key was; upgrade if that is what you see.
 
 ## Other clients
 
@@ -247,7 +260,7 @@ port:
     "formancy": {
       "command": "npx",
       "args": ["-y", "@formancy/mcp"],
-      "env": { "FORMANCY_URL": "http://localhost:4380", "FORMANCY_API_KEY": "fk_…" }
+      "env": { "FORMANCY_URL": "http://localhost:4380", "FORMANCY_API_KEY": "<the key's secret>" }
     }
   }
 }

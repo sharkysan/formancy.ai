@@ -32,6 +32,7 @@ export interface ToolResult {
 /** Where a formancy server is, and how to prove who you are to it. */
 export interface ServerAccess {
   readonly baseUrl: string
+  /** An API key the server minted, from `POST /api-keys`. A session token from `/auth/login` is not one. */
   readonly apiKey: string
   /** Injected so tests do not need a socket. */
   readonly fetch?: typeof globalThis.fetch
@@ -180,6 +181,16 @@ function severityOf(changes: readonly Change[]): 'none' | 'compatible' | 'lossy'
 // --------------------------------------------------------------- server tools
 
 /**
+ * What a schema hash is: `@formancy/spec`'s `schemaHash`, a SHA-256 in lowercase hexadecimal, which
+ * the server also stores and answers with.
+ *
+ * A `basedOn` is held to it before anything is sent, because the server reads an empty or blank
+ * header as no header: a `basedOn` of `""` would publish over whatever is current, the lost update it
+ * exists to refuse (0264). The tool's input schema uses the same pattern, so a model is told the shape.
+ */
+export const SCHEMA_HASH = /^[0-9a-f]{64}$/
+
+/**
  * Publish, but check first.
  *
  * The local validation is not an optimisation. A model that gets a 422 back
@@ -193,7 +204,8 @@ export async function publishForm(
   document: unknown,
   /**
    * The schema hash the edit was based on, from `propose_form_edit` or
-   * `get_form`. Given, the published form is checked against it first.
+   * `get_form`. Given, it goes with the publish, and the server refuses the
+   * publish if the form is no longer on it.
    *
    * Opt-in, and the reason is the first publish: a new form has nothing to be
    * based on, and requiring this would turn it into a fetch of something that
@@ -202,6 +214,17 @@ export async function publishForm(
    */
   basedOn?: string,
 ): Promise<ToolResult> {
+  if (basedOn !== undefined && !SCHEMA_HASH.test(basedOn)) {
+    return {
+      ok: false,
+      summary:
+        `Not published: basedOn is not a schema hash, and sent as it is the server would read it as ` +
+        `no basedOn at all. Pass the basedOn propose_form_edit or get_form gave, or leave it out to ` +
+        `create a form.`,
+      data: { basedOn },
+    }
+  }
+
   const checked = validateForm(document)
   if (!checked.ok) {
     return {
@@ -211,31 +234,62 @@ export async function publishForm(
     }
   }
 
-  if (basedOn !== undefined) {
-    const current = await currentSchema(access, path)
-    if (!current.ok) return current.problem
-    if (current.hash !== basedOn) {
-      /*
-       * The lost update, and the one mistake here nobody sees until the form
-       * is wrong. A document is the WHOLE form, so publishing an edit based
-       * on an older version over a newer one discards that version's change
-       * entirely — and the publish succeeds, so nothing reports it.
-       */
-      return {
-        ok: false,
-        summary:
-          `Not published: "${path}" has changed since this edit was based on it, and publishing ` +
-          `the whole document would discard that change. Call get_form again, redo the edit ` +
-          `against what is there now, and publish with the new basedOn.`,
-        data: { basedOn, current: current.hash },
-      }
+  /*
+   * The lost update, and the one mistake here nobody sees until the form is
+   * wrong. A document is the WHOLE form, so publishing an edit based on an
+   * older version over a newer one discards that version's change entirely —
+   * and the publish succeeds, so nothing reports it.
+   *
+   * So the hash goes with the publish and the server compares it (0092). This
+   * compared it here, against a version it read first, and then published
+   * without it: another publish landing between the read and the write was
+   * overwritten with `ok: true`. A check a round trip before the write is the
+   * widest window there is, so there is no second one here. The server's own
+   * comparison also comes before its write, which leaves a narrower window
+   * open on the server until its own fix (0264).
+   */
+  return request(
+    access,
+    '/forms',
+    {
+      method: 'POST',
+      body: JSON.stringify({ path, schema: document }),
+      ...(basedOn === undefined ? {} : { headers: { [SCHEMA_HASH_HEADER]: basedOn } }),
+    },
+    (status, body) => (basedOn !== undefined && status === 409 && isVersionChanged(body) ? overtaken(path, basedOn, body) : undefined),
+  )
+}
+
+/** The server's refusal of a publish based on a version that is no longer current (0092). */
+interface VersionChanged {
+  readonly error: 'FORM_VERSION_CHANGED'
+  /** Absent when nothing is published at the path. */
+  readonly current?: { readonly version: number; readonly schemaHash: string; readonly schema: unknown }
+}
+
+const isVersionChanged = (body: unknown): body is VersionChanged =>
+  typeof body === 'object' && body !== null && (body as { error?: unknown }).error === 'FORM_VERSION_CHANGED'
+
+/** What an agent is told when its edit was based on a version that is no longer there, and what to do instead. */
+function overtaken(path: string, basedOn: string, { current }: VersionChanged): ToolResult {
+  if (current === undefined) {
+    return {
+      ok: false,
+      summary:
+        `Not published: nothing is published at "${path}", so there is nothing for this edit to be based on. ` +
+        `The path may be wrong, or this may be another server than the one the edit came from, or the ` +
+        `form may have been taken away. Stop, and ask the person whether the form should be created at this path.`,
+      data: { basedOn },
     }
   }
-
-  return request(access, '/forms', {
-    method: 'POST',
-    body: JSON.stringify({ path, schema: document }),
-  })
+  return {
+    ok: false,
+    summary:
+      `Not published: "${path}" has changed since this edit was based on it — version ${String(current.version)} ` +
+      `is there now — and publishing the whole document would discard that change. Redo the edit against ` +
+      `current.schema below, show it to the person with propose_form_edit, and publish with the basedOn that gives.`,
+    data: { basedOn, current: { version: current.version, schemaHash: current.schemaHash, schema: current.schema } },
+  }
 }
 
 /**
@@ -374,13 +428,38 @@ export async function listSubmissions(access: ServerAccess, path: string): Promi
 }
 
 /**
+ * The header `@formancy/server` reads an API key from, its own `API_KEY_HEADER`.
+ *
+ * Not `authorization: Bearer`, which is what this sent from `0.2.0`: the server reads a bearer as a
+ * session token it signed, so every key was refused with a 401 that blamed the key. Written here
+ * rather than imported, because the server is no runtime dependency of a stdio tool;
+ * `real-server.test.ts` sends it to a real server, which is what fails if the two spellings part
+ * ([0264](../../../docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+ */
+const API_KEY_HEADER = 'x-formancy-api-key'
+
+/**
+ * The header a publish declares the version it was based on with, `@formancy/server`'s own
+ * `SCHEMA_HASH_HEADER` (0092). Written here for the reason the key's header is, and held to the
+ * server's the same way: `real-server.test.ts` publishes over a form that moved.
+ */
+const SCHEMA_HASH_HEADER = 'x-formancy-schema-hash'
+
+/**
  * One request, and one place that knows how a failure is reported.
  *
  * Every error comes back as `ok: false` with the server's own words rather
  * than as a thrown exception, because a thrown exception reaches a model as a
- * stack trace and tells it nothing it can act on.
+ * stack trace and tells it nothing it can act on. A caller that knows what a
+ * refusal means better than this does says so with `explain`, which answers
+ * for the refusals it recognises and leaves the rest to the sentence here.
  */
-async function request(access: ServerAccess, route: string, init: RequestInit = {}): Promise<ToolResult> {
+async function request(
+  access: ServerAccess,
+  route: string,
+  init: RequestInit = {},
+  explain?: (status: number, body: unknown) => ToolResult | undefined,
+): Promise<ToolResult> {
   const send = access.fetch ?? globalThis.fetch
   const url = `${access.baseUrl.replace(/\/$/, '')}${route}`
 
@@ -390,7 +469,7 @@ async function request(access: ServerAccess, route: string, init: RequestInit = 
       ...init,
       headers: {
         ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
-        authorization: `Bearer ${access.apiKey}`,
+        [API_KEY_HEADER]: access.apiKey,
         ...init.headers,
       },
     })
@@ -406,13 +485,17 @@ async function request(access: ServerAccess, route: string, init: RequestInit = 
   const body: unknown = await response.json().catch(() => undefined)
 
   if (!response.ok) {
+    const explained = explain?.(response.status, body)
+    if (explained !== undefined) return explained
     const detail = messageFrom(body)
     return {
       ok: false,
       summary:
-        response.status === 401 || response.status === 403
-          ? `The server refused the request (${String(response.status)}). Check FORMANCY_API_KEY.`
-          : `The server refused the request (${String(response.status)})${detail === undefined ? '.' : `: ${detail}`}`,
+        response.status === 401
+          ? "The server refused the request (401). Check FORMANCY_API_KEY: it must be an API key from the server's POST /api-keys, not a session token."
+          : response.status === 403
+            ? `The server refused the request (403). Check FORMANCY_API_KEY.`
+            : `The server refused the request (${String(response.status)})${detail === undefined ? '.' : `: ${detail}`}`,
       ...(body === undefined ? {} : { data: body }),
     }
   }

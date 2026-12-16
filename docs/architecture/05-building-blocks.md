@@ -262,6 +262,26 @@ person's agreement, the result envelope is one shape across all nine, and the pr
 carry the **order** of operations, which is most of what an agent gets wrong
 ([0112](../decisions/0112-the-mcp-server-says-what-its-tools-do.md)).
 
+Its server tools are tested against the server they talk to, not only against stubs:
+`real-server.test.ts` runs them through the protocol against `@formancy/server`'s
+`createApp` on loopback, with a key the server minted. That makes the server and
+server-core devDependencies of this package: an edge from a client to its server,
+which no consumer installs. The stubs could only assert what MCP
+believed, and for every release through 0.14.0 they asserted a bearer header the server
+reads as a session token, never as a key
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+`publish_form` sends the hash an edit was based on as `x-formancy-schema-hash`, after holding
+it to the shape of a schema hash, and lets the server refuse a publish that was overtaken
+([0092](../decisions/0092-publishing-declares-what-it-opened.md)); it makes no comparison of
+its own. The server's comparison is itself made before its write, so a publish landing while
+the server works is not refused (§11). The devDependency stays a devDependency:
+`apps/docs/src/shipped-imports.test.ts` fails when a file a package's build reaches imports a
+formancy package the package does not depend on at runtime, for every published package; and
+MCP's `tsdown.config.ts` fails MCP's build when a package resolved from `node_modules` would be
+bundled (`onlyBundle`) or when the output would import a package that is not a runtime
+dependency (`neverBundle` of `@formancy/*` with `onlyImport`), which is the route a workspace
+package, linked outside `node_modules`, takes.
+
 ### `@formancy/cli`
 
 One command, `formancy types`, which prints the TypeScript type of what a form's

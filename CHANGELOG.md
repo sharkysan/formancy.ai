@@ -10,6 +10,51 @@ later.
 
 ## Unreleased
 
+**Fixed: `@formancy/mcp` could not publish or list through any server**, in every release from
+`0.2.0`, the first that carried it, through `0.14.0` — read from both releases' code. `publish_form`,
+`list_forms` and `list_submissions` came back `401` and told the agent to check `FORMANCY_API_KEY`,
+which was right: MCP sent the key as `authorization: Bearer …`, which the server reads as a session
+token it signed, and the server finds an API key only in `x-formancy-api-key`, as its self-hosting
+guide says. The header was never right. MCP sent the bearer from its first commit, and the server's
+auth plane, five days older, has read keys from its own header since then and has not changed;
+`get_form` and `propose_form_edit` read a public route and got the form, though a server given the
+`senderRoles` below would have handed it out as to nobody. MCP sends the key in `x-formancy-api-key`
+now, and nowhere else, so a session token from `/auth/login` in `FORMANCY_API_KEY`, which the old
+header let in for the fifteen minutes it lives, is refused: mint a key with `POST /api-keys`, and a
+`401` now says so. Nothing caught it because MCP's tests stubbed `fetch`, and two of them asserted the
+bearer header. Its suite now runs the server tools through the protocol against a real
+`@formancy/server` on loopback, with a key the server minted, and fails if either side renames the
+header; the server and server-core are devDependencies of `@formancy/mcp` for it, which no consumer
+installs. So that the server stays out of MCP's package, a guard fails when a published package's
+shipped source imports a formancy package it does not depend on at runtime, and MCP's build fails when
+it would carry a package from `node_modules` inside or import a formancy package that is not among its
+runtime dependencies; before either, one import of the server built cleanly into 7.5 MB of it, and one
+of server-core into MCP's bundle
+([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**Fixed: `@formancy/mcp`'s `publish_form` with `basedOn` could replace another author's version without
+saying so**, in every release from `0.4.0`, which brought `basedOn`, through `0.14.0` — read from
+`0.4.0`'s and `0.14.0`'s code, and reproduced against a real server on 2026-12-16. It compared the hash with a version it
+read first and then published without declaring it, so another author's publish landing between that
+read and its write was replaced, with `ok: true` (SAFETY-ANALYSIS E4). It was reachable only where MCP
+could publish at all: with a session token in `FORMANCY_API_KEY`, within its fifteen minutes (above).
+The hash now goes with the publish as `x-formancy-schema-hash`, as a builder's does, and the server
+makes the comparison; MCP reads nothing first. That narrows the window to the server's own and does
+not close it: the server reads the current version, does more work and then writes, and a publish
+landing in that span is still not refused, for MCP or a builder, until the server's own fix. A
+`basedOn` must be a schema hash, 64 lowercase hexadecimal characters, and anything else is refused
+before a request: sent as it was, an empty one reached the server as no `basedOn` and published over
+the other author's version, where `0.14.0`'s own comparison refused it. A refusal names the version now
+current and hands back its document to redo the edit against; a `basedOn` for a path where nothing is
+published is refused as such rather than as a `404`, and the agent is told to ask the person whether
+to create the form there. Two answers change. A stale `basedOn` whose document is already the current
+one was refused, and is now answered as the server answers any republish of the current document, a
+`201` with the version that holds it and no new one, which loses nothing. And a form published in a
+spec version newer than the tools read is no longer refused, since the comparison is the server's on
+the hash it stored: given a `basedOn` from `get_form`, the tools can publish a document in their older
+version over it, which `propose_form_edit` still will not compare, so nobody was shown what it drops
+([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
 **Added: `@formancy/server` can ask the deployment for the roles of whoever sends a response**, so a
 form whose rules call `hasRole` can be published, filled in and answered there. It composed its
 capabilities with no roles and had no option for them, so it refused every such document at publish,
@@ -775,6 +820,14 @@ installing the package afresh from npm resolves them already. `@formancy/mcp`'s 
 6.17.2, as do the build tools' cross-spawn, postcss-selector-parser, source-map-js, sharp and
 smol-toml, which no package carries. No manifest changes. undici moves with the Node formancy runs
 on, above.
+
+**Breaking, for an agent's MCP configuration.**
+
+- **A session token in `FORMANCY_API_KEY` is refused** by every tool that needs the server. Through
+  `0.14.0` it was the only credential MCP could publish or list with, for the fifteen minutes it
+  lives, since a key went where the server does not read one (above). Mint a key with
+  `POST /api-keys` and set that
+  ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **Breaking, for a server with published forms.** [`MIGRATIONS.md`](MIGRATIONS.md) says how to find
 one and what to write instead.

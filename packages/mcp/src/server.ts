@@ -2,7 +2,18 @@ import { createRequire } from 'node:module'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
-import { checkScenarios, describeSpec, diffForms, getForm, listForms, listSubmissions, proposeFormEdit, publishForm, validateForm } from './tools.js'
+import {
+  SCHEMA_HASH,
+  checkScenarios,
+  describeSpec,
+  diffForms,
+  getForm,
+  listForms,
+  listSubmissions,
+  proposeFormEdit,
+  publishForm,
+  validateForm,
+} from './tools.js'
 import type { ServerAccess, ToolResult } from './tools.js'
 
 /**
@@ -193,6 +204,7 @@ const SCENARIOS = z
   .describe('Examples with their answers: each is { name, changes, valid } and may also pin errors, ' + 'visible, values and absent.')
 const BASED_ON = z
   .string()
+  .regex(SCHEMA_HASH, 'basedOn is a schema hash, 64 lowercase hexadecimal characters, as propose_form_edit and get_form give it')
   .optional()
   .describe('The schema hash this edit was based on, from propose_form_edit or get_form. Given, the ' + 'publish is refused if the form has changed since.')
 

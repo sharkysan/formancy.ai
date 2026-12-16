@@ -1,0 +1,279 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+import { describe, expect, test } from 'vitest'
+
+/**
+ * A published package's shipped source imports a formancy package only if it depends on it at runtime.
+ *
+ * **The defect this exists for.** `@formancy/mcp` takes `@formancy/server` as a devDependency, to run
+ * its tools against a real one ([0264](../../../docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+ * One `import { SCHEMA_HASH_HEADER } from '@formancy/server'` in its `tools.ts` then type-checked,
+ * passed every guard in this directory, and built: tsdown bundles a package that is not a dependency,
+ * so the server and what it imports went into MCP's `dist`, and nothing reads the `dist`. The isolated
+ * linker refuses an import a package does not declare at all; a devDependency is declared, so it
+ * resolves, and nothing asked which kind it is.
+ *
+ * So the source is read, not the build, since a bundled package leaves no import in the output to
+ * find. Every `@formancy/*` that a published package's shipped source names must be in its
+ * `dependencies`, `peerDependencies` or `optionalDependencies`. This is the guard for every published
+ * package. MCP's build refuses the same import as well (its `tsdown.config.ts`), which no other
+ * package's does.
+ *
+ * **Only formancy's own packages.** A third-party package imported from shipped source while the
+ * manifest lists it only as a devDependency is not this test's business yet: `@formancy/angular` and
+ * `@formancy/builder-angular` do exactly that with `@angular/common`, and widening the guard is its
+ * own change (`docs/architecture/11-risks-and-debt.md`).
+ *
+ * **Every import form, by TypeScript's own scanner.** `ts.preProcessFile` reads `import … from`, a
+ * side-effect `import '…'`, `export … from`, `import type`, `import x = require(…)` and a dynamic
+ * `import(…)`, and skips strings and comments. A pattern written here would know the spelling its
+ * author expected, the failure `published-packages.test.ts` records seven times.
+ *
+ * **Shipped means reached from an entry the build is given**, through relative imports: tsdown's
+ * `entry`, ng-packagr's `entryFile`, and a manifest's `exports` or `bin` naming a source file itself.
+ * That leaves out tests, the setup files a test runner loads, and the renderers' conformance drivers,
+ * which import `@formancy/conformance`, a devDependency, and which only conformance tests import. A
+ * package whose entries cannot be read is refused rather than passed.
+ */
+const here = dirname(fileURLToPath(import.meta.url))
+const repo = join(here, '..', '..', '..')
+
+const SCOPE = '@formancy/'
+const SOURCE = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/
+
+/** Every module specifier `text` names, in every import form, comments and strings excluded. */
+function specifiersOf(text: string): string[] {
+  return ts.preProcessFile(text, true, true).importedFiles.map(({ fileName }) => fileName)
+}
+
+/** The package a specifier names: `@formancy/core/authoring` names `@formancy/core`. */
+const packageOf = (specifier: string): string => specifier.split('/').slice(0, 2).join('/')
+
+/** Where a relative specifier lands among `files`, as TypeScript's NodeNext resolution finds it. */
+function resolveRelative(from: string, specifier: string, files: ReadonlySet<string>): string | undefined {
+  const target = posix.normalize(posix.join(posix.dirname(from), specifier))
+  const stem = target.replace(/\.[cm]?js$/, '')
+  const candidates = [target, ...['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs'].map((extension) => stem + extension), `${stem}/index.ts`, `${stem}/index.tsx`]
+  return candidates.find((candidate) => files.has(candidate))
+}
+
+/** Of `sources` (path → text, paths with `/`), the files reached from `entries` through relative imports. */
+function reached(entries: readonly string[], sources: ReadonlyMap<string, string>): Set<string> {
+  const files = new Set(sources.keys())
+  const seen = new Set<string>()
+  const pending = [...entries]
+  while (pending.length > 0) {
+    const file = pending.pop()!
+    if (seen.has(file)) continue
+    if (!files.has(file)) throw new Error(`${file} is an entry and no source file`)
+    seen.add(file)
+    for (const specifier of specifiersOf(sources.get(file)!)) {
+      if (!specifier.startsWith('.')) continue
+      const target = resolveRelative(file, specifier, files)
+      // Not skipped: whatever lies past a hop the reader cannot follow would ship unread.
+      if (target === undefined)
+        throw new Error(`${file} imports '${specifier}', which is none of the package's source files: teach this reader where it resolves`)
+      pending.push(target)
+    }
+  }
+  return seen
+}
+
+interface Manifest {
+  name?: string
+  private?: boolean
+  exports?: unknown
+  bin?: string | Record<string, string>
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+}
+
+const relativeToRepo = (full: string): string => full.slice(repo.length + 1).replaceAll('\\', '/')
+
+/** Every source file of the package at `directory`, outside its dependencies and output, and its text. */
+function sourcesUnder(directory: string): Map<string, string> {
+  const found = new Map<string, string>()
+  const walk = (at: string): void => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      const full = join(at, entry.name)
+      if (entry.isDirectory()) {
+        if (!['node_modules', 'dist', 'coverage', 'out-tsc'].includes(entry.name) && !entry.name.startsWith('.')) walk(full)
+      } else if (SOURCE.test(entry.name)) {
+        found.set(relativeToRepo(full), readFileSync(full, 'utf8'))
+      }
+    }
+  }
+  walk(directory)
+  return found
+}
+
+/** The string literals of the `entry` array in a tsdown configuration, read from its syntax tree. */
+function tsdownEntries(file: string, text = readFileSync(file, 'utf8')): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
+  let entries: string[] | undefined
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'entry') {
+      // One list per file, since a second build in the same file would otherwise go unread.
+      if (entries !== undefined) throw new Error(`${file} names more than one entry, which this reader cannot follow`)
+      if (!ts.isArrayLiteralExpression(node.initializer) || !node.initializer.elements.every(ts.isStringLiteral)) {
+        throw new Error(`${file}: an entry that is not a list of strings, which this reader cannot follow`)
+      }
+      entries = node.initializer.elements.map((element) => (element as ts.StringLiteral).text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  if (entries === undefined) throw new Error(`${file} names no entry`)
+  return entries
+}
+
+/** The source files a package's build starts from, paths from the repository root. */
+function entriesOf(dir: string, manifest: Manifest, sources: ReadonlyMap<string, string>): string[] {
+  const root = join(repo, dir)
+  const found: string[] = []
+  const tsdown = join(root, 'tsdown.config.ts')
+  if (existsSync(tsdown)) found.push(...tsdownEntries(tsdown).map((entry) => posix.join(dir, entry)))
+  const ngPackages: string[] = []
+  const findNg = (at: string): void => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      if (entry.isDirectory() && !['node_modules', 'dist'].includes(entry.name) && !entry.name.startsWith('.')) findNg(join(at, entry.name))
+      else if (entry.name === 'ng-package.json') ngPackages.push(join(at, entry.name))
+    }
+  }
+  findNg(root)
+  for (const ngPackage of ngPackages) {
+    const entryFile = (JSON.parse(readFileSync(ngPackage, 'utf8')) as { lib?: { entryFile?: string } }).lib?.entryFile
+    if (entryFile === undefined) throw new Error(`${ngPackage} names no lib.entryFile`)
+    found.push(posix.join(relativeToRepo(dirname(ngPackage)), entryFile))
+  }
+  // A manifest pointing at a source file ships that file as it is, as `@formancy/code-style` does.
+  const targets = [JSON.stringify(manifest.exports ?? {}), JSON.stringify(manifest.bin ?? {})].join(' ')
+  for (const [, target] of targets.matchAll(/"\.\/([^"]+)"/g)) {
+    const file = posix.join(dir, target!)
+    if (sources.has(file)) found.push(file)
+  }
+  return found
+}
+
+/** Each published package with source: its directory, manifest, sources and the files its build ships. */
+function publishedPackages(): Array<{ dir: string; manifest: Manifest & { name: string }; sources: Map<string, string>; ships: Set<string> }> {
+  return readdirSync(join(repo, 'packages'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(repo, 'packages', entry.name, 'package.json')))
+    .flatMap((entry) => {
+      const dir = `packages/${entry.name}`
+      const manifest = JSON.parse(readFileSync(join(repo, dir, 'package.json'), 'utf8')) as Manifest
+      if (manifest.private === true || manifest.name === undefined) return []
+      const sources = sourcesUnder(join(repo, dir))
+      if (sources.size === 0) return []
+      const entries = entriesOf(dir, manifest, sources)
+      if (entries.length === 0) throw new Error(`${manifest.name} has source and no entry this reader can find: teach it the package's build`)
+      return [{ dir, manifest: { ...manifest, name: manifest.name }, sources, ships: reached(entries, sources) }]
+    })
+}
+
+/**
+ * The packages, read once for the file: walking every package's sources takes long enough under
+ * coverage that doing it per test ran close to the test timeout.
+ */
+let readOnce: ReturnType<typeof publishedPackages> | undefined
+const thePublishedPackages = (): ReturnType<typeof publishedPackages> => (readOnce ??= publishedPackages())
+
+/** A sentence for each formancy package a published package's shipped source imports without depending on it at runtime. */
+function strayImports(packages: ReturnType<typeof publishedPackages>): string[] {
+  return packages.flatMap(({ manifest, sources, ships }) => {
+    const runtime = new Set(Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies, ...manifest.optionalDependencies }))
+    const development = new Set(Object.keys(manifest.devDependencies ?? {}))
+    return [...ships].flatMap((file) =>
+      specifiersOf(sources.get(file)!)
+        .filter((specifier) => specifier.startsWith(SCOPE))
+        .map(packageOf)
+        .filter((name) => name !== manifest.name && !runtime.has(name))
+        .map(
+          (name) =>
+            `${file} imports ${name}, which ${manifest.name} ${development.has(name) ? 'has only as a devDependency, so its build would carry it inside' : 'does not declare'}`,
+        ),
+    )
+  })
+}
+
+describe('what a published package’s shipped source imports from formancy', () => {
+  test('reads every import form, and nothing in a string or a comment', () => {
+    // The failure this repository has recorded seven times: a guard knowing one spelling of a thing
+    // that has several. A side-effect import or a dynamic one bundles a package as surely as a named one.
+    const text = [
+      "import a from '@formancy/a'",
+      "import '@formancy/b/theme.css'",
+      "export { c } from '@formancy/c'",
+      "export * from '@formancy/d'",
+      "import type { E } from '@formancy/e'",
+      "const f = await import('@formancy/f')",
+      "import g = require('@formancy/g')",
+      'const s = \'from "@formancy/in-a-string"\'',
+      "// import z from '@formancy/in-a-comment'",
+    ].join('\n')
+
+    expect(specifiersOf(text)).toEqual(['@formancy/a', '@formancy/b/theme.css', '@formancy/c', '@formancy/d', '@formancy/e', '@formancy/f', '@formancy/g'])
+  })
+
+  test('follows an entry through every relative hop, and no further', () => {
+    // Short of a hop, an import two files from the entry would ship unread; past the entries, a test's
+    // helper importing a devDependency would be reported as shipped.
+    const sources = new Map([
+      ['p/src/index.ts', "export * from './shared.js'"],
+      ['p/src/shared.ts', "import './deeper/index.js'"],
+      ['p/src/deeper/index.ts', "import '@formancy/x'"],
+      ['p/src/driver.ts', "import '@formancy/y'"],
+      ['p/src/a.test.ts', "import './driver.js'\nimport './index.js'"],
+    ])
+
+    expect([...reached(['p/src/index.ts'], sources)].sort()).toEqual(['p/src/deeper/index.ts', 'p/src/index.ts', 'p/src/shared.ts'])
+  })
+
+  test('refuses a relative import it cannot find, rather than stopping there', () => {
+    // A hop the reader cannot follow is a file it does not read: everything past it would ship unread,
+    // and the walk would report a clean package it never finished.
+    const sources = new Map([['p/src/index.ts', "export * from './moved.js'"]])
+
+    expect(() => reached(['p/src/index.ts'], sources)).toThrow("p/src/index.ts imports './moved.js'")
+  })
+
+  test('refuses a tsdown configuration naming more than one entry, rather than reading only the last', () => {
+    // Two configurations in one file, each with its own `entry`: keeping one list would leave the other
+    // build's sources out of the walk, and a stray import there would pass.
+    const text = "export default defineConfig([{ entry: ['src/a.ts'] }, { entry: ['src/b.ts'] }])"
+
+    expect(() => tsdownEntries('p/tsdown.config.ts', text)).toThrow('more than one entry')
+  })
+
+  test('is asking about the real packages, from the entries their builds are given', () => {
+    // A guard on the guard: the assertion below is about absence, so a walk that found nothing would
+    // pass it. Each kind of entry is named, so a reader that stopped finding one fails here.
+    const packages = thePublishedPackages()
+    const named = (name: string) => packages.find(({ manifest }) => manifest.name === name)!
+    expect(packages.length).toBeGreaterThan(10)
+    // tsdown's `entry`, two of them for a package with a command.
+    expect(named('@formancy/mcp').ships).toContain('packages/mcp/src/main.ts')
+    expect(named('@formancy/mcp').ships).toContain('packages/mcp/src/tools.ts')
+    expect(named('@formancy/mcp').ships).not.toContain('packages/mcp/src/real-server.test.ts')
+    // The renderer's driver, which imports a devDependency and which only tests import.
+    const react = named('@formancy/react')
+    expect([...react.ships].some((file) => specifiersOf(react.sources.get(file)!).includes('@formancy/core'))).toBe(true)
+    expect(react.sources.has('packages/react/src/conformance-driver.tsx')).toBe(true)
+    expect(react.ships).not.toContain('packages/react/src/conformance-driver.tsx')
+    // ng-packagr's secondary entry, outside the package's own `src`.
+    expect([...named('@formancy/angular').ships].some((file) => file.startsWith('packages/angular/material/src/'))).toBe(true)
+    // A manifest that ships a source file as it is.
+    expect(named('@formancy/code-style').ships).toContain('packages/code-style/src/code-style.mjs')
+  })
+
+  test('is a runtime dependency of the package, never only a devDependency', () => {
+    // The defect: a devDependency imported from shipped source resolves, type-checks and is bundled.
+    // `@formancy/server` imported by MCP's `tools.ts` built into 7.51 MB of MCP with every other
+    // gate green, and `@formancy/server-core` into MCP's bundle past tsdown's `onlyBundle`.
+    expect(strayImports(thePublishedPackages())).toEqual([])
+  })
+})

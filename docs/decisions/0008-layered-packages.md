@@ -14,6 +14,16 @@
   enforced: `packages/themes` is the only package holding a `.css` file and no
   package depends on it, but nothing fails if that changes.
 
+> **Corrected on 2026-12-16, while writing
+> [0264](0264-mcps-server-tools-are-tested-against-the-real-server.md).** "`packages/server` is
+> the only package that declares `@types/node`" was no longer true: `packages/mcp`,
+> `packages/cli`, `apps/docs` and the workspace root declare it too, each a command or a harness
+> that runs on Node. What the guarantee needs still holds. `spec`, `expressions`, `core` and
+> `builder-core` declare none and name no `types`, so `node:crypto`, `process` or `document` in
+> one of them fails `pnpm typecheck`: planted in `packages/core/src/answered.ts` that day, it
+> failed with `TS2591` and `TS2584`. Nothing fails if one of those four comes to declare
+> `@types/node`; that is the reviewer's to catch, as the alternatives below accept.
+
 ## Context
 
 A layer diagram is a drawing until something rejects the edge that points the

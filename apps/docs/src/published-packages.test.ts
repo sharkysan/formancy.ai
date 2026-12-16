@@ -31,24 +31,24 @@ const repo = join(here, '..', '..', '..')
 /**
  * Published packages that are RUN rather than imported, with the reason.
  *
- * Each is a composition root with a `main`: two listen on something and one is a
- * command. Nothing imports a server or a command, and requiring one to be imported
- * would mean writing a fake consumer whose only purpose is to satisfy this test —
- * which is the shape of cargo-cult this repository argues against.
+ * Each is a composition root with a `main`: one listens on stdio and one is a
+ * command. Nothing imports either, and requiring one to be imported would mean
+ * writing a fake consumer whose only purpose is to satisfy this test — which is
+ * the shape of cargo-cult this repository argues against.
  *
- * They are not unverified: `packages/server` has integration tests that build the
- * real app against real PostgreSQL and a signed container image, `packages/mcp`
- * has its tools driven directly, and `packages/cli` runs its command in-process
- * and, from the packed tarball, in the install test.
+ * They are not unverified: `packages/mcp` has its tools driven directly, and
+ * against a real server, and `packages/cli` runs its command in-process and, from
+ * the packed tarball, in the install test.
+ *
+ * `@formancy/server` was here too, for the same reason, until `@formancy/mcp`'s
+ * suite imported `createApp` by name to run its tools against a real one
+ * ([0264](../../../docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+ * That is a consumer reading its `exports` as one does, so it came off.
  */
 const RUN_RATHER_THAN_IMPORTED: ReadonlyArray<{ name: string; why: string }> = [
   {
-    name: '@formancy/server',
-    why: 'A Fastify application with a composition root. Exercised by its own integration tests against real PostgreSQL, and by the container image.',
-  },
-  {
     name: '@formancy/mcp',
-    why: 'An MCP server over a running backend. Its tools are driven directly by its own suite; nothing imports a server.',
+    why: 'An MCP server, run over stdio by an agent’s client. Its own suite drives its tools directly, and against a real `@formancy/server`; nothing imports it.',
   },
   {
     name: '@formancy/cli',

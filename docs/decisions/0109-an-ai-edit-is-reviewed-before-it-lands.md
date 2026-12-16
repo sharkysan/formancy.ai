@@ -80,6 +80,17 @@ change list and a `basedOn` hash without publishing anything. `publish_form` tak
 hash and refuses when the server has moved on. The tool descriptions carry it, because
 a description is the only thing telling a model when to reach for a tool.
 
+> **Corrected on 2026-12-16, by [0264](0264-mcps-server-tools-are-tested-against-the-real-server.md).**
+> As built, `publish_form` compared the hash itself, with a version it read first, and then
+> published without declaring it, so a publish landing between that read and the write was
+> replaced with `ok: true`: the paragraph above held only outside that window, from `0.4.0`
+> through `0.14.0`. It now sends the hash with the publish as `x-formancy-schema-hash`, and
+> the server makes the comparison, as it does for a builder
+> ([0092](0092-publishing-declares-what-it-opened.md)); MCP reads nothing first. That narrows
+> the window to the server's own, which is not closed: the server reads the current version,
+> does more work and then writes, and a publish landing in between is not refused, for MCP or
+> a builder (0264, and `docs/architecture/11-risks-and-debt.md`).
+
 **And the playground supplies a stand-in model**, exactly as it supplies a stand-in
 camera: the person plays the model through `window.prompt`, and everything after the
 answer is real. A pane that renders nothing because nobody configured a model is honest

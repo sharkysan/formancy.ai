@@ -301,7 +301,11 @@ describe('publish_form', () => {
     expect(result.summary).toContain('compnay')
   })
 
-  test('a good document is sent, with the key', async () => {
+  test('a good document is sent', async () => {
+    // A document that passes every check is one the agent expects to exist afterwards. How the key
+    // travels is not asserted here: a stub says only what its author believes the server reads, and
+    // this case asserted a bearer header for as long as the server refused one.
+    // `real-server.test.ts` asks the server itself.
     let seen: { url: string; init: RequestInit | undefined } | undefined
     const server = access((url, init) => {
       seen = { url, init }
@@ -312,7 +316,6 @@ describe('publish_form', () => {
 
     expect(result.ok).toBe(true)
     expect(seen?.url).toBe('http://localhost:4380/forms')
-    expect((seen?.init?.headers as Record<string, string>).authorization).toBe('Bearer k_test')
     expect(JSON.parse(seen?.init?.body as string)).toMatchObject({ path: 'quote' })
   })
 })
@@ -479,33 +482,42 @@ describe('publishing against the version the edit was based on', () => {
     }
   }
 
-  test('refuses when the server has moved on, rather than reverting somebody’s work', async () => {
+  test('reads nothing before it writes: the server compares the hash', async () => {
     /*
      * The lost update, which is the one mistake an agent makes that nobody
-     * sees until the form is wrong. A document is the WHOLE form, so
-     * publishing an edit based on version 3 over a version 4 somebody else
-     * published discards their change entirely — and the publish succeeds, so
-     * nothing reports it.
+     * sees until the form is wrong. This compared the hash against a version
+     * it read first and then published without it, so a publish landing in
+     * between was overwritten. A comparison a round trip before the write is
+     * one more window than the server's own, so the server's is the only one
+     * (0092, 0264).
+     * Whether the server refuses is the server's to say, and
+     * `real-server.test.ts` asks it; what a stub can see is that nothing is
+     * read first.
      */
-    const moved = structuredClone(document)
-    moved.model.fields.push({ key: 'phone', type: 'text', label: 'Phone' })
-    const { access, calls } = serverOn(moved)
-
-    const result = await publishForm(access, 'contact', document, schemaHash(document))
-
-    expect(result.ok).toBe(false)
-    expect(result.summary).toMatch(/changed since/i)
-    // The GET happened, the POST did not.
-    expect(calls.filter((call) => call.startsWith('POST'))).toEqual([])
-  })
-
-  test('publishes when the server is still on it', async () => {
     const { access, calls } = serverOn(document)
 
     const result = await publishForm(access, 'contact', document, schemaHash(document))
 
     expect(result.ok).toBe(true)
-    expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(1)
+    expect(calls).toEqual(['POST https://forms.example/forms'])
+  })
+
+  test('refuses a basedOn that is no schema hash, and sends nothing', async () => {
+    /*
+     * The server reads an empty or blank header as no header, and `fetch`
+     * trims a blank one to empty: called directly, as the package exports it,
+     * `publishForm` with `basedOn: ''` published over whatever was current.
+     * The tool's input schema refuses it too; this is the function's own.
+     */
+    for (const basedOn of ['', '   ', 'not-a-hash', schemaHash(document).toUpperCase()]) {
+      const { access, calls } = serverOn(document)
+
+      const result = await publishForm(access, 'contact', document, basedOn)
+
+      expect(result.ok).toBe(false)
+      expect(result.summary).toContain('basedOn is not a schema hash')
+      expect(calls).toEqual([])
+    }
   })
 
   test('and without one, publishes as it always did', async () => {
