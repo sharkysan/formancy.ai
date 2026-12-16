@@ -42,4 +42,19 @@ a reverse proxy the rate limits count the proxy unless `FORMANCY_TRUST_PROXY`
 names it; behind several replicas they count once, in the database the replicas
 share. Evaluate it; do not expose it publicly.
 
+A form whose rules ask who is filling it in, `hasRole`, needs the roles of whoever
+sends a response. `createApp` takes them from `senderRoles`, a function the
+deployment supplies, given the user or API key the server verified and the
+request; the server asks it once a request, only about a form that asks, hands the
+list out with the form, and replays the response with the list it resolves for it.
+An answer that is not a list, a throw, or no answer within five seconds fails the
+request with a `500`. The list reaches the browser whole, so answer the roles your
+forms ask about rather than every group a person holds. Without it — and the image
+has no setting for it — such a form is refused at publish. Answer it from the
+principal the server verified, or from what something you control set where
+nothing else can reach the server: a header the browser can write is the
+browser's word, the server cannot tell it from one your proxy set, and
+`request.ip` is only as good as `FORMANCY_TRUST_PROXY`
+([0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+
 Docs: `apps/docs` (Quickstart: self-hosting) for the full endpoint walk-through.

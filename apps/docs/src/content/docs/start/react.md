@@ -351,14 +351,15 @@ and the host answers with `roles`, a function returning the viewer's roles as a 
 of strings:
 
 ```tsx
-const roles = session.roles // the list the session started with
+const roles = form.roles // what GET /f/:path handed out, only for a form that asks
 const engine = createFormEngine({
   schema,
   capabilities: {
     now: () => Date.now(),
     today: () => new Date().toISOString().slice(0, 10),
     random: () => Math.random(),
-    roles: () => roles,
+    // Absent for a form that does not ask: a roles() answering nothing is refused.
+    ...(roles === undefined ? {} : { roles: () => roles }),
   },
 })
 ```
@@ -366,10 +367,12 @@ const engine = createFormEngine({
 A form whose rules call `hasRole` refuses to start without `roles`, because a
 `disabled` rule that fails leaves its field enabled: `!hasRole("reviewer")` over a
 viewer nobody named would unlock the field it was written to lock. A preview with
-nobody signed in passes `roles: () => []`. The list is believed as it is handed, so
-it comes from wherever your application already knows who is signed in; keep it
-answering for the engine's life, and build a new engine when the viewer changes —
-see [Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
+nobody signed in passes `roles: () => []`. The list is believed as it is handed. For
+a form served by `@formancy/server`, take it from the `roles` its read of the form
+returns — the list its replay will judge the response by, which a deployment names
+with `senderRoles`; a host of its own takes it from wherever it already knows who is
+signed in. Keep it answering for the engine's life, and build a new engine when the
+viewer changes — see [Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in).
 
 ## Bring your own markup
 

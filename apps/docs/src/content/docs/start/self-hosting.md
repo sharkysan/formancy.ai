@@ -283,6 +283,14 @@ log in or to give up.
 An action nobody has been granted is denied. Permissions are granted by
 presence, never by omission.
 
+These are what somebody may do to the server, not who they are when they fill a
+form in, and only the deployment's own users and API keys sign in — nobody
+registers. A form whose rules ask `hasRole("reviewer")` reads the roles a
+deployment composing `createApp` names with `senderRoles`, from its own directory
+([Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in),
+[0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)). The image names none, so it refuses to publish such a
+form: it could replay no response to it.
+
 ## A walk through both planes
 
 ### Log in
@@ -435,6 +443,12 @@ curl -i localhost:4380/f/contact-us
 under, signed for this form. Hence `no-store` — a cache in front of the server that kept
 this reply anyway would hand one token to everybody behind it, and every response after the
 first would be refused as already sent.
+
+A server composed with `senderRoles` adds `"roles":[…]` to a form whose rules ask who is
+filling it in, the roles it holds this reader to, which a page builds its engine with; a
+resumed draft of one carries them too, and says `no-store` as this reply does. Send the
+response as the same person who read the form — the replay asks again, and judges by its own
+answer. A form that does not ask, and every form on the image, has no `roles` in either reply.
 
 ### Submit (public)
 

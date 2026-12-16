@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event'
 import { FORM_WORDS, FORM_WORDS_DE } from '@formancy/core/words'
 import type { FormSchema } from '@formancy/spec'
 import { FillPane } from './fill-pane.js'
+import { setToken } from './api.js'
 
 /**
  * The host that saves and resumes a draft.
@@ -50,7 +51,7 @@ let calls: Call[] = []
  * reply back until the test lets it go, for a request that is still under way when something
  * else happens.
  */
-let replies: Record<string, { status?: number; body: unknown; held?: Promise<void> }> = {}
+let replies: Record<string, { status?: number; body: unknown; held?: Promise<void>; unreachable?: true }> = {}
 
 beforeEach(() => {
   calls = []
@@ -72,6 +73,7 @@ beforeEach(() => {
     const reply = replies[`${method} ${url}`]
     if (reply === undefined) return new Response('{}', { status: 404 })
     if (reply.held !== undefined) await reply.held
+    if (reply.unreachable) throw new TypeError('Failed to fetch')
     return new Response(JSON.stringify(reply.body), {
       status: reply.status ?? 200,
       headers: { 'content-type': 'application/json' },
@@ -316,6 +318,56 @@ describe('filling in a published form', () => {
 })
 
 /**
+ * The key to a draft is held by this browser alone, so forgetting it loses the draft, though the
+ * server still has it. Forgotten only when the server says the draft is not there.
+ */
+describe('a draft the server does not reopen', () => {
+  const held = (): string | null => window.localStorage.getItem('formancy.draft.contact')
+
+  test('is forgotten when the server says it is not there, and the form starts afresh', async () => {
+    // Swept, or a token that no longer matches, both a 404 on purpose. Kept, the key is tried on every
+    // visit and the page never gets past a draft that does not exist.
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+    replies['GET /api/f/contact/drafts/d1'] = { status: 404, body: { error: 'unknown_draft' } }
+
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    expect(await screen.findByLabelText('Email')).toBeTruthy()
+    expect(held()).toBeNull()
+  })
+
+  test.each<[string, { status?: number; body: unknown; unreachable?: true }]>([
+    ['fails', { status: 500, body: { statusCode: 500, error: 'Internal Server Error', message: 'Internal Server Error' } }],
+    ['is unavailable', { status: 503, body: {} }],
+    ['limits the page', { status: 429, body: { error: 'Too Many Requests' } }],
+    ['cannot be reached', { body: {}, unreachable: true }],
+  ])('is kept when the server %s, and reopened when asked again', async (_, failure) => {
+    // A failure is not the draft gone: a directory that is down fails the resume of a form that asks
+    // who is filling it in (0263). Forgotten on it, the draft is lost; drawn over by a fresh form, the
+    // first save starts a draft that replaces the key.
+    const user = userEvent.setup()
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+    replies['GET /api/f/contact/drafts/d1'] = failure
+
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    expect(await screen.findByText(/could not be reopened/i)).toBeTruthy()
+    expect(held()).not.toBeNull()
+    expect(screen.queryByLabelText('Email')).toBeNull()
+
+    replies['GET /api/f/contact/drafts/d1'] = {
+      body: { outcome: 'resumed', version: 3, schema, schemaHash: 'abc', data: { email: 'kept@example.ch' }, submissionToken: 'st-d1' },
+    }
+    await user.click(screen.getByRole('button', { name: /try again/i }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('kept@example.ch')
+    })
+    expect(held()).not.toBeNull()
+  })
+})
+
+/**
  * Sending the response, with the token it was handed
  * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)).
  *
@@ -334,6 +386,33 @@ describe('sending the response', () => {
       expect(sent().length).toBeGreaterThan(0)
     })
   }
+
+  test('shows the fields the server refused, rather than only that it refused', async () => {
+    // The replay can judge a response otherwise than the page did — a sender whose roles changed
+    // between reading and sending is the server's to judge (0263) — and its 422 names the fields.
+    // Shown as the word "invalid", the person cannot tell what to change.
+    replies['POST /api/f/contact/submissions'] = { status: 422, body: { error: 'invalid', errors: { message: ['required'] } } }
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    await fillAndSend()
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Message').getAttribute('aria-invalid')).toBe('true')
+    })
+    expect(screen.queryByText('invalid')).toBeNull()
+  })
+
+  test('says what the server refused when no field it names is on the page', async () => {
+    // A 422 can name the response rather than a field — a file it does not hold, `_files` — and
+    // "the fields say why" then points at fields that say nothing.
+    replies['POST /api/f/contact/submissions'] = { status: 422, body: { error: 'invalid', errors: { _files: ['unknown_file:f-1'] } } }
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    await fillAndSend()
+
+    expect(await screen.findByText(/unknown_file:f-1/)).toBeTruthy()
+    expect(screen.queryByText(/the fields say why/)).toBeNull()
+  })
 
   test('sends the answers, and not the outcome of pressing Submit', async () => {
     // The form hands its handler an outcome -- `{ ok, errors, data }` -- and the pane posted that
@@ -525,5 +604,96 @@ describe('sending the response', () => {
 
     expect(window.localStorage.getItem('formancy.draft.contact')).toBeNull()
     expect(saves()).toHaveLength(0)
+  })
+})
+
+describe('a form that asks who is filling it in', () => {
+  /**
+   * A note only a reviewer may write (0261). The pane's engine is refused without roles, and one
+   * given other roles than the server's replay would draw one form while the server judged another,
+   * so it takes the roles the server hands out with the form (0263).
+   */
+  const reviewed: FormSchema = {
+    specVersion: '7',
+    id: 'contact',
+    title: 'Contact us',
+    model: {
+      fields: [
+        { key: 'email', type: 'text', label: 'Email' },
+        { key: 'message', type: 'textarea', label: 'Message' },
+      ],
+    },
+    logic: { rules: [{ target: 'message', kind: 'disabled', cel: '!hasRole("reviewer")' }] },
+  }
+
+  test('is drawn for the roles the server handed out with it', async () => {
+    // Built without them, the engine refuses the document and the pane draws nothing; built with
+    // roles of its own choosing, it would show the reviewer's form to somebody the server does not
+    // take for one.
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: reviewed, submissionToken: 'st-form', roles: ['reviewer'] } }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Message')).disabled).toBe(false)
+  })
+
+  test('is drawn for somebody holding no role when the server says so', async () => {
+    // An empty list is an answer, the narrowest viewer, and not the same as no answer: the note is
+    // locked, as the replay will judge it.
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: reviewed, submissionToken: 'st-form', roles: [] } }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Message')).disabled).toBe(true)
+  })
+
+  test('is resumed for the roles the server handed out with the draft', async () => {
+    // A resume hands out the form a draft is filled in against, and the roles beside it; reading
+    // them only from the form's own read would leave a reopened draft refused.
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+    replies['GET /api/f/contact/drafts/d1'] = {
+      body: {
+        outcome: 'resumed',
+        version: 3,
+        schema: reviewed,
+        schemaHash: 'abc',
+        data: { email: 'kept@example.ch' },
+        submissionToken: 'st-d1',
+        roles: ['reviewer'],
+      },
+    }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Message')).disabled).toBe(false)
+  })
+
+  test('is read and resumed signed in, as it is sent, so the server names one sender for all three', async () => {
+    // The pane sends the response signed in. Reading the form anonymously would hand it the roles
+    // of nobody in particular while the replay judged the administrator: one form drawn, another
+    // judged.
+    setToken('a-session-token')
+    onTestFinished(() => setToken(null))
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    await screen.findByLabelText('Email')
+    const resume = calls.find((c) => c.url.endsWith('/drafts/d1'))
+    expect(resume?.headers['authorization']).toBe('Bearer a-session-token')
+    expect(resume?.headers['x-formancy-draft-token']).toBe('t1')
+    const read = calls.find((c) => c.url === '/api/f/contact')
+    expect(read?.headers['authorization']).toBe('Bearer a-session-token')
+  })
+
+  test('says why it cannot be opened when the server handed out no roles, rather than drawing nothing', async () => {
+    // A server that stopped naming senders' roles after such a form was published hands it out
+    // without them. The engine refuses it, and the pane says the engine's own sentence rather than
+    // failing to draw with nothing on the screen.
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: reviewed, submissionToken: 'st-form' } }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect(await screen.findByText(/needs capabilities\.roles/)).toBeTruthy()
   })
 })

@@ -50,6 +50,19 @@ X-Formancy-Draft-Token: 8f2c…
 Without the header both answer **401**. With a token that does not match, the
 `GET` answers **404** and the `PUT` answers **403**.
 
+A server that names its senders' roles adds `roles` to the resume of a form that asks who
+is filling it in, as it does to the form's read: the roles it holds whoever resumes the
+draft to, which the page builds its engine with
+([Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in)). They are
+the reader's, not the draft's starter's — resume as the person who will send it. The reply is
+sent `no-store`: it holds the answers and the token they are sent with.
+
+Forget the key only when the resume answers **404**. Anything else — a `500` because the
+deployment's directory is down, a `429`, a server not reached — leaves the draft where it was,
+and the key is the only way back to it. A resume that fails also writes nothing: the server asks
+for the reader's roles before it moves a draft past a changed form, so the resume that
+succeeds is the one that carries `migration`, and the notice below still has something to say.
+
 ## Why the token, and why you cannot choose the id
 
 The id used to come from the caller, and neither route checked anything. Knowing

@@ -729,7 +729,8 @@ the server's list put back after a save that fails —
 and draws `ScenarioPane` over them in server mode, with drafting through the server's model when
 it has one; `build-pane.tsx` hands the same examples to the prompt pane. `api.ts` is the
 management plane's client, and `public-plane.ts` the routes a respondent's browser calls, which the
-fill-in pane calls the same way; they parted when paging the submissions needed lines `api.ts` had
+fill-in pane calls the same way — reading the form, resuming a draft and sending the response signed
+in, so a server naming its senders' roles names one person for all three (0263); they parted when paging the submissions needed lines `api.ts` had
 no room for ([0223](../decisions/0223-responses-are-summarised-on-the-server.md)).
 
 The webhook outbox shows the split at its sharpest. `server-core/outbox.ts` has
@@ -764,6 +765,26 @@ form's examples do.
 `server/header-values.ts` makes a response header's value from data — a file's name, a form's
 path — in what Node will write, and is the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).
+
+Who sent a request on the public plane, in roles, is `server/sender-roles.ts`
+([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)): `SenderRoles`, the function a deployment passes
+`createApp` as `senderRoles`, given the principal `actorOf` verified and the request;
+`rolesOfSender`, which asks it once, awaits it for at most `SENDER_ROLES_BOUND_MS` and keeps a
+frozen copy, or throws `SenderRolesError`, so a wrong answer, a failure or a stall is never read as
+no role; and `judgedAs`, the dependencies the publish plugin is handed, `judgedAs(deps, NOBODY)`,
+when the option is set. The two route families that hand out a form to fill or replay one,
+`routes/submissions.ts` and `routes/drafts.ts`, build for each request a function that asks it, and
+hand that to the use case. The dependencies every route gets keep no roles.
+
+When to ask is server-core's. `formToFill`, `resumeDraft` and `createSubmission` take the function as
+an input, `ResolveSenderRoles`, and call it only for a form that asks, at the point nothing else can
+refuse the request and before anything is written — the resume before it writes a draft's rebind,
+whose report goes out with that resume alone. Whether a form asks is `who-is-filling.ts`, internal
+to the package: `asksWhoIsFilling` builds an engine for the document without roles and, when that
+is refused, one with none held, and a document refused by the first and not the second asks — the
+engine's own answer (0261), kept by the stored schema hash, which only the use cases pair with its
+document. What a request is stays in the composition: server-core is handed a function, never a
+request.
 
 ## Starter template collection and gallery
 

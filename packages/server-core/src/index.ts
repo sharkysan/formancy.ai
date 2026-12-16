@@ -24,6 +24,8 @@ export type { BreakerState, WebhookHealth } from './breaker.js'
 // Submitting, and the token a response is sent with so that it is stored once (0169).
 export { createSubmission, formToFill } from './submitting.js'
 export type { FormToFill, SubmissionOutcome } from './submitting.js'
+// What `formToFill`, `resumeDraft` and `createSubmission` take to ask for the sender's roles (0263).
+export type { ResolveSenderRoles } from './who-is-filling.js'
 export {
   exportCsv,
   listForms,

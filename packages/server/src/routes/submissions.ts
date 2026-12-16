@@ -4,6 +4,8 @@ import type { Actor, ServerDeps } from '@formancy/server-core'
 import { CHALLENGE_HEADER, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from '../headers.js'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
+import { rolesOfSender } from '../sender-roles.js'
+import type { SenderRoles } from '../sender-roles.js'
 
 /**
  * What a respondent's browser does with a form: read it, ask for a challenge, and submit it.
@@ -18,12 +20,15 @@ export async function submissionRoutes(
     challengeSecret,
     limit,
     actorOf,
+    senderRoles,
   }: {
     deps: ServerDeps
     /** Absent, the challenge is off: its route answers 404 and no submission is asked for one. */
     challengeSecret: string | undefined
     limit: Budget
     actorOf: (request: FastifyRequest) => Promise<Actor | undefined>
+    /** Absent, the deployment names nobody's roles: a form goes out without them and is replayed without them (0263). */
+    senderRoles: SenderRoles | undefined
   },
 ): Promise<void> {
   const submissionLimit = limit
@@ -48,16 +53,28 @@ export async function submissionRoutes(
    * anybody who can read the form, so limiting it would buy nothing (0169). What it does change
    * is that the reply is per reading: `no-store`, because a cache that kept it would hand one
    * token to everybody behind it, and only the first of them could send a response.
+   *
+   * And, when the deployment names senders' roles and the form asks who is filling it in, the list
+   * it names this reader's, so the engine the browser builds judges the person the replay will
+   * (0263). That is per reader too, and it authenticates whatever credential the read carries: for
+   * an API key, a password hash's verification, the price every management route but the model's
+   * already pays with no limit. A form that does not ask authenticates nothing and asks nobody.
    */
   app.get('/f/:path', async (request, reply) => {
     const { path } = request.params as { path: string }
-    const form = await formToFill(deps, path)
+    // Asked by the use case, and only about a form that asks: the credential is verified then and only then.
+    const form = await formToFill(
+      deps,
+      path,
+      senderRoles === undefined ? undefined : async () => rolesOfSender(senderRoles, { actor: await actorOf(request), request }),
+    )
     if (form === undefined) return reply.code(404).send({ error: 'unknown_form' })
     return reply.header('cache-control', 'no-store').send({
       version: form.version,
       schemaHash: form.schemaHash,
       schema: form.schema,
       submissionToken: form.submissionToken,
+      ...(form.roles === undefined ? {} : { roles: form.roles }),
     })
   })
 
@@ -143,6 +160,12 @@ export async function submissionRoutes(
         ...(typeof origin === 'string' ? { origin } : {}),
         // An empty header is a token, and not one this server signed: refused, never ignored.
         ...(typeof token === 'string' ? { token } : {}),
+        // The deployment is asked again, and the roles the form went out with are never read back:
+        // whoever sends the response now is who the replay judges, as the server sees them (0263).
+        // Asked by the use case, only for a replay of a form that asks, so nothing is asked about a
+        // response refused before it is judged; and after the challenge above, so a flood of
+        // unsolved ones costs the deployment nothing.
+        ...(senderRoles === undefined ? {} : { senderRoles: () => rolesOfSender(senderRoles, { actor, request }) }),
       })
 
       if (outcome.ok) return reply.code(201).send({ id: outcome.id, data: outcome.canonicalData })

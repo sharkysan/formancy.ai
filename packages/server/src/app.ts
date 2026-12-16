@@ -36,6 +36,8 @@ import { withholdServerErrors } from './error-replies.js'
 import { refuseNulCharacters } from './nul-characters.js'
 import { auditTrail } from './audit-trail.js'
 import { attachment } from './header-values.js'
+import { judgedAs, NOBODY } from './sender-roles.js'
+import type { SenderRoles } from './sender-roles.js'
 
 export { CHALLENGE_HEADER, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './headers.js'
 
@@ -129,6 +131,26 @@ export interface AppOptions {
    * passes one unless `FORMANCY_LOG_LEVEL` is `off`; a host embedding the app chooses (0115).
    */
   log?: ServerLogSettings
+  /**
+   * The roles whoever sends a request holds, which a form's `hasRole` reads (0261): the
+   * deployment's answer, asked once a request and only about a form whose rules ask who is filling
+   * it in — when it is read, when a draft of it is resumed, and when a response to it reaches the
+   * replay — and handed to the browser with the form so its engine judges the same person
+   * ([0263](../../../docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+   * A form that does not ask is served as if this were absent.
+   *
+   * Given the principal the server verified, or `undefined`, and the request. Waited for five
+   * seconds at most (`SENDER_ROLES_BOUND_MS`): an answer that is not a list of strings, a throw, a
+   * rejection or no answer in time fails the request with a `500` that says nothing, never read as
+   * no role. The whole list goes to the browser, so answer the roles forms ask about.
+   *
+   * Absent, the server says nobody's roles, and refuses to publish a document calling `hasRole`,
+   * which it could replay no response to. There is no setting for the image: the management roles
+   * are permissions over this server, not who somebody is when they fill a form in. **Never answer
+   * from what the browser sends** unless something the deployment controls set it, and remember
+   * that `request.ip` is only as good as `trustProxy` (A18).
+   */
+  senderRoles?: SenderRoles
 }
 
 /**
@@ -310,8 +332,10 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   // -------------------------------------------------------------- management
 
   // Publishing is its own plugin: one route family per plugin, which is
-  // Fastify's own unit and what this file's size budget named as the seam.
-  await app.register(publishRoutes, { deps, requires })
+  // Fastify's own unit and what this file's size budget named as the seam. With the senders'
+  // roles to give, its gate judges a document with nobody viewing, as every check of one does;
+  // without them it keeps refusing one that asks, which nothing here could replay (0263).
+  await app.register(publishRoutes, { deps: options.senderRoles === undefined ? deps : judgedAs(deps, NOBODY), requires })
 
   // Who may submit a form, and what it is checked against: kept beside it rather than in
   // a version, each a route family of its own (0044, 0166).
@@ -421,10 +445,11 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   // ------------------------------------------------------------------ public
 
   // Reading a form, its challenge and submitting it: what a respondent's browser does.
-  await app.register(submissionRoutes, { deps, challengeSecret, limit: submissionLimit, actorOf })
+  const senderRoles = options.senderRoles
+  await app.register(submissionRoutes, { deps, challengeSecret, limit: submissionLimit, actorOf, senderRoles })
 
   // A respondent's drafts, each behind the key only its starter holds: a family of their own.
-  await app.register(draftRoutes, { deps, limit: submissionLimit })
+  await app.register(draftRoutes, { deps, limit: submissionLimit, actorOf, senderRoles })
 
   // Offering a file, receiving its bytes and serving it back: a route family of
   // their own, which is the seam this file's size budget names.

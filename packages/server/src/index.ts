@@ -13,3 +13,6 @@ export { modelSettings, MODEL_PROVIDERS } from './model-settings.js'
 export type { ModelProvider, ModelSettings } from './model-settings.js'
 export { createCompleter } from './completers.js'
 export type { DeploymentModel } from './routes/model.js'
+// The roles whoever sends a request holds, as the deployment says, which `createApp` takes as
+// `senderRoles` (0263).
+export type { Sender, SenderRoles } from './sender-roles.js'

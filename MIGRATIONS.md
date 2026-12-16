@@ -62,8 +62,10 @@ the documents.
   ([0255](docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 - In a rule, `hasRole("reviewer")`: whether whoever is filling the form in holds a role, as the
   host says through `capabilities.roles`. A document calling it is refused by an engine whose host
-  passes no `roles`, so a server that passes none refuses to publish it, `@formancy/server` among
-  them. A call to it in a document declaring a version below 7 is refused at publish, naming the
+  passes no `roles`, so a server that passes none refuses to publish it: `@formancy/server` among
+  them unless `createApp` is given `senderRoles`, which its image is not
+  ([0263](docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)). A call to
+  it in a document declaring a version below 7 is refused at publish, naming the
   call, and does not compile for that version: 0.14.0 refuses it when the engine is built
   ([0261](docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
 - The `offered` rule kind and its `option`: one of the options a dropdown, a radio group or a list
@@ -73,7 +75,7 @@ the documents.
   a value the field does not list itself, a field with a source, a ranking, a matrix and a field in
   a repeater's rows are refused at publish, and a field carries one offered rule per option. One
   calling `hasRole` needs `roles` wherever the document is built, as any rule calling it does, so a
-  server passing none — `@formancy/server` — refuses to publish it
+  server passing none — `@formancy/server` given no `senderRoles` — refuses to publish it
   ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
