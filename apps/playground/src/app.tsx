@@ -17,7 +17,8 @@ import {
 } from '@formancy/react'
 import { createRichTextEditor } from '@formancy/tiptap'
 import { playgroundUploader } from './demo-uploader.js'
-import { DEMO_CAPABILITIES, DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
+import { DEMO_OPTIONS_SOURCES, DEMO_SCANNER, VIEWERS } from './demo-capabilities.js'
+import type { Viewer } from './demo-capabilities.js'
 import { pickupPointAddition } from './demo-addition.js'
 import { besideDemo } from './demo-beside.js'
 import { createBuilderSession, createDraftRun, createPromptRun, createRelay, createTranslationRun } from '@formancy/builder-core'
@@ -240,6 +241,11 @@ export function App() {
    */
   const [reopening, setReopening] = useState<{ source: string; readOnly: boolean; answers: Readonly<Record<string, unknown>> } | undefined>(undefined)
   const reopened = reopening?.source === source ? reopening : undefined
+  /*
+   * Who is filling the form in, for both engines and the rules tab alike, so a rule asking for a role
+   * (0261) is explained by the viewer the form beside it was built for. Opened as nobody.
+   */
+  const [viewer, setViewer] = useState<Viewer>(VIEWERS[0])
 
   const parsed = useMemo(() => {
     try {
@@ -286,7 +292,7 @@ export function App() {
         // are identity-stable and a locale moving under them would leave
         // every cached one stale.
         locale,
-        capabilities: DEMO_CAPABILITIES,
+        capabilities: viewer.capabilities,
         // This tab is the deployment. A `check` names a validator and carries no
         // expression, so with nothing here a document naming one fails CLOSED:
         // the field shows an error the visitor cannot clear and nothing says that
@@ -296,17 +302,30 @@ export function App() {
       })
 
     try {
-      return { engine: forRenderer('react'), angular: forRenderer('angular') }
+      // With what both were built with, which the rules tab explains by: read from here, it cannot
+      // explain one viewer's form beside another's.
+      return { engine: forRenderer('react'), angular: forRenderer('angular'), capabilities: viewer.capabilities }
     } catch (error) {
       // validateSchema passed but the engine refused: an expression error or a
       // dependency cycle. Exactly what a form author needs to see verbatim.
       return { engineError: error instanceof Error ? error.message : String(error) }
     }
-  }, [validated, locale, reopened])
+  }, [validated, locale, reopened, viewer])
 
   const reopen = (readOnly: boolean): void => {
     if (built?.engine === undefined) return
     setReopening({ source, readOnly, answers: { react: built.engine.value(), angular: built.angular.value() } })
+  }
+
+  /*
+   * Another viewer is another pair of engines, opened with what each renderer held, as Read-only is.
+   * An engine draws the roles once a pass and is never told they changed: a host builds a new engine
+   * when the viewer changes (0261), and a `roles()` reading this state would leave the form showing
+   * the last viewer's until somebody typed.
+   */
+  const viewAs = (next: Viewer): void => {
+    reopen(reopened?.readOnly === true)
+    setViewer(next)
   }
 
   return (
@@ -425,7 +444,7 @@ export function App() {
           scenarios={scenarios}
           sample={examples?.sample}
           onScenarios={keepScenarios}
-          preview={built?.engine}
+          preview={built?.engine === undefined ? undefined : built}
           relay={relay}
           runs={runs}
           suggestions={opened?.suggestions}
@@ -456,10 +475,22 @@ export function App() {
               // disagree: the drop edits the document, the document rewrites
               // the JSON, and the JSON rebuilds this engine.
               <>
-                <label className="read-only-switch">
-                  <input type="checkbox" checked={reopened?.readOnly === true} onChange={(event) => reopen(event.target.checked)} />
-                  Read-only
-                </label>
+                <div className="form-switches">
+                  <label className="read-only-switch">
+                    <input type="checkbox" checked={reopened?.readOnly === true} onChange={(event) => reopen(event.target.checked)} />
+                    Read-only
+                  </label>
+                  <label className="viewer-switch">
+                    Viewing as
+                    <select value={viewer.id} onChange={(event) => viewAs(VIEWERS.find(({ id }) => id === event.target.value) ?? VIEWERS[0])}>
+                      {VIEWERS.map(({ id, label }) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
                 <FormancyArrangeSurface
                   session={session ?? PLACEHOLDER_SESSION}
                   layout="web"

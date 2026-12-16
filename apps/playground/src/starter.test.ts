@@ -7,9 +7,13 @@ import { compileGroup } from '@formancy/builder-core'
 import type { ConditionGroup } from '@formancy/builder-core'
 import { createFormEngine } from '@formancy/core'
 import { STARTER_SCHEMA } from './starter.js'
+import { VIEWERS } from './demo-capabilities.js'
 
-/** A fixed day, so what the demo suggests does not depend on when the test runs. */
-const SOME_DAY = { now: () => Date.parse('2026-12-12T09:00:00Z'), today: () => '2026-12-12', random: () => 0.5 }
+/**
+ * A fixed day, so what the demo suggests does not depend on when the test runs, and nobody viewing,
+ * as the playground opens: the starter asks who is filling it in, and an engine over it needs roles.
+ */
+const SOME_DAY = { now: () => Date.parse('2026-12-12T09:00:00Z'), today: () => '2026-12-12', random: () => 0.5, roles: () => [] }
 
 describe('the starter schema', () => {
   test('validates against the spec — the demo must never open on an error screen', () => {
@@ -278,5 +282,25 @@ describe('the starter schema', () => {
       engine.setValue(['country'], 'DE')
       expect(engine.getFieldSnapshot([target]).value, target).toBe(option)
     }
+  })
+
+  test('demonstrates a rule asking who is filling it in, which every viewer the playground offers sees differently (0261)', () => {
+    // A hasRole rule in the format and none in the demo is the documented-but-inert failure, and so is
+    // one the playground's Viewing as switch cannot flip: a rule asking for "admin" beside a switch
+    // offering a reviewer shows every visitor the same form. Held to what each viewer the page offers
+    // is shown on opening, field by field, rather than read off an expression.
+    const opened = (roles: readonly string[]): string => {
+      const engine = createFormEngine({ schema: STARTER_SCHEMA, capabilities: { ...SOME_DAY, roles: () => roles } })
+      const shown = STARTER_SCHEMA.model.fields.map(({ key }) => {
+        const { visible, required, disabled, withdrawn } = engine.getFieldSnapshot([key])
+        return { key, visible, required, disabled, withdrawn }
+      })
+      return JSON.stringify(shown)
+    }
+
+    expect(VIEWERS.length, 'a switch with one viewer switches nothing').toBeGreaterThan(1)
+    expect(VIEWERS[0].roles, 'the playground opens as somebody holding a role').toEqual([])
+    const forms = VIEWERS.map(({ roles }) => opened(roles))
+    expect(new Set(forms).size, 'two viewers the playground offers are shown the same form').toBe(VIEWERS.length)
   })
 })

@@ -34,6 +34,8 @@ export const STARTER_SCHEMA = {
     fields: [
       // static: text the reader sees that collects nothing.
       { key: 'intro', type: 'static', label: { $t: 'intro' } },
+      // For a reviewer alone, by the rules below: at the top, so switching who is viewing shows it at once.
+      { key: 'internalNote', type: 'textarea', label: { $t: 'internalNote' }, description: { $t: 'internalNote.help' } },
 
       // An autofill hint (spec 5): what the answer is, so a browser can fill it and a
       // person's own tools can mark it — WCAG 1.3.5 asks it of a field about the person.
@@ -383,6 +385,7 @@ export const STARTER_SCHEMA = {
       name: 'web',
       nodes: [
         { kind: 'field', path: 'intro' },
+        { kind: 'field', path: 'internalNote' },
         {
           kind: 'section',
           label: { $t: 'section.you' },
@@ -518,6 +521,11 @@ export const STARTER_SCHEMA = {
 
   logic: {
     rules: [
+      // Who is filling the form in (spec 7, 0261): switch *Viewing as* above the form to a reviewer, and the internal note appears
+      // in both previews, required; switch back and it goes, with what was typed in it, as any hidden answer does. The Rules tab
+      // explains it for the same viewer. A view, not access control: a stored note still reaches whoever's browser opens it.
+      { target: 'internalNote', kind: 'visible', cel: 'hasRole("reviewer")' },
+      { target: 'internalNote', kind: 'required', cel: 'hasRole("reviewer")' },
       { target: 'canton', kind: 'visible', cel: 'country == "CH"' },
       { target: 'canton', kind: 'required', cel: 'country == "CH"' },
       // A computed value, per repeater row: `item` is the row being evaluated, and the total is drawn read-only, as only this

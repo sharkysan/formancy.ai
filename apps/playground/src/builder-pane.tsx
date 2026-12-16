@@ -23,12 +23,12 @@ import {
   createBuilderSession,
   createBuilderText,
 } from '@formancy/builder-core'
-import type { FormEngine } from '@formancy/core'
+import type { CapabilitySource, FormEngine } from '@formancy/core'
 import type { Scenario } from '@formancy/core/authoring'
 import type { BuilderBlock, BuilderSession, BuilderText, Relay } from '@formancy/builder-core'
 import { AngularBuilderPane } from './angular-builder-pane.js'
 import type { BuilderTab, ModelRuns, PreviewState } from './angular-builder-host.js'
-import { DEMO_CAPABILITIES, RELAY_CHAT } from './demo-capabilities.js'
+import { RELAY_CHAT } from './demo-capabilities.js'
 import { SuggestionsList } from './suggestions-list.js'
 import type { Suggestion } from './suggestions.js'
 
@@ -126,8 +126,8 @@ export function BuilderBody({
   /** Where every example starts: the form's fictional sample (0110). */
   sample: Readonly<Record<string, unknown>> | undefined
   onScenarios: (next: readonly Scenario[]) => void
-  /** The form pane's engine, whose answers the rules tab explains (0128). */
-  preview: FormEngine | undefined
+  /** The form pane's engine, whose answers the rules tab explains (0128), for the viewer it was built for. */
+  preview: FormPreview | undefined
   /**
    * The model both builders' prompt and translations panes ask: a person carrying each
    * turn (0160). The page's, so a turn asked from either builder is the one relay's.
@@ -311,6 +311,16 @@ export const TAB_NAMES: Readonly<Record<BuilderTab, string>> = {
   translations: 'Translations',
 }
 
+/**
+ * The form pane's React engine with the capabilities it was built with. One value, because the
+ * engine does not hand its capabilities out, and a rules tab handed its own would explain another
+ * viewer's form beside this one (0261).
+ */
+export interface FormPreview {
+  readonly engine: FormEngine
+  readonly capabilities: CapabilitySource
+}
+
 const NO_PREVIEW = (): (() => void) => () => undefined
 
 /**
@@ -318,16 +328,18 @@ const NO_PREVIEW = (): (() => void) => () => undefined
  * capabilities the preview's engine reads, so a rule about today's date is explained by the
  * date the preview used, and a rule about a role by the viewer it has.
  */
-function usePreviewState(preview: FormEngine | undefined): PreviewState | undefined {
-  const answers = useSyncExternalStore(preview === undefined ? NO_PREVIEW : (listener) => preview.subscribe(listener), () => preview?.value())
+function usePreviewState(preview: FormPreview | undefined): PreviewState | undefined {
+  const engine = preview?.engine
+  const source = preview?.capabilities
+  const answers = useSyncExternalStore(engine === undefined ? NO_PREVIEW : (listener) => engine.subscribe(listener), () => engine?.value())
   return useMemo(
     () =>
-      answers === undefined || answers === null || typeof answers !== 'object'
+      source === undefined || answers === undefined || answers === null || typeof answers !== 'object'
         ? undefined
         : {
             answers: answers as Readonly<Record<string, unknown>>,
-            capabilities: captureCapabilities(DEMO_CAPABILITIES),
+            capabilities: captureCapabilities(source),
           },
-    [answers],
+    [answers, source],
   )
 }

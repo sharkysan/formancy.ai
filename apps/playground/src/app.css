@@ -246,7 +246,8 @@ body {
   color: var(--muted);
 }
 
-.switcher select {
+.switcher select,
+.viewer-switch select {
   appearance: none;
   font: inherit;
   font-size: 0.8125rem;
@@ -263,11 +264,13 @@ body {
   cursor: pointer;
 }
 
-.switcher select:hover {
+.switcher select:hover,
+.viewer-switch select:hover {
   border-color: var(--client);
 }
 
-.switcher option {
+.switcher option,
+.viewer-switch option {
   background: #151b2b;
   color: var(--text);
 }
@@ -552,12 +555,27 @@ body {
   min-width: 0;
 }
 
-/* Opens both previews again with their answers, read-only or to edit (0258). */
-.read-only-switch {
+/* How both previews are opened: read-only or to edit (0258), and for whom (0261). Wrapping, so
+   where the two do not fit on one line the viewer's goes under the tick box whole. */
+.form-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.75rem;
+}
+
+/*
+ * The two switches over the previews. The viewer's select wears the header's look and not its
+ * class: the header's narrow-screen rules let a select shrink to share a line, and here that drew
+ * "Nobody, with no role" as "Nobod" beside the tick box at 320px. Without them it is as wide as its
+ * longest viewer, and the row above wraps it.
+ */
+.read-only-switch,
+.viewer-switch {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0 0 0.75rem;
   font-size: 0.8125rem;
   color: #c3cad9;
 }
