@@ -189,8 +189,8 @@ export interface ExamplesRecord {
  */
 export type Publication =
   | {
-      /** The form, which is new. Only its path, its id and its access settings are read: it is created pointing at `version`. */
-      form: FormRecord
+      /** The form, which is new. It has no current version to give: it is created pointing at `version`. */
+      form: Omit<FormRecord, 'currentVersionId'>
       replacing?: never
       version: FormVersionRecord
       audit?: AuditEntry

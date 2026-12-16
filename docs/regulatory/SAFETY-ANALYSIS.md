@@ -4477,13 +4477,17 @@ the version the publish read — on PostgreSQL a conditional `UPDATE` of the for
 row, before the version is inserted — and says whether it wrote; a publish overtaken
 in between starts again from a fresh read and meets the constraint above, refused
 with the version that is current. A publish declaring nothing lands as the next
-version, as the residual above says it may, and is refused `409` only when three
-other publishes of the form land while it works. `packages/server-core/src/publish-race.test.ts`
-places another publish just after each read in the span, on the memory storage, and
+version, as the residual above says it may, and is refused `409` only when another
+publish of the form lands on every one of the server's attempts, which are bounded.
+`packages/server-core/src/publish-race.test.ts` places another publish just after each
+read in the span, on the memory storage, and
 `packages/server/src/publish-race.integration.test.ts` does the same through
 `POST /forms` against real PostgreSQL, and holds another publish's transaction open on
 the form's row while the write waits on it; both failed on the code before the fix,
-with the overwrite and with the `500`s. What it does not reach: the storage's port
+with the overwrite and with the `500`s. The write names `READ COMMITTED` on its
+transaction rather than inherit the session's level, and the waiting cases run again
+with the sessions at `REPEATABLE READ` and at `SERIALIZABLE`, where without that name
+both writes that waited on a commit failed with `40001`, a `500`. What it does not reach: the storage's port
 also offers `setCurrentVersion` and `insertVersion`, which move a form or add a version
 without the condition. Nothing in the server calls them; a revert, an import or an
 unpublish written over them would open the same span for itself, and a manufacturer

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { schemaHash } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
-import { publishForm } from './publishing.js'
+import { ATTEMPTS, publishForm } from './publishing.js'
 import type { ServerDeps } from './deps.js'
 import type { Storage } from './ports.js'
 import { createMemoryStorage } from './testing/memory-storage.js'
@@ -182,6 +182,9 @@ describe('a publish another one overtakes while the server works on it', () => {
     expect(outcome).toMatchObject({ ok: false, kind: 'version_changed', current })
     expect(current).toEqual({ version: edits + 1, schemaHash: schemaHash(titled(`Contact, edit ${String(edits)}`)) })
     expect((await versionsOf()).map((version) => version.schemaHash)).not.toContain(schemaHash(mine))
+    // As many times as it says, overtaken once per attempt: a loop that gave up early, or kept on
+    // past its bound, would be refused all the same and differ only here.
+    expect(edits).toBe(ATTEMPTS)
   })
 })
 
@@ -197,8 +200,10 @@ describe('the storage moves a form only from the version it was read at', () => 
   })
 
   test('the next version of a form no longer at the version it replaces is not written, and nothing says it was', async () => {
+    // A write that moved the form from whatever it held replaced the other publish's version
+    // without anybody seeing it, and an audit row for a version that never landed would say it had.
     const storage = createMemoryStorage()
-    const form = { id: 'f', path: 'contact', currentVersionId: null, accessSubmit: 'authenticated' as const, allowedOrigins: null }
+    const form = { id: 'f', path: 'contact', accessSubmit: 'authenticated' as const, allowedOrigins: null }
     expect(await storage.publishVersion({ form, version: version('v1', 'f', 1, first) })).toBe(true)
     expect(await storage.publishVersion({ replacing: 'v1', version: version('v2', 'f', 2, theirs) })).toBe(true)
 
@@ -215,8 +220,10 @@ describe('the storage moves a form only from the version it was read at', () => 
   })
 
   test('a new form at a path another form holds is not written', async () => {
+    // Two first publishes of a path both found no form there. A second form at it would leave the
+    // path naming two forms, and a version for one that is not there.
     const storage = createMemoryStorage()
-    const at = (id: string) => ({ id, path: 'contact', currentVersionId: null, accessSubmit: 'authenticated' as const, allowedOrigins: null })
+    const at = (id: string) => ({ id, path: 'contact', accessSubmit: 'authenticated' as const, allowedOrigins: null })
     expect(await storage.publishVersion({ form: at('f1'), version: version('v1', 'f1', 1, first) })).toBe(true)
 
     expect(await storage.publishVersion({ form: at('f2'), version: version('v2', 'f2', 1, theirs) })).toBe(false)
@@ -229,7 +236,7 @@ describe('the storage moves a form only from the version it was read at', () => 
     // version moved when another publish did — and a comparison with what was read compared the
     // storage with itself, which no table can do.
     const storage = createMemoryStorage()
-    const form = { id: 'f', path: 'contact', currentVersionId: null, accessSubmit: 'authenticated' as const, allowedOrigins: null }
+    const form = { id: 'f', path: 'contact', accessSubmit: 'authenticated' as const, allowedOrigins: null }
     await storage.publishVersion({ form, version: version('v1', 'f', 1, first) })
     const read = await storage.getFormByPath('contact')
 

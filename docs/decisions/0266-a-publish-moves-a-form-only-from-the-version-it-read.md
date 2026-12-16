@@ -26,13 +26,15 @@
     the memory storage handed out the record it kept, so the publish's read moved with the other's
     write. With that copy made, the declared case among them failed with the storage's condition
     taken out, and the two same-document ones with the read made again before `already_published`
-    taken out.
+    taken out. The case overtaken on every attempt asserts it was overtaken `ATTEMPTS` times, the
+    constant its loop runs to, so the bound is said once, in code; with the loop run one attempt
+    past it, the case failed.
   - **`packages/server/src/publish-race.integration.test.ts`**, on real PostgreSQL through
     Testcontainers. The same interleavings through `POST /forms`, the other author's request placed
     by the storage `createApp` is given; and two writes in flight in the database at once, another
     publish's transaction holding the form's row, or a new row at the path, uncommitted while
-    `publishVersion` waits on it, then committing or rolling back. On `main`, 15 of its 17 cases
-    failed: the declared publish answered `201` over the other's version where the other landed
+    `publishVersion` waits on it, then committing or rolling back. On `main`, 15 of the 17 cases it
+    had then failed: the declared publish answered `201` over the other's version where the other landed
     before the number was taken, and `500` after, as the undeclared one did; the same document was
     `409 already_published` naming the version that was current, or a `500`; two first publishes of
     one path were a `500`; and the publish waiting on the other's transaction failed `23505` on
@@ -40,7 +42,12 @@
     UPDATE replaced by a `SELECT` of the pointer and an unconditional `UPDATE` in the same
     transaction, *one that waited on the other is not written once the other commits* failed with
     `23505`: the `SELECT` read version 1 past the other's uncommitted row. The two rollback cases are
-    the guards on the in-flight ones: waiting is not refusing.
+    the guards on the in-flight ones: waiting is not refusing. The in-flight cases run once for each
+    level a pool's sessions default to — `READ COMMITTED`, `REPEATABLE READ` and `SERIALIZABLE` —
+    each checked with `SHOW`. At the two stricter levels, with the transaction naming no level, the
+    two that wait on a commit failed with `40001`, on the `UPDATE` and on the `INSERT`, and they pass
+    with the level named. A version for a form that is gone is not written: with the
+    `UPDATE`'s row count ignored, its insert failed on the foreign key, a `500`.
 
 ## Context
 
@@ -86,6 +93,13 @@ the version inserted: a publish that loses leaves before it writes one, so the u
 see two. The memory storage checks the same conditions before it writes, with no await between, and
 hands out copies.
 
+**The transaction names `READ COMMITTED`, rather than inherit the session's level.** Testing the
+condition again against the row the other publish committed is what `READ COMMITTED` does with a
+write that waited. At `REPEATABLE READ` or `SERIALIZABLE` PostgreSQL refuses that write with `40001`
+instead, which reaches the client as a `500`, and a database, a role or a connection string can make
+either the default without anybody reading this adapter. Named, the answer does not depend on the
+deployment's configuration.
+
 **The use-case reads optimistically, and starts again when the storage says it was overtaken.**
 Everything from the read of the current version to the write is one attempt. An attempt the storage
 refused is started again from a fresh read, so the publish is answered as though the two had come
@@ -103,12 +117,13 @@ would give a client that never asked to be told a `409` depending on timing, whi
 deploy script handles worst; and every answer a publish now gives is one some order of the two would
 have given.
 
-**At most three attempts, then `version_changed` naming what is current.** Chosen, not measured.
+**A bounded number of attempts, then `version_changed` naming what is current.** The bound is
+`ATTEMPTS` in `packages/server-core/src/publishing.ts`, chosen, not measured, and said only there.
 Each attempt after the first means another publish of the same form landed while this one worked,
-and each runs the form's examples again. Two authors at once need two attempts; past three, the form
-is published faster than one publish completes, and what is there now is a better answer than holding
-the request. A declared publish cannot use more than two: its second read refuses it or finds its own
-document.
+and each runs the form's examples again. Two authors at once need two attempts, and each further
+author one more; past a few, the form is published faster than one publish completes, and what is
+there now is a better answer than holding the request. A declared publish cannot use more than two:
+its second read refuses it or finds its own document.
 
 **A refusal made from two reads is confirmed.** `already_published` is decided from the versions
 listed after the current version was read, and a refusal writes nothing, so no condition vouches for
@@ -124,9 +139,9 @@ at once are never a `500`: version numbers stay unique and gapless, a document i
 is one form. Nothing about the answers changes for a publish nobody overtakes, and the `409`'s body
 is the one 0092 sends.
 
-**What it costs.** An overtaken publish reads the form again and runs its examples again, up to three
-times in all. A publish that declared nothing can now be refused, `409 FORM_VERSION_CHANGED`, which
-it never could; it takes three other publishes of the same form landing while it works. The port
+**What it costs.** An overtaken publish reads the form again and runs its examples again, up to the
+bound. A publish that declared nothing can now be refused, `409 FORM_VERSION_CHANGED`, which it never
+could; it takes another publish of the same form landing on every one of its attempts. The port
 changed: a deployment implementing `Storage` itself must make `publishVersion` the conditional write
 and return whether it wrote, or the use-case's attempt to start again never happens and the window
 stays open there (`MIGRATIONS.md`). And `already_published` costs one more read of the form.
@@ -142,7 +157,7 @@ read — the republish of the current document, 0092's refusal — name the vers
 itself be overtaken by the time the client sees it, as before.
 
 **`setCurrentVersion` and `insertVersion` stay on the port, unconditional.** Nothing in the server or
-the use-cases calls them; one test of the server's uses them to stage a version no route publishes.
+the use-cases calls them; tests use them to stage a version no route publishes.
 They are the one way left to move a form without the condition, so a revert, an import or an
 unpublish written over them would reopen this window for itself, and should go through
 `publishVersion`. Removing them would fail every deployment's storage that returns its methods as a
@@ -174,7 +189,9 @@ migration and say nothing more.
 
 **Run the transaction at `SERIALIZABLE`.** PostgreSQL would refuse the loser with `40001`, which is
 again an error code to translate, and asks for the reads inside the transaction, which brings back
-the lock across the examples.
+the lock across the examples. **Or leave the level to the session**, as the adapter's other
+transactions do. The publish would then be right only where nothing has changed PostgreSQL's
+default, and nothing would say so where something had.
 
 **Refuse an overtaken publish that declared nothing.** See above: an answer depending on timing, to a
 client that asked not to be told.

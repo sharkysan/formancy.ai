@@ -7,6 +7,15 @@ import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsTex
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
 
+/**
+ * The level a publish's transaction names rather than inherits (0266). Its write is conditional, and
+ * one that waited on another publish's must test its condition again against the row that publish
+ * committed, which `read committed` does. At `repeatable read` or `serializable` PostgreSQL refuses
+ * that write with 40001 instead, a 500, and a database, a role or a connection string can make either
+ * the session's default.
+ */
+const RETESTED_AFTER_A_WAIT = { isolationLevel: 'read committed' } as const
+
 /** The Storage port over Postgres — the mirror of server-core's in-memory one. */
 export function createPostgresStorage(sql: postgres.Sql): Storage {
   const db = drizzle(sql)
@@ -122,7 +131,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
 
         if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
         return true
-      })
+      }, RETESTED_AFTER_A_WAIT)
     },
 
     async getVersionById(id) {

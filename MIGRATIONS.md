@@ -502,7 +502,7 @@ Two publishes of one form both pass every check made before it, and only the sto
 
 | `Publication` | Writes | Only when |
 |---|---|---|
-| `{ form, version, audit? }` | the form, pointing at `version`; the version; the audit row | no form holds `form.path` |
+| `{ form, version, audit? }` | the form, pointing at `version` (`form` has no `currentVersionId` to give); the version; the audit row | no form holds `form.path` |
 | `{ replacing, version, audit? }` | the form's `currentVersionId = version.id`; the version; the audit row | the form is there and its `currentVersionId` equals `replacing`, `null` included |
 
 Check the condition before writing the version, so a publish that loses never meets the other's
@@ -515,9 +515,16 @@ the window open — the use-case starts a publish again only when told it was no
 and it now hands out a copy from `getFormByPath`, as a table does; the repository's
 `packages/server-core/src/publish-race.test.ts` says what each condition prevents.
 
+On PostgreSQL, run the transaction at `READ COMMITTED` and name the level on it rather than inherit
+it: there, a write waiting on another publish's tests its condition again against the row that
+publish committed. At `REPEATABLE READ` or `SERIALIZABLE`, which a database, a role or a connection
+string can make the default, PostgreSQL refuses that write with `40001` instead, and the client gets
+a `500`. `@formancy/server`'s storage names it.
+
 **A client may see one new answer.** A publish declaring nothing could not be refused for a
-conflict; one overtaken by three other publishes of the same form while it works is now
-`409 FORM_VERSION_CHANGED`, with the version that is current, the body a declared one gets.
+conflict; one overtaken on every one of the server's attempts — another publish of the same form
+landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
+the body a declared one gets.
 
 ## A rule can withdraw an option (Unreleased)
 

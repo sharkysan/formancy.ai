@@ -68,6 +68,23 @@ function placing(inner: Storage): Storage {
   } as Storage
 }
 
+type Isolation = 'read committed' | 'repeatable read' | 'serializable'
+
+/**
+ * The storage over a pool whose sessions start at `level`, as a deployment's
+ * `default_transaction_isolation` would have them. PostgreSQL ships `read committed`; nothing stops
+ * a database, a role or a connection string from saying otherwise.
+ */
+const pools = new Map<Isolation, { sql: postgres.Sql; storage: Storage }>()
+function sessionsAt(level: Isolation): { sql: postgres.Sql; storage: Storage } {
+  const found = pools.get(level)
+  if (found !== undefined) return found
+  const own = postgres(container.getConnectionUri(), { connection: { default_transaction_isolation: level } })
+  const made = { sql: own, storage: createPostgresStorage(own) }
+  pools.set(level, made)
+  return made
+}
+
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
   sql = postgres(container.getConnectionUri())
@@ -79,6 +96,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close()
+  for (const { sql: own } of pools.values()) await own.end({ timeout: 1 })
   await sql?.end()
   await container?.stop()
 })
@@ -247,33 +265,36 @@ async function inFlight(write: (tx: postgres.TransactionSql) => Promise<unknown>
   }
 }
 
-/** Until a statement on the database is waiting for a lock: the one under test, behind the other's. */
-async function waitingForALock(): Promise<void> {
+/**
+ * Until `statement` — the write under test, as Drizzle spells it — is waiting on the database for a
+ * lock, behind the other publish's. Only that statement: any other wait in the database is not it.
+ */
+async function waitingForALock(statement: 'update "forms"' | 'insert into "forms"'): Promise<void> {
   for (let tries = 0; tries < 200; tries += 1) {
     const [row] = await sql<{ waiting: number }[]>`
       SELECT count(*)::int AS waiting FROM pg_stat_activity
-      WHERE wait_event_type = 'Lock' AND datname = current_database()`
+      WHERE wait_event_type = 'Lock' AND datname = current_database() AND query LIKE ${statement + '%'}`
     if ((row?.waiting ?? 0) > 0) return
     await new Promise((resolve) => setTimeout(resolve, 25))
   }
-  throw new Error('nothing waited for a lock: the publish under test did not meet the other one')
+  throw new Error(`no ${statement} waited for a lock: the publish under test did not meet the other one`)
 }
 
-describe('two publishes in flight in the database at once', () => {
-  const version = (formId: string, number: number, schema: FormSchema) => ({
-    id: randomUUID(),
-    formId,
-    version: number,
-    schema,
-    schemaHash: schemaHash(schema),
-  })
+const version = (formId: string, number: number, schema: FormSchema) => ({
+  id: randomUUID(),
+  formId,
+  version: number,
+  schema,
+  schemaHash: schemaHash(schema),
+})
 
+describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])('two publishes in flight in the database at once, sessions at %s', (level) => {
   /** A form at version 1, written as a publish writes it. */
   async function atVersionOne(): Promise<{ formId: string; v1: string }> {
     const formId = randomUUID()
     const v1 = version(formId, 1, first)
-    const form = { id: formId, path: aPath(), currentVersionId: null, accessSubmit: 'authenticated' as const, allowedOrigins: null }
-    await storage.publishVersion({ form, version: v1 })
+    const form = { id: formId, path: aPath(), accessSubmit: 'authenticated' as const, allowedOrigins: null }
+    await sessionsAt(level).storage.publishVersion({ form, version: v1 })
     return { formId, v1: v1.id }
   }
 
@@ -289,16 +310,25 @@ describe('two publishes in flight in the database at once', () => {
     return { v2: v2.id, end }
   }
 
+  test('the sessions are at that level, so the cases below are run at it', async () => {
+    // The guard on the level: a startup parameter the driver dropped would run every case below
+    // at the default and pass them for that reason.
+    const [shown] = await sessionsAt(level).sql<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
+    expect(shown?.default_transaction_isolation).toBe(level)
+  })
+
   test('one that waited on the other is not written once the other commits, and is not a 500', async () => {
     // Both read version 1 and took number 2. A write that inserts its version first waits on the
     // other's number in the unique index and then fails there, a 500. So does one that reads the
     // pointer and then updates it: the read sees version 1, past the other's uncommitted row, and
     // the update waits and then moves the form anyway — measured, with the UPDATE made that way.
+    // At `repeatable read` and `serializable`, PostgreSQL refuses the waiting UPDATE with 40001
+    // rather than testing its condition again, also a 500, unless the transaction names its level.
     const { formId, v1 } = await atVersionOne()
     const { v2: theirs2, end } = await theirVersionTwo(formId, v1)
 
-    const mineWritten = storage.publishVersion({ replacing: v1, version: version(formId, 2, mine) })
-    await waitingForALock()
+    const mineWritten = sessionsAt(level).storage.publishVersion({ replacing: v1, version: version(formId, 2, mine) })
+    await waitingForALock('update "forms"')
     await end('commit')
 
     expect(await mineWritten).toBe(false)
@@ -314,8 +344,8 @@ describe('two publishes in flight in the database at once', () => {
     const { end } = await theirVersionTwo(formId, v1)
     const v2 = version(formId, 2, mine)
 
-    const mineWritten = storage.publishVersion({ replacing: v1, version: v2 })
-    await waitingForALock()
+    const mineWritten = sessionsAt(level).storage.publishVersion({ replacing: v1, version: v2 })
+    await waitingForALock('update "forms"')
     await end('rollback')
 
     expect(await mineWritten).toBe(true)
@@ -325,17 +355,18 @@ describe('two publishes in flight in the database at once', () => {
 
   test('a first publish of a path another first publish is writing is not written once that commits', async () => {
     // Both found no form at the path. The unique path decides, and the second leaves without
-    // a form, a version or a 500.
+    // a form, a version or a 500 — at the stricter levels too, where the insert waiting on the
+    // index is refused 40001 unless the transaction names its level.
     const path = aPath()
     const theirForm = randomUUID()
     const end = await inFlight(async (tx) => {
       await tx`INSERT INTO forms (id, path) VALUES (${theirForm}, ${path})`
     })
     const formId = randomUUID()
-    const form = { id: formId, path, currentVersionId: null, accessSubmit: 'authenticated' as const, allowedOrigins: null }
+    const form = { id: formId, path, accessSubmit: 'authenticated' as const, allowedOrigins: null }
 
-    const mineWritten = storage.publishVersion({ form, version: version(formId, 1, mine) })
-    await waitingForALock()
+    const mineWritten = sessionsAt(level).storage.publishVersion({ form, version: version(formId, 1, mine) })
+    await waitingForALock('insert into "forms"')
     await end('commit')
 
     expect(await mineWritten).toBe(false)
@@ -344,18 +375,30 @@ describe('two publishes in flight in the database at once', () => {
   })
 
   test('and is written when that rolls back', async () => {
+    // The guard on the case above: a path somebody was only about to take is free. A storage that
+    // answered false whenever it had waited would refuse a first publish nothing else made.
     const path = aPath()
     const end = await inFlight(async (tx) => {
       await tx`INSERT INTO forms (id, path) VALUES (${randomUUID()}, ${path})`
     })
     const formId = randomUUID()
-    const form = { id: formId, path, currentVersionId: null, accessSubmit: 'authenticated' as const, allowedOrigins: null }
+    const form = { id: formId, path, accessSubmit: 'authenticated' as const, allowedOrigins: null }
 
-    const mineWritten = storage.publishVersion({ form, version: version(formId, 1, mine) })
-    await waitingForALock()
+    const mineWritten = sessionsAt(level).storage.publishVersion({ form, version: version(formId, 1, mine) })
+    await waitingForALock('insert into "forms"')
     await end('rollback')
 
     expect(await mineWritten).toBe(true)
     expect((await sql`SELECT id FROM forms WHERE path = ${path}`).map((row) => row['id'])).toEqual([formId])
   })
+})
+
+test('a version for a form that is not there is not written, and leaves no version behind', async () => {
+  // A form that is gone is not the form that was read. The UPDATE matching no row is the answer,
+  // and nothing is inserted after it: a version pointing at no form is an orphan the foreign key
+  // would refuse only by failing the publish with a 500.
+  const formId = randomUUID()
+
+  expect(await storage.publishVersion({ replacing: null, version: version(formId, 1, mine) })).toBe(false)
+  expect(await sql`SELECT id FROM form_versions WHERE form_id = ${formId}`).toHaveLength(0)
 })

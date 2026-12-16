@@ -255,7 +255,7 @@ describe('publishing an edit based on a version', () => {
     // The client's race: whatever MCP checks before it sends, another publish can land after the check.
     // The hook lands it after MCP's last request and before the server starts on the publish, so this
     // holds MCP to handing the comparison to the server. It does not reach the server's own span from
-    // its read of the current version to its write, which stays open (see above).
+    // its read of the current version to its write, whose cases are the server's (see above).
     await publishedByAnotherAuthor('handover', based('handover'))
     const proposed = await call(key, 'propose_form_edit', { path: 'handover', document: based('handover', 'agents') })
     const { basedOn } = proposed.data as { basedOn: string }

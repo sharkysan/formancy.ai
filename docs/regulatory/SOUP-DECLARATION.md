@@ -320,8 +320,9 @@ landing between that read and its write is replaced, with `ok: true` (SAFETY-ANA
 administrator's session token in `FORMANCY_API_KEY`, within its fifteen minutes, since a key is
 refused (above). Reproduced against a real server on 2026-12-16 with the other publish placed in
 that window. The next release sends the hash with the publish and leaves the comparison to the
-server, which narrows the window to the server's own (below), and closes that too
-([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+server, which narrows the window to the server's own (below), and that release closes the server's
+too ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md),
+[0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
 
 **`@formancy/server`, from `0.3.0`, can let a publish that declares its base replace a version
 published concurrently.** The comparison 0092 added is made before the write, not in it: the publish
@@ -343,7 +344,7 @@ The replaced version stays stored and readable, as every published version does
 Not fixed by the change to MCP above. The next release writes the version only while the form is
 still the version the publish read, and starts an overtaken publish again from a fresh read: one
 declaring its base is refused `409 FORM_VERSION_CHANGED`, one declaring nothing lands as the next
-version, and none is a `500`. A deployment implementing `Storage` itself gets that only once its
+version, and none is a `500`, whatever isolation level the database's sessions default to. A deployment implementing `Storage` itself gets that only once its
 `publishVersion` makes the same condition (`MIGRATIONS.md`;
 [0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md),
 [0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md), SAFETY-ANALYSIS E4).

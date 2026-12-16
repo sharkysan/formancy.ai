@@ -67,16 +67,17 @@ export function createMemoryStorage(): Storage {
       // anything is written, with no await between: nothing else runs in the middle. A form whose
       // pointer was never set resolves to nothing, so all of this lands or none does.
       const { form, version, audit } = publication
-      const target = form ?? forms.get(version.formId)
-      const asRead =
-        form === undefined
-          ? // The conditional UPDATE: moved only from the version the publisher read. A form that
-            // is gone is not as read either, and an UPDATE matching no row writes nothing.
-            target?.currentVersionId === publication.replacing
-          : // The unique path the real table has: two first publishes of one path both found none.
-            ![...forms.values()].some((other) => other.path === form.path)
-      if (target === undefined || !asRead) return false
-      forms.set(target.id, { ...target, currentVersionId: version.id })
+      if (form === undefined) {
+        // The conditional UPDATE: moved only from the version the publisher read. A form that is
+        // gone is not as read either, and an UPDATE matching no row writes nothing.
+        const target = forms.get(version.formId)
+        if (target === undefined || target.currentVersionId !== publication.replacing) return false
+        forms.set(target.id, { ...target, currentVersionId: version.id })
+      } else {
+        // The unique path the real table has: two first publishes of one path both found none.
+        if ([...forms.values()].some((other) => other.path === form.path)) return false
+        forms.set(form.id, { ...form, currentVersionId: version.id })
+      }
       versions.set(version.id, { ...version })
       if (audit !== undefined) audits.push({ ...audit })
       return true

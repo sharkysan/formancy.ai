@@ -331,7 +331,7 @@ publishing a document it composed has no version to declare, and omitting it is
 last-write-wins. That holds for two publishes at once too, and neither is a `500`:
 one overtaken while the server works on it starts again, so a declared one is
 refused and an undeclared one becomes the next version — unless it is overtaken
-three times, when it too is `409 FORM_VERSION_CHANGED`.
+every time it tries, when it too is `409 FORM_VERSION_CHANGED`.
 [Versioning](/docs/concepts/versioning/) has the rest, including the
 `409 already_published` you get for republishing an older version verbatim.
 

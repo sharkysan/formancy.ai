@@ -202,11 +202,11 @@ export async function publishForm(
  *
  * Chosen, not measured. Each attempt after the first means another publish of the same form
  * landed while this one worked, and each runs the form's examples again. Two authors at once need
- * two attempts and a third author three; past that, the form moves faster than one publish runs.
- * Only a publish that declared nothing can use more than two: one that declared its base is
+ * two attempts, and each further author one more; past a few, the form moves faster than one
+ * publish runs. Only a publish that declared nothing can use more than two: one that declared its base is
  * answered by its second read, refused or the republish of what is there.
  */
-const ATTEMPTS = 3
+export const ATTEMPTS = 3
 
 /**
  * One attempt at the storage half of a publish: read the form as it is now, decide, and write
@@ -307,7 +307,6 @@ async function attemptPublish(
     form: {
       id: formId,
       path: input.path,
-      currentVersionId: null,
       // A newly published form is private. Opening it is a separate,
       // deliberate act through setFormAccess.
       accessSubmit: 'authenticated',

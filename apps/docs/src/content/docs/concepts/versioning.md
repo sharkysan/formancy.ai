@@ -94,9 +94,9 @@ next number and runs the form's examples — and then writes only while the form
 still the version it read. A publish that somebody else's overtakes in between
 starts again from a fresh read: declared, it gets the `409` above, naming their
 version; undeclared, it becomes the next version; and the same document published
-twice is one version. Neither is a `500`. A publish overtaken three times in a row
-— the form published three times while it worked — is answered
-`409 FORM_VERSION_CHANGED` with what is current, declared or not
+twice is one version. Neither is a `500`. A publish overtaken every time it tries
+— somebody else publishing the form again on each of the server's attempts — is
+answered `409 FORM_VERSION_CHANGED` with what is current, declared or not
 ([0266](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
 
 No merge is attempted. The refusal carries the other schema so you can see what

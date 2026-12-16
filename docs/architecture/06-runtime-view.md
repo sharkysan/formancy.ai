@@ -232,9 +232,6 @@ list the form's versions
 take the next version number
    │
    ▼
-diffSchemas(current, new) ──▶ compatible | lossy | breaking, shown to the author
-   │
-   ▼
 the form's kept examples, run against the current version and the new one,
    │                     in server mode, from the kept sample, compared by the
    │                     scenario panel's comparedToLastRun
@@ -242,18 +239,19 @@ the form's kept examples, run against the current version and the new one,
    │                     both versions and what happened — never a refusal
    │                     ([0166](../decisions/0166-a-deployment-keeps-a-forms-examples-and-runs-them-at-publish.md))
    ▼
-ONE transaction, written only while the form is still as read
-   │
+ONE transaction, at READ COMMITTED, named on it rather than inherited, written
+   │                     only while the form is still as read
 UPDATE forms SET current_version_id = new
    │     WHERE current_version_id = the one read   ← the row's lock: a second
    │     (a new form: INSERT … ON CONFLICT (path)       publish of the form waits,
    │      DO NOTHING, pointing at the new version)     then no longer matches
    ├─ no row ──▶ nothing written: another publish moved the form. The attempt
-   │                     starts again from the read; overtaken three times,
+   │                     starts again from the read; overtaken on every attempt,
    │                     version_changed, naming what is current
    ▼
 INSERT a new form_versions row          ← never an UPDATE; a trigger enforces it
-INSERT the audit row                     ([0025](../decisions/0025-immutability-in-the-database.md))
+   │                     ([0025](../decisions/0025-immutability-in-the-database.md))
+INSERT the audit row
 ```
 
 A form that could loop is never persisted, but for a pair of suggestions, which writes

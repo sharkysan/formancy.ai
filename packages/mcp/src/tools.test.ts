@@ -488,8 +488,8 @@ describe('publishing against the version the edit was based on', () => {
      * sees until the form is wrong. This compared the hash against a version
      * it read first and then published without it, so a publish landing in
      * between was overwritten. A comparison a round trip before the write is
-     * one more window than the server's own, so the server's is the only one
-     * (0092, 0264).
+     * a window the server cannot close, so the comparison is the server's
+     * alone, made where it writes (0092, 0264, 0266).
      * Whether the server refuses is the server's to say, and
      * `real-server.test.ts` asks it; what a stub can see is that nothing is
      * read first.

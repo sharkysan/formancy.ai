@@ -69,7 +69,7 @@ async function serve(storage: Storage) {
 /** The version as an earlier release stored it, put straight into the storage: no route publishes one now. */
 async function storedBefore(storage: Storage): Promise<void> {
   await storage.publishVersion({
-    form: { id: 'form-orders', path: 'orders', currentVersionId: null, accessSubmit: 'public', allowedOrigins: null },
+    form: { id: 'form-orders', path: 'orders', accessSubmit: 'public', allowedOrigins: null },
     version: { id: 'version-orders', formId: 'form-orders', version: 1, schema: looping, schemaHash: schemaHash(looping) },
   })
 }
