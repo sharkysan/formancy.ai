@@ -11,6 +11,26 @@ const NOBODY_VIEWING: CapabilitySource = { ...CLOCK, roles: () => [] }
 const answers = new Map<string, boolean>()
 
 /**
+ * The sender's roles, as a server's composition resolves them for one request: what `formToFill`,
+ * `resumeDraft` and `createSubmission` take, and call only for a form that asks who is filling it in
+ * ([0263](../../../docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+ * What it reads to answer — a session, a key, the request — stays with the caller.
+ */
+export type ResolveSenderRoles = () => Promise<readonly string[]>
+
+/**
+ * The roles to judge `form` by: asked of `senderRoles` when the form asks and there is somebody to
+ * ask, and otherwise none, so the engine is built with whatever the dependencies say. A failure is
+ * the caller's, and propagates: no role is an answer, and a directory that is down is not it.
+ */
+export async function rolesFor(
+  form: { readonly schema: FormSchema; readonly schemaHash: string },
+  senderRoles: ResolveSenderRoles | undefined,
+): Promise<readonly string[] | undefined> {
+  return senderRoles !== undefined && asksWhoIsFilling(form) ? await senderRoles() : undefined
+}
+
+/**
  * Whether a form asks who is filling it in: whether a rule or a skip of its document calls
  * `hasRole` (0261), so that an engine for it, the browser's or the replay's, needs the sender's
  * roles. A server asks its deployment for them only then
@@ -23,10 +43,13 @@ const answers = new Map<string, boolean>()
  * fact on its prepared form and exports it nowhere; a way to it from the authoring entry would add
  * a name to the chunk the budgeted entry loads.
  *
- * **Kept by the schema hash**, because building an engine costs milliseconds a read — 3.2 ms for the
- * playground's starter, measured 2026-12-16 — where the read otherwise costs a lookup, and the
- * answer is the content's. One entry for each version this process has handed out or replayed,
- * which only a publish adds; nothing is evicted.
+ * **Kept by the schema hash**, because building the engines costs milliseconds a read where the read
+ * otherwise costs a lookup, and the answer is the content's. The hash is the one stored with the
+ * version, never one a client sent, and it must be the hash of the schema handed with it: the
+ * answer is kept for the life of the process, so a hash paired with another document's schema would
+ * answer for the first one asked. One entry for each version this process has handed out or
+ * replayed, which only a publish adds; nothing is evicted. Internal to server-core for that reason:
+ * the use cases that hand out or replay a form pair the two themselves.
  */
 export function asksWhoIsFilling(form: { readonly schema: FormSchema; readonly schemaHash: string }): boolean {
   const known = answers.get(form.schemaHash)

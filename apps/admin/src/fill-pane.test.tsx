@@ -318,14 +318,6 @@ describe('filling in a published form', () => {
 })
 
 /**
- * Sending the response, with the token it was handed
- * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)).
- *
- * The renderers send nothing — the host holds the transport — so this pane is the one place in
- * the repository where a browser submits to the server, and these hold it to what the
- * documentation tells every host to do.
- */
-/**
  * The key to a draft is held by this browser alone, so forgetting it loses the draft, though the
  * server still has it. Forgotten only when the server says the draft is not there.
  */
@@ -375,6 +367,14 @@ describe('a draft the server does not reopen', () => {
   })
 })
 
+/**
+ * Sending the response, with the token it was handed
+ * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)).
+ *
+ * The renderers send nothing — the host holds the transport — so this pane is the one place in
+ * the repository where a browser submits to the server, and these hold it to what the
+ * documentation tells every host to do.
+ */
 describe('sending the response', () => {
   const sent = (): Call[] => calls.filter((c) => c.method === 'POST' && c.url.endsWith('/submissions'))
 
@@ -400,6 +400,18 @@ describe('sending the response', () => {
       expect(screen.getByLabelText('Message').getAttribute('aria-invalid')).toBe('true')
     })
     expect(screen.queryByText('invalid')).toBeNull()
+  })
+
+  test('says what the server refused when no field it names is on the page', async () => {
+    // A 422 can name the response rather than a field — a file it does not hold, `_files` — and
+    // "the fields say why" then points at fields that say nothing.
+    replies['POST /api/f/contact/submissions'] = { status: 422, body: { error: 'invalid', errors: { _files: ['unknown_file:f-1'] } } }
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    await fillAndSend()
+
+    expect(await screen.findByText(/unknown_file:f-1/)).toBeTruthy()
+    expect(screen.queryByText(/the fields say why/)).toBeNull()
   })
 
   test('sends the answers, and not the outcome of pressing Submit', async () => {

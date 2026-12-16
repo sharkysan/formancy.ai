@@ -324,6 +324,32 @@ describe('a server given senderRoles', () => {
     expect(resumed.json()).toMatchObject({ outcome: 'readOnly', version: 1, roles: ['reviewer'] })
   })
 
+  test('reports what a change took from a draft on the resume that succeeds, after one that failed', async () => {
+    // The rebind past a lossy change is written once, and its report goes out with the resume that
+    // writes it. Written before the deployment was asked, a directory that was down failed that
+    // resume with the draft already moved, and the next found it current: nobody was told an answer
+    // had gone (SAFETY-ANALYSIS B2).
+    let failing = false
+    const { app, asAdmin, asReviewer } = await serve((directory) => (sender) => {
+      if (failing) throw new Error('the directory is down')
+      return fromDirectory(directory)(sender)
+    })
+    await publish(app, asAdmin, 'review', review)
+    const started = await draftOf(app, 'review')
+    const withoutNote = { ...review, model: { fields: review.model.fields.filter((field) => field.key !== 'note') } } as FormSchema
+    expect((await app.inject({ method: 'POST', url: '/forms', headers: asAdmin, payload: { path: 'review', schema: withoutNote } })).statusCode).toBe(201)
+    const resume = () =>
+      app.inject({ method: 'GET', url: `/f/review/drafts/${started.draftId}`, headers: { ...asReviewer, 'x-formancy-draft-token': started.token } })
+
+    failing = true
+    expect((await resume()).statusCode).toBe(500)
+    failing = false
+    const resumed = await resume()
+
+    expect(resumed.statusCode).toBe(200)
+    expect(resumed.json()).toMatchObject({ outcome: 'resumed', roles: ['reviewer'], migration: { severity: 'lossy' } })
+  })
+
   test('asks nothing, and verifies nothing, about a form that does not ask who is filling it in', async () => {
     // The deployment's directory is a dependency of the forms that ask and of no other: asked about
     // this one, a directory that is down would take every public form down with it.

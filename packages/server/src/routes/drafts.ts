@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { asksWhoIsFilling, resumeDraft, saveDraft, startDraft } from '@formancy/server-core'
+import { resumeDraft, saveDraft, startDraft } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
-import { schemaHash } from '@formancy/spec'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
 import { rolesOfSender } from '../sender-roles.js'
@@ -99,20 +98,22 @@ export async function draftRoutes(
         return reply.code(401).send({ error: 'draft_token_required' })
       }
 
-      const resumed = await resumeDraft(deps, { path, draftId, token })
+      // A resume hands out the form the browser builds its engine from, so it carries the roles
+      // a read of the form would, for whoever resumes it — not whoever started it (0263). Asked
+      // by the use case, about the version the draft is drawn against, and before a rebind is
+      // written, so a failure leaves the draft and the report of what a change took from it.
+      const resumed = await resumeDraft(deps, {
+        path,
+        draftId,
+        token,
+        ...(senderRoles === undefined ? {} : { senderRoles: async () => rolesOfSender(senderRoles, { actor: await actorOf(request), request }) }),
+      })
       // 404 for a wrong token as well as a missing draft. Answering differently
       // would confirm which ids exist, which is the enumeration this closed.
       if (resumed === undefined) return reply.code(404).send({ error: 'unknown_draft' })
-      // A resume hands out the form the browser builds its engine from, so it carries the roles
-      // a read of the form would, for whoever resumes it — not whoever started it (0263).
-      // Read-only, it comes back against its own version, which goes out without its hash: the
-      // document the page draws is the one asked about.
-      const drawn = resumed.outcome === 'resumed' ? resumed : { schema: resumed.schema, schemaHash: schemaHash(resumed.schema) }
-      const roles =
-        senderRoles !== undefined && asksWhoIsFilling(drawn) ? await rolesOfSender(senderRoles, { actor: await actorOf(request), request }) : undefined
       // Never kept by a cache: it holds a person's answers and the token their response is sent with,
       // and, with roles, what this reader holds.
-      return reply.header('cache-control', 'no-store').send(roles === undefined ? resumed : { ...resumed, roles })
+      return reply.header('cache-control', 'no-store').send(resumed)
     },
   )
 }

@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { asksWhoIsFilling, createSubmission, decodeSolution, formToFill, mintChallenge, verifySolution } from '@formancy/server-core'
+import { createSubmission, decodeSolution, formToFill, mintChallenge, verifySolution } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
 import { CHALLENGE_HEADER, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from '../headers.js'
 import { limited } from '../rate-limits.js'
@@ -62,15 +62,19 @@ export async function submissionRoutes(
    */
   app.get('/f/:path', async (request, reply) => {
     const { path } = request.params as { path: string }
-    const form = await formToFill(deps, path)
+    // Asked by the use case, and only about a form that asks: the credential is verified then and only then.
+    const form = await formToFill(
+      deps,
+      path,
+      senderRoles === undefined ? undefined : async () => rolesOfSender(senderRoles, { actor: await actorOf(request), request }),
+    )
     if (form === undefined) return reply.code(404).send({ error: 'unknown_form' })
-    const roles = senderRoles !== undefined && asksWhoIsFilling(form) ? await rolesOfSender(senderRoles, { actor: await actorOf(request), request }) : undefined
     return reply.header('cache-control', 'no-store').send({
       version: form.version,
       schemaHash: form.schemaHash,
       schema: form.schema,
       submissionToken: form.submissionToken,
-      ...(roles === undefined ? {} : { roles }),
+      ...(form.roles === undefined ? {} : { roles: form.roles }),
     })
   })
 

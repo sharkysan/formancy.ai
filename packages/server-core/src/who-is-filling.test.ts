@@ -4,7 +4,7 @@ import type { FormSchema, LogicRule } from '@formancy/spec'
 import { asksWhoIsFilling } from './who-is-filling.js'
 import { createSubmission, formToFill } from './submitting.js'
 import { publishForm } from './publishing.js'
-import { setFormAccess } from './use-cases.js'
+import { resumeDraft, saveDraft, setFormAccess, startDraft } from './use-cases.js'
 import type { ServerDeps } from './deps.js'
 import { createMemoryStorage } from './testing/memory-storage.js'
 
@@ -90,9 +90,10 @@ describe('whether a form asks who is filling it in', () => {
     expect(asks(form([{ target: 'note', kind: 'required', cel: 'hasRole("reviewer") && nowhere == 1' }]))).toBe(false)
   })
 
-  // Building an engine to find out costs milliseconds a read (3.2 ms for the playground's starter,
-  // measured 2026-12-16), where the read otherwise costs a lookup. A version is immutable (0025) and
-  // its hash names its content, so the answer is kept by the hash and the engine built once.
+  // Building the engines to find out costs milliseconds a read (2.3 ms for the playground's starter,
+  // 3.7 ms for one that asks, measured 2026-12-16), where the read otherwise costs a lookup. A
+  // version is immutable (0025) and its hash names its content, so the answer is kept by the hash
+  // and the engines built once.
   test('is kept by the schema hash, so the engine is built once for a version', () => {
     const answered = asksWhoIsFilling({ schema: form([{ target: 'note', kind: 'required', cel: 'hasRole("reviewer")' }]), schemaHash: 'kept-by-hash' })
 
@@ -102,7 +103,7 @@ describe('whether a form asks who is filling it in', () => {
   })
 })
 
-describe('a replay given the sender’s roles to ask for', () => {
+describe('a use case given the sender’s roles to ask for', () => {
   const review = form([
     { target: 'note', kind: 'required', cel: 'hasRole("reviewer")' },
     { target: 'status', kind: 'computed', cel: 'hasRole("reviewer") ? "a reviewer" : "nobody"' },
@@ -195,6 +196,9 @@ describe('a replay given the sender’s roles to ask for', () => {
     expect(asked).toBe(0)
   })
 
+  // A response from somebody who may not send this form at all is refused whatever they hold: asked
+  // first, the deployment would be asked about every sender the policy turns away, and a directory
+  // that is down would turn the 403 they are owed into a 500.
   test('asks nothing about a response the access policy refuses', async () => {
     const handed = await open('review', review, 'signed-in')
 
@@ -208,5 +212,81 @@ describe('a replay given the sender’s roles to ask for', () => {
 
     expect(outcome).toMatchObject({ ok: false, kind: 'forbidden' })
     expect(asked).toBe(0)
+  })
+
+  // A response already stored is told so, whatever the directory is doing: asked first, a directory
+  // that is down would answer the retry a lost reply forces with a 500 instead of the 409 that says
+  // the response is safe.
+  test('asks nothing about a response sent with a token already spent', async () => {
+    const handed = await open('review', review)
+    const send = () =>
+      createSubmission(deps, { path: 'review', declaredSchemaHash: handed.schemaHash, data: { note: 'sent' }, token: handed.submissionToken, senderRoles })
+    expect(await send()).toMatchObject({ ok: true })
+    asked = 0
+
+    expect(await send()).toMatchObject({ ok: false, kind: 'token_spent' })
+    expect(asked).toBe(0)
+  })
+
+  // The browser builds its engine with what the read hands out; a form that does not ask, or is not
+  // there, is no reason to ask a directory that may be down.
+  test('hands the roles out with a form that asks, and asks nothing about one that does not', async () => {
+    await open('review', review)
+    await open('plain', plain)
+
+    expect(await formToFill(deps, 'review', senderRoles)).toMatchObject({ roles: ['reviewer'] })
+    expect(asked).toBe(1)
+    expect(await formToFill(deps, 'plain', senderRoles)).not.toHaveProperty('roles')
+    expect(await formToFill(deps, 'nowhere', senderRoles)).toBeUndefined()
+    expect(asked).toBe(1)
+  })
+
+  describe('resuming a draft', () => {
+    const noted = (fields: FormSchema['model']['fields']) => form([{ target: 'note', kind: 'required', cel: 'hasRole("reviewer")' }], fields)
+    const before = noted([
+      { key: 'note', type: 'text', label: 'Note' },
+      { key: 'extra', type: 'text', label: 'Extra' },
+    ])
+    const after = noted([{ key: 'note', type: 'text', label: 'Note' }])
+
+    /** A draft of `before` with an answer in the field `after` removes, and `after` published over it. */
+    async function draftPastALossyChange() {
+      await open('review', before)
+      const started = await startDraft(deps, { path: 'review' })
+      if (started === undefined) throw new Error('no draft')
+      await saveDraft(deps, { path: 'review', draftId: started.draftId, token: started.token, data: { note: 'kept', extra: 'goes' } })
+      await open('review', after)
+      return started
+    }
+
+    // The rebind of a draft past a lossy change is written once, and its report goes out with the
+    // resume that writes it. Asked after the write, a directory that is down failed that resume with
+    // the draft already moved: every later resume found it current, and nobody was told what the
+    // change took (SAFETY-ANALYSIS B2).
+    test('asks before the rebind is written, so a failure leaves the draft, and its report, for the next resume', async () => {
+      const started = await draftPastALossyChange()
+      const failing = (): Promise<readonly string[]> => Promise.reject(new Error('the directory is down'))
+
+      await expect(resumeDraft(deps, { path: 'review', draftId: started.draftId, token: started.token, senderRoles: failing })).rejects.toThrow(
+        'the directory is down',
+      )
+
+      const resumed = await resumeDraft(deps, { path: 'review', draftId: started.draftId, token: started.token, senderRoles })
+      expect(resumed).toMatchObject({ outcome: 'resumed', roles: ['reviewer'], migration: { severity: 'lossy' } })
+    })
+
+    // A draft that is not there, or a token that does not match, is a 404 whatever the directory is
+    // doing; and a form that does not ask needs nobody's roles to be resumed.
+    test('asks nothing about a draft not there, or one of a form that does not ask', async () => {
+      const started = await draftPastALossyChange()
+      await open('plain', plain)
+      const plainDraft = await startDraft(deps, { path: 'plain' })
+      if (plainDraft === undefined) throw new Error('no draft')
+      await saveDraft(deps, { path: 'plain', draftId: plainDraft.draftId, token: plainDraft.token, data: {} })
+
+      expect(await resumeDraft(deps, { path: 'review', draftId: started.draftId, token: 'not-its-token', senderRoles })).toBeUndefined()
+      expect(await resumeDraft(deps, { path: 'plain', draftId: plainDraft.draftId, token: plainDraft.token, senderRoles })).not.toHaveProperty('roles')
+      expect(asked).toBe(0)
+    })
   })
 })

@@ -3,6 +3,8 @@ import { diffSchemas } from '@formancy/spec'
 import type { Change, FormSchema } from '@formancy/spec'
 import { draftKey, sameToken, submissionToken } from './signing.js'
 import type { ServerDeps } from './deps.js'
+import { rolesFor } from './who-is-filling.js'
+import type { ResolveSenderRoles } from './who-is-filling.js'
 
 /**
  * The backend's use-cases, framework-free.
@@ -225,6 +227,8 @@ export type ResumeOutcome =
       migration?: DraftMigration
       /** What the response is sent with: the same on every resume, naming the draft's id. */
       submissionToken: string
+      /** The roles whoever resumes it is judged by, as `FormToFill.roles` (0263). */
+      roles?: readonly string[]
     }
   | {
       /** The schema changed in a way no automatic rebind survives: the draft
@@ -233,6 +237,8 @@ export type ResumeOutcome =
       version: number
       schema: FormSchema
       data: unknown
+      /** The roles its own version is drawn for, when that version asks. */
+      roles?: readonly string[]
     }
 
 /**
@@ -246,8 +252,16 @@ export type ResumeOutcome =
  * removed fields move their value into `__orphaned` rather than deleting it —
  * and `breaking` refuses to rebind at all. A successful rebind is persisted,
  * so the migration runs once, not on every resume.
+ *
+ * Given `senderRoles`, a form that asks who is filling it in is handed out with the roles of whoever
+ * resumes it (0263), asked BEFORE a rebind is written: the report goes out with the resume that
+ * writes the rebind and with no other, so a failure to answer after the write would leave the draft
+ * moved and its report lost.
  */
-export async function resumeDraft(deps: ServerDeps, input: { path: string; draftId: string; token: string }): Promise<ResumeOutcome | undefined> {
+export async function resumeDraft(
+  deps: ServerDeps,
+  input: { path: string; draftId: string; token: string; senderRoles?: ResolveSenderRoles },
+): Promise<ResumeOutcome | undefined> {
   const current = await resolveForm(deps, input.path)
   if (current === undefined) return undefined
 
@@ -262,6 +276,7 @@ export async function resumeDraft(deps: ServerDeps, input: { path: string; draft
 
   const sendWith = submissionToken(deps.draftSecret, current.formId, draft.id)
   if (draft.formVersionId === current.versionId) {
+    const roles = await rolesFor(current, input.senderRoles)
     return {
       outcome: 'resumed',
       version: current.version,
@@ -269,6 +284,7 @@ export async function resumeDraft(deps: ServerDeps, input: { path: string; draft
       schemaHash: current.schemaHash,
       data: draft.data,
       submissionToken: sendWith,
+      ...(roles === undefined ? {} : { roles }),
     }
   }
 
@@ -282,14 +298,19 @@ export async function resumeDraft(deps: ServerDeps, input: { path: string; draft
   )
 
   if (severity === 'breaking') {
+    // Drawn against its own version, so that version's document is the one asked about.
+    const roles = await rolesFor(draftVersion, input.senderRoles)
     return {
       outcome: 'readOnly',
       version: draftVersion.version,
       schema: draftVersion.schema,
       data: draft.data,
+      ...(roles === undefined ? {} : { roles }),
     }
   }
 
+  // Before the write: a failure here leaves the draft as it was, for a resume that reports the change.
+  const roles = await rolesFor(current, input.senderRoles)
   const migrated = migrateDraftData(draft.data, current.schema, changes)
 
   await deps.storage.upsertDraft({
@@ -308,6 +329,7 @@ export async function resumeDraft(deps: ServerDeps, input: { path: string; draft
     data: migrated,
     ...(severity === 'lossy' ? { migration: { severity, changes } } : {}),
     submissionToken: sendWith,
+    ...(roles === undefined ? {} : { roles }),
   }
 }
 

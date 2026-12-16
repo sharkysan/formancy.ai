@@ -133,14 +133,22 @@ export interface AppOptions {
   log?: ServerLogSettings
   /**
    * The roles whoever sends a request holds, which a form's `hasRole` reads (0261): the
-   * deployment's answer, asked once a request on the routes that hand out a form to fill or
-   * replay one, and handed to the browser with the form so its engine judges the same person
+   * deployment's answer, asked once a request and only about a form whose rules ask who is filling
+   * it in — when it is read, when a draft of it is resumed, and when a response to it reaches the
+   * replay — and handed to the browser with the form so its engine judges the same person
    * ([0263](../../../docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+   * A form that does not ask is served as if this were absent.
+   *
+   * Given the principal the server verified, or `undefined`, and the request. Waited for five
+   * seconds at most (`SENDER_ROLES_BOUND_MS`): an answer that is not a list of strings, a throw, a
+   * rejection or no answer in time fails the request with a `500` that says nothing, never read as
+   * no role. The whole list goes to the browser, so answer the roles forms ask about.
    *
    * Absent, the server says nobody's roles, and refuses to publish a document calling `hasRole`,
    * which it could replay no response to. There is no setting for the image: the management roles
    * are permissions over this server, not who somebody is when they fill a form in. **Never answer
-   * from what the browser sends** unless something the deployment controls set it (A18).
+   * from what the browser sends** unless something the deployment controls set it, and remember
+   * that `request.ip` is only as good as `trustProxy` (A18).
    */
   senderRoles?: SenderRoles
 }

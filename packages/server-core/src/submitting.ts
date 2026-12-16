@@ -6,7 +6,8 @@ import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { submissionToken, submissionTokenId } from './signing.js'
 import type { ServerDeps } from './deps.js'
-import { asksWhoIsFilling } from './who-is-filling.js'
+import { rolesFor } from './who-is-filling.js'
+import type { ResolveSenderRoles } from './who-is-filling.js'
 
 /**
  * Submitting a form: what a respondent is handed, the replay, and what is stored.
@@ -44,6 +45,11 @@ export type SubmissionOutcome =
 export interface FormToFill extends ResolvedForm {
   /** Names the id the response will be stored under, signed for this form (0169). */
   submissionToken: string
+  /**
+   * The roles the reader is judged by, when the caller handed `senderRoles` and the form asks who is
+   * filling it in (0263): what the browser's engine is built with. Absent otherwise.
+   */
+  roles?: readonly string[]
 }
 
 /**
@@ -55,10 +61,12 @@ export interface FormToFill extends ResolvedForm {
  * costs this server a hash and fills no table
  * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)).
  */
-export async function formToFill(deps: ServerDeps, path: string): Promise<FormToFill | undefined> {
+export async function formToFill(deps: ServerDeps, path: string, senderRoles?: ResolveSenderRoles): Promise<FormToFill | undefined> {
   const resolved = await resolveForm(deps, path)
   if (resolved === undefined) return undefined
-  return { ...resolved, submissionToken: submissionToken(deps.draftSecret, resolved.formId, deps.newId()) }
+  // Asked only of a form that asks, so a directory that is down touches no other (0263).
+  const roles = await rolesFor(resolved, senderRoles)
+  return { ...resolved, submissionToken: submissionToken(deps.draftSecret, resolved.formId, deps.newId()), ...(roles === undefined ? {} : { roles }) }
 }
 
 /**
@@ -99,7 +107,7 @@ export async function createSubmission(
      * The replay is then judged with the answer rather than with `deps.capabilities.roles`. Absent,
      * it is judged with what `deps.capabilities` says.
      */
-    senderRoles?: () => Promise<readonly string[]>
+    senderRoles?: ResolveSenderRoles
   },
 ): Promise<SubmissionOutcome> {
   const form = await deps.storage.getFormByPath(input.path)
@@ -133,7 +141,7 @@ export async function createSubmission(
   }
 
   // Here, where nothing but the replay is left to refuse it, and the document is known.
-  const sender = input.senderRoles !== undefined && asksWhoIsFilling(current) ? await input.senderRoles() : undefined
+  const sender = await rolesFor(current, input.senderRoles)
   const engine = createFormEngine({
     schema: current.schema,
     // Never undefined: an engine handed nothing starts a new form, with the author's defaults,
