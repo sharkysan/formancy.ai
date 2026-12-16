@@ -68,13 +68,17 @@ export interface ResumedDraft {
   roles?: readonly string[]
 }
 
-/** `undefined` for a draft that is gone OR a token that does not match: the
- *  server answers those identically so a reply cannot enumerate ids. */
+/** `undefined` for a draft that is gone OR a token that does not match: the server answers those
+ *  identically, a 404, so a reply cannot enumerate ids. Any other refusal throws, as a server that
+ *  cannot be reached does: the draft is still there, and the key to it is not to be forgotten. */
 export async function resumeDraft(path: string, id: string, token: string): Promise<ResumedDraft | undefined> {
   const response = await authed(`${BASE}/f/${encodeURIComponent(path)}/drafts/${encodeURIComponent(id)}`, {
     headers: { 'x-formancy-draft-token': token },
+  }).catch((error: unknown) => {
+    throw new Error('The draft could not be reopened: the server was not reached. It is kept: try again.', { cause: error })
   })
-  if (!response.ok) return undefined
+  if (response.status === 404) return undefined
+  if (!response.ok) throw new Error(`The draft could not be reopened (${String(response.status)}). It is kept: try again.`)
   return (await response.json()) as ResumedDraft
 }
 
@@ -83,13 +87,14 @@ export async function resumeDraft(path: string, id: string, token: string): Prom
  *  the same response sent twice is stored once (0169) — in a header, never the URL. A refusal
  *  carries the server's `error` code beside its sentence, because one of them,
  *  `submission_token_spent`, means the response IS stored, and the page has to tell that apart
- *  from the ones that mean it is not. */
+ *  from the ones that mean it is not. A 422 carries the replay's verdict on each field it refused,
+ *  which the page shows on the fields themselves. */
 export async function submitForm(
   path: string,
   schemaHash: string,
   submissionToken: string,
   data: unknown,
-): Promise<{ ok: true } | { ok: false; message: string; error?: string }> {
+): Promise<{ ok: true } | { ok: false; message: string; error?: string; errors?: Record<string, string[]> }> {
   const response = await authed(`${BASE}/f/${encodeURIComponent(path)}/submissions`, {
     method: 'POST',
     headers: {
@@ -100,10 +105,11 @@ export async function submitForm(
     body: JSON.stringify(data),
   })
   if (response.ok) return { ok: true }
-  const body = (await response.json().catch(() => ({}))) as { message?: string; error?: string }
+  const body = (await response.json().catch(() => ({}))) as { message?: string; error?: string; errors?: Record<string, string[]> }
   return {
     ok: false,
     message: body.message ?? body.error ?? `The server refused it (${String(response.status)}).`,
     ...(body.error === undefined ? {} : { error: body.error }),
+    ...(response.status === 422 && body.errors !== undefined ? { errors: body.errors } : {}),
   }
 }

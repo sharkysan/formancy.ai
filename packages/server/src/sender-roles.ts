@@ -24,9 +24,23 @@ export interface Sender {
 
 /**
  * The roles a deployment says a sender holds: what `hasRole` reads, in the browser's engine and in
- * the server's replay alike (0261). Asked once a request, awaited, and kept as a frozen copy.
+ * the server's replay alike (0261). Asked once a request, and only about a form that asks who is
+ * filling it in; awaited for at most `SENDER_ROLES_BOUND_MS`, and kept as a frozen copy.
  */
 export type SenderRoles = (sender: Sender) => readonly string[] | Promise<readonly string[]>
+
+/**
+ * How long the deployment's answer is waited for before the request fails, as one that throws does.
+ *
+ * Chosen, not measured: well past what a directory on the same network takes, and short of the
+ * minute a reverse proxy commonly waits before giving up on the server itself, so the person reading
+ * the form is told something rather than nothing. A deployment whose directory may take longer
+ * bounds its own call below this and answers for itself what a slow directory means.
+ */
+export const SENDER_ROLES_BOUND_MS = 5_000
+
+/** What the race against the bound resolves to when the bound comes first: nothing a deployment can answer. */
+const STALLED = Symbol('stalled')
 
 /**
  * A deployment's `senderRoles` that threw, or answered something other than a list of strings.
@@ -44,30 +58,42 @@ export class SenderRolesError extends Error {
  *
  * **A copy**, so a deployment changing the list it answered cannot change whom a request is judged
  * as part-way through it. **Refused, never read as no role**, when the answer is not a list of
- * strings or the function fails: no role is a real answer, the narrowest viewer, and a directory
- * that is down is not that viewer. The request then fails with a 500 that says nothing (0172).
+ * strings, the function fails, or it has not answered within the bound: no role is a real answer,
+ * the narrowest viewer, and a directory that is down or stalled is not that viewer. The request then
+ * fails with a 500 that says nothing (0172).
  */
 export async function rolesOfSender(senderRoles: SenderRoles, sender: Sender): Promise<readonly string[]> {
+  let bound: ReturnType<typeof setTimeout> | undefined
+  const stalled = new Promise<typeof STALLED>((resolve) => {
+    bound = setTimeout(resolve, SENDER_ROLES_BOUND_MS, STALLED)
+  })
   let answered: unknown
   try {
-    answered = await senderRoles(sender)
+    // Called inside the async function so that a function throwing is a rejection like a promise's.
+    answered = await Promise.race([(async () => senderRoles(sender))(), stalled])
   } catch (error) {
     throw new SenderRolesError("The deployment's senderRoles failed.", { cause: error })
+  } finally {
+    clearTimeout(bound)
   }
+  if (answered === STALLED) {
+    throw new SenderRolesError(`The deployment's senderRoles did not answer within ${String(SENDER_ROLES_BOUND_MS)} ms.`)
+  }
+  if (!Array.isArray(answered)) throw new SenderRolesError("The deployment's senderRoles must answer a list of strings.")
   // Copied before it is checked, so a gap in the list is read as the `undefined` it is.
-  const roles: unknown[] = Array.isArray(answered) ? [...(answered as unknown[])] : [answered]
-  if (!Array.isArray(answered) || !roles.every((role): role is string => typeof role === 'string')) {
+  const roles: unknown[] = [...(answered as unknown[])]
+  if (!roles.every((role): role is string => typeof role === 'string')) {
     throw new SenderRolesError("The deployment's senderRoles must answer a list of strings.")
   }
   return Object.freeze(roles)
 }
 
 /**
- * The dependencies one request's use case is handed: the deployment's, judging as `roles`.
+ * The dependencies a use case is handed to judge as `roles`: the publish gate's, with nobody viewing.
  *
- * Composed per request rather than read from the request inside `roles()`, because server-core's use
- * cases take their dependencies on every call (0261) and asking the deployment is asynchronous,
- * where `roles()` is asked synchronously once a pass.
+ * Composed rather than read from the request inside `roles()`, because server-core's use cases take
+ * their dependencies on every call (0261). A response's replay is handed its sender's roles as its
+ * input instead, which it asks for only once it knows the document asks (0263).
  */
 export function judgedAs(deps: ServerDeps, roles: readonly string[]): ServerDeps {
   return { ...deps, capabilities: { ...deps.capabilities, roles: () => roles } }

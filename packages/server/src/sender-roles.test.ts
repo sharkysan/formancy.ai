@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { FastifyRequest } from 'fastify'
-import { rolesOfSender, SenderRolesError } from './sender-roles.js'
+import { rolesOfSender, SENDER_ROLES_BOUND_MS, SenderRolesError } from './sender-roles.js'
 import type { SenderRoles } from './sender-roles.js'
 
 /**
@@ -9,9 +9,14 @@ import type { SenderRoles } from './sender-roles.js'
  *
  * The HTTP side — which routes ask, what the browser is handed and what the replay judges — is
  * `viewer-roles.test.ts`. These hold what is done with the answer, which no route can show: that it
- * is a copy, that it is frozen, and that an answer that is not a list is never read as no role.
+ * is a copy, that it is frozen, that an answer that is not a list is never read as no role, and that
+ * one that does not come is not waited for past the bound.
  */
 const anonymous = { actor: undefined, request: {} as FastifyRequest }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe("a sender's roles", () => {
   test('are a frozen copy of what the deployment answered', async () => {
@@ -73,5 +78,31 @@ describe("a sender's roles", () => {
     const rejecting: SenderRoles = () => Promise.reject(new Error('timed out'))
 
     await expect(rolesOfSender(rejecting, anonymous)).rejects.toThrow(SenderRolesError)
+  })
+
+  test('are refused, never read as no role, when the deployment has not answered within the bound', async () => {
+    // A directory that stalls is not one that is down: nothing throws, and without a bound the
+    // request waits for as long as it stalls, holding the read of every form that asks. Read as no
+    // role at the bound, the public would be judged as holding none, in silence.
+    vi.useFakeTimers()
+    const stalling: SenderRoles = () => new Promise<never>(() => undefined)
+
+    const refused = rolesOfSender(stalling, anonymous).catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(SENDER_ROLES_BOUND_MS - 1)
+    expect(vi.getTimerCount()).toBe(1)
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(await refused).toBeInstanceOf(SenderRolesError)
+  })
+
+  test('leave no timer behind once the deployment has answered', async () => {
+    // A bound's timer left running holds a closing server's process open for the rest of the bound,
+    // and a busy one holds one for every request it answered.
+    vi.useFakeTimers()
+
+    await rolesOfSender(() => ['reviewer'], anonymous)
+    await rolesOfSender(() => Promise.reject(new Error('down')), anonymous).catch(() => undefined)
+
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

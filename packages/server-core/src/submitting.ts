@@ -6,6 +6,7 @@ import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { submissionToken, submissionTokenId } from './signing.js'
 import type { ServerDeps } from './deps.js'
+import { asksWhoIsFilling } from './who-is-filling.js'
 
 /**
  * Submitting a form: what a respondent is handed, the replay, and what is stored.
@@ -90,6 +91,15 @@ export async function createSubmission(
      * and spent like any other, because a token that is ignored when it is wrong is decoration.
      */
     token?: string
+    /**
+     * The sender's roles, as the caller resolves them: asked only for a replay about to judge a
+     * document that asks who is filling it in, after the access policy, the token and the version,
+     * so nothing is asked about a response refused before it is judged
+     * ([0263](../../../docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+     * The replay is then judged with the answer rather than with `deps.capabilities.roles`. Absent,
+     * it is judged with what `deps.capabilities` says.
+     */
+    senderRoles?: () => Promise<readonly string[]>
   },
 ): Promise<SubmissionOutcome> {
   const form = await deps.storage.getFormByPath(input.path)
@@ -122,12 +132,14 @@ export async function createSubmission(
     return { ok: false, kind: 'version_changed', current }
   }
 
+  // Here, where nothing but the replay is left to refuse it, and the document is known.
+  const sender = input.senderRoles !== undefined && asksWhoIsFilling(current) ? await input.senderRoles() : undefined
   const engine = createFormEngine({
     schema: current.schema,
     // Never undefined: an engine handed nothing starts a new form, with the author's defaults,
     // and a replay of nothing would store answers nobody sent (0197).
     initialValue: input.data ?? {},
-    capabilities: deps.capabilities,
+    capabilities: sender === undefined ? deps.capabilities : { ...deps.capabilities, roles: () => sender },
     // The side this replay is, which was never said. Without it the server ran
     // as a CLIENT: a `runsOn: "server"` rule was skipped in the one place it was
     // meant to run and a `runsOn: "client"` rule ran in the one place it was

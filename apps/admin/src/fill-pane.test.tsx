@@ -51,7 +51,7 @@ let calls: Call[] = []
  * reply back until the test lets it go, for a request that is still under way when something
  * else happens.
  */
-let replies: Record<string, { status?: number; body: unknown; held?: Promise<void> }> = {}
+let replies: Record<string, { status?: number; body: unknown; held?: Promise<void>; unreachable?: true }> = {}
 
 beforeEach(() => {
   calls = []
@@ -73,6 +73,7 @@ beforeEach(() => {
     const reply = replies[`${method} ${url}`]
     if (reply === undefined) return new Response('{}', { status: 404 })
     if (reply.held !== undefined) await reply.held
+    if (reply.unreachable) throw new TypeError('Failed to fetch')
     return new Response(JSON.stringify(reply.body), {
       status: reply.status ?? 200,
       headers: { 'content-type': 'application/json' },
@@ -324,6 +325,56 @@ describe('filling in a published form', () => {
  * the repository where a browser submits to the server, and these hold it to what the
  * documentation tells every host to do.
  */
+/**
+ * The key to a draft is held by this browser alone, so forgetting it loses the draft, though the
+ * server still has it. Forgotten only when the server says the draft is not there.
+ */
+describe('a draft the server does not reopen', () => {
+  const held = (): string | null => window.localStorage.getItem('formancy.draft.contact')
+
+  test('is forgotten when the server says it is not there, and the form starts afresh', async () => {
+    // Swept, or a token that no longer matches, both a 404 on purpose. Kept, the key is tried on every
+    // visit and the page never gets past a draft that does not exist.
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+    replies['GET /api/f/contact/drafts/d1'] = { status: 404, body: { error: 'unknown_draft' } }
+
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    expect(await screen.findByLabelText('Email')).toBeTruthy()
+    expect(held()).toBeNull()
+  })
+
+  test.each<[string, { status?: number; body: unknown; unreachable?: true }]>([
+    ['fails', { status: 500, body: { statusCode: 500, error: 'Internal Server Error', message: 'Internal Server Error' } }],
+    ['is unavailable', { status: 503, body: {} }],
+    ['limits the page', { status: 429, body: { error: 'Too Many Requests' } }],
+    ['cannot be reached', { body: {}, unreachable: true }],
+  ])('is kept when the server %s, and reopened when asked again', async (_, failure) => {
+    // A failure is not the draft gone: a directory that is down fails the resume of a form that asks
+    // who is filling it in (0263). Forgotten on it, the draft is lost; drawn over by a fresh form, the
+    // first save starts a draft that replaces the key.
+    const user = userEvent.setup()
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+    replies['GET /api/f/contact/drafts/d1'] = failure
+
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    expect(await screen.findByText(/could not be reopened/i)).toBeTruthy()
+    expect(held()).not.toBeNull()
+    expect(screen.queryByLabelText('Email')).toBeNull()
+
+    replies['GET /api/f/contact/drafts/d1'] = {
+      body: { outcome: 'resumed', version: 3, schema, schemaHash: 'abc', data: { email: 'kept@example.ch' }, submissionToken: 'st-d1' },
+    }
+    await user.click(screen.getByRole('button', { name: /try again/i }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('kept@example.ch')
+    })
+    expect(held()).not.toBeNull()
+  })
+})
+
 describe('sending the response', () => {
   const sent = (): Call[] => calls.filter((c) => c.method === 'POST' && c.url.endsWith('/submissions'))
 
@@ -335,6 +386,21 @@ describe('sending the response', () => {
       expect(sent().length).toBeGreaterThan(0)
     })
   }
+
+  test('shows the fields the server refused, rather than only that it refused', async () => {
+    // The replay can judge a response otherwise than the page did — a sender whose roles changed
+    // between reading and sending is the server's to judge (0263) — and its 422 names the fields.
+    // Shown as the word "invalid", the person cannot tell what to change.
+    replies['POST /api/f/contact/submissions'] = { status: 422, body: { error: 'invalid', errors: { message: ['required'] } } }
+    render(<FillPane path="contact" quietMs={60_000} />)
+
+    await fillAndSend()
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Message').getAttribute('aria-invalid')).toBe('true')
+    })
+    expect(screen.queryByText('invalid')).toBeNull()
+  })
 
   test('sends the answers, and not the outcome of pressing Submit', async () => {
     // The form hands its handler an outcome -- `{ ok, errors, data }` -- and the pane posted that

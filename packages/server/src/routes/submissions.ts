@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { createSubmission, decodeSolution, formToFill, mintChallenge, verifySolution } from '@formancy/server-core'
+import { asksWhoIsFilling, createSubmission, decodeSolution, formToFill, mintChallenge, verifySolution } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
 import { CHALLENGE_HEADER, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from '../headers.js'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
-import { judgedAs, rolesOfSender } from '../sender-roles.js'
+import { rolesOfSender } from '../sender-roles.js'
 import type { SenderRoles } from '../sender-roles.js'
 
 /**
@@ -54,16 +54,17 @@ export async function submissionRoutes(
    * is that the reply is per reading: `no-store`, because a cache that kept it would hand one
    * token to everybody behind it, and only the first of them could send a response.
    *
-   * And, when the deployment names senders' roles, the list it names this reader's, so the engine
-   * the browser builds judges the person the replay will (0263). That is per reader too, and it
-   * authenticates whatever credential the read carries: for an API key, a password hash's
-   * verification, the price every management route but the model's already pays with no limit.
+   * And, when the deployment names senders' roles and the form asks who is filling it in, the list
+   * it names this reader's, so the engine the browser builds judges the person the replay will
+   * (0263). That is per reader too, and it authenticates whatever credential the read carries: for
+   * an API key, a password hash's verification, the price every management route but the model's
+   * already pays with no limit. A form that does not ask authenticates nothing and asks nobody.
    */
   app.get('/f/:path', async (request, reply) => {
     const { path } = request.params as { path: string }
     const form = await formToFill(deps, path)
     if (form === undefined) return reply.code(404).send({ error: 'unknown_form' })
-    const roles = senderRoles === undefined ? undefined : await rolesOfSender(senderRoles, { actor: await actorOf(request), request })
+    const roles = senderRoles !== undefined && asksWhoIsFilling(form) ? await rolesOfSender(senderRoles, { actor: await actorOf(request), request }) : undefined
     return reply.header('cache-control', 'no-store').send({
       version: form.version,
       schemaHash: form.schemaHash,
@@ -146,11 +147,7 @@ export async function submissionRoutes(
         if (refusal !== undefined) return reply.code(400).send(refusal)
       }
 
-      // The deployment is asked again, and the roles the form went out with are never read back:
-      // whoever sends the response now is who the replay judges, as the server sees them (0263).
-      // After the challenge, so a flood of unsolved ones costs the deployment nothing.
-      const judged = senderRoles === undefined ? deps : judgedAs(deps, await rolesOfSender(senderRoles, { actor, request }))
-      const outcome = await createSubmission(judged, {
+      const outcome = await createSubmission(deps, {
         path,
         declaredSchemaHash,
         requestId: request.id,
@@ -159,6 +156,12 @@ export async function submissionRoutes(
         ...(typeof origin === 'string' ? { origin } : {}),
         // An empty header is a token, and not one this server signed: refused, never ignored.
         ...(typeof token === 'string' ? { token } : {}),
+        // The deployment is asked again, and the roles the form went out with are never read back:
+        // whoever sends the response now is who the replay judges, as the server sees them (0263).
+        // Asked by the use case, only for a replay of a form that asks, so nothing is asked about a
+        // response refused before it is judged; and after the challenge above, so a flood of
+        // unsolved ones costs the deployment nothing.
+        ...(senderRoles === undefined ? {} : { senderRoles: () => rolesOfSender(senderRoles, { actor, request }) }),
       })
 
       if (outcome.ok) return reply.code(201).send({ id: outcome.id, data: outcome.canonicalData })

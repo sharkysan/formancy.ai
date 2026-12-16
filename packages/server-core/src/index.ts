@@ -24,6 +24,7 @@ export type { BreakerState, WebhookHealth } from './breaker.js'
 // Submitting, and the token a response is sent with so that it is stored once (0169).
 export { createSubmission, formToFill } from './submitting.js'
 export type { FormToFill, SubmissionOutcome } from './submitting.js'
+export { asksWhoIsFilling } from './who-is-filling.js'
 export {
   exportCsv,
   listForms,

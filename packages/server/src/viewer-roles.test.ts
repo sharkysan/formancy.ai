@@ -1,10 +1,13 @@
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import type { FormSchema } from '@formancy/spec'
 import { createMemoryStorage } from '@formancy/server-core'
+import type { Actor } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
+import type { AppOptions } from './app.js'
 import { createSessionTokens } from './auth-runtime.js'
 import type { LogSink } from './server-log.js'
+import { SENDER_ROLES_BOUND_MS } from './sender-roles.js'
 import type { SenderRoles } from './sender-roles.js'
 
 /**
@@ -24,6 +27,7 @@ const REVIEWER = { email: 'reviewer@test.ch', password: 'reviewer-password-1' }
 let app: FastifyInstance | undefined
 
 afterEach(async () => {
+  vi.useRealTimers()
   await app?.close()
   app = undefined
 })
@@ -83,19 +87,35 @@ type Headers = Record<string, string>
 const subjectOf = (headers: Headers): string =>
   (JSON.parse(Buffer.from(headers['authorization']!.split('.')[1]!, 'base64url').toString()) as { sub: string }).sub
 
+/** An API key's shape, which no key of these servers holds: what a browser could send to make the server verify one. */
+const SOME_KEY = { 'x-formancy-api-key': 'fmk_0123456789abcdefghijklmnopqrstuv' }
+
 /**
  * A server with an administrator and a reviewer who can sign in, and `senderRoles` as given. The
  * roles the deployment answers in these tests come from a directory of its own keyed by the
  * principal's id, as a real one would be: the reviewer holds `reviewer`, the administrator `admin`.
+ *
+ * Its storage counts the lookups of an API key, the step of verifying a credential that reaches it,
+ * so a test can say that a read verified none.
  */
-async function serve(senderRoles?: (directory: ReadonlyMap<string, readonly string[]>) => SenderRoles) {
+async function serve(senderRoles?: (directory: ReadonlyMap<string, readonly string[]>) => SenderRoles, options: Pick<AppOptions, 'challengeSecret'> = {}) {
   const directory = new Map<string, readonly string[]>()
   const written: string[] = []
   const sink: LogSink = { write: (line: string) => void written.push(line) }
-  const server = await createApp(createMemoryStorage(), {
+  const memory = createMemoryStorage()
+  let keyLookups = 0
+  const storage = {
+    ...memory,
+    findApiKeysByPrefix: (prefix: string) => {
+      keyLookups += 1
+      return memory.findApiKeysByPrefix(prefix)
+    },
+  }
+  const server = await createApp(storage, {
     authSecret: SECRET,
     bootstrapAdmin: ADMIN,
     log: { sink, level: 'info' },
+    ...options,
     ...(senderRoles === undefined ? {} : { senderRoles: senderRoles(directory) }),
   })
   app = server
@@ -113,7 +133,27 @@ async function serve(senderRoles?: (directory: ReadonlyMap<string, readonly stri
     asReviewer,
     reviewerId: subjectOf(asReviewer),
     lines: () => written.map((line) => JSON.parse(line) as Record<string, unknown>),
+    keyLookups: () => keyLookups,
+    storage: memory,
   }
+}
+
+/** A deployment's function that counts each time it is asked, and answers as `answer` does. */
+function counted(answer: (directory: ReadonlyMap<string, readonly string[]>) => SenderRoles) {
+  const asked = { times: 0 }
+  const senderRoles = (directory: ReadonlyMap<string, readonly string[]>): SenderRoles => {
+    const answering = answer(directory)
+    return (sender) => {
+      asked.times += 1
+      return answering(sender)
+    }
+  }
+  return { asked, senderRoles }
+}
+
+/** A deployment whose directory is down. */
+const down = (): SenderRoles => () => {
+  throw new Error('the directory at 10.0.0.3 refused the key s3cr3t')
 }
 
 /** The deployment's function these tests mostly use: whatever its directory says, and no role for anybody else. */
@@ -190,6 +230,28 @@ describe('a server given no senderRoles', () => {
     })
     expect(resumed.statusCode).toBe(200)
     expect(resumed.json<object>()).not.toHaveProperty('roles')
+    // A resume hands out a person's answers and the token their response is sent with: a cache in
+    // front of the server that kept it would hand both to the next person asking for the same URL.
+    expect(resumed.headers['cache-control']).toBe('no-store')
+  })
+
+  test('reads a form, and resumes a draft, without verifying the credential either carries', async () => {
+    // Nothing needs to know who reads a form unless the deployment names its senders' roles, and
+    // verifying an API key is a password hash's work on a route no limit counts: done for nothing,
+    // it is work anybody can make the server do.
+    const { app, asAdmin, keyLookups } = await serve()
+    await publish(app, asAdmin, 'plain', plain)
+    const started = await draftOf(app, 'plain')
+    const before = keyLookups()
+
+    expect((await app.inject({ method: 'GET', url: '/f/plain', headers: SOME_KEY })).statusCode).toBe(200)
+    const resumed = await app.inject({
+      method: 'GET',
+      url: `/f/plain/drafts/${started.draftId}`,
+      headers: { ...SOME_KEY, 'x-formancy-draft-token': started.token },
+    })
+    expect(resumed.statusCode).toBe(200)
+    expect(keyLookups()).toBe(before)
   })
 })
 
@@ -237,6 +299,115 @@ describe('a server given senderRoles', () => {
 
     expect(resumed.statusCode).toBe(200)
     expect(resumed.json()).toMatchObject({ outcome: 'resumed', roles: ['reviewer'] })
+    // Per reader now as well as private: kept by a cache, one reader's roles would be handed to the next.
+    expect(resumed.headers['cache-control']).toBe('no-store')
+  })
+
+  test('hands out the roles with a draft resumed read-only against its own version, which asks', async () => {
+    // A draft the form has changed past any rebind comes back against its own version, and the page
+    // draws that one. Asked about the current version, which does not ask, the page would be handed
+    // no roles for a version that does, and its engine would refuse the draft.
+    const { app, asAdmin, asReviewer, storage } = await serve(fromDirectory)
+    await publish(app, asAdmin, 'review', review)
+    const started = await draftOf(app, 'review')
+    // A version going back to version 1 of the format is a change no rebind survives (0051).
+    const form = await storage.getFormByPath('review')
+    await storage.insertVersion({ id: 'v-breaking', formId: form!.id, version: 99, schema: { ...plain, specVersion: '1' }, schemaHash: 'hash-breaking' })
+    await storage.setCurrentVersion(form!.id, 'v-breaking')
+
+    const resumed = await app.inject({
+      method: 'GET',
+      url: `/f/review/drafts/${started.draftId}`,
+      headers: { ...asReviewer, 'x-formancy-draft-token': started.token },
+    })
+
+    expect(resumed.json()).toMatchObject({ outcome: 'readOnly', version: 1, roles: ['reviewer'] })
+  })
+
+  test('asks nothing, and verifies nothing, about a form that does not ask who is filling it in', async () => {
+    // The deployment's directory is a dependency of the forms that ask and of no other: asked about
+    // this one, a directory that is down would take every public form down with it.
+    const { asked, senderRoles } = counted(down)
+    const { app, asAdmin, keyLookups } = await serve(senderRoles)
+    await publish(app, asAdmin, 'plain', plain)
+    const started = await draftOf(app, 'plain')
+
+    const form = await app.inject({ method: 'GET', url: '/f/plain', headers: SOME_KEY })
+    const resumed = await app.inject({
+      method: 'GET',
+      url: `/f/plain/drafts/${started.draftId}`,
+      headers: { ...SOME_KEY, 'x-formancy-draft-token': started.token },
+    })
+    expect(keyLookups()).toBe(0)
+    const handed = form.json<{ schemaHash: string; submissionToken: string }>()
+    const sent = await app.inject({
+      method: 'POST',
+      url: '/f/plain/submissions',
+      headers: { [SCHEMA_HASH_HEADER]: handed.schemaHash, [SUBMISSION_TOKEN_HEADER]: handed.submissionToken },
+      payload: { note: 'no role needed' },
+    })
+
+    expect([form.statusCode, resumed.statusCode, sent.statusCode]).toEqual([200, 200, 201])
+    expect(form.json<object>()).not.toHaveProperty('roles')
+    expect(resumed.json<object>()).not.toHaveProperty('roles')
+    expect(asked.times).toBe(0)
+  })
+
+  test('asks nothing about a response refused before it is judged', async () => {
+    // A form that is not there is a 404 and one the public may not send is a 403, whatever the
+    // deployment's directory is doing: asked first, a directory that is down turns both into a 500,
+    // and is asked about responses nobody will judge.
+    const { asked, senderRoles } = counted(down)
+    const { app, asAdmin } = await serve(senderRoles)
+    await app.inject({ method: 'POST', url: '/forms', headers: asAdmin, payload: { path: 'review', schema: review } })
+    const hash = { [SCHEMA_HASH_HEADER]: 'any' }
+
+    expect((await app.inject({ method: 'POST', url: '/f/nowhere/submissions', headers: hash, payload: {} })).statusCode).toBe(404)
+    expect((await app.inject({ method: 'POST', url: '/f/review/submissions', headers: hash, payload: {} })).statusCode).toBe(403)
+    expect(asked.times).toBe(0)
+  })
+
+  test('asks nothing about a response whose challenge is not solved', async () => {
+    // The challenge is what an anonymous flood pays for each response. Asked before it, the
+    // deployment's directory would pay for every unsolved one instead.
+    const { asked, senderRoles } = counted(fromDirectory)
+    const { app, asAdmin } = await serve(senderRoles, { challengeSecret: 'a-challenge-secret-that-is-long-enough' })
+    await publish(app, asAdmin, 'review', review)
+    const form = await read(app, 'review')
+    const before = asked.times
+
+    const sent = await app.inject({
+      method: 'POST',
+      url: '/f/review/submissions',
+      headers: { [SCHEMA_HASH_HEADER]: form.schemaHash, [SUBMISSION_TOKEN_HEADER]: form.submissionToken },
+      payload: { note: 'no puzzle solved' },
+    })
+
+    expect(sent.statusCode).toBe(400)
+    expect(sent.json()).toMatchObject({ error: 'challenge_required' })
+    expect(asked.times).toBe(before)
+  })
+
+  test('hands the deployment an API key the server verified as the actor, and nothing for one it did not', async () => {
+    // The deployment's directory is keyed by the principal the server verified. Handed a key that
+    // did not verify, it would name roles for whoever guessed a key's prefix; handed nothing for one
+    // that did, a kiosk signed in by key would be judged as the public.
+    const seen: Array<Actor | undefined> = []
+    const { app, asAdmin } = await serve(() => ({ actor }) => {
+      seen.push(actor)
+      return []
+    })
+    await publish(app, asAdmin, 'review', review)
+    const key = (await app.inject({ method: 'POST', url: '/api-keys', headers: asAdmin, payload: { name: 'kiosk', role: 'viewer' } })).json<{
+      id: string
+      secret: string
+    }>()
+    const wrong = `${key.secret.slice(0, -1)}${key.secret.endsWith('a') ? 'b' : 'a'}`
+
+    await read(app, 'review', { 'x-formancy-api-key': key.secret })
+    await read(app, 'review', { 'x-formancy-api-key': wrong })
+
+    expect(seen).toEqual([{ kind: 'apiKey', id: key.id, role: 'viewer' }, undefined])
   })
 
   test('judges a response from a sender holding the role with it', async () => {
@@ -368,9 +539,11 @@ describe('a server given senderRoles', () => {
     const { app, asAdmin, lines } = await serve((directory) => (sender) => (failing ? broken(sender) : fromDirectory(directory)(sender)))
     await publish(app, asAdmin, 'review', review)
     const form = await read(app, 'review')
+    const started = await draftOf(app, 'review')
     failing = true
 
     const got = await app.inject({ method: 'GET', url: '/f/review' })
+    const resumed = await app.inject({ method: 'GET', url: `/f/review/drafts/${started.draftId}`, headers: { 'x-formancy-draft-token': started.token } })
     const sent = await app.inject({
       method: 'POST',
       url: '/f/review/submissions',
@@ -378,11 +551,41 @@ describe('a server given senderRoles', () => {
       payload: { note: 'anything' },
     })
 
-    for (const reply of [got, sent]) {
+    for (const reply of [got, resumed, sent]) {
+      expect(reply.statusCode).toBe(500)
+      expect(reply.json()).toEqual({ statusCode: 500, error: 'Internal Server Error', message: 'Internal Server Error' })
+    }
+    expect(lines().filter((line) => line['kind'] === 'SenderRolesError')).toHaveLength(3)
+    expect((await app.inject({ method: 'GET', url: '/f/review/submissions', headers: asAdmin })).json()).toEqual({ submissions: [] })
+  })
+
+  test("fails the request with a 500 saying nothing when the deployment's function does not answer within the bound", async () => {
+    // A directory that stalls throws nothing: unbounded, the read of the form and the response to it
+    // wait for as long as it stalls, and the challenge a response paid for is spent meanwhile. Read
+    // as no role at the bound, the public would be judged as holding none. Refused, as a failure is.
+    let stalled = false
+    const { app, asAdmin, lines } = await serve((directory) => (sender) => (stalled ? new Promise<never>(() => undefined) : fromDirectory(directory)(sender)))
+    await publish(app, asAdmin, 'review', review)
+    const form = await read(app, 'review')
+    stalled = true
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    const got = app.inject({ method: 'GET', url: '/f/review' })
+    const sent = app.inject({
+      method: 'POST',
+      url: '/f/review/submissions',
+      headers: { [SCHEMA_HASH_HEADER]: form.schemaHash, [SUBMISSION_TOKEN_HEADER]: form.submissionToken },
+      payload: { note: 'anything' },
+    })
+    // Each request reaches its bound after the lookups before it; the clock moves once both wait.
+    for (let turn = 0; vi.getTimerCount() < 2 && turn < 1_000; turn += 1) await new Promise((resolve) => setImmediate(resolve))
+    expect(vi.getTimerCount()).toBe(2)
+    await vi.advanceTimersByTimeAsync(SENDER_ROLES_BOUND_MS)
+
+    for (const reply of await Promise.all([got, sent])) {
       expect(reply.statusCode).toBe(500)
       expect(reply.json()).toEqual({ statusCode: 500, error: 'Internal Server Error', message: 'Internal Server Error' })
     }
     expect(lines().filter((line) => line['kind'] === 'SenderRolesError')).toHaveLength(2)
-    expect((await app.inject({ method: 'GET', url: '/f/review/submissions', headers: asAdmin })).json()).toEqual({ submissions: [] })
   })
 })

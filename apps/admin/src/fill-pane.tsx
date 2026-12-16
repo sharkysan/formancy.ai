@@ -138,7 +138,16 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
 
       const held = rememberedDraft(path)
       if (held !== undefined) {
-        const resumed = await resumeDraft(path, held.id, held.token)
+        let resumed: Awaited<ReturnType<typeof resumeDraft>>
+        try {
+          resumed = await resumeDraft(path, held.id, held.token)
+        } catch (error) {
+          if (!live) return
+          // Not gone: the server failed or was not reached. The key is kept, and no fresh form is
+          // drawn, whose first save would start a draft and put its key in this one's place.
+          setStatus({ kind: 'failed', message: error instanceof Error ? error.message : 'The draft could not be reopened. It is kept: try again.' })
+          return
+        }
         if (!live) return
         if (resumed === undefined) {
           // Swept, or a token that no longer matches. Both answer the same way
@@ -266,7 +275,16 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
   }
 
   if (status.kind === 'loading') return <p className="wb-hint">Loading the published form…</p>
-  if (status.kind === 'failed') return <p className="wb-hint">{status.message}</p>
+  if (status.kind === 'failed') {
+    return (
+      <div>
+        <p className="wb-hint">{status.message}</p>
+        <button type="button" onClick={() => setGeneration((n) => n + 1)}>
+          Try again
+        </button>
+      </div>
+    )
+  }
   if (built !== undefined && 'refused' in built) return <p className="wb-problem">{built.refused}</p>
   if (engine === undefined || schemaHash === undefined) return <p className="wb-hint">No form.</p>
 
@@ -292,7 +310,11 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
               // Refused as already sent is stored as surely as a 201: the first send of it was
               // (0169). The server's sentence says so, and the answers stay on the page.
               if (outcome.ok || outcome.error === 'submission_token_spent') finish()
-              setSent(outcome.ok ? 'Submitted.' : outcome.message)
+              // The replay's verdict, shown where a local one is: on the fields it names.
+              if (!outcome.ok && outcome.errors !== undefined) engine.applyServerErrors(outcome.errors)
+              setSent(
+                outcome.ok ? 'Submitted.' : outcome.errors === undefined ? outcome.message : 'The server did not accept every answer: the fields say why.',
+              )
             })
           }}
         />
