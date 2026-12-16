@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event'
 import { FORM_WORDS, FORM_WORDS_DE } from '@formancy/core/words'
 import type { FormSchema } from '@formancy/spec'
 import { FillPane } from './fill-pane.js'
+import { setToken } from './api.js'
 
 /**
  * The host that saves and resumes a draft.
@@ -525,5 +526,96 @@ describe('sending the response', () => {
 
     expect(window.localStorage.getItem('formancy.draft.contact')).toBeNull()
     expect(saves()).toHaveLength(0)
+  })
+})
+
+describe('a form that asks who is filling it in', () => {
+  /**
+   * A note only a reviewer may write (0261). The pane's engine is refused without roles, and one
+   * given other roles than the server's replay would draw one form while the server judged another,
+   * so it takes the roles the server hands out with the form (0263).
+   */
+  const reviewed: FormSchema = {
+    specVersion: '7',
+    id: 'contact',
+    title: 'Contact us',
+    model: {
+      fields: [
+        { key: 'email', type: 'text', label: 'Email' },
+        { key: 'message', type: 'textarea', label: 'Message' },
+      ],
+    },
+    logic: { rules: [{ target: 'message', kind: 'disabled', cel: '!hasRole("reviewer")' }] },
+  }
+
+  test('is drawn for the roles the server handed out with it', async () => {
+    // Built without them, the engine refuses the document and the pane draws nothing; built with
+    // roles of its own choosing, it would show the reviewer's form to somebody the server does not
+    // take for one.
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: reviewed, submissionToken: 'st-form', roles: ['reviewer'] } }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Message')).disabled).toBe(false)
+  })
+
+  test('is drawn for somebody holding no role when the server says so', async () => {
+    // An empty list is an answer, the narrowest viewer, and not the same as no answer: the note is
+    // locked, as the replay will judge it.
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: reviewed, submissionToken: 'st-form', roles: [] } }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Message')).disabled).toBe(true)
+  })
+
+  test('is resumed for the roles the server handed out with the draft', async () => {
+    // A resume hands out the form a draft is filled in against, and the roles beside it; reading
+    // them only from the form's own read would leave a reopened draft refused.
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+    replies['GET /api/f/contact/drafts/d1'] = {
+      body: {
+        outcome: 'resumed',
+        version: 3,
+        schema: reviewed,
+        schemaHash: 'abc',
+        data: { email: 'kept@example.ch' },
+        submissionToken: 'st-d1',
+        roles: ['reviewer'],
+      },
+    }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Message')).disabled).toBe(false)
+  })
+
+  test('is read and resumed signed in, as it is sent, so the server names one sender for all three', async () => {
+    // The pane sends the response signed in. Reading the form anonymously would hand it the roles
+    // of nobody in particular while the replay judged the administrator: one form drawn, another
+    // judged.
+    setToken('a-session-token')
+    onTestFinished(() => setToken(null))
+    window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    await screen.findByLabelText('Email')
+    const resume = calls.find((c) => c.url.endsWith('/drafts/d1'))
+    expect(resume?.headers['authorization']).toBe('Bearer a-session-token')
+    expect(resume?.headers['x-formancy-draft-token']).toBe('t1')
+    const read = calls.find((c) => c.url === '/api/f/contact')
+    expect(read?.headers['authorization']).toBe('Bearer a-session-token')
+  })
+
+  test('says why it cannot be opened when the server handed out no roles, rather than drawing nothing', async () => {
+    // A server that stopped naming senders' roles after such a form was published hands it out
+    // without them. The engine refuses it, and the pane says the engine's own sentence rather than
+    // failing to draw with nothing on the screen.
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: reviewed, submissionToken: 'st-form' } }
+
+    render(<FillPane path="contact" quietMs={60} />)
+
+    expect(await screen.findByText(/needs capabilities\.roles/)).toBeTruthy()
   })
 })

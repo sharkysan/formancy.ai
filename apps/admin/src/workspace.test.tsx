@@ -395,6 +395,30 @@ describe('the editor pane', () => {
     // The same renderer a consumer gets, against the document in the editor.
     expect(await screen.findByLabelText(/Email/)).toBeTruthy()
   })
+
+  test('a form that asks who is filling it in previews for somebody holding no role, and can be published', async () => {
+    // The editor's Publish waits for its preview, which was built with no roles at all: the engine
+    // refused a sound document calling hasRole, and the button stayed disabled for one a server
+    // with its senders' roles publishes (0263). Nobody is filling a preview in, so it says no role.
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'editor' }))
+
+    const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
+    fireEvent.change(editor, {
+      target: {
+        value: JSON.stringify({
+          ...SCHEMA,
+          specVersion: '7',
+          model: { fields: [...SCHEMA.model.fields, { key: 'note', type: 'text', label: 'Note' }] },
+          logic: { rules: [{ target: 'note', kind: 'disabled', cel: '!hasRole("reviewer")' }] },
+        }),
+      },
+    })
+
+    expect((await screen.findByLabelText<HTMLInputElement>('Note')).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Publish/i }).disabled).toBe(false)
+  })
 })
 
 describe('publishing a form somebody else has published meanwhile', () => {

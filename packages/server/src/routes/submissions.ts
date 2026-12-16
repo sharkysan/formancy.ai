@@ -4,6 +4,8 @@ import type { Actor, ServerDeps } from '@formancy/server-core'
 import { CHALLENGE_HEADER, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from '../headers.js'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
+import { judgedAs, rolesOfSender } from '../sender-roles.js'
+import type { SenderRoles } from '../sender-roles.js'
 
 /**
  * What a respondent's browser does with a form: read it, ask for a challenge, and submit it.
@@ -18,12 +20,15 @@ export async function submissionRoutes(
     challengeSecret,
     limit,
     actorOf,
+    senderRoles,
   }: {
     deps: ServerDeps
     /** Absent, the challenge is off: its route answers 404 and no submission is asked for one. */
     challengeSecret: string | undefined
     limit: Budget
     actorOf: (request: FastifyRequest) => Promise<Actor | undefined>
+    /** Absent, the deployment names nobody's roles: a form goes out without them and is replayed without them (0263). */
+    senderRoles: SenderRoles | undefined
   },
 ): Promise<void> {
   const submissionLimit = limit
@@ -48,16 +53,23 @@ export async function submissionRoutes(
    * anybody who can read the form, so limiting it would buy nothing (0169). What it does change
    * is that the reply is per reading: `no-store`, because a cache that kept it would hand one
    * token to everybody behind it, and only the first of them could send a response.
+   *
+   * And, when the deployment names senders' roles, the list it names this reader's, so the engine
+   * the browser builds judges the person the replay will (0263). That is per reader too, and it
+   * authenticates whatever credential the read carries: for an API key, a password hash's
+   * verification, the price every management route already pays unlimited.
    */
   app.get('/f/:path', async (request, reply) => {
     const { path } = request.params as { path: string }
     const form = await formToFill(deps, path)
     if (form === undefined) return reply.code(404).send({ error: 'unknown_form' })
+    const roles = senderRoles === undefined ? undefined : await rolesOfSender(senderRoles, { actor: await actorOf(request), request })
     return reply.header('cache-control', 'no-store').send({
       version: form.version,
       schemaHash: form.schemaHash,
       schema: form.schema,
       submissionToken: form.submissionToken,
+      ...(roles === undefined ? {} : { roles }),
     })
   })
 
@@ -134,7 +146,11 @@ export async function submissionRoutes(
         if (refusal !== undefined) return reply.code(400).send(refusal)
       }
 
-      const outcome = await createSubmission(deps, {
+      // The deployment is asked again, and the roles the form went out with are never read back:
+      // whoever sends the response now is who the replay judges, as the server sees them (0263).
+      // After the challenge, so a flood of unsolved ones costs the deployment nothing.
+      const judged = senderRoles === undefined ? deps : judgedAs(deps, await rolesOfSender(senderRoles, { actor, request }))
+      const outcome = await createSubmission(judged, {
         path,
         declaredSchemaHash,
         requestId: request.id,

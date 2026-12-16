@@ -22,8 +22,11 @@ import { fetchPublicForm, resumeDraft, saveDraft, startDraft, submitForm } from 
  *
  * What it is **not** is the anonymous path end to end. The admin is signed in,
  * so a submission from here skips the proof-of-work challenge an anonymous one
- * must solve. The draft routes take no identity at all, so those are exactly the
- * public ones — which is the half this exists to demonstrate.
+ * must solve. Starting and saving a draft take no identity at all, so those are
+ * exactly the public ones — which is the half this exists to demonstrate. Reading
+ * the form and resuming a draft are signed in as sending it is, so a server that
+ * names its senders' roles hands this pane the administrator's, and its replay
+ * judges the same person the pane drew the form for (0263).
  */
 
 /** Where the key to a draft is kept. One per form, per browser. */
@@ -89,6 +92,12 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [schema, setSchema] = useState<FormSchema | undefined>(undefined)
   const [schemaHash, setSchemaHash] = useState<string | undefined>(undefined)
+  /**
+   * The roles the server handed out with the form or the draft, which its replay will judge the
+   * response by (0263). Undefined from a server that names nobody's, and then the engine is given
+   * none, as before: a form calling `hasRole` is refused rather than drawn for a guessed viewer.
+   */
+  const [roles, setRoles] = useState<readonly string[] | undefined>(undefined)
   const [initialValue, setInitialValue] = useState<Record<string, unknown> | undefined>(undefined)
   const [migration, setMigration] = useState<ResumeMigration | undefined>(undefined)
   const [readOnly, setReadOnly] = useState(false)
@@ -140,6 +149,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
           sendWith.current = resumed.submissionToken
           setSchema(resumed.schema)
           setSchemaHash(resumed.schemaHash)
+          setRoles(resumed.roles)
           setInitialValue(resumed.data)
           setMigration(resumed.migration)
           // A read-only draft is shown against its OWN version. Saving it would
@@ -158,6 +168,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
         sendWith.current = published.submissionToken
         setSchema(published.schema)
         setSchemaHash(published.schemaHash)
+        setRoles(published.roles)
         setInitialValue(undefined)
         setStatus({ kind: 'ready' })
       } catch (error) {
@@ -172,20 +183,29 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
     }
   }, [path, generation])
 
-  const engine = useMemo(() => {
+  /** The engine, or the engine's own reason for refusing the document: said, rather than a pane that draws nothing. */
+  const built = useMemo(() => {
     if (schema === undefined) return undefined
-    return createFormEngine({
-      schema,
-      capabilities: {
-        now: () => Date.now(),
-        today: () => new Date().toISOString().slice(0, 10),
-        random: () => Math.random(),
-      },
-      ...(initialValue === undefined ? {} : { initialValue }),
-    })
+    try {
+      return {
+        engine: createFormEngine({
+          schema,
+          capabilities: {
+            now: () => Date.now(),
+            today: () => new Date().toISOString().slice(0, 10),
+            random: () => Math.random(),
+            ...(roles === undefined ? {} : { roles: () => roles }),
+          },
+          ...(initialValue === undefined ? {} : { initialValue }),
+        }),
+      }
+    } catch (error) {
+      return { refused: error instanceof Error ? error.message : String(error) }
+    }
     // `generation` is bumped to start over: a new one makes a new engine though the schema and the answers are the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- generation is a restart signal the memo does not read
-  }, [schema, initialValue, generation])
+  }, [schema, roles, initialValue, generation])
+  const engine = built !== undefined && 'engine' in built ? built.engine : undefined
 
   const save = useCallback(
     async (value: unknown): Promise<void> => {
@@ -247,6 +267,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
 
   if (status.kind === 'loading') return <p className="wb-hint">Loading the published form…</p>
   if (status.kind === 'failed') return <p className="wb-hint">{status.message}</p>
+  if (built !== undefined && 'refused' in built) return <p className="wb-problem">{built.refused}</p>
   if (engine === undefined || schemaHash === undefined) return <p className="wb-hint">No form.</p>
 
   return (

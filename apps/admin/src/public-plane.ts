@@ -4,8 +4,10 @@ import { BASE, authed } from './api.js'
 /*
  * The public plane: the routes a respondent's browser calls, which the fill-in pane calls the same
  * way on purpose, since a demonstration that quietly used the management plane would be
- * demonstrating something else. Reading the form and its drafts takes no session; sending it is
- * signed in, as the admin is, which skips the challenge.
+ * demonstrating something else. Reading the form, resuming a draft and sending the response are
+ * signed in, as the admin is: sending skips the challenge, and a server naming its senders' roles
+ * names the same person for all three, so the form drawn is the form judged (0263). Starting and
+ * saving a draft take no session.
  *
  * Apart from `api.ts`, the management plane's client, because these change with what a respondent
  * does and those with what an operator does. They left when `api.ts` had no line for paging.
@@ -13,12 +15,22 @@ import { BASE, authed } from './api.js'
 
 /**
  * The published form, as a respondent gets it — with the token its response is sent with,
- * a new one each time it is read (0169).
+ * a new one each time it is read (0169), and the roles the server holds its reader to, when it
+ * names its senders' roles (0263).
  */
-export async function fetchPublicForm(path: string): Promise<{ version: number; schemaHash: string; schema: FormSchema; submissionToken: string }> {
-  const response = await fetch(`${BASE}/f/${encodeURIComponent(path)}`)
+export interface PublicForm {
+  version: number
+  schemaHash: string
+  schema: FormSchema
+  submissionToken: string
+  /** Absent from a server that names nobody's roles; `[]` is somebody holding none. */
+  roles?: readonly string[]
+}
+
+export async function fetchPublicForm(path: string): Promise<PublicForm> {
+  const response = await authed(`${BASE}/f/${encodeURIComponent(path)}`)
   if (!response.ok) throw new Error(`This form could not be loaded (${String(response.status)}).`)
-  return (await response.json()) as { version: number; schemaHash: string; schema: FormSchema; submissionToken: string }
+  return (await response.json()) as PublicForm
 }
 
 /**
@@ -52,12 +64,14 @@ export interface ResumedDraft {
   migration?: { severity: 'lossy' | 'breaking'; changes: Array<{ kind: string; path?: string }> }
   /** On `resumed`: the token the response is sent with, the same on every resume. */
   submissionToken?: string
+  /** The roles the server holds whoever resumes it to, as `PublicForm.roles`. */
+  roles?: readonly string[]
 }
 
 /** `undefined` for a draft that is gone OR a token that does not match: the
  *  server answers those identically so a reply cannot enumerate ids. */
 export async function resumeDraft(path: string, id: string, token: string): Promise<ResumedDraft | undefined> {
-  const response = await fetch(`${BASE}/f/${encodeURIComponent(path)}/drafts/${encodeURIComponent(id)}`, {
+  const response = await authed(`${BASE}/f/${encodeURIComponent(path)}/drafts/${encodeURIComponent(id)}`, {
     headers: { 'x-formancy-draft-token': token },
   })
   if (!response.ok) return undefined

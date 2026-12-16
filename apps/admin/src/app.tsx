@@ -271,6 +271,9 @@ function EditorPane({
             now: () => Date.now(),
             today: () => new Date().toISOString().slice(0, 10),
             random: () => Math.random(),
+            // Nobody is filling a preview in: no role, the narrowest viewer, as every preview says (0261).
+            // Left out, a document calling hasRole was refused here though a server publishes it (0263).
+            roles: () => [],
           },
         }),
       }

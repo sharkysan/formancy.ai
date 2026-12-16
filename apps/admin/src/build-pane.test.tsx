@@ -134,6 +134,22 @@ describe('the preview', () => {
     // words rather than an empty pane.
     expect(screen.getByText(/Unexpected character/)).toBeTruthy()
   })
+
+  test('shows a form that asks who is filling it in as somebody holding no role sees it', () => {
+    // Nobody is filling the preview in, so it says no role, as every preview does (0261). Built with
+    // no roles at all, the engine refused a sound document, and the author saw that sentence where
+    // the form should be, for a document a server with its senders' roles publishes (0263).
+    mount({
+      source: JSON.stringify({
+        ...schema,
+        specVersion: '7',
+        logic: { rules: [{ kind: 'disabled', target: 'last', cel: '!hasRole("reviewer")' }] },
+      }),
+    })
+
+    expect(screen.getByLabelText<HTMLInputElement>('Last name').disabled).toBe(true)
+    expect(screen.queryByText(/capabilities\.roles/)).toBeNull()
+  })
 })
 
 describe('publishing', () => {

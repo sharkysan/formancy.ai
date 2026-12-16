@@ -1,8 +1,10 @@
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { resumeDraft, saveDraft, startDraft } from '@formancy/server-core'
-import type { ServerDeps } from '@formancy/server-core'
+import type { Actor, ServerDeps } from '@formancy/server-core'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
+import { rolesOfSender } from '../sender-roles.js'
+import type { SenderRoles } from '../sender-roles.js'
 
 /** Proves the bearer started this draft. Lower-case: Fastify normalises. */
 const DRAFT_TOKEN_HEADER = 'x-formancy-draft-token'
@@ -14,7 +16,21 @@ const DRAFT_TOKEN_HEADER = 'x-formancy-draft-token'
  * One route family per plugin, the seam `app.ts`'s size budget names. It moved when the
  * deployment's model needed lines that file had no room for.
  */
-export async function draftRoutes(app: FastifyInstance, { deps, limit }: { deps: ServerDeps; limit: Budget }): Promise<void> {
+export async function draftRoutes(
+  app: FastifyInstance,
+  {
+    deps,
+    limit,
+    actorOf,
+    senderRoles,
+  }: {
+    deps: ServerDeps
+    limit: Budget
+    actorOf: (request: FastifyRequest) => Promise<Actor | undefined>
+    /** Absent, a resumed draft goes out without roles, as a form read does (0263). */
+    senderRoles: SenderRoles | undefined
+  },
+): Promise<void> {
   /**
    * Start a draft, and get the only key to it.
    *
@@ -86,7 +102,10 @@ export async function draftRoutes(app: FastifyInstance, { deps, limit }: { deps:
       // 404 for a wrong token as well as a missing draft. Answering differently
       // would confirm which ids exist, which is the enumeration this closed.
       if (resumed === undefined) return reply.code(404).send({ error: 'unknown_draft' })
-      return reply.send(resumed)
+      // A resume hands out the form the browser builds its engine from, so it carries the roles
+      // a read of the form would, for whoever resumes it — not whoever started it (0263).
+      const roles = senderRoles === undefined ? undefined : await rolesOfSender(senderRoles, { actor: await actorOf(request), request })
+      return reply.send(roles === undefined ? resumed : { ...resumed, roles })
     },
   )
 }
