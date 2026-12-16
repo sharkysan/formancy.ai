@@ -270,6 +270,12 @@ which no consumer installs. The stubs could only assert what MCP
 believed, and for every release through 0.14.0 they asserted a bearer header the server
 reads as a session token, never as a key
 ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+`publish_form` sends the hash an edit was based on as `x-formancy-schema-hash` and lets the
+server refuse a publish that was overtaken
+([0092](../decisions/0092-publishing-declares-what-it-opened.md)); it makes no comparison of
+its own. The devDependency stays a devDependency: `apps/docs/src/shipped-imports.test.ts` fails
+when a file a package's build reaches imports a formancy package the package does not depend
+on at runtime, and MCP's `tsdown.config.ts` refuses to bundle any package.
 
 ### `@formancy/cli`
 

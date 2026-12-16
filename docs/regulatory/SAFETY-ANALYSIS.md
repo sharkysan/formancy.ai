@@ -2792,7 +2792,8 @@ a good deal — the conditions a clinical intake form asks about, its options, a
 somebody typed — and it leaves the deployment.
 
 *Severity:* a disclosure of the form, to a company the operator chose, under that company's
-terms. Not of a submission: no request is built from one.
+terms. Not of a submission through the server's route: no request is built from one. Through an
+agent, submissions can leave too (the residual's last sentences).
 
 *Constraint:* **off unless the operator sets all three variables**, and refused at startup
 when only part of it is set, so no deployment sends a form anywhere by default or by half a
@@ -2825,7 +2826,13 @@ and a person can paste anything into it, a submission included; nothing reads it
 The admin's line naming the provider is English, as the admin is. A deployment that must not
 let forms leave should not configure a model — or should wait for a base URL of its own
 choosing, which 0165 defers. A host that writes its own `AskModel` sends what it decides; this
-entry covers the admin and the server's route.
+entry covers the admin and the server's route. And an agent using `@formancy/mcp` runs on a model
+provider of its own: `list_submissions` hands the agent every submission of a form, which then sits in
+that model's context, under that provider's terms and not the deployment's. It needs `submission.read`,
+which a `viewer`'s key holds as well as an `editor`'s (`packages/mcp/src/real-server.test.ts`, *a
+viewer's key lists submissions and does not publish*). Through `0.14.0` only a session token could
+do it, since MCP's key was refused (0264). Which key an agent is given, and so whether it can
+read submissions, is the deployment's choice, and formancy does not prevent it.
 
 ### C9. A cost is run up on the operator's key by somebody allowed to ask
 
@@ -4421,12 +4428,28 @@ the guarantee is available to any client that opens a version, and the builder
 does.
 
 Two more clients declare now, and both are ones where the author is not
-watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and refuses
-when the server has moved past it, and `propose_form_edit` is what hands an
-agent that hash along with what its edit would cost. Inside a builder the same
-rule holds against the session rather than the server: an edit proposed by a
-model is refused if the document changed while it sat on screen
+watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and sends it
+with the publish, as the builder does, so the server refuses the publish when the
+form has moved past it, and `propose_form_edit` is what hands an agent that hash
+along with what its edit would cost. Inside a builder the same rule holds against
+the session rather than the server: an edit proposed by a model is refused if the
+document changed while it sat on screen
 ([0109](../decisions/0109-an-ai-edit-is-reviewed-before-it-lands.md)).
+
+**Through `0.14.0` the MCP half of that paragraph was not true.** From `0.4.0`,
+`publish_form` compared the hash itself, with a version it read first, and then
+published without declaring it, so another author's publish landing between that
+read and the write was replaced with `ok: true` and nothing said — this hazard,
+through the client the paragraph named as a defence against it. It was reachable
+only where MCP could publish at all: with a session token in `FORMANCY_API_KEY`,
+for the fifteen minutes it lives, since MCP sent a key where the server does not
+read one (SOUP-DECLARATION, *Known anomalies*). `packages/mcp/src/real-server.test.ts`
+now runs `publish_form` against a real server with another author's publish landing
+between MCP's read and its write, with one landing before, and with nothing
+published at the path; all three are refused, with the other author's version left
+current. The race case failed on the code before the fix, the agent's document
+published over theirs with `ok: true`
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 *Residual:* **a client that does not declare still overwrites silently**, and
 that is deliberate: a non-interactive publisher has no version to declare — and

@@ -54,6 +54,11 @@ let baseUrl = ''
 let key = ''
 /** The administrator's session token: a credential the server signed, and no API key. */
 let session = ''
+/**
+ * Another author's publish, run when the agent's next publish reaches the server and before the server
+ * handles it: the window between whatever MCP read to decide and the write it decided on.
+ */
+let beforeTheAgentsNextPublish: (() => Promise<unknown>) | undefined
 
 beforeAll(async () => {
   const server = await createApp(createMemoryStorage(), {
@@ -64,23 +69,24 @@ beforeAll(async () => {
     senderRoles: ({ actor }) => (actor === undefined ? [] : ['reviewer']),
   })
   app = server
+  // The other author arrives through the server's own hook, so the window is the real one, however
+  // MCP's publish is put together: after everything it sent before, and before its write is handled.
+  server.addHook('onRequest', async (request) => {
+    const competing = beforeTheAgentsNextPublish
+    if (competing === undefined || request.method !== 'POST' || request.url !== '/forms' || request.headers.authorization !== undefined) return
+    beforeTheAgentsNextPublish = undefined
+    await competing()
+  })
 
   const login = await server.inject({ method: 'POST', url: '/auth/login', payload: ADMIN })
   expect(login.statusCode).toBe(200)
   session = login.json<{ token: string }>().token
-  const asAdmin = { authorization: `Bearer ${session}` }
-
-  const minted = await server.inject({ method: 'POST', url: '/api-keys', headers: asAdmin, payload: { name: 'agent', role: 'editor' } })
+  const minted = await server.inject({ method: 'POST', url: '/api-keys', headers: asAdmin(), payload: { name: 'agent', role: 'editor' } })
   expect(minted.statusCode).toBe(201)
   key = minted.json<{ secret: string }>().secret
 
-  for (const [path, schema] of [
-    ['contact', contact],
-    ['review', review],
-  ] as const) {
-    const published = await server.inject({ method: 'POST', url: '/forms', headers: asAdmin, payload: { path, schema } })
-    expect(published.statusCode).toBe(201)
-  }
+  await publishedByAnotherAuthor('contact', contact)
+  await publishedByAnotherAuthor('review', review)
 
   baseUrl = await server.listen({ port: 0, host: '127.0.0.1' })
 })
@@ -88,6 +94,21 @@ beforeAll(async () => {
 afterAll(async () => {
   await app?.close()
 })
+
+const asAdmin = (): Record<string, string> => ({ authorization: `Bearer ${session}` })
+
+/** A publish by somebody other than the agent: the administrator, signed in, straight to the server. */
+async function publishedByAnotherAuthor(path: string, schema: unknown): Promise<{ version: number; schemaHash: string }> {
+  const published = await app!.inject({ method: 'POST', url: '/forms', headers: asAdmin(), payload: { path, schema } })
+  expect(published.statusCode).toBe(201)
+  return published.json<{ version: number; schemaHash: string }>()
+}
+
+/** What the server has at `path` now. */
+async function currentAt(path: string): Promise<{ status: number; version?: number; schemaHash?: string }> {
+  const read = await app!.inject({ method: 'GET', url: `/f/${path}` })
+  return read.statusCode === 200 ? { status: 200, ...read.json<{ version: number; schemaHash: string }>() } : { status: read.statusCode }
+}
 
 /** One tool call, as an agent makes it, from a client configured as `main.ts` configures one. */
 async function call(apiKey: string, name: string, args: Record<string, unknown> = {}): Promise<{ ok: boolean; summary: string; data?: unknown }> {
@@ -110,7 +131,7 @@ describe('the server tools, with a key the server minted', () => {
     const result = await call(key, 'list_forms')
 
     expect(result.summary).toBe('Done.')
-    expect((result.data as { forms: { path: string }[] }).forms.map(({ path }) => path).sort()).toEqual(['contact', 'review'])
+    expect((result.data as { forms: { path: string }[] }).forms.map(({ path }) => path)).toEqual(expect.arrayContaining(['contact', 'review']))
   })
 
   test('publish_form publishes, and the server has the form afterwards', async () => {
@@ -131,6 +152,23 @@ describe('the server tools, with a key the server minted', () => {
 
     expect(result.summary).toBe('Done.')
     expect(result.data).toEqual({ submissions: [] })
+  })
+
+  test('a viewer’s key lists submissions and does not publish', async () => {
+    // What SAFETY-ANALYSIS C8 and the agents page say a key's role gives an agent: the lowest role
+    // reads every submission into the agent's context, and publishing needs an editor. Either changed
+    // in the server and those sentences would be wrong with nothing failing.
+    const minted = await app!.inject({ method: 'POST', url: '/api-keys', headers: asAdmin(), payload: { name: 'viewer-agent', role: 'viewer' } })
+    expect(minted.statusCode).toBe(201)
+    const viewer = minted.json<{ secret: string }>().secret
+
+    const listed = await call(viewer, 'list_submissions', { path: 'contact' })
+    const published = await call(viewer, 'publish_form', { path: 'viewer-was-here', document: { ...contact, id: 'viewer-was-here' } })
+
+    expect(listed.summary).toBe('Done.')
+    expect(published.ok).toBe(false)
+    expect(published.summary).toContain('(403)')
+    expect(await currentAt('viewer-was-here')).toEqual({ status: 404 })
   })
 
   test('get_form is read as the key, so a form that asks who is reading is handed the key’s roles', async () => {
@@ -162,5 +200,82 @@ describe('the server tools, with something that is not a key', () => {
 
     expect(result.ok).toBe(false)
     expect(result.summary).toContain('(401)')
+    // And says what a key is, since a token from /auth/login is the credential somebody already has.
+    expect(result.summary).toContain("an API key from the server's POST /api-keys, not a session token")
+  })
+})
+
+/**
+ * Publishing an edit over a form somebody else changed: the lost update 0092 refuses.
+ *
+ * A document is the whole form, so an edit based on version 1 published over a version 2 another author
+ * made discards their change, and the publish succeeds, so nothing says so. `publish_form` takes the hash
+ * the edit was based on. MCP compared it with a version it read itself and then published without it,
+ * so a publish landing between that read and the write was overwritten with `ok: true`. The server makes
+ * the comparison, as it does for a builder, when the publish declares the hash it was based on.
+ */
+describe('publishing an edit based on a version', () => {
+  const based = (id: string, extra?: string) => ({
+    specVersion: '2',
+    id,
+    title: id,
+    model: { fields: [{ key: 'name', type: 'text', label: 'Name' }, ...(extra === undefined ? [] : [{ key: extra, type: 'text', label: extra }])] },
+  })
+
+  test('is published when nothing moved, so the hash propose_form_edit hands out is the one the server compares', async () => {
+    // The guard on the refusals below: they pass because the form moved, not because every publish
+    // with a basedOn is refused, which would leave an agent no way to change a form at all.
+    await publishedByAnotherAuthor('roster', based('roster'))
+    const proposed = await call(key, 'propose_form_edit', { path: 'roster', document: based('roster', 'agents') })
+    const { basedOn } = proposed.data as { basedOn: string }
+
+    const result = await call(key, 'publish_form', { path: 'roster', document: based('roster', 'agents'), basedOn })
+
+    expect(result.summary).toBe('Done.')
+    expect(await currentAt('roster')).toMatchObject({ version: 2 })
+  })
+
+  test('is refused when another author publishes between what MCP read and its write, and theirs stays current', async () => {
+    // The race: whatever MCP checks before it writes, another publish can land after the check. Only
+    // the server, comparing as it writes, can refuse it, and only if the publish says what it was based on.
+    await publishedByAnotherAuthor('handover', based('handover'))
+    const proposed = await call(key, 'propose_form_edit', { path: 'handover', document: based('handover', 'agents') })
+    const { basedOn } = proposed.data as { basedOn: string }
+    let theirs: { version: number; schemaHash: string } | undefined
+    beforeTheAgentsNextPublish = async () => (theirs = await publishedByAnotherAuthor('handover', based('handover', 'theirs')))
+
+    const result = await call(key, 'publish_form', { path: 'handover', document: based('handover', 'agents'), basedOn })
+
+    expect(theirs).toMatchObject({ version: 2 })
+    expect(result.ok).toBe(false)
+    expect(result.summary).toContain('has changed since this edit was based on it')
+    expect(await currentAt('handover')).toMatchObject({ version: 2, schemaHash: theirs?.schemaHash })
+  })
+
+  test('is refused when the basedOn is simply stale, and the agent is handed the version now current', async () => {
+    // The ordinary case: the agent proposed, somebody published, the agent publishes. Refused with the
+    // version that is there now, so the agent can redo the edit against it rather than guess.
+    await publishedByAnotherAuthor('rota', based('rota'))
+    const proposed = await call(key, 'propose_form_edit', { path: 'rota', document: based('rota', 'agents') })
+    const { basedOn } = proposed.data as { basedOn: string }
+    const theirs = await publishedByAnotherAuthor('rota', based('rota', 'theirs'))
+
+    const result = await call(key, 'publish_form', { path: 'rota', document: based('rota', 'agents'), basedOn })
+
+    expect(result.ok).toBe(false)
+    expect(result.summary).toContain('has changed since this edit was based on it')
+    expect(result.data).toMatchObject({ basedOn, current: { version: 2, schemaHash: theirs.schemaHash } })
+    expect(await currentAt('rota')).toMatchObject({ version: 2, schemaHash: theirs.schemaHash })
+  })
+
+  test('is refused when nothing is published at the path, and nothing is created', async () => {
+    // An edit based on a form this server does not have — a path mistyped, or another installation's.
+    // Published anyway, it would become version 1 of a form the agent believes has a history.
+    const result = await call(key, 'publish_form', { path: 'nowhere', document: based('nowhere'), basedOn: 'a'.repeat(64) })
+
+    expect(result.ok).toBe(false)
+    expect(result.summary).toContain('Not published')
+    expect(result.summary).toContain('nothing is published at "nowhere"')
+    expect(await currentAt('nowhere')).toEqual({ status: 404 })
   })
 })

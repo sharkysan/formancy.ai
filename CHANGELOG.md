@@ -20,11 +20,31 @@ auth plane, five days older, has read keys from its own header since then and ha
 `get_form` and `propose_form_edit` read a public route and got the form, though a server given the
 `senderRoles` below would have handed it out as to nobody. MCP sends the key in `x-formancy-api-key`
 now, and nowhere else, so a session token from `/auth/login` in `FORMANCY_API_KEY`, which the old
-header let in for the fifteen minutes it lives, is refused: mint a key with `POST /api-keys`. Nothing
-caught it because MCP's tests stubbed `fetch`, and two of them asserted the bearer header. Its suite
-now runs the server tools through the protocol against a real `@formancy/server` on loopback, with a
-key the server minted, and fails if either side renames the header; the server and server-core are
-devDependencies of `@formancy/mcp` for it, which no consumer installs
+header let in for the fifteen minutes it lives, is refused: mint a key with `POST /api-keys`, and a
+`401` now says so. Nothing caught it because MCP's tests stubbed `fetch`, and two of them asserted the
+bearer header. Its suite now runs the server tools through the protocol against a real
+`@formancy/server` on loopback, with a key the server minted, and fails if either side renames the
+header; the server and server-core are devDependencies of `@formancy/mcp` for it, which no consumer
+installs. So that the server stays out of MCP's package, a guard fails when a published package's
+shipped source imports a formancy package it does not depend on at runtime, and MCP's build refuses to
+bundle any package: one import of the server built cleanly into 7.5 MB of it before either
+([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**Fixed: `@formancy/mcp`'s `publish_form` with `basedOn` could replace another author's version without
+saying so**, in every release from `0.4.0`, which brought `basedOn`, through `0.14.0` — read from
+`0.4.0`'s and `0.14.0`'s code, and reproduced against a real server on 2026-12-16. It compared the hash with a version it
+read first and then published without declaring it, so another author's publish landing between that
+read and its write was replaced, with `ok: true` (SAFETY-ANALYSIS E4). It was reachable only where MCP
+could publish at all: with a session token in `FORMANCY_API_KEY`, within its fifteen minutes (above).
+The hash now goes with the publish as `x-formancy-schema-hash`, as a builder's does, and the server
+compares it as it writes; MCP reads nothing first, since a check before the write can always be
+overtaken. A refusal names the version now current and hands back its document to redo the edit
+against, and a `basedOn` for a path where nothing is published is refused as such rather than as a
+`404`. Two answers change, and neither loses an update: a stale `basedOn` whose document is already
+the current one was refused, and is now answered as the server answers any republish of the current
+document, with the version that holds it and no new one; and a form published in a spec version newer
+than the tools read is no longer refused before the comparison, which the server makes on the hash it
+stored
 ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **Added: `@formancy/server` can ask the deployment for the roles of whoever sends a response**, so a
@@ -792,6 +812,14 @@ installing the package afresh from npm resolves them already. `@formancy/mcp`'s 
 6.17.2, as do the build tools' cross-spawn, postcss-selector-parser, source-map-js, sharp and
 smol-toml, which no package carries. No manifest changes. undici moves with the Node formancy runs
 on, above.
+
+**Breaking, for an agent's MCP configuration.**
+
+- **A session token in `FORMANCY_API_KEY` is refused** by every tool that needs the server. Through
+  `0.14.0` it was the only credential MCP could publish or list with, for the fifteen minutes it
+  lives, since a key went where the server does not read one (above). Mint a key with
+  `POST /api-keys` and set that
+  ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **Breaking, for a server with published forms.** [`MIGRATIONS.md`](MIGRATIONS.md) says how to find
 one and what to write instead.

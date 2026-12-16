@@ -482,33 +482,23 @@ describe('publishing against the version the edit was based on', () => {
     }
   }
 
-  test('refuses when the server has moved on, rather than reverting somebody’s work', async () => {
+  test('reads nothing before it writes: the server compares the hash as it publishes', async () => {
     /*
      * The lost update, which is the one mistake an agent makes that nobody
-     * sees until the form is wrong. A document is the WHOLE form, so
-     * publishing an edit based on version 3 over a version 4 somebody else
-     * published discards their change entirely — and the publish succeeds, so
-     * nothing reports it.
+     * sees until the form is wrong. This compared the hash against a version
+     * it read first and then published without it, so a publish landing in
+     * between was overwritten. A check before the write can always be
+     * overtaken: the server's, made as it writes, is the only one (0092, 0264).
+     * Whether the server refuses is the server's to say, and
+     * `real-server.test.ts` asks it; what a stub can see is that nothing is
+     * read first.
      */
-    const moved = structuredClone(document)
-    moved.model.fields.push({ key: 'phone', type: 'text', label: 'Phone' })
-    const { access, calls } = serverOn(moved)
-
-    const result = await publishForm(access, 'contact', document, schemaHash(document))
-
-    expect(result.ok).toBe(false)
-    expect(result.summary).toMatch(/changed since/i)
-    // The GET happened, the POST did not.
-    expect(calls.filter((call) => call.startsWith('POST'))).toEqual([])
-  })
-
-  test('publishes when the server is still on it', async () => {
     const { access, calls } = serverOn(document)
 
     const result = await publishForm(access, 'contact', document, schemaHash(document))
 
     expect(result.ok).toBe(true)
-    expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(1)
+    expect(calls).toEqual(['POST https://forms.example/forms'])
   })
 
   test('and without one, publishes as it always did', async () => {

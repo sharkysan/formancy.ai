@@ -301,6 +301,28 @@ taken; the run at the floor passed, because the lockfile's undici loads there. R
 advisories 8.10.2 lacks
 ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 
+**`@formancy/mcp`, in every release from `0.2.0` through `0.14.0`, cannot publish, list forms or
+list submissions with an API key.** It sends `FORMANCY_API_KEY` as `authorization: Bearer`, which
+`@formancy/server` reads as a session token it signed and never as a key, so `publish_form`,
+`list_forms` and `list_submissions` are refused with `401` whatever key is set, and tell the agent
+to check the key. `get_form` and `propose_form_edit` read a form by its public route and work, and
+the local tools need no server. Read from `0.2.0`'s and `0.14.0`'s code, and reproduced against a
+real server on 2026-12-16. There is no workaround with a key: a session token from `/auth/login`
+in `FORMANCY_API_KEY` is let in, for the fifteen minutes it lives, and brings the next anomaly with
+it. The next release sends the key in `x-formancy-api-key`, and refuses a session token
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**With a session token, `@formancy/mcp`'s `publish_form` from `0.4.0` through `0.14.0` can replace
+another author's version without saying so, even given `basedOn`.** It compares the hash with a
+version it reads first and then publishes without declaring it, so another author's publish
+landing between that read and its write is replaced, with `ok: true` (SAFETY-ANALYSIS E4); a
+`basedOn` already stale when it reads is refused. Reachable only by an editor's or an
+administrator's session token in `FORMANCY_API_KEY`, within its fifteen minutes, since a key is
+refused (above). Reproduced against a real server on 2026-12-16 with the other publish placed in
+that window. The next release sends the hash with the publish, and the server compares it as it
+writes
+([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,
 `departs > "2026-10-08T10:30"`, and a rule compares that as text with answers stored in UTC with

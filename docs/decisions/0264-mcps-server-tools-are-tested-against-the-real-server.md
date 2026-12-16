@@ -1,4 +1,4 @@
-# 0264 — MCP's server tools are tested against the real server, and send the key where the server reads one
+# 0264 — MCP's server tools are tested against the real server, and send the key, and the version an edit was based on, where the server reads them
 
 - **Status:** accepted
 - **Date:** 2026-12-16
@@ -7,12 +7,28 @@
   - **`packages/mcp/src/real-server.test.ts`**, which calls `list_forms`, `publish_form`,
     `list_submissions` and `get_form` through the real protocol, with the global `fetch`, against
     `@formancy/server`'s `createApp` listening on loopback, with a key from its `POST /api-keys`. On
-    `main` at `1965858e`, before the fix, five of its six cases failed: the three management calls with
-    the server's `401`, `get_form` handed `roles: []` for a key the deployment names as a reviewer,
-    and an administrator's session token let in where a key belongs. The sixth, *a key the server
-    never issued is refused*, is the guard on the others and passes either way. After the fix, with
-    the server's `API_KEY_HEADER` renamed and the server rebuilt, the four cases that need the key
-    failed again: the three management calls with `401`, and `get_form` with `roles: []`.
+    `main` at `1965858e`, before the fix, five of the six cases it had then failed: the three
+    management calls with the server's `401`, `get_form` handed `roles: []` for a key the deployment
+    names as a reviewer, and an administrator's session token let in where a key belongs. The sixth,
+    *a key the server never issued is refused*, is the guard on the others and passes either way.
+    After the fix, with the server's `API_KEY_HEADER` renamed and the server rebuilt, the four cases
+    that need the key failed again: the three management calls with `401`, and `get_form` with
+    `roles: []`.
+  - **The same file's *publishing an edit based on a version***, which publishes with `basedOn` over a
+    form another author changed. Before MCP sent the hash, *another author publishes between what MCP
+    read and its write* published the agent's document over theirs with `ok: true`, *the basedOn is
+    simply stale* was refused without the version now current, and *nothing is published at the path*
+    was refused as a bare `404`. With the server's `SCHEMA_HASH_HEADER` renamed and the server
+    rebuilt, all three failed again. *Is published when nothing moved* is their guard, and passes
+    either way.
+  - **`apps/docs/src/shipped-imports.test.ts`**, which follows every published package's build entries
+    through its relative imports and fails when a file it reaches imports an `@formancy/*` package the
+    manifest does not name in `dependencies`, `peerDependencies` or `optionalDependencies`. With
+    `import { SCHEMA_HASH_HEADER } from '@formancy/server'` planted in `tools.ts` it failed, naming
+    the file and the devDependency, where `published-packages`, `soup` and the SBOM passed. Behind it,
+    **`packages/mcp/tsdown.config.ts`**'s `deps: { onlyBundle: [] }`: with the same import, the build
+    failed, naming the packages from `node_modules` it would have bundled, where without it the build
+    exited 0 and wrote 7.51 MB, an argon2 binary for win32-x64 among it.
   - **`apps/docs/src/published-packages.test.ts`**, *every excuse is still true*, failed once the
     suite above imported `@formancy/server` by name while the server was still excused as imported by
     nothing; that is how its entry came off.
@@ -35,6 +51,17 @@ finding it. The header's name was a literal on each side and nothing compared th
 question this repository asks of any two implementations of one decision — if they disagree, would
 anybody find out? — with the answer no.
 
+The review of that fix found a second defect behind the first. From `0.4.0`,
+[0109](0109-an-ai-edit-is-reviewed-before-it-lands.md) had `publish_form` take a `basedOn` hash and
+refuse when the server had moved past it. It did so by reading the form, comparing the hash itself
+and then publishing **without** the hash, so another author's publish landing between the read and
+the write was replaced with `ok: true` — the lost update of SAFETY-ANALYSIS E4, through the client
+E4 named as a defence against it. The server has refused a stale publish as it writes since
+[0092](0092-publishing-declares-what-it-opened.md), for any client that declares the version it was
+based on; MCP never declared one. Through `0.14.0` it was reachable only with a session token in
+`FORMANCY_API_KEY`, since a key was refused; fixing the key made it reachable with every key that
+may publish.
+
 ## Decision
 
 **The key goes in the header the server reads a key from**, `x-formancy-api-key`, and in nothing
@@ -48,6 +75,26 @@ else. The server is not changed to take a key as a bearer.
 configured as `main.ts` configures one, with no `fetch` handed in. The header's name stays a literal
 in `tools.ts`; that test, not an import, is what holds it to the server's.
 
+**The version an edit was based on goes with the publish**, as `x-formancy-schema-hash`, the header a
+builder declares it with (0092), and the server refuses the publish as it writes. MCP no longer reads
+the form first or compares anything: a check made before the write can always be overtaken, and a
+second implementation of 0092's comparison is one that can disagree with it. Every publish MCP's own
+comparison refused as overtaken, the server refuses. Two answers change, and neither loses an update.
+A stale `basedOn` with a document that is already the current one is the server's idempotent
+republish, `200` with the version that holds it, where MCP refused it. And a form published in a spec
+version newer than this MCP reads was refused before anything was compared, because MCP could not
+hash a document it could not read; the server compares the hash it stored, so that publish is decided
+like any other. MCP turns the server's `409`
+`FORM_VERSION_CHANGED` into the *Not published* answer it gave before, now naming the version that is
+there and handing back its document to redo the edit against, or saying that nothing is published at
+the path at all.
+
+**The server stays out of MCP's package, and something fails if it does not.** A devDependency is in
+reach of the shipped source: it resolves, it type-checks, and tsdown carries inside the bundle
+whatever is not a dependency. So `shipped-imports.test.ts` holds every published package's shipped
+source to the formancy packages its manifest depends on at runtime, and MCP's build bundles no
+package at all, which a clean build never needed.
+
 ## Consequences
 
 **What it buys.** Renaming the header on either side, sending the key as anything else, or dropping
@@ -57,14 +104,28 @@ on in use. Each of the four requests MCP makes — `POST /forms`, `GET /forms`, 
 `GET /f/:path/submissions` — goes through it once. And the server is now imported by name, through
 its `exports`, by a workspace consumer, so `published-packages.test.ts` no longer excuses it.
 
+An agent's edit based on a version is refused when another author's publish lands at any moment
+before the server writes it, not only before MCP happened to look, and the other author's version
+stays current. The race is tested by placing that publish in the server's own `onRequest` hook, after
+everything MCP sent before its write. The case that publishes when nothing moved also holds the hash
+`propose_form_edit` computes to the server's: if the two hashed a document differently, every edit an
+agent proposed would be refused.
+
 **What it costs.** A published package names the server among its devDependencies: `pnpm pack` writes
 `"@formancy/server": "0.14.0"` into the tarball's manifest. npm installs no devDependency of a
 dependency, so no consumer gets it, and neither the SOUP table nor the SBOM reads devDependencies; but
 a reader of the manifest sees an edge from a client to the server it talks to. Turbo's `^build` now
-builds the server and server-core before MCP's test and typecheck, and MCP's suite loads the server's
-argon2 native binding and opens a socket on loopback, closed when the file ends. A session token put
-in `FORMANCY_API_KEY`, which the bearer header let in for the fifteen minutes it lives, is refused now:
-it looked like a key that worked and then stopped, and the documentation says to mint a key.
+builds the server and server-core before MCP's test and typecheck, **and before MCP's build**, which
+bundles neither: `turbo run build --filter=@formancy/mcp --dry=json` lists `@formancy/server#build` and
+`@formancy/server-core#build` among `@formancy/mcp#build`'s dependencies, so every change to the server
+misses MCP's build cache and rebuilds it. Avoiding that means a `turbo.json` in `packages/mcp` naming
+the builds MCP's build does need, a second list of its runtime dependencies beside `package.json`'s,
+which would go stale without failing wherever the old `dist` was still on disk; a rebuild of 78 kB is
+the cheaper cost. MCP's suite loads the server's argon2 native binding and opens a socket on loopback,
+closed when the file ends. A session token put in `FORMANCY_API_KEY`, which the bearer header let in
+for the fifteen minutes it lives, is refused now: it looked like a key that worked and then stopped,
+and the documentation says to mint a key. A `basedOn` costs nothing more: MCP sends one request where
+it sent two.
 
 **What it forecloses.** MCP's suite no longer runs without the server built, and a change to the
 server's management plane that MCP's tools rely on now fails a suite its author may not have opened.
@@ -72,7 +133,13 @@ That second one is the point.
 
 **What it does not do.** It covers the requests MCP makes. Its stubbed suites still say nothing about
 the server, and now say so: they assert that a request goes out, to which URL and with which body,
-and leave how the key travels to this file.
+and leave how the key and the hash travel to this file. A publish **without** `basedOn` still replaces
+whatever is current, as E4's residual says of any client that declares nothing, and the tool's
+description is still the only thing steering an agent to declare. The import guard reads `@formancy/*`
+names only: a third-party package a shipped file imports while the manifest lists it among
+devDependencies is not its business. When it was written, Angular's two packages had exactly that
+with `@angular/common`, which their builds do not bundle, since ng-packagr leaves every bare import
+outside.
 
 ## Alternatives considered
 
@@ -95,6 +162,14 @@ MCP calls.
 into an inject call, and the defect lived in exactly that territory: which headers reach the server.
 An adapter written for the test is a third party to it, which could drop or rename a header and pass
 or fail for its own reasons. Loopback costs one port the system picks, for the length of one file.
+
+**Keep MCP's comparison as well as sending the hash.** It refused nothing the server does not, and it
+cost a request and a window: it was the second implementation of 0092's decision, and the defect.
+
+**The import guard as a regular expression, or a lint rule.** A pattern knows the spellings its author
+thought of, and `import '@formancy/themes/blueprint.css'` has already escaped one here;
+`ts.preProcessFile` is the compiler's own reading of every form, dynamic `import()` included. A lint
+rule would need a list of each package's allowed imports, which is the manifest already.
 
 **The test in `packages/server`, with MCP as its devDependency.** The code under test is MCP's client.
 A server depending, even for its tests, on one of its clients points the edge the wrong way, and the

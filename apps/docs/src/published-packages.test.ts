@@ -48,7 +48,7 @@ const repo = join(here, '..', '..', '..')
 const RUN_RATHER_THAN_IMPORTED: ReadonlyArray<{ name: string; why: string }> = [
   {
     name: '@formancy/mcp',
-    why: 'An MCP server over a running backend. Its tools are driven directly by its own suite; nothing imports a server.',
+    why: 'An MCP server, run over stdio by an agent’s client. Its own suite drives its tools directly, and against a real `@formancy/server`; nothing imports it.',
   },
   {
     name: '@formancy/cli',
