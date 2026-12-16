@@ -42,7 +42,7 @@ describe("a sender's roles", () => {
     ['null', null],
     ['a string', 'reviewer'],
     ['a list holding a number', [1]],
-    ['a list with a gap', [, 'reviewer']],
+    ['a list with a gap', Object.assign(new Array<unknown>(2), { 1: 'reviewer' })],
     ['something shaped like a list', { length: 1, 0: 'reviewer' }],
   ])('are refused, never read as no role, when the deployment answers %s', async (_said, answer) => {
     // Read as no role, a deployment that lost its directory would judge every sender as somebody
