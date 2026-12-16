@@ -320,7 +320,7 @@ landing between that read and its write is replaced, with `ok: true` (SAFETY-ANA
 administrator's session token in `FORMANCY_API_KEY`, within its fifteen minutes, since a key is
 refused (above). Reproduced against a real server on 2026-12-16 with the other publish placed in
 that window. The next release sends the hash with the publish and leaves the comparison to the
-server, which narrows the window to the server's own (below) and does not close it
+server, which narrows the window to the server's own (below), and closes that too
 ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **`@formancy/server`, from `0.3.0`, can let a publish that declares its base replace a version
@@ -330,16 +330,23 @@ and runs the form's examples, and only then writes, and the write moves the form
 whatever happened in between. A publish completing inside that span is replaced, and the declaring
 one answers `201`. Reproduced on 2026-12-16 on the memory storage, with the other publish placed
 inside it: the declaring publish, based on version 1, became version 3 over the other author's
-version 2. On PostgreSQL, read from `postgres-storage.ts` and not run, the write updates
-`current_version_id` unconditionally, so the same interleaving replaces it there too, and one landing
-after the version number is taken fails the `UNIQUE (form_id, version)` index with a `500` instead.
-The span is the server's work between its read and its write, not a client's round trip, so it is
-narrow, and it reaches a builder as it reaches MCP. The replaced version stays stored and readable, as
-every published version does
+version 2. On PostgreSQL the write updates `current_version_id` unconditionally, so the same
+interleaving replaces it there too, and one landing after the version number is taken fails the
+`UNIQUE (form_id, version)` index with a `500` instead — read from `postgres-storage.ts` on
+2026-12-16, and reproduced against PostgreSQL on 2026-12-17. The same span gives a `500` to two
+publishes that declare nothing, to two of one document and to two first publishes of one path, on
+the unique number, hash or path, and that part is older: every release from `0.1.0` takes the number
+before it writes, read from each release's code. The span is the server's work between its read and
+its write, not a client's round trip, so it is narrow, and it reaches a builder as it reaches MCP.
+The replaced version stays stored and readable, as every published version does
 ([0025](../decisions/0025-immutability-in-the-database.md)); what is lost is that anybody was told.
-Open on 2026-12-16, and not fixed by the change to MCP above; it needs a conditional write or a lock
-in both storages, and its own change
-([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md), SAFETY-ANALYSIS E4).
+Not fixed by the change to MCP above. The next release writes the version only while the form is
+still the version the publish read, and starts an overtaken publish again from a fresh read: one
+declaring its base is refused `409 FORM_VERSION_CHANGED`, one declaring nothing lands as the next
+version, and none is a `500`. A deployment implementing `Storage` itself gets that only once its
+`publishVersion` makes the same condition (`MIGRATIONS.md`;
+[0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md),
+[0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md), SAFETY-ANALYSIS E4).
 
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,

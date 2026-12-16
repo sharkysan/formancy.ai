@@ -488,6 +488,37 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A publish moves a form only from the version it read (Unreleased)
+
+**The database.** Nothing to run: the condition reads `forms.current_version_id` and the unique
+index on `forms.path`, which every database has, and no version row is updated
+([0266](docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+
+**If you implement `Storage` yourself**, rather than using `@formancy/server`'s PostgreSQL one,
+`publishVersion` takes a `Publication` and returns a boolean. It must be **one atomic conditional
+write** that returns whether it wrote, and writes nothing — no form, no version, no audit row —
+when it returns false: the shape of `insertSubmission` and `spendChallenge`, and for their reason.
+Two publishes of one form both pass every check made before it, and only the storage can decide.
+
+| `Publication` | Writes | Only when |
+|---|---|---|
+| `{ form, version, audit? }` | the form, pointing at `version`; the version; the audit row | no form holds `form.path` |
+| `{ replacing, version, audit? }` | the form's `currentVersionId = version.id`; the version; the audit row | the form is there and its `currentVersionId` equals `replacing`, `null` included |
+
+Check the condition before writing the version, so a publish that loses never meets the other's
+version number or hash: on PostgreSQL, the conditional `UPDATE` of the form's row first, whose row
+count is the answer, then the version. A `SELECT` of the pointer followed by an `UPDATE` is not the
+condition: under `READ COMMITTED` it reads past the other publish's uncommitted write. A storage that
+keeps returning nothing compiles no longer, and one that answers `true` without the condition leaves
+the window open — the use-case starts a publish again only when told it was not written.
+`createMemoryStorage` in `@formancy/server-core` is a second implementation to read beside your own,
+and it now hands out a copy from `getFormByPath`, as a table does; the repository's
+`packages/server-core/src/publish-race.test.ts` says what each condition prevents.
+
+**A client may see one new answer.** A publish declaring nothing could not be refused for a
+conflict; one overtaken by three other publishes of the same form while it works is now
+`409 FORM_VERSION_CHANGED`, with the version that is current, the body a declared one gets.
+
 ## A rule can withdraw an option (Unreleased)
 
 **If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's

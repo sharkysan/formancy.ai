@@ -202,7 +202,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0089](0089-a-page-is-unwrapped-into-its-neighbour.md) | A page is unwrapped into its neighbour, not onto the top level | accepted |
 | [0090](0090-a-check-defaults-to-the-server.md) | A check defaults to the server, and the page says which default it gets | accepted |
 | [0091](0091-a-second-builder-is-a-binding.md) | A second builder is a binding, not a second builder | accepted |
-| [0092](0092-publishing-declares-what-it-opened.md) | Publishing declares what it opened, and declaring is optional | accepted |
+| [0092](0092-publishing-declares-what-it-opened.md) | Publishing declares what it opened, and declaring is optional | accepted; its comparison, made before the write rather than in it, made good by the write in 0266 |
 | [0093](0093-a-rule-follows-the-path-it-reads.md) | A rule follows the path it reads, by splicing spans the parser reports | accepted |
 | [0094](0094-the-second-builder-reaches-parity.md) | The second builder reaches parity, and the drop geometry is shared rather than copied | accepted |
 | [0095](0095-one-schema-two-renderers.md) | One schema, two renderers, on one page — and an engine may be told its id namespace | accepted |
@@ -219,7 +219,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0106](0106-one-shell-for-every-page-of-the-site.md) | One shell for every page of the site, and the two pages are compared in a browser | accepted |
 | [0107](0107-layout-text-is-read-in-the-engines-locale.md) | Layout text is read in the engine's locale, and the suite can mount in one | accepted; the renderers' own words, left English here, decided by 0171 |
 | [0108](0108-the-diff-reports-everything-that-changed.md) | The diff reports everything that changed, and never answers nothing | accepted |
-| [0109](0109-an-ai-edit-is-reviewed-before-it-lands.md) | An AI edit is reviewed before it lands, and a stale one is refused | accepted; the stand-in model superseded by 0160; MCP's refusal, made by MCP a round trip before the write, handed to the server by 0264, whose own read-to-write window stays open |
+| [0109](0109-an-ai-edit-is-reviewed-before-it-lands.md) | An AI edit is reviewed before it lands, and a stale one is refused | accepted; the stand-in model superseded by 0160; MCP's refusal, made by MCP a round trip before the write, handed to the server by 0264, whose own read-to-write window 0266 closes |
 | [0110](0110-a-form-is-checked-against-examples.md) | A form is checked against examples, and the runner is published | accepted |
 | [0111](0111-a-scenario-panel-names-what-stopped-holding.md) | A scenario panel names what stopped holding, and the scenarios are the host's | accepted |
 | [0112](0112-the-mcp-server-says-what-its-tools-do.md) | The MCP server says what its tools do, answers in structure, and ships the order of operations | accepted |
@@ -364,5 +364,6 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0261](0261-a-rule-can-ask-who-is-filling-the-form-in.md) | A rule can ask who is filling the form in, and a host that cannot say is refused | accepted; `@formancy/server` composing no roles and so refusing every document that calls `hasRole`, superseded in part by 0263; the playground's starter not demonstrating it, superseded in part by 0265 |
 | [0262](0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md) | A rule can withdraw an option, and a value already chosen stays | accepted; `@formancy/server` refusing such a document for want of roles, and the admin's fill pane building its engine with none, superseded in part by 0263 |
 | [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md) | The server asks the deployment for the sender's roles, and hands the browser the same list | accepted |
-| [0264](0264-mcps-server-tools-are-tested-against-the-real-server.md) | MCP's server tools are tested against the real server, and send the key, and the version an edit was based on, where the server reads them | accepted |
+| [0264](0264-mcps-server-tools-are-tested-against-the-real-server.md) | MCP's server tools are tested against the real server, and send the key, and the version an edit was based on, where the server reads them | accepted; the server's window it left open closed by 0266 |
 | [0265](0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md) | The playground is viewed as somebody, and another viewer is another pair of engines | accepted |
+| [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md) | A publish moves a form only from the version it read, and one overtaken starts again from a fresh read | accepted |

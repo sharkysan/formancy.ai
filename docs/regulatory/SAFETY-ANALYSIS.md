@@ -4464,16 +4464,32 @@ clients that declare, or restrict `form.publish` to one role. There is also
 **no merge** — the refusal shows the difference and a person decides. Nothing
 detects two authors editing concurrently *before* one of them publishes.
 
-**The server's comparison is not made in its write**, and that is accepted until
-its own fix. A publish reads the current version, compares, does more work — the
-form's versions listed, the next number taken, the form's examples run — and then
-writes, moving the current version unconditionally. A publish landing in that span
-is replaced although the replacing one declared its base: reproduced on the memory
-storage on 2026-12-16; on PostgreSQL read from the code, not run, the same or a
-`500` from the unique version index. It is narrower than the round trip MCP's own
-check left, and it reaches a builder as it reaches an agent. No test places a
-publish inside it (SOUP-DECLARATION, *Known anomalies*;
-`docs/architecture/11-risks-and-debt.md`).
+**The server's comparison is made good by its write**
+([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+From `0.3.0` through `0.14.0` it was not: a publish read the current version,
+compared, did more work — the form's versions listed, the next number taken, the
+form's examples run — and then wrote, moving the current version unconditionally,
+so a publish landing in that span was replaced although the replacing one declared
+its base, and answered `201`; on PostgreSQL, one landing after the number was taken
+was a `500` from the unique version index instead (SOUP-DECLARATION, *Known
+anomalies*). Now the storage writes the version only while the form still points at
+the version the publish read — on PostgreSQL a conditional `UPDATE` of the form's
+row, before the version is inserted — and says whether it wrote; a publish overtaken
+in between starts again from a fresh read and meets the constraint above, refused
+with the version that is current. A publish declaring nothing lands as the next
+version, as the residual above says it may, and is refused `409` only when three
+other publishes of the form land while it works. `packages/server-core/src/publish-race.test.ts`
+places another publish just after each read in the span, on the memory storage, and
+`packages/server/src/publish-race.integration.test.ts` does the same through
+`POST /forms` against real PostgreSQL, and holds another publish's transaction open on
+the form's row while the write waits on it; both failed on the code before the fix,
+with the overwrite and with the `500`s. What it does not reach: the storage's port
+also offers `setCurrentVersion` and `insertVersion`, which move a form or add a version
+without the condition. Nothing in the server calls them; a revert, an import or an
+unpublish written over them would open the same span for itself, and a manufacturer
+adding one should treat it as a change to this constraint. A deployment implementing
+`Storage` itself carries the condition only if its `publishVersion` does
+(`MIGRATIONS.md`).
 
 **An MCP older than the server's spec can publish over a newer form unseen.** Given
 a `basedOn` from `get_form` for a form in a spec version it cannot read, it

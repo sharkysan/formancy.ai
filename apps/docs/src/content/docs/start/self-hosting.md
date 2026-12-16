@@ -328,8 +328,12 @@ from, and the publish is refused with `409 FORM_VERSION_CHANGED` if somebody
 else published in the meantime — the builder sends it so two people editing one
 form cannot silently overwrite each other. The header is optional: a script
 publishing a document it composed has no version to declare, and omitting it is
-last-write-wins. [Versioning](/docs/concepts/versioning/) has the rest, including
-the `409 already_published` you get for republishing an older version verbatim.
+last-write-wins. That holds for two publishes at once too, and neither is a `500`:
+one overtaken while the server works on it starts again, so a declared one is
+refused and an undeclared one becomes the next version — unless it is overtaken
+three times, when it too is `409 FORM_VERSION_CHANGED`.
+[Versioning](/docs/concepts/versioning/) has the rest, including the
+`409 already_published` you get for republishing an older version verbatim.
 
 ### A 201 may carry warnings
 

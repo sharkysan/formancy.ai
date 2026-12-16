@@ -43,6 +43,14 @@ when it does not match what is current.** The route answers 409 with the same er
 the same body shape the submission path sends, so a client that already handles one stale
 version handles both.
 
+> **Amended by [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md).** As built,
+> the comparison was made with the version read before the write, not in it: the publish then
+> listed the form's versions, took the next number and ran its examples, and the write moved the
+> form whatever had happened since. So a publish landing in between was replaced, and the declaring
+> one answered `201`, from `0.3.0` through `0.14.0`. The write is now made only while the form is
+> still the version compared, and a publish overtaken in between starts again from a fresh read: it
+> meets this refusal when it declared a base, and lands as the next version when it declared none.
+
 **Optional is the decision, not an omission.** A script, the CLI and an agent publish a
 document they *composed*, not one they *opened*; they have no version to declare and nothing
 to collide with. Requiring the header would make every one of them read the current version

@@ -90,6 +90,9 @@ a description is the only thing telling a model when to reach for a tool.
 > the window to the server's own, which is not closed: the server reads the current version,
 > does more work and then writes, and a publish landing in between is not refused, for MCP or
 > a builder (0264, and `docs/architecture/11-risks-and-debt.md`).
+>
+> **Amended by [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md).** The
+> server's window is closed: it writes only while the form is still the version it compared.
 
 **And the playground supplies a stand-in model**, exactly as it supplies a stand-in
 camera: the person plays the model through `window.prompt`, and everything after the

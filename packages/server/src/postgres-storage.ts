@@ -71,19 +71,45 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       })
     },
 
-    async publishVersion({ form, version, audit }) {
+    async publishVersion(publication) {
+      const { form, version, audit } = publication
       // ONE transaction. Three calls left a window where the form row existed
       // with a null pointer, which is a form that answers its URL and has no
       // schema to render — present in the list, 404 when opened.
-      await db.transaction(async (tx) => {
-        if (form !== undefined) {
-          await tx.insert(forms).values({
-            id: form.id,
-            path: form.path,
-            currentVersionId: form.currentVersionId,
-            accessSubmit: form.accessSubmit,
-            allowedOrigins: form.allowedOrigins,
-          })
+      return db.transaction(async (tx) => {
+        // The form's row first, and the condition with it, so a publish that is no longer as read
+        // leaves before it writes a version: a version inserted first would meet the other
+        // publish's on the unique number or hash and fail there, as a 500 (0266). The answer is a
+        // row count, of a conditional UPDATE or of an INSERT that does nothing on conflict, as
+        // `spendChallenge`'s is.
+        if (form === undefined) {
+          // Moved only from the version the publisher read. The UPDATE takes the row's lock, so a
+          // second publish of the form waits here for the first to commit, and PostgreSQL then
+          // tests the condition again against the row the first wrote, which it no longer meets.
+          // A form that is gone matches nothing too; neither writes anything.
+          const replacing = publication.replacing
+          const moved = await tx
+            .update(forms)
+            .set({ currentVersionId: version.id })
+            .where(and(eq(forms.id, version.formId), replacing === null ? isNull(forms.currentVersionId) : eq(forms.currentVersionId, replacing)))
+            .returning({ id: forms.id })
+          if (moved.length === 0) return false
+        } else {
+          // Created pointing at the version about to be inserted, which no foreign key forbids:
+          // the pointer has none. On the unique path, two first publishes of it both found no
+          // form, and the second waits on the index for the first to commit and then finds it taken.
+          const created = await tx
+            .insert(forms)
+            .values({
+              id: form.id,
+              path: form.path,
+              currentVersionId: version.id,
+              accessSubmit: form.accessSubmit,
+              allowedOrigins: form.allowedOrigins,
+            })
+            .onConflictDoNothing({ target: forms.path })
+            .returning({ id: forms.id })
+          if (created.length === 0) return false
         }
 
         await tx.insert(formVersions).values({
@@ -94,18 +120,8 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
           schemaHash: version.schemaHash,
         })
 
-        const pointed = await tx.update(forms).set({ currentVersionId: version.id }).where(eq(forms.id, version.formId)).returning({ id: forms.id })
-
-        // An UPDATE that matched nothing is not an error in SQL, so it has to
-        // be looked at: without this, publishing to a form that has been
-        // deleted underneath would insert an orphan version and report success.
-        if (pointed.length !== 1) {
-          throw new Error(
-            `Publishing to form ${version.formId} matched no form row. Rolling back, so there is no version pointing at a form that is not there.`,
-          )
-        }
-
         if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
+        return true
       })
     },
 

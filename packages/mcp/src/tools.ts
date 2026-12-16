@@ -244,9 +244,9 @@ export async function publishForm(
    * compared it here, against a version it read first, and then published
    * without it: another publish landing between the read and the write was
    * overwritten with `ok: true`. A check a round trip before the write is the
-   * widest window there is, so there is no second one here. The server's own
-   * comparison also comes before its write, which leaves a narrower window
-   * open on the server until its own fix (0264).
+   * widest window there is, so there is no second one here (0264). The server
+   * writes only while the form is still the version it compared, so a publish
+   * landing while it works is refused too (0266).
    */
   return request(
     access,

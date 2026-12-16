@@ -10,6 +10,27 @@ later.
 
 ## Unreleased
 
+**Fixed: a publish that declared its base could replace a version published while the server
+worked on it, and two publishes of one form at once could fail with a `500`.** The declared base
+was compared with the version read before the write, not in it, from `0.3.0`, which brought the
+declaration: the publish then listed the form's versions, took the next number and ran the form's
+examples, and the write moved the form whatever had happened since. So another author's publish
+landing in that span was replaced, and the declaring one answered `201` — for a builder and for
+MCP alike, which has sent its `basedOn` to the server since the entry below. Landing after the
+number was taken, it failed on PostgreSQL's unique version number with a `500` instead, as did two
+publishes declaring nothing, two of one document and two first publishes of one path, read from
+every release's code from `0.1.0`; reproduced on 2026-12-17 against PostgreSQL. The write is now
+made only while the form is still the version the publish read, and the storage says whether it
+wrote. A publish overtaken in between starts again from a fresh read, and is answered as though
+the two had come one after the other: one that declared its base is refused
+`409 FORM_VERSION_CHANGED`, with `current` as before, naming the other's version; one that declared
+nothing lands as the next version, as 0092 has an undeclared publish do; the same document is the
+republish of the version that holds it. One overtaken three times — three other publishes of the
+form landing while it works — is refused `409 FORM_VERSION_CHANGED` naming what is current, which a
+publish declaring nothing could never be before. **If you implement `Storage` yourself**,
+`publishVersion` changed: see `MIGRATIONS.md`. No database change is needed
+([0266](docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+
 **Added: the playground shows a rule asking who is filling the form in**, with a *Viewing as*
 switch over the form. `hasRole` was the one kind of rule a visitor could not watch answer: the
 playground said no role, and its starter called it nowhere. The starter now has an internal note,
@@ -59,9 +80,9 @@ read first and then published without declaring it, so another author's publish 
 read and its write was replaced, with `ok: true` (SAFETY-ANALYSIS E4). It was reachable only where MCP
 could publish at all: with a session token in `FORMANCY_API_KEY`, within its fifteen minutes (above).
 The hash now goes with the publish as `x-formancy-schema-hash`, as a builder's does, and the server
-makes the comparison; MCP reads nothing first. That narrows the window to the server's own and does
-not close it: the server reads the current version, does more work and then writes, and a publish
-landing in that span is still not refused, for MCP or a builder, until the server's own fix. A
+makes the comparison; MCP reads nothing first. That narrows the window to the server's own, which
+the entry above closes: the server reads the current version, does more work and then writes, and
+now writes only while the form is still that version, for MCP and a builder alike. A
 `basedOn` must be a schema hash, 64 lowercase hexadecimal characters, and anything else is refused
 before a request: sent as it was, an empty one reached the server as no `basedOn` and published over
 the other author's version, where `0.14.0`'s own comparison refused it. A refusal names the version now

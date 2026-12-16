@@ -178,6 +178,35 @@ export interface ExamplesRecord {
   updatedAt: string
 }
 
+/**
+ * What `Storage.publishVersion` writes: a new form with its first version, or the next version of a
+ * form there is — with, either way, the audit row saying so.
+ *
+ * Two shapes rather than an optional `form`, because the condition the write is made on differs:
+ * a new form is written only while no form holds its path, and the next version only while the
+ * form's current version is still the one the publisher read. One that gave both would ask the
+ * storage to check a form it is about to create.
+ */
+export type Publication =
+  | {
+      /** The form, which is new. Only its path, its id and its access settings are read: it is created pointing at `version`. */
+      form: FormRecord
+      replacing?: never
+      version: FormVersionRecord
+      audit?: AuditEntry
+    }
+  | {
+      form?: never
+      /**
+       * The version the publisher read as the form's current one, or null when it read none. The
+       * form is moved to `version` only while it is still there. An existing form is not touched
+       * apart from its pointer, because its access settings are not the publisher's business.
+       */
+      replacing: string | null
+      version: FormVersionRecord
+      audit?: AuditEntry
+    }
+
 export interface Storage {
   /**
    * The form at this path, or `undefined` for a path no form has — one holding a character this
@@ -189,7 +218,13 @@ export interface Storage {
   listForms(): Promise<FormRecord[]>
   createForm(record: FormRecord): Promise<void>
   updateFormAccess(formId: string, access: Pick<FormRecord, 'accessSubmit' | 'allowedOrigins'>): Promise<void>
+  /**
+   * These two write without a condition, and nothing in the server calls them. Anything that moves
+   * a form or adds a version — a revert, an import — goes through `publishVersion`, whose condition
+   * is what stops a publish landing in between from being replaced (0266).
+   */
   setCurrentVersion(formId: string, versionId: string): Promise<void>
+  /** Without a condition, as `setCurrentVersion`. */
   insertVersion(record: FormVersionRecord): Promise<void>
 
   /**
@@ -206,11 +241,17 @@ export interface Storage {
    * submission: a publish that rolled back must leave nothing saying it
    * happened, and a publish that happened must leave something.
    *
-   * `form` is present only when the form is new. An existing form is not
-   * touched apart from its pointer, because its access settings are not the
-   * publisher's business.
+   * Returns false, and writes NOTHING — no form, no version, no audit row — when
+   * the form is no longer what the publisher read: a new form's path is taken,
+   * or an existing form's current version is not `replacing`, or the form is
+   * gone. ATOMIC, as `insertSubmission` is and for its reason: a publish decides
+   * from what it read, and works on — the form's versions listed, the next number
+   * taken, its examples run — before it writes, so two publishes of one form
+   * both pass every check made before this, and only the storage can decide which
+   * of them moves it
+   * ([0266](../../../docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
    */
-  publishVersion(input: { form?: FormRecord; version: FormVersionRecord; audit?: AuditEntry }): Promise<void>
+  publishVersion(publication: Publication): Promise<boolean>
   getVersionById(id: string): Promise<FormVersionRecord | undefined>
   /** A form's examples, or undefined when none were ever kept for it. */
   getExamples(formId: string): Promise<ExamplesRecord | undefined>

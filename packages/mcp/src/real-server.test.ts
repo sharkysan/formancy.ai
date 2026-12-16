@@ -224,10 +224,11 @@ describe('the server tools, with something that is not a key', () => {
  * so a publish landing between that read and the write was overwritten with `ok: true`. The server makes
  * the comparison, as it does for a builder, when the publish declares the hash it was based on.
  *
- * These hold MCP's half. The server's own comparison is not made in the write: it reads the current
- * version, does more work, and then writes, and a publish landing in that span is not refused. That
- * window is narrower than MCP's round trip was, is the server's, and is open until its own fix
- * (`docs/architecture/11-risks-and-debt.md`); nothing here places a publish inside it.
+ * These hold MCP's half. The server's own span, between its read of the current version and its
+ * write, is the server's to hold, and it does: the write is made only while the form is still the
+ * version it read, and a publish landing in that span is refused as any other overtaken one is
+ * (0266). Its cases are the server's — `publish-race.test.ts` in server-core and
+ * `publish-race.integration.test.ts` in the server — and nothing here places a publish inside it.
  */
 describe('publishing an edit based on a version', () => {
   const based = (id: string, extra?: string) => ({

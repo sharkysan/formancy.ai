@@ -209,19 +209,28 @@ re-check every expression with leaves typed as the MODEL says
    ▼
 canonicalise and hash                      ([0010](../decisions/0010-canonical-hash.md))
    │
+   ▼
+read the form and its current version   ← an attempt starts here, and again here
+   │                     when the write below finds the form moved
+   │                     ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md))
    ├─ hash == the current version's ──▶ that version, unchanged. Not a new row:
    │                     republishing what is already published is a no-op, and
    │                     `UNIQUE (form_id, schema_hash)` is what makes it one
-   │
-   ├─ hash == an OLDER version's ──▶ already_published, with that version's number
-   │                     a published version is immutable and cannot be
-   │                     published twice; without this the insert raised 500
    ▼
 the request declared the version it opened?  ← optional: a script composes a
    │                     document rather than opening one, and declares nothing
    ├─ declared, and something else is current ──▶ version_changed, carrying that
    │                     schema, so the editor shows the difference
    │                     ([0092](../decisions/0092-publishing-declares-what-it-opened.md))
+   ▼
+list the form's versions
+   ├─ hash == an OLDER version's ──▶ already_published, with that version's number,
+   │                     once the form is read again and has not moved; a
+   │                     published version is immutable and cannot be published
+   │                     twice, and without this the insert raised 500
+   ▼
+take the next version number
+   │
    ▼
 diffSchemas(current, new) ──▶ compatible | lossy | breaking, shown to the author
    │
@@ -233,18 +242,38 @@ the form's kept examples, run against the current version and the new one,
    │                     both versions and what happened — never a refusal
    │                     ([0166](../decisions/0166-a-deployment-keeps-a-forms-examples-and-runs-them-at-publish.md))
    ▼
+ONE transaction, written only while the form is still as read
+   │
+UPDATE forms SET current_version_id = new
+   │     WHERE current_version_id = the one read   ← the row's lock: a second
+   │     (a new form: INSERT … ON CONFLICT (path)       publish of the form waits,
+   │      DO NOTHING, pointing at the new version)     then no longer matches
+   ├─ no row ──▶ nothing written: another publish moved the form. The attempt
+   │                     starts again from the read; overtaken three times,
+   │                     version_changed, naming what is current
+   ▼
 INSERT a new form_versions row          ← never an UPDATE; a trigger enforces it
-UPDATE forms.current_version_id          ([0025](../decisions/0025-immutability-in-the-database.md))
-CREATE per-form partial indexes for fields marked indexed
+INSERT the audit row                     ([0025](../decisions/0025-immutability-in-the-database.md))
 ```
 
 A form that could loop is never persisted, but for a pair of suggestions, which writes
 one of its two fields at most and each once. A published version is never
-modified. **The two hash branches come before the declaration check**, and that
-order is the point: an editor whose document already matches what is published
-has nothing to merge — somebody else wrote exactly what they were going to
-write — and a repeated deploy of an unchanged schema must not manufacture a
-version. And the second expression check runs *here* rather than in the
+modified. **The republish of the current version comes before the declaration
+check**, and that order is the point: an editor whose document already matches
+what is published has nothing to merge — somebody else wrote exactly what they
+were going to write — and a repeated deploy of an unchanged schema must not
+manufacture a version.
+
+**Everything from the read of the current version to the write is one
+attempt**, and the write is its condition: the storage moves the form only from
+the version the attempt read, and says whether it did. Another publish landing
+anywhere in between — while the versions are listed, the number taken, the
+examples run — leaves the attempt unwritten, and the publish starts again from a
+fresh read, answered as though the two had come one after the other: refused if
+it declared a base, the republish if the other published the same document, the
+next version if it declared nothing. The examples run outside any lock, so a
+slow form holds nobody else's publish
+([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)). And the second expression check runs *here* rather than in the
 engine: a form already published with that mistake keeps opening for whoever is
 halfway through filling it in, with the one field that never fills in that it
 has always had.
