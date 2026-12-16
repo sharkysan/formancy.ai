@@ -105,10 +105,16 @@ export async function checkArrangeGaps(browser, url, check) {
       await centred(phone)
       const gap = await gapBetween(page, email, phone)
       const before = await pickable(pane)
+      // The section's own path, read from the page rather than written here: it was the literal
+      // `'1'`, the section's place in the starter's layout, and a field placed above the section
+      // moved it to `'2'` with the gap still the section's.
+      const own = await about.first().getAttribute('data-formancy-layout-path')
 
       check(
         `${renderer}: two stacked nodes in a section have space between them, and it is the section's`,
-        gap.gap > 0 && gap.under === '1' ? null : `${String(gap.gap)}px between them, and under the middle of it: ${String(gap.under)}`,
+        gap.gap > 0 && own !== null && gap.under === own
+          ? null
+          : `${String(gap.gap)}px between them, and under the middle of it: ${String(gap.under)}, where the section is ${String(own)}`,
       )
 
       await dragInto(page, country.locator('label').first(), gap.point)
