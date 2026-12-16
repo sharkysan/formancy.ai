@@ -153,7 +153,7 @@ export interface Viewer {
    * The clock and their roles, for both renderers' engines and the rules tab's explanation alike,
    * so a rule is explained by the date and the viewer the form beside it used. Made once per
    * viewer, and `roles()` closes over a list that never changes, as 0261 asks of a host: another
-   * viewer is another source, and so another pair of engines, never a different answer from this one.
+   * viewer is another source, and so another pair of engines, rather than this one answering otherwise.
    */
   readonly capabilities: CapabilitySource
 }

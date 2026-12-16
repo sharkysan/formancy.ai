@@ -98,7 +98,11 @@ viewer changes.
 - **`app.tsx` and `starter.ts` are each within ten lines of the 600 `size.test.ts` allows**,
   measured 2026-12-16. The next addition to either splits it: the form pane is the seam in
   `app.tsx`, and the starter's layout or its rules in `starter.ts`.
-- **The browser gate opens the playground once more**, at 320 pixels, and presses keys in it.
+- **The browser gate opens the playground once more**, at 320 pixels, and presses keys in it. And
+  one of its checks read the starter's layout by position: the drop between two stacked fields
+  expected their section at layout path `'1'`, and the note placed above the section moved it to
+  `'2'` with the gap still the section's. `arrange-browser-test.mjs` now reads the section's path
+  from the page.
 
 **What it does not do.**
 
