@@ -50,17 +50,21 @@
     `SERIALIZABLE`, as a pooler that dropped the parameter would leave them, and passes the
     server's. With the parameter taken out of the test's pool, the first two cases failed; with the
     check made to pass everything, its refusal failed.
-  - **`packages/server/src/open-database.integration.test.ts`**, the server's start as `main.ts`
-    makes it, through `openDatabase`, on real PostgreSQL 17: on a database with a login event
-    trigger setting the level to `SERIALIZABLE` — which outranks the parameter the server sends, as
-    a session's own setting does, and stands in for a pooler that drops it — the start is refused
-    with the check's line, and the database has none of the server's tables; on one without, it
-    opens, with them. With the check taken out of `openDatabase` the refusal case failed, the start
-    resolving; with the check moved after the schema it failed on the tables.
+  - **`packages/server/src/open-database.integration.test.ts`**, the server's start, `openDatabase`,
+    on real PostgreSQL 17: on a database with a login event trigger setting the level to
+    `SERIALIZABLE` — which outranks the parameter the server sends, as a session's own setting does,
+    and stands in for a pooler that drops it — the start is refused with the check's line, which
+    says to keep the database's or the role's default at `read committed` and to take the trigger
+    away, and the database has none of the server's tables; on one without, it opens, with them.
+    `main.ts` itself, imported with its address set to such a database, is refused the same way with
+    nothing made. With the check taken out of `openDatabase` the refusal case failed, the start
+    resolving; with the check moved after the schema it failed on the tables; with the remedy taken
+    out of the line, on the remedy; and with `main.ts` opening the database inline rather than
+    through `openDatabase`, its case failed, the import resolving.
   - **`packages/server/src/open-database.test.ts`**: the start on an address giving the level or
-    the counter's `statement_timeout` another value is refused by the parameter's name, without the
-    address, and before anything connects — no `ECONNREFUSED` from the address nothing listens on —
-    and one naming neither gets as far as connecting. With the counter made after the schema, as
+    the counter's `statement_timeout` another value, or `1s` for the counter's `1000`, is refused by
+    the parameter's name, without the address, and before anything connects — no `ECONNREFUSED`
+    from the address nothing listens on — and one naming neither gets as far as connecting. With the counter made after the schema, as
     `main.ts` first made it, the `statement_timeout` case failed on `ECONNREFUSED`.
   - **`packages/server/src/isolation.test.ts`**: `createPostgresStorage` refuses, as it is made, a
     pool that does not ask for the level, saying to merge `SESSIONS_AT_READ_COMMITTED` into its own
@@ -163,11 +167,14 @@ the database.
   server sends another value**: the level, and the rate limits' counter's `statement_timeout`, which
   `?statement_timeout=…` would void, voiding 0170's bound as it could since `0.5.0`. `openDatabase`
   knows what it gave each pool, so a difference can only be the address's, and the refusal names
-  `DATABASE_URL`. An address giving the same value starts.
+  the database's address — `DATABASE_URL`, in the image. An address giving the same value, written
+  the same way, starts: values are compared as written, so `1s` for the counter's `1000` is refused,
+  which costs a line taken out of the address rather than a second parser of PostgreSQL's units.
 - **The server checks the level at start.** Before it makes the schema, `openDatabase` asks one
-  connection what it started at, and refuses to start, saying why, if that is not `read committed`.
-  Something can set the level after the request, for each connection — a connection pooler that
-  drops a startup parameter it does not know rather than pass it on, a login event trigger — and
+  connection what it started at, and refuses to start if that is not `read committed`, saying why
+  and what holds: the database's or the role's default kept at `read committed`, and no login
+  trigger setting the level. Something can set the level after the request, for each connection — a
+  connection pooler that drops a startup parameter it does not know, a login event trigger — and
   every write would then run at that level with nothing saying so; the check is that something.
   Before the schema, because no table is needed to ask, and a deployment that is not going to start
   is then left as it was. `confirmReadCommitted` and `openDatabase` are exported for a host to start
@@ -219,7 +226,9 @@ other setup was measured.
 
 **What it costs a host.** A pool handed to `createPostgresStorage` must now ask for the level —
 `postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — or the storage throws
-as it is made, saying how; `openDatabase(url)` opens the database as the server does instead. A host
+as it is made, saying how; `openDatabase(url)` opens the database as the server does instead, and
+`startBackgroundWork` starts the rest of what the image starts
+([0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)). A host
 whose database stays at `READ COMMITTED` gains nothing from the line and must still write it; the
 alternative was a storage that is right only on the pool the server makes.
 

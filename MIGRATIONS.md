@@ -527,7 +527,7 @@ conflict; one overtaken on every one of the server's attempts — another publis
 landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
 the body a declared one gets.
 
-## The server's connections ask for their isolation level, and the server refuses to start where they do not get it (Unreleased)
+## The server's connections ask for their isolation level, and the server refuses to start if the one it asks at start did not get it (Unreleased)
 
 **The database.** Nothing to run: every connection the server writes on asks for `READ COMMITTED` as
 it starts, which PostgreSQL ranks above a default set on the server, the database or the role, so
@@ -538,8 +538,9 @@ sessions defaulting to `REPEATABLE READ` or `SERIALIZABLE` change no answer
 query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one
 the server's connections ask for, in any case: postgres.js lays those over the server's, so either
 undid them silently. The refusal names the parameter. Take it out of the address, and set it on the
-database or the role if the rest of the server needs it. An address giving the same value starts,
-and an `options` parameter in the address is left alone; PostgreSQL ranks the server's over it.
+database or the role if the rest of the server needs it. An address giving the same value, written
+the same way, starts — `statement_timeout=1s` is refused although the server's is `1000` — and an
+`options` parameter in the address is left alone; PostgreSQL ranks the server's over it.
 
 **Behind a connection pooler.** The level is a startup parameter, and no pooler was run for this
 release. A pooler that drops a startup parameter it does not know leaves the connections at the
@@ -550,13 +551,18 @@ from this release, so a pooler told to let through only `statement_timeout`, whi
 connections have sent since `0.5.0`, is now sent one it does not know. What holds whatever the
 pooler does with it is the database's or the role's own default kept at `READ COMMITTED`,
 PostgreSQL's own: with a pooler that drops the parameter, the start check then confirms it, once, at
-start, and the server is right until somebody changes that default. A pooler that refuses the
-parameter has to be made to drop it instead, where it can be.
+start, and the server is right until somebody changes that default. No way through a pooler that
+refuses the parameter was tried.
 
-**If you compose `createApp` yourself**, open the database with `openDatabase(url)`, which does
-what the server's start does: the storage and the rate limits' counter, each refused before anything
-connects if the address would change what its connections ask for, then the level confirmed on one
-connection, then the schema. The self-hosting page has the snippet. **If you hand
+**If you compose `createApp` yourself**, open the database with `openDatabase(url, { log })`, which
+opens it as the server's start does: the storage and the rate limits' counter, each refused before
+anything connects if the address would change what its connections ask for, then the level
+confirmed on one connection, then the schema; `log` is the settings you give `createApp`, so the
+database's notices and the counter's lines go where the app's do. Then start what the server runs
+beside its routes with `startBackgroundWork(storage, { log: app.log, fileStore })`, which
+`createApp` does not: without it no webhook is delivered and no spent challenge is swept. On
+shutdown, stop the work, close the app, then end the database. The self-hosting page has the
+snippet. **If you hand
 `createPostgresStorage` a pool of your own**, it must ask for the level — merge
 `SESSIONS_AT_READ_COMMITTED`, exported beside the storage, into its connection parameters,
 `postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — and the storage throws

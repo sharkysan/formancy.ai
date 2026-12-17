@@ -919,9 +919,11 @@ the stored id. A lookup before the replay gives a second send that answer rather
 file" for the attachments the first one claimed. A refused attempt spends nothing. The insert runs
 on a connection that asked for `READ COMMITTED` as it started, so a second send that waited on the
 first's uncommitted key finds it taken whatever level the database's sessions default to, provided
-the request reaches PostgreSQL: a connection pooler that drops the parameter leaves the connection
-at the database's default, which the server's start check refuses only if it is stricter when the
-server starts, asking one connection, once. At `REPEATABLE READ` or `SERIALIZABLE`
+the request reaches PostgreSQL and nothing sets the level after it. The server's start check refuses
+to start where something does at start, asking one connection, once; past it are
+a connection pooler that drops the parameter in front of a default made stricter after the start,
+a login trigger made after the start, and a pooler handing over a server connection another of its
+clients set to another level (0267). At `REPEATABLE READ` or `SERIALIZABLE`
 PostgreSQL refused that insert with `40001` instead, and the respondent was answered `500`, through
 `0.14.0` (SOUP-DECLARATION, *Known anomalies*;
 [0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). Held by
@@ -2064,7 +2066,12 @@ sets the state and clears the lease — never the submission — and only while 
 claimed row
 ([0153](../decisions/0153-a-file-is-received-by-one-request-at-a-time.md)). Each of those updates
 runs at `READ COMMITTED`, which the server's connections ask for as they start, and which tests its
-condition again once a request it waited on commits; at
+condition again once a request it waited on commits — provided the request reaches PostgreSQL and
+nothing sets the level after it. The server's start check refuses to start where something does at
+start, asking one connection, once; past it are
+a connection pooler that drops the parameter in front of a default made stricter after the start,
+a login trigger made after the start, and a pooler handing over a server connection another of its
+clients set to another level. At
 `REPEATABLE READ` or `SERIALIZABLE` the waiting one was refused `40001`, a `500`, rather than
 answered `busy` (0267). Held by
 `server.integration.test.ts` on real PostgreSQL — the sequence above observed failing before
@@ -4300,16 +4307,24 @@ a `statement_timeout` in `DATABASE_URL` undid the bound above and a `default_tra
 there the level, silently, from `0.5.0` through `0.14.0`, read from the code. The counter now reads
 the driver's own merge as it is made, before the server connects, and refuses an address giving
 either another value, in any case, with a line naming the parameter and not the address; one giving
-the same value starts. `rate-limit-store.test.ts` holds each spelling and that an address naming
-neither, or the same values, starts, and failed before; `open-database.test.ts` holds that the
+the same value, written the same way, starts — `1s` for the counter's `1000` is refused, though
+PostgreSQL reads them as one. `rate-limit-store.test.ts` holds each spelling and that an address
+naming neither, or the same values, starts, and failed before; `open-database.test.ts` holds that the
 server's start refuses it before anything connects, and failed with the counter made after the
 schema. An address's `options` is not refused: PostgreSQL applies it before the parameters, which
 outrank it, measured in `isolation.integration.test.ts`. What it does not reach: both parameters
-are startup parameters, and a connection pooler that drops one it does not know leaves the counter
-at the database's level and without its bound. The server's start check asks one of the storage's
-connections, not the counter's, which go to the same address as the same role with the same level
-asked for; the counter's `statement_timeout` is checked nowhere
+are startup parameters. The counter's level holds where its request reaches PostgreSQL and nothing
+sets the level after it; the server's start check, which asks one of the storage's connections,
+once — not the counter's, which go to the same address as the same role asking for the same level —
+refuses to start where something does at start, and past it are
+a connection pooler that drops the parameter in front of a default made stricter after the start,
+a login trigger made after the start, and a pooler handing over a server connection another of its
+clients set to another level. A pooler that drops startup parameters leaves the counter without its bound as well,
+and the counter's `statement_timeout` is checked nowhere
 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). **The operator is told in the request log**
+— the image's, and a deployment composing `createApp` itself gives `openDatabase` the same log
+settings as the app; given none, the counter says nothing
+([0268](../decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md))
 (C3): `ratelimit.unanswered` at `error`, once when counting stops, naming what failed by its code —
 `RATE_LIMIT_TIMEOUT` when no answer came within the bound, `ECONNREFUSED`, PostgreSQL's SQLSTATE —
 and never by the driver's message, which names the database's address; `ratelimit.answering` once

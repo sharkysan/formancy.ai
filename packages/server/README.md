@@ -57,11 +57,15 @@ browser's word, the server cannot tell it from one your proxy set, and
 `request.ip` is only as good as `FORMANCY_TRUST_PROXY`
 ([0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
 
-A deployment that composes `createApp` itself opens the database with `openDatabase`, as the
-image does: it refuses an address that would change what the server's connections ask for, confirms
-they start at `READ COMMITTED`, and makes the schema. A pool of your own must ask for that level
-with `SESSIONS_AT_READ_COMMITTED`. The self-hosting page's *Composing the server yourself* has the
-snippet
+A deployment that composes `createApp` itself starts the server as the image does, with two more
+calls. `openDatabase` opens the database: it refuses an address that would change what the
+server's connections ask for, confirms they start at `READ COMMITTED`, and makes the schema; a pool
+of your own must ask for that level with `SESSIONS_AT_READ_COMMITTED`
 ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
+`startBackgroundWork` starts what `createApp` does not — the outbox worker, without which no webhook
+is delivered, the file collector and the challenge sweeper
+([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
+The self-hosting page's *Composing the server yourself* has the snippet, with the log and the order
+of shutdown.
 
 Docs: `apps/docs` (Quickstart: self-hosting) for the full endpoint walk-through.

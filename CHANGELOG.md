@@ -83,6 +83,17 @@ pool that does not ask for the level or asks for another, because every write it
 from that level and would otherwise run at whatever the database says. The self-hosting page shows
 a deployment composing `createApp` itself. Nothing changes for a deployment of the server's image.
 
+**Added: `startBackgroundWork` in `@formancy/server`, which starts what the server runs beside its
+routes — the outbox worker, the file collector and the challenge sweeper — and stops them with one
+call.** A deployment composing `createApp` itself, as one passing `senderRoles` must, could not start
+the outbox worker or the sweeper at all: neither was exported, `createApp` starts neither, and such a
+deployment queued every webhook delivery for ever, kept every spent challenge, and said nothing.
+The server's own start calls the same function, so a worker added later reaches both. `openDatabase`
+takes the same `log` settings as `createApp`, so the database's notices and the rate limits' counter
+say what happened in the same log. The image now sweeps spent challenges whether or not
+`FORMANCY_CHALLENGE_SECRET` is set: without it there are none, and the hourly delete finds nothing
+([0268](docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
+
 **Fixed: a `statement_timeout` in `DATABASE_URL` undid the rate limits' bound, from `0.5.0`; the
 server now refuses to start, before it connects, on an address giving it, or
 `default_transaction_isolation`, a value other than the one its connections ask for.** The counter
@@ -92,7 +103,8 @@ abandoned count go on holding one of its four connections, and `?default_transac
 would bring back the refused counts above — each silently, read from `0.5.0`'s code and from
 postgres.js 3.4.9's, which every release since has used. The check reads the driver's own merge, in
 any case, for the storage's pool as for the counter's, and the refusal names the parameter, never
-the address; an address giving the same value starts. An address's `options` is left alone:
+the address; an address giving the same value, written the same way, starts — `1s` for the counter's
+`1000` is refused, though PostgreSQL reads them as one. An address's `options` is left alone:
 PostgreSQL applies it before the parameters, which outrank it, measured. A deployment whose address
 gives either another value no longer starts until it is taken out; set it on the database or the
 role if the rest of the server needs it

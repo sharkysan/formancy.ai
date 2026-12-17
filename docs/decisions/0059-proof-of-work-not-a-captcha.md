@@ -1,6 +1,7 @@
 # 0059 — Proof of work, not a captcha service
 
-- **Status:** accepted
+- **Status:** accepted; its sweeper started whether or not the deployment hands out challenges, by
+  [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)
 - **Date:** 2026-09-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/challenge.test.ts` (14 cases: the

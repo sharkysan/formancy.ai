@@ -790,6 +790,10 @@ of an address that would replace what a pool asks for, which `postgres-storage.t
 storage and the counter, refused before anything connects, then the check, then the schema — which
 `main.ts` calls and a deployment composing `createApp` itself can
 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
+`server/background-work.ts` holds `startBackgroundWork`, which starts the outbox worker, the file
+collector and the challenge sweeper and stops them with one call: `createApp` starts none of them,
+and one list that `main.ts` and such a deployment both call is one that cannot differ between them
+([0268](../decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
 `server/header-values.ts` makes a response header's value from data — a file's name, a form's
 path — in what Node will write, and is the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).

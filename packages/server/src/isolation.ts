@@ -1,7 +1,7 @@
 import type postgres from 'postgres'
 
 /**
- * The level every connection the server writes on starts at (0266, 0267).
+ * The level every connection the server writes on asks for as it starts (0266, 0267).
  *
  * Each guarded write is argued from what PostgreSQL does at `read committed` once the other
  * request's transaction ends: an UPDATE or a DELETE that waited for a row tests its condition again
@@ -58,6 +58,8 @@ export function refuseAPoolNotAtReadCommitted(sql: postgres.Sql): void {
  * `given` is what its maker handed postgres.js: a difference can then only be the address's own
  * query string, which postgres.js lays over the parameters its caller names, so this names the
  * address — the parameter, never the address itself. `whose` is what the connections are for.
+ * Values are compared as written, in any case: `1s` for a `statement_timeout` of 1000 is refused,
+ * though PostgreSQL would read them as one.
  *
  * The same name in other capitals is sent as well, and PostgreSQL takes the later. An address's
  * `options` is not one of them: PostgreSQL applies it before the parameters, which outrank it
@@ -68,7 +70,7 @@ export function refuseAnAddressOverriding(sql: postgres.Sql, given: Readonly<Rec
   for (const [name, value] of Object.entries(given)) {
     if (sent.some(([key, set]) => key.toLowerCase() === name && String(set).toLowerCase() !== String(value).toLowerCase())) {
       throw new Error(
-        `The database's address (DATABASE_URL) gives ${name} a value other than the one ${whose}'s connections ask for, and postgres.js would let it replace theirs. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
+        `The database's address gives ${name} a value other than the one ${whose}'s connections ask for, or the same value written another way, and postgres.js would let it replace theirs. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
       )
     }
   }
@@ -77,9 +79,9 @@ export function refuseAnAddressOverriding(sql: postgres.Sql, given: Readonly<Rec
 /**
  * Throws unless a connection of `sql` started at `read committed`, which is what PostgreSQL says
  * rather than what the pool asked for. Something can set the level per connection after the
- * request for it — a connection pooler that drops a startup parameter it does not know instead of
- * passing it on, a login event trigger — and every write would then run at another level with
- * nothing saying so: this says so, as the server starts.
+ * request for it — a connection pooler that drops a startup parameter it does not know, a login
+ * event trigger — and every write would then run at another level with nothing saying so: this
+ * says so, as the server starts, with what holds whatever a pooler does with the parameter.
  *
  * It asks one connection, once. A pooler that passes the parameter on for that connection and not
  * for a later one, a default changed after start behind a pooler that drops the parameter, a login
@@ -92,7 +94,7 @@ export async function confirmReadCommitted(sql: postgres.Sql): Promise<void> {
   const level = row?.level ?? 'no level'
   if (level !== ASKED) {
     throw new Error(
-      `The database's connections start at ${level}, not ${ASKED}, though the server asks for ${ASKED} as each one starts: something sets ${LEVEL} after that request, for each connection — a connection pooler that drops the parameter rather than pass it on, or a login event trigger. At ${level}, two requests writing one row at once are answered 500.`,
+      `The database's connections start at ${level}, not ${ASKED}, though the server asks for ${ASKED} as each one starts: something sets ${LEVEL} after that request, for each connection — a connection pooler that drops the parameter, or a login event trigger. At ${level}, two requests writing one row at once are answered 500. Keep the database's or the role's default at ${ASKED} (ALTER DATABASE … SET ${LEVEL} = '${ASKED}'), which holds whatever a pooler does with the parameter, and take away a login trigger that sets the level.`,
     )
   }
 }

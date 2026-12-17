@@ -414,7 +414,7 @@ describe('when the counter cannot answer', () => {
   })
 })
 
-describe("an address that would replace what the counter's connections are given", () => {
+describe("an address giving the counter's connections other values than they are given", () => {
   // postgres.js lays the parameters of an address's own query string over the ones the counter
   // names, so either written into DATABASE_URL would reach the counter and nothing would say so:
   // the level would refuse two counts of one key at once (0267), and the timeout would stop
@@ -430,7 +430,7 @@ describe("an address that would replace what the counter's connections are given
       'default_transaction_isolation',
     ],
     ['the timeout', '?statement_timeout=0', 'statement_timeout'],
-  ])('naming %s is refused, by the name and never the address', (_, query, name) => {
+  ])('giving %s another value is refused, by the name and never the address', (_, query, name) => {
     let refusal: unknown
     try {
       counters.push(createPostgresRateLimitStore(`${address}${query}`))
@@ -440,11 +440,11 @@ describe("an address that would replace what the counter's connections are given
 
     expect(refusal).toBeInstanceOf(Error)
     expect((refusal as Error).message).toContain(name)
-    expect((refusal as Error).message).toContain('DATABASE_URL')
+    expect((refusal as Error).message).toContain("The database's address gives")
     expect((refusal as Error).message).not.toContain('a-database-password')
   })
 
-  test('naming what the counter names anyway, neither, or either inside `options`, is not', () => {
+  test('giving what the counter gives, written the same way, neither, or either inside `options`, is not', () => {
     // Guards the refusal above against refusing every address: the level the counter asks for,
     // in another case, a parameter it does not set, and the `options` PostgreSQL applies before
     // the parameters, which outrank it (`isolation.integration.test.ts` measures that).

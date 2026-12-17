@@ -105,25 +105,42 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 The image passes `createApp` only what the variables above can say. A deployment that needs more —
 `senderRoles` for a form that asks [who is filling it in](/docs/concepts/logic/#who-is-filling-the-form-in),
 `optionsSources` for a list the server checks a response against — composes the server from
-`@formancy/server` itself, and opens the database the way the image does:
+`@formancy/server` itself, and starts it the way the image does:
 
 ```ts
-import { createApp, openDatabase } from '@formancy/server'
+import { createApp, openDatabase, startBackgroundWork } from '@formancy/server'
 
-const database = await openDatabase(databaseUrl)
+const log = { sink: process.stdout, level: 'info' } as const
+const database = await openDatabase(databaseUrl, { log })
 const app = await createApp(database.storage, {
   authSecret,
   rateLimitStore: database.rateLimits.store,
+  log,
   senderRoles, // and whatever else the image cannot say
 })
+const work = startBackgroundWork(database.storage, { log: app.log })
 await app.listen({ port: 4380 })
-// Once the app is closed: await database.end()
+
+// On shutdown, in this order: the workers, the app, the database.
+work.stop()
+await app.close()
+await database.end()
 ```
 
 `openDatabase` refuses an address that would change what the server's connections ask for, before
 anything connects; confirms on one connection that it started at `READ COMMITTED`; and makes the
-schema. A pool of your own must ask for the level instead — merge `SESSIONS_AT_READ_COMMITTED`,
-exported beside it, into its connection parameters,
+schema. `log` is where the database's notices and the rate limits' counter say what happened, by the
+same rule as the app's own lines; the same settings go to both.
+
+`createApp` starts nothing beside its routes. `startBackgroundWork` starts what the image runs there:
+the outbox worker, without which no webhook is ever delivered; the file collector, given the
+`fileStore` you gave `createApp`; and the challenge sweeper. It takes the webhook settings the image
+reads from `FORMANCY_WEBHOOK_ALLOW_HTTP` and `..._ALLOW_PRIVATE` as `allowHttp` and
+`allowPrivateAddresses`
+([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
+
+A pool of your own, instead of `openDatabase`'s, must ask for the level — merge
+`SESSIONS_AT_READ_COMMITTED`, exported beside it, into its connection parameters,
 `postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — or
 `createPostgresStorage` throws as it is made; then run `confirmReadCommitted(pool)` and
 `bootstrapSchema(pool)` where you start

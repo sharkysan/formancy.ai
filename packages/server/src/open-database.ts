@@ -1,4 +1,3 @@
-import type { FastifyBaseLogger } from 'fastify'
 import postgres from 'postgres'
 import type { Storage } from '@formancy/server-core'
 import { bootstrapSchema } from './db.js'
@@ -6,7 +5,18 @@ import { confirmReadCommitted, refuseAnAddressOverriding, SESSIONS_AT_READ_COMMI
 import { createPostgresRateLimitStore } from './postgres-rate-limits.js'
 import type { PostgresRateLimits } from './postgres-rate-limits.js'
 import { createPostgresStorage } from './postgres-storage.js'
-import { databaseNotices } from './server-log.js'
+import { createServerLog, databaseNotices } from './server-log.js'
+import type { ServerLogSettings } from './server-log.js'
+
+/** What `openDatabase` is told. */
+export interface OpenDatabaseOptions {
+  /**
+   * Where the database's notices and the rate limits' counter say what happened — that it stopped
+   * answering, that it answers again — as lines by the server's rule (0168): the same settings
+   * `createApp` is given as `log`, so both write to one place. Without them, both say nothing.
+   */
+  readonly log?: ServerLogSettings
+}
 
 /** What `createApp` needs of the database, and how to let it go. */
 export interface OpenedDatabase {
@@ -28,10 +38,14 @@ export interface OpenedDatabase {
  * would change a connection's parameters stops the server before it touches the database; the
  * level confirmed before the schema is made, so a deployment whose connections would answer two
  * requests on one row with a `500` is told so before the server changes anything. And a
- * deployment composing `createApp` itself starts the same way by calling it.
+ * deployment composing `createApp` itself starts the same way by calling it. Settings rather than a
+ * logger, so that what is written is the server's fields and nothing else whatever log a host uses:
+ * the driver's own message names the database's address.
+ *
+ * The database only: the work the server runs beside its routes is `startBackgroundWork`'s.
  */
-export async function openDatabase(databaseUrl: string, options: { readonly log?: FastifyBaseLogger } = {}): Promise<OpenedDatabase> {
-  const { log } = options
+export async function openDatabase(databaseUrl: string, options: OpenDatabaseOptions = {}): Promise<OpenedDatabase> {
+  const log = options.log === undefined ? undefined : createServerLog(options.log.sink, options.log.level)
   const sql = postgres(databaseUrl, { connection: SESSIONS_AT_READ_COMMITTED, onnotice: databaseNotices(log) })
   // Before anything connects: postgres.js connects lazily, and neither of these needs it to.
   refuseAnAddressOverriding(sql, SESSIONS_AT_READ_COMMITTED, 'the storage')

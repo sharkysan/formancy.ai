@@ -169,7 +169,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
-| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted |
+| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
 | [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted |
 | [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted |
@@ -368,3 +368,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0265](0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md) | The playground is viewed as somebody, and another viewer is another pair of engines | accepted |
 | [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md) | A publish moves a form only from the version it read, and one overtaken starts again from a fresh read | accepted; its level, named on the publish's transaction alone, superseded in part by 0267, which has every connection the server writes on ask for it as it starts — held now only where that request reaches PostgreSQL and nothing sets the level after it |
 | [0267](0267-the-servers-connections-start-at-read-committed.md) | The server's connections start at `READ COMMITTED`, so a database's default level changes no answer | accepted |
+| [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md) | What the server runs beside its routes is started by one function, which the image and a host both call | accepted |

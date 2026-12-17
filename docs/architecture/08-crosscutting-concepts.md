@@ -433,10 +433,10 @@ every error that answered a request, naming what was thrown by its class and cod
 row a request writes carries the same id: the route passes `request.id` to the three use-cases
 that write their row inside their own transaction — a publish, a change of examples, a
 submission — as `audit-trail.ts` does for the rest. A route or a background worker adds a line
-by naming an event from `LOG_EVENTS` in `server/server-log.ts`; the outbox, the collector and
-the sweeper are handed the app's log, and so are the database's notices. The rate limits' counter
-is made before the app, so `main.ts` hands it a log of its own by the same rule, to the same place
-(0170).
+by naming an event from `LOG_EVENTS` in `server/server-log.ts`; `startBackgroundWork` hands the
+outbox, the collector and the sweeper the app's log (0268). The database's notices and the rate
+limits' counter come before the app, so `openDatabase` is given the settings `createApp` is and
+makes a log of its own from them, by the same rule, to the same place (0170).
 
 "Every request" includes three kinds Fastify's own request line misses, because it is written
 when an answer has been sent: a request refused before routing for a URL it cannot decode or a

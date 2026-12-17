@@ -27,13 +27,17 @@ describe("the server's start on an address that would change its connections' pa
   test.each([
     ['the level the storage asks for', '?default_transaction_isolation=serializable', 'default_transaction_isolation', "the storage's"],
     ['the bound the counter asks for', '?statement_timeout=0', 'statement_timeout', "the rate limits' counter's"],
-  ])('naming %s is refused before anything connects, by the name and never the address', async (_, query, name, whose) => {
+    // Compared as written: PostgreSQL reads `1s` as the counter's 1000 ms, and the start refuses it
+    // anyway. Refusing an address that changes nothing costs a line taken out of it; reading units
+    // here would be a second parser of PostgreSQL's settings to keep in step with the first.
+    ['the bound the counter asks for, written another way', '?statement_timeout=1s', 'statement_timeout', "the rate limits' counter's"],
+  ])('giving %s another value is refused before anything connects, by the name and never the address', async (_, query, name, whose) => {
     // A start that connected before refusing — to make the schema, or to check the level — would
     // have touched the database for a server that was never going to run, and refused only once the
     // database answered.
     const failure = await startOn(query)
 
-    expect(failure).toContain(`DATABASE_URL) gives ${name}`)
+    expect(failure).toContain(`The database's address gives ${name}`)
     expect(failure).toContain(whose)
     expect(failure).not.toContain('ECONNREFUSED')
     expect(failure).not.toContain('a-database-password')

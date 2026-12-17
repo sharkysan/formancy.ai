@@ -8,7 +8,7 @@ import { EDITOR, INSTALL } from '../../site/src/angular-snippets.js'
 /**
  * The code the Angular page writes by hand, held to the packages it names; and the self-hosting
  * page's snippet for a deployment composing the server itself, held to what `@formancy/server`
- * exports.
+ * exports and to starting the work the image runs beside its routes.
  *
  * An install command and a component snippet go stale silently: a package renamed or made
  * private, an export moved, and the page goes on showing code that fails for everybody who
@@ -94,5 +94,16 @@ describe("the self-hosting page's snippet for composing the server", () => {
 
     expect(imports.map(([name]) => name)).toEqual(expect.arrayContaining(['createApp', 'openDatabase']))
     for (const [name, from] of imports) expect(exportsOf(from).has(name), `${from} does not export ${name}`).toBe(true)
+  })
+
+  test('starts the work the image runs beside its routes', () => {
+    // `createApp` starts none of it. A snippet without `startBackgroundWork` composed a server that
+    // queued every webhook delivery for ever and answered as though nothing were wrong.
+    const page = readFileSync(join(repo, 'apps', 'docs', 'src', 'content', 'docs', 'start', 'self-hosting.md'), 'utf8')
+    const section = page.slice(page.indexOf('### Composing the server yourself'))
+    const snippet = /```ts\n([\s\S]*?)```/.exec(section)?.[1] ?? ''
+
+    expect(formancyImports(snippet).map(([name]) => name)).toContain('startBackgroundWork')
+    expect(snippet).toMatch(/startBackgroundWork\(database\.storage\b/)
   })
 })
