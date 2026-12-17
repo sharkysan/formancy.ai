@@ -74,7 +74,7 @@ What it does **not** do, and must not be assumed to do:
 | Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.0 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
 | Renderer (Angular) | `@angular/core` `^22.0.0` (peer dependency), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
-| Database (server only) | PostgreSQL 17 or 18 |
+| Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every write the server makes that can wait on another request's names `READ COMMITTED` itself, so a `default_transaction_isolation` set on the server, the database or the role changes no answer ([0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). **Leave it out of `DATABASE_URL`'s query string**: postgres.js lays an address's parameters over the ones the server names, so one written there reaches the rate limits' connections, and two counts of one key at once then have one decided without a count (D19), read from postgres.js 3.4.9's option parsing. `0.14.0` names the level on none of its writes, and is right only at `READ COMMITTED`, under *Known anomalies* |
 | Deployment (server only) | Two compose files are supplied: `compose.yaml` builds from a checkout, `compose.published.yaml` runs the signed published image and requires `FORMANCY_VERSION` to be pinned, because no `latest` tag is published. Every variable `.env.example` documents is passed through by both, and following its object-store block leaves the server one store — the object store — rather than two, both checked by `packages/server/src/compose.test.ts`. Switching to the object store through compose sets `FORMANCY_FILES_DIR=""`, which only a server from `0.5.0` on reads as unset |
 | Pictures on options | A host with a strict Content Security Policy needs `img-src` to allow `data:` for pictures a document carries, and the hosts it names for the others; without it the option still works and its picture does not load ([0126](../decisions/0126-an-option-may-carry-a-picture.md)) |
 | File uploads | A thumbnail needs `createImageBitmap` and a 2D canvas, which every browser in the stylesheet row has; without them no thumbnail is drawn and the file's name is shown alone. It needs no `img-src` permission, because it is drawn from the file's bytes and no URL is involved. A figure on the progress bar needs the host's uploader to report one, which `fetch` cannot do for an upload; a cancel stops the transfer only if the uploader passes the signal on ([0130](../decisions/0130-each-file-is-its-own-upload.md)) |
@@ -348,6 +348,33 @@ version, and none is a `500`, whatever isolation level the database's sessions d
 `publishVersion` makes the same condition (`MIGRATIONS.md`;
 [0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md),
 [0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md), SAFETY-ANALYSIS E4).
+
+**`@formancy/server` through `0.14.0`, where the database's sessions default to `REPEATABLE READ`
+or `SERIALIZABLE`, answers `500` to two requests that write one row at once.** At those levels
+PostgreSQL refuses a write that waited for another transaction's row with `40001`, where at
+`READ COMMITTED`, its own default, the write is tested again against the row the other committed —
+which is what the server's writes are argued from. `postgresql.conf`, the database, a role or a
+connection string can set the default, and nothing in the server's configuration says which. A
+response sent again while its first send is being stored is a `500` rather than
+`409 submission_token_spent`, from `0.5.0`; a challenge's solution sent twice at once, a `500` rather
+than `400 challenge_spent`, from `0.2.0`; a file's bytes sent by two requests, or a lease's settle
+after another request took the file over, a `500` rather than `409 busy`, from `0.5.0`; a draft saved
+twice at once, from `0.1.0`, a form's examples kept twice, from `0.5.0`, and a form's access changed
+while a publish moves it, from `0.2.0`, a `500` for the one that waited. The rate limits' counter
+decides a count it was refused as one it could not have: of one client's two requests on one route
+at once, one is admitted uncounted, or, at a sign-in or a request to the model, refused `503`
+(SAFETY-ANALYSIS D19), and its
+sweep fails, from `0.5.0`. Two replicas' outbox workers, file collectors or challenge sweepers meeting
+on one row fail their pass, from `0.2.0`. Nothing is written half: a refused write is rolled back
+whole and its request told it failed, but what it sent is not kept where at `READ COMMITTED` it would
+have been. Reproduced on 2026-12-17 against PostgreSQL 17 at both levels, on `main` at `01bb5b71`,
+whose code for these writes is `0.14.0`'s; each earlier release is read from its code. At
+`READ COMMITTED` none of it happens, and a deployment on `0.14.0` avoids it by leaving its sessions
+there. The next release names `READ COMMITTED` on every write that can wait on another request's —
+the storage's on the write's own transaction, the counter's on its connections — so a level set on
+the server, the database or the role changes no answer; one written into `DATABASE_URL`'s query
+string still reaches the counter (*Required environment*;
+[0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)).
 
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,

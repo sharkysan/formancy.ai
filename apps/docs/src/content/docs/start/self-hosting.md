@@ -82,7 +82,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | yes | Postgres connection string |
+| `DATABASE_URL` | yes | Postgres connection string. Leave `default_transaction_isolation` out of its query string: the server names the level each write that can wait on another request's needs, so the database's or the role's default may be any, but one written here reaches the rate limits' own connections and refuses their counts at once ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). |
 | `FORMANCY_AUTH_SECRET` | in production | Signs session tokens, every draft's key and the token every form is handed out with; ≥ 32 characters. If unset, an ephemeral one is generated, and every restart ends every session, loses every draft and refuses once the response of everybody filling in a form — the server warns when it does this. Changing it does the same. |
 | `FORMANCY_ADMIN_EMAIL` / `..._PASSWORD` | first run | Creates the first admin, and **only** while no such user exists. It cannot re-seed an admin into a running installation. |
 | `FORMANCY_FILES_DIR` | no | Where uploaded bytes go on local disk. Unset — or empty — means this deployment accepts no files, which is a supported state — see [Files](/docs/concepts/files/). One replica only. Both compose files set it to their volume unless `.env` says otherwise. |

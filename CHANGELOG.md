@@ -30,6 +30,29 @@ the database's default, since at a stricter level a publish waiting on another's
 than tested again. No database change is needed
 ([0266](docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
 
+**Fixed: where the database's sessions default to `REPEATABLE READ` or `SERIALIZABLE`, two requests
+writing one row at once could be answered `500`.** At those levels PostgreSQL refuses a write that
+waited for another transaction's row with `40001`, where at its own default, `READ COMMITTED`, it
+tests the write again against the row the other committed; and `postgresql.conf`, the database, a
+role or a connection string can make either the default. So a response sent again while its first
+send was being stored was a `500` rather than `409 submission_token_spent`, from `0.5.0`; a
+challenge's solution sent twice at once was a `500` rather than `400 challenge_spent`, from `0.2.0`;
+a file's bytes sent by two requests, and a lease's settle after another request had taken the file
+over, were `500`s rather than `409 busy`, from `0.5.0`; a draft saved twice at once, from `0.1.0`, a
+form's examples kept twice, from `0.5.0`, and a form's access changed while a publish moved it, from
+`0.2.0`, were `500`s rather than saved. One client's two requests counted at once by the rate limits
+had one decided without a count — a sign-in refused `503`, a submission let through uncounted — and
+the counter's sweep could fail, from `0.5.0`; and two replicas' outbox workers, file collectors or
+challenge sweepers meeting on one row failed their pass, from `0.2.0`. Every write that can wait on
+another request's now names `READ COMMITTED`: the storage's on its own transaction, the rate limits'
+counter on its connections. Each of those races was run against PostgreSQL with its sessions at both
+stricter levels, and failed `40001` before. Nothing to configure, and nothing changes at
+`READ COMMITTED`. A `default_transaction_isolation` written into `DATABASE_URL`'s query string still
+reaches the counter's connections, since postgres.js puts the address's parameters over the server's
+own; one set anywhere else does not, since what a connection sends outranks the server's, the
+database's and the role's default
+([0267](docs/decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)).
+
 **Breaking, for anybody implementing `Storage` themselves: `publishVersion` takes a `Publication`
 and answers whether it wrote.** It took the new version, its audit row and, for a new form, the
 form's record, moved the form whatever had happened since the publish read it, which was the defect

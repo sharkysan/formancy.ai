@@ -526,6 +526,27 @@ conflict; one overtaken on every one of the server's attempts — another publis
 landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
 the body a declared one gets.
 
+## Every write that can wait on another names its isolation level (Unreleased)
+
+**The database.** Nothing to run, and nothing to configure: the server names `READ COMMITTED` on each
+write that can wait on another request's, so sessions defaulting to `REPEATABLE READ` or
+`SERIALIZABLE` change no answer
+([0267](docs/decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). One
+exception: a `default_transaction_isolation` written into `DATABASE_URL`'s own query string reaches
+the rate limits' connections, which then refuse two counts of one key at once. If yours has one,
+take it out and set the level on the database or the role instead.
+
+**If you implement `Storage` yourself** over PostgreSQL, do as 0266 asked of `publishVersion` for
+every method that updates, deletes or upserts: run it in a transaction that names `READ COMMITTED`
+— with drizzle, `db.transaction(fn, { isolationLevel: 'read committed' })` — rather than inherit
+the session's. Those are `insertSubmission`, `spendChallenge`, `forgetExpiredChallenges`,
+`leaseFile`, `settleFile`, `releaseFile`, `deleteFiles`, `updateFormAccess`, `setCurrentVersion`,
+`updateWebhook`, `updateDelivery`, `upsertDraft`, `keepExamples` and `revokeApiKey`. Each answers
+from what PostgreSQL does at that level once the request it waited on commits; at the stricter ones
+it refuses the waiting write with `40001`, and your client sees a `500` where a refusal or a write
+was meant. `packages/server/src/racing-writes.integration.test.ts` races each of them, and its
+harness, `packages/server/src/testing/in-flight.ts`, runs against any `postgres.js` address.
+
 ## A rule can withdraw an option (Unreleased)
 
 **If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's

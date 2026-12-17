@@ -6,15 +6,7 @@ import type { AuditEntry, FileRecord, Storage } from '@formancy/server-core'
 import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsText, forms, formVersions, isUuid, submissions, webhooks } from './db.js'
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
-
-/**
- * The level a publish's transaction names rather than inherits (0266). Its write is conditional, and
- * one that waited on another publish's must test its condition again against the row that publish
- * committed, which `read committed` does. At `repeatable read` or `serializable` PostgreSQL refuses
- * that write with 40001 instead, a 500, and a database, a role or a connection string can make either
- * the session's default.
- */
-const RETESTED_AFTER_A_WAIT = { isolationLevel: 'read committed' } as const
+import { RETESTED_AFTER_A_WAIT } from './isolation.js'
 
 /** The Storage port over Postgres — the mirror of server-core's in-memory one. */
 export function createPostgresStorage(sql: postgres.Sql): Storage {
@@ -62,12 +54,17 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       })
     },
 
+    // These two and every UPDATE, DELETE and upsert below can wait on another request's row, and
+    // name the level that finishes them after the wait rather than refusing them (0267).
     async updateFormAccess(formId, access) {
-      await db.update(forms).set({ accessSubmit: access.accessSubmit, allowedOrigins: access.allowedOrigins }).where(eq(forms.id, formId))
+      await db.transaction(
+        (tx) => tx.update(forms).set({ accessSubmit: access.accessSubmit, allowedOrigins: access.allowedOrigins }).where(eq(forms.id, formId)),
+        RETESTED_AFTER_A_WAIT,
+      )
     },
 
     async setCurrentVersion(formId, versionId) {
-      await db.update(forms).set({ currentVersionId: versionId }).where(eq(forms.id, formId))
+      await db.transaction((tx) => tx.update(forms).set({ currentVersionId: versionId }).where(eq(forms.id, formId)), RETESTED_AFTER_A_WAIT)
     },
 
     async insertVersion(record) {
@@ -177,7 +174,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
         // response's token names, so a conflict on the primary key is that response sent
         // again (0169). `ON CONFLICT DO NOTHING` and look at what came back, as
         // `spendChallenge` does: a second send that arrives while the first is uncommitted
-        // waits on the key, then finds it taken.
+        // waits on the key, then finds it taken — at the level named below, which finds it.
         const stored = await tx
           .insert(submissions)
           .values({
@@ -230,7 +227,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
         // behind saying it happened.
         if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
         return true
-      })
+      }, RETESTED_AFTER_A_WAIT)
     },
 
     async hasSubmission(id) {
@@ -242,19 +239,27 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // `ON CONFLICT DO NOTHING` and look at what came back: the insert is the
       // claim, and the row count is the answer. Checking first and inserting
       // second would leave a window between the two.
-      const claimed = await db
-        .insert(spentChallenges)
-        .values({ challenge, expiresAt: new Date(expiresAtIso) })
-        .onConflictDoNothing()
-        .returning({ challenge: spentChallenges.challenge })
+      const claimed = await db.transaction(
+        (tx) =>
+          tx
+            .insert(spentChallenges)
+            .values({ challenge, expiresAt: new Date(expiresAtIso) })
+            .onConflictDoNothing()
+            .returning({ challenge: spentChallenges.challenge }),
+        RETESTED_AFTER_A_WAIT,
+      )
       return claimed.length === 1
     },
 
     async forgetExpiredChallenges(beforeIso) {
-      const gone = await db
-        .delete(spentChallenges)
-        .where(lt(spentChallenges.expiresAt, new Date(beforeIso)))
-        .returning({ challenge: spentChallenges.challenge })
+      const gone = await db.transaction(
+        (tx) =>
+          tx
+            .delete(spentChallenges)
+            .where(lt(spentChallenges.expiresAt, new Date(beforeIso)))
+            .returning({ challenge: spentChallenges.challenge }),
+        RETESTED_AFTER_A_WAIT,
+      )
       return gone.length
     },
 
@@ -296,11 +301,15 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // Two requests for one file both match it; the second waits on the row lock the
       // first holds, re-reads the row once that commits, finds it held and matches nothing.
       const free = or(isNull(files.receivingUntil), lte(files.receivingUntil, new Date(nowIso)))
-      const leased = await db
-        .update(files)
-        .set({ receivingUntil: new Date(untilIso) })
-        .where(and(eq(files.id, id), eq(files.state, 'offered'), free))
-        .returning({ id: files.id })
+      const leased = await db.transaction(
+        (tx) =>
+          tx
+            .update(files)
+            .set({ receivingUntil: new Date(untilIso) })
+            .where(and(eq(files.id, id), eq(files.state, 'offered'), free))
+            .returning({ id: files.id }),
+        RETESTED_AFTER_A_WAIT,
+      )
       return leased.length === 1
     },
 
@@ -309,20 +318,28 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // a claimed file back to `stored`. Both conditions are in the UPDATE itself, so a
       // claim committed a moment ago is seen, not overwritten.
       const held = eq(files.receivingUntil, new Date(untilIso))
-      const settled = await db
-        .update(files)
-        .set({ state: 'stored', receivingUntil: null })
-        .where(and(eq(files.id, id), eq(files.state, 'offered'), held))
-        .returning({ id: files.id })
+      const settled = await db.transaction(
+        (tx) =>
+          tx
+            .update(files)
+            .set({ state: 'stored', receivingUntil: null })
+            .where(and(eq(files.id, id), eq(files.state, 'offered'), held))
+            .returning({ id: files.id }),
+        RETESTED_AFTER_A_WAIT,
+      )
       return settled.length === 1
     },
 
     async releaseFile(id, untilIso) {
-      const released = await db
-        .update(files)
-        .set({ receivingUntil: null })
-        .where(and(eq(files.id, id), eq(files.receivingUntil, new Date(untilIso))))
-        .returning({ id: files.id })
+      const released = await db.transaction(
+        (tx) =>
+          tx
+            .update(files)
+            .set({ receivingUntil: null })
+            .where(and(eq(files.id, id), eq(files.receivingUntil, new Date(untilIso))))
+            .returning({ id: files.id }),
+        RETESTED_AFTER_A_WAIT,
+      )
       return released.length === 1
     },
 
@@ -338,7 +355,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
 
     async deleteFiles(ids) {
       if (ids.length === 0) return
-      await db.delete(files).where(inArray(files.id, [...ids]))
+      await db.transaction((tx) => tx.delete(files).where(inArray(files.id, [...ids])), RETESTED_AFTER_A_WAIT)
     },
 
     async webhooksForForm(formId) {
@@ -364,13 +381,8 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // Health only. The url and the secret are not the worker's to change,
       // and a full row update here would let a failed delivery quietly
       // rewrite where the next one goes.
-      await db
-        .update(webhooks)
-        .set({
-          consecutiveFailures: record.consecutiveFailures,
-          openedAt: record.openedAt === null ? null : new Date(record.openedAt),
-        })
-        .where(eq(webhooks.id, record.id))
+      const health = { consecutiveFailures: record.consecutiveFailures, openedAt: record.openedAt === null ? null : new Date(record.openedAt) }
+      await db.transaction((tx) => tx.update(webhooks).set(health).where(eq(webhooks.id, record.id)), RETESTED_AFTER_A_WAIT)
     },
 
     async listWebhooks() {
@@ -400,15 +412,8 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
     },
 
     async updateDelivery(record) {
-      await db
-        .update(deliveries)
-        .set({
-          attempt: record.attempt,
-          nextAttemptAt: new Date(record.nextAttemptAt),
-          state: record.state,
-          lastError: record.lastError,
-        })
-        .where(eq(deliveries.id, record.id))
+      const attempt = { attempt: record.attempt, nextAttemptAt: new Date(record.nextAttemptAt), state: record.state, lastError: record.lastError }
+      await db.transaction((tx) => tx.update(deliveries).set(attempt).where(eq(deliveries.id, record.id)), RETESTED_AFTER_A_WAIT)
     },
 
     async listSubmissions() {
@@ -451,23 +456,15 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
     },
 
     async upsertDraft(record) {
-      await db
-        .insert(drafts)
-        .values({
-          id: record.id,
-          formId: record.formId,
-          formVersionId: record.formVersionId,
-          data: record.data,
-          updatedAt: new Date(record.updatedAt),
-        })
-        .onConflictDoUpdate({
-          target: [drafts.formId, drafts.id],
-          set: {
-            formVersionId: record.formVersionId,
-            data: record.data,
-            updatedAt: new Date(record.updatedAt),
-          },
-        })
+      const saved = { formVersionId: record.formVersionId, data: record.data, updatedAt: new Date(record.updatedAt) }
+      await db.transaction(
+        (tx) =>
+          tx
+            .insert(drafts)
+            .values({ id: record.id, formId: record.formId, ...saved })
+            .onConflictDoUpdate({ target: [drafts.formId, drafts.id], set: saved }),
+        RETESTED_AFTER_A_WAIT,
+      )
     },
 
     async getDraft(formId, draftId) {

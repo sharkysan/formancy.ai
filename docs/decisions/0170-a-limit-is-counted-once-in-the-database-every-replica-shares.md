@@ -1,7 +1,9 @@
 # 0170 — A limit is counted once, in the database every replica shares
 
 - **Status:** accepted; a file's bytes, which it left without a limit, limited by
-  [0172](0172-a-5xx-says-nothing-of-what-was-thrown.md)
+  [0172](0172-a-5xx-says-nothing-of-what-was-thrown.md); its connections naming their isolation
+  level, so two counts of one key at once are both counted whatever the database's default, by
+  [0267](0267-every-write-that-can-wait-on-another-names-read-committed.md)
 - **Date:** 2026-10-10
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server/src/shared-rate-limits.integration.test.ts`, on real

@@ -916,10 +916,18 @@ it is refused, `400 submission_token_required`; one the server did not sign for 
 first, with `ON CONFLICT DO NOTHING`, and when it conflicts nothing else is written — no
 delivery, no claim, no audit row — and the send is answered `409 submission_token_spent` with
 the stored id. A lookup before the replay gives a second send that answer rather than "unknown
-file" for the attachments the first one claimed. A refused attempt spends nothing. Held by
+file" for the attachments the first one claimed. A refused attempt spends nothing. The insert's
+transaction names `READ COMMITTED`, so a second send that waited on the first's uncommitted key finds
+it taken whatever level the database's sessions default to: at `REPEATABLE READ` or `SERIALIZABLE`
+PostgreSQL refused that insert with `40001` instead, and the respondent was answered `500`, through
+`0.14.0` (SOUP-DECLARATION, *Known anomalies*;
+[0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). Held by
 `packages/server-core/src/submitting.test.ts` and, on real PostgreSQL, by *a response is stored
 once* in `packages/server/src/server.integration.test.ts` — including two sends held at the
-insert until both are there, which a plain insert answers with a `500` (observed) — and by
+insert until both are there, which a plain insert answers with a `500` (observed) — by
+`packages/server/src/racing-writes.integration.test.ts`, which holds the first send's insert open
+while the second waits on it, with the sessions at each of the three levels, and failed at the two
+stricter ones before the level was named; and by
 `apps/admin/src/fill-pane.test.tsx`, *sending the response*, for the one browser client in the
 repository: it sends the draft's token once it has one, and once the response is stored — a
 `201`, or a `409 submission_token_spent` — forgets the draft and lets no save that was still
@@ -2051,11 +2059,15 @@ lease is checked again before the write, and the row is settled by a conditional
 sets the state and clears the lease — never the submission — and only while the file is
 `offered` and the lease is still that request's, so a request receiving bytes cannot write a
 claimed row
-([0153](../decisions/0153-a-file-is-received-by-one-request-at-a-time.md)). Held by
+([0153](../decisions/0153-a-file-is-received-by-one-request-at-a-time.md)). Each of those updates
+names `READ COMMITTED`, which tests its condition again once a request it waited on commits; at
+`REPEATABLE READ` or `SERIALIZABLE` the waiting one was refused `40001`, a `500`, rather than
+answered `busy` (0267). Held by
 `server.integration.test.ts` on real PostgreSQL — the sequence above observed failing before
 the change, the same with no scanner and the write held open, two leases taken at once and
-every condition of the settle — and by `uploads.test.ts` against the in-memory storage, one
-condition at a time.
+every condition of the settle — by `racing-writes.integration.test.ts`, which holds another
+request's lease open while the lease, the settle and the release under test wait on it, at each
+level, and by `uploads.test.ts` against the in-memory storage, one condition at a time.
 
 *Residual:* **a lease bounds when a write may start, not how long it takes.** A request whose
 scan and write together outlast its two minutes can write its bytes after the request that took
@@ -4257,7 +4269,13 @@ refused with a `503`.
 storage has connections are each admitted within the bound and that a form's read still answers —
 red against the first version — that a count abandoned under the lock is ended by the database,
 and that no more counts land once the lock goes than had been sent; `rate-limit-store.test.ts`
-holds every registered limit to what it declares. **The operator is told in the request log**
+holds every registered limit to what it declares. **The counter's connections name
+`READ COMMITTED` as they connect**, so two counts of one key at once are both counted whatever the
+server's, the database's or the role's default: at `REPEATABLE READ` or `SERIALIZABLE` the count that
+waited on the other's row was refused `40001`, and decided as one the counter could not have, through
+`0.14.0` (0267). `racing-writes.integration.test.ts` connects the counter as a role at each level,
+and holds that both counts land and that a sweep meeting a count does not fail — each red at the two
+stricter levels before. **The operator is told in the request log**
 (C3): `ratelimit.unanswered` at `error`, once when counting stops, naming what failed by its code —
 `RATE_LIMIT_TIMEOUT` when no answer came within the bound, `ECONNREFUSED`, PostgreSQL's SQLSTATE —
 and never by the driver's message, which names the database's address; `ratelimit.answering` once
@@ -4276,7 +4294,11 @@ about the database*). Meanwhile the public plane has no limit (C1, C5), and each
 waits up to a second first. The counter's four connections count against the database's own limit
 on connections; where `max_connections` leaves no room for them, the counter cannot connect and
 every limit behaves as though it could not answer — a refused connection is what
-`rate-limit-store.test.ts` counts over. **The log does not count what went uncounted**: a request
+`rate-limit-store.test.ts` counts over. **A `default_transaction_isolation` in `DATABASE_URL`'s
+query string is the one level the counter does not outrank**: postgres.js lays the address's
+parameters over its own, read from its 3.4.9 option parsing, so a stricter level written there
+brings back the refused counts above; the SOUP declaration's *Required environment* says to leave
+it out. **The log does not count what went uncounted**: a request
 admitted without a count has an ordinary request line, and the one event says when that began, not
 how many followed. With `FORMANCY_LOG_LEVEL` at `off` or `fatal`, nothing says it at all.
 
@@ -4487,7 +4509,9 @@ the form's row while the write waits on it; both failed on the code before the f
 with the overwrite and with the `500`s. The write names `READ COMMITTED` on its
 transaction rather than inherit the session's level, and the waiting cases run again
 with the sessions at `REPEATABLE READ` and at `SERIALIZABLE`, where without that name
-both writes that waited on a commit failed with `40001`, a `500`. What it does not reach: the storage's port
+both writes that waited on a commit failed with `40001`, a `500`; every other write the server makes
+that can wait on another request's now names it too
+([0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). What it does not reach: the storage's port
 also offers `setCurrentVersion` and `insertVersion`, which move a form or add a version
 without the condition. Nothing in the server calls them; a revert, an import or an
 unpublish written over them would open the same span for itself, and a manufacturer

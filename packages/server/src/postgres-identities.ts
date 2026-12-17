@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { Role, Storage } from '@formancy/server-core'
 import { apiKeys, fitsText, users } from './db.js'
+import { RETESTED_AFTER_A_WAIT } from './isolation.js'
 
 /**
  * Who may use the management plane, over PostgreSQL: users with a password and API keys, each
@@ -66,10 +67,15 @@ export function identitiesStorage(
     },
 
     async revokeApiKey(id, atIso) {
-      await db
-        .update(apiKeys)
-        .set({ revokedAt: new Date(atIso) })
-        .where(eq(apiKeys.id, id))
+      // An UPDATE another revocation can hold, at the level that finishes it after the wait (0267).
+      await db.transaction(
+        (tx) =>
+          tx
+            .update(apiKeys)
+            .set({ revokedAt: new Date(atIso) })
+            .where(eq(apiKeys.id, id)),
+        RETESTED_AFTER_A_WAIT,
+      )
     },
   }
 }

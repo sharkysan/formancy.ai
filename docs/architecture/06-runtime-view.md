@@ -100,7 +100,7 @@ POST /f/contact-us/submissions
                                             ├─ claim the files it names
                                             ├─ write the audit row
                                             └─ enqueue the webhook job
-                                                 …all in ONE transaction
+                                                 …all in ONE transaction, at READ COMMITTED (§8.14)
 ```
 
 **A response is stored once** ([0169](../decisions/0169-a-response-is-stored-once.md)). The
@@ -361,7 +361,8 @@ back to `stored` with no submission — for the collector, a day later
 ([0153](../decisions/0153-a-file-is-received-by-one-request-at-a-time.md)).
 
 Every guarded write is one conditional `UPDATE` whose row count is the answer, so two requests
-racing each other are decided by the database rather than by whichever check ran first. Every
+racing each other are decided by the database rather than by whichever check ran first — at
+`READ COMMITTED`, named on each, which tests the second again once the first commits (§8.14). Every
 way out of the `PUT` that keeps nothing releases the lease before it replies, so a `PUT` of the
 same file sent again, as the reply invites, is not refused as busy; a release that fails leaves
 the reply as it was, and the lease runs out on its own. A write that outlasts its lease is the

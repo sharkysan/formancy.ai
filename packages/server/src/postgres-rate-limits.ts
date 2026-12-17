@@ -1,6 +1,7 @@
 import postgres from 'postgres'
 import type { FastifyBaseLogger } from 'fastify'
 import type { FastifyRateLimitStore, FastifyRateLimitStoreCtor } from '@fastify/rate-limit'
+import { RETESTED_AFTER_A_WAIT } from './isolation.js'
 import { databaseNotices } from './server-log.js'
 
 /**
@@ -90,7 +91,11 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
   const log = options.log
   const sql = postgres(databaseUrl, {
     max: COUNTER_CONNECTIONS,
-    connection: { statement_timeout: timeoutMs },
+    // The level on the connection rather than on each count (0267): a count is one statement,
+    // pipelined, and a transaction around each would hold a connection per count and undo that.
+    // Sent at connect, it outranks the server's, the database's and the role's default. One written
+    // into the address's own query string replaces it: postgres.js lays those over the ones here.
+    connection: { statement_timeout: timeoutMs, default_transaction_isolation: RETESTED_AFTER_A_WAIT.isolationLevel },
     // By their code, as storage's are, rather than printed whole by the driver.
     onnotice: databaseNotices(log),
   })
