@@ -2,6 +2,9 @@ export { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js
 export { createPostgresStorage } from './postgres-storage.js'
 // The level the storage's pool must start its connections at, and the check that they do (0267).
 export { confirmReadCommitted, SESSIONS_AT_READ_COMMITTED } from './isolation.js'
+// The database as the server's own start opens it, for a deployment composing `createApp` itself.
+export { openDatabase } from './open-database.js'
+export type { OpenedDatabase } from './open-database.js'
 // Every rate limit counted in the database the replicas share (0170).
 export { createPostgresRateLimitStore } from './postgres-rate-limits.js'
 export type { PostgresRateLimitOptions, PostgresRateLimits } from './postgres-rate-limits.js'

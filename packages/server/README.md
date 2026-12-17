@@ -57,4 +57,11 @@ browser's word, the server cannot tell it from one your proxy set, and
 `request.ip` is only as good as `FORMANCY_TRUST_PROXY`
 ([0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
 
+A deployment that composes `createApp` itself opens the database with `openDatabase`, as the
+image does: it refuses an address that would change what the server's connections ask for, confirms
+they start at `READ COMMITTED`, and makes the schema. A pool of your own must ask for that level
+with `SESSIONS_AT_READ_COMMITTED`. The self-hosting page's *Composing the server yourself* has the
+snippet
+([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
+
 Docs: `apps/docs` (Quickstart: self-hosting) for the full endpoint walk-through.

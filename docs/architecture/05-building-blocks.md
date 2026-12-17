@@ -781,7 +781,15 @@ refused by `server/nul-characters.ts`, one hook on the root instance before any 
 ([0173](../decisions/0173-a-nul-character-names-nothing-and-a-body-with-one-is-refused.md)). The
 storage's users and API keys moved to `server/postgres-identities.ts` when that check would have
 taken `postgres-storage.ts` past the size budget: who may sign in changes for its own reason, as a
-form's examples do.
+form's examples do. `server/isolation.ts` holds the level every connection the server writes on asks
+for as it starts, `SESSIONS_AT_READ_COMMITTED`; the refusals of a pool that does not ask for it and
+of an address that would replace what a pool asks for, which `postgres-storage.ts`,
+`postgres-rate-limits.ts` and `open-database.ts` make before anything connects; and
+`confirmReadCommitted`, the check at start that a connection got it.
+`server/open-database.ts` holds `openDatabase`, the database as the server starts on it — the
+storage and the counter, refused before anything connects, then the check, then the schema — which
+`main.ts` calls and a deployment composing `createApp` itself can
+([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
 `server/header-values.ts` makes a response header's value from data — a file's name, a form's
 path — in what Node will write, and is the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).

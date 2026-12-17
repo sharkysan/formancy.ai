@@ -54,31 +54,48 @@ before, against PostgreSQL in Docker on one machine
 the figures, beside those of naming the level on a transaction around each write, which cost three
 round trips).
 
-**Changed: the server refuses to start where its connections do not start at `READ COMMITTED`**, saying why:
-a connection pooler between it and the database may drop a startup parameter it does not know, and
-the server's writes would then run at the database's default with nothing saying so. A deployment
-behind one, in front of a stricter default, now fails at start rather than when two requests first
-meet on a row; let the pooler pass `default_transaction_isolation` on, or connect directly. The
-check asks one connection at start and sees nothing after it (0267 lists what it cannot see).
+**Changed: the server refuses to start where its connections do not start at `READ COMMITTED`, and a
+connection pooler that does not know `default_transaction_isolation` may stop it connecting at
+all.** Before it makes anything in the database, the server asks one connection what level it
+started at, and refuses to start, saying so, when that is not `read committed` although it asked:
+something set the level after the request, for each connection, and the server's writes would run
+at that level with nothing saying so. A connection pooler between the server and the database does
+one of two things with a startup parameter it does not know — no pooler was run for this release.
+One that drops it leaves the connections at the database's default: a stricter default now stops
+the server at start, where it answered `500` when two requests first met on a row; at
+`READ COMMITTED` the server starts, and is right until somebody changes that default. One that
+refuses it refuses the connection: the server cannot connect, and the error is the pooler's, not
+formancy's. The storage's connections send the parameter from this release, so a pooler told to let
+through only `statement_timeout`, which the rate limits' connections have sent since `0.5.0`, is now
+sent one it does not know. What holds whatever the pooler does with it is the database's or the
+role's own default kept at `READ COMMITTED`, PostgreSQL's own, which the start check then confirms —
+once, at start ([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md) lists
+what it cannot see).
 
 **Breaking, for anybody handing `createPostgresStorage` a pool of their own: the pool must ask for
-`READ COMMITTED`.** Make it with `postgres(url, { connection: SESSIONS_AT_READ_COMMITTED })`, now
-exported; the storage throws as it is made, naming the parameter, on a pool that does not ask for
-the level or whose address replaces it, because every write it makes is argued from that level and
-would otherwise inherit whatever the database says. `confirmReadCommitted(pool)`, also exported,
-makes the server's start check. Nothing changes for a deployment of the server itself.
+`READ COMMITTED`.** Merge `SESSIONS_AT_READ_COMMITTED`, now exported, into the pool's connection
+parameters — `postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — and run
+`confirmReadCommitted(pool)`, also exported, where you start; or call `openDatabase(url)`, exported
+too, which opens the database as the server's own start does: the storage and the rate limits'
+counter, each refused before anything connects if the address would change what it asks for, then
+the level confirmed, then the schema. The storage throws as it is made, naming the parameter, on a
+pool that does not ask for the level or asks for another, because every write it makes is argued
+from that level and would otherwise run at whatever the database says. The self-hosting page shows
+a deployment composing `createApp` itself. Nothing changes for a deployment of the server's image.
 
 **Fixed: a `statement_timeout` in `DATABASE_URL` undid the rate limits' bound, from `0.5.0`; the
-server now refuses to start on one, and on a `default_transaction_isolation` there.** The counter
+server now refuses to start, before it connects, on an address giving it, or
+`default_transaction_isolation`, a value other than the one its connections ask for.** The counter
 ends a count it has given up on through its connections' `statement_timeout` (0170), and postgres.js
 lays an address's own parameters over the ones the counter names, so `?statement_timeout=0` let an
 abandoned count go on holding one of its four connections, and `?default_transaction_isolation=…`
 would bring back the refused counts above — each silently, read from `0.5.0`'s code and from
 postgres.js 3.4.9's, which every release since has used. The check reads the driver's own merge, in
 any case, for the storage's pool as for the counter's, and the refusal names the parameter, never
-the address. An address's `options` is left alone: PostgreSQL applies it before the parameters,
-which outrank it, measured. A deployment with either in its address no longer starts until it is
-taken out; set it on the database or the role if the rest of the server needs it
+the address; an address giving the same value starts. An address's `options` is left alone:
+PostgreSQL applies it before the parameters, which outrank it, measured. A deployment whose address
+gives either another value no longer starts until it is taken out; set it on the database or the
+role if the rest of the server needs it
 ([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
 
 **Breaking, for anybody implementing `Storage` themselves: `publishVersion` takes a `Publication`

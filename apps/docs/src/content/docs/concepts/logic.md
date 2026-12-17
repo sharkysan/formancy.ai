@@ -746,7 +746,8 @@ previewing `hasRole("admin")` sees the form as it is for somebody who is not an 
 example about a role runs only for a caller that names the viewer.
 
 The server replays a response with the roles its deployment hands it, never with anything a browser
-sent. `@formancy/server` takes them from `senderRoles`, a function you pass `createApp`
+sent. `@formancy/server` takes them from `senderRoles`, a function you pass `createApp` when you
+[compose the server yourself](/docs/start/self-hosting/#composing-the-server-yourself)
 ([0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)):
 
 ```ts

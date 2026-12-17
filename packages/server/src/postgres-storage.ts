@@ -6,17 +6,17 @@ import type { AuditEntry, FileRecord, Storage } from '@formancy/server-core'
 import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsText, forms, formVersions, isUuid, submissions, webhooks } from './db.js'
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
-import { refuseWhatTheAddressReplaces, SESSIONS_AT_READ_COMMITTED } from './isolation.js'
+import { refuseAPoolNotAtReadCommitted } from './isolation.js'
 
 /**
  * The Storage port over Postgres — the mirror of server-core's in-memory one.
  *
  * Every write here is argued from what PostgreSQL does at `read committed`, and is made at the
  * level the pool's connections start at, so it throws as it is made, before it connects, when
- * they would start at another (0267).
+ * they do not ask for that one (0267).
  */
 export function createPostgresStorage(sql: postgres.Sql): Storage {
-  refuseWhatTheAddressReplaces(sql, SESSIONS_AT_READ_COMMITTED, 'the storage')
+  refuseAPoolNotAtReadCommitted(sql)
   const db = drizzle(sql)
 
   return {

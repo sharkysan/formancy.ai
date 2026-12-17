@@ -6,8 +6,8 @@
   level on a publish's transaction and left the adapter's other writes at the session's, and whose
   named level this replaces with the connection's; and
   [0170](0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md), whose counter's own
-  connections now ask for it as they connect, and refuse an address that would replace it or the
-  `statement_timeout` 0170 bounds a count by
+  connections now ask for it as they connect, and refuse an address giving it, or the
+  `statement_timeout` 0170 bounds a count by, another value
 - **Deciders:** Daniel Bacher
 - **Verified by:**
   - **`packages/server/src/racing-writes.integration.test.ts`**, on real PostgreSQL through
@@ -50,19 +50,33 @@
     `SERIALIZABLE`, as a pooler that dropped the parameter would leave them, and passes the
     server's. With the parameter taken out of the test's pool, the first two cases failed; with the
     check made to pass everything, its refusal failed.
+  - **`packages/server/src/open-database.integration.test.ts`**, the server's start as `main.ts`
+    makes it, through `openDatabase`, on real PostgreSQL 17: on a database with a login event
+    trigger setting the level to `SERIALIZABLE` — which outranks the parameter the server sends, as
+    a session's own setting does, and stands in for a pooler that drops it — the start is refused
+    with the check's line, and the database has none of the server's tables; on one without, it
+    opens, with them. With the check taken out of `openDatabase` the refusal case failed, the start
+    resolving; with the check moved after the schema it failed on the tables.
+  - **`packages/server/src/open-database.test.ts`**: the start on an address giving the level or
+    the counter's `statement_timeout` another value is refused by the parameter's name, without the
+    address, and before anything connects — no `ECONNREFUSED` from the address nothing listens on —
+    and one naming neither gets as far as connecting. With the counter made after the schema, as
+    `main.ts` first made it, the `statement_timeout` case failed on `ECONNREFUSED`.
   - **`packages/server/src/isolation.test.ts`**: `createPostgresStorage` refuses, as it is made, a
-    pool that does not ask for the level and one whose address replaces it, in its own case or in
-    capitals — by the parameter's name and without the address — and takes one asking for it, with
-    the same level in another case in its address or other parameters beside it. With the refusal
-    taken out, the three refusals failed.
-  - **`packages/server/src/rate-limit-store.test.ts`**: an address naming
-    `default_transaction_isolation` or `statement_timeout`, in capitals too, is refused as the
-    counter is made, by the parameter's name and without the address; one naming what the counter
-    names anyway, neither, or either inside `options`, is not.
+    pool that does not ask for the level, saying to merge `SESSIONS_AT_READ_COMMITTED` into its own
+    parameters; one whose own parameters ask for another, without blaming the address; and one whose
+    address does, in its own case or in capitals — by the parameter's name and without the address
+    — and takes one asking for it, with the same level in another case in its address or other
+    parameters beside it. With the refusal taken out, the four refusals failed, and with the earlier
+    messages, which blamed `DATABASE_URL` whatever had named the level, so did they.
+  - **`packages/server/src/rate-limit-store.test.ts`**: an address giving
+    `default_transaction_isolation` or `statement_timeout` another value, in capitals too, is
+    refused as the counter is made, by the parameter's name and without the address; one giving
+    what the counter asks for anyway, neither, or either inside `options`, is not.
   - **CI's `container` job**, which starts the image against no database and fails unless the server
     gets as far as connecting: a server whose pool did not ask for the level stops at the storage's
     refusal before that. Run on 2026-12-17 with the built server rather than the image, with
-    `main.ts`'s pool made without the parameter: the refusal, and no `ECONNREFUSED`.
+    `openDatabase`'s pool made without the parameter: the refusal, and no `ECONNREFUSED`.
   - **`packages/server/src/publish-race.integration.test.ts`**, 0266's, on the same harness,
     `packages/server/src/testing/in-flight.ts`.
   - **What it costs**, measured by `packages/server/bench/isolation.mjs`, under *Consequences*.
@@ -121,8 +135,9 @@ miss 0266 had fixed once. Nothing would have stopped a fifteenth.
 
 **Every connection the server writes on asks for `READ COMMITTED` as it starts**, with the startup
 parameter `default_transaction_isolation`. The parameters are `SESSIONS_AT_READ_COMMITTED` in
-`packages/server/src/isolation.ts`, which holds the argument; `main.ts`'s pool and the rate limits'
-connections are made with them.
+`packages/server/src/isolation.ts`, which holds the argument; the storage's pool and the rate limits'
+connections are made with them by `openDatabase` in `open-database.ts`, which is how `main.ts` opens
+the database.
 
 - **On the connection, not on each write.** PostgreSQL ranks a parameter sent at connect above every
   default a deployment can set — `postgresql.conf` and `ALTER SYSTEM`, `ALTER DATABASE`,
@@ -133,30 +148,37 @@ connections are made with them.
   tomorrow is at it without its author knowing there is a level.
 - **The storage refuses a pool that does not ask for it.** `createPostgresStorage(sql)` is exported,
   and a host makes its own pool; it reads the parameters the pool will send as it is handed one, and
-  throws, by the parameter's name, when they do not ask for `READ COMMITTED`, and when the pool's
-  address replaces it. postgres.js lays the parameters of an address's own query string over the
-  ones its caller names — read from postgres.js 3.4.9's option parsing — so
-  `?default_transaction_isolation=…` in `DATABASE_URL` would bring the stricter level back. The check
-  reads the driver's own merge, `sql.options.connection`, so it follows whatever precedence the
-  installed postgres.js has rather than parsing the address a second way, and it compares names in
-  any case, as PostgreSQL reads them: the same name in other capitals is sent as well, and
-  PostgreSQL takes the later. An address's `options` is not refused: PostgreSQL applies it before
+  throws, by the parameter's name, when they do not ask for `READ COMMITTED` — saying to merge
+  `SESSIONS_AT_READ_COMMITTED` into the pool's own — and when they ask for another. postgres.js lays
+  the parameters of an address's own query string over the ones its caller names — read from
+  postgres.js 3.4.9's option parsing — so `?default_transaction_isolation=…` in `DATABASE_URL` would
+  bring the stricter level back. The check reads the driver's own merge, `sql.options.connection`,
+  so it follows whatever precedence the installed postgres.js has rather than parsing the address a
+  second way, and it compares names in any case, as PostgreSQL reads them: the same name in other
+  capitals is sent as well, and PostgreSQL takes the later. The merge keeps no query string, so the
+  storage cannot tell a level named in a host's own parameters from one its address laid over them,
+  and its refusal names both. An address's `options` is not refused: PostgreSQL applies it before
   the parameters, which outrank it — measured.
-- **The rate limits' counter refuses an address that would replace either of its parameters**, the
-  level or the `statement_timeout` beside it, by the same function: `?statement_timeout=…` would void
-  0170's bound, as it could since `0.5.0`.
-- **The server checks the level at start.** After the schema, `main.ts` asks one connection what it
-  started at, and refuses to start, saying why, if that is not `read committed`. A connection pooler
-  between the server and the database may drop a startup parameter it does not know rather than
-  pass it on, and every write would then run at the database's default with nothing saying so;
-  the check is that something. `confirmReadCommitted` is exported for a host to do the same.
+- **The start refuses, before anything connects, an address giving either of the parameters the
+  server sends another value**: the level, and the rate limits' counter's `statement_timeout`, which
+  `?statement_timeout=…` would void, voiding 0170's bound as it could since `0.5.0`. `openDatabase`
+  knows what it gave each pool, so a difference can only be the address's, and the refusal names
+  `DATABASE_URL`. An address giving the same value starts.
+- **The server checks the level at start.** Before it makes the schema, `openDatabase` asks one
+  connection what it started at, and refuses to start, saying why, if that is not `read committed`.
+  Something can set the level after the request, for each connection — a connection pooler that
+  drops a startup parameter it does not know rather than pass it on, a login event trigger — and
+  every write would then run at that level with nothing saying so; the check is that something.
+  Before the schema, because no table is needed to ask, and a deployment that is not going to start
+  is then left as it was. `confirmReadCommitted` and `openDatabase` are exported for a host to start
+  the same way.
 - **A transaction keeps its transaction and names no level.** The publish's, the submission's and
   the examples' run at the connection's level like every other write. 0266's level named on the
   publish's transaction is taken off: named on the three transactions, it would guard those three
   against a connection whose level changed under the server — the one case the start check cannot
   see — and leave every single statement, most of the server's writes, exposed to the same, at a
-  round trip on every submission and every publish. A defence for a few that reads like one for all; one place sets the
-  level, and that is where a reader looks.
+  round trip on every submission and every publish. A defence for a few that reads like one for all;
+  one place sets the level, and that is where a reader looks.
 - **No write here needs a stronger level.** Each decision between two requests is a single
   conditional statement whose row count is the answer, which is what `READ COMMITTED` finishes
   correctly. One pair does not decide that way, and is not this record's: the collector reads the
@@ -177,10 +199,11 @@ The ports and their answers do not change; at `READ COMMITTED` nothing changes, 
 **What it costs a write: nothing measurable.** Measured on 2026-12-17 by
 `packages/server/bench/isolation.mjs` (`pnpm build`, then `pnpm bench:isolation` in
 `packages/server`) on an Intel Core i9-10900K (20 threads, 32 GiB) under Windows 11, with
-PostgreSQL 17.11 in Docker Desktop and Node 24.21.0: the median of 9 runs of 200 writes, each figure
-the range over the runs — two with the adapters of `01bb5b71`, which named no level on these writes;
-four with those of `1a770b97`, this pull request's earlier revision, which named it on a transaction
-around every write (*Alternatives*); three with this record's.
+PostgreSQL 17.11 in Docker Desktop and Node 24.21.0. Each invocation of the bench reports, per write,
+the median of 9 passes of 200 writes; it was invoked twice with the adapters of `01bb5b71`, which
+named no level on these writes, four times with those of `1a770b97`, this pull request's earlier
+revision, which named it on a transaction around every write (*Alternatives*), and three times with
+this record's, and each figure is the range of those medians.
 
 | Per write | `01bb5b71`, one after another | `1a770b97` | this | `01bb5b71`, 200 at once on the pool of ten | `1a770b97` | this |
 |---|---|---|---|---|---|---|
@@ -189,30 +212,37 @@ around every write (*Alternatives*); three with this record's.
 | `leaseFile`, an upload taking its file | 2.43–2.51 ms | 4.06–4.08 ms | 2.39–2.43 ms | 0.42 ms | 0.72–0.73 ms | 0.41–0.42 ms |
 | `recordAudit`, a plain insert | 2.16–2.18 ms | 3.81–3.98 ms | 2.19–2.22 ms | 0.37–0.38 ms | 0.67–0.68 ms | 0.37–0.38 ms |
 
-One round trip, a `SELECT 1`, measured 0.57 to 0.61 ms in this record's runs: the 1.6 to 1.8 ms a
+One round trip, a `SELECT 1`, measured 0.57 to 0.61 ms in this record's invocations: the 1.6 to 1.8 ms a
 write gained on a transaction of its own is the three round trips it added, and the parameter, sent
 once as a connection opens, adds none. Docker Desktop's forwarded port makes a round trip long; no
 other setup was measured.
 
 **What it costs a host.** A pool handed to `createPostgresStorage` must now ask for the level —
-`postgres(url, { connection: SESSIONS_AT_READ_COMMITTED })`, both exported — or the storage throws as
-it is made, saying how. A host whose database stays at `READ COMMITTED` gains nothing from the line
-and must still write it; the alternative was a storage that is right only on the pool `main.ts`
-makes.
+`postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — or the storage throws
+as it is made, saying how; `openDatabase(url)` opens the database as the server does instead. A host
+whose database stays at `READ COMMITTED` gains nothing from the line and must still write it; the
+alternative was a storage that is right only on the pool the server makes.
 
-**A deployment can be refused at start.** One whose `DATABASE_URL` names
-`default_transaction_isolation` or `statement_timeout` did not fail before and does now, with a line
-naming the parameter and saying to take it out. So does one whose connections start at another
-level although the server asked, which is a pooler that dropped the parameter in front of a database
-whose default is stricter. That is the point: the alternative was answering `500` when two requests
-first met on a row.
+**A deployment can be refused at start, or not connect.** One whose `DATABASE_URL` gives
+`default_transaction_isolation` or `statement_timeout` another value than the server's did not fail
+before and does now, before it connects, with a line naming the parameter and saying to take it out.
+So does one whose connections start at another level although the server asked — a connection
+pooler that drops the parameter in front of a database whose default is stricter, a login trigger
+that sets it. That is the point: the alternative was answering `500` when two requests first met on
+a row. A pooler that refuses a startup parameter it does not know refuses the storage's connections,
+which send one from this record on — one told to let through only the `statement_timeout` the
+counter has sent since `0.5.0` among them — and the server cannot connect, with the pooler's error.
+No pooler was run. What holds whatever a pooler does with the parameter is the database's or the
+role's own default kept at `READ COMMITTED`, which the start check then confirms.
 
-**What it does not do.** The start check asks one connection, once. It cannot see a pooler that
-passes the parameter on for that connection and not for a later one, a default changed after start
-behind a pooler that drops the parameter, or a server connection another of a pooler's clients has
-set to another level; and a pooler dropping the parameter in front of a database at
-`READ COMMITTED` passes it, rightly, until that default changes. None of those was run; no pooler
-was. It does not change a race whose answer does not depend on the level: two accounts for one
+**What it does not do.** The start check asks one connection, once, and one of the storage's. It
+cannot see a pooler that passes the parameter on for that connection and not for a later one, a
+default changed after start behind a pooler that drops the parameter, a login trigger made after
+start, or a server connection another of a pooler's clients has set to another level; and a pooler
+dropping the parameter in front of a database at `READ COMMITTED` passes it, rightly, until that
+default changes. Of those, only the trigger was run, before start. The rate limits' counter's
+connections are not asked: they go to the same address, as the same role, asking for the same
+level, and their `statement_timeout` is checked nowhere (*Alternatives*). It does not change a race whose answer does not depend on the level: two accounts for one
 email, refused `23505`; two different responses naming one file, whose loser's claim matches no row
 and throws to roll its submission back — read from the code, not run here; and the collector
 deleting a file a submission has just claimed (B10). It says nothing about a host's own queries on
@@ -255,6 +285,17 @@ Refused, an address that changes nothing would have stopped the server.
 
 **Name the level on the transactions as well, as a second defence.** Decided against above: it
 covers the three transactions, and none of the single statements, against the case it is for.
+
+**Check the counter's connections at start too, their level and their `statement_timeout`.** The
+level would add little: the counter's connections go to the storage's address as its role and ask
+for the same level, so what sets the level after the request for one sets it for the other, unless
+it tells them apart. The timeout would refuse every deployment whose pooler drops a startup
+parameter it does not know — the counter's `statement_timeout`, since `0.5.0`, among them — and
+leave it no remedy short of taking the pooler away: a database or role default cannot stand in for
+it, because the count's bound, a second, would then bound every query the storage makes. What the
+missing bound costs is a count given up on holding one of the counter's four connections until
+PostgreSQL answers it, and then counted, where the bound would have ended it; SAFETY-ANALYSIS D19
+says it is checked nowhere.
 
 **Retry a write refused with `40001`.** Correct for one statement, and what PostgreSQL's
 documentation asks of an application at the stricter levels. But it is a loop where a level does

@@ -3,8 +3,8 @@
 - **Status:** accepted; a file's bytes, which it left without a limit, limited by
   [0172](0172-a-5xx-says-nothing-of-what-was-thrown.md); its connections asking for their isolation
   level as they start, so two counts of one key at once are both counted whatever the database's
-  default, and refusing to start on an address that would replace that level or the
-  `statement_timeout` this record bounds a count by, by
+  default, and refusing to start on an address giving that level or the `statement_timeout` this
+  record bounds a count by another value, by
   [0267](0267-the-servers-connections-start-at-read-committed.md)
 - **Date:** 2026-10-10
 - **Deciders:** Daniel Bacher

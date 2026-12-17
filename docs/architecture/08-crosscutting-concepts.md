@@ -587,13 +587,14 @@ rest):
   opens, so a default changed after start does not reach the pool either — measured, in
   `isolation.integration.test.ts`. A single write, a transaction and a read are each at the level,
   with no round trip more, and no write names it.
-- **The storage refuses a pool that does not ask for it**, or whose address replaces it, as the pool
-  is handed in: `createPostgresStorage` is exported over a pool a host makes. The rate limits'
-  counter, which makes its own connections, refuses an address that would replace the level or its
-  `statement_timeout`, by the same function.
-- **The server checks at start** that a connection did start at `read committed`, and refuses to
-  start otherwise: a connection pooler may drop a startup parameter it does not know. One connection,
-  once — 0267 lists what that cannot see.
+- **The storage refuses a pool that does not ask for it**, or asks for another, as the pool is handed
+  in: `createPostgresStorage` is exported over a pool a host makes. The server's start,
+  `openDatabase`, refuses before anything connects an address giving the level, or the rate limits'
+  counter's `statement_timeout`, another value than the one it asks for.
+- **The server checks at start**, before it makes the schema, that a connection did start at
+  `read committed`, and refuses to start otherwise: something can set the level after the request,
+  for each connection — a connection pooler that drops a startup parameter it does not know, a login
+  trigger. One connection of the storage's, once — 0267 lists what that cannot see.
 
 **Three races the level does not decide**, and the rule does not claim:
 

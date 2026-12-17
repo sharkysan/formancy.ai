@@ -26,28 +26,49 @@ const LEVEL = 'default_transaction_isolation'
 const ASKED = SESSIONS_AT_READ_COMMITTED[LEVEL]
 
 /**
- * Throws, by the parameter's name and never the address, unless every connection `sql` opens sends
- * each of `given` as given. `whose` is what the pool is for, in what it says.
+ * Throws unless every connection `sql` opens asks for `read committed`, which every write the
+ * storage makes is argued from: by the parameter's name, never the address, which carries the
+ * database's password. Settled as the pool is handed over, without a connection.
  *
- * Settled as the pool is made, without a connection: postgres.js lays the address's own parameters
- * over the ones it was handed, so an address naming one sends that instead, and one naming it in
- * other capitals sends both, which PostgreSQL reads as one name and takes the later of. An
- * address's `options` is not one of them: PostgreSQL applies it before the parameters, which
- * outrank it (`isolation.integration.test.ts`).
+ * A pool asking for another level asks for it in the parameters it was made with or in its
+ * address's query string, which postgres.js lays over them, and the merge keeps no query string to
+ * tell the two apart, so this names both. `refuseAnAddressOverriding`, for a pool whose maker knows
+ * what it gave, names the address.
  */
-export function refuseWhatTheAddressReplaces(sql: postgres.Sql, given: Readonly<Record<string, string | number>>, whose: string): void {
+export function refuseAPoolNotAtReadCommitted(sql: postgres.Sql): void {
+  // Every spelling: postgres.js sends each, and PostgreSQL reads them as one name and takes the later.
+  const asked = Object.entries(sql.options.connection)
+    .filter(([name]) => name.toLowerCase() === LEVEL)
+    .map(([, value]) => String(value).toLowerCase())
+  if (asked.length === 0) {
+    throw new Error(
+      `The pool the storage was given does not ask for ${LEVEL}, so its connections would start at whatever the database or the role says, and every write the storage makes is argued from ${ASKED}. Merge SESSIONS_AT_READ_COMMITTED, exported beside the storage, into the pool's connection parameters: postgres(address, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } }).`,
+    )
+  }
+  const other = asked.find((value) => value !== ASKED)
+  if (other !== undefined) {
+    throw new Error(
+      `The pool the storage was given asks for ${LEVEL} '${other}', and every write the storage makes is argued from '${ASKED}'. It is named either in the connection parameters the pool was made with or in its address's query string, which postgres.js lays over them: take it out of both, and merge SESSIONS_AT_READ_COMMITTED into the parameters.`,
+    )
+  }
+}
+
+/**
+ * Throws unless every connection `sql` opens sends each of `given` with the value given, where
+ * `given` is what its maker handed postgres.js: a difference can then only be the address's own
+ * query string, which postgres.js lays over the parameters its caller names, so this names the
+ * address — the parameter, never the address itself. `whose` is what the connections are for.
+ *
+ * The same name in other capitals is sent as well, and PostgreSQL takes the later. An address's
+ * `options` is not one of them: PostgreSQL applies it before the parameters, which outrank it
+ * (`isolation.integration.test.ts`).
+ */
+export function refuseAnAddressOverriding(sql: postgres.Sql, given: Readonly<Record<string, string | number>>, whose: string): void {
   const sent = Object.entries(sql.options.connection)
   for (const [name, value] of Object.entries(given)) {
-    const named = sent.filter(([key]) => key.toLowerCase() === name)
-    if (named.length === 0) {
+    if (sent.some(([key, set]) => key.toLowerCase() === name && String(set).toLowerCase() !== String(value).toLowerCase())) {
       throw new Error(
-        `The pool ${whose} was given does not set ${name}, so its connections would start at whatever the database or the role says. Make it with postgres(address, { connection: { ${name}: '${String(value)}' } }).`,
-      )
-    }
-    if (named.some(([, set]) => String(set).toLowerCase() !== String(value).toLowerCase())) {
-      // The address is not repeated: it carries the database's password.
-      throw new Error(
-        `The database's address (DATABASE_URL) sets ${name}, which ${whose}'s connections set themselves and postgres.js would let it replace. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
+        `The database's address (DATABASE_URL) gives ${name} a value other than the one ${whose}'s connections ask for, and postgres.js would let it replace theirs. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
       )
     }
   }
@@ -55,22 +76,23 @@ export function refuseWhatTheAddressReplaces(sql: postgres.Sql, given: Readonly<
 
 /**
  * Throws unless a connection of `sql` started at `read committed`, which is what PostgreSQL says
- * rather than what the pool asked for. Between them a connection pooler may drop a parameter it
- * does not know instead of passing it on, and every write would then run at the database's default
- * with nothing saying so: this says so, as the server starts.
+ * rather than what the pool asked for. Something can set the level per connection after the
+ * request for it — a connection pooler that drops a startup parameter it does not know instead of
+ * passing it on, a login event trigger — and every write would then run at another level with
+ * nothing saying so: this says so, as the server starts.
  *
  * It asks one connection, once. A pooler that passes the parameter on for that connection and not
- * for a later one, a default changed after start behind a pooler that drops the parameter, and a
- * server connection another of a pooler's clients set to another level are past it; and a pooler
- * that drops the parameter in front of a database whose default is `read committed` passes it,
- * rightly, until that default changes.
+ * for a later one, a default changed after start behind a pooler that drops the parameter, a login
+ * trigger made after start, and a server connection another of a pooler's clients set to another
+ * level are past it; and a pooler that drops the parameter in front of a database whose default is
+ * `read committed` passes it, rightly, until that default changes.
  */
 export async function confirmReadCommitted(sql: postgres.Sql): Promise<void> {
   const [row] = await sql<Array<{ level: string }>>`SELECT current_setting('default_transaction_isolation') AS level`
   const level = row?.level ?? 'no level'
   if (level !== ASKED) {
     throw new Error(
-      `The database's connections start at ${level}, not ${ASKED}, though the server asks for ${ASKED} as each starts: something between them, a connection pooler, did not pass ${LEVEL} on. At ${level}, two requests writing one row at once are answered 500.`,
+      `The database's connections start at ${level}, not ${ASKED}, though the server asks for ${ASKED} as each one starts: something sets ${LEVEL} after that request, for each connection — a connection pooler that drops the parameter rather than pass it on, or a login event trigger. At ${level}, two requests writing one row at once are answered 500.`,
     )
   }
 }

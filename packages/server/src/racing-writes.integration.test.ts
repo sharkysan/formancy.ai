@@ -534,6 +534,8 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     const anAccount = (email: string) => ({ id: randomUUID(), email, passwordHash: 'hash', role: 'editor' as const, createdAt: new Date().toISOString() })
 
     test('is refused on the email once the other commits, the same refusal at every level', async () => {
+      // A level that turned the taken address into a 40001 would answer a second account for one
+      // email as a database that refused rather than an address that is taken.
       const email = `${randomUUID()}@b.ch`
       const ending = await racing.inFlight(
         (tx) => tx`INSERT INTO users (id, email, password_hash, role, created_at) VALUES (${randomUUID()}, ${email}, 'hash', 'editor', now())`,
@@ -547,6 +549,8 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     })
 
     test('and is made when the other rolls back', async () => {
+      // Waiting is not refusing: an address whose other account was never made is free, and an
+      // insert refused for having waited would turn a sign-up away for nothing.
       const email = `${randomUUID()}@b.ch`
       const ending = await racing.inFlight(
         (tx) => tx`INSERT INTO users (id, email, password_hash, role, created_at) VALUES (${randomUUID()}, ${email}, 'hash', 'editor', now())`,

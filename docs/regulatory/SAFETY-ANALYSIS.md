@@ -918,8 +918,10 @@ delivery, no claim, no audit row — and the send is answered `409 submission_to
 the stored id. A lookup before the replay gives a second send that answer rather than "unknown
 file" for the attachments the first one claimed. A refused attempt spends nothing. The insert runs
 on a connection that asked for `READ COMMITTED` as it started, so a second send that waited on the
-first's uncommitted key finds it taken whatever level the database's sessions default to: at
-`REPEATABLE READ` or `SERIALIZABLE`
+first's uncommitted key finds it taken whatever level the database's sessions default to, provided
+the request reaches PostgreSQL: a connection pooler that drops the parameter leaves the connection
+at the database's default, which the server's start check refuses only if it is stricter when the
+server starts, asking one connection, once. At `REPEATABLE READ` or `SERIALIZABLE`
 PostgreSQL refused that insert with `40001` instead, and the respondent was answered `500`, through
 `0.14.0` (SOUP-DECLARATION, *Known anomalies*;
 [0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). Held by
@@ -4292,17 +4294,21 @@ server's, the database's or the role's default: at `REPEATABLE READ` or `SERIALI
 waited on the other's row was refused `40001`, and decided as one the counter could not have, through
 `0.14.0` (0267). `racing-writes.integration.test.ts` connects the counter as a role at each level,
 and holds that both counts land and that a sweep meeting a count does not fail — each red at the two
-stricter levels before. **An address that would replace either parameter is refused at start**:
+stricter levels before. **An address giving either parameter another value is refused at start**:
 postgres.js lays the parameters of an address's own query string over the ones the counter names, so
 a `statement_timeout` in `DATABASE_URL` undid the bound above and a `default_transaction_isolation`
 there the level, silently, from `0.5.0` through `0.14.0`, read from the code. The counter now reads
-the driver's own merge as it is made and refuses either name, in any case, with a line naming the
-parameter and not the address; `rate-limit-store.test.ts` holds each spelling and that an address
-naming neither starts, and failed before. An address's `options` is not refused: PostgreSQL applies
-it before the parameters, which outrank it, measured in `isolation.integration.test.ts`. What it
-does not reach: both parameters are startup parameters, and a connection pooler that drops one it
-does not know leaves the counter at the database's level and without its bound. The server's start
-check asks one of the storage's connections, not the counter's
+the driver's own merge as it is made, before the server connects, and refuses an address giving
+either another value, in any case, with a line naming the parameter and not the address; one giving
+the same value starts. `rate-limit-store.test.ts` holds each spelling and that an address naming
+neither, or the same values, starts, and failed before; `open-database.test.ts` holds that the
+server's start refuses it before anything connects, and failed with the counter made after the
+schema. An address's `options` is not refused: PostgreSQL applies it before the parameters, which
+outrank it, measured in `isolation.integration.test.ts`. What it does not reach: both parameters
+are startup parameters, and a connection pooler that drops one it does not know leaves the counter
+at the database's level and without its bound. The server's start check asks one of the storage's
+connections, not the counter's, which go to the same address as the same role with the same level
+asked for; the counter's `statement_timeout` is checked nowhere
 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). **The operator is told in the request log**
 (C3): `ratelimit.unanswered` at `error`, once when counting stops, naming what failed by its code —
 `RATE_LIMIT_TIMEOUT` when no answer came within the bound, `ECONNREFUSED`, PostgreSQL's SQLSTATE —
@@ -4536,8 +4542,16 @@ deployment's sessions at `REPEATABLE READ` and at `SERIALIZABLE`, where without 
 both writes that waited on a commit failed with `40001`, a `500`. 0266 named the level
 on the publish's transaction; every connection the server writes on now asks for it as
 it starts instead, which PostgreSQL ranks above every default a deployment can set, and
-the server refuses to start where a connection did not get it
-([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). What it does not reach: the storage's port
+the server asks one connection, once, at start, whether it got it, and refuses to start
+if not ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
+What it does not reach: that is a trade. The publish is now right at a stricter default
+only because the connection asked for the level, where 0266's level, named on the
+transaction, held whatever the session said — behind a connection pooler that drops
+the parameter in front of a default made stricter after the start check, on a
+connection a login trigger made after start sets, or one another of a pooler's clients
+set. With the parameter taken off the pool and the storage's refusal with it,
+`publish-race.integration.test.ts` failed its two cases waiting on a commit at both
+stricter levels, four in all. The storage's port
 also offers `setCurrentVersion` and `insertVersion`, which move a form or add a version
 without the condition. Nothing in the server calls them; a revert, an import or an
 unpublish written over them would open the same span for itself, and a manufacturer

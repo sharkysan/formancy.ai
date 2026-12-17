@@ -1,7 +1,7 @@
 import postgres from 'postgres'
 import type { FastifyBaseLogger } from 'fastify'
 import type { FastifyRateLimitStore, FastifyRateLimitStoreCtor } from '@fastify/rate-limit'
-import { refuseWhatTheAddressReplaces, SESSIONS_AT_READ_COMMITTED } from './isolation.js'
+import { refuseAnAddressOverriding, SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { databaseNotices } from './server-log.js'
 
 /**
@@ -102,7 +102,7 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
     // By their code, as storage's are, rather than printed whole by the driver.
     onnotice: databaseNotices(log),
   })
-  refuseWhatTheAddressReplaces(sql, connection, "the rate limits' counter")
+  refuseAnAddressOverriding(sql, connection, "the rate limits' counter")
 
   // Whether the last count was answered: said when it changes, not once a request.
   let answering = true

@@ -6,7 +6,9 @@ import { describe, expect, test } from 'vitest'
 import { EDITOR, INSTALL } from '../../site/src/angular-snippets.js'
 
 /**
- * The code the Angular page writes by hand, held to the packages it names.
+ * The code the Angular page writes by hand, held to the packages it names; and the self-hosting
+ * page's snippet for a deployment composing the server itself, held to what `@formancy/server`
+ * exports.
  *
  * An install command and a component snippet go stale silently: a package renamed or made
  * private, an export moved, and the page goes on showing code that fails for everybody who
@@ -77,5 +79,20 @@ describe('the Angular page’s snippets', () => {
       expect(INSTALL.split(/\s+/), `${from} is imported but not installed`).toContain(from)
       expect(exportsOf(from).has(name), `${from} does not export ${name}`).toBe(true)
     }
+  })
+})
+
+describe("the self-hosting page's snippet for composing the server", () => {
+  test('imports only what @formancy/server exports', () => {
+    // The one place a deployment composing `createApp` is shown how to open the database, which the
+    // other pages link to: an export renamed or dropped would leave it showing code that fails for
+    // everybody who copies it, as the Angular page's would.
+    const page = readFileSync(join(repo, 'apps', 'docs', 'src', 'content', 'docs', 'start', 'self-hosting.md'), 'utf8')
+    const section = page.slice(page.indexOf('### Composing the server yourself'))
+    const snippet = /```ts\n([\s\S]*?)```/.exec(section)?.[1] ?? ''
+    const imports = formancyImports(snippet)
+
+    expect(imports.map(([name]) => name)).toEqual(expect.arrayContaining(['createApp', 'openDatabase']))
+    for (const [name, from] of imports) expect(exportsOf(from).has(name), `${from} does not export ${name}`).toBe(true)
   })
 })

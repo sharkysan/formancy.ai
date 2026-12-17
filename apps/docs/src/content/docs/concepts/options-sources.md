@@ -316,7 +316,8 @@ and retryable. A source configured without `members` means
 deployment does not configure is refused at publish, where the deployment configures any. One that
 configures none checks nothing, at publish or at submission, and the server's image is one: its
 `main.ts` passes `createApp` no sources, so a deployment that wants the check composes `createApp`
-with `optionsSources` itself. Paging changes none of this: `more` and `withheld` are what the
+with `optionsSources` itself, as
+[Composing the server yourself](/docs/start/self-hosting/#composing-the-server-yourself) shows. Paging changes none of this: `more` and `withheld` are what the
 browser is told, and `members` is asked about every value submitted. The whole flow, browser and
 server, is drawn in the architecture's
 [runtime view](https://github.com/sharkysan/formancy.ai/blob/main/docs/architecture/06-runtime-view.md).

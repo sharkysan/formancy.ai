@@ -82,7 +82,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | yes | Postgres connection string. The database's or the role's default isolation level may be any: each of the server's connections asks for `READ COMMITTED` as it starts. The server refuses to start if the query string names `default_transaction_isolation` or `statement_timeout`, which would replace what its connections ask for — take it out, and set it on the database or the role if you need it — and if its connections start at another level anyway, as behind a connection pooler that drops the parameter: let the pooler pass it on, or connect directly ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)). |
+| `DATABASE_URL` | yes | Postgres connection string. The database's or the role's default isolation level may be any: each of the server's connections asks for `READ COMMITTED` as it starts. The server refuses to start, before it connects, if the query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one its connections ask for — take it out, and set it on the database or the role if you need it. It also asks one connection at start what level it started at, and refuses to start if that is not `read committed`. Behind a connection pooler, which no release was run against: one that drops a startup parameter it does not know leaves the connections at the database's default, which that check catches at start; one that refuses such a parameter refuses the connection, and the error is the pooler's. Keeping the database's or the role's default at `READ COMMITTED` holds whatever the pooler does ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)). |
 | `FORMANCY_AUTH_SECRET` | in production | Signs session tokens, every draft's key and the token every form is handed out with; ≥ 32 characters. If unset, an ephemeral one is generated, and every restart ends every session, loses every draft and refuses once the response of everybody filling in a form — the server warns when it does this. Changing it does the same. |
 | `FORMANCY_ADMIN_EMAIL` / `..._PASSWORD` | first run | Creates the first admin, and **only** while no such user exists. It cannot re-seed an admin into a running installation. |
 | `FORMANCY_FILES_DIR` | no | Where uploaded bytes go on local disk. Unset — or empty — means this deployment accepts no files, which is a supported state — see [Files](/docs/concepts/files/). One replica only. Both compose files set it to their volume unless `.env` says otherwise. |
@@ -99,6 +99,35 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 | `FORMANCY_LOG_LEVEL` | no | How much the [request log](#the-request-log) writes: `info` by default, which is every request; `warn` or `error` for the requests answered with a 5xx, the errors that answered them and the events at that level; `off` for nothing. `fatal`, `debug` and `trace` are the other names, pino's. Anything else, `INFO` included, stops the server at startup. |
 | `FORMANCY_WEBHOOK_ALLOW_HTTP` / `..._ALLOW_PRIVATE` | no | Opt out of the webhook SSRF guard, per deployment and never per form. `ALLOW_PRIVATE` gives it up entirely. |
 | `PORT` / `HOST` | no | Defaults `4380` / `0.0.0.0` |
+
+### Composing the server yourself
+
+The image passes `createApp` only what the variables above can say. A deployment that needs more —
+`senderRoles` for a form that asks [who is filling it in](/docs/concepts/logic/#who-is-filling-the-form-in),
+`optionsSources` for a list the server checks a response against — composes the server from
+`@formancy/server` itself, and opens the database the way the image does:
+
+```ts
+import { createApp, openDatabase } from '@formancy/server'
+
+const database = await openDatabase(databaseUrl)
+const app = await createApp(database.storage, {
+  authSecret,
+  rateLimitStore: database.rateLimits.store,
+  senderRoles, // and whatever else the image cannot say
+})
+await app.listen({ port: 4380 })
+// Once the app is closed: await database.end()
+```
+
+`openDatabase` refuses an address that would change what the server's connections ask for, before
+anything connects; confirms on one connection that it started at `READ COMMITTED`; and makes the
+schema. A pool of your own must ask for the level instead — merge `SESSIONS_AT_READ_COMMITTED`,
+exported beside it, into its connection parameters,
+`postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — or
+`createPostgresStorage` throws as it is made; then run `confirmReadCommitted(pool)` and
+`bootstrapSchema(pool)` where you start
+([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
 
 ## Behind a reverse proxy
 
@@ -286,7 +315,8 @@ presence, never by omission.
 These are what somebody may do to the server, not who they are when they fill a
 form in, and only the deployment's own users and API keys sign in — nobody
 registers. A form whose rules ask `hasRole("reviewer")` reads the roles a
-deployment composing `createApp` names with `senderRoles`, from its own directory
+deployment [composing `createApp`](#composing-the-server-yourself) names with
+`senderRoles`, from its own directory
 ([Who is filling the form in](/docs/concepts/logic/#who-is-filling-the-form-in),
 [0263](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)). The image names none, so it refuses to publish such a
 form: it could replay no response to it.

@@ -534,25 +534,34 @@ it starts, which PostgreSQL ranks above a default set on the server, the databas
 sessions defaulting to `REPEATABLE READ` or `SERIALIZABLE` change no answer
 ([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
 
-**`DATABASE_URL`.** The server now refuses to start when the address's own query string names
-`default_transaction_isolation` or `statement_timeout`, in any case: postgres.js lays those over the
-ones the server's connections ask for, so either undid them silently. The refusal names the
-parameter. Take it out of the address, and set it on the database or the role if the rest of the
-server needs it. An `options` parameter in the address is left alone; PostgreSQL ranks the server's
-over it.
+**`DATABASE_URL`.** The server now refuses to start, before it connects, when the address's own
+query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one
+the server's connections ask for, in any case: postgres.js lays those over the server's, so either
+undid them silently. The refusal names the parameter. Take it out of the address, and set it on the
+database or the role if the rest of the server needs it. An address giving the same value starts,
+and an `options` parameter in the address is left alone; PostgreSQL ranks the server's over it.
 
-**Behind a connection pooler.** The level is a startup parameter. A pooler that refuses one it does
-not know would stop the server connecting at all; one that drops it leaves the connections at the
-database's default, and the server, which asks one connection what it started at, refuses to start
-when that is not `READ COMMITTED`. Let the pooler pass `default_transaction_isolation` on, or connect
-the server to the database directly. A pooler that drops it in front of a database at
-`READ COMMITTED` passes the check, and the server is then right only until somebody changes that
-default.
+**Behind a connection pooler.** The level is a startup parameter, and no pooler was run for this
+release. A pooler that drops a startup parameter it does not know leaves the connections at the
+database's default; the server asks one connection at start what it started at, and refuses to
+start when that is not `READ COMMITTED`. A pooler that refuses one refuses the connection: the
+server cannot connect, and says what the pooler said. The storage's connections send the parameter
+from this release, so a pooler told to let through only `statement_timeout`, which the rate limits'
+connections have sent since `0.5.0`, is now sent one it does not know. What holds whatever the
+pooler does with it is the database's or the role's own default kept at `READ COMMITTED`,
+PostgreSQL's own: with a pooler that drops the parameter, the start check then confirms it, once, at
+start, and the server is right until somebody changes that default. A pooler that refuses the
+parameter has to be made to drop it instead, where it can be.
 
-**If you hand `createPostgresStorage` a pool of your own**, it must ask for the level:
-`postgres(url, { connection: SESSIONS_AT_READ_COMMITTED })`, with the parameters exported beside the
-storage. The storage throws as it is made on a pool that does not, or whose address replaces it.
-`confirmReadCommitted(pool)` is the server's start check, for you to run where you start.
+**If you compose `createApp` yourself**, open the database with `openDatabase(url)`, which does
+what the server's start does: the storage and the rate limits' counter, each refused before anything
+connects if the address would change what its connections ask for, then the level confirmed on one
+connection, then the schema. The self-hosting page has the snippet. **If you hand
+`createPostgresStorage` a pool of your own**, it must ask for the level — merge
+`SESSIONS_AT_READ_COMMITTED`, exported beside the storage, into its connection parameters,
+`postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — and the storage throws
+as it is made on one that does not, or asks for another. `confirmReadCommitted(pool)` is the start
+check, for you to run where you start, before anything is written.
 
 **If you implement `Storage` yourself** over PostgreSQL, do as 0266 asked of `publishVersion` for
 every method that writes: run it at `READ COMMITTED` rather than at the session's default — on
