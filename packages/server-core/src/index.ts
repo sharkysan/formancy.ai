@@ -46,7 +46,17 @@ export type { DraftMigration, ListedForm, ListedSubmission, FormVersionOutcome, 
 export type { ServerDeps } from './deps.js'
 export { unsafePatterns } from './redos.js'
 export type { UnsafePattern } from './redos.js'
-export type { DraftRecord, ExamplesRecord, FileRecord, FormRecord, FormVersionRecord, Storage, SubmissionPlace, SubmissionRecord } from './ports.js'
+export type {
+  DraftRecord,
+  ExamplesRecord,
+  FileRecord,
+  FormRecord,
+  FormVersionRecord,
+  Publication,
+  Storage,
+  SubmissionPlace,
+  SubmissionRecord,
+} from './ports.js'
 export { createMemoryStorage } from './testing/memory-storage.js'
 export { authenticateApiKey, authenticateLocal, can, createApiKey, createLocalUser } from './auth.js'
 export type { Action, Actor, AuthDeps, AuthOutcome, Role } from './auth.js'

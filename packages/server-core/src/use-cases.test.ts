@@ -1110,7 +1110,7 @@ describe('patterns that backtrack are refused at publish', () => {
   test('a stored version whose pattern backtracks is refused when it is published again unchanged', async () => {
     const schema = withPattern(String.raw`(\p{L}+)+`) as FormSchema
     await deps.storage.publishVersion({
-      form: { id: 'old', path: 'reg', currentVersionId: null, accessSubmit: 'public', allowedOrigins: null },
+      form: { id: 'old', path: 'reg', accessSubmit: 'public', allowedOrigins: null },
       version: { id: 'v-old', formId: 'old', version: 1, schema, schemaHash: schemaHash(schema) },
     })
 

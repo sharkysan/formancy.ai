@@ -33,7 +33,13 @@ export function createMemoryStorage(): Storage {
   const examples = new Map<string, ExamplesRecord>()
 
   return {
-    getFormByPath: async (path) => [...forms.values()].find((form) => form.path === path),
+    // A copy, as a row read from a table is: handed the record it keeps, a publish's read of the
+    // current version moved whenever another publish did, and a write made only while the form is
+    // still as read compared the storage with itself (0266).
+    getFormByPath: async (path) => {
+      const found = [...forms.values()].find((form) => form.path === path)
+      return found === undefined ? undefined : { ...found }
+    },
 
     listForms: async () => [...forms.values()].map((form) => ({ ...form })),
 
@@ -56,15 +62,25 @@ export function createMemoryStorage(): Storage {
       versions.set(record.id, { ...record })
     },
 
-    publishVersion: async ({ form, version, audit }) => {
-      // One step, like the transaction it stands in for. A form whose pointer
-      // was never set resolves to nothing, so all of this lands or none does.
-      if (form !== undefined) forms.set(form.id, { ...form })
-      const target = forms.get(version.formId)
-      if (target === undefined) throw new Error(`No form "${version.formId}"`)
+    publishVersion: async (publication) => {
+      // One step, like the transaction it stands in for, and its conditions checked before
+      // anything is written, with no await between: nothing else runs in the middle. A form whose
+      // pointer was never set resolves to nothing, so all of this lands or none does.
+      const { form, version, audit } = publication
+      if (form === undefined) {
+        // The conditional UPDATE: moved only from the version the publisher read. A form that is
+        // gone is not as read either, and an UPDATE matching no row writes nothing.
+        const target = forms.get(version.formId)
+        if (target === undefined || target.currentVersionId !== publication.replacing) return false
+        forms.set(target.id, { ...target, currentVersionId: version.id })
+      } else {
+        // The unique path the real table has: two first publishes of one path both found none.
+        if ([...forms.values()].some((other) => other.path === form.path)) return false
+        forms.set(form.id, { ...form, currentVersionId: version.id })
+      }
       versions.set(version.id, { ...version })
-      target.currentVersionId = version.id
       if (audit !== undefined) audits.push({ ...audit })
+      return true
     },
 
     getVersionById: async (id) => versions.get(id),

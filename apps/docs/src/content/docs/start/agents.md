@@ -194,11 +194,12 @@ that is there now to redo the edit against; without it, the older behaviour is
 still there, because a form being created for the first time has nothing to be
 based on. Through `0.14.0` the tool compared the hash itself, a round trip
 before it wrote, and a publish landing in between was replaced without a word;
-the server compares it now. That narrows the window without closing it: the
-server reads the current version, does more work and then writes, and a publish
-landing in that span is not refused yet, from an agent or a builder. A `basedOn`
-must be the hash as a tool gave it, and anything else is refused before it is
-sent. The two builders hold the same rule against a session rather than a
+the server compares it now, and writes only while the form is still the version
+it compared, so a publish landing while it works is refused too, for an agent as
+for a builder
+([0266](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+A `basedOn` must be the hash as a tool gave it, and anything else is refused
+before it is sent. The two builders hold the same rule against a session rather than a
 server ([0109](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0109-an-ai-edit-is-reviewed-before-it-lands.md)).
 
 ## What a tool says about itself

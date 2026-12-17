@@ -3,6 +3,7 @@ import type { FormSchema } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import type { SchemaError } from '@formancy/spec/validate'
 import type { ServerDeps } from './deps.js'
+import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { createFormEngine } from '@formancy/core'
 import { callVersionErrors, crossWidthComparisons, expressionProblems, misshapenTemporalLiterals, unknownReferences } from '@formancy/core/authoring'
@@ -177,11 +178,52 @@ export async function publishForm(
     if (unknown.length > 0) return { ok: false, kind: 'unknown_options_source', sources: unknown }
   }
 
-  const hash = schemaHash(schema)
+  /*
+   * Read optimistically, write conditionally (0266). An attempt decides from what it read and
+   * writes only while the form is still that, so another publish landing anywhere in between —
+   * while the versions are listed, the number taken, the examples run — leaves it unwritten, and
+   * it starts again from a fresh read. Answered as though the two had come one after the other:
+   * one that declared its base meets 0092's refusal, or the republish that changes nothing; one
+   * that declared nothing lands as the next version, as it would have a moment later.
+   */
+  const toPublish = { schema, hash: schemaHash(schema), warnings }
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    const outcome = await attemptPublish(deps, input, toPublish)
+    if (outcome !== undefined) return outcome
+  }
+  // Overtaken on every attempt: the form is being published faster than this publish completes,
+  // and what is current now is a better answer than holding the request for the next.
+  const current = await resolveForm(deps, input.path)
+  return { ok: false, kind: 'version_changed', ...(current === undefined ? {} : { current }) }
+}
+
+/**
+ * How many times a publish is attempted before it is refused as overtaken.
+ *
+ * Chosen, not measured. Each attempt after the first means another publish of the same form
+ * landed while this one worked, and each runs the form's examples again. Two authors at once need
+ * two attempts, and each further author one more; past a few, the form moves faster than one
+ * publish runs. Only a publish that declared nothing can use more than two: one that declared its base is
+ * answered by its second read, refused or the republish of what is there.
+ */
+export const ATTEMPTS = 3
+
+/**
+ * One attempt at the storage half of a publish: read the form as it is now, decide, and write
+ * only while it is still that. `undefined` when it was not — another publish moved it in between —
+ * and then nothing was written.
+ */
+async function attemptPublish(
+  deps: ServerDeps,
+  input: { path: string; actor?: Actor; basedOnSchemaHash?: string; requestId?: string },
+  { schema, hash, warnings }: { schema: FormSchema; hash: string; warnings: readonly string[] },
+): Promise<PublishOutcome | undefined> {
   const existing = await deps.storage.getFormByPath(input.path)
 
   if (existing !== undefined) {
-    const current = existing.currentVersionId === null ? undefined : await deps.storage.getVersionById(existing.currentVersionId)
+    // The version this publish replaces, as read: the write moves the form only from here.
+    const replacing = existing.currentVersionId
+    const current = replacing === null ? undefined : await deps.storage.getVersionById(replacing)
     if (current !== undefined && current.schemaHash === hash) {
       return {
         ok: true,
@@ -221,6 +263,11 @@ export async function publishForm(
     // try, and it crashed.
     const already = (await deps.storage.listVersionsByForm(existing.id)).find((candidate) => candidate.schemaHash === hash)
     if (already !== undefined) {
+      // A refusal writes nothing, so no write can say whether the form was still as read. One
+      // that has moved since may have moved to this very document, which a fresh read answers as
+      // the republish it is; refused, that would be "already published" of the current version.
+      const now = await deps.storage.getFormByPath(input.path)
+      if (now?.currentVersionId !== replacing) return undefined
       return { ok: false, kind: 'already_published', version: already.version }
     }
 
@@ -230,7 +277,8 @@ export async function publishForm(
     // examples are kept beside a form the deployment already has.
     const stopped = await examplesThatStopHolding(deps.storage, existing.id, current, { schema, version })
     const versionId = deps.newId()
-    await deps.storage.publishVersion({
+    const written = await deps.storage.publishVersion({
+      replacing,
       version: { id: versionId, formId: existing.id, version, schema, schemaHash: hash },
       audit: publishAudit(deps, input, {
         path: input.path,
@@ -239,6 +287,7 @@ export async function publishForm(
         sources: sourceNamesIn(schema),
       }),
     })
+    if (!written) return undefined
     return { ok: true, formId: existing.id, versionId, version, schemaHash: hash, warnings: [...warnings, ...stopped] }
   }
 
@@ -252,11 +301,12 @@ export async function publishForm(
 
   const formId = deps.newId()
   const versionId = deps.newId()
-  await deps.storage.publishVersion({
+  // Written only while no form holds the path: another first publish of it may have landed since
+  // this one found none, and then this is its next version, from a fresh read.
+  const written = await deps.storage.publishVersion({
     form: {
       id: formId,
       path: input.path,
-      currentVersionId: null,
       // A newly published form is private. Opening it is a separate,
       // deliberate act through setFormAccess.
       accessSubmit: 'authenticated',
@@ -270,6 +320,7 @@ export async function publishForm(
       sources: sourceNamesIn(schema),
     }),
   })
+  if (!written) return undefined
   return { ok: true, formId, versionId, version: 1, schemaHash: hash, warnings }
 }
 

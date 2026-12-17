@@ -170,6 +170,12 @@ current version and its write is not refused, for MCP or a builder; MCP's own ro
 the tests place nothing inside the server's span. Its own change, with PostgreSQL integration tests,
 is what closes it.
 
+> **Amended by [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md).** That change
+> is made: the server writes only while the form is still the version it compared, so a publish
+> landing in its span is refused when the agent's declared its base, for MCP as for a builder. The
+> server's own suites place a publish inside the span, at each of its reads, on the memory storage
+> and on PostgreSQL; this record's tests still place nothing there.
+
 **It lets an older MCP publish over a newer spec unseen.** Given a `basedOn` from `get_form` for a
 form published in a spec version newer than it reads, an MCP publishes a document in its own older
 version, and the server, comparing hashes, takes it if nothing moved. `propose_form_edit` still

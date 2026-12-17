@@ -73,7 +73,7 @@ async function storedBefore(storage: Storage, schema: Record<string, unknown>): 
   const id = schema['id'] as string
   const document = schema as unknown as FormSchema
   await storage.publishVersion({
-    form: { id: `form-${id}`, path: id, currentVersionId: null, accessSubmit: 'public', allowedOrigins: null },
+    form: { id: `form-${id}`, path: id, accessSubmit: 'public', allowedOrigins: null },
     version: { id: `version-${id}`, formId: `form-${id}`, version: 1, schema: document, schemaHash: schemaHash(document) },
   })
 }
