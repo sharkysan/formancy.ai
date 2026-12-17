@@ -30,7 +30,7 @@ const errorsOf = (document: FormSchema): string[] => {
 describe('what each version defines', () => {
   test('the versions this package speaks are 1 to 7, newest by default', () => {
     // Version 4 is frozen, like the three before it (0140); version 5 froze with its batch (0201), and version 6 with its property (0239).
-    // Version 7 is open, for the `suggest` rule kind (0249), and is what a new document declares.
+    // Version 7 opened for the `suggest` rule kind (0249) and froze with what it gained (0268), and is what a new document declares.
     expect([...SPEC_VERSIONS]).toEqual(['1', '2', '3', '4', '5', '6', '7'])
     expect(CURRENT_SPEC_VERSION).toBe('7')
   })

@@ -4,11 +4,12 @@ description: A visual form builder for Angular and React. Conditional fields, va
 ---
 
 :::caution[Status: beta, version 0.14.0]
-formancy is beta software: **every released spec version is frozen; the package APIs are not.**
+formancy is beta software: **every spec version is frozen; the package APIs are not.**
 
-`specVersion: "7"` — the newest, **open**, with the `suggest` and `offered` rule kinds — is in no release yet;
-write `"6"` with the packages you can install.
-`specVersion: "6"` — frozen, with a `time` or `datetime` field's `precision` — needs
+`specVersion: "7"` — the newest, with the `suggest` and `offered` rule kinds, a sourced list's
+`optionsReads`, a `number` field's `grouping` and `decimals`, and in a rule `dec` of a number,
+rounding modes, `roundSignificant` and `hasRole` — needs `0.15.0` or newer.
+`specVersion: "6"` — with a `time` or `datetime` field's `precision` — needs
 `0.14.0` or newer.
 `specVersion: "5"` — with a field's `description`, `autocomplete`, `placeholder`
 and `default`, a choice's `shuffle`, an option's `exclusive` and `keepPlace` and a rule's

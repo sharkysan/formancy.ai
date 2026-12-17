@@ -10,6 +10,17 @@ later.
 
 ## Unreleased
 
+**Spec version 7 is frozen**, as of 2026-12-17, with the `suggest` and `offered` rule kinds and an
+offered rule's `option`, a sourced list's `optionsReads`, a `number` field's `grouping` and
+`decimals`, and, in a rule, `dec` of a number, `round` with a rounding mode, `roundSignificant` and
+`hasRole`, each in an entry below; it adds no field type, widget or layout kind. It is first
+released with `0.15.0`, which writes it for every new form, and `0.14.0` and earlier refuse every
+document declaring it, so upgrade the readers before the documents. No version is open: version 8
+opens when a construct needs one
+([0268](docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)).
+Moving a document to 7 is one line, and a version 6 rule calling `dec` of a number, which fails at
+every evaluation, works once its document is moved ([`MIGRATIONS.md`](MIGRATIONS.md)).
+
 **Fixed: a publish that declared its base could replace a version published while the server
 worked on it, and two publishes of one form at once could fail with a `500`.** The declared base
 was compared with the version read before the write, not in it, from `0.3.0`, which brought the
@@ -683,9 +694,10 @@ evaluated over the emptied field holds nothing (the first entry above). And a su
 evaluated keeps, and submits, the last value it wrote. It is refused in a repeater's rows, on a group, a repeater or a static field, and beside a
 `default` or a `computed` rule; both builders offer it only where it would be taken
 ([0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
-**Spec version 7 is open and in no release**: a document a builder on this code writes declares
-`"7"` and is refused by every released reader, so upgrade the readers before the documents
-(`MIGRATIONS.md`). On formancy.ai the footer says which spec version is the newest frozen,
+**Spec version 7 is frozen** with it and what joined it while it was open
+([0268](docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)): a document a builder on this code
+writes declares `"7"` and is refused by every reader on `0.14.0` or earlier, so upgrade the readers
+before the documents (`MIGRATIONS.md`). On formancy.ai the footer says which spec version is the newest frozen,
 read from `MIGRATIONS.md` when the site is built, and no longer pairs a spec version with the
 packages' version: paired with the version the code writes it would have said that `0.14.0` speaks
 spec 7, and even the newest frozen version is in no release between its freeze and its release. `@formancy/core` measures

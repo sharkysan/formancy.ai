@@ -4,7 +4,7 @@ import type { FieldDef, FormSchema } from './types.js'
 import { validateSchema } from './validate.js'
 
 /**
- * `kind: "suggest"`, the rule kind version 7 opens with (0249): a value written into a field until
+ * `kind: "suggest"`, the rule kind version 7 opened with (0249): a value written into a field until
  * somebody answers it. What a document may aim one at is checked here; what the engine does with
  * one is `packages/core/src/suggest.test.ts`'s.
  */

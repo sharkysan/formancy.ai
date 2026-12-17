@@ -152,7 +152,7 @@ What this does not do:
 
 ## A suggested value is the person's once they answer
 
-A `suggest` rule, new in spec version 7 and in no release yet, fills its field with the expression's
+A `suggest` rule, new in spec version 7, first released with 0.15.0, fills its field with the expression's
 result and keeps it up to date with what it reads — until somebody answers the field. From the
 first value written there, typed, chosen or set with `setValue`, the rule leaves it alone, even
 when that value is the one it suggested and even when it is empty. Writing a group whole answers
@@ -253,7 +253,7 @@ What a pair does not do:
 
 ## An option a rule withdraws
 
-An `offered` rule, new in spec version 7 and in no release yet, keeps one of its field's own options
+An `offered` rule, new in spec version 7, first released with 0.15.0, keeps one of its field's own options
 on offer while its expression is true:
 
 ```json
