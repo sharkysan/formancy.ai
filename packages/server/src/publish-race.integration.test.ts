@@ -10,6 +10,8 @@ import type { Storage } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER } from './app.js'
 import { bootstrapSchema } from './db.js'
 import { createPostgresStorage } from './postgres-storage.js'
+import { inFlightOn, LEVELS } from './testing/in-flight.js'
+import type { InFlight, Isolation } from './testing/in-flight.js'
 
 /**
  * Two publishes of one form at once, against real PostgreSQL
@@ -40,7 +42,8 @@ let sql: postgres.Sql
 let storage: Storage
 let app: FastifyInstance
 let adminToken = ''
-const opened: Array<{ close: () => Promise<unknown> }> = []
+/** Another publish's transaction held open, and pools whose sessions start at a level (0267's harness). */
+let racing: InFlight
 
 /** Armed by a case: the next time `at` is read, `other` lands before the answer is handed back. */
 let placed: { at: Read; other: () => Promise<unknown> } | undefined
@@ -68,42 +71,33 @@ function placing(inner: Storage): Storage {
   } as Storage
 }
 
-type Isolation = 'read committed' | 'repeatable read' | 'serializable'
-
 /**
  * The storage over a pool whose sessions start at `level`, as a deployment's
  * `default_transaction_isolation` would have them. PostgreSQL ships `read committed`; nothing stops
  * a database, a role or a connection string from saying otherwise.
  */
-const pools = new Map<Isolation, { sql: postgres.Sql; storage: Storage }>()
-function sessionsAt(level: Isolation): { sql: postgres.Sql; storage: Storage } {
-  const found = pools.get(level)
-  if (found !== undefined) return found
-  const own = postgres(container.getConnectionUri(), { connection: { default_transaction_isolation: level } })
-  const made = { sql: own, storage: createPostgresStorage(own) }
-  pools.set(level, made)
-  return made
-}
+const storageAt = (level: Isolation): Storage => createPostgresStorage(racing.sessionsAt(level))
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
   sql = postgres(container.getConnectionUri())
   await bootstrapSchema(sql)
   storage = createPostgresStorage(sql)
+  racing = inFlightOn(container.getConnectionUri())
   app = await createApp(placing(storage), { authSecret: 'integration-test-secret-with-length', bootstrapAdmin: ADMIN })
   adminToken = (await app.inject({ method: 'POST', url: '/auth/login', payload: ADMIN })).json<{ token: string }>().token
 }, 180_000)
 
 afterAll(async () => {
   await app?.close()
-  for (const { sql: own } of pools.values()) await own.end({ timeout: 1 })
+  await racing?.end()
   await sql?.end()
   await container?.stop()
 })
 
 afterEach(async () => {
   placed = undefined
-  for (const thing of opened.splice(0).reverse()) await thing.close()
+  await racing.closeTransactions()
 })
 
 const titled = (title: string): FormSchema => ({
@@ -233,53 +227,6 @@ describe('a publish another one overtakes while the server works on it', () => {
   })
 })
 
-/** A connection of its own, as another request's transaction has. */
-function connection(): postgres.Sql {
-  const own = postgres(container.getConnectionUri(), { max: 1 })
-  opened.push({ close: () => own.end({ timeout: 1 }) })
-  return own
-}
-
-/**
- * Another publish's transaction, open: `write` is run in it, and it stays uncommitted until the
- * returned function ends it, committing or rolling back.
- */
-async function inFlight(write: (tx: postgres.TransactionSql) => Promise<unknown>): Promise<(end: 'commit' | 'rollback') => Promise<void>> {
-  let ending: (end: 'commit' | 'rollback') => void = () => {}
-  const ended = new Promise<'commit' | 'rollback'>((resolve) => (ending = resolve))
-  let written: () => void = () => {}
-  const isWritten = new Promise<void>((resolve) => (written = resolve))
-  const open = connection()
-    .begin(async (tx) => {
-      await write(tx)
-      written()
-      if ((await ended) === 'rollback') throw new Error('rolled back on purpose')
-    })
-    .catch((error: unknown) => {
-      if (!(error instanceof Error && error.message === 'rolled back on purpose')) throw error
-    })
-  await isWritten
-  return async (end) => {
-    ending(end)
-    await open
-  }
-}
-
-/**
- * Until `statement` — the write under test, as Drizzle spells it — is waiting on the database for a
- * lock, behind the other publish's. Only that statement: any other wait in the database is not it.
- */
-async function waitingForALock(statement: 'update "forms"' | 'insert into "forms"'): Promise<void> {
-  for (let tries = 0; tries < 200; tries += 1) {
-    const [row] = await sql<{ waiting: number }[]>`
-      SELECT count(*)::int AS waiting FROM pg_stat_activity
-      WHERE wait_event_type = 'Lock' AND datname = current_database() AND query LIKE ${statement + '%'}`
-    if ((row?.waiting ?? 0) > 0) return
-    await new Promise((resolve) => setTimeout(resolve, 25))
-  }
-  throw new Error(`no ${statement} waited for a lock: the publish under test did not meet the other one`)
-}
-
 const version = (formId: string, number: number, schema: FormSchema) => ({
   id: randomUUID(),
   formId,
@@ -288,20 +235,20 @@ const version = (formId: string, number: number, schema: FormSchema) => ({
   schemaHash: schemaHash(schema),
 })
 
-describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])('two publishes in flight in the database at once, sessions at %s', (level) => {
+describe.each(LEVELS)('two publishes in flight in the database at once, sessions at %s', (level) => {
   /** A form at version 1, written as a publish writes it. */
   async function atVersionOne(): Promise<{ formId: string; v1: string }> {
     const formId = randomUUID()
     const v1 = version(formId, 1, first)
     const form = { id: formId, path: aPath(), accessSubmit: 'authenticated' as const, allowedOrigins: null }
-    await sessionsAt(level).storage.publishVersion({ form, version: v1 })
+    await storageAt(level).publishVersion({ form, version: v1 })
     return { formId, v1: v1.id }
   }
 
   /** The other publish of version 2, written as the adapter writes it, with its transaction left open. */
   async function theirVersionTwo(formId: string, v1: string): Promise<{ v2: string; end: (end: 'commit' | 'rollback') => Promise<void> }> {
     const v2 = version(formId, 2, theirs)
-    const end = await inFlight(async (tx) => {
+    const end = await racing.inFlight(async (tx) => {
       await tx`UPDATE forms SET current_version_id = ${v2.id} WHERE id = ${formId} AND current_version_id = ${v1}`
       await tx`
         INSERT INTO form_versions (id, form_id, version, schema, schema_hash)
@@ -313,7 +260,7 @@ describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])(
   test('the sessions are at that level, so the cases below are run at it', async () => {
     // The guard on the level: a startup parameter the driver dropped would run every case below
     // at the default and pass them for that reason.
-    const [shown] = await sessionsAt(level).sql<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
+    const [shown] = await racing.sessionsAt(level)<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
     expect(shown?.default_transaction_isolation).toBe(level)
   })
 
@@ -327,8 +274,8 @@ describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])(
     const { formId, v1 } = await atVersionOne()
     const { v2: theirs2, end } = await theirVersionTwo(formId, v1)
 
-    const mineWritten = sessionsAt(level).storage.publishVersion({ replacing: v1, version: version(formId, 2, mine) })
-    await waitingForALock('update "forms"')
+    const mineWritten = storageAt(level).publishVersion({ replacing: v1, version: version(formId, 2, mine) })
+    await racing.waitingForALock('update "forms"')
     await end('commit')
 
     expect(await mineWritten).toBe(false)
@@ -344,8 +291,8 @@ describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])(
     const { end } = await theirVersionTwo(formId, v1)
     const v2 = version(formId, 2, mine)
 
-    const mineWritten = sessionsAt(level).storage.publishVersion({ replacing: v1, version: v2 })
-    await waitingForALock('update "forms"')
+    const mineWritten = storageAt(level).publishVersion({ replacing: v1, version: v2 })
+    await racing.waitingForALock('update "forms"')
     await end('rollback')
 
     expect(await mineWritten).toBe(true)
@@ -359,14 +306,14 @@ describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])(
     // index is refused 40001 unless the transaction names its level.
     const path = aPath()
     const theirForm = randomUUID()
-    const end = await inFlight(async (tx) => {
+    const end = await racing.inFlight(async (tx) => {
       await tx`INSERT INTO forms (id, path) VALUES (${theirForm}, ${path})`
     })
     const formId = randomUUID()
     const form = { id: formId, path, accessSubmit: 'authenticated' as const, allowedOrigins: null }
 
-    const mineWritten = sessionsAt(level).storage.publishVersion({ form, version: version(formId, 1, mine) })
-    await waitingForALock('insert into "forms"')
+    const mineWritten = storageAt(level).publishVersion({ form, version: version(formId, 1, mine) })
+    await racing.waitingForALock('insert into "forms"')
     await end('commit')
 
     expect(await mineWritten).toBe(false)
@@ -378,14 +325,14 @@ describe.each<Isolation>(['read committed', 'repeatable read', 'serializable'])(
     // The guard on the case above: a path somebody was only about to take is free. A storage that
     // answered false whenever it had waited would refuse a first publish nothing else made.
     const path = aPath()
-    const end = await inFlight(async (tx) => {
+    const end = await racing.inFlight(async (tx) => {
       await tx`INSERT INTO forms (id, path) VALUES (${randomUUID()}, ${path})`
     })
     const formId = randomUUID()
     const form = { id: formId, path, accessSubmit: 'authenticated' as const, allowedOrigins: null }
 
-    const mineWritten = sessionsAt(level).storage.publishVersion({ form, version: version(formId, 1, mine) })
-    await waitingForALock('insert into "forms"')
+    const mineWritten = storageAt(level).publishVersion({ form, version: version(formId, 1, mine) })
+    await racing.waitingForALock('insert into "forms"')
     await end('rollback')
 
     expect(await mineWritten).toBe(true)
