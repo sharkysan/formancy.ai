@@ -1,7 +1,7 @@
-// What naming the isolation level on each write costs (0267). Runs against the BUILT package
+// What the level the server's writes are made at costs them (0267). Runs against the BUILT package
 // (dist/) and a real PostgreSQL in Docker: `pnpm build` first, then `pnpm bench:isolation` in
-// packages/server. To compare with a server that left the level to the session, build the adapters
-// of the commit before the change and run it again.
+// packages/server. To compare with another way of setting the level, build the adapters of the
+// commit that had it and run it again; 0267 names the commits it compared.
 //
 // Each write is one a request makes on a hot path: a challenge spent, a draft saved over its last
 // save, a file's lease taken, an audit row. Warm: every variant runs untimed first. Each figure is
@@ -13,7 +13,10 @@ import { randomUUID } from 'node:crypto'
 import { cpus, totalmem } from 'node:os'
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 import postgres from 'postgres'
-import { bootstrapSchema, createPostgresStorage } from '../dist/index.mjs'
+// Whole, since a commit before 0267 has no level to import by name.
+import * as server from '../dist/index.mjs'
+
+const { bootstrapSchema, createPostgresStorage, SESSIONS_AT_READ_COMMITTED } = server
 
 const N = 200
 const RUNS = 9
@@ -40,8 +43,13 @@ async function timed(write) {
 }
 
 const container = await new PostgreSqlContainer('postgres:17-alpine').start()
-// The server's own pool, as `main.ts` makes it: ten connections, the driver's default.
-const sql = postgres(container.getConnectionUri(), { onnotice: () => {} })
+// The server's own pool, as `main.ts` makes it: ten connections, the driver's default, each asking
+// for the level as it starts. The commits before 0267 export no level, and their storage takes any
+// pool, so it is asked for only where there is one to ask for.
+const sql = postgres(container.getConnectionUri(), {
+  onnotice: () => {},
+  ...(SESSIONS_AT_READ_COMMITTED === undefined ? {} : { connection: SESSIONS_AT_READ_COMMITTED }),
+})
 try {
   await bootstrapSchema(sql)
   const storage = createPostgresStorage(sql)

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import postgres from 'postgres'
 import { afterAll, describe, expect, test } from 'vitest'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 
 /**
@@ -10,7 +11,7 @@ import { createPostgresStorage } from './postgres-storage.js'
  * so one that answers has not asked. What the lookups answer on real SQL is
  * `server.integration.test.ts`'s and `nul-character.integration.test.ts`'s.
  */
-const sql = postgres('postgres://formancy:formancy@127.0.0.1:1/formancy', { max: 1, connect_timeout: 2 })
+const sql = postgres('postgres://formancy:formancy@127.0.0.1:1/formancy', { max: 1, connect_timeout: 2, connection: SESSIONS_AT_READ_COMMITTED })
 const storage = createPostgresStorage(sql)
 
 afterAll(async () => {

@@ -575,23 +575,25 @@ That holds because of what PostgreSQL does at `READ COMMITTED` when the second r
 meets the first's uncommitted row: it waits, and once the first commits it **tests its condition
 again against the row as committed** — the lease is held, the key is taken, the count is one more —
 and the row count says so. At `REPEATABLE READ` and `SERIALIZABLE` it refuses the waiting statement
-with `40001` instead, and the default level is the deployment's to set. So **every write the server
-makes names `READ COMMITTED`**, through one constant, `RETESTED_AFTER_A_WAIT` in
-`packages/server/src/isolation.ts`, which holds the argument:
+with `40001` instead, and the default level is the deployment's to set. So **every connection the
+server writes on asks for `READ COMMITTED` as it starts**, with the startup parameter
+`default_transaction_isolation` — `SESSIONS_AT_READ_COMMITTED` in `packages/server/src/isolation.ts`,
+which holds the argument ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)
+for the publish, [0267](../decisions/0267-the-servers-connections-start-at-read-committed.md) for the
+rest):
 
-- **The storage adapters write only through `write`**, which runs the work in a transaction naming
-  the level; `tablesOver` hands them the database narrowed to `select` beside it, so a write that
-  inherits the session's level does not compile
-  ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md) for the
-  publish, [0267](../decisions/0267-every-write-names-read-committed.md) for the rest). Every write,
-  plain inserts too, because no type tells an insert from an upsert; it costs three round trips a
-  write, measured in 0267. The adapter is handed a pool it does not own, and `SET TRANSACTION`
-  outranks every default.
-- **The rate limits' counter names it on its connections**, which it owns, as a startup parameter:
-  a count is one pipelined statement, and a transaction around each would hold a connection per
-  count. It refuses to start on an address whose query string would replace that or its
-  `statement_timeout`.
-- **Reads do not name it.** A read never waits.
+- **On the connection, so on everything sent over it.** PostgreSQL ranks a parameter sent at connect
+  above the server's, the database's and the role's default, and applies it to each connection as it
+  opens, so a default changed after start does not reach the pool either — measured, in
+  `isolation.integration.test.ts`. A single write, a transaction and a read are each at the level,
+  with no round trip more, and no write names it.
+- **The storage refuses a pool that does not ask for it**, or whose address replaces it, as the pool
+  is handed in: `createPostgresStorage` is exported over a pool a host makes. The rate limits'
+  counter, which makes its own connections, refuses an address that would replace the level or its
+  `statement_timeout`, by the same function.
+- **The server checks at start** that a connection did start at `read committed`, and refuses to
+  start otherwise: a connection pooler may drop a startup parameter it does not know. One connection,
+  once — 0267 lists what that cannot see.
 
 **Three races the level does not decide**, and the rule does not claim:
 
@@ -607,6 +609,7 @@ makes names `READ COMMITTED`**, through one constant, `RETESTED_AFTER_A_WAIT` in
 `racing-writes.integration.test.ts` races every write whose answer depends on the level, at all
 three levels, with the other request's transaction open and the write under test reported blocked by
 it before it commits, using the harness in `packages/server/src/testing/in-flight.ts` that the
-publish's suite shares; the email's race too, and the collector's, asserted as it stands. A new
-`UPDATE`, `DELETE` or upsert goes through `write` because nothing else compiles — and is raced only
-once somebody adds its case there.
+publish's suite shares — the deployment's level set on a role, the write made on the server's pool
+connected as it; the email's race too, and the collector's, asserted as it stands. A new `UPDATE`,
+`DELETE` or upsert is at the level because its connection is — and is raced only once somebody adds
+its case there.

@@ -515,42 +515,58 @@ the window open — the use-case starts a publish again only when told it was no
 and it now hands out a copy from `getFormByPath`, as a table does; the repository's
 `packages/server-core/src/publish-race.test.ts` says what each condition prevents.
 
-On PostgreSQL, run the transaction at `READ COMMITTED` and name the level on it rather than inherit
-it: there, a write waiting on another publish's tests its condition again against the row that
-publish committed. At `REPEATABLE READ` or `SERIALIZABLE`, which a database, a role or a connection
-string can make the default, PostgreSQL refuses that write with `40001` instead, and the client gets
-a `500`. `@formancy/server`'s storage names it.
+On PostgreSQL, run the transaction at `READ COMMITTED` rather than inherit the session's level: there,
+a write waiting on another publish's tests its condition again against the row that publish
+committed. At `REPEATABLE READ` or `SERIALIZABLE`, which a database, a role or a connection string
+can make the default, PostgreSQL refuses that write with `40001` instead, and the client gets a
+`500`. `@formancy/server`'s storage runs on connections that ask for the level as they start, which
+the entry below describes.
 
 **A client may see one new answer.** A publish declaring nothing could not be refused for a
 conflict; one overtaken on every one of the server's attempts — another publish of the same form
 landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
 the body a declared one gets.
 
-## Every write names its isolation level, and the server refuses an address that would undo it (Unreleased)
+## The server's connections ask for their isolation level, and the server refuses to start where they do not get it (Unreleased)
 
-**The database.** Nothing to run: the server names `READ COMMITTED` on every write, so sessions
-defaulting to `REPEATABLE READ` or `SERIALIZABLE` change no answer
-([0267](docs/decisions/0267-every-write-names-read-committed.md)).
+**The database.** Nothing to run: every connection the server writes on asks for `READ COMMITTED` as
+it starts, which PostgreSQL ranks above a default set on the server, the database or the role, so
+sessions defaulting to `REPEATABLE READ` or `SERIALIZABLE` change no answer
+([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
 
 **`DATABASE_URL`.** The server now refuses to start when the address's own query string names
-`default_transaction_isolation` or `statement_timeout`, in any case or inside `options`: postgres.js
-lays those over the ones the rate limits' connections set themselves, so either undid the counter
-silently. The refusal names the parameter. Take it out of the address, and set it on the database or
-the role if the rest of the server needs it.
+`default_transaction_isolation` or `statement_timeout`, in any case: postgres.js lays those over the
+ones the server's connections ask for, so either undid them silently. The refusal names the
+parameter. Take it out of the address, and set it on the database or the role if the rest of the
+server needs it. An `options` parameter in the address is left alone; PostgreSQL ranks the server's
+over it.
+
+**Behind a connection pooler.** The level is a startup parameter. A pooler that refuses one it does
+not know would stop the server connecting at all; one that drops it leaves the connections at the
+database's default, and the server, which asks one connection what it started at, refuses to start
+when that is not `READ COMMITTED`. Let the pooler pass `default_transaction_isolation` on, or connect
+the server to the database directly. A pooler that drops it in front of a database at
+`READ COMMITTED` passes the check, and the server is then right only until somebody changes that
+default.
+
+**If you hand `createPostgresStorage` a pool of your own**, it must ask for the level:
+`postgres(url, { connection: SESSIONS_AT_READ_COMMITTED })`, with the parameters exported beside the
+storage. The storage throws as it is made on a pool that does not, or whose address replaces it.
+`confirmReadCommitted(pool)` is the server's start check, for you to run where you start.
 
 **If you implement `Storage` yourself** over PostgreSQL, do as 0266 asked of `publishVersion` for
-every method that writes: run it in a transaction that names `READ COMMITTED` — with drizzle,
-`db.transaction(fn, { isolationLevel: 'read committed' })` — rather than inherit the session's.
-Those whose answer otherwise depends on the level are `insertSubmission`, `spendChallenge`,
-`forgetExpiredChallenges`, `leaseFile`, `settleFile`, `releaseFile`, `deleteFiles`,
-`updateFormAccess`, `setCurrentVersion`, `updateWebhook`, `updateDelivery`, `upsertDraft`,
-`keepExamples` and `revokeApiKey`: each answers from what PostgreSQL does at that level once the
-request it waited on commits, and at the stricter ones it refuses the waiting write with `40001`,
-which your client sees as a `500`. `packages/server/src/racing-writes.integration.test.ts` races
-each, and its harness, `packages/server/src/testing/in-flight.ts`, runs against any `postgres.js`
-address. `@formancy/server`'s own adapters get their tables through `tablesOver` in
-`packages/server/src/isolation.ts`, which leaves them no other way to write; it costs three round
-trips a write, measured in 0267.
+every method that writes: run it at `READ COMMITTED` rather than at the session's default — on
+connections that ask for it as they start, as `@formancy/server`'s do, or on a transaction that
+names it, with drizzle `db.transaction(fn, { isolationLevel: 'read committed' })`, at three round
+trips a write (measured in 0267). Those whose answer otherwise depends on the level are
+`insertSubmission`, `spendChallenge`, `forgetExpiredChallenges`, `leaseFile`, `settleFile`,
+`releaseFile`, `deleteFiles`, `updateFormAccess`, `setCurrentVersion`, `updateWebhook`,
+`updateDelivery`, `upsertDraft`, `keepExamples` and `revokeApiKey`: each answers from what
+PostgreSQL does at that level once the request it waited on commits, and at the stricter ones it
+refuses the waiting write with `40001`, which your client sees as a `500`.
+`packages/server/src/racing-writes.integration.test.ts` races each, and its harness,
+`packages/server/src/testing/in-flight.ts`, runs against any `postgres.js` address whose role may
+make roles.
 
 ## A rule can withdraw an option (Unreleased)
 

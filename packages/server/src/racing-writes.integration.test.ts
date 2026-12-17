@@ -11,6 +11,7 @@ import type { DeliveryRecord, Storage, WebhookRecord } from '@formancy/server-co
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
 import { bootstrapSchema } from './db.js'
 import { createPostgresRateLimitStore } from './postgres-rate-limits.js'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import { createServerLog } from './server-log.js'
 import { inFlightOn, LEVELS } from './testing/in-flight.js'
@@ -18,35 +19,36 @@ import type { InFlight } from './testing/in-flight.js'
 
 /**
  * Two requests writing one row at once, whatever isolation level the deployment's sessions start at
- * ([0267](../../../docs/decisions/0267-every-write-names-read-committed.md)).
+ * ([0267](../../../docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
  *
  * Every write here whose answer depends on the level is argued from what `READ COMMITTED` does
  * once the wait is over: PostgreSQL tests the write's condition again against the row the other
  * committed, and an `ON CONFLICT` finds the row the other inserted. At `REPEATABLE READ` and
  * `SERIALIZABLE` it does neither: it refuses the write that waited with `40001`, so the request
- * answers `500`, a limit refuses or admits uncounted, and a background pass fails. A database, a
- * role or a connection string can make either level the default without anybody reading this
- * adapter, and 0266 named the level on a publish for that reason; these are the other writes.
+ * answers `500`, a limit refuses or admits uncounted, and a background pass fails. A database or
+ * a role can make either level the default without anybody reading the adapters; the server's
+ * connections ask for `READ COMMITTED` as they start, and these cases are what that is for.
  *
  * Each case holds another request's write open on the row, on a connection of its own; starts the
- * write under test on a pool whose sessions start at the level; waits until the database shows it
- * waiting for that lock; ends the other, and asserts what the default answers. The cases at
- * `READ COMMITTED` are the answers; the two stricter levels are the cases.
+ * write under test on the server's pool, connected as a role whose sessions start at the level;
+ * waits until the database shows it waiting for that lock; ends the other, and asserts what the
+ * server answers. The cases at `READ COMMITTED` are the answers; the two stricter levels are the
+ * cases.
  */
 const SECRET = 'integration-test-secret-with-length'
 
 let container: StartedPostgreSqlContainer
 let sql: postgres.Sql
-/** The storage on the database's own default, for what a case sets up before the race. */
+/** The storage as the server makes it, on the database's own role, for what a case sets up before the race. */
 let base: Storage
 let racing: InFlight
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
-  sql = postgres(container.getConnectionUri())
+  sql = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   await bootstrapSchema(sql)
   base = createPostgresStorage(sql)
-  racing = inFlightOn(container.getConnectionUri())
+  racing = await inFlightOn(container.getConnectionUri())
 }, 180_000)
 
 afterAll(async () => {
@@ -149,14 +151,19 @@ function countOn(store: FastifyRateLimitStore, key: string): Promise<{ current: 
   })
 }
 
-describe.each(LEVELS)('two requests writing one row at once, sessions at %s', (level) => {
-  const storage = (): Storage => createPostgresStorage(racing.sessionsAt(level))
+describe.each(LEVELS)("two requests writing one row at once, the deployment's sessions at %s", (level) => {
+  const storage = (): Storage => createPostgresStorage(racing.serverAt(level))
 
-  test('the sessions are at that level, so the cases below are run at it', async () => {
-    // The guard on the level: a startup parameter the driver dropped would run every case below
-    // at the default and pass them for that reason.
-    const [shown] = await racing.sessionsAt(level)<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
-    expect(shown?.default_transaction_isolation).toBe(level)
+  test("the deployment's sessions start at that level, so the cases below are run against it", async () => {
+    // The guard on the level: a role whose setting did not take would leave every case below at
+    // PostgreSQL's own default, where they pass without the server asking for anything.
+    const own = postgres(racing.addressAt(level), { max: 1 })
+    try {
+      const [shown] = await own<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
+      expect(shown?.default_transaction_isolation).toBe(level)
+    } finally {
+      await own.end({ timeout: 1 })
+    }
   })
 
   describe('a response sent again while its first send is being stored', () => {
@@ -523,7 +530,7 @@ describe.each(LEVELS)('two requests writing one row at once, sessions at %s', (l
     // accounts for one address at once is a refusal at any level, and the documents name it as the
     // race the level does not decide; what is held here is that it stays the same refusal at each,
     // a taken address rather than a database that refused. It answered 23505 at all three before
-    // every write named the level, too: this is the exception's description, not a fix's test.
+    // the server asked for the level, too: this is the exception's description, not a fix's test.
     const anAccount = (email: string) => ({ id: randomUUID(), email, passwordHash: 'hash', role: 'editor' as const, createdAt: new Date().toISOString() })
 
     test('is refused on the email once the other commits, the same refusal at every level', async () => {
@@ -554,37 +561,17 @@ describe.each(LEVELS)('two requests writing one row at once, sessions at %s', (l
     })
   })
 
-  describe("the rate limits' counter, connected as a role whose sessions start at that level", () => {
-    // The counter opens its own connections from the database's address (0170), so a pool's
-    // startup parameter cannot set its level; a role's setting does, as a deployment's would.
-    const role = `counter_${level.replace(' ', '_')}`
-    let address = ''
-
-    beforeAll(async () => {
-      await sql.unsafe(`CREATE ROLE ${role} LOGIN PASSWORD 'counter-password'`)
-      await sql.unsafe(`ALTER ROLE ${role} SET default_transaction_isolation = '${level}'`)
-      await sql.unsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON rate_limit_counters TO ${role}`)
-      address = `postgres://${role}:counter-password@${container.getHost()}:${String(container.getPort())}/${container.getDatabase()}`
-    })
-
-    test("the role's sessions start at that level, so the case below is run at it", async () => {
-      // The guard on the level, as above: the role's setting is what a connection that names
-      // nothing gets.
-      const own = postgres(address, { max: 1 })
-      try {
-        const [shown] = await own<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
-        expect(shown?.default_transaction_isolation).toBe(level)
-      } finally {
-        await own.end({ timeout: 1 })
-      }
-    })
+  describe("the rate limits' counter, on connections of its own from the role's address", () => {
+    // The counter opens its own connections from the database's address (0170), and asks for the
+    // level on them as storage's pool does.
+    const address = (): string => racing.addressAt(level)
 
     test('two requests counted at once on one key are both counted, and neither is refused', async () => {
       // One client's two requests to one route at once — a page loading, a double press. The upsert
       // takes the row's lock, so the second waits for the first. At the stricter levels it was
       // refused 40001 after the wait, and its limit decided without a count: a sign-in refused 503,
       // a submission let through uncounted.
-      const counting = createPostgresRateLimitStore(address, { timeoutMs: 10_000 })
+      const counting = createPostgresRateLimitStore(address(), { timeoutMs: 10_000 })
       try {
         const store = new counting.store({})
         const key = `race-${randomUUID()}`
@@ -608,7 +595,7 @@ describe.each(LEVELS)('two requests writing one row at once, sessions at %s', (l
       // and none of the ended windows deleted until the next sweep.
       const written: string[] = []
       const log = createServerLog({ write: (line: string) => written.push(line) }, 'info')
-      const counting = createPostgresRateLimitStore(address, { timeoutMs: 10_000, sweepEveryMs: 0, log })
+      const counting = createPostgresRateLimitStore(address(), { timeoutMs: 10_000, sweepEveryMs: 0, log })
       const key = `race-${randomUUID()}`
       await sql`INSERT INTO rate_limit_counters (key, hits, resets_at) VALUES (${key}, 7, now() - interval '1 minute')`
       try {

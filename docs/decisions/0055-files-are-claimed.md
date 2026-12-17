@@ -96,7 +96,7 @@ to it. A form author's `accept` and size limits are enforced where they cannot
 be bypassed. And a disk that fills up is a bug rather than an inevitability.
 
 > **Corrected on 2026-12-17, while writing
-> [0267](0267-every-write-names-read-committed.md).** "A submission exists if and only if the files
+> [0267](0267-the-servers-connections-start-at-read-committed.md).** "A submission exists if and only if the files
 > it names belong to it" does not hold against the collector, in any release from `0.2.0`. A pass
 > reads the files nobody has claimed that are older than a day, removes their bytes one at a time,
 > and then deletes their rows by id. The claim asks only that a file be `stored`, at any age, so a

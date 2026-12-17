@@ -429,13 +429,7 @@ describe("an address that would replace what the counter's connections are given
       '?DEFAULT_TRANSACTION_ISOLATION=repeatable%20read',
       'default_transaction_isolation',
     ],
-    [
-      'the level, inside the options the server parses as its command line',
-      '?options=-c%20default-transaction-isolation%3Dserializable',
-      'default_transaction_isolation',
-    ],
     ['the timeout', '?statement_timeout=0', 'statement_timeout'],
-    ['the timeout, inside the options', '?options=--statement_timeout%3D0', 'statement_timeout'],
   ])('naming %s is refused, by the name and never the address', (_, query, name) => {
     let refusal: unknown
     try {
@@ -450,12 +444,17 @@ describe("an address that would replace what the counter's connections are given
     expect((refusal as Error).message).not.toContain('a-database-password')
   })
 
-  test('naming what the counter names anyway, or neither, is not', () => {
+  test('naming what the counter names anyway, neither, or either inside `options`, is not', () => {
     // Guards the refusal above against refusing every address: the level the counter asks for,
-    // in another case, and a parameter it does not set.
-    for (const query of ['', '?default_transaction_isolation=READ%20COMMITTED', '?application_name=formancy&sslmode=disable']) {
-      counters.push(createPostgresRateLimitStore(`${address}${query}`))
-    }
-    expect(counters).toHaveLength(3)
+    // in another case, a parameter it does not set, and the `options` PostgreSQL applies before
+    // the parameters, which outrank it (`isolation.integration.test.ts` measures that).
+    const queries = [
+      '',
+      '?default_transaction_isolation=READ%20COMMITTED',
+      '?application_name=formancy&sslmode=disable',
+      '?options=-c%20default-transaction-isolation%3Dserializable%20--statement_timeout%3D0',
+    ]
+    for (const query of queries) counters.push(createPostgresRateLimitStore(`${address}${query}`))
+    expect(counters).toHaveLength(queries.length)
   })
 })

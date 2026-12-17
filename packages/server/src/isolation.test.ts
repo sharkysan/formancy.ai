@@ -1,58 +1,67 @@
-import { describe, expect, test } from 'vitest'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { tablesOver } from './isolation.js'
-import type { Tables } from './isolation.js'
+import postgres from 'postgres'
+import { afterAll, describe, expect, test } from 'vitest'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
+import { createPostgresStorage } from './postgres-storage.js'
 
 /**
- * The one way the storage adapters write (0267).
+ * The pool the storage writes on, refused unless its connections start at `READ COMMITTED` (0267).
  *
- * Fourteen writes inherited the session's isolation level, each a `db.update`, a `db.delete` or an
- * upsert somebody wrote without naming one, and at `REPEATABLE READ` or `SERIALIZABLE` each was a
- * `500` when two requests met on its row. What the adapters are handed now has no write on it but
- * `write`, which names the level, so that miss is a compile error rather than a race nobody tried.
- * Races against real PostgreSQL are `racing-writes.integration.test.ts`; this holds the shape.
+ * Every write the storage makes is argued from what PostgreSQL does at that level once a write it
+ * waited on commits, and the level is set as each connection starts — so a pool that does not set
+ * it, or whose address replaces it, runs every write at whatever the database or the role says,
+ * and at `REPEATABLE READ` or `SERIALIZABLE` two requests meeting on a row are a `500`. Checked on
+ * the driver's own merge of the options and the address, without a database: postgres.js connects
+ * lazily. What PostgreSQL does with the parameter is `isolation.integration.test.ts`'s.
  */
-describe('the tables the storage adapters are given', () => {
-  test('write in a transaction that names READ COMMITTED, and answer what the work answered', async () => {
-    // A write that inherited the session's level would be refused 40001 at a stricter default
-    // whenever it waited on another request's row.
-    const named: unknown[] = []
-    const database = {
-      select: () => undefined,
-      transaction: (work: (tx: unknown) => Promise<unknown>, config: unknown) => {
-        named.push(config)
-        return work({})
-      },
+const address = 'postgres://formancy:a-database-password@127.0.0.1:1/formancy'
+const pools: postgres.Sql[] = []
+
+function pool(url: string, connection?: Record<string, string>): postgres.Sql {
+  const made = postgres(url, connection === undefined ? { max: 1 } : { max: 1, connection })
+  pools.push(made)
+  return made
+}
+
+afterAll(async () => {
+  for (const made of pools) await made.end({ timeout: 0 })
+})
+
+/** What the storage threw when it was made over `sql`, or nothing. */
+function refusalOver(sql: postgres.Sql): string | undefined {
+  try {
+    createPostgresStorage(sql)
+    return undefined
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
+describe('the pool the storage is given', () => {
+  test('is refused when its connections do not set the level, saying how to set it', () => {
+    // A host handing over a pool of its own — `createPostgresStorage` is exported — would
+    // otherwise run every write at its database's default and find out when two requests met.
+    const refusal = refusalOver(pool(address))
+    expect(refusal).toContain('default_transaction_isolation')
+    expect(refusal).toContain('read committed')
+  })
+
+  test.each([
+    ['as the pool names it', '?default_transaction_isolation=serializable'],
+    ['in capitals, which PostgreSQL reads as the same name and takes the later of', '?DEFAULT_TRANSACTION_ISOLATION=repeatable%20read'],
+  ])('is refused when its address replaces the level, named %s — by the name, never the address', (_, query) => {
+    // postgres.js lays an address's own parameters over its caller's, so the server's pool would
+    // start each connection at the level DATABASE_URL said, silently.
+    const refusal = refusalOver(pool(`${address}${query}`, SESSIONS_AT_READ_COMMITTED))
+    expect(refusal).toContain('default_transaction_isolation')
+    expect(refusal).toContain('DATABASE_URL')
+    expect(refusal).not.toContain('a-database-password')
+  })
+
+  test('is taken when it sets the level, and its address names the same or nothing', () => {
+    // Guards the refusals above against refusing every pool: the level in another case, and a
+    // parameter the pool does not set.
+    for (const query of ['', '?default_transaction_isolation=READ%20COMMITTED', '?application_name=formancy&sslmode=disable']) {
+      expect(refusalOver(pool(`${address}${query}`, SESSIONS_AT_READ_COMMITTED))).toBeUndefined()
     }
-
-    const tables = tablesOver(database as unknown as PostgresJsDatabase)
-
-    await expect(tables.write(() => Promise.resolve('written'))).resolves.toBe('written')
-    expect(named).toEqual([{ isolationLevel: 'read committed' }])
-  })
-
-  test('read on the database itself, so a read is no transaction and no round trip more', () => {
-    // A read never waits, so it is left at the session's level; and `select` is a method, which
-    // loses the database it reads from if it is handed over unbound.
-    const database = {} as PostgresJsDatabase
-    expect(tablesOver(database).read).toBe(database)
-  })
-
-  test('offer no write but `write`', () => {
-    // Checked by the type checker, not when this runs: each line fails `pnpm typecheck` once the
-    // directive below it is unused, which it is the moment `read` offers that write again.
-    const shape = (tables: Tables): unknown[] => [
-      // @ts-expect-error -- an UPDATE that inherits the session's level
-      tables.read.update,
-      // @ts-expect-error -- a DELETE that inherits it
-      tables.read.delete,
-      // @ts-expect-error -- an INSERT, and through it an upsert, that inherits it
-      tables.read.insert,
-      // @ts-expect-error -- a transaction that names no level
-      tables.read.transaction,
-      // @ts-expect-error -- a statement written out, which can be any of the above
-      tables.read.execute,
-    ]
-    expect(typeof shape).toBe('function')
   })
 })

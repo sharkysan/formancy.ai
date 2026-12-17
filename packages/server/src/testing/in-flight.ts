@@ -1,9 +1,10 @@
 import postgres from 'postgres'
+import { SESSIONS_AT_READ_COMMITTED } from '../isolation.js'
 
 /**
  * The levels a deployment can make its sessions start at, PostgreSQL's own default first. A
- * database, a role or a connection string can set `default_transaction_isolation` to any of them
- * without anybody reading the adapter, so a write that must answer the same at each is run at each.
+ * database or a role can set `default_transaction_isolation` to any of them without anybody
+ * reading the adapters, so a write that must answer the same at each is run at each.
  */
 export const LEVELS = ['read committed', 'repeatable read', 'serializable'] as const
 export type Isolation = (typeof LEVELS)[number]
@@ -15,16 +16,24 @@ export type Ending = (end: 'commit' | 'rollback') => Promise<void>
  * Two requests' writes in flight in one real database at once (0266, 0267).
  *
  * Another request's transaction holds a row, uncommitted, on a connection of its own, while the
- * write under test waits on it from a pool whose sessions start at a level; the case then ends the
- * other and asserts what the waiting write answered. Only the database can decide that, and only
- * with the two really in flight: a test double has no lock to wait on.
+ * write under test waits on it from the server's pool, connected as a role whose sessions start at
+ * a level; the case then ends the other and asserts what the waiting write answered. Only the
+ * database can decide that, and only with the two really in flight: a test double has no lock to
+ * wait on.
  */
 export interface InFlight {
   /**
-   * A pool whose sessions start at `level`, as a deployment's `default_transaction_isolation` would
-   * have them, through the startup parameter the driver sends. The same pool for every call.
+   * The address of a role whose sessions start at `level`, as `ALTER ROLE … SET
+   * default_transaction_isolation` makes a deployment's: what a connection that asks for no level
+   * gets.
    */
-  sessionsAt(level: Isolation): postgres.Sql
+  addressAt(level: Isolation): string
+  /**
+   * The pool the server writes on, as `main.ts` makes it — its connections ask for
+   * `read committed` as they start — connected as the role at `level`. The same pool for every
+   * call.
+   */
+  serverAt(level: Isolation): postgres.Sql
   /**
    * Another request's transaction, open: `write` is run in it, and it stays uncommitted until the
    * returned function ends it. A `write` that fails rejects this at once, with what it threw.
@@ -42,18 +51,36 @@ export interface InFlight {
   end(): Promise<void>
 }
 
-export function inFlightOn(url: string): InFlight {
+/**
+ * The harness over the database at `url`, whose role must be allowed to make roles: one is made
+ * for each level, a member of that role so that it may write what it may.
+ */
+export async function inFlightOn(url: string): Promise<InFlight> {
   const pools = new Map<Isolation, postgres.Sql>()
   const transactions: postgres.Sql[] = []
   // The backends the open transactions run on, which the write under test must be waiting for.
   const holders: number[] = []
-  const observer = postgres(url, { max: 1 })
+  const observer = postgres(url, { max: 1, onnotice: () => {} })
+  const owner = new URL(url).username
+  const roleAt = (level: Isolation): string => `deployed_${level.replace(' ', '_')}`
+  for (const level of LEVELS) {
+    await observer.unsafe(`CREATE ROLE ${roleAt(level)} LOGIN PASSWORD 'deployed' IN ROLE ${owner}`)
+    await observer.unsafe(`ALTER ROLE ${roleAt(level)} SET default_transaction_isolation = '${level}'`)
+  }
+  const addressAt = (level: Isolation): string => {
+    const address = new URL(url)
+    address.username = roleAt(level)
+    address.password = 'deployed'
+    return address.toString()
+  }
 
   return {
-    sessionsAt(level) {
+    addressAt,
+
+    serverAt(level) {
       const found = pools.get(level)
       if (found !== undefined) return found
-      const made = postgres(url, { connection: { default_transaction_isolation: level } })
+      const made = postgres(addressAt(level), { connection: SESSIONS_AT_READ_COMMITTED })
       pools.set(level, made)
       return made
     },

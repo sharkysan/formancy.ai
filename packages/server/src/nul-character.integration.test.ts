@@ -8,6 +8,7 @@ import type { FastifyInstance, InjectOptions, LightMyRequestResponse, RouteOptio
 import type { Completer } from '@formancy/server-core'
 import { bootstrapSchema } from './db.js'
 import { API_KEY_HEADER, createApp, SCHEMA_HASH_HEADER } from './app.js'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import type { FileStore } from './file-store.js'
 
@@ -71,7 +72,7 @@ let draft = { draftId: '', token: '' }
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
-  sql = postgres(container.getConnectionUri())
+  sql = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   await bootstrapSchema(sql)
 
   const initialization = channel('fastify.initialization')

@@ -9,6 +9,7 @@ import type { FormSchema } from '@formancy/spec'
 import type { Storage } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER } from './app.js'
 import { bootstrapSchema } from './db.js'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import { inFlightOn, LEVELS } from './testing/in-flight.js'
 import type { InFlight, Isolation } from './testing/in-flight.js'
@@ -42,7 +43,7 @@ let sql: postgres.Sql
 let storage: Storage
 let app: FastifyInstance
 let adminToken = ''
-/** Another publish's transaction held open, and pools whose sessions start at a level (0267's harness). */
+/** Another publish's transaction held open, and the server's pool as roles at each level (0267's harness). */
 let racing: InFlight
 
 /** Armed by a case: the next time `at` is read, `other` lands before the answer is handed back. */
@@ -72,18 +73,18 @@ function placing(inner: Storage): Storage {
 }
 
 /**
- * The storage over a pool whose sessions start at `level`, as a deployment's
- * `default_transaction_isolation` would have them. PostgreSQL ships `read committed`; nothing stops
- * a database, a role or a connection string from saying otherwise.
+ * The storage as the server makes it, connected as a role whose sessions start at `level`, as a
+ * deployment's `default_transaction_isolation` would have them. PostgreSQL ships
+ * `read committed`; nothing stops a database or a role from saying otherwise.
  */
-const storageAt = (level: Isolation): Storage => createPostgresStorage(racing.sessionsAt(level))
+const storageAt = (level: Isolation): Storage => createPostgresStorage(racing.serverAt(level))
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
-  sql = postgres(container.getConnectionUri())
+  sql = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   await bootstrapSchema(sql)
   storage = createPostgresStorage(sql)
-  racing = inFlightOn(container.getConnectionUri())
+  racing = await inFlightOn(container.getConnectionUri())
   app = await createApp(placing(storage), { authSecret: 'integration-test-secret-with-length', bootstrapAdmin: ADMIN })
   adminToken = (await app.inject({ method: 'POST', url: '/auth/login', payload: ADMIN })).json<{ token: string }>().token
 }, 180_000)
@@ -235,7 +236,7 @@ const version = (formId: string, number: number, schema: FormSchema) => ({
   schemaHash: schemaHash(schema),
 })
 
-describe.each(LEVELS)('two publishes in flight in the database at once, sessions at %s', (level) => {
+describe.each(LEVELS)("two publishes in flight in the database at once, the deployment's sessions at %s", (level) => {
   /** A form at version 1, written as a publish writes it. */
   async function atVersionOne(): Promise<{ formId: string; v1: string }> {
     const formId = randomUUID()
@@ -257,11 +258,16 @@ describe.each(LEVELS)('two publishes in flight in the database at once, sessions
     return { v2: v2.id, end }
   }
 
-  test('the sessions are at that level, so the cases below are run at it', async () => {
-    // The guard on the level: a startup parameter the driver dropped would run every case below
-    // at the default and pass them for that reason.
-    const [shown] = await racing.sessionsAt(level)<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
-    expect(shown?.default_transaction_isolation).toBe(level)
+  test("the deployment's sessions start at that level, so the cases below are run against it", async () => {
+    // The guard on the level: a role whose setting did not take would leave every case below at
+    // PostgreSQL's own default, where they pass without the server asking for anything.
+    const own = postgres(racing.addressAt(level), { max: 1 })
+    try {
+      const [shown] = await own<{ default_transaction_isolation: string }[]>`SHOW default_transaction_isolation`
+      expect(shown?.default_transaction_isolation).toBe(level)
+    } finally {
+      await own.end({ timeout: 1 })
+    }
   })
 
   test('one that waited on the other is not written once the other commits, and is not a 500', async () => {
@@ -270,7 +276,7 @@ describe.each(LEVELS)('two publishes in flight in the database at once, sessions
     // pointer and then updates it: the read sees version 1, past the other's uncommitted row, and
     // the update waits and then moves the form anyway — measured, with the UPDATE made that way.
     // At `repeatable read` and `serializable`, PostgreSQL refuses the waiting UPDATE with 40001
-    // rather than testing its condition again, also a 500, unless the transaction names its level.
+    // rather than testing its condition again, also a 500, unless the connection asks for its own.
     const { formId, v1 } = await atVersionOne()
     const { v2: theirs2, end } = await theirVersionTwo(formId, v1)
 
@@ -303,7 +309,7 @@ describe.each(LEVELS)('two publishes in flight in the database at once, sessions
   test('a first publish of a path another first publish is writing is not written once that commits', async () => {
     // Both found no form at the path. The unique path decides, and the second leaves without
     // a form, a version or a 500 — at the stricter levels too, where the insert waiting on the
-    // index is refused 40001 unless the transaction names its level.
+    // index is refused 40001 unless the connection asks for its own level.
     const path = aPath()
     const theirForm = randomUUID()
     const end = await racing.inFlight(async (tx) => {

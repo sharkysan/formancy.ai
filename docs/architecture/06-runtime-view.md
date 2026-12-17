@@ -239,7 +239,7 @@ the form's kept examples, run against the current version and the new one,
    │                     both versions and what happened — never a refusal
    │                     ([0166](../decisions/0166-a-deployment-keeps-a-forms-examples-and-runs-them-at-publish.md))
    ▼
-ONE transaction, at READ COMMITTED, named on it rather than inherited, written
+ONE transaction, at READ COMMITTED, which its connection asked for, written
    │                     only while the form is still as read
 UPDATE forms SET current_version_id = new
    │     WHERE current_version_id = the one read   ← the row's lock: a second
@@ -362,7 +362,8 @@ back to `stored` with no submission — for the collector, a day later
 
 Every guarded write is one conditional `UPDATE` whose row count is the answer, so two requests
 racing each other are decided by the database rather than by whichever check ran first — at
-`READ COMMITTED`, named on each, which tests the second again once the first commits (§8.14). Every
+`READ COMMITTED`, which every connection the server writes on asks for as it starts, and which tests
+the second again once the first commits (§8.14). Every
 way out of the `PUT` that keeps nothing releases the lease before it replies, so a `PUT` of the
 same file sent again, as the reply invites, is not refused as busy; a release that fails leaves
 the reply as it was, and the lease runs out on its own. A write that outlasts its lease is the

@@ -8,6 +8,7 @@ import type { Completer } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER } from './app.js'
 import type { AppOptions } from './app.js'
 import { bootstrapSchema } from './db.js'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import { COUNTS_AT_ONCE, createPostgresRateLimitStore } from './postgres-rate-limits.js'
 import type { PostgresRateLimitOptions, PostgresRateLimits } from './postgres-rate-limits.js'
@@ -36,7 +37,7 @@ const opened: Array<{ close: () => Promise<unknown> }> = []
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
-  sql = postgres(container.getConnectionUri())
+  sql = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   await bootstrapSchema(sql)
 }, 180_000)
 
@@ -56,7 +57,7 @@ afterEach(async () => {
 
 /** A connection of a replica's own, as a second process has. */
 function connection(): postgres.Sql {
-  const own = postgres(container.getConnectionUri())
+  const own = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   opened.push({ close: () => own.end({ timeout: 1 }) })
   return own
 }
