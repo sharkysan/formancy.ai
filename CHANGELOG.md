@@ -46,8 +46,9 @@ upgrade, and any version 6 rule calling `dec` of a number, which is refused when
 calling `hasRole` gives `@formancy/server` its `senderRoles` first, since without them the server
 refuses to publish one (0263).
 
-**What a host sees change.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to do for each Breaking
-entry, and each is told in full below.
+**What a host sees change.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to do for the Breaking
+entries on `Storage`, a server's published forms and a host's tests, and the Node and MCP entries
+say it themselves; each is told in full below.
 
 - **A new form declares spec 7**, which every reader on `0.14.0` or earlier refuses (0249, 0268). A
   document calling `hasRole` is refused by an engine whose host passes no `capabilities.roles`, and

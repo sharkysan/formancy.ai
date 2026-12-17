@@ -127,6 +127,9 @@ labels joined as the language joins them. Nothing in it can be ticked or chosen,
 never shows an answer the form does not hold. A control a host registers for the field's path still
 draws it
 ([0216](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0216-a-computed-answer-is-read-not-operated.md)).
+A computed choice whose options come from a source is said by the source's name for what is
+stored, asked for once and never searched, and a key the source does not name is said as stored
+([0258](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 
 A rule may compute a whole repeater, its expression returning the rows. Each field in its rows is
 then the rule's too: drawn read-only, or as its answer in words, with no button to add, remove or
@@ -137,8 +140,6 @@ values: `[{'drug': dyn('A'), 'given': dyn(true)}]`.
 
 What this does not do:
 
-- **A computed field whose options come from a source is said by its stored value**, not its
-  label.
 - **A list from a source that reads a computed field keeps its choice when the rule's answer
   changes.** A person's change of an answer a list reads clears the choice made from the list, and a
   rule's change does not, since the server's replay works out every computed value again and would

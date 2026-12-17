@@ -470,6 +470,14 @@ every digit, by the one function a box shows a number with. Hazard A13, and
 with its value**, in a box named by its label, as though it were one of the person's answers. Fixed
 in `0.15.0`: such a field draws nothing. Hazard D21 in [`SAFETY-ANALYSIS.md`](SAFETY-ANALYSIS.md).
 
+**From `0.10.0` through `0.14.0`, a computed field whose options come from a source is said by its
+stored value**, not its row's label, since nothing asks the source for it: a choice a rule writes
+reads as the key stored. Found while making `0.10.0`, which first drew a computed field as its
+answer in words (0216). Fixed in `0.15.0`: React and Angular ask the source once for the name of
+what is stored, never searching, and say it, and a key the source does not name is said as stored
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md), which
+supersedes that part of [0216](../decisions/0216-a-computed-answer-is-read-not-operated.md)).
+
 **Every release since a field could name a source, through `0.14.0`, loses a source that
 throws.** A source whose `resolve` throws, rather than returning a promise that rejects, is never
 reported in either renderer: thrown from a search, the field says it is searching for as long as
@@ -1011,11 +1019,6 @@ stored documents for the key
   reader hears that control, not that a row went
   ([0219](../decisions/0219-focus-follows-a-row-a-person-adds-removes-or-moves.md)).
 
-**Found while making `0.10.0`, and not changed by it or by a release since:**
-
-- **A computed field whose options come from a source is said by its stored value**, not its
-  row's label, since nothing asks the source for it (0216).
-
 **Found while making `0.9.0`, and not changed by it or by a release since:**
 
 - **Under Material, a field's description and its count are drawn outside the form field**, so
@@ -1181,7 +1184,8 @@ host's own `Storage`, its tests and its published forms.
   ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
 - **A form can be opened read-only**, with `createFormEngine({ …, readOnly: true })` and
   `engine.readOnly`, and viewing it writes nothing; `FieldSnapshot` carries a required `computed`,
-  and both renderers draw no submit and no control that adds, removes or moves a row
+  and both renderers draw no submit and no control that adds, removes or moves a row, and say a
+  choice from a source by the source's name for what is stored, in a computed field too
   ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
 - **A document's rules can be compiled once**, with `prepareForm(schema)` and
   `createFormEngine({ schema, prepared, … })`; `@formancy/core` exports `prepareForm` and
@@ -1627,7 +1631,7 @@ host's button beside a select's or a typeahead's box joined to it under every th
 reading orders, at rest, invalid and with the keyboard in the row (0237), a time with a precision
 typed key by key in both renderers (0238), a grouped number keeping the selection a person made as
 it takes focus in both renderers (0254), the playground's *Viewing as* switch worked from the
-keyboard at 320 pixels, both previews drawing what a role shows (0261), and that no page asks
+keyboard at 320 pixels, both previews drawing what a role shows (0261, 0265), and that no page asks
 another host for anything (C6). Nothing else of appearance: no pixel baselines by
 choice, one engine rather than Safari, and one demo schema rather than the conformance suite. A manufacturer relying on visual correctness must still
 verify it in the browsers it ships to.
