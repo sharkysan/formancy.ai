@@ -27,12 +27,13 @@ export interface InFlight {
   sessionsAt(level: Isolation): postgres.Sql
   /**
    * Another request's transaction, open: `write` is run in it, and it stays uncommitted until the
-   * returned function ends it.
+   * returned function ends it. A `write` that fails rejects this at once, with what it threw.
    */
   inFlight(write: (tx: postgres.TransactionSql) => Promise<unknown>): Promise<Ending>
   /**
-   * Until a statement starting `statement`, as the database shows it, is waiting for a lock. Only
-   * that statement: any other wait in the database is not the write under test meeting the other.
+   * Until a statement starting `statement`, as the database shows it, is waiting for a lock that a
+   * transaction from `inFlight` holds. Only that statement, and only on those: any other wait in the
+   * database is not the write under test meeting the other.
    */
   waitingForALock(statement: string): Promise<void>
   /** Ends the transactions' connections, after each case. */
@@ -44,6 +45,8 @@ export interface InFlight {
 export function inFlightOn(url: string): InFlight {
   const pools = new Map<Isolation, postgres.Sql>()
   const transactions: postgres.Sql[] = []
+  // The backends the open transactions run on, which the write under test must be waiting for.
+  const holders: number[] = []
   const observer = postgres(url, { max: 1 })
 
   return {
@@ -64,6 +67,8 @@ export function inFlightOn(url: string): InFlight {
       transactions.push(own)
       const open = own
         .begin(async (tx) => {
+          const [backend] = await tx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+          if (backend !== undefined) holders.push(backend.pid)
           await write(tx)
           written()
           if ((await ended) === 'rollback') throw new Error('rolled back on purpose')
@@ -71,7 +76,9 @@ export function inFlightOn(url: string): InFlight {
         .catch((error: unknown) => {
           if (!(error instanceof Error && error.message === 'rolled back on purpose')) throw error
         })
-      await isWritten
+      // A write that fails ends the transaction before it is written: said now, not as the case's
+      // timeout two minutes later.
+      await Promise.race([isWritten, new Promise<never>((_, reject) => void open.catch(reject))])
       return async (end) => {
         ending(end)
         await open
@@ -79,12 +86,15 @@ export function inFlightOn(url: string): InFlight {
     },
 
     async waitingForALock(statement) {
+      // Literally: `_` and `%` mean any character to LIKE, and table names here are full of `_`.
+      const prefix = `${statement.replace(/[\\%_]/g, (character) => `\\${character}`)}%`
       for (let tries = 0; tries < 200; tries += 1) {
         // Trimmed, since a statement written as a template literal starts with its indentation.
         const [row] = await observer<{ waiting: number }[]>`
           SELECT count(*)::int AS waiting FROM pg_stat_activity
-          WHERE wait_event_type = 'Lock' AND datname = current_database()
-            AND ltrim(query, E' \t\r\n') LIKE ${statement + '%'}`
+          WHERE datname = current_database()
+            AND pg_blocking_pids(pid) && ${holders}::int[]
+            AND ltrim(query, E' \t\r\n') LIKE ${prefix}`
         if ((row?.waiting ?? 0) > 0) return
         await new Promise((resolve) => setTimeout(resolve, 25))
       }
@@ -92,6 +102,7 @@ export function inFlightOn(url: string): InFlight {
     },
 
     async closeTransactions() {
+      holders.splice(0)
       for (const own of transactions.splice(0).reverse()) await own.end({ timeout: 1 })
     },
 

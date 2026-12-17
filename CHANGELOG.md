@@ -43,15 +43,26 @@ form's examples kept twice, from `0.5.0`, and a form's access changed while a pu
 `0.2.0`, were `500`s rather than saved. One client's two requests counted at once by the rate limits
 had one decided without a count — a sign-in refused `503`, a submission let through uncounted — and
 the counter's sweep could fail, from `0.5.0`; and two replicas' outbox workers, file collectors or
-challenge sweepers meeting on one row failed their pass, from `0.2.0`. Every write that can wait on
-another request's now names `READ COMMITTED`: the storage's on its own transaction, the rate limits'
-counter on its connections. Each of those races was run against PostgreSQL with its sessions at both
-stricter levels, and failed `40001` before. Nothing to configure, and nothing changes at
-`READ COMMITTED`. A `default_transaction_isolation` written into `DATABASE_URL`'s query string still
-reaches the counter's connections, since postgres.js puts the address's parameters over the server's
-own; one set anywhere else does not, since what a connection sends outranks the server's, the
-database's and the role's default
-([0267](docs/decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)).
+challenge sweepers meeting on one row failed their pass, from `0.2.0`. Every write the server makes
+now names `READ COMMITTED`: the storage's on a transaction of its own, through the one function its
+adapters can write with, and the rate limits' counter on its connections. Each of those races was run
+against PostgreSQL with its sessions at both stricter levels, and failed `40001` before. Nothing to
+configure. **It costs three round trips a write**: measured against PostgreSQL in Docker on one
+machine, a challenge spent, a draft saved or a file's lease went from about 2.3 ms to about 4.0 ms
+one after another, and took about 1.8 times as long each with many at once
+([0267](docs/decisions/0267-every-write-names-read-committed.md) has the method and the figures).
+
+**Fixed: a `statement_timeout` in `DATABASE_URL` undid the rate limits' bound, from `0.5.0`; the
+server now refuses to start on one, and on a `default_transaction_isolation` there.** The counter
+ends a count it has given up on through its connections' `statement_timeout` (0170), and postgres.js
+lays an address's own parameters over the ones the counter names, so `?statement_timeout=0` let an
+abandoned count go on holding one of its four connections, and `?default_transaction_isolation=…`
+would bring back the refused counts above — each silently, read from `0.5.0`'s code and from
+postgres.js 3.4.9's, which every release since has used. The check reads the driver's own merge,
+in any case and inside `options`, and the refusal names the parameter, never the address. A
+deployment with either in its address no longer starts until it is taken out; set it on the database
+or the role if the rest of the server needs it
+([0267](docs/decisions/0267-every-write-names-read-committed.md)).
 
 **Breaking, for anybody implementing `Storage` themselves: `publishVersion` takes a `Publication`
 and answers whether it wrote.** It took the new version, its audit row and, for a new form, the

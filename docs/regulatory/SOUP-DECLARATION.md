@@ -74,7 +74,7 @@ What it does **not** do, and must not be assumed to do:
 | Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.0 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
 | Renderer (Angular) | `@angular/core` `^22.0.0` (peer dependency), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
-| Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every write the server makes that can wait on another request's names `READ COMMITTED` itself, so a `default_transaction_isolation` set on the server, the database or the role changes no answer ([0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). **Leave it out of `DATABASE_URL`'s query string**: postgres.js lays an address's parameters over the ones the server names, so one written there reaches the rate limits' connections, and two counts of one key at once then have one decided without a count (D19), read from postgres.js 3.4.9's option parsing. `0.14.0` names the level on none of its writes, and is right only at `READ COMMITTED`, under *Known anomalies* |
+| Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every write the server makes names `READ COMMITTED` itself, so a `default_transaction_isolation` set on the server, the database or the role changes no answer ([0267](../decisions/0267-every-write-names-read-committed.md)). A `DATABASE_URL` whose query string names `default_transaction_isolation` or `statement_timeout` is refused at start, by the parameter's name: postgres.js lays an address's parameters over the ones the rate limits' connections set (D19). `0.14.0` names the level on none of its writes and starts on either, under *Known anomalies* |
 | Deployment (server only) | Two compose files are supplied: `compose.yaml` builds from a checkout, `compose.published.yaml` runs the signed published image and requires `FORMANCY_VERSION` to be pinned, because no `latest` tag is published. Every variable `.env.example` documents is passed through by both, and following its object-store block leaves the server one store — the object store — rather than two, both checked by `packages/server/src/compose.test.ts`. Switching to the object store through compose sets `FORMANCY_FILES_DIR=""`, which only a server from `0.5.0` on reads as unset |
 | Pictures on options | A host with a strict Content Security Policy needs `img-src` to allow `data:` for pictures a document carries, and the hosts it names for the others; without it the option still works and its picture does not load ([0126](../decisions/0126-an-option-may-carry-a-picture.md)) |
 | File uploads | A thumbnail needs `createImageBitmap` and a 2D canvas, which every browser in the stylesheet row has; without them no thumbnail is drawn and the file's name is shown alone. It needs no `img-src` permission, because it is drawn from the file's bytes and no URL is involved. A figure on the progress bar needs the host's uploader to report one, which `fetch` cannot do for an upload; a cancel stops the transfer only if the uploader passes the signal on ([0130](../decisions/0130-each-file-is-its-own-upload.md)) |
@@ -365,16 +365,39 @@ decides a count it was refused as one it could not have: of one client's two req
 at once, one is admitted uncounted, or, at a sign-in or a request to the model, refused `503`
 (SAFETY-ANALYSIS D19), and its
 sweep fails, from `0.5.0`. Two replicas' outbox workers, file collectors or challenge sweepers meeting
-on one row fail their pass, from `0.2.0`. Nothing is written half: a refused write is rolled back
-whole and its request told it failed, but what it sent is not kept where at `READ COMMITTED` it would
-have been. Reproduced on 2026-12-17 against PostgreSQL 17 at both levels, on `main` at `01bb5b71`,
-whose code for these writes is `0.14.0`'s; each earlier release is read from its code. At
-`READ COMMITTED` none of it happens, and a deployment on `0.14.0` avoids it by leaving its sessions
-there. The next release names `READ COMMITTED` on every write that can wait on another request's —
-the storage's on the write's own transaction, the counter's on its connections — so a level set on
-the server, the database or the role changes no answer; one written into `DATABASE_URL`'s query
-string still reaches the counter (*Required environment*;
-[0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)).
+on one row fail their pass, from `0.2.0`. A refused write is rolled back whole and its request told
+it failed, but what it sent is not kept where at `READ COMMITTED` it would have been. One pass leaves
+something half done: the collector removes a file's bytes before it deletes the rows, so a pass
+refused at the delete leaves rows whose bytes are gone — unclaimed files nobody can download — until
+a later pass deletes them, read from the code. Reproduced on 2026-12-17 against PostgreSQL 17 at both
+levels, on `main` at `01bb5b71`, whose code for these writes is `0.14.0`'s; each earlier release is
+read from its code. At `READ COMMITTED` none of it happens, and a deployment on `0.14.0` avoids it by
+leaving its sessions there. The next release names `READ COMMITTED` on every write — the storage's on
+a transaction of its own, the counter's on its connections — so a level set on the server, the
+database or the role changes no answer
+([0267](../decisions/0267-every-write-names-read-committed.md)).
+
+**`@formancy/server` from `0.5.0` through `0.14.0` lets `DATABASE_URL` undo the rate limits'
+connections.** postgres.js lays the parameters of an address's own query string over the ones the
+counter names for its connections, so a `statement_timeout` there replaces the bound by which the
+database ends a count the counter gave up on — at `0`, an abandoned count holds one of the four
+connections for as long as it waits — and a `default_transaction_isolation` there brings back the
+refused counts above whatever the database's default. Nothing says so. Read from `0.5.0`'s code and
+postgres.js 3.4.9's, which every release since has used; not run against a release. A deployment on
+those releases avoids it by naming neither in its address. The next release refuses to start on an
+address naming either, in any case or inside `options` (*Required environment*; 0267).
+
+**`@formancy/server` from `0.2.0` through `0.14.0`, and the next release, can delete a file a
+submission has just claimed.** The collector reads the files nobody has claimed that are older than
+a day, removes their bytes one at a time, then deletes their rows by id. The claim asks only that a
+file be `stored`, at any age, so a submission naming one — a draft resumed the next day — that
+commits between the read and the delete is accepted and loses the file: its bytes first, then its
+row. The window is the whole pass, from `abandonedFiles()` to the commit of `deleteFiles`, open on
+each replica every fifteen minutes. The row's deletion was reproduced at the storage on real
+PostgreSQL on 2026-12-17, on the next release's code; that the bytes go first is read from
+`file-collector.ts`, and each earlier release is read from its code. The level changes nothing here.
+Not fixed; SAFETY-ANALYSIS B10 has it as a residual, and
+[0055](../decisions/0055-files-are-claimed.md) carries a note.
 
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,

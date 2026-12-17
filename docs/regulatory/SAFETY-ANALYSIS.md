@@ -921,7 +921,7 @@ transaction names `READ COMMITTED`, so a second send that waited on the first's 
 it taken whatever level the database's sessions default to: at `REPEATABLE READ` or `SERIALIZABLE`
 PostgreSQL refused that insert with `40001` instead, and the respondent was answered `500`, through
 `0.14.0` (SOUP-DECLARATION, *Known anomalies*;
-[0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). Held by
+[0267](../decisions/0267-every-write-names-read-committed.md)). Held by
 `packages/server-core/src/submitting.test.ts` and, on real PostgreSQL, by *a response is stored
 once* in `packages/server/src/server.integration.test.ts` — including two sends held at the
 insert until both are there, which a plain insert answers with a `500` (observed) — by
@@ -2083,6 +2083,21 @@ store alone; so can a deployment's own scanner or store, or a stalled disk under
 store. **Nothing tells it apart** from any other `409` on that route — the request log (C3)
 records the status, not which refusal it was — and a test asserts the residual so that closing
 it is deliberate.
+
+*Residual:* **the collector can delete a file a submission has just claimed**, in every release from
+`0.2.0`. A pass reads the files nobody has claimed that are older than a day, removes their bytes one
+at a time, then deletes their rows by id; the claim asks only that a file be `stored`, at any age. A
+submission naming one of them — a draft resumed the next day, a long form finished after a night —
+that commits between the pass's read and its delete is accepted, and then carries a file whose bytes
+are gone and whose row follows them. The window is the whole pass, from `abandonedFiles()` to the
+commit of `deleteFiles`, open on each replica every fifteen minutes, and the files in it are those
+stored, unclaimed and more than a day old. **Nothing says so**: the submission was answered `201`,
+and the file is missing only when somebody asks for it. The row's deletion was reproduced at the
+storage on real PostgreSQL on 2026-12-17, and `racing-writes.integration.test.ts` asserts it so that
+closing it is deliberate; that the bytes go first is read from `file-collector.ts`. A condition on
+the delete alone would leave a claimed row whose bytes are gone, because the order 0055 chose, bytes
+before rows, is what puts them first; the isolation level plays no part
+([0267](../decisions/0267-every-write-names-read-committed.md)).
 
 ### B11. An answer is read from what every object has, or written where no object keeps one
 
@@ -4275,7 +4290,13 @@ server's, the database's or the role's default: at `REPEATABLE READ` or `SERIALI
 waited on the other's row was refused `40001`, and decided as one the counter could not have, through
 `0.14.0` (0267). `racing-writes.integration.test.ts` connects the counter as a role at each level,
 and holds that both counts land and that a sweep meeting a count does not fail — each red at the two
-stricter levels before. **The operator is told in the request log**
+stricter levels before. **An address that would replace either parameter is refused at start**:
+postgres.js lays the parameters of an address's own query string over the ones the counter names, so
+a `statement_timeout` in `DATABASE_URL` undid the bound above and a `default_transaction_isolation`
+there the level, silently, from `0.5.0` through `0.14.0`, read from the code. The counter now reads
+the driver's own merge as it is made and refuses either name, in any case or inside `options`, with
+a line naming the parameter and not the address; `rate-limit-store.test.ts` holds each spelling and
+that an address naming neither starts, and failed before. **The operator is told in the request log**
 (C3): `ratelimit.unanswered` at `error`, once when counting stops, naming what failed by its code —
 `RATE_LIMIT_TIMEOUT` when no answer came within the bound, `ECONNREFUSED`, PostgreSQL's SQLSTATE —
 and never by the driver's message, which names the database's address; `ratelimit.answering` once
@@ -4294,11 +4315,7 @@ about the database*). Meanwhile the public plane has no limit (C1, C5), and each
 waits up to a second first. The counter's four connections count against the database's own limit
 on connections; where `max_connections` leaves no room for them, the counter cannot connect and
 every limit behaves as though it could not answer — a refused connection is what
-`rate-limit-store.test.ts` counts over. **A `default_transaction_isolation` in `DATABASE_URL`'s
-query string is the one level the counter does not outrank**: postgres.js lays the address's
-parameters over its own, read from its 3.4.9 option parsing, so a stricter level written there
-brings back the refused counts above; the SOUP declaration's *Required environment* says to leave
-it out. **The log does not count what went uncounted**: a request
+`rate-limit-store.test.ts` counts over. **The log does not count what went uncounted**: a request
 admitted without a count has an ordinary request line, and the one event says when that began, not
 how many followed. With `FORMANCY_LOG_LEVEL` at `off` or `fatal`, nothing says it at all.
 
@@ -4510,8 +4527,8 @@ with the overwrite and with the `500`s. The write names `READ COMMITTED` on its
 transaction rather than inherit the session's level, and the waiting cases run again
 with the sessions at `REPEATABLE READ` and at `SERIALIZABLE`, where without that name
 both writes that waited on a commit failed with `40001`, a `500`; every other write the server makes
-that can wait on another request's now names it too
-([0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). What it does not reach: the storage's port
+now names it too, through the one function its adapters can write with
+([0267](../decisions/0267-every-write-names-read-committed.md)). What it does not reach: the storage's port
 also offers `setCurrentVersion` and `insertVersion`, which move a form or add a version
 without the condition. Nothing in the server calls them; a revert, an import or an
 unpublish written over them would open the same span for itself, and a manufacturer

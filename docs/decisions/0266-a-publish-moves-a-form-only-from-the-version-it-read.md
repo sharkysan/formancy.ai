@@ -1,8 +1,7 @@
 # 0266 — A publish moves a form only from the version it read, and one overtaken starts again from a fresh read
 
 - **Status:** accepted; its level named on the publish alone, with the adapter's other writes left at
-  the session's, extended to every write that can wait on another request's by
-  [0267](0267-every-write-that-can-wait-on-another-names-read-committed.md)
+  the session's, extended to every write by [0267](0267-every-write-names-read-committed.md)
 - **Date:** 2026-12-17
 - **Extends:** [0092](0092-publishing-declares-what-it-opened.md), whose comparison was made before
   the write and is now made good by it, and [0025](0025-immutability-in-the-database.md), which is why

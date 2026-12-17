@@ -18,9 +18,9 @@ import type { InFlight } from './testing/in-flight.js'
 
 /**
  * Two requests writing one row at once, whatever isolation level the deployment's sessions start at
- * ([0267](../../../docs/decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)).
+ * ([0267](../../../docs/decisions/0267-every-write-names-read-committed.md)).
  *
- * Every write here that can wait on another request's is argued from what `READ COMMITTED` does
+ * Every write here whose answer depends on the level is argued from what `READ COMMITTED` does
  * once the wait is over: PostgreSQL tests the write's condition again against the row the other
  * committed, and an `ON CONFLICT` finds the row the other inserted. At `REPEATABLE READ` and
  * `SERIALIZABLE` it does neither: it refuses the write that waited with `40001`, so the request
@@ -122,6 +122,18 @@ async function aQueuedDelivery(): Promise<{ webhook: WebhookRecord; delivery: De
   ])
   expect(stored).toBe(true)
   return { webhook, delivery }
+}
+
+/** The SQLSTATE a write was refused with, whether the driver's error came through as it is or as a cause. */
+async function refusal(write: Promise<unknown>): Promise<string | undefined> {
+  try {
+    await write
+  } catch (error) {
+    const code = (candidate: unknown): unknown => (typeof candidate === 'object' && candidate !== null ? (candidate as { code?: unknown }).code : undefined)
+    const found = code(error) ?? code((error as { cause?: unknown }).cause)
+    return typeof found === 'string' ? found : 'no SQLSTATE'
+  }
+  return undefined
 }
 
 /** A count through `@fastify/rate-limit`'s callback, as a promise. */
@@ -506,6 +518,42 @@ describe.each(LEVELS)('two requests writing one row at once, sessions at %s', (l
     expect(row?.current_version_id).toBe(mine)
   })
 
+  describe('an account made for an email another is being made for', () => {
+    // A plain INSERT waits too, on another request's uncommitted row with its unique key. Two
+    // accounts for one address at once is a refusal at any level, and the documents name it as the
+    // race the level does not decide; what is held here is that it stays the same refusal at each,
+    // a taken address rather than a database that refused. It answered 23505 at all three before
+    // every write named the level, too: this is the exception's description, not a fix's test.
+    const anAccount = (email: string) => ({ id: randomUUID(), email, passwordHash: 'hash', role: 'editor' as const, createdAt: new Date().toISOString() })
+
+    test('is refused on the email once the other commits, the same refusal at every level', async () => {
+      const email = `${randomUUID()}@b.ch`
+      const ending = await racing.inFlight(
+        (tx) => tx`INSERT INTO users (id, email, password_hash, role, created_at) VALUES (${randomUUID()}, ${email}, 'hash', 'editor', now())`,
+      )
+
+      const made = storage().insertUser(anAccount(email))
+      await racing.waitingForALock('insert into "users"')
+      await ending('commit')
+
+      expect(await refusal(made)).toBe('23505')
+    })
+
+    test('and is made when the other rolls back', async () => {
+      const email = `${randomUUID()}@b.ch`
+      const ending = await racing.inFlight(
+        (tx) => tx`INSERT INTO users (id, email, password_hash, role, created_at) VALUES (${randomUUID()}, ${email}, 'hash', 'editor', now())`,
+      )
+
+      const made = storage().insertUser(anAccount(email))
+      await racing.waitingForALock('insert into "users"')
+      await ending('rollback')
+
+      await expect(made).resolves.toBeUndefined()
+      expect(await sql`SELECT 1 FROM users WHERE email = ${email}`).toHaveLength(1)
+    })
+  })
+
   describe("the rate limits' counter, connected as a role whose sessions start at that level", () => {
     // The counter opens its own connections from the database's address (0170), so a pool's
     // startup parameter cannot set its level; a role's setting does, as a deployment's would.
@@ -580,5 +628,46 @@ describe.each(LEVELS)('two requests writing one row at once, sessions at %s', (l
       const [row] = await sql<{ hits: number }[]>`SELECT hits FROM rate_limit_counters WHERE key = ${key}`
       expect(row?.hits).toBe(1)
     })
+  })
+})
+
+describe('the harness', () => {
+  test("says at once that the other request's write failed, rather than timing the case out", async () => {
+    // A case whose setup is wrong would otherwise wait for a write that never comes and report the
+    // file's timeout, minutes on, instead of the statement that failed.
+    await expect(racing.inFlight((tx) => tx`SELECT 1 / 0`)).rejects.toThrow(/division by zero/)
+  }, 5_000)
+})
+
+describe('two writes to one row this file does not settle', () => {
+  test("a file the collector listed and a submission then claimed is deleted under its claim: B10's residual, asserted so that closing it is deliberate", async () => {
+    // The collector reads the files nobody claimed, removes their bytes one at a time, then deletes
+    // their rows by id. A stored file older than its day can still be claimed — the claim asks only
+    // that it be `stored` — and a submission that claims it between the read and the delete is
+    // accepted and loses it. Not a matter of the level: the delete names the file, which is there.
+    const { formId, versionId } = await aForm()
+    const id = randomUUID()
+    await base.insertFile({
+      id,
+      formId,
+      name: 'report.pdf',
+      size: 3,
+      contentType: 'application/pdf',
+      storageKey: `${formId}/${id}`,
+      state: 'stored',
+      createdAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
+      submissionId: null,
+      receivingUntil: null,
+    })
+    const listed = await base.abandonedFiles(new Date(Date.now() - 24 * 3_600_000).toISOString())
+    expect(listed.map((file) => file.id)).toContain(id)
+
+    const submissionId = randomUUID()
+    const submission = { id: submissionId, formId, formVersionId: versionId, data: {}, submittedAt: new Date().toISOString() }
+    expect(await base.insertSubmission(submission, [], [id])).toBe(true)
+    await base.deleteFiles([id])
+
+    expect(await base.hasSubmission(submissionId)).toBe(true)
+    expect(await base.getFile(id)).toBeUndefined()
   })
 })

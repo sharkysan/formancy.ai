@@ -526,26 +526,31 @@ conflict; one overtaken on every one of the server's attempts — another publis
 landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
 the body a declared one gets.
 
-## Every write that can wait on another names its isolation level (Unreleased)
+## Every write names its isolation level, and the server refuses an address that would undo it (Unreleased)
 
-**The database.** Nothing to run, and nothing to configure: the server names `READ COMMITTED` on each
-write that can wait on another request's, so sessions defaulting to `REPEATABLE READ` or
-`SERIALIZABLE` change no answer
-([0267](docs/decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)). One
-exception: a `default_transaction_isolation` written into `DATABASE_URL`'s own query string reaches
-the rate limits' connections, which then refuse two counts of one key at once. If yours has one,
-take it out and set the level on the database or the role instead.
+**The database.** Nothing to run: the server names `READ COMMITTED` on every write, so sessions
+defaulting to `REPEATABLE READ` or `SERIALIZABLE` change no answer
+([0267](docs/decisions/0267-every-write-names-read-committed.md)).
+
+**`DATABASE_URL`.** The server now refuses to start when the address's own query string names
+`default_transaction_isolation` or `statement_timeout`, in any case or inside `options`: postgres.js
+lays those over the ones the rate limits' connections set themselves, so either undid the counter
+silently. The refusal names the parameter. Take it out of the address, and set it on the database or
+the role if the rest of the server needs it.
 
 **If you implement `Storage` yourself** over PostgreSQL, do as 0266 asked of `publishVersion` for
-every method that updates, deletes or upserts: run it in a transaction that names `READ COMMITTED`
-— with drizzle, `db.transaction(fn, { isolationLevel: 'read committed' })` — rather than inherit
-the session's. Those are `insertSubmission`, `spendChallenge`, `forgetExpiredChallenges`,
-`leaseFile`, `settleFile`, `releaseFile`, `deleteFiles`, `updateFormAccess`, `setCurrentVersion`,
-`updateWebhook`, `updateDelivery`, `upsertDraft`, `keepExamples` and `revokeApiKey`. Each answers
-from what PostgreSQL does at that level once the request it waited on commits; at the stricter ones
-it refuses the waiting write with `40001`, and your client sees a `500` where a refusal or a write
-was meant. `packages/server/src/racing-writes.integration.test.ts` races each of them, and its
-harness, `packages/server/src/testing/in-flight.ts`, runs against any `postgres.js` address.
+every method that writes: run it in a transaction that names `READ COMMITTED` — with drizzle,
+`db.transaction(fn, { isolationLevel: 'read committed' })` — rather than inherit the session's.
+Those whose answer otherwise depends on the level are `insertSubmission`, `spendChallenge`,
+`forgetExpiredChallenges`, `leaseFile`, `settleFile`, `releaseFile`, `deleteFiles`,
+`updateFormAccess`, `setCurrentVersion`, `updateWebhook`, `updateDelivery`, `upsertDraft`,
+`keepExamples` and `revokeApiKey`: each answers from what PostgreSQL does at that level once the
+request it waited on commits, and at the stricter ones it refuses the waiting write with `40001`,
+which your client sees as a `500`. `packages/server/src/racing-writes.integration.test.ts` races
+each, and its harness, `packages/server/src/testing/in-flight.ts`, runs against any `postgres.js`
+address. `@formancy/server`'s own adapters get their tables through `tablesOver` in
+`packages/server/src/isolation.ts`, which leaves them no other way to write; it costs three round
+trips a write, measured in 0267.
 
 ## A rule can withdraw an option (Unreleased)
 

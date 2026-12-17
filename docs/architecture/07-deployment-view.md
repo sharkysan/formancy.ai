@@ -123,14 +123,13 @@ form is not publicly submittable unless it says so.
   on its table holds up only the limited requests. A role granted table by table
   needs `SELECT`, `INSERT`, `UPDATE` and `DELETE` on it
   ([0170](../decisions/0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md)).
-- **The database's default isolation level is yours to choose; leave it out of
-  `DATABASE_URL`.** Every write the server makes that can wait on another
-  request's names `READ COMMITTED` itself, so sessions defaulting to
+- **The database's default isolation level is yours to choose.** Every write
+  the server makes names `READ COMMITTED` itself, so sessions defaulting to
   `REPEATABLE READ` or `SERIALIZABLE` — set on the server, the database or the
-  role — change no answer. A `default_transaction_isolation` in the address's
-  own query string is the exception: it reaches the counter's connections,
-  whose counts at once are then refused and decided without a count
-  ([0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md); §8.14).
+  role — change no answer. A `DATABASE_URL` whose query string names
+  `default_transaction_isolation` or `statement_timeout` is refused at start,
+  because postgres.js would let it replace what the counter's connections set
+  ([0267](../decisions/0267-every-write-names-read-committed.md); §8.14).
 - **Name the reverse proxy, by its own address.** Every public rate limit counts the
   client's address, and the server believes no `X-Forwarded-For` until
   `FORMANCY_TRUST_PROXY` lists the proxy's address or range — so behind the proxy drawn

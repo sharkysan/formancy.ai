@@ -565,33 +565,48 @@ not among them:
 
 ## 8.14 Two requests writing one row
 
-Two requests at once are decided by the database, not by whichever check ran first: each write that
-could be made twice is **one conditional statement whose row count is the answer** — an `UPDATE …
-WHERE` the state it expects, or an `INSERT … ON CONFLICT` on the key it must be alone in. A file's
-lease, a response's id, a challenge's solution, a publish's base and a rate limit's count are each
-one. None reads a row and then writes on the strength of what it read.
+Two requests at once are decided by the database, not by whichever check ran first: where a write
+could be made twice, it is **one conditional statement whose row count is the answer** — an
+`UPDATE … WHERE` the state it expects, or an `INSERT … ON CONFLICT` on the key it must be alone in.
+A file's lease, a response's id, a challenge's solution, a publish's base and a rate limit's count
+are each one.
 
 That holds because of what PostgreSQL does at `READ COMMITTED` when the second request's statement
 meets the first's uncommitted row: it waits, and once the first commits it **tests its condition
 again against the row as committed** — the lease is held, the key is taken, the count is one more —
 and the row count says so. At `REPEATABLE READ` and `SERIALIZABLE` it refuses the waiting statement
-with `40001` instead, and the default level is the deployment's to set. So **every write that can
-wait on another request's names `READ COMMITTED`**, through one constant, `RETESTED_AFTER_A_WAIT` in
+with `40001` instead, and the default level is the deployment's to set. So **every write the server
+makes names `READ COMMITTED`**, through one constant, `RETESTED_AFTER_A_WAIT` in
 `packages/server/src/isolation.ts`, which holds the argument:
 
-- **The storage names it on the write's own transaction**, a single statement given a transaction to
-  carry it ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md) for
-  the publish, [0267](../decisions/0267-every-write-that-can-wait-on-another-names-read-committed.md)
-  for the rest). The adapter is handed a pool it does not own, and `SET TRANSACTION` outranks every
-  default.
+- **The storage adapters write only through `write`**, which runs the work in a transaction naming
+  the level; `tablesOver` hands them the database narrowed to `select` beside it, so a write that
+  inherits the session's level does not compile
+  ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md) for the
+  publish, [0267](../decisions/0267-every-write-names-read-committed.md) for the rest). Every write,
+  plain inserts too, because no type tells an insert from an upsert; it costs three round trips a
+  write, measured in 0267. The adapter is handed a pool it does not own, and `SET TRANSACTION`
+  outranks every default.
 - **The rate limits' counter names it on its connections**, which it owns, as a startup parameter:
   a count is one pipelined statement, and a transaction around each would hold a connection per
-  count. A level in `DATABASE_URL`'s query string replaces it (§11.2).
-- **Reads and plain inserts do not name it.** Nothing could make them wait: a fresh id meets no row
-  another request holds, and an insert's foreign-key check takes a lock a publish does not block.
+  count. It refuses to start on an address whose query string would replace that or its
+  `statement_timeout`.
+- **Reads do not name it.** A read never waits.
 
-A new write that can wait on another — any `UPDATE`, `DELETE` or upsert — takes the constant.
-`racing-writes.integration.test.ts` holds each one at all three levels, with the other request's
-transaction open and the write under test reported waiting on its lock before it commits, using the
-harness in `packages/server/src/testing/in-flight.ts` that the publish's suite shares. A write left
-out of it is a write nobody has raced.
+**Three races the level does not decide**, and the rule does not claim:
+
+- **Two accounts made for one email at once.** The second waits on the first's uncommitted row and
+  is then refused `23505`, at every level — raced, and the same before 0267 as after.
+- **Two different responses naming one file.** The loser's claim matches no row and it throws to roll
+  its submission back: a `500` at every level, read from the code.
+- **The collector and a submission's claim.** A pass reads the unclaimed files and later deletes them
+  by id, removing their bytes in between; a submission claiming one in that window loses it (B10 in
+  the safety analysis). Not a single statement, so not a row count: a read, and a write on the
+  strength of it, the shape the first paragraph's statements are written to avoid.
+
+`racing-writes.integration.test.ts` races every write whose answer depends on the level, at all
+three levels, with the other request's transaction open and the write under test reported blocked by
+it before it commits, using the harness in `packages/server/src/testing/in-flight.ts` that the
+publish's suite shares; the email's race too, and the collector's, asserted as it stands. A new
+`UPDATE`, `DELETE` or upsert goes through `write` because nothing else compiles — and is raced only
+once somebody adds its case there.

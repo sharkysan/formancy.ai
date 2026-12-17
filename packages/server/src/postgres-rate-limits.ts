@@ -80,7 +80,8 @@ export interface PostgresRateLimits {
  * by the `statement_timeout` of these connections, with no cancel request — a connection more —
  * needed for it. The error the plugin is handed says nothing about the database, because a route
  * that refuses without a count sends it to whoever asked; what each route does then is its own
- * declaration (`rate-limits.ts`).
+ * declaration (`rate-limits.ts`). It throws as it is made, before it connects, when the address
+ * would replace a parameter those connections set (0267).
  *
  * The plugin's in-memory store is the second implementation of the same interface, and what
  * `createApp` counts in when it is given none.
@@ -89,16 +90,17 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
   const timeoutMs = options.timeoutMs ?? COUNT_TIMEOUT_MS
   const sweepEveryMs = options.sweepEveryMs ?? SWEEP_EVERY_MS
   const log = options.log
+  // The level on the connection rather than on each count (0267): a count is one statement,
+  // pipelined, and a transaction around each would hold a connection per count and undo that.
+  // Sent at connect, it outranks the server's, the database's and the role's default.
+  const connection = { statement_timeout: timeoutMs, default_transaction_isolation: RETESTED_AFTER_A_WAIT.isolationLevel }
   const sql = postgres(databaseUrl, {
     max: COUNTER_CONNECTIONS,
-    // The level on the connection rather than on each count (0267): a count is one statement,
-    // pipelined, and a transaction around each would hold a connection per count and undo that.
-    // Sent at connect, it outranks the server's, the database's and the role's default. One written
-    // into the address's own query string replaces it: postgres.js lays those over the ones here.
-    connection: { statement_timeout: timeoutMs, default_transaction_isolation: RETESTED_AFTER_A_WAIT.isolationLevel },
+    connection,
     // By their code, as storage's are, rather than printed whole by the driver.
     onnotice: databaseNotices(log),
   })
+  refuseWhatTheAddressReplaces(sql.options.connection, connection)
 
   // Whether the last count was answered: said when it changes, not once a request.
   let answering = true
@@ -216,6 +218,37 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
   // Whatever is still on the database by then is a count nobody waits for, or a sweep the next
   // start does again; neither is worth holding a shutdown past the bound.
   return { store: PostgresRateLimitStore, end: () => sql.end({ timeout: timeoutMs / 1_000 }) }
+}
+
+/**
+ * Refuses to start a counter whose address would replace a parameter its connections are given.
+ *
+ * postgres.js lays the parameters of an address's own query string over the ones its caller
+ * names, so `?statement_timeout=0` would let a count abandoned at the bound go on holding one of
+ * the four connections (0170), and `?default_transaction_isolation=serializable` would refuse two
+ * counts of one key at once (0267) — each silently, since the counter cannot see its connections'
+ * settings. What is read here is the driver's own merge, so whatever precedence the installed
+ * postgres.js has is the one checked. PostgreSQL reads a parameter's name in any case, and
+ * `options` is parsed as the server's command line, `-c name=value` or `--name=value`, a `-` in
+ * the name read as `_`: a name there is refused too, whatever it sets.
+ */
+function refuseWhatTheAddressReplaces(merged: Readonly<Record<string, unknown>>, given: Readonly<Record<string, string | number>>): void {
+  for (const [key, value] of Object.entries(merged)) {
+    const named = replacedBy(key.toLowerCase(), String(value).toLowerCase(), given)
+    if (named !== undefined) {
+      // The address is not repeated: it carries the database's password.
+      throw new Error(
+        `The database's address (DATABASE_URL) sets ${named}, which the rate limits' connections set themselves and postgres.js would let it replace. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
+      )
+    }
+  }
+}
+
+/** Which of `given` a merged parameter, its name and value in lower case, sets to something else. */
+function replacedBy(name: string, value: string, given: Readonly<Record<string, string | number>>): string | undefined {
+  if (name === 'options') return Object.keys(given).find((parameter) => value.replaceAll('-', '_').includes(parameter))
+  if (Object.hasOwn(given, name) && value !== String(given[name])) return name
+  return undefined
 }
 
 /** What a route that refuses without a count answers: a 503, and nothing about the database. */
