@@ -10,6 +10,98 @@ later.
 
 ## Unreleased
 
+## 0.15.0 — 2026-12-17
+
+**A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule
+kind it was opened for and what joined it while it was open — the `offered` rule kind and its
+`option`, a sourced list's `optionsReads`, a `number` field's `grouping` and `decimals`, and, in a
+rule, `dec` of a number, `round` with a rounding mode, `roundSignificant` and `hasRole` — and is
+what this release writes: every new form declares `7`, whether or not it uses any of them, and
+every release up to `0.14.0` refuses it, loudly (0268). **Upgrade every reader before the
+documents**: `0.15.0` reads versions 1 to 7, and nothing stored converts. Besides spec 7, a form
+can be opened read-only, and viewing it writes nothing (0258); a document's rules can be compiled
+once and shared by every engine built over it (0260); the server can ask the deployment for the
+roles of whoever sends a response (0263); a publish moves a form only from the version it read,
+and two publishes of one form at once are answered as though one came after the other (0266); and
+`@formancy/mcp` sends its API key where the server reads one, which no release before did (0264).
+It fixes places where the rules decided wrongly, in the browser, on the server's replay or both —
+over an answer a hiding cleared, a computed rule that could not be worked out, a list a rule hides,
+a list stored as `null`, a group a computed rule writes into, and in the order computed rules run
+in (0247, 0251, 0248, 0240) — leaves a skipped page's answers out of what is stored (0246), checks
+a sourced answer on a page against its list (hazard A7), and says a number with every digit
+(0254). formancy runs on Node 22.19 or later, where it said 22.12, and the server's image on Node
+26.15.0 (0256, 0259). It is a minor release because it breaks a host, where a breaking change lands
+before 1.0 ([`MIGRATIONS.md`](MIGRATIONS.md)). **A host takes it by choosing it**: one on
+`^0.14.0` keeps `0.14.0` until it moves to `^0.15.0`, which is when the Breaking lists below apply,
+and a server run from `compose.published.yaml` runs the tag `FORMANCY_VERSION` pins.
+
+**Upgrade in this order.** Where a host runs the packages on Node 22.12 to 22.18, Node comes first:
+the undici the server now asks for does not load below 22.15, and formancy says 22.19 (0256). Then
+every reader of your forms — a server, a mobile build, a partner's embedded renderer — so that
+none is on `0.14.0` or earlier when a document declares `7`; then the documents, which a builder on
+`0.15.0` writes as `7`. A server with published forms finds, before it upgrades, any stored version
+whose computed rules form a loop field by field, since such a version does not open from the
+upgrade, and any version 6 rule calling `dec` of a number, which is refused when published again:
+[`MIGRATIONS.md`](MIGRATIONS.md) gives the steps for both. A deployment that is to publish a form
+calling `hasRole` gives `@formancy/server` its `senderRoles` first, since without them the server
+refuses to publish one (0263).
+
+**What a host sees change.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to do for each Breaking
+entry, and each is told in full below.
+
+- **A new form declares spec 7**, which every reader on `0.14.0` or earlier refuses (0249, 0268). A
+  document calling `hasRole` is refused by an engine whose host passes no `capabilities.roles`, and
+  by `@formancy/server`'s publish unless `createApp` is given `senderRoles` (0261, 0263).
+- **Breaking: formancy runs on Node 22.19 or later**, where it said 22.12, and `@formancy/server`
+  asks for `undici ^8.14.1` (0256). The server's image runs Node 26.15.0, which ships no corepack,
+  so a Dockerfile built `FROM` it that ran `corepack` installs corepack first (0259).
+- **Breaking, for anybody implementing `Storage`: `publishVersion` takes a `Publication` and
+  answers whether it wrote**, as one atomic conditional write. And a publish declaring no base can
+  now be refused `409 FORM_VERSION_CHANGED`, which a client treating every `409` as final may want
+  to retry (0266).
+- **Breaking, for an agent's MCP configuration: a session token in `FORMANCY_API_KEY` is
+  refused.** Mint a key with `POST /api-keys`. A `basedOn` must be a schema hash, and the server
+  makes the comparison (0264).
+- **Breaking, for a server with published forms**: a version whose computed rules form a loop
+  field by field no longer opens, and every submission to it is a `500` storing nothing (0240); a
+  version 6 document calling `dec` of a number is refused when published again, until it declares
+  version 7 or writes `dec(string(price))` (0255).
+- **Breaking, for a host's tests**, where a fake builds a type, a conformance driver implements a
+  case's method or a test calls a source: `OptionsRequest`'s `answers`, `members`' second argument,
+  the `answers` on each entry `sourcedAnswers` returns, and a source writing into the answers it is
+  told, which throws (0252); `FormText`'s `separators`, a number question's `said` in a summary,
+  and a driver's `shownOf` (0254); `FieldSnapshot`'s `computed`, and a driver's `offers` and
+  `readOnlyOf` (0258); `FieldSnapshot`'s `withdrawn`, and a driver's `optionsOf` (0262).
+- **A form version published before can store, refuse or show differently from the upgrade**, and
+  responses stored before keep what they were stored with: what a page the answers walk past holds
+  is not stored (0246); a sourced answer on a page is checked against its list (hazard A7); a
+  computed rule that cannot be worked out holds nothing, and `value()` loses its key (0251); what a
+  cleared answer decided is undone in the answer that cleared it (0247); a list a rule hides as the
+  form opens holds no rows until it is shown (0248); a list stored as `null` reads as no rows, and
+  a group a computed rule writes into is read whole (hazard A5); and a computed field reading a row
+  inside a group waits for the rule that writes it (0240).
+- **A person's change of an answer a list reads clears the choice made from the list**, so a host
+  that prefills by `setValue`, the choice first and the answer its list reads after, loses the
+  choice (0253).
+- **A number in a sentence is said with every digit**, grouped in threes, with Latin digits and an
+  ASCII minus in every language, so a language a host adds loses its own digits, its own grouping
+  and U+2212 (0254).
+- **`hasReadOnlyControl` answers `true` for `static` and `hidden`**, and a hidden field a computed
+  rule writes draws nothing again (0258; hazard D21).
+- **The engine prepares its document before it asks for capabilities**, so two of its refusals come
+  in another order (0260).
+- **`GET /f/:path` and a draft's resume return `roles` beside a form that asks**, where the server
+  is given `senderRoles`; a page of a host's own adds them to its engine's capabilities only when
+  the reply carries them (0263).
+- **New API**, each told below: `prepareForm` and `createFormEngine`'s `prepared` (0260), its
+  `readOnly` and `engine.readOnly` (0258), the engine's `submission()` (0246), `withoutWithdrawn`
+  and `FieldSnapshot.withdrawn` (0262), `capabilities.roles` (0261), `callVersionErrors`,
+  `ADDED_CALLS` and `compile`'s `specVersion` (0255), `numberSeparators` on React's
+  `FormancyProvider` and `provideFormancyNumberSeparators` in Angular (0254), `senderRoles` on
+  `createApp`, `ResolveSenderRoles` and `Publication` in `@formancy/server-core` (0263, 0266), and
+  the conformance suite's `expectShown`, `expectOffered`, `expectReadOnly`, `expectOptions` and
+  `SUBMIT_COMMAND` (0254, 0258, 0262).
+
 **Spec version 7 is frozen**, as of 2026-12-17, with the `suggest` and `offered` rule kinds and an
 offered rule's `option`, a sourced list's `optionsReads`, a `number` field's `grouping` and
 `decimals`, and, in a rule, `dec` of a number, `round` with a rounding mode, `roundSignificant` and
@@ -1065,6 +1157,118 @@ calls them (0252).
   validator now refuses `expectOptions`; one with no page skips the case by its name, *an option a
   rule withdraws is not offered, and an answer that holds it keeps it*, with its reason
   ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+
+### What 0.15.0 knowingly does not have
+
+Everything 0.14.0 listed still holds, but a computed field whose options come from a source, which
+is now said by the source's name for what is stored, as every field of a form opened read-only is
+([0258](docs/decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+Among what still holds:
+
+- **A default left alone is stored as the person's answer**, indistinguishable from one chosen
+  (0197; hazard A10).
+- **Nothing records that the person looked at the review** before sending (0204).
+- **A rule's message is said for its code wherever the field carries it**, and nothing checks a
+  message against its rule (0198; hazard D20).
+- **React's bundle is over its 4 kB budget**, and only core's budget is a gate (0208).
+- **A version stored with a field keyed `__proto__` cannot be opened**, and nothing finds such
+  versions for an operator (0185).
+- **Under Material, a field's description and its count sit outside the form field** (0211).
+- **The images published before `v0.9.0` keep only BuildKit's provenance** (0209).
+- **A listing asked for no page is every submission** (0222; arc42 §11.2).
+- **A summary read while responses arrive counts a list that moved** (0224).
+- **Nothing is announced when a row is removed** (0219).
+- **A version stored before 0.12.0 is not analysed again until it is republished**, and nothing
+  searches the stored documents for a pattern that backtracks (0226).
+- **A tag picker's list has no row arrowed to**: Enter adds its first match (0227).
+- **A program does not record that it was compiled reproducibly** (0228), and **`calls` and
+  `inexact` are read from the checked expression**, so a value typed `dyn` is named in neither
+  (0229).
+- **A document's groups and rows are declared as before**, their members `dyn`, so a rule reading
+  one is checked as it was (0231).
+- **That a field's addition takes a row of its own, and none when empty, is held by nothing** but
+  the rules themselves (0233).
+- **A comparison through a list rule's own variable is not seen** at publish, and compares as text,
+  wrongly if the two precisions differ (0238; hazard A12).
+- **`timestamp()` compares to the millisecond**, and **a rule computes an instant to the
+  millisecond**, so above precision 3 a computed answer's last digits are zeros added, not measured
+  (0238; hazards A12, B12).
+- **Two temporal fields a rule compares with each other cost a step to change** in a builder
+  (0238).
+- **Angular's typed control is not a `ControlValueAccessor`**, so a host using it in a Reactive
+  Forms form binds `value` and `valueChange` itself.
+- **A field without a precision keeps version 5's losses**: a date and time still resets supplied
+  seconds to `00` when edited (0238; arc42 §11).
+- **A rule an earlier builder wrote on a date and time is named only when its form is published
+  again** (0235, 0236; hazard A11).
+- **The typed control loses, at its edges**, has no clock picker, and its error cannot tell a
+  missing digit from a missing day (0238; hazard B12).
+
+New, or found while making this release:
+
+- **Every rule still reads what a skipped page holds**, which is no longer stored, so a stored
+  response can hold a field shown because of, or a value computed from, an answer it does not hold
+  (0246; hazard A3).
+- **A form whose rules reach what they change themselves stops at a bound**, in whichever state its
+  last pass left, and nothing refuses one at publish (0247; hazard A2).
+- **A rule computing a whole group or list is held to its shape, not its members'**, so a member of
+  another type is written, and the response is refused with a `type` error on a field nobody can
+  type into (arc42 §11.2).
+- **Inside a group, a row rule's whole read of what other row rules compute depends on the order
+  the document lists them in**, so a running total down such rows can be a pass behind and the
+  replay can store none, recorded as debt rather than fixed; and a path computed as the rule runs,
+  `lines[int(n)].qty`, is read whole (0240; hazard A5).
+- **A suggested value is stored as an answer, and nothing records that it was suggested.** A
+  suggestion that stops being evaluated, or cannot be worked out, keeps and submits the last value
+  it wrote, and a suggestion cannot be aimed at a field in a repeater's rows (0249, 0251).
+- **A pair of suggestions handed in with both values keeps both, agreeing or not**, and emptying
+  one leaves the other at its last conversion; that they agree is a `validate` rule the author
+  writes (0250; hazard B13).
+- **A choice is cleared only by a person's write**, so a list reading a computed or a suggested
+  answer keeps a choice made under the old one; a choice the new list would still offer is cleared
+  too; and a required list a rule disables is left empty, and the form unsendable, until the rule
+  enables it (0253; hazard B14).
+- **An adapter that ignores the answers `members` is handed checks a value against its whole
+  list**, as before, and nothing tells a deployment that its adapter does (0252; hazard A7); and
+  **a stored value's name is not asked again when the answers change** (0252; arc42 §11.2).
+- **A number field with `grouping` or `decimals` is a text box**, with no spinner and no stepping
+  by the arrow keys, and Angular Material draws it with the default control; text that is no
+  number is stored as typed until it is corrected; and it asks for the decimal keypad only where
+  `min` rules a negative out, by MDN's description of that keypad on iOS, with no device checked
+  (0254; hazard A13).
+- **A rounding mode's spelling is checked when the rule runs**, so `round(d, 2, "half-up")`
+  publishes and errs at every evaluation; and **a version 6 document's `dec` of a value the
+  checker cannot type is published, and fails when it runs**, as on `0.14.0` (0255; hazards A14,
+  E5).
+- **A rule asking who is filling the form in, and an option a rule withdraws, are not access
+  control**: an answer posted for a field a role disables, or a withdrawn option posted, is kept
+  and passes validation, on the server too (0261, 0262; hazards A16, A17).
+- **The server believes the roles a deployment's `senderRoles` answers**, and the list reaches the
+  browser whole. A directory that is down fails every read, resume and response of a form that
+  asks with a `500`, and one that stalls holds each for five seconds, a bound chosen rather than
+  measured; and removing the option strands a current version that asks (0263; hazard A18; arc42
+  §11.2).
+- **A form opened read-only is a view, not access control**: it keeps a hidden answer, decides what
+  is drawn with the viewer's clock, and shows a record stored without its computed values with
+  them empty (0258; hazard B15).
+- **A prepared form does not notice its document edited in place**, and an engine built from it
+  runs the rules it was prepared with (0260; hazard A15).
+- **`setCurrentVersion` and `insertVersion` on the storage port still move a form without the
+  condition a publish now makes**; nothing in the server calls them (0266).
+- **MCP's tools can publish a document in their older spec version over a newer one**, given a
+  `basedOn` from `get_form`, and `propose_form_edit` will not compare such a form, so nobody is
+  shown what the publish drops (0264).
+- **What checks or previews a document with nobody behind it says no role**: the builders' example
+  panels and translation previews, MCP's `check_scenarios` and `validate_form`, and the server's
+  kept examples, so a rule asking for a role shows there what somebody holding none sees (0261,
+  0265).
+- **`@formancy/angular` and `@formancy/builder-angular` import `@angular/common` without declaring
+  it as a peer.** An application has it, so a hoisting install finds it; where an install does not
+  hoist it, read from how pnpm and Yarn resolve and not tried here, the import fails as the
+  application starts (arc42 §11.2).
+- **ng-packagr stays at 22.1.1**, though every release of it is now marked deprecated in favour of
+  `@angular/build`'s library builder; moving to that is a change of its own.
+- **A newer Node in the image is still a change made by hand** (0259).
 
 ## 0.14.0 — 2026-11-16
 
