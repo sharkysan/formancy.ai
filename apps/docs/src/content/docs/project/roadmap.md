@@ -111,12 +111,12 @@ field is shown because of it. The verdicts are tested to agree with the engine; 
 field in a repeater row is listed, and has no verdict, because it has one per row
 ([0128](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0128-a-form-says-why-a-field-is-hidden.md)).
 
-**Spec version 7 is open**, and in no release yet, with the `suggest` rule kind so far, whose
-expression fills a field in a new form, and follows what it reads, until somebody answers the
-field — a date suggested from today that a person can change, a name on a badge taken from the
-name given. From the first value written there the answer is the person's. A form opened from a
-draft, a prefill or the server's replay of a submission is not filled, so what the server stores is
-what was sent. Both builders offer it only on a field that can take one
+**Spec version 7 is frozen** ([0269](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), with rule kinds,
+properties and calls in a rule. The `suggest` rule kind's expression fills a field in a new form,
+and follows what it reads, until somebody answers the field — a date suggested from today that a
+person can change, a name on a badge taken from the name given. From the first value written there
+the answer is the person's. A form opened from a draft, a prefill or the server's replay of a
+submission is not filled, so what the server stores is what was sent. Both builders offer it only on a field that can take one
 ([0249](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 Two suggestions that read each other, litres and cubic metres, are a pair, the one loop a form may
 have: whichever of the two is typed fills the other, even if it was answered before
@@ -126,7 +126,18 @@ status only an administrator may set to *rejected* — and withdraws it from wha
 while it does not, in every choice control of both renderers; a value already chosen stays, listed
 and chosen, so a record somebody else set opens as it was. It is presentation, not access control
 ([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
-A new document is written in it.
+A sourced list may name the other answers its source is told, `optionsReads`, so the cantons on
+offer follow the country chosen, and a choice is cleared when a person changes an answer it was
+narrowed by ([0252](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md),
+[0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+A `number` field may show its answer with `grouping` and `decimals`, `1'234.50`, and stores the
+number ([0254](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+In a rule, `dec` gives a number as the decimal it prints as, rounding takes a mode and
+`roundSignificant` keeps significant digits
+([0255](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)), and
+`hasRole` asks whether whoever is filling the form in holds a role
+([0261](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)). It is what a new document is
+written in, and `0.15.0` is the first release that reads it.
 
 **Spec version 6 is frozen** ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), with one property: a
 `time`'s or a `datetime`'s `precision`, how many digits follow the seconds, 0 to 9, so that a test
@@ -333,9 +344,9 @@ than asserted.
    beside every target, which converts to XLIFF in a script; a real XLIFF implementation
    is a specification, a namespace and versions, and half of one is worse than none.
 
-Version 6 is frozen with the property it was opened for
-([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), as version 5 froze with the batch
-it was opened for ([0201](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)).
+Version 7 is frozen with what it gained while it was open
+([0269](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), as version 6 froze
+with the property it was opened for ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)).
 
 ### Done since this list was written
 

@@ -3,12 +3,13 @@ title: What is formancy?
 description: A visual form builder for Angular and React. Conditional fields, validation and your own styling, with one engine running in the browser and on the server. Open source, with an optional self-hosted backend.
 ---
 
-:::caution[Status: beta, version 0.14.0]
-formancy is beta software: **every released spec version is frozen; the package APIs are not.**
+:::caution[Status: beta, version 0.15.0]
+formancy is beta software: **every spec version is frozen; the package APIs are not.**
 
-`specVersion: "7"` — the newest, **open**, with the `suggest` and `offered` rule kinds — is in no release yet;
-write `"6"` with the packages you can install.
-`specVersion: "6"` — frozen, with a `time` or `datetime` field's `precision` — needs
+`specVersion: "7"` — the newest, with the `suggest` and `offered` rule kinds, a sourced list's
+`optionsReads`, a `number` field's `grouping` and `decimals`, and in a rule `dec` of a number,
+rounding modes, `roundSignificant` and `hasRole` — needs `0.15.0` or newer.
+`specVersion: "6"` — with a `time` or `datetime` field's `precision` — needs
 `0.14.0` or newer.
 `specVersion: "5"` — with a field's `description`, `autocomplete`, `placeholder`
 and `default`, a choice's `shuffle`, an option's `exclusive` and `keepPlace` and a rule's

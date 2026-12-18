@@ -11,21 +11,21 @@ of package versions, because it is the artifact with real switching costs:
 your forms and your submissions are written against it. Packages 0.9 and 1.4
 can both speak spec `"1"`.
 
-## Spec version 7 is OPEN
+## Spec version 7 is FROZEN
 
-Spec `"7"` is open as of 2026-12-12, opened for the `suggest` rule kind, and is the version this
-package writes: a new document declares it, and `upgradeSpecVersion` moves an older one to it
-unchanged but for the version line. **It is not frozen, and it is in no release yet.** A document
-written against it today is a document of a version that may still gain constructs; pin a reader
-to it knowing that, and freeze nothing on it until it says FROZEN here. Packages 0.14.0 do not
-speak it: write `"6"` with the packages you can install.
+Spec `"7"` is frozen as of 2026-12-18, with the `suggest` rule kind it was opened for and what
+joined it while it was open, and is the version this package writes: a new document declares it,
+and `upgradeSpecVersion` moves an older one to it unchanged but for the version line. It is first
+released with `0.15.0`. No version is open: version 8 opens when a construct needs one
+([0269](docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md), [0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 
-It is a superset of version 6 and removes nothing. A reader pinned to spec 6, which 0.14.0 is,
+It is a superset of version 6 and removes nothing, and adds rule kinds, properties and calls in a
+rule — no field type, widget or layout kind. A reader pinned to spec 6, which 0.14.0 is,
 **refuses** a version 7 document rather than ignoring the part it does not know, as at every
 version before it ([0051](docs/decisions/0051-spec-2-adds-types.md)): upgrade the readers before
 the documents.
 
-### What version 7 adds so far
+### What version 7 added
 
 - The `suggest` rule kind: its expression's result fills the field in a new form, and follows what
   it reads, until somebody answers the field — from the first value written there, even the one
@@ -49,6 +49,10 @@ the documents.
   with the same answers. A source that reads nothing from `answers` offers what it offered before,
   and an adapter's `members` that ignores its second argument checks what it checked before
   ([0252](docs/decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)).
+  When a person changes one of those answers, the choice already made from the list is cleared in
+  the same change, and a list reading another that reads it, directly or through other lists, is
+  refused
+  ([0253](docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
 - `grouping` and `decimals` on a `number` field: how its answer is shown and typed — `1'234.50` —
   and never what is stored. A person's answer is shown with every digit, padded to the places; only
   a value a computed rule writes is rounded, where it is shown. Either is refused beside a widget,
@@ -78,15 +82,34 @@ the documents.
   server passing none — `@formancy/server` given no `senderRoles` — refuses to publish it
   ([0262](docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 
+### What upgrading to version 7 costs you
+
+As for version 6: **every reader of your forms has to speak version 7** before your documents
+do. A deployment pinning `@formancy/*` at `0.14.0` or earlier anywhere — a server, a mobile build,
+a partner's embedded renderer — refuses a version 7 document, loudly, whether or not it uses
+anything version 7 added, and the builder writes 7 for every new form. Upgrade the readers first.
+
+**Moving a document to version 7 is one line, and for one rule it changes what the rule does.**
+The engine compiles a document's rules for the version it declares, so a version 6 rule calling
+`dec` of a number fails at every evaluation, on this release as on `0.14.0`; moved to 7, the same
+rule works and does what it says. *A version 6 rule calling `dec` of a number is refused at
+publish*, below, says how to find one and what changes once it works.
+
+**A document calling `hasRole`**, in any rule, an `offered` rule's among them, needs the viewer's
+roles wherever it is built, so upgrading the readers is not enough for it: every host building it
+passes `roles`, and `@formancy/server` is given `senderRoles`, without which it refuses to publish
+it.
+
 Nothing stored converts: a version 6 document means what it meant, and a submission stores the
 answers it was given, whether a person typed them or kept what a rule suggested, and whether an
 `offered` rule withdraws one of them now or not. A `number` answer
-is the number it always was, whatever its field shows.
+is the number it always was, whatever its field shows. A submission stays bound to the version it
+was collected under.
 
 ## Spec version 6 is FROZEN
 
 Spec `"6"` is frozen as of 2026-11-16, with the property it was opened for. It is first released
-with `0.14.0`, which writes it. Version 7, opened by the next construct that needed one, is open
+with `0.14.0`, which writes it. Version 7, opened by the next construct that needed one, is frozen
 above ([0239](docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md), [0238](docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)).
 
 It is a superset of version 5 and removes nothing, and adds one property only — no field type,
@@ -480,15 +503,14 @@ again.
 
 ## Known pre-1.0 caveats
 
-- Every released spec version is frozen — version 7 is open, and in no release — and the
-  PACKAGES are not. Their APIs will still change
+- Every spec version is frozen; the PACKAGES are not. Their APIs will still change
   before 1.0, and those changes are documented here.
 - An asynchronous validator is not a property on a rule. It is `kind: "check"`, a rule kind
   in spec 3 that names a check the deployment answers
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
-## A publish moves a form only from the version it read (Unreleased)
+## A publish moves a form only from the version it read (0.15.0)
 
 **The database.** Nothing to run: the condition reads `forms.current_version_id` and the unique
 index on `forms.path`, which every database has, and no version row is updated
@@ -527,7 +549,7 @@ conflict; one overtaken on every one of the server's attempts — another publis
 landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
 the body a declared one gets.
 
-## The server's connections ask for their isolation level, and the server refuses to start if the one it asks at start did not get it (Unreleased)
+## The server's connections ask for their isolation level, and the server refuses to start if the one it asks at start did not get it (0.15.0)
 
 **The database.** Nothing to run: every connection the server writes on asks for `READ COMMITTED` as
 it starts, which PostgreSQL ranks above a default set on the server, the database or the role, so
@@ -583,7 +605,7 @@ refuses the waiting write with `40001`, which your client sees as a `500`.
 `packages/server/src/testing/in-flight.ts`, runs against any `postgres.js` address whose role may
 make roles.
 
-## A rule can withdraw an option (Unreleased)
+## A rule can withdraw an option (0.15.0)
 
 **If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's
 `FieldBinding`, which extends it — it does not compile until it gives `withdrawn`: `withdrawn: []`
@@ -608,7 +630,7 @@ withdraws is not offered, and an answer that holds it keeps it*.
 
 Nothing stored converts, and a document with no `offered` rule draws what it drew.
 
-## A form can be opened read-only (Unreleased)
+## A form can be opened read-only (0.15.0)
 
 **If you build a `FieldSnapshot` yourself** — a fake in a test of a control of your own, or React's
 `FieldBinding`, which extends it — it does not compile until it gives `computed`: `computed: false`
@@ -631,7 +653,7 @@ name, with its reason, through `describeConformance`'s `skip`.
 
 Nothing stored converts, and a form not opened read-only draws what it drew.
 
-## A request to a source, and `members`, carry the answers (Unreleased)
+## A request to a source, and `members`, carry the answers (0.15.0)
 
 **If you implement an options source or a `members` function, nothing has to change.** A `resolve`
 that reads nothing from the request's `answers` offers what it offered before, and a `members` that
@@ -662,7 +684,7 @@ submission it was asked about is refused as the source unavailable, `503`. Copy 
 
 Nothing stored converts, and a document without `optionsReads` means what it meant.
 
-## The form's words carry the separators it writes numbers with (Unreleased)
+## The form's words carry the separators it writes numbers with (0.15.0)
 
 **If you build a `FormText` yourself** — a fake in a test, standing in for `createFormText` — it
 does not compile until it gives `separators`, the two characters the form writes a number with:
@@ -681,7 +703,7 @@ with its reason, through `describeConformance`'s `skip`.
 Nothing stored converts, and a number field that says neither `grouping` nor `decimals` is the
 browser's number input it was.
 
-## A version 6 rule calling `dec` of a number is refused at publish (Unreleased)
+## A version 6 rule calling `dec` of a number is refused at publish (0.15.0)
 
 **If you run a server that has published a version 6 form whose rules call `dec` of a number
 field**, publishing it again is refused as `invalid_schema` with a `version.call` error naming
@@ -704,12 +726,12 @@ row's member, a group's, `dyn()`, or any field in a rule that compares a field w
 found, and publishes and fails at every evaluation as on `0.14.0`: search the rules for `dec(` as
 well.
 
-**What to write instead.** Where every reader of the form runs this release, declare
+**What to write instead.** Where every reader of the form runs `0.15.0` or later, declare
 `specVersion: "7"`. Where one still runs `0.14.0`, write `dec(string(price))`, which `0.14.0`
 reads too, for a number `String` writes without an exponent: `1e-7` and `1e+21` fail there as
 *Not a decimal number*.
 
-## A loop between computed fields that only field paths show is refused (Unreleased)
+## A loop between computed fields that only field paths show is refused (0.15.0)
 
 **If you run a server that has published a form with computed rules**, one of its versions may hold
 a loop the engine did not see before, which every release through `0.14.0` published

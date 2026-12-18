@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.14.0`.** Everything below is true of that
+**This document describes version `0.15.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.14.0`, published to npm under the `@formancy` scope |
-| Spec version | `"6"`, **frozen as of 2026-11-16 and first released with 0.14.0** ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) — the version the released packages write and the one this document characterises. Version `"7"` is open and in no release yet: the source writes it, and it is not characterised here ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)). Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)) and `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0 |
+| Package version | `0.15.0`, published to npm under the `@formancy` scope |
+| Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0 |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -35,12 +35,11 @@ submissions*, which is the artefact with real switching costs.
 > But a reader that speaks only one version cannot read a document written against a later
 > one — the failure is a validation error rather than a silent one
 > ([0051](../decisions/0051-spec-2-adds-types.md)). This document characterises the released
-> package, which writes version 6. The source writes version 7, which is open and in no release:
-> pin a frozen one.
+> package, which writes version 7.
 >
-> **The data format is stable; the code is not.** Every released spec version — 1 to 6 — is
+> **The data format is stable; the code is not.** Every released spec version — 1 to 7 — is
 > frozen, so a form document written against any of them, and the submissions stored against
-> it, keeps its shape ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)). A
+> it, keeps its shape ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)). A
 > deployment pinned to any of them is characterising a settled format whatever the source
 > does next. The *packages* are pre-1.0 and their APIs will still change. A manufacturer
 > should read the two version lines separately: the one that governs stored
@@ -70,12 +69,13 @@ What it does **not** do, and must not be assumed to do:
 
 | Layer | Requirement |
 |---|---|
-| Runtime (engine, spec, expressions, builder-core) | Any ECMAScript 2023 environment. **No DOM and no Node APIs are used** ([0008](../decisions/0008-layered-packages.md)). `builder-core` additionally uses the ECMA-402 `Intl.PluralRules` and `Intl.ListFormat` for the builder's own words ([0114](../decisions/0114-the-builder-speaks-the-authors-language.md)), and so does `core`'s second entry, `@formancy/core/words`, for the renderers' own words in the form's language ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)); the engine itself does not. `spec`'s `numberSeparators` asks `Intl.NumberFormat` for the separators a locale writes Latin digits with, once per form where the host gives none, and nothing else formats a number through `Intl` but a file's size in the words ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). Every current browser and the official Node builds carry the locale data; a runtime without data for the builder's or the form's language — Node built with `small-icu` — words counts and joins lists in English, writes numbers with English separators, and says nothing. The separators are the runtime's locale data, not this package's: `de-CH` groups with a straight apostrophe on Node 24.21 (ICU 78.3, CLDR 48.0), and an entry takes the typographic one, U+2019, as the same separator. A rule's `dec` of a number, in the unreleased spec 7, reads the runtime's shortest text for the double: ECMA-262 requires the fewest digits that read back to it and only recommends the nearest where more than one last digit would do, so that a browser and the server read one double alike rests on that recommendation, which V8 on Node 24.21 follows — the smallest double, which every text from `3e-324` to `7e-324` reads back to, prints as `5e-324` — and which was measured on no other engine ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)) |
+| Runtime (engine, spec, expressions, builder-core) | Any ECMAScript 2023 environment. **No DOM and no Node APIs are used** ([0008](../decisions/0008-layered-packages.md)). `builder-core` additionally uses the ECMA-402 `Intl.PluralRules` and `Intl.ListFormat` for the builder's own words ([0114](../decisions/0114-the-builder-speaks-the-authors-language.md)), and so does `core`'s second entry, `@formancy/core/words`, for the renderers' own words in the form's language ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)); the engine itself does not. `spec`'s `numberSeparators` asks `Intl.NumberFormat` for the separators a locale writes Latin digits with, once per form where the host gives none, and nothing else formats a number through `Intl` but a file's size in the words ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). Every current browser and the official Node builds carry the locale data; a runtime without data for the builder's or the form's language — Node built with `small-icu` — words counts and joins lists in English, writes numbers with English separators, and says nothing. The separators are the runtime's locale data, not this package's: `de-CH` groups with a straight apostrophe on Node 24.21 (ICU 78.3, CLDR 48.0), and an entry takes the typographic one, U+2019, as the same separator. A rule's `dec` of a number, in spec 7, reads the runtime's shortest text for the double: ECMA-262 requires the fewest digits that read back to it and only recommends the nearest where more than one last digit would do, so that a browser and the server read one double alike rests on that recommendation, which V8 on Node 24.21 follows — the smallest double, which every text from `3e-324` to `7e-324` reads back to, prints as `5e-324` — and which was measured on no other engine ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)) |
 | Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.0 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
 | Renderer (Angular) | `@angular/core` `^22.0.0` (peer dependency), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
 | Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every connection the server writes on asks for `READ COMMITTED` as it starts, which PostgreSQL ranks above a `default_transaction_isolation` set on the server, the database or the role, before or after the server started — measured on 17.11, not on 18 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). The parameter must reach PostgreSQL and nothing may set the level after it: the server asks one connection, once, at start, whether it started at `read committed`, and refuses to start if not, which is what a connection pooler that drops startup parameters it does not know, or a login event trigger that sets the level, leaves. A pooler that refuses such a parameter refuses the server's connections. No pooler was run; the database's or the role's own default kept at `READ COMMITTED` holds whatever a pooler does. A `DATABASE_URL` whose query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one the server's connections ask for is refused before the server connects, by the parameter's name: postgres.js lays an address's parameters over the ones the server's connections set (D19). `0.14.0` asks for the level on none of its connections and starts on either, under *Known anomalies* |
 | Deployment (server only) | Two compose files are supplied: `compose.yaml` builds from a checkout, `compose.published.yaml` runs the signed published image and requires `FORMANCY_VERSION` to be pinned, because no `latest` tag is published. Every variable `.env.example` documents is passed through by both, and following its object-store block leaves the server one store — the object store — rather than two, both checked by `packages/server/src/compose.test.ts`. Switching to the object store through compose sets `FORMANCY_FILES_DIR=""`, which only a server from `0.5.0` on reads as unset |
+| Who is filling the form in (optional, from `0.15.0`) | A document whose rules call `hasRole`, in spec 7, needs the roles of whoever is viewing it wherever its engine is built, and is refused when the engine is built without them: a host's `capabilities.roles`, and on `@formancy/server` a `senderRoles` function given to `createApp`, asked once a request and only about a form that asks. An answer that is not a list of strings, a function that throws, or one that has not answered within five seconds fails the request with a `500`, never read as no role. Without the option the server refuses to publish such a document, and the image sets none ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md), [0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md); hazard A18) |
 | Pictures on options | A host with a strict Content Security Policy needs `img-src` to allow `data:` for pictures a document carries, and the hosts it names for the others; without it the option still works and its picture does not load ([0126](../decisions/0126-an-option-may-carry-a-picture.md)) |
 | File uploads | A thumbnail needs `createImageBitmap` and a 2D canvas, which every browser in the stylesheet row has; without them no thumbnail is drawn and the file's name is shown alone. It needs no `img-src` permission, because it is drawn from the file's bytes and no URL is involved. A figure on the progress bar needs the host's uploader to report one, which `fetch` cannot do for an upload; a cancel stops the transfer only if the uploader passes the signal on ([0130](../decisions/0130-each-file-is-its-own-upload.md)) |
 | Virus scanning (server only, optional) | A ClamAV daemon reachable over TCP when `FORMANCY_CLAMD_HOST` is set, spoken to with its INSTREAM command and no client library. Run once against ClamAV 1.5.4 (`clamav/clamav:stable`, 2026-10-09); the adapter's tests use a protocol stand-in. **Set `AlertExceedsMax yes`**: ClamAV's shipped `clamd.conf` says content past `MaxFileSize` or `MaxScanSize` is not flagged otherwise, and is answered clean. Unreachable, every upload is refused ([0131](../decisions/0131-an-upload-is-scanned-before-it-is-kept.md)) |
@@ -277,15 +277,15 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.14.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.14.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.15.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.15.0` fix, so that one still running them knows what it is upgrading away from.
 
 **`0.14.0`'s published image runs Node 22.12.0, without the ten security releases of Node 22
 since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node published
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
-assessed. A host running that image takes the next release's, on Node 26.15.0, or builds the
-image from its checkout with the newer base
+assessed. Fixed in `0.15.0`, whose image runs Node 26.15.0 at the digest of its tag's index; a
+host on an earlier image takes it, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -297,8 +297,9 @@ on 22.15.0, measured on Windows on 2026-12-13. The published image is built from
 undici 8.10.2, and is not affected; nor is a host that imports the package without its `main`,
 since its entry loads no undici. Found after `0.14.0` was released, when undici's advisories were
 taken; the run at the floor passed, because the lockfile's undici loads there. Run it on Node
-22.19 or later, which the next release requires, with undici 8.14.1, whose fixes for five
-advisories 8.10.2 lacks
+22.19 or later. `0.15.0` declares Node `>=22.19.0`, the highest any package the engine and the
+server install declares, and asks for undici `^8.14.1`, whose fixes for five advisories 8.10.2
+lacks
 ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
 
 **`@formancy/mcp`, in every release from `0.2.0` through `0.14.0`, cannot publish, list forms or
@@ -309,7 +310,7 @@ to check the key. `get_form` and `propose_form_edit` read a form by its public r
 the local tools need no server. Read from `0.2.0`'s and `0.14.0`'s code, and reproduced against a
 real server on 2026-12-16. There is no workaround with a key: a session token from `/auth/login`
 in `FORMANCY_API_KEY` is let in, for the fifteen minutes it lives, and brings the next anomaly with
-it. The next release sends the key in `x-formancy-api-key`, and refuses a session token
+it. Fixed in `0.15.0`, which sends the key in `x-formancy-api-key`, and refuses a session token
 ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
 **With a session token, `@formancy/mcp`'s `publish_form` from `0.4.0` through `0.14.0` can replace
@@ -319,15 +320,15 @@ landing between that read and its write is replaced, with `ok: true` (SAFETY-ANA
 `basedOn` already stale when it reads is refused. Reachable only by an editor's or an
 administrator's session token in `FORMANCY_API_KEY`, within its fifteen minutes, since a key is
 refused (above). Reproduced against a real server on 2026-12-16 with the other publish placed in
-that window. The next release sends the hash with the publish and leaves the comparison to the
-server, which narrows the window to the server's own (below), and that release closes the server's
+that window. Fixed in `0.15.0`, which sends the hash with the publish and leaves the comparison to
+the server, which narrows the window to the server's own (below), and which closes the server's
 too ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md),
 [0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
 
-**`@formancy/server`, from `0.3.0`, can let a publish that declares its base replace a version
-published concurrently.** The comparison 0092 added is made before the write, not in it: the publish
-reads the form's current version, compares, then lists the form's versions, takes the next number
-and runs the form's examples, and only then writes, and the write moves the form's current version
+**`@formancy/server`, from `0.3.0` through `0.14.0`, can let a publish that declares its base
+replace a version published concurrently.** The comparison 0092 added is made before the write, not
+in it: the publish reads the form's current version, compares, then lists the form's versions,
+takes the next number and runs the form's examples, and only then writes, and the write moves the form's current version
 whatever happened in between. A publish completing inside that span is replaced, and the declaring
 one answers `201`. Reproduced on 2026-12-16 on the memory storage, with the other publish placed
 inside it: the declaring publish, based on version 1, became version 3 over the other author's
@@ -341,8 +342,8 @@ before it writes, read from each release's code. The span is the server's work b
 its write, not a client's round trip, so it is narrow, and it reaches a builder as it reaches MCP.
 The replaced version stays stored and readable, as every published version does
 ([0025](../decisions/0025-immutability-in-the-database.md)); what is lost is that anybody was told.
-Not fixed by the change to MCP above. The next release writes the version only while the form is
-still the version the publish read, and starts an overtaken publish again from a fresh read: one
+Not fixed by the change to MCP above. Fixed in `0.15.0`, which writes the version only while the
+form is still the version the publish read, and starts an overtaken publish again from a fresh read: one
 declaring its base is refused `409 FORM_VERSION_CHANGED`, one declaring nothing lands as the next
 version, and none is a `500`, whatever isolation level the database's sessions default to. A deployment implementing `Storage` itself gets that only once its
 `publishVersion` makes the same condition (`MIGRATIONS.md`;
@@ -372,7 +373,7 @@ refused at the delete leaves rows whose bytes are gone — unclaimed files nobod
 a later pass deletes them, read from the code. Reproduced on 2026-12-17 against PostgreSQL 17 at both
 levels, on `main` at `01bb5b71`, whose code for these writes is `0.14.0`'s; each earlier release is
 read from its code. At `READ COMMITTED` none of it happens, and a deployment on `0.14.0` avoids it by
-leaving its sessions there. In the next release every connection the server writes on asks for
+leaving its sessions there. Fixed in `0.15.0`, where every connection the server writes on asks for
 `READ COMMITTED` as it starts, so a level set on the server, the database or the role changes no
 answer; and the server asks one connection, once, at start, whether it got the level, and refuses to
 start if not
@@ -385,21 +386,105 @@ database ends a count the counter gave up on — at `0`, an abandoned count hold
 connections for as long as it waits — and a `default_transaction_isolation` there brings back the
 refused counts above whatever the database's default. Nothing says so. Read from `0.5.0`'s code and
 postgres.js 3.4.9's, which every release since has used; not run against a release. A deployment on
-those releases avoids it by naming neither in its address. The next release refuses to start, before
-it connects, on an address giving either a value other than the one its connections ask for, in any
+those releases avoids it by naming neither in its address. Fixed in `0.15.0`, which refuses to start,
+before it connects, on an address giving either a value other than the one its connections ask for, in any
 case (*Required environment*; 0267).
 
-**`@formancy/server` from `0.2.0` through `0.14.0`, and the next release, can delete a file a
-submission has just claimed.** The collector reads the files nobody has claimed that are older than
+**`@formancy/server` from `0.2.0`, `0.15.0` included, can delete a file a submission has just
+claimed.** The collector reads the files nobody has claimed that are older than
 a day, removes their bytes one at a time, then deletes their rows by id. The claim asks only that a
 file be `stored`, at any age, so a submission naming one — a draft resumed the next day — that
 commits between the read and the delete is accepted and loses the file: its bytes first, then its
 row. The window is the whole pass, from `abandonedFiles()` to the commit of `deleteFiles`, open on
 each replica every fifteen minutes. The row's deletion was reproduced at the storage on real
-PostgreSQL on 2026-12-17, on the next release's code; that the bytes go first is read from
+PostgreSQL on 2026-12-17, on `0.15.0`'s code; that the bytes go first is read from
 `file-collector.ts`, and each earlier release is read from its code. The level changes nothing here.
 Not fixed; SAFETY-ANALYSIS B10 has it as a residual, and
 [0055](../decisions/0055-files-are-claimed.md) carries a note.
+
+**`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
+Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
+from its lockfile, which the image is built from. Each fix is within the ranges already declared,
+so a host installing `@formancy/server` afresh from npm resolves it already. Fixed in `0.15.0`,
+whose lockfile carries Fastify 5.12.9, find-my-way 9.10.2, ip-address 10.7.7, fast-uri 3.1.9 and
+4.2.4, and zod 4.6.7.
+
+**Every release through `0.14.0` lets the browser and the server's replay judge one set of answers
+differently, by roads found between 2026-11-22 and 2026-12-12.** Where the two disagree, the
+browser refuses what the server accepts or sends what it refuses, and an error can come back on a
+field the browser does not show, which leaves the person nothing to answer. Each was measured
+against the source that followed `0.14.0`; its range is read from the releases' code, and what else
+was run is named. Fixed in `0.15.0`:
+
+- **A rule reading an answer a hiding cleared in the same pass decides as though it were still
+  there**, read from `0.1.0`'s engine; a pass that clears an answer now runs again
+  ([0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md)).
+- **A computed rule that cannot be worked out keeps, in the browser only, what it last wrote**,
+  read from `0.1.0`'s and `0.14.0`'s engines, while the replay holds nothing: a total kept at 0
+  walked the browser past a payment page the replay showed, and the replay refused the response for
+  want of a card number. It now holds nothing in both
+  ([0251](../decisions/0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md)).
+- **A list a rule hides is given its first rows before any rule has run**, read from `0.1.0`'s
+  engine, so a rule reading it while it is hidden decides by rows nobody was given: where that hid
+  a reason the person gave, the replay cleared it and refused the response. It is now given them
+  when it is shown
+  ([0248](../decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md)).
+- **A list stored as `null` cannot be counted, and a rule reading a group a computed rule writes
+  into cannot be evaluated**, each run on 2026-11-22 against `0.14.0`'s engine: a `visible` or a
+  `required` rule reading either fails open on the replay too, so the answer to a field it hides is
+  stored and a field it makes required is not asked for. Hazard A5.
+- **A computed field reading a row of a repeater inside a group runs before the row rule that
+  writes it**, and shows a value the server does not store; only the source was run
+  ([0240](../decisions/0240-a-computed-rule-depends-on-the-fields-it-reads.md), hazard A5).
+
+What the fixes change for a version published before is in *Characterised by this document* below
+and in [`MIGRATIONS.md`](../../MIGRATIONS.md); responses stored before keep what they were stored
+with, and never migrate.
+
+**Every release from `0.3.0` through `0.14.0` stores what a page a `skip` rule walks past holds**:
+an answer a client sent for it, a passport number typed before the person said they need no visa
+after all, and a default on a page skipped from the start. Measured on 2026-11-26 against the
+source that followed `0.14.0`, and read from `0.3.0`'s code; no release between was run. Fixed in
+`0.15.0`: the server stores, and hands to a webhook, the engine's `submission()`, which leaves such
+a page out, while every rule still reads it (below). A response stored before may hold such
+answers, and nothing finds them for the operator. Hazards A4 and A10, and
+[0246](../decisions/0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md).
+
+**Every release from `0.2.0` through `0.14.0` checks no sourced answer on a page against its
+list.** The walk that finds a deployment's sourced answers took a page for a group and asked the
+source about none of the fields on it, so on any paged form a value the list does not offer was
+stored. Measured on 2026-11-27 against the source that followed `0.14.0`, and read from `0.2.0`'s
+code; no release between was run. Fixed in `0.15.0`, where a paged form version published before
+refuses, with `option`, a sourced answer it accepted. Hazard A7 in
+[`SAFETY-ANALYSIS.md`](SAFETY-ANALYSIS.md).
+
+**Every release through `0.14.0` that says a number to a person in words cuts it to three
+places**, in the answers checked before sending, a submission read back and the error under a
+field: 0.0001 is said "0", 12.3456 "12.346", and a `min` of 0.0005 "Enter 0.001 or more", on Node
+24.21 (ICU 78.3). A person
+checking a dose before sending reads a number the form does not hold. Fixed in `0.15.0`, which says
+every digit, by the one function a box shows a number with. Hazard A13, and
+[0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md).
+
+**From `0.10.0` through `0.14.0`, React and Angular draw a hidden field a computed rule writes,
+with its value**, in a box named by its label, as though it were one of the person's answers. Fixed
+in `0.15.0`: such a field draws nothing. Hazard D21 in [`SAFETY-ANALYSIS.md`](SAFETY-ANALYSIS.md).
+
+**From `0.10.0` through `0.14.0`, a computed field whose options come from a source is said by its
+stored value**, not its row's label, since nothing asks the source for it: a choice a rule writes
+reads as the key stored. Found while making `0.10.0`, which first drew a computed field as its
+answer in words (0216). Fixed in `0.15.0`: React and Angular ask the source once for the name of
+what is stored, never searching, and say it, and a key the source does not name is said as stored
+([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md), which
+supersedes that part of [0216](../decisions/0216-a-computed-answer-is-read-not-operated.md)).
+
+**Every release since a field could name a source, through `0.14.0`, loses a source that
+throws.** A source whose `resolve` throws, rather than returning a promise that rejects, is never
+reported in either renderer: thrown from a search, the field says it is searching for as long as
+the form is open, and the error reaches the page uncaught; thrown from the request that names what
+a draft holds, it reaches the framework's error handling, which in React unmounts a root with no
+error boundary, and the whole form goes.
+Fixed in `0.15.0`: a throw is a source that failed, as a rejection is.
 
 **Every release through `0.13.0` has the builders' condition editor write a date and time as the
 author's own wall clock.** On a `datetime` field it wrote what its local date-and-time box held,
@@ -435,8 +520,8 @@ a rule's `message` too ([0201](../decisions/0201-spec-5-freezes-with-the-batch-i
 The sentence is prose, and validation does not read it; `MIGRATIONS.md` and this document said
 frozen throughout. A manufacturer characterising one of those releases should take the version's
 status and contents from them, not from the schema's description. Fixed in `0.14.0`, whose
-description says what each version added, version 6's `precision` among them (version 7 is open
-and in no release), and no version's status; `apps/docs/src/claims.test.ts` fails while it calls any version open. Before the fix it
+description says what each version added, version 6's `precision` among them, and no version's
+status, as `0.15.0`'s does with version 7's constructs added; `apps/docs/src/claims.test.ts` fails while it calls any version open. Before the fix it
 called version 6 open too, in no release.
 
 **Under a content security policy whose `style-src` has no `'unsafe-inline'`, `0.4.0` to `0.12.0`
@@ -797,7 +882,80 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
-**Found while making `0.14.0`, and not changed by it:**
+**Found while making `0.15.0`, and not changed by it:**
+
+- **Every rule still reads what a skipped page holds**, which is no longer stored, so a stored
+  response can hold a field shown because of, or a value computed from, an answer it does not hold,
+  and what a client sends for such a page can still decide which fields are asked. Hazard A3, and
+  [0246](../decisions/0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md).
+- **A form whose rules reach what they change themselves stops at a bound**, in whichever state its
+  last pass left, and the replay can stop in another, with an error on a field the browser does not
+  show; nothing refuses such a form at publish. And **a value no browser sent is judged after a pass
+  for each rule, not settled**, so where its form has a chain down a list's rows, a row a full
+  settling would hide can keep the answer the client put there. Hazard A2, and
+  [0247](../decisions/0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md).
+- **A rule computing a whole group or list is held to its shape, not its members'**: a member of
+  another type is written, and the browser and the replay alike refuse the response with a `type`
+  error on a field nobody can type into. Found by review on 2026-12-12 (arc42 §11).
+- **Inside a group, a row rule's whole read of what other row rules compute depends on the order
+  the document lists them in**, so a running total down such rows can be a pass behind and the
+  replay can store none; and **a path computed at run time, `lines[int(n)].qty`, is read whole**.
+  Hazard A5, and [0240](../decisions/0240-a-computed-rule-depends-on-the-fields-it-reads.md).
+- **A pair of suggestions handed in with both values keeps both, agreeing or not**; that they agree
+  is a `validate` rule the author writes, and nothing warns an author whose pair has none (hazard
+  B13, [0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)). **A suggestion
+  cannot be aimed at a field in a repeater's rows**
+  ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+- **A choice is cleared only by a person's write**, so a list reading a computed or suggested
+  answer, or one a hiding clears, keeps a choice made under the old answer; a choice the new list
+  would still offer is cleared too; a host prefilling by `setValue`, the choice before the answer
+  its list reads, loses the choice without an error; and a required list a rule disables is left
+  empty, and the form unsendable, until the rule enables it. Hazard B14, and
+  [0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md).
+- **An adapter that ignores the answers `members` is handed checks a value against its whole
+  list**, as before, and nothing tells a deployment that its adapter does. Hazard A7, and
+  [0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md).
+- **A number field with `grouping` or `decimals` is a text box**, with no spinner and no stepping by
+  the arrow keys; a computed value is shown rounded and kept whole; text that is no number is stored
+  as typed until it is corrected, and a rule reading it meanwhile errs and fails open; a number said
+  in words is written in Latin digits, grouped in threes, in every language; Angular Material draws
+  such a field with the default control; and `diffSchemas` reports a change to either property as a
+  field changed. Hazard A13, and
+  [0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md).
+- **A rounding mode's spelling is checked when the rule runs**, so `round(d, 2, "half-up")`
+  publishes and errs at every evaluation; and **a version 6 document's `dec` of a value the checker
+  cannot type is published, and fails when it runs**, as on `0.14.0`. Hazards A14 and E5, and
+  [0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md).
+- **A rule asking who is filling the form in, and an option a rule withdraws, are not access
+  control.** An answer posted for a field a role disables, or a withdrawn option set directly,
+  handed in or posted, is kept and passes validation, on the server too, and a field a role hides
+  still has its stored answer in what the browser was handed. Hazards A16 and A17, and
+  [0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md) and
+  [0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md).
+- **The server believes the roles a deployment's `senderRoles` answers**: one reading a header, a
+  cookie or a field the browser can write gives anybody any form, and its answer reaches the browser
+  whole. With it set, reading a form that asks verifies the credential the read carries, an argon2
+  verification on a public route no limit counts; a directory that is down fails every read, resume
+  and response of such a form with a `500`, and one that stalls holds each for five seconds, a bound
+  chosen rather than measured; a failure at the replay costs an anonymous sender the challenge they
+  solved; and removing the option strands a current version that asks. Hazard A18, and
+  [0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md).
+- **A form opened read-only is a view, not access control**, and it keeps a hidden answer and
+  decides what is drawn with the viewer's clock. Hazard B15, and
+  [0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md).
+- **A prepared form does not notice its document edited in place**, and an engine built from it runs
+  the rules it was prepared with. Hazard A15, and
+  [0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md).
+- **`setCurrentVersion` and `insertVersion` on the storage port still move a form without the
+  condition a publish now makes**; nothing in the server calls them
+  ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+- **`@formancy/angular` and `@formancy/builder-angular` import `@angular/common` without declaring
+  it as a peer.** An Angular application has it, so a hoisting install finds it; by how pnpm with
+  `hoist=false` and Yarn Plug'n'Play without its fallback resolve, and not tried here, the import
+  fails there as the application starts. Found on 2026-12-16 (arc42 §11,
+  [0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
+**Found while making `0.14.0`, and not changed by it or by `0.15.0`:**
 
 - **A comparison through a list rule's own variable is not seen at publish.**
   `steps.all(s, s.at >= startedAt)` publishes whatever the two fields' precisions are, and
@@ -826,7 +984,7 @@ stored documents for the key
   takes `value` and emits `valueChange`, so a host using it in a Reactive Forms form binds the two
   itself.
 
-**Found while making `0.13.0`, and not changed by it or by `0.14.0`:**
+**Found while making `0.13.0`, and not changed by it or by a release since:**
 
 - **A program does not record that it was compiled reproducibly**, so a caller handed one cannot
   ask whether it was ([0228](../decisions/0228-an-expression-can-be-asked-to-be-reproducible.md)).
@@ -860,11 +1018,6 @@ stored documents for the key
 - **Nothing is announced when a row is removed.** Focus lands in the row in its place, and a screen
   reader hears that control, not that a row went
   ([0219](../decisions/0219-focus-follows-a-row-a-person-adds-removes-or-moves.md)).
-
-**Found while making `0.10.0`, and not changed by it or by a release since:**
-
-- **A computed field whose options come from a source is said by its stored value**, not its
-  row's label, since nothing asks the source for it (0216).
 
 **Found while making `0.9.0`, and not changed by it or by a release since:**
 
@@ -956,7 +1109,121 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.13.0
+### Characterised by this document, and new since 0.14.0
+
+`0.15.0` reads versions `"1"` to `"7"` and **writes `specVersion: "7"`**, so every form it writes
+is refused by a reader on `0.14.0` or earlier — loudly, as the format means it to be, whether or not
+the form uses anything version 7 adds. Version 7 adds the `suggest` and `offered` rule kinds and an
+offered rule's `option`, a sourced list's `optionsReads`, a `number` field's `grouping` and
+`decimals`, and, in a rule, `dec` of a number, `round` with a rounding mode, `roundSignificant` and
+`hasRole`; it adds no field type, widget or layout kind
+([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)).
+It adds no package, table, setting or route, and no third-party dependency: `@formancy/server` asks
+for undici `^8.14.1`, and formancy runs on Node 22.19 or later, where it said 22.12
+([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
+**What the server refuses changes**: a publish refuses, as `version.call`, a document declaring
+version 6 or below that calls what version 7 added, among them a `dec` of a number field `0.14.0`
+published (0255); a document calling `hasRole` unless the deployment supplies `senderRoles` (0261,
+0263); and, as `invalid_logic`, a loop between computed fields that only field paths show, which
+every release through `0.14.0` published — a version stored with one no longer opens, and every
+submission to it is a `500` until a version without the loop is published
+([0240](../decisions/0240-a-computed-rule-depends-on-the-fields-it-reads.md)). A paged form version
+published before refuses, with `option`, a sourced answer on a page that it accepted (above). A
+publish another overtakes is refused `409 FORM_VERSION_CHANGED` if it declared its base, and, if it
+did not, only once it is overtaken on every one of the server's attempts (0266); a session token
+in MCP's `FORMANCY_API_KEY` is refused (0264); and the server refuses to start where the connection
+it asks at start did not start at `READ COMMITTED`, or where `DATABASE_URL` gives
+`default_transaction_isolation` or `statement_timeout` a value other than its connections ask for
+(0267). **What is stored changes**: what a page the answers
+walk past holds is left out (0246), and by the fixes above a version published before can refuse a
+body it accepted, fill a computed field it left empty and strip a hidden value it kept. **What a
+person sees changes**: a computed field empties while an input it reads is empty (0251), a choice
+goes when the person changes an answer its list reads (0253), and every digit of a number is said.
+What a *host* sees is below; [`MIGRATIONS.md`](../../MIGRATIONS.md) has what must move, for a
+host's own `Storage`, its tests and its published forms.
+
+- **A `suggest` rule fills its field in a new form until somebody answers it**, and two suggestions
+  reading each other are a pair, whichever is typed filling the other; a suggested value reaches the
+  server as an answer, and nothing records that it was suggested
+  ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md),
+  [0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
+- **An `offered` rule withdraws one of a choice's own options from what can be newly chosen** while
+  its expression is false, in every choice control of both renderers and Material, and a value
+  already chosen stays. `FieldSnapshot` carries `withdrawn`, and `@formancy/core` exports
+  `withoutWithdrawn`; `@formancy/spec` exports `offerableOptions`, and `@formancy/builder-core`
+  `offerableOptionsAt`, `ruleOptionLabel` and `ruleRemoveLabel`; a rule naming no option of its
+  field is refused as `rule.unknownOption`, one in a repeater's rows as `rule.offeredInRow`
+  ([0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
+- **`hasRole` asks whether whoever is filling the form in holds a role**, answered by the host's
+  `capabilities.roles`, asked once a pass; a document calling it is refused when the engine is built
+  without one ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md)).
+  `@formancy/server`'s `createApp` takes `senderRoles`, and exports `Sender` and `SenderRoles`; `GET
+  /f/:path` and a draft's resume return the list as `roles` for a form that asks; server-core's
+  `formToFill`, `resumeDraft` and `createSubmission` take a `ResolveSenderRoles`
+  ([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)).
+- **A sourced `select` or `selectboxes` may read other answers through `optionsReads`**: every
+  `OptionsRequest` carries a required `answers`, `members` takes them as a second argument, and each
+  entry `sourcedAnswers` returns carries them; what a source is told is a frozen copy, and a write
+  into it throws. `@formancy/spec` exports `optionsAnswers`, `optionsReadPath`, `sameOptionsAnswers`
+  and `OptionsAnswers`, and server-core `SourcedAnswer`
+  ([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). A choice
+  is cleared when a person's write changes what its list reads, and lists that read one another are
+  refused ([0253](../decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)).
+- **A `number` field may say `grouping` and `decimals`**, and is then a text box reading an entry
+  strictly in the form's separators; only a value a computed rule writes is rounded where it is
+  shown. `FormText` carries a required `separators`, a number question in a summary a required `said`,
+  React's `FormancyProvider` takes `numberSeparators` and `@formancy/angular` exports
+  `provideFormancyNumberSeparators` and `FORMANCY_NUMBER_SEPARATORS`; `@formancy/spec` exports
+  `numberSeparators`, `checkNumberSeparators`, `formatNumberForDisplay`, `numberDisplayInWords`,
+  `parseNumberEntry`, `showsNumberDisplay`, `decimalKeypad`, `plainSelection`, `NumberDisplay` and
+  `NumberSeparators`; either property beside a rating or a slider is refused as
+  `number.displayOnWidget`
+  ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
+- **`dec` of a double, `round` with a mode and `roundSignificant`**, in a rule of a version 7
+  document; `@formancy/expressions` exports `ADDED_CALLS`, `decimalFromDouble`,
+  `decimalFromDoubleDigits`, `parseRoundingMode`, `roundSignificant` and `RoundingMode`, `compile`
+  takes `specVersion`, and a call in a program's `calls` carries `arguments`;
+  `@formancy/core/authoring` exports `callVersionErrors`
+  ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)).
+- **A form can be opened read-only**, with `createFormEngine({ …, readOnly: true })` and
+  `engine.readOnly`, and viewing it writes nothing; `FieldSnapshot` carries a required `computed`,
+  and both renderers draw no submit and no control that adds, removes or moves a row, and say a
+  choice from a source by the source's name for what is stored, in a computed field too
+  ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)).
+- **A document's rules can be compiled once**, with `prepareForm(schema)` and
+  `createFormEngine({ schema, prepared, … })`; `@formancy/core` exports `prepareForm` and
+  `PreparedForm` ([0260](../decisions/0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md)).
+- **The engine's `submission()` is what the server stores and hands to a webhook**: `value()` without
+  what a page the answers walk past holds
+  ([0246](../decisions/0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md)).
+- **`Storage.publishVersion` takes a `Publication` and answers whether it wrote**, writing only while
+  the form is still the version the publish read; server-core exports `Publication`, and a storage
+  keeping the old signature fails to compile
+  ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+- **Every connection the server writes on asks for `READ COMMITTED` as it starts**, and a pool handed
+  to `createPostgresStorage` must ask for it too, or the storage throws as it is made;
+  `@formancy/server` exports `SESSIONS_AT_READ_COMMITTED`, `confirmReadCommitted` and
+  `openDatabase`, which opens the database as the server's own start does
+  ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
+- **`startBackgroundWork` starts what the server runs beside its routes**, the outbox worker, the
+  file collector and the challenge sweeper, and stops them with one call; the server's own start
+  calls it, and the image sweeps spent challenges whether or not `FORMANCY_CHALLENGE_SECRET` is set
+  ([0268](../decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
+- **`@formancy/mcp` sends its key in `x-formancy-api-key`** and a publish's hash as
+  `x-formancy-schema-hash`, and refuses a `basedOn` that is not a schema hash before any request
+  ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+- **The conformance suite** gains `SUBMIT_COMMAND`, the steps `expectOffered`, `expectReadOnly`,
+  `expectShown` and `expectOptions`, a fixture's `readOnly`, and the drivers' optional `offers`,
+  `readOnlyOf`, `shownOf` and `optionsOf`; a driver without one fails the cases that need it, saying
+  so (0254, 0258, 0262).
+- **The server's image runs Node 26.15.0 on Alpine 3.25.1**, at the digest of its tag's index, and
+  installs pnpm with npm, since Node 25 and later ship no corepack
+  ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md),
+  [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
+- **`@formancy/angular` and `@formancy/builder-angular` are built and tested with Angular 22.3.3**;
+  their peer ranges stay `^22.0.0`, and CI's install test still runs at 22.0.0.
+
+### Characterised by an earlier version of this document, and new in 0.14.0
 
 `0.14.0` reads versions `"1"` to `"6"` and **writes `specVersion: "6"`**, so every form it writes
 is refused by a reader on `0.13.0` or earlier — loudly, as the format means it to be, whether or not
@@ -1374,7 +1641,10 @@ on the preview, the Material starter's date button, where the relay's suggestion
 select's arrow inside the room it keeps under every theme and in both reading orders (D7a), a
 host's button beside a select's or a typeahead's box joined to it under every theme, in both
 reading orders, at rest, invalid and with the keyboard in the row (0237), a time with a precision
-typed key by key in both renderers (0238), and that no page asks another host for anything (C6). Nothing else of appearance: no pixel baselines by
+typed key by key in both renderers (0238), a grouped number keeping the selection a person made as
+it takes focus in both renderers (0254), the playground's *Viewing as* switch worked from the
+keyboard at 320 pixels, both previews drawing what a role shows (0261, 0265), and that no page asks
+another host for anything (C6). Nothing else of appearance: no pixel baselines by
 choice, one engine rather than Safari, and one demo schema rather than the conformance suite. A manufacturer relying on visual correctness must still
 verify it in the browsers it ships to.
 
@@ -1387,7 +1657,7 @@ verify it in the browsers it ships to.
 | One behavioural conformance suite executed against the engine, both renderers and the server | `packages/conformance` ([0033](../decisions/0033-one-suite-n-drivers.md)) |
 | Property-based invariants over hide/unhide, repeater identity and evaluation order | `packages/core` |
 | The official CEL corpus, with results pinned | `packages/expressions/CEL-CONFORMANCE.md` |
-| Performance budgets, measured: keystroke ≈0.54 ms against a <1 ms budget, re-measured 2026-10-19; graph compile ≈1.7 ms against a <30 ms budget | `packages/core/bench/perf.mjs` |
+| Performance budgets, measured: keystroke ≈0.54 ms against a <1 ms budget, re-measured 2026-10-19; graph compile 2.1–3.1 ms against a <30 ms budget, re-measured 2026-11-22 ([§9.3](../architecture/09-quality-requirements.md)) | `packages/core/bench/perf.mjs` |
 | Layout and gesture facts jsdom cannot represent — horizontal overflow, computed grid columns and computed `touch-action` for both renderers — at four viewports in Chromium against the composed site, and a picked image drawn as its thumbnail | `pnpm test:browser` |
 | Package-publication gates: `publint`, `@arethetypeswrong/cli` | `pnpm check:pkg` |
 | Every TypeScript and JavaScript file linted by `@eslint/js`'s recommended rules and typescript-eslint's type-aware ones, every rule at error, and as Prettier formats it — static checks of the source, which say nothing of what a form does ([0225](../decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)) | `pnpm lint`, `pnpm format:check` |

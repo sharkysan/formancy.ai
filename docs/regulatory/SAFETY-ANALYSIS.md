@@ -3538,13 +3538,13 @@ that spliced the questions onto the top level, which is the one that reads corre
 *Residual, and it is the substantial one:* **the format still permits it.** A document
 written by hand, by an agent through `@formancy/mcp`, or by an older version of the
 builder can place a field beside a page, and it validates. Refusing it is a spec change,
-and versions `"1"` to `"6"` are frozen — so it would belong to **version `"7"`**, open since
-2026-12-12 for the `suggest` rule kind
-([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)) and not for this,
-where it would be a migration with a report rather than a silent breakage. Version 6 was opened for a
-time's and an instant's `precision`
-([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)), not for this, and froze
-with that alone. Opening one for it would not make it decided either: a version that only ever adds cannot refuse something an older one
+and versions `"1"` to `"7"` are frozen — so it would belong to **version `"8"`**, which is
+not open ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), where it
+would be a migration with a report rather than a silent breakage. Version 7 was opened for the
+`suggest` rule kind ([0249](../decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)) and
+version 6 for a time's and an instant's `precision`
+([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)), neither for this, and each froze
+without it. Opening one for it would not make it decided either: a version that only ever adds cannot refuse something an older one
 allowed without breaking a document that validates today, so the honest form of this is a
 warning on publish rather than a refusal
 ([0097](../decisions/0097-a-publish-may-warn.md)). Until then the constraint covers the
@@ -4683,8 +4683,8 @@ no version 6 reader has, and nothing here would see it.
    frozen, so stored data written against any of them has a settled shape — and so is
    `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), which 0.4.0 first releases. Version `"5"` is frozen too, and first
    released with 0.8.0 ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)), and `"6"` frozen and first
-   released with 0.14.0, which writes it ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)); version `"7"` is open and in no release, so no
-   stored data is characterised against it. Otherwise it is the software that is still moving.
+   released with 0.14.0 ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), and `"7"` frozen and first
+   released with 0.15.0, which writes it ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)). Otherwise it is the software that is still moving.
 3. Decide whether automated accessibility checking is sufficient evidence for
    the device's intended users, and plan a manual audit if it is not.
 4. Treat the 118 known CEL corpus failures as a functional limitation to be
