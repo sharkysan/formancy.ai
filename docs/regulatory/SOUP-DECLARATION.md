@@ -1130,8 +1130,11 @@ submission to it is a `500` until a version without the loop is published
 ([0240](../decisions/0240-a-computed-rule-depends-on-the-fields-it-reads.md)). A paged form version
 published before refuses, with `option`, a sourced answer on a page that it accepted (above). A
 publish another overtakes is refused `409 FORM_VERSION_CHANGED` if it declared its base, and, if it
-did not, only once it is overtaken on every one of the server's attempts (0266); and a session token
-in MCP's `FORMANCY_API_KEY` is refused (0264). **What is stored changes**: what a page the answers
+did not, only once it is overtaken on every one of the server's attempts (0266); a session token
+in MCP's `FORMANCY_API_KEY` is refused (0264); and the server refuses to start where the connection
+it asks at start did not start at `READ COMMITTED`, or where `DATABASE_URL` gives
+`default_transaction_isolation` or `statement_timeout` a value other than its connections ask for
+(0267). **What is stored changes**: what a page the answers
 walk past holds is left out (0246), and by the fixes above a version published before can refuse a
 body it accepted, fill a computed field it left empty and strip a hidden value it kept. **What a
 person sees changes**: a computed field empties while an input it reads is empty (0251), a choice
@@ -1197,6 +1200,15 @@ host's own `Storage`, its tests and its published forms.
   the form is still the version the publish read; server-core exports `Publication`, and a storage
   keeping the old signature fails to compile
   ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
+- **Every connection the server writes on asks for `READ COMMITTED` as it starts**, and a pool handed
+  to `createPostgresStorage` must ask for it too, or the storage throws as it is made;
+  `@formancy/server` exports `SESSIONS_AT_READ_COMMITTED`, `confirmReadCommitted` and
+  `openDatabase`, which opens the database as the server's own start does
+  ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
+- **`startBackgroundWork` starts what the server runs beside its routes**, the outbox worker, the
+  file collector and the challenge sweeper, and stops them with one call; the server's own start
+  calls it, and the image sweeps spent challenges whether or not `FORMANCY_CHALLENGE_SECRET` is set
+  ([0268](../decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
 - **`@formancy/mcp` sends its key in `x-formancy-api-key`** and a publish's hash as
   `x-formancy-schema-hash`, and refuses a `basedOn` that is not a schema hash before any request
   ([0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).

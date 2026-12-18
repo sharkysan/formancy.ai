@@ -22,8 +22,11 @@ documents**: `0.15.0` reads versions 1 to 7, and nothing stored converts. Beside
 can be opened read-only, and viewing it writes nothing (0258); a document's rules can be compiled
 once and shared by every engine built over it (0260); the server can ask the deployment for the
 roles of whoever sends a response (0263); a publish moves a form only from the version it read,
-and two publishes of one form at once are answered as though one came after the other (0266); and
-`@formancy/mcp` sends its API key where the server reads one, which no release before did (0264).
+and two publishes of one form at once are answered as though one came after the other (0266); the
+server's connections start at `READ COMMITTED` whatever the database's default, and it refuses to
+start where they do not (0267); `startBackgroundWork` starts what the server runs beside its routes
+for a host composing `createApp` itself (0268); and `@formancy/mcp` sends its API key where the
+server reads one, which no release before did (0264).
 It fixes places where the rules decided wrongly, in the browser, on the server's replay or both —
 over an answer a hiding cleared, a computed rule that could not be worked out, a list a rule hides,
 a list stored as `null`, a group a computed rule writes into, and in the order computed rules run
@@ -44,10 +47,14 @@ whose computed rules form a loop field by field, since such a version does not o
 upgrade, and any version 6 rule calling `dec` of a number, which is refused when published again:
 [`MIGRATIONS.md`](MIGRATIONS.md) gives the steps for both. A deployment that is to publish a form
 calling `hasRole` gives `@formancy/server` its `senderRoles` first, since without them the server
-refuses to publish one (0263).
+refuses to publish one (0263). A deployment whose `DATABASE_URL` gives `statement_timeout` or
+`default_transaction_isolation` a value, or that reaches PostgreSQL through a connection pooler,
+reads [`MIGRATIONS.md`](MIGRATIONS.md) before it upgrades, since `0.15.0` refuses to start where its
+connections would not run at `READ COMMITTED` (0267).
 
 **What a host sees change.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to do for the Breaking
-entries on `Storage`, a server's published forms and a host's tests, and the Node and MCP entries
+entries on `Storage`, a pool handed to `createPostgresStorage`, a server's published forms and a
+host's tests, and the Node and MCP entries
 say it themselves; each is told in full below.
 
 - **A new form declares spec 7**, which every reader on `0.14.0` or earlier refuses (0249, 0269). A
@@ -60,6 +67,13 @@ say it themselves; each is told in full below.
   answers whether it wrote**, as one atomic conditional write. And a publish declaring no base can
   now be refused `409 FORM_VERSION_CHANGED`, which a client treating every `409` as final may want
   to retry (0266).
+- **Breaking, for a host handing `createPostgresStorage` a pool of its own: the pool must ask for
+  `READ COMMITTED`**, by merging `SESSIONS_AT_READ_COMMITTED` into its connection parameters, or
+  the storage throws as it is made (0267).
+- **The server refuses to start where its connections do not start at `READ COMMITTED`**, as
+  behind a pooler that drops the parameter over a stricter default, and on a `DATABASE_URL` giving
+  `default_transaction_isolation` or `statement_timeout` a value other than its connections ask
+  for (0267).
 - **Breaking, for an agent's MCP configuration: a session token in `FORMANCY_API_KEY` is
   refused.** Mint a key with `POST /api-keys`. A `basedOn` must be a schema hash, and the server
   makes the comparison (0264).
@@ -99,7 +113,9 @@ say it themselves; each is told in full below.
   and `FieldSnapshot.withdrawn` (0262), `capabilities.roles` (0261), `callVersionErrors`,
   `ADDED_CALLS` and `compile`'s `specVersion` (0255), `numberSeparators` on React's
   `FormancyProvider` and `provideFormancyNumberSeparators` in Angular (0254), `senderRoles` on
-  `createApp`, `ResolveSenderRoles` and `Publication` in `@formancy/server-core` (0263, 0266), and
+  `createApp`, `ResolveSenderRoles` and `Publication` in `@formancy/server-core` (0263, 0266),
+  `openDatabase`, `startBackgroundWork`, `SESSIONS_AT_READ_COMMITTED` and `confirmReadCommitted` in
+  `@formancy/server` (0267, 0268), and
   the conformance suite's `expectShown`, `expectOffered`, `expectReadOnly`, `expectOptions` and
   `SUBMIT_COMMAND` (0254, 0258, 0262).
 
@@ -1269,6 +1285,15 @@ New, or found while making this release:
   application starts (arc42 §11.2).
 - **ng-packagr stays at 22.1.1**, though every release of it is now marked deprecated in favour of
   `@angular/build`'s library builder; moving to that is a change of its own.
+- **The file collector can still delete a file a submission has just claimed**, as every release from
+  `0.2.0` could: a claim committing between the collector's read and its delete loses the file's
+  bytes, then its row (SAFETY-ANALYSIS B10; 0055).
+- **No connection pooler was run against the server**: one that drops the isolation level's startup
+  parameter stops the server at start over a stricter default, and one that refuses it refuses the
+  server's connections (0267).
+- **`createApp` still starts no worker**, so a host composing it that does not call
+  `startBackgroundWork` is not told; that function starts every worker on every replica that calls
+  it, and the collector needs the file store handed to it as well as to `createApp` (0268).
 - **A newer Node in the image is still a change made by hand** (0259).
 
 ## 0.14.0 — 2026-11-16
