@@ -1,6 +1,6 @@
 ---
 title: Drafts
-description: How a part-filled form is saved and resumed, why a draft carries a token rather than an id, and the three things a host has to get right.
+description: How a part-filled form is saved and resumed, why a draft carries a token rather than an id, how long a draft and its files are kept, and the three things a host has to get right.
 ---
 
 A draft is a part-filled form kept so that closing the tab does not lose half an
@@ -26,6 +26,21 @@ PUT /f/contact-us/drafts/0193…
 X-Formancy-Draft-Token: 8f2c…
 
 { "email": "wip@example.ch" }
+```
+
+```json
+{ "version": 3 }
+```
+
+Each save keeps the draft for its lifetime from now — thirty days unless the deployment says
+otherwise ([how long a draft is kept](#how-long-a-draft-is-kept)) — and holds the files its
+answers name, so they are not collected while it is kept. A file it names and cannot hold — one
+already collected, one whose bytes never arrived, another form's — does not stop the save: the
+answers are kept, and the reply names the file, so the page can ask for it again now rather than
+when the response is refused:
+
+```json
+{ "version": 3, "unknownFiles": ["0193…"] }
 ```
 
 **Resume.** Same token:
@@ -96,11 +111,17 @@ A response is sent with a token naming the id it will be stored under, and store
 under it ([0169](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0169-a-response-is-stored-once.md)).
 Reading the form hands out one; so does starting a draft, and that one names the **draft**.
 Every resume hands back the same one, so a draft is one response however late and however
-often it is resumed — a draft picked up a month later still submits, once, **unless it
-names a file**. An uploaded file is collected a day after it was offered, saved draft or
-not, and a draft naming one that is gone is refused `422`, `unknown_file`, until the file
-is uploaded again ([files](/docs/concepts/files/#four-states-and-one-rule)). The refusal is
-under `_files`, which is no field's path, so the renderers show it beside no field.
+often it is resumed — a draft picked up weeks later still submits, once, **with its files**,
+as long as it is still kept. A saved draft holds the files it names, and the collector leaves
+a held file alone
+([0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+A file that was gone before a save could hold it — the save's reply named it in `unknownFiles` —
+is refused `422`, `unknown_file`, until it is uploaded again
+([files](/docs/concepts/files/#four-states-and-one-rule)). The refusal is under `_files`, which
+is no field's path, so the renderers show it beside no field.
+
+Until 0.15.0 a draft held nothing: an uploaded file was collected a day after it was offered,
+saved draft or not, and a draft resumed after that showed the file and was refused on sending.
 
 So a page holds two tokens once a draft starts, and **sends the draft's**:
 
@@ -253,10 +274,35 @@ when it is submitted, against the version being submitted to.
 **Not private from the deployment.** The token keeps other *visitors* out. A draft
 is a row in your database like any other, readable by whoever can read the
 database, and it holds personal data that the person has not yet chosen to send
-you. That is worth a thought about retention: orphaned answers in particular
-persist indefinitely, and deciding how long is a question the product has to
-answer rather than the library.
+you. That is worth a thought about retention: a draft, its orphaned answers and the
+files it names are kept for its lifetime after its last save, and whether that is
+the right length is a question the product has to answer rather than the library.
 
-**Not expiring.** The token has no expiry, so a leaked one stays good until the
-draft is swept. That is a weaker bound than an expiry would be, and it is stated
-here rather than left to be discovered.
+**Not holding its files once it is sent.** A response sent with the draft's token releases the
+files the draft held; what it claimed is the response's, and a file it left out is
+collected a day after the draft's last save. The draft's answers stay until it expires,
+so that a reload after a lost answer still finds the draft and is told the response was
+stored.
+
+## How long a draft is kept
+
+**Thirty days after its last save**, unless the deployment says otherwise:
+`FORMANCY_DRAFT_LIFETIME_DAYS` in the image, `draftLifetimeDays` for a host composing
+`createApp` ([self-hosting](/docs/start/self-hosting/#environment)). Every save starts
+the count again; a resume does not, since reading a draft is not working on it.
+
+From the moment it expires the draft is answered as one that is not there: the resume is
+a **404** `unknown_draft`, exactly what a draft that never existed gets, so the page
+forgets the key and starts again. Within the hour the server's sweep deletes it, and the
+files it held are collected a day after that. A save sent with the key of an expired
+draft is kept as a new draft under the same key, holding what it carries — the answers the
+page still has are not lost because the server's copy was.
+
+The token itself has no expiry, so a leaked one is good for as long as the draft is kept:
+a lifetime after its last save, and a save made with the leaked token renews it, as any
+save does. That is the bound, stated here rather than left to be discovered.
+
+A database upgraded from 0.15.0 or earlier counts its drafts' lifetime from the upgrade, not
+from their last save: no draft goes at the first sweep after it, and the files they name
+are held from the first start
+([migrations](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md)).

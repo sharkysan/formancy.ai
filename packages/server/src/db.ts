@@ -1,6 +1,8 @@
 import { jsonb, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type postgres from 'postgres'
+import { DRAFT_LIFETIME_DAYS, namedFileIds } from '@formancy/server-core'
 import type { AuditEntry } from '@formancy/server-core'
+import type { FormSchema } from '@formancy/spec'
 
 /**
  * The thin slice's tables. Three rules from the design spec are enforced HERE,
@@ -66,6 +68,18 @@ export const drafts = pgTable('drafts', {
     .references(() => formVersions.id),
   data: jsonb('data').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+})
+
+/**
+ * The files each saved draft holds (0271): one row per draft and file, replaced by each save. A
+ * table rather than a reading of the drafts' answers, so that what a draft holds is decided once, by
+ * the save, under the lock that decides it against the collector — and a draft's release is exact.
+ */
+export const draftFiles = pgTable('draft_files', {
+  formId: uuid('form_id').notNull(),
+  draftId: text('draft_id').notNull(),
+  fileId: uuid('file_id').notNull(),
 })
 
 export const webhooks = pgTable('webhooks', {
@@ -156,6 +170,9 @@ export const files = pgTable('files', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   submissionId: uuid('submission_id'),
   receivingUntil: timestamp('receiving_until', { withTimezone: true }),
+  // When a draft last held or released the file, from which the collector counts its day as well as
+  // from its offer (0271). Written by the save, so that a pass and a save meet on the file's row.
+  lastHeldAt: timestamp('last_held_at', { withTimezone: true }),
 })
 
 export const submissions = pgTable('submissions', {
@@ -217,6 +234,99 @@ export async function widenFileStates(sql: postgres.Sql): Promise<void> {
       NULL;
     END
     $$`
+}
+
+/**
+ * Any number nothing else in the database takes an advisory lock by: the first start of 0271 holds it
+ * while it makes `draft_files` and fills it. Exported for the test of two first starts at once.
+ */
+export const DRAFTS_FILES_UPGRADE_LOCK = 2_710_271
+
+/** How many drafts the upgrade reads at a time. */
+const BACKFILL_PAGE = 500
+
+/**
+ * Make `draft_files` and fill it from the answers every draft already saved names, once: a database
+ * from before 0271 has drafts that name files and no holds, and its first pass after the upgrade would
+ * otherwise collect every one of those files a day old — the defect, on the first day of the release
+ * that fixes it. Read by `namedFileIds`, the walk a save and a response read answers by, against the
+ * version each draft is bound to. Only a stored file of the draft's own form is held, as a save holds;
+ * its day is not restarted, and counts from its offer once the draft holds it no longer.
+ *
+ * In one transaction with the table's creation, so the table exists if and only if it is filled: a
+ * start that fails half-way leaves no table, and the next start makes it again. Two replicas making
+ * their first start at once both find no table; the second waits on the advisory lock for the first,
+ * then finds the table there and its holds made.
+ *
+ * The foreign keys come last, `NOT VALID`, so that the reading holds back no write: a key made with
+ * the table would lock `files` and `drafts` against every upload, claim and save for as long as the
+ * reading takes, which grows with the drafts there are. A replica of the release before, collecting
+ * meanwhile, can remove a file the reading has just held; `NOT VALID` leaves that hold in place, a
+ * row naming no file, which nothing reads, where checking it would refuse the start.
+ */
+export async function holdDraftsFiles(sql: postgres.Sql): Promise<void> {
+  await sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(${DRAFTS_FILES_UPGRADE_LOCK}::bigint)`
+    const [existing] = await tx<{ name: string | null }[]>`SELECT to_regclass('draft_files')::text AS name`
+    if (existing?.name != null) return
+
+    await tx`
+      CREATE TABLE draft_files (
+        form_id uuid NOT NULL,
+        draft_id text NOT NULL,
+        file_id uuid NOT NULL,
+        PRIMARY KEY (form_id, draft_id, file_id)
+      )`
+
+    const schemas = new Map<string, FormSchema>()
+    let after: { form_id: string; id: string } | undefined
+    for (;;) {
+      const page = await tx<{ form_id: string; id: string; form_version_id: string; data: unknown }[]>`
+        SELECT form_id, id, form_version_id, data FROM drafts
+        ${after === undefined ? tx`` : tx`WHERE (form_id, id) > (${after.form_id}, ${after.id})`}
+        ORDER BY form_id, id
+        LIMIT ${BACKFILL_PAGE}`
+      const last = page.at(-1)
+      if (last === undefined) break
+      const forms: string[] = []
+      const ids: string[] = []
+      const named: string[] = []
+      for (const draft of page) {
+        let schema = schemas.get(draft.form_version_id)
+        if (schema === undefined) {
+          const [version] = await tx<{ schema: FormSchema }[]>`SELECT schema FROM form_versions WHERE id = ${draft.form_version_id}`
+          if (version === undefined) continue
+          schema = version.schema
+          schemas.set(draft.form_version_id, schema)
+        }
+        // An id a file's column cannot hold is no file's, as a save finds.
+        for (const file of namedFileIds(schema, draft.data).filter(isUuid)) {
+          forms.push(draft.form_id)
+          ids.push(draft.id)
+          named.push(file)
+        }
+      }
+      if (named.length > 0) {
+        await tx`
+          INSERT INTO draft_files (form_id, draft_id, file_id)
+          SELECT held.form_id, held.draft_id, files.id
+          FROM unnest(${forms}::uuid[], ${ids}::text[], ${named}::uuid[]) AS held (form_id, draft_id, file_id)
+          JOIN files ON files.id = held.file_id AND files.form_id = held.form_id AND files.state = 'stored'
+          ON CONFLICT DO NOTHING`
+      }
+      after = last
+    }
+
+    // A file the collector removes takes its holds with it; none can be held, but a row that outlived
+    // its file would refuse the collector's delete. A draft that goes, by the sweep or by an
+    // operator's DELETE, takes its holds with it.
+    await tx`ALTER TABLE draft_files ADD CONSTRAINT draft_files_file FOREIGN KEY (file_id) REFERENCES files (id) ON DELETE CASCADE NOT VALID`
+    await tx`
+      ALTER TABLE draft_files ADD CONSTRAINT draft_files_draft
+        FOREIGN KEY (form_id, draft_id) REFERENCES drafts (form_id, id) ON DELETE CASCADE NOT VALID`
+    // What the collector asks of every file it considers: whether a draft holds it.
+    await tx`CREATE INDEX draft_files_by_file ON draft_files (file_id)`
+  })
 }
 
 /**
@@ -409,6 +519,17 @@ export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
       updated_at timestamptz NOT NULL,
       PRIMARY KEY (form_id, id)
     )`
+  // When a draft stops being kept (0271), set by each save. A database from before it gains the
+  // column on start with the default as its value for every draft it has: `now()` is read once, by
+  // the ALTER, so a draft saved a year ago is kept a lifetime from the upgrade rather than swept at
+  // the first sweep after it. The default stays, for a replica of the release before still saving
+  // drafts during a rolling upgrade; this release always writes the column.
+  await sql.unsafe(
+    `ALTER TABLE drafts ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + make_interval(days => ${String(DRAFT_LIFETIME_DAYS)}))`,
+  )
+  await sql`CREATE INDEX IF NOT EXISTS drafts_expiry ON drafts (expires_at)`
+  await sql`ALTER TABLE files ADD COLUMN IF NOT EXISTS last_held_at timestamptz`
+  await holdDraftsFiles(sql)
   // A form's examples, beside it (0166). Added on start like every table here, so a
   // database from before them gains the table and has none kept: every form starts with
   // no examples, which is what it had. The primary key is the form, so there is one list

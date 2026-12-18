@@ -2,7 +2,9 @@
 
 - **Status:** accepted; its *collector that removes the bytes of the files it read as unclaimed*
   and its *claim that throws when it matches fewer files than it names* superseded in part by
-  [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)
+  [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md); its *unclaimed files are
+  collected after a day*, counted from the offer whatever a saved draft named, superseded in part by
+  [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)
 - **Date:** 2026-09-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/uploads.test.ts` (19 cases: the
@@ -85,6 +87,12 @@ one place this deployment model genuinely costs something.
 the reason above. The collector is a timer in the server process, like the
 outbox worker and for the same reasons — and unlike the outbox, running two of
 them is harmless, because deleting a file twice is deleting it once.
+
+> **Narrowed on 2026-12-18 by [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md).**
+> A file a saved draft names is not unclaimed rubbish while the draft is kept: the draft holds it,
+> and the collector leaves it. The day counts from the later of the offer and the moment a draft
+> let go of the file, and a draft is kept thirty days after its last save unless the deployment says
+> otherwise.
 
 **Local disk is the only store, and it is an interface.** `FileStore` has four
 methods; S3 replaces one file. `@formancy/server-core` never sees it: it

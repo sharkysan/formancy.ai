@@ -23,8 +23,8 @@ still says what was attached even if the object store has since been emptied.
 
 A file is **offered** when somebody asks where to put one — before any bytes
 exist — **stored** when they arrive, and **claimed** when a submission that
-references it is accepted. Anything that stays unclaimed is rubbish, and is
-collected after a day.
+references it is accepted. Anything that stays unclaimed, and that no saved
+draft holds, is rubbish, and is collected after a day.
 
 The rule underneath: **the claim happens inside the submission's own
 transaction.** A submission exists if and only if the files it names belong to
@@ -47,9 +47,17 @@ file's bytes could be accepted and lose the file
 A pass that stops partway leaves its files taken, never claimable again, and the
 next pass finishes them.
 
-**The day is counted from the offer, not from the last time a draft was saved.**
-A draft kept longer than that names files the collector may already have taken,
-and submitting it is refused until they are uploaded again.
+**A saved draft holds the files it names**, and the collector leaves a held file
+alone for as long as the draft is kept — thirty days after its last save, unless
+the deployment says otherwise ([drafts](/docs/concepts/drafts/#how-long-a-draft-is-kept)).
+**The day counts from the later of the offer and the release.** A file a draft
+lets go of — saved again without it, deleted when the draft expires — is collected
+a day after that, not a day after it was offered, so one taken out of a draft and
+put back within the day is still there. A response sent with the draft's token
+releases what it did not claim without restarting the day, which then counts from
+the draft's last save. Through `0.15.0` the day counted from the offer whatever a
+draft said, and a draft resumed after it named files the collector had taken
+([0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
 
 The row is written *before* the bytes, too. Bytes with no row are invisible
 rubbish that nothing will ever look for; a row with no bytes is a broken

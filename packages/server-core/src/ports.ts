@@ -77,6 +77,12 @@ export interface DraftRecord {
   formVersionId: string
   data: unknown
   updatedAt: string
+  /**
+   * When the draft stops being kept: set by each save, a lifetime after it. From this moment it is
+   * answered as a draft that is not there, and the next sweep deletes it
+   * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+   */
+  expiresAt: string
 }
 
 /** A webhook registered against a form. */
@@ -310,6 +316,13 @@ export interface Storage {
    *   ([0270](../../../docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
    *   A file named twice is one file, claimed once.
    *
+   * Stored, it releases the files the draft whose id is `record.id` held: a response sent with a
+   * draft's token is stored under the draft's id
+   * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)), and what it did not claim
+   * is no longer the draft's to keep. The release does not restart a file's day: one the response
+   * left out is rubbish from the draft's last save, as it would have been had the draft been saved
+   * without it ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+   *
    * ATOMIC, as `spendChallenge` is and for its reason: two sends of one response, two responses
    * naming one file, or a response and the collector, each pass every check made before this, and
    * only the storage can decide.
@@ -410,9 +423,12 @@ export interface Storage {
   /**
    * Take the files nobody claimed in time, so that no submission can claim one, and return them.
    *
-   * Every file neither `claimed` nor `collecting` that was created before `beforeIso` is moved to
+   * Every file neither `claimed` nor `collecting` that was created before `beforeIso`, that no saved
+   * draft holds, and that no draft held or released at or after `beforeIso`, is moved to
    * `collecting`; the files returned are those and every other already `collecting`, whatever its
-   * age — one a pass took and did not finish. ATOMIC, as the claim in `insertSubmission` is and for
+   * age — one a pass took and did not finish. A file's day counts from the later of its offer and
+   * its last hold or release, so one a draft let go of is kept a day from then, not from its offer
+   * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). ATOMIC, as the claim in `insertSubmission` is and for
    * its reason: a claim and a pass both find a file `stored`, and only the storage can decide which
    * of them has it. One that reads the files and then moves them leaves a claim committed in
    * between to be collected under its submission
@@ -455,8 +471,34 @@ export interface Storage {
    */
   pageSubmissionsByForm(formId: string, limit: number, before?: SubmissionPlace): Promise<SubmissionRecord[]>
   listVersionsByForm(formId: string): Promise<FormVersionRecord[]>
-  upsertDraft(record: DraftRecord): Promise<void>
+  /**
+   * Save a draft, and make the files it holds exactly those of `files` it can hold, answering which.
+   *
+   * A draft holds a file of its own form that is `stored`; any other id in `files` — a file taken,
+   * claimed, not yet received, another form's, or none at all — is not held, and is left out of
+   * `held`. The files the draft held before and does not now are released. A file held or released
+   * is stamped with `record.updatedAt`, from which the collector counts its day
+   * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+   *
+   * ATOMIC, as the take is and for its reason: a save and a pass both find a file `stored`, and only
+   * the storage can decide which has it. The save waits for a take another transaction is making of
+   * a file it names, and holds the file only if the take rolls back; a pass never waits for a save.
+   * Two saves of one draft at once each leave the draft and its holds as one of them wrote them:
+   * whichever wrote last.
+   */
+  keepDraft(record: DraftRecord, files: readonly string[]): Promise<{ held: readonly string[] }>
+  /** The draft, expired or not: whether an expired one is answered is the use-case's to decide. */
   getDraft(formId: string, draftId: string): Promise<DraftRecord | undefined>
+  /**
+   * Delete every draft whose `expiresAt` is at or before `nowIso`, releasing the files it held from
+   * `nowIso`, and answer how many went.
+   *
+   * **The sweep never waits**, as the collector does not: a draft a save is writing, or a file a claim
+   * is, is left to the next sweep rather than waited for, so a sweep can never be one half of a
+   * deadlock with a respondent. A file left so is released all the same, without its stamp, and its
+   * day counts from the draft's last save. On PostgreSQL, `FOR UPDATE SKIP LOCKED`.
+   */
+  deleteExpiredDrafts(nowIso: string): Promise<number>
   insertUser(record: UserRecord): Promise<void>
   getUserByEmail(email: string): Promise<UserRecord | undefined>
   insertApiKey(record: ApiKeyRecord): Promise<void>

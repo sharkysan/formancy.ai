@@ -404,6 +404,25 @@ response naming one it has taken is refused `422` rather than accepted
 ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md); SAFETY-ANALYSIS
 B10).
 
+**`@formancy/server` from `0.2.0` through `0.15.0` collects the files a saved draft names a day after
+they were uploaded.** The collector takes every file nobody has claimed a day after its offer,
+whatever a saved draft names, so a draft resumed after that shows its files and its response is
+refused `422 unknown_file` until each is uploaded again. Reproduced on PostgreSQL on 2026-12-18
+through the routes, on `main`'s code after `0.15.0`, with a file offered two days before and named
+by a saved draft: one pass of the collector removed its row and its bytes. Each earlier release is
+read from its code, which took files by their age alone from `0.2.0`, when files and the collector
+arrived. And **no release deletes a draft**: a draft and its answers are kept for ever, and its key,
+which has no expiry of its own, opens it for ever — where 0062 said a draft sweeper bounds it. A
+deployment on those releases keeps drafts as long as it keeps its database, unless it deletes them
+itself. Fixed after `0.15.0`: a saved draft holds the files it names, a file let go of is collected
+a day after its release, and a draft expires thirty days after its last save unless the deployment
+says otherwise, deleted by a sweeper — which is new behaviour that deletes data (SAFETY-ANALYSIS B16).
+A database upgraded to it counts its drafts' lifetime from the upgrade, and holds the files they
+already name from its first start; a `0.15.0` replica still running during a rolling upgrade keeps
+the old behaviour until it stops
+([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md); SAFETY-ANALYSIS
+B10, B16, C5).
+
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
 from its lockfile, which the image is built from. Each fix is within the ranges already declared,

@@ -90,6 +90,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 | `FORMANCY_S3_BUCKET` / `..._REGION` | with the endpoint | No defaults: a guessed bucket uploads into nothing, and the region is part of the request signature rather than a label — a wrong one is rejected. |
 | `FORMANCY_S3_ACCESS_KEY_ID` / `..._SECRET_ACCESS_KEY` | with the endpoint | No defaults. Wrong credentials would otherwise look like a store where every file is missing. |
 | `FORMANCY_MAX_FILE_BYTES` | no | The operator's ceiling over every form's own `maxFileSize`, in bytes. Defaults to 10 MB. A whole number from 1 to 2147483647 — the largest size the files table records — or the server does not start. |
+| `FORMANCY_DRAFT_LIFETIME_DAYS` | no | How many days a saved draft is kept after its last save, holding the files it names. Defaults to 30. After that it is answered as a draft that is not there, the [draft sweeper](#drafts-public) deletes it within the hour, and its files are collected a day later. A whole number from 1 to 36500, or the server does not start. A draft already saved keeps the expiry its last save gave it: the setting applies from each draft's next save ([0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). |
 | `FORMANCY_CLAMD_HOST` | no | A ClamAV daemon asked about every upload before its bytes are kept. Unset means nothing is scanned; set, a file is refused when clamd finds something **or cannot be reached** — see [Files](/docs/concepts/files/#scanning-what-is-uploaded). |
 | `FORMANCY_CLAMD_PORT` / `..._MAX_BYTES` | no | clamd's port, 3310 by default, and its `StreamMaxLength`, 100 MiB by default. A larger file is refused before it is sent. |
 | `FORMANCY_CHALLENGE_SECRET` | no | Turns the proof-of-work challenge on for anonymous submissions; ≥ 32 characters. Unset means public forms are defended by the rate limits, the origin allowlist and the body cap alone. Separate from `FORMANCY_AUTH_SECRET` so that rotating one does not cost everybody their session. |
@@ -134,7 +135,8 @@ same rule as the app's own lines; the same settings go to both.
 
 `createApp` starts nothing beside its routes. `startBackgroundWork` starts what the image runs there:
 the outbox worker, without which no webhook is ever delivered; the file collector, given the
-`fileStore` you gave `createApp`; and the challenge sweeper. It takes the webhook settings the image
+`fileStore` you gave `createApp`; the challenge sweeper; and the draft sweeper, which deletes drafts
+past the lifetime you gave `createApp` as `draftLifetimeDays`. It takes the webhook settings the image
 reads from `FORMANCY_WEBHOOK_ALLOW_HTTP` and `..._ALLOW_PRIVATE` as `allowHttp` and
 `allowPrivateAddresses`
 ([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
@@ -572,9 +574,18 @@ curl -X PUT localhost:4380/f/contact-us/drafts/0193…d1 \
   -H 'x-formancy-draft-token: 5e0a…' \
   -H 'content-type: application/json' -d '{"email":"half-way@"}'
 
+# → 200 {"version":1}
+
 curl localhost:4380/f/contact-us/drafts/0193…d1 -H 'x-formancy-draft-token: 5e0a…'
 # → {"outcome":"resumed",…,"data":{"email":"half-way@"},"submissionToken":"0193…d1.77b1…"}
 ```
+
+A save holds the files its answers name, so the collector leaves them while the draft is kept, and
+its answer adds `unknownFiles` naming any it named and could not hold — collected already, never
+received. A draft is kept for `FORMANCY_DRAFT_LIFETIME_DAYS` after its last save, thirty unless set;
+after that its resume is a `404` `unknown_draft`, and the draft sweeper, which runs hourly beside the
+file collector, deletes it and releases its files
+([0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
 
 A draft's `submissionToken` names the draft, and every resume hands back the same one —
 **send that one, not the form's, once a draft has started.** Then a response whose answer was
@@ -744,7 +755,8 @@ error that answered a request. `docker compose logs server` reads them.
 - **Other events** say something went wrong beside an answer: `audit.unwritten` (with the
   audit row's `action`), `upload.refused`, `scanner.unreachable`, `upload.unreleased`,
   `model.unreachable` (with the provider's status as `upstream`), `outbox.failed`,
-  `collector.failed`, `sweeper.failed`, `ratelimit.unanswered`, `ratelimit.answering` and
+  `collector.failed`, `sweeper.failed`, `drafts.sweep.failed` (the [draft sweeper](#drafts-public)),
+  `ratelimit.unanswered`, `ratelimit.answering` and
   `ratelimit.sweep.failed` (the [rate limits' counter](#more-than-one-replica)), and
   `database.notice` (by `code`, at `debug`). A warning from Fastify itself is `unlisted`.
 

@@ -79,7 +79,9 @@ export async function draftRoutes(
       const saved = await saveDraft(deps, { path, draftId, token, data: request.body ?? {} })
       if (saved === undefined) return reply.code(404).send({ error: 'unknown_form' })
       if (!saved.saved) return reply.code(403).send({ error: 'draft_token_invalid' })
-      return reply.send({ version: saved.version })
+      // The files it names and does not hold — taken, or never received — so a page can ask for them
+      // again now, rather than at the response's 422 (0271).
+      return reply.send({ version: saved.version, ...(saved.unknownFiles === undefined ? {} : { unknownFiles: saved.unknownFiles }) })
     },
   )
 

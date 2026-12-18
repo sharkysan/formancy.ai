@@ -151,6 +151,17 @@ async function whereIs(file: FileValue, on: postgres.Sql = sql): Promise<{ row: 
   }
 }
 
+/**
+ * When a draft expires, in milliseconds: read as a number, since the storage's drizzle reads
+ * timestamps on the pool it is given as strings.
+ */
+async function expiryOf(on: postgres.Sql, formId: string, draftId: string): Promise<number | undefined> {
+  const [row] = await on<
+    { ms: number }[]
+  >`SELECT (extract(epoch FROM expires_at) * 1000)::float8 AS ms FROM drafts WHERE form_id = ${formId} AND id = ${draftId}`
+  return row?.ms
+}
+
 /** What a promise came to, read as it is started: a rejection nobody listens for yet fails the whole run. */
 function outcome<T>(pending: Promise<T>): Promise<{ value: T } | { error: unknown }> {
   return pending.then(
@@ -232,6 +243,25 @@ describe('a saved draft holds its files, through the routes', () => {
     expect(await at(file)).toEqual(gone(file))
   })
 
+  test("the draft's response releases what it did not claim: that file is collected a day after the draft's last save", async () => {
+    // A response sent with the draft's token is the draft finished. Left held, a file it left out
+    // stayed until the draft expired, a month on; released and stamped afresh, its day would start
+    // again at the send. Neither: it is rubbish from the draft's last save.
+    const { path } = await aForm(storage)
+    const sent = await anUpload(app, path)
+    const left = await anUpload(app, path)
+    const draft = await aDraft(app, path)
+    expect((await save(app, path, draft, { evidence: [sent, left] })).json()).toEqual({ version: 1 })
+
+    expect((await send(app, path, draft, { reference: 'A-1', evidence: [sent] })).statusCode).toBe(201)
+
+    expect(await aPass(storage, 23)).toEqual({ value: undefined })
+    expect(await at(left)).toEqual(stored(left))
+    expect(await aPass(storage, 25)).toEqual({ value: undefined })
+    expect(await at(left)).toEqual(gone(left))
+    expect(await whereIs(sent)).toEqual({ row: { state: 'claimed', submission_id: draft.draftId }, bytes: true })
+  })
+
   test('an expired draft is answered as one that is not there, the sweep deletes it, and its files are collected a day after the sweep', async () => {
     // No draft ever went. Expired, it is a 404 whether or not the sweep has reached it, and saving it
     // again is what saving a missing draft is: the answers it carries, under its key.
@@ -263,9 +293,9 @@ describe('a saved draft holds its files, through the routes', () => {
     await save(app, path, draft, { reference: 'A-1' })
     const after = Date.now()
 
-    const [row] = await sql<{ expires_at: Date }[]>`SELECT expires_at FROM drafts WHERE form_id = ${formId} AND id = ${draft.draftId}`
-    expect(row?.expires_at.getTime()).toBeGreaterThanOrEqual(before + 30 * 24 * HOUR)
-    expect(row?.expires_at.getTime()).toBeLessThanOrEqual(after + 30 * 24 * HOUR)
+    const expires = await expiryOf(sql, formId, draft.draftId)
+    expect(expires).toBeGreaterThanOrEqual(before + 30 * 24 * HOUR)
+    expect(expires).toBeLessThanOrEqual(after + 30 * 24 * HOUR)
   })
 })
 
@@ -330,9 +360,9 @@ describe('a database from 0.15.0, started by this release', () => {
           expect(await whereIs(file, old.sql)).toEqual({ row: { state: 'stored', submission_id: null }, bytes: true })
 
           expect(await opened.storage.deleteExpiredDrafts(new Date().toISOString())).toBe(0)
-          const [row] = await old.sql<{ expires_at: Date }[]>`SELECT expires_at FROM drafts WHERE form_id = ${formId} AND id = ${draft.draftId}`
-          expect(row?.expires_at.getTime()).toBeGreaterThanOrEqual(started + 30 * 24 * HOUR - 60_000)
-          expect(row?.expires_at.getTime()).toBeLessThanOrEqual(Date.now() + 30 * 24 * HOUR)
+          const expires = await expiryOf(old.sql, formId, draft.draftId)
+          expect(expires).toBeGreaterThanOrEqual(started + 30 * 24 * HOUR - 60_000)
+          expect(expires).toBeLessThanOrEqual(Date.now() + 30 * 24 * HOUR)
 
           expect((await resume(app, path, draft)).json()).toMatchObject({ outcome: 'resumed', data: answers })
           expect((await send(app, path, draft, answers)).statusCode).toBe(201)

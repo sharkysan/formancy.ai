@@ -165,14 +165,14 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0039](0039-pin-typescript.md) | Pin TypeScript to the range Angular accepts | accepted |
 | [0040](0040-no-eval.md) | No `eval` and no `new Function`, anywhere | accepted |
 | [0054](0054-expressions-that-never-work.md) | Refuse an expression that compiles and then never works | accepted; its *the previous value stands until the inputs make sense* superseded in part by 0251 |
-| [0055](0055-files-are-claimed.md) | A file belongs to a submission, or it is rubbish | accepted; its *collector that removes the bytes of the files it read as unclaimed* and its *claim that throws when it matches fewer files than it names* superseded in part by 0270 |
+| [0055](0055-files-are-claimed.md) | A file belongs to a submission, or it is rubbish | accepted; its *collector that removes the bytes of the files it read as unclaimed* and its *claim that throws when it matches fewer files than it names* superseded in part by 0270; its *collected after a day*, counted from the offer whatever a saved draft named, superseded in part by 0271 |
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
 | [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
 | [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted |
-| [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted |
+| [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted; the draft sweeper it named as the token's bound, which did not exist, delivered by 0271 |
 | [0063](0063-a-compose-file-for-the-published-image.md) | A compose file for the published image, and no default version | accepted |
 | [0064](0064-an-object-store-behind-the-same-interface.md) | An object store behind the same interface, and our own signer | accepted |
 | [0065](0065-a-widget-is-authored-not-registered.md) | A widget is authored, not registered | accepted |
@@ -370,4 +370,5 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0267](0267-the-servers-connections-start-at-read-committed.md) | The server's connections start at `READ COMMITTED`, so a database's default level changes no answer | accepted |
 | [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md) | What the server runs beside its routes is started by one function, which the image and a host both call | accepted |
 | [0269](0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md) | Spec 7 freezes with the rule kinds, properties and calls it gained, and nothing opens version 8 yet | accepted |
-| [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md) | The collector takes a file before it removes its bytes, and a claim that finds it taken is refused | accepted |
+| [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md) | The collector takes a file before it removes its bytes, and a claim that finds it taken is refused | accepted; its *a file is taken a day after it was offered, whether or not a saved draft names it* closed by 0271 |
+| [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md) | A saved draft holds the files it names, and a draft expires | accepted |

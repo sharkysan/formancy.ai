@@ -31,6 +31,15 @@ export function createMemoryStorage(): Storage {
   const apiKeys = new Map<string, ApiKeyRecord>()
   const files = new Map<string, FileRecord>()
   const examples = new Map<string, ExamplesRecord>()
+  // What the real `draft_files` and `files.last_held_at` hold: the files each draft holds, by the
+  // draft's form and id, and when a draft last held or released each file (0271).
+  const holds = new Map<string, Set<string>>()
+  const lastHeld = new Map<string, string>()
+  const heldByAnyDraft = (id: string): boolean => [...holds.values()].some((held) => held.has(id))
+  /** Stamped only while `stored`, as the real UPDATE's condition is: a claimed file has no day to count. */
+  const stamp = (id: string, atIso: string): void => {
+    if (files.get(id)?.state === 'stored') lastHeld.set(id, atIso)
+  }
 
   return {
     // A copy, as a row read from a table is: handed the record it keeps, a publish's read of the
@@ -178,7 +187,13 @@ export function createMemoryStorage(): Storage {
     takeAbandonedFiles: async (beforeIso) => {
       const taken: FileRecord[] = []
       for (const file of files.values()) {
-        if (file.state === 'claimed' || (file.state !== 'collecting' && file.createdAt >= beforeIso)) continue
+        if (file.state === 'claimed') continue
+        if (file.state !== 'collecting') {
+          // A day from the later of its offer and its last hold or release, and never while a draft
+          // holds it (0271).
+          const since = lastHeld.get(file.id)
+          if (file.createdAt >= beforeIso || (since !== undefined && since >= beforeIso) || heldByAnyDraft(file.id)) continue
+        }
         const marked = { ...file, state: 'collecting' as const }
         files.set(file.id, marked)
         taken.push({ ...marked })
@@ -188,7 +203,11 @@ export function createMemoryStorage(): Storage {
 
     deleteFiles: async (ids) => {
       for (const id of ids) {
-        if (files.get(id)?.state === 'collecting') files.delete(id)
+        if (files.get(id)?.state !== 'collecting') continue
+        files.delete(id)
+        // What the real table's foreign key cascades.
+        lastHeld.delete(id)
+        for (const held of holds.values()) held.delete(id)
       }
     },
 
@@ -215,6 +234,9 @@ export function createMemoryStorage(): Storage {
       // Same commit again: a submission that rolled back must leave no trace
       // saying it happened.
       if (audit !== undefined) audits.push({ ...audit })
+      // And the draft it was sent from lets go of its files, unstamped: what the response left out is
+      // rubbish from the draft's last save (0271).
+      holds.delete(record.formId + ':' + record.id)
       return { stored: true }
     },
 
@@ -262,8 +284,31 @@ export function createMemoryStorage(): Storage {
 
     listVersionsByForm: async (formId) => [...versions.values()].filter((version) => version.formId === formId).sort((a, b) => b.version - a.version),
 
-    upsertDraft: async (record) => {
-      drafts.set(record.formId + ':' + record.id, { ...record })
+    keepDraft: async (record, named) => {
+      // One step, as the real transaction is: the draft, the files it holds now, and those it let go.
+      const key = record.formId + ':' + record.id
+      drafts.set(key, { ...record })
+      const held = [...new Set(named)].filter((id) => {
+        const file = files.get(id)
+        return file !== undefined && file.formId === record.formId && file.state === 'stored'
+      })
+      for (const id of holds.get(key) ?? []) if (!held.includes(id)) stamp(id, record.updatedAt)
+      for (const id of held) stamp(id, record.updatedAt)
+      if (held.length === 0) holds.delete(key)
+      else holds.set(key, new Set(held))
+      return { held }
+    },
+
+    deleteExpiredDrafts: async (nowIso) => {
+      let gone = 0
+      for (const [key, draft] of drafts) {
+        if (Date.parse(draft.expiresAt) > Date.parse(nowIso)) continue
+        drafts.delete(key)
+        gone += 1
+        for (const id of holds.get(key) ?? []) stamp(id, nowIso)
+        holds.delete(key)
+      }
+      return gone
     },
 
     getDraft: async (formId, draftId) => drafts.get(formId + ':' + draftId),

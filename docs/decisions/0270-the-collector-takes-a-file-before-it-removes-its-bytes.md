@@ -153,7 +153,13 @@ open** until the last `0.15.0` replica stops, since its collector still reads an
 `MIGRATIONS.md` says how to close it at once.
 
 **What it does not do.** It changes nothing about which files are rubbish: a file is taken a day
-after it was offered, whether or not a saved draft names it, as before. An upload still receiving
+after it was offered, whether or not a saved draft names it, as before.
+
+> **Closed on 2026-12-18 by [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)**,
+> after `0.15.0`, for the sentence above: a saved draft holds the files it names, the take leaves a
+> held file and counts a file's day from the later of its offer and its release, and a draft expires
+> so that what it holds does not stay for ever. The take is still one statement, `SKIP LOCKED`, and
+> meets a save on the file's row as it meets a claim. The rest of this paragraph stands. An upload still receiving
 bytes for a file offered more than a day ago is taken like any other; its settle is then refused
 `409`, as it was when the pass deleted the row, and bytes it writes after the pass removed them
 have no row — read from the code, not run. And the collector is still not a distributed job: two

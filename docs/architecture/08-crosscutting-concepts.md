@@ -617,10 +617,28 @@ decided as every other write is, each a single conditional statement whose row c
   of it, the shape the first paragraph's statements are written to avoid, and a submission claiming
   one in that window lost it (B10 in the safety analysis).
 
+Since [0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md) a **draft's
+save** meets the take the same way, and the sweep meets a claim as the take does:
+
+- **A save and a pass.** The save stamps each file it holds on the file's own row,
+  `last_held_at`, in its transaction, and only a `stored` one; the take leaves a file a draft holds
+  and one stamped within the day. A take that waits to lock a file a save has just committed tests
+  the file's row again and finds it held a moment ago — a hold in `draft_files` alone it would read
+  only as its statement began, which is why the stamp is on the row. A save that meets a take waits,
+  finds the file `collecting`, and holds nothing; the take skips a save's row.
+- **The sweep and a claim.** The draft sweeper deletes expired drafts and stamps the files they
+  held, `SKIP LOCKED` on both, so it never waits for a save or for a claim of a file; a claim that
+  comes second waits for the stamp and claims the file. It does wait, briefly, for a response sent
+  from the expiring draft to commit its release of that draft's holds, since both delete the same
+  rows; that response by then waits on nothing the sweep holds.
+- **Two saves of one draft** meet on the draft's row, and the later's draft and holds stand.
+
 `racing-writes.integration.test.ts` races every write whose answer depends on the level, at all
 three levels, with the other request's transaction open and the write under test reported blocked by
 it before it commits, using the harness in `packages/server/src/testing/in-flight.ts` that the
 publish's suite shares — the deployment's level set on a role, the write made on the server's pool
-connected as it; the email's race too, and the collector's pass against a claim, each way round. A new `UPDATE`,
+connected as it; the email's race too, and the collector's pass against a claim, each way round.
+`drafts-hold-files.integration.test.ts` races a draft's save against a pass and its expiry against a
+claim, each way round, with the same harness at the same three levels. A new `UPDATE`,
 `DELETE` or upsert is at the level because its connection is — and is raced only once somebody adds
 its case there.

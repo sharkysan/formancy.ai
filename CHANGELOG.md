@@ -58,6 +58,56 @@ exhaustive, by a `never` in its `default` or a return type every branch must mee
 never told it was refused, since an object is never false: read `stored`. `MIGRATIONS.md` says what
 each must do, and `createMemoryStorage` is a second implementation to read beside your own (0270).
 
+**Fixed: a saved draft lost the files it named a day after they were uploaded, in every release from
+`0.2.0` through `0.15.0`.** The collector took every file nobody had claimed a day after it was
+offered, whatever a saved draft said, so a respondent who attached a file, saved, and came back two
+days later saw the file in the resumed draft and was refused `422 unknown_file` on sending it, and
+uploaded it again. A saved draft now holds the files its answers name — read by the walk a
+response's claim reads them by — and the collector leaves a held file alone. A file a draft lets go
+of, saved again without it or deleted when the draft expires, is collected a day after the release
+rather than a day after its offer, so one taken out and put back within the day is still there. A
+response sent with the draft's token releases what it did not claim, collected a day after the
+draft's last save. The server's first start of this release reads every draft's answers to hold the
+files they already name, so an upgraded database does not lose them at its first pass
+([0271](docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+
+**Added: a saved draft's answer names the files it could not hold.** `PUT /f/:path/drafts/:draftId`
+answers `{ "version": 3, "unknownFiles": ["<id>"] }` when the answers name a file already collected,
+never received or another form's, and `{ "version": 3 }` as before otherwise. The draft is saved
+either way: a page learns the file is gone while the respondent is there to upload it again, rather
+than at the response's `422`, which is unchanged (0271).
+
+**Added: the draft sweeper, and `FORMANCY_DRAFT_LIFETIME_DAYS`.** A draft and its answers stayed for
+ever: [0062](docs/decisions/0062-a-draft-carries-its-own-key.md) said a draft sweeper bounds a
+draft's key, and none existed. A draft that holds its files would hold them for ever as well, so it
+now has a lifetime: thirty days after its last save, set by `FORMANCY_DRAFT_LIFETIME_DAYS` in the
+image or `draftLifetimeDays` for `createApp`, a whole number of days from 1 to 36500 or the server
+does not start. `startBackgroundWork` starts a draft sweeper beside the others, hourly, which deletes
+expired drafts and releases their files; a pass that fails is logged as `drafts.sweep.failed`. Both
+compose files pass the variable, at 30 unless `.env` says otherwise (0271).
+
+**Changed: a draft expires.** A draft not saved for its lifetime — thirty days unless the deployment
+says otherwise — is answered `404 unknown_draft` on resume, as a draft that never existed is, and is
+deleted within the hour with its answers. That deletes data respondents typed and did not send, which
+is why the lifetime is the deployment's to set and is stated in the documentation. Every save
+renews it; a resume does not. A save sent with an expired draft's key is kept as a new draft under
+that key, holding what it carries. **A database upgraded from `0.15.0` or earlier counts every
+existing draft's lifetime from the upgrade**, at thirty days whatever the setting, so no draft goes
+at the first sweep; `MIGRATIONS.md` has the statement for a different lifetime (0271).
+
+**Breaking, for anybody implementing `Storage` themselves: a draft is saved with the files it holds,
+expires, and is swept.** A storage that saved a draft without its files left the collector to take
+them, which was the defect above, so the port asks for both at once. `upsertDraft(record)` is
+`keepDraft(record, files)`: it writes the draft and makes the files it holds exactly those of
+`files` it can hold — a `stored` file of the draft's form — stamps each file held or let go of with
+`record.updatedAt`, and answers `{ held }`. `DraftRecord` has `expiresAt`. `deleteExpiredDrafts(nowIso)`
+is new: it deletes every draft whose `expiresAt` is at or before `nowIso`, releases its files from
+`nowIso`, waits for no row another transaction is writing, and answers how many went.
+`takeAbandonedFiles` leaves a held file and counts a file's day from the later of its offer and its
+last hold or release; `insertSubmission`, once stored, releases the holds of the draft whose id is the
+submission's. A storage that keeps `upsertDraft` fails to compile. `MIGRATIONS.md` says what each
+must do, and `createMemoryStorage` models the same holds (0271).
+
 ## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule
