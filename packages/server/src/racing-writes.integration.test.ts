@@ -541,11 +541,13 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
         (tx) => tx`INSERT INTO users (id, email, password_hash, role, created_at) VALUES (${randomUUID()}, ${email}, 'hash', 'editor', now())`,
       )
 
-      const made = storage().insertUser(anAccount(email))
+      // Read as it is started rather than after the commit: the refusal arrives as the other commits,
+      // and a rejection nobody is listening for yet fails the whole run as an unhandled one.
+      const made = refusal(storage().insertUser(anAccount(email)))
       await racing.waitingForALock('insert into "users"')
       await ending('commit')
 
-      expect(await refusal(made)).toBe('23505')
+      expect(await made).toBe('23505')
     })
 
     test('and is made when the other rolls back', async () => {
