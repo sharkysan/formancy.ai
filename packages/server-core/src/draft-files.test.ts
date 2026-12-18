@@ -212,10 +212,10 @@ describe('a released file is collected a day after its release', () => {
     expect(await passAt(T0 + 20 * DAY)).not.toContain(F)
   })
 
-  test('a draft sent releases what it held, and a file the response left out is collected a day after the draft last held it', async () => {
+  test('a draft sent releases what it held, and a file the response left out is collected a day after the draft took hold of it', async () => {
     // Sending the draft finishes it (0169: the response is stored under the draft's id). What the response
     // names is its submission's; a file the draft held and the response did not name was taken out by
-    // the person sending it, and is rubbish from the draft's last save.
+    // the person sending it, and is rubbish from the save that began holding it, unstamped by the send.
     const file = await aFile(F, at(0))
     const left = await aFile(G, at(0))
     const draft = await aDraft()
@@ -228,6 +228,22 @@ describe('a released file is collected a day after its release', () => {
 
     expect(await passAt(T0 + 3 * DAY + HOUR)).toEqual([G])
     expect(await deps.storage.getFile(F)).toMatchObject({ state: 'claimed' })
+  })
+  test('a re-save that keeps a file does not restart its day: left out of the response, it goes a day after the save that took hold of it', async () => {
+    // Every autosave stamped every file it already held, writing each one's row again on every save for
+    // nothing: a hold already made is in every later take's snapshot, so only a new hold and a release
+    // need the stamp. Stamped by each save, a file the response left out was kept a day after the last
+    // autosave rather than a day after the draft took hold of it.
+    const left = await aFile(G, at(0))
+    const draft = await aDraft()
+    await savedAt(T0, draft, { evidence: [left] })
+    await savedAt(T0 + 2 * DAY, draft, { reference: 'edited', evidence: [left] })
+
+    now = T0 + 2 * DAY + HOUR
+    const sent = await createSubmission(deps, { path: 'claim', declaredSchemaHash: hash, data: { reference: 'edited' }, token: draft.submissionToken })
+    expect(sent).toMatchObject({ ok: true })
+
+    expect(await passAt(T0 + 2 * DAY + 2 * HOUR)).toEqual([G])
   })
 })
 

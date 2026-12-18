@@ -12,13 +12,14 @@ import type { FormSchema } from '@formancy/spec'
 import type { Storage } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
 import { bootstrapSchema } from './db.js'
-import { DRAFTS_FILES_UPGRADE_LOCK, holdDraftsFiles } from './draft-files-upgrade.js'
+import { BACKFILL_PAGE } from './draft-files-upgrade.js'
 import { collectFiles } from './file-collector.js'
 import { createLocalFileStore } from './file-store.js'
 import type { FileStore } from './file-store.js'
 import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { openDatabase } from './open-database.js'
 import { createPostgresStorage } from './postgres-storage.js'
+import { asIn0150 } from './testing/as-in-0150.js'
 import { inFlightOn, LEVELS } from './testing/in-flight.js'
 import type { InFlight } from './testing/in-flight.js'
 
@@ -228,16 +229,131 @@ describe('a saved draft holds its files, through the routes', () => {
     expect({ status: sent.statusCode, body: sent.json() }).toEqual(unknownFile(file))
   })
 
-  test('a re-save without the file releases it: it is collected a day after the release, not a day after its offer', async () => {
+  test('a re-save without a file it held for days releases it from the save: collected a day after the release, not at the next pass', async () => {
     // Counted from the offer, a file released three days after it was uploaded went at the next pass —
-    // taken out of the draft and put back a minute later, it was already gone.
+    // taken out of the draft and put back a minute later, it was already gone. The hold's own stamp is
+    // two days old here, so only the release's can keep the file: a save that stamped what it held and
+    // not what it let go of passed while both were seconds apart.
     const { path } = await aForm(storage)
     const file = await anUpload(app, path, 3)
     const draft = await aDraft(app, path)
     await save(app, path, draft, { evidence: [file] })
+    await sql`UPDATE files SET last_held_at = now() - interval '2 days' WHERE id = ${file.id}`
 
     expect((await save(app, path, draft, { evidence: [] })).json()).toEqual({ version: 1 })
 
+    expect(await aPass(storage, 23)).toEqual({ value: undefined })
+    expect(await at(file)).toEqual(stored(file))
+    expect(await aPass(storage, 25)).toEqual({ value: undefined })
+    expect(await at(file)).toEqual(gone(file))
+  })
+
+  test('a re-save that keeps a file writes nothing to it: its stamp and its row stay as they were', async () => {
+    // Every autosave stamped every file it already held: a new version of each file's row on every save,
+    // every few seconds while somebody types, for nothing. A hold already made is in the snapshot of
+    // every take that begins after it, so only a new hold and a release need the stamp.
+    const { path } = await aForm(storage)
+    const file = await anUpload(app, path, 3)
+    const draft = await aDraft(app, path)
+    await save(app, path, draft, { evidence: [file] })
+    await sql`UPDATE files SET last_held_at = now() - interval '5 hours' WHERE id = ${file.id}`
+    const [before] = await sql`SELECT xmin::text AS version, last_held_at::text AS stamp FROM files WHERE id = ${file.id}`
+
+    expect((await save(app, path, draft, { reference: 'edited', evidence: [file] })).json()).toEqual({ version: 1 })
+
+    const [after] = await sql`SELECT xmin::text AS version, last_held_at::text AS stamp FROM files WHERE id = ${file.id}`
+    expect(after).toEqual(before)
+  })
+
+  test('a file two drafts name stays while either holds it', async () => {
+    // Two drafts of one person — a second tab, a draft started twice — can name one file, and one
+    // letting go of it is not the other doing so. A release that took every draft's hold on the file
+    // let the collector take it from the draft still naming it.
+    const { path } = await aForm(storage)
+    const file = await anUpload(app, path, 3)
+    const first = await aDraft(app, path)
+    const second = await aDraft(app, path)
+    await save(app, path, first, { evidence: [file] })
+    await save(app, path, second, { evidence: [file] })
+
+    expect((await save(app, path, first, { evidence: [] })).json()).toEqual({ version: 1 })
+    await sql`UPDATE files SET last_held_at = now() - interval '2 days' WHERE id = ${file.id}`
+
+    expect(await aPass(storage, 72)).toEqual({ value: undefined })
+    expect(await at(file)).toEqual(stored(file))
+  })
+
+  test('a file put back within the day is held again, and stays while the draft names it', async () => {
+    // The day after a release is for exactly this: a respondent who removes a file and puts it back.
+    // Held again, it is the draft's for as long as the draft names it, not for what is left of the day.
+    const { path } = await aForm(storage)
+    const file = await anUpload(app, path, 3)
+    const draft = await aDraft(app, path)
+    await save(app, path, draft, { evidence: [file] })
+    await save(app, path, draft, { evidence: [] })
+
+    expect((await save(app, path, draft, { evidence: [file] })).json()).toEqual({ version: 1 })
+    await sql`UPDATE files SET last_held_at = now() - interval '2 days' WHERE id = ${file.id}`
+
+    expect(await aPass(storage, 72)).toEqual({ value: undefined })
+    expect(await at(file)).toEqual(stored(file))
+  })
+
+  test('the save names every file it could not hold, which the response could not claim either', async () => {
+    // A file the collector took, another form's, one another response claimed, one whose bytes never
+    // came, an id no file has and one in no shape a file's id takes: the draft is saved with them, holds
+    // none, and says which. Held, a file the response cannot claim would be kept a month for nothing,
+    // and a page told nothing would learn it at the 422; asked as a uuid, the last would be a 500.
+    const { path } = await aForm(storage)
+    const elsewhere = await aForm(storage)
+    const kept = await anUpload(app, path)
+    const taken = await anUpload(app, path)
+    await sql`UPDATE files SET state = 'collecting' WHERE id = ${taken.id}`
+    const theirs = await anUpload(app, elsewhere.path)
+    const claimed = await anUpload(app, path)
+    expect((await send(app, path, await aDraft(app, path), { evidence: [claimed] })).statusCode).toBe(201)
+    const offered = await app.inject({
+      method: 'POST',
+      url: `/f/${path}/files`,
+      payload: { field: 'evidence', name: 'report.pdf', size: 3, contentType: 'application/pdf' },
+    })
+    expect(offered.statusCode).toBe(201)
+    const { uploadUrl, ...unsent } = offered.json<FileValue & { uploadUrl: string }>()
+    expect(uploadUrl).toBeTypeOf('string')
+    const nobody = { ...kept, id: randomUUID() }
+    const malformed = { ...kept, id: 'not-a-file-id' }
+    const draft = await aDraft(app, path)
+
+    const saved = await save(app, path, draft, { evidence: [kept, taken, theirs, claimed, unsent, nobody, malformed] })
+
+    expect({ status: saved.statusCode, body: saved.json() }).toEqual({
+      status: 200,
+      body: { version: 1, unknownFiles: [taken.id, theirs.id, claimed.id, unsent.id, nobody.id, malformed.id] },
+    })
+    const holds = await sql<{ file: string }[]>`SELECT file_id::text AS file FROM draft_files WHERE draft_id = ${draft.draftId}`
+    expect(holds.map((row) => row.file)).toEqual([kept.id])
+  })
+
+  test('a resume that moves the draft to a changed form keeps its expiry, and releases the file whose field went, from the move', async () => {
+    // The lifetime counts from the person's last save, not from the server's rebind; and an answer whose
+    // field the new version removed is set aside (0027), where no response claims its file. Through the
+    // same write as a save, so a storage that renewed the expiry on every write would renew it here.
+    const { formId, versionId, path } = await aForm(storage)
+    const file = await anUpload(app, path, 3)
+    const draft = await aDraft(app, path)
+    await save(app, path, draft, { reference: 'A-1', evidence: [file] })
+    await sql`UPDATE files SET last_held_at = now() - interval '2 days' WHERE id = ${file.id}`
+    const expires = await expiryOf(sql, formId, draft.draftId)
+    const changed: FormSchema = { ...claim, model: { fields: [{ key: 'reference', type: 'text', label: 'Reference' }] } }
+    const republished = await storage.publishVersion({
+      replacing: versionId,
+      version: { id: randomUUID(), formId, version: 2, schema: changed, schemaHash: schemaHash(changed) },
+    })
+    expect(republished).toBe(true)
+
+    expect((await resume(app, path, draft)).json()).toMatchObject({ outcome: 'resumed', version: 2, migration: { severity: 'lossy' } })
+
+    expect(await expiryOf(sql, formId, draft.draftId)).toBe(expires)
     expect(await aPass(storage, 23)).toEqual({ value: undefined })
     expect(await at(file)).toEqual(stored(file))
     expect(await aPass(storage, 25)).toEqual({ value: undefined })
@@ -312,19 +428,6 @@ async function aDatabase(): Promise<{ url: string; sql: postgres.Sql }> {
   return { url, sql: own }
 }
 
-/**
- * The database taken back to `0.15.0`'s shape in the tables this release changes: `drafts` without
- * `expires_at`, `files` without `last_held_at` and with the check on its state every release through
- * `0.15.0` made, and no `draft_files`. The rows in them stay as they were.
- */
-async function asIn0150(own: postgres.Sql): Promise<void> {
-  await own`DROP TABLE IF EXISTS draft_files`
-  await own`ALTER TABLE drafts DROP COLUMN IF EXISTS expires_at`
-  await own`ALTER TABLE files DROP COLUMN IF EXISTS last_held_at`
-  await own`ALTER TABLE files DROP CONSTRAINT files_state_known`
-  await own`ALTER TABLE files ADD CONSTRAINT files_state_check CHECK (state IN ('offered', 'stored', 'claimed'))`
-}
-
 describe('a database from 0.15.0, started by this release', () => {
   test('keeps the file a year-old draft names, offered two days ago, and keeps the draft for thirty days from the start', async () => {
     // Its drafts had no expiry and their files no hold. Counted from their last save, every draft a
@@ -373,6 +476,56 @@ describe('a database from 0.15.0, started by this release', () => {
         }
       } finally {
         await app.close()
+      }
+    } finally {
+      await old.sql.end()
+    }
+  })
+
+  test('reads every draft, past its first page and across forms, and holds what each names', async () => {
+    // The upgrade reads the drafts a page at a time, from where the last page ended. A reading that
+    // stopped after one page, or that went on from the last id without its form — a draft's id is unique
+    // only within its form — left the drafts past it holding nothing, and their files went at the first
+    // pass. Here the first form's drafts fill the first page, with ids that sort after every id of the
+    // second form's.
+    const old = await aDatabase()
+    try {
+      const storage = createPostgresStorage(old.sql)
+      const forms = ['00000000-0000-4000-8000-000000000001', 'ffffffff-ffff-4fff-bfff-ffffffffffff']
+      const versions = [randomUUID(), randomUUID()]
+      for (const [i, formId] of forms.entries()) {
+        const published = await storage.publishVersion({
+          form: { id: formId, path: `paged-${String(i)}`, accessSubmit: 'public', allowedOrigins: null },
+          version: { id: versions[i] ?? '', formId, version: 1, schema: claim, schemaHash: schemaHash(claim) },
+        })
+        expect(published).toBe(true)
+      }
+      await asIn0150(old.sql)
+      // Each draft as 0.15.0 kept it, naming a stored file of its own offered two days ago.
+      const seed = (formId: string, versionId: string, prefix: string, count: number) => old.sql`
+        WITH made AS (
+          INSERT INTO files (id, form_id, name, size, content_type, storage_key, state, created_at)
+          SELECT gen_random_uuid(), ${formId}, 'report.pdf', 3, 'application/pdf', 'seeded', 'stored', now() - interval '2 days'
+          FROM generate_series(1, ${count})
+          RETURNING id
+        )
+        INSERT INTO drafts (id, form_id, form_version_id, data, updated_at)
+        SELECT ${prefix} || lpad((row_number() OVER ())::text, 4, '0'), ${formId}, ${versionId},
+               jsonb_build_object('evidence', jsonb_build_array(jsonb_build_object('id', made.id))), now() - interval '1 year'
+        FROM made`
+      await seed(forms[0] ?? '', versions[0] ?? '', 'b-', BACKFILL_PAGE)
+      await seed(forms[1] ?? '', versions[1] ?? '', 'a-', 10)
+
+      const opened = await openDatabase(old.url)
+      try {
+        const held = await old.sql<{ form: string; holds: number }[]>`
+          SELECT form_id::text AS form, count(*)::int AS holds FROM draft_files GROUP BY form_id ORDER BY form_id`
+        expect(held.map((row) => ({ ...row }))).toEqual([
+          { form: forms[0], holds: BACKFILL_PAGE },
+          { form: forms[1], holds: 10 },
+        ])
+      } finally {
+        await opened.end()
       }
     } finally {
       await old.sql.end()
@@ -562,35 +715,5 @@ describe.each(LEVELS)("a draft's save, its expiry, a pass and a claim at once, t
       expect((await sent).statusCode).toBe(201)
       expect((await whereIs(file)).row).toEqual({ state: 'claimed', submission_id: draft.draftId })
     })
-  })
-})
-
-describe('two replicas making their first start of 0271 on one database at once', () => {
-  test("the one that waited finds the other's holds made, and starts", async () => {
-    // Both find no `draft_files`, and set out to make it and fill it from every draft; the second waits
-    // for the first's lock, then finds the table there and its holds made. Without the lock the second
-    // made the table too, and was refused on PostgreSQL's catalogue once the first committed. Not a
-    // level's case: the start, on the server's own connection. Last in the file: it takes the shared
-    // database back to 0.15.0's tables.
-    await sql`DROP TABLE draft_files`
-    // The first replica's start, as it makes it, not yet committed.
-    const first = await racing.inFlight(async (tx) => {
-      await tx`SELECT pg_advisory_xact_lock(${DRAFTS_FILES_UPGRADE_LOCK}::bigint)`
-      await tx`
-        CREATE TABLE draft_files (
-          form_id uuid NOT NULL,
-          draft_id text NOT NULL,
-          file_id uuid NOT NULL REFERENCES files(id) ON DELETE CASCADE,
-          PRIMARY KEY (form_id, draft_id, file_id),
-          FOREIGN KEY (form_id, draft_id) REFERENCES drafts(form_id, id) ON DELETE CASCADE
-        )`
-    })
-
-    const second = outcome(holdDraftsFiles(sql))
-    await racing.waitingForALock('')
-    await first('commit')
-
-    expect(await second).toEqual({ value: undefined })
-    expect(await sql`SELECT 1 FROM pg_class WHERE relname = 'draft_files'`).toHaveLength(1)
   })
 })
