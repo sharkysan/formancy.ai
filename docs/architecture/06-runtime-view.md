@@ -294,7 +294,10 @@ diffSchemas(draftVersion, currentVersion)
 ```
 
 Migration is lazy, one draft at a time, on resume
-([0027](../decisions/0027-lazy-draft-migration.md)). A batch migration over
+([0027](../decisions/0027-lazy-draft-migration.md)). Never deleted *by the migration*: the
+draft itself, its orphaned answers with it, goes when it expires (6.22). A rebind keeps the
+draft's expiry, and holds the files the migrated answers name — not one moved to
+`__orphaned`, which no file field reads. A batch migration over
 everyone's saved answers at publish time would be the same operation performed
 at the worst possible moment and without the option to decline.
 
@@ -348,7 +351,9 @@ POST /f/claim/submissions    ───▶  the replay in 6.2, then in its ONE tr
 
 every 15 minutes, in the server process:
   UPDATE SET collecting
-  WHERE (offered or stored, created more than a day ago) OR collecting
+  WHERE (offered or stored, created more than a day ago,
+         no saved draft holding it, none holding or letting go of it within the day)
+        OR collecting
         and no other transaction is writing it  (SKIP LOCKED: never waits)
                                        │  each one returned:
                                        ▼
@@ -365,7 +370,8 @@ submission that committed meanwhile be answered `201` and lose its file. The tak
 respondent: a file a claim is writing is left for the next pass, never waited for, since a take
 that waited could deadlock with a claim of two files and have PostgreSQL end the claim. A pass that
 dies after the take leaves files no claim can take, which the next pass takes again whatever their
-age, and finishes ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). **The scan before the bytes are kept**, so a
+age, and finishes ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). A file a saved draft
+holds is not rubbish while the draft is kept, and one a draft lets go of has its day from then (6.22). **The scan before the bytes are kept**, so a
 file the scanner refuses is never in the store
 ([0131](../decisions/0131-an-upload-is-scanned-before-it-is-kept.md)). And **one request between
 the lease and the settle**, because the scan is where the time goes: a request that wrote back
@@ -1138,3 +1144,90 @@ has got past everything that could refuse it and nothing has yet been written. T
 the option set it judges a document with no role held, as a check of one does. Without the option
 nothing is asked, no reply carries `roles`, and a document calling `hasRole` is refused at publish.
 What the function reads from the request is the deployment's to vouch for (SAFETY-ANALYSIS A18).
+
+## 6.22 A draft holding its files, and its expiry
+
+```
+browser                              server
+───────                              ──────
+PUT /f/claim/drafts/:id      ───▶  the draft's key, checked before anything is written
+  { evidence: [{ id, … }] }         namedFileIds(schema, answers) — the walk a claim reads by
+                                    in ONE transaction:
+                                      upsert the draft, expires_at = now + lifetime
+                                      SELECT the files held already and still named
+                                        FOR KEY SHARE — a take skips them; no write
+                                      UPDATE files SET last_held_at = now
+                                        WHERE stored, this form's, and named and not held
+                                              — or held and no longer named
+                                      draft_files: exactly the files named and held or stamped
+                      ◀───  200 { version }  ·  { version, unknownFiles: [named, not held] }
+
+GET /f/claim/drafts/:id      ───▶  expires_at passed?  ──▶ 404 unknown_draft, as for none
+                      ◀───  the draft, as 6.5
+
+POST /f/claim/submissions    ───▶  the claim of 6.6, then in the same transaction:
+  (the draft's token)               DELETE draft_files of the draft whose id is the submission's
+
+every hour, in the server process — the draft sweeper:
+  WITH expired  (expires_at <= now, SKIP LOCKED, 500 at a time)
+       deleted  (the drafts)
+       released (their draft_files)
+       stamped  (UPDATE files SET last_held_at = now WHERE released and stored, SKIP LOCKED)
+```
+
+A save is a lease on the draft and on the files it names
+([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). The holds are a
+table because what a draft holds is decided once, by the save, under the lock that decides it
+against the collector; the stamp is on the file's own row because that is what PostgreSQL tests
+again when a save commits while a take waits to lock the file — a row in `draft_files` it reads
+only as the take began. The file a take already holds is waited for, and the save then finds it
+`collecting` and does not hold it; the draft is saved all the same, and its answer names the file.
+A pass never waits for a save. Two saves of one draft meet on the draft's row, and the later's holds
+stand.
+
+A file's day counts from the later of its offer and its last stamp. A save stamps a file as it takes
+hold of it and as it lets go of it. One it held already it locks, `FOR KEY SHARE`, and does not
+write, so an autosave makes no new version of a file's row: the lock keeps the file from a take
+until the save commits — the draft's response can delete the hold meanwhile, without waiting for the
+save — and the hold keeps it after. A re-save without a file stamps it as it lets go, so it goes a
+day after that; the sweep stamps the files of the drafts it deletes; a response sent with the
+draft's token releases what it did not claim without a stamp, so a file it left out is rubbish from
+the save that took hold of it. The sweep, like the collector, never waits: a draft a save is writing
+is left to the next sweep, and a file a claim is writing is released unstamped. An expired draft is
+answered as missing from the moment it expires, whether or not the sweep has reached it, and a save
+sent with its key makes it anew.
+
+The first start of 0271 on a database from before reads every draft's answers, by the same walk,
+into `draft_files` — in one transaction, its foreign keys added `NOT VALID` after the reading so
+that no write waits on it — and gives every draft there a lifetime from the upgrade, by the
+column's default. Two first starts at once make it once, because every start takes turns (6.23).
+
+## 6.23 Two replicas starting at once
+
+```
+replica A                         PostgreSQL                        replica B
+─────────                         ──────────                        ─────────
+bootstrapSchema(pool)                                               bootstrapSchema(pool)
+  reserve one connection                                              reserve one connection
+  pg_advisory_lock(schema)  ───▶  granted                             pg_advisory_lock(schema) ───▶ waits
+  CREATE TABLE IF NOT EXISTS …    each statement commits alone
+  ALTER … ADD COLUMN IF NOT EXISTS
+  the first start of a release:
+    BEGIN · its upgrade · COMMIT  on the same connection
+  pg_advisory_unlock(schema) ───▶ released                    ───▶  granted
+  release the connection                                              the same statements, each
+                                                                      finding its work done
+                                                                    pg_advisory_unlock · release
+```
+
+Every start makes the schema by statements written to be run again on a database that has what they
+make, and never safe beside themselves: two at once both made a missing table, or both dropped and
+made the version trigger again, and one start was refused
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)). So a start takes a
+lock of its session, on a connection it reserves from the pool it was given, and runs every
+statement there; the second start waits, then finds each statement's work done. A lock of the
+session rather than one transaction, so that each statement still commits alone and no start holds
+a table's lock past its statement, or meets a live replica's request half-way through a deadlock.
+The upgrade a release makes once, 0271's, is a `BEGIN` on that same connection — never `sql.begin`,
+which would take another of the pool's, outside the lock.
+

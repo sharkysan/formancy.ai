@@ -1,6 +1,8 @@
 import { jsonb, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type postgres from 'postgres'
+import { DRAFT_LIFETIME_DAYS } from '@formancy/server-core'
 import type { AuditEntry } from '@formancy/server-core'
+import { holdDraftsFiles } from './draft-files-upgrade.js'
 
 /**
  * The thin slice's tables. Three rules from the design spec are enforced HERE,
@@ -66,6 +68,18 @@ export const drafts = pgTable('drafts', {
     .references(() => formVersions.id),
   data: jsonb('data').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+})
+
+/**
+ * The files each saved draft holds (0271): one row per draft and file, replaced by each save. A
+ * table rather than a reading of the drafts' answers, so that what a draft holds is decided once, by
+ * the save, under the lock that decides it against the collector — and a draft's release is exact.
+ */
+export const draftFiles = pgTable('draft_files', {
+  formId: uuid('form_id').notNull(),
+  draftId: text('draft_id').notNull(),
+  fileId: uuid('file_id').notNull(),
 })
 
 export const webhooks = pgTable('webhooks', {
@@ -156,6 +170,10 @@ export const files = pgTable('files', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   submissionId: uuid('submission_id'),
   receivingUntil: timestamp('receiving_until', { withTimezone: true }),
+  // When a draft last took hold of the file or let go of it, from which the collector counts its day
+  // as well as from its offer (0271). Written by the save, so that a pass and a save meet on the
+  // file's row.
+  lastHeldAt: timestamp('last_held_at', { withTimezone: true }),
 })
 
 export const submissions = pgTable('submissions', {
@@ -171,28 +189,6 @@ export const submissions = pgTable('submissions', {
 })
 
 /**
- * Whether `id` can be compared with a `uuid` column: the hyphenated form every id this server
- * mints has. PostgreSQL refuses anything it cannot read as a uuid with an error, `22P02`, where
- * a `text` column — or the in-memory storage — finds no row; so a lookup by an id from a URL
- * that is not one answers no row without asking (0172). A spelling PostgreSQL would also read,
- * braced or without hyphens, names no row either: no id was handed out in one.
- */
-export function isUuid(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-}
-
-/**
- * Whether `value` can be compared with a `text` column: PostgreSQL holds no NUL character in
- * text and refuses one with an error, `22021`, where the in-memory storage finds no row. So a
- * lookup by a value with one — a form's path from a URL, an API key's prefix from a header —
- * answers no row without asking, as `isUuid` does for its column (0173). No row was ever
- * written with one, since no write of one ever succeeded.
- */
-export function fitsText(value: string): boolean {
-  return !value.includes('\u0000')
-}
-
-/**
  * A database from before `collecting` (0270) has the check every release through 0.15.0 made on
  * `files.state`: three states, under the name PostgreSQL gives a column's check. Replaced here,
  * once, so that it gains the state on start. NOT VALID, so the replacement reads no row under the
@@ -204,7 +200,7 @@ export function fitsText(value: string): boolean {
  * done, not a failure: `duplicate_object` is caught, and the start goes on rather than being
  * refused once.
  */
-export async function widenFileStates(sql: postgres.Sql): Promise<void> {
+export async function widenFileStates(sql: postgres.ISql): Promise<void> {
   await sql`
     DO $$
     BEGIN
@@ -220,11 +216,61 @@ export async function widenFileStates(sql: postgres.Sql): Promise<void> {
 }
 
 /**
+ * Any number nothing else in the database takes an advisory lock by: a start holds it for as long as
+ * it makes the schema, and every other start waits for it (0272).
+ */
+const SCHEMA_LOCK = 2_720_272
+
+/**
+ * Make the schema, or bring a database from an earlier release to this one: on every start, by
+ * `openDatabase`, or by a host composing the server and calling this itself.
+ *
+ * One start at a time
+ * ([0272](../../../docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)). The
+ * statements are written to be run again on a database that has what they make — `IF NOT EXISTS`,
+ * `CREATE OR REPLACE` — and were never safe beside themselves: two starts at once both find a table
+ * missing and both make it, or both replace a function, and one can be refused, in every release
+ * before this one. So a start takes a lock every start waits on, and lets it go when the schema is made.
+ *
+ * A lock of the session, not of a transaction: each statement still commits on its own, as it always
+ * has, so no start holds a table's lock past its statement, and none is half of a deadlock with a live
+ * replica's requests — one transaction taking every table's lock in turn would be both. A session's
+ * lock is its connection's, so the start reserves one, runs every statement on it, and lets the lock
+ * go before the connection goes back to the pool.
+ *
+ * PostgreSQL fails an unlock only when the connection is lost. A connection closed takes its session's
+ * lock with it at once. One cut off — the host gone, the network split — keeps the session, and the
+ * lock, on the server until TCP keepalive finds the client gone: about two hours by the operating
+ * system's default, since `tcp_keepalives_idle` is 0 unless a deployment sets it, and every start
+ * waits that long. When the schema failed first, that failure is the one thrown; the unlock's would
+ * only say the connection went.
+ */
+export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
+  const session = await sql.reserve()
+  const unlock = () => session`SELECT pg_advisory_unlock(${SCHEMA_LOCK}::bigint)`
+  try {
+    await session`SELECT pg_advisory_lock(${SCHEMA_LOCK}::bigint)`
+    try {
+      await makeSchema(session)
+    } catch (error) {
+      await unlock().catch(() => undefined)
+      throw error
+    }
+    await unlock()
+  } finally {
+    session.release()
+  }
+}
+
+/**
  * Bootstrap DDL for the thin slice — drizzle-kit migrations arrive with the
  * lifecycle work; a self-hosted skeleton that creates its own tables on first
  * start is worth more right now than a migration pipeline.
+ *
+ * On the start's own session, under its lock: `ISql`, which runs statements and has no `begin`, since
+ * a transaction here is a `BEGIN` on that session, never one on another connection of the pool.
  */
-export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
+async function makeSchema(sql: postgres.ISql): Promise<void> {
   await sql`
     CREATE TABLE IF NOT EXISTS forms (
       id uuid PRIMARY KEY,
@@ -409,6 +455,17 @@ export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
       updated_at timestamptz NOT NULL,
       PRIMARY KEY (form_id, id)
     )`
+  // When a draft stops being kept (0271), set by each save. A database from before it gains the
+  // column on start with the default as its value for every draft it has: `now()` is read once, by
+  // the ALTER, so a draft saved a year ago is kept a lifetime from the upgrade rather than swept at
+  // the first sweep after it. The default stays, for a replica of the release before still saving
+  // drafts during a rolling upgrade; this release always writes the column.
+  await sql.unsafe(
+    `ALTER TABLE drafts ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + make_interval(days => ${String(DRAFT_LIFETIME_DAYS)}))`,
+  )
+  await sql`CREATE INDEX IF NOT EXISTS drafts_expiry ON drafts (expires_at)`
+  await sql`ALTER TABLE files ADD COLUMN IF NOT EXISTS last_held_at timestamptz`
+  await holdDraftsFiles(sql)
   // A form's examples, beside it (0166). Added on start like every table here, so a
   // database from before them gains the table and has none kept: every form starts with
   // no examples, which is what it had. The primary key is the form, so there is one list

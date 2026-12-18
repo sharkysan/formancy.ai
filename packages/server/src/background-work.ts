@@ -1,5 +1,6 @@
 import type { Storage } from '@formancy/server-core'
 import { startChallengeSweeper } from './challenge-sweeper.js'
+import { startDraftSweeper } from './draft-sweeper.js'
 import { startFileCollector } from './file-collector.js'
 import type { FileStore } from './file-store.js'
 import { startOutboxWorker } from './outbox-worker.js'
@@ -32,16 +33,18 @@ export interface BackgroundWork {
 /**
  * Starts what the server runs beside its routes, which `createApp` does not: the outbox worker,
  * which sends queued webhook deliveries; the file collector, which deletes the bytes nobody
- * claimed; and the challenge sweeper, which forgets spent challenges past their expiry.
+ * claimed; the challenge sweeper, which forgets spent challenges past their expiry; and the draft
+ * sweeper, which deletes drafts past their lifetime and releases the files they held (0271).
  *
  * One function that `main.ts` and a deployment composing `createApp` itself both call, because
  * if the two lists ever differed nothing would say so: a deployment without the outbox worker
  * queues every delivery for ever and answers every request as though nothing were wrong. A
  * worker added here is started by both.
  *
- * The sweeper is started whether or not the deployment hands out challenges. Without them it
- * deletes nothing, once an hour, and a condition here would be one more thing a host could tell
- * `createApp` and not this.
+ * The sweepers are started whether or not the deployment hands out challenges or keeps drafts.
+ * Without them each deletes nothing, once an hour, and a condition here would be one more thing a
+ * host could tell `createApp` and not this. The draft sweeper takes no lifetime: each draft carries
+ * its expiry, set by the save from what `createApp` was told.
  */
 export function startBackgroundWork(storage: Storage, options: BackgroundWorkOptions = {}): BackgroundWork {
   const { log, fileStore } = options
@@ -56,11 +59,14 @@ export function startBackgroundWork(storage: Storage, options: BackgroundWorkOpt
   // Independent of the collector: a deployment can have public forms and no uploads, and that
   // deployment still accumulates spent challenges.
   const sweeper = startChallengeSweeper(storage, log === undefined ? {} : { log })
+  // Whether or not there is a file store: a draft expires whether or not it names a file.
+  const drafts = startDraftSweeper(storage, log === undefined ? {} : { log })
   return {
     stop: () => {
       outbox.stop()
       collector?.stop()
       sweeper.stop()
+      drafts.stop()
     },
   }
 }

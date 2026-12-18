@@ -61,4 +61,13 @@ export interface ServerDeps {
    * kept. Absent means none is asked — a supported state, and the documented one.
    */
   scanner?: Scanner
+  /**
+   * How many days a saved draft is kept after its last save. Absent means `DRAFT_LIFETIME_DAYS`.
+   *
+   * A draft holds the files it names, so a draft nobody comes back to would keep them for ever; a
+   * lifetime is what bounds that, and the token that opens the draft with it
+   * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+   * Checked by the host that reads it, as the other limits are.
+   */
+  draftLifetimeDays?: number
 }

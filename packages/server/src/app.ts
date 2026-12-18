@@ -30,6 +30,7 @@ import {
 import type { Action, Actor, AuthDeps, Scanner, ServerDeps, ServerOptionsSources, Storage } from '@formancy/server-core'
 import { createSessionTokens, realRandomToken, realSecretHashing } from './auth-runtime.js'
 import { checkedMaxFileBytes, DEFAULT_MAX_FILE_BYTES } from './upload-settings.js'
+import { checkedDraftLifetimeDays } from './draft-settings.js'
 import { serverLogOptions } from './server-log.js'
 import type { ServerLogSettings } from './server-log.js'
 import { withholdServerErrors } from './error-replies.js'
@@ -115,6 +116,12 @@ export interface AppOptions {
    * larger than `files.size` holds, or `createApp` throws (`upload-settings.ts`).
    */
   maxFileBytes?: number
+  /**
+   * How many days a saved draft is kept after its last save, and holds the files it names; the draft
+   * sweeper `startBackgroundWork` starts deletes it after that (0271). Defaults to thirty; a whole
+   * number from one to about a hundred years, or `createApp` throws (`draft-settings.ts`).
+   */
+  draftLifetimeDays?: number
   /** Asked about every upload's bytes before they are kept; absent, none is asked (0131). */
   scanner?: Scanner
   /**
@@ -183,6 +190,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   refuseNulCharacters(app)
 
   const maxFileBytes = checkedMaxFileBytes(options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES, 'maxFileBytes')
+  const draftLifetimeDays = options.draftLifetimeDays === undefined ? undefined : checkedDraftLifetimeDays(options.draftLifetimeDays, 'draftLifetimeDays')
   const fileStore = options.fileStore
 
   const submissionLimit = options.submissionRateLimit ?? { max: 30, timeWindowMs: 60_000 }
@@ -205,6 +213,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
     draftSecret: options.authSecret,
     ...(options.optionsSources === undefined ? {} : { optionsSources: options.optionsSources }),
     ...(options.scanner === undefined ? {} : { scanner: options.scanner }),
+    ...(draftLifetimeDays === undefined ? {} : { draftLifetimeDays }),
     capabilities: {
       now: () => Date.now(),
       today: () => new Date().toISOString().slice(0, 10),

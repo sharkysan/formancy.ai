@@ -38,6 +38,8 @@ export {
   startDraft,
   setFormAccess,
 } from './use-cases.js'
+// How long a saved draft is kept after its last save, unless the deployment says otherwise (0271).
+export { DRAFT_LIFETIME_DAYS } from './use-cases.js'
 export { listSubmissionPage } from './submission-pages.js'
 export type { SubmissionPage } from './submission-pages.js'
 export { summariseResponses } from './response-summaries.js'
@@ -67,7 +69,7 @@ export type { DeliveryHeaders } from './webhook.js'
 export { afterAttempt, drainOutbox } from './outbox.js'
 export type { AttemptOutcome, OutboxDeps } from './outbox.js'
 export type { DeliveryRecord, WebhookRecord } from './ports.js'
-export { collectAbandonedFiles, filesToClaim, fileFieldPaths, offerUpload, screenUpload } from './uploads.js'
+export { collectAbandonedFiles, filesToClaim, fileFieldPaths, namedFileIds, offerUpload, screenUpload } from './uploads.js'
 export type { ClaimOutcome, OfferDeps, OfferInput, OfferOutcome, Scanner, ScanVerdict, ScreenOutcome } from './uploads.js'
 export { publishForm } from './publishing.js'
 // A form's examples, kept beside it and run at publish (0166).

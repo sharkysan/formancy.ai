@@ -25,7 +25,8 @@ the two cannot deadlock. A response naming a file a pass has taken is refused, a
 again; bytes sent for one are refused `404`, `unknown_file`, as for a file that is not there. A
 pass that dies partway leaves its files taken, never claimable again, and the next pass finishes
 them. The server's first start of this release replaces the check on `files.state` to admit the new
-state, without reading the table, and replicas starting together all start. Until every replica
+state, without reading the table, and replicas starting together all start, since starts now take
+turns (0272). Until every replica
 runs this release, a `0.15.0` replica's collector keeps the old window open; `MIGRATIONS.md` has
 both ([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
 
@@ -57,6 +58,71 @@ exhaustive, by a `never` in its `default` or a return type every branch must mee
 `switch` compiles and treats a taken file as its `default` does. **A caller that tested `insertSubmission`'s boolean**, `if (!stored)`, still compiles and is
 never told it was refused, since an object is never false: read `stored`. `MIGRATIONS.md` says what
 each must do, and `createMemoryStorage` is a second implementation to read beside your own (0270).
+
+**Fixed: a saved draft lost the files it named a day after they were uploaded, in every release from
+`0.2.0` through `0.15.0`.** The collector took every file nobody had claimed a day after it was
+offered, whatever a saved draft said, so a respondent who attached a file, saved, and came back two
+days later saw the file in the resumed draft and was refused `422 unknown_file` on sending it, and
+uploaded it again. A saved draft now holds the files its answers name — read by the walk a
+response's claim reads them by — and the collector leaves a held file alone. A file a draft lets go
+of, saved again without it or deleted when the draft expires, is collected a day after the release
+rather than a day after its offer, so one taken out and put back within the day is still there. A
+response sent with the draft's token releases what it did not claim, collected a day after the save
+that took hold of it. The server's first start of this release reads every draft's answers to hold the
+files they already name, so an upgraded database does not lose them at its first pass
+([0271](docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+
+**Added: a saved draft's answer names the files it could not hold.** `PUT /f/:path/drafts/:draftId`
+answers `{ "version": 3, "unknownFiles": ["<id>"] }` when the answers name a file already collected,
+never received or another form's, and `{ "version": 3 }` as before otherwise. The draft is saved
+either way: a page learns the file is gone while the respondent is there to upload it again, rather
+than at the response's `422`, which is unchanged (0271).
+
+**Added: the draft sweeper, and `FORMANCY_DRAFT_LIFETIME_DAYS`.** A draft and its answers stayed for
+ever: [0062](docs/decisions/0062-a-draft-carries-its-own-key.md) said a draft sweeper bounds a
+draft's key, and none existed. A draft that holds its files would hold them for ever as well, so it
+now has a lifetime: thirty days after its last save, set by `FORMANCY_DRAFT_LIFETIME_DAYS` in the
+image or `draftLifetimeDays` for `createApp`, a whole number of days from 1 to 36500 or the server
+does not start. `startBackgroundWork` starts a draft sweeper beside the others, hourly, which deletes
+expired drafts and releases their files; a pass that fails is logged as `drafts.sweep.failed`. Both
+compose files pass the variable, at 30 unless `.env` says otherwise (0271).
+
+**Changed: a draft expires.** A draft not saved for its lifetime — thirty days unless the deployment
+says otherwise — is answered `404 unknown_draft` on resume, as a draft that never existed is, and is
+deleted within the hour with its answers. That deletes data respondents typed and did not send, which
+is why the lifetime is the deployment's to set and is stated in the documentation. Every save
+renews it; a resume does not. A save sent with an expired draft's key is kept as a new draft under
+that key, holding what it carries. **A database upgraded from `0.15.0` or earlier counts every
+existing draft's lifetime from the upgrade**, at thirty days whatever the setting, so no draft goes
+at the first sweep; `MIGRATIONS.md` has the statement for a different lifetime (0271).
+
+**Breaking, for anybody implementing `Storage` themselves: a draft is saved with the files it holds,
+expires, and is swept.** A storage that saved a draft without its files left the collector to take
+them, which was the defect above, so the port asks for both at once. `upsertDraft(record)` is
+`keepDraft(record, files)`: it writes the draft and makes the files it holds exactly those of
+`files` it can hold — a `stored` file of the draft's form — stamps each file it takes hold of anew
+or lets go of with `record.updatedAt`, keeps one it already held from a take until it commits
+without stamping it again, and answers `{ held }`. `DraftRecord` has `expiresAt`.
+`deleteExpiredDrafts(nowIso)` is new: it deletes every draft whose `expiresAt` is at or before
+`nowIso`, releases its files from `nowIso`, waits for no row another transaction is writing, and
+answers how many went. `takeAbandonedFiles` leaves a held file and counts a file's day from the
+later of its offer and its last stamp; `insertSubmission`, once stored, releases the holds of the
+draft whose id is the submission's. A storage that keeps `upsertDraft` fails to compile.
+`MIGRATIONS.md` says what each must do, and `createMemoryStorage` models the same holds (0271).
+
+**Fixed: of two replicas starting at once on one database, one could fail to start, in every release
+from `0.1.0` through `0.15.0`.** Every start makes the schema with statements meant to be run again,
+never beside themselves: two starts at once both made a missing table, or both dropped and made
+again the trigger that keeps a published version from changing, and PostgreSQL could refuse one, so
+its replica did not start — a first deployment of two replicas, an upgrade of every replica
+together, any two restarts at once. Reproduced on 2026-12-18 on a new database, on one already made
+and on one being upgraded from `0.15.0`. A start now takes one advisory lock for the whole schema,
+on a connection it reserves, and every other start waits for it; each statement still commits on its
+own, so no start holds a table's lock longer than it did. A start waits for the whole of another's —
+on the first start of this release, for as long as reading every draft takes — and behind a
+connection pooler that hands out a server connection per transaction the lock can outlive its start;
+`MIGRATIONS.md` has both
+([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 ## 0.15.0 — 2026-12-18
 
