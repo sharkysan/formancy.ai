@@ -515,16 +515,73 @@ the window open — the use-case starts a publish again only when told it was no
 and it now hands out a copy from `getFormByPath`, as a table does; the repository's
 `packages/server-core/src/publish-race.test.ts` says what each condition prevents.
 
-On PostgreSQL, run the transaction at `READ COMMITTED` and name the level on it rather than inherit
-it: there, a write waiting on another publish's tests its condition again against the row that
-publish committed. At `REPEATABLE READ` or `SERIALIZABLE`, which a database, a role or a connection
-string can make the default, PostgreSQL refuses that write with `40001` instead, and the client gets
-a `500`. `@formancy/server`'s storage names it.
+On PostgreSQL, run the transaction at `READ COMMITTED` rather than inherit the session's level: there,
+a write waiting on another publish's tests its condition again against the row that publish
+committed. At `REPEATABLE READ` or `SERIALIZABLE`, which a database, a role or a connection string
+can make the default, PostgreSQL refuses that write with `40001` instead, and the client gets a
+`500`. `@formancy/server`'s storage runs on connections that ask for the level as they start, which
+the entry below describes.
 
 **A client may see one new answer.** A publish declaring nothing could not be refused for a
 conflict; one overtaken on every one of the server's attempts — another publish of the same form
 landing each time it tries — is now `409 FORM_VERSION_CHANGED`, with the version that is current,
 the body a declared one gets.
+
+## The server's connections ask for their isolation level, and the server refuses to start if the one it asks at start did not get it (Unreleased)
+
+**The database.** Nothing to run: every connection the server writes on asks for `READ COMMITTED` as
+it starts, which PostgreSQL ranks above a default set on the server, the database or the role, so
+sessions defaulting to `REPEATABLE READ` or `SERIALIZABLE` change no answer
+([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
+
+**`DATABASE_URL`.** The server now refuses to start, before it connects, when the address's own
+query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one
+the server's connections ask for, in any case: postgres.js lays those over the server's, so either
+undid them silently. The refusal names the parameter. Take it out of the address, and set it on the
+database or the role if the rest of the server needs it. An address giving the same value, written
+the same way, starts — `statement_timeout=1s` is refused although the server's is `1000` — and an
+`options` parameter in the address is left alone; PostgreSQL ranks the server's over it.
+
+**Behind a connection pooler.** The level is a startup parameter, and no pooler was run for this
+release. A pooler that drops a startup parameter it does not know leaves the connections at the
+database's default; the server asks one connection at start what it started at, and refuses to
+start when that is not `READ COMMITTED`. A pooler that refuses one refuses the connection: the
+server cannot connect, and says what the pooler said. The storage's connections send the parameter
+from this release, so a pooler told to let through only `statement_timeout`, which the rate limits'
+connections have sent since `0.5.0`, is now sent one it does not know. What holds whatever the
+pooler does with it is the database's or the role's own default kept at `READ COMMITTED`,
+PostgreSQL's own: with a pooler that drops the parameter, the start check then confirms it, once, at
+start, and the server is right until somebody changes that default. No way through a pooler that
+refuses the parameter was tried.
+
+**If you compose `createApp` yourself**, open the database with `openDatabase(url, { log })`, which
+opens it as the server's start does: the storage and the rate limits' counter, each refused before
+anything connects if the address would change what its connections ask for, then the level
+confirmed on one connection, then the schema; `log` is the settings you give `createApp`, so the
+database's notices and the counter's lines go where the app's do. Then start what the server runs
+beside its routes with `startBackgroundWork(storage, { log: app.log, fileStore })`, which
+`createApp` does not: without it no webhook is delivered and no spent challenge is swept. On
+shutdown, stop the work, close the app, then end the database. The self-hosting page has the
+snippet. **If you hand
+`createPostgresStorage` a pool of your own**, it must ask for the level — merge
+`SESSIONS_AT_READ_COMMITTED`, exported beside the storage, into its connection parameters,
+`postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — and the storage throws
+as it is made on one that does not, or asks for another. `confirmReadCommitted(pool)` is the start
+check, for you to run where you start, before anything is written.
+
+**If you implement `Storage` yourself** over PostgreSQL, do as 0266 asked of `publishVersion` for
+every method that writes: run it at `READ COMMITTED` rather than at the session's default — on
+connections that ask for it as they start, as `@formancy/server`'s do, or on a transaction that
+names it, with drizzle `db.transaction(fn, { isolationLevel: 'read committed' })`, at three round
+trips a write (measured in 0267). Those whose answer otherwise depends on the level are
+`insertSubmission`, `spendChallenge`, `forgetExpiredChallenges`, `leaseFile`, `settleFile`,
+`releaseFile`, `deleteFiles`, `updateFormAccess`, `setCurrentVersion`, `updateWebhook`,
+`updateDelivery`, `upsertDraft`, `keepExamples` and `revokeApiKey`: each answers from what
+PostgreSQL does at that level once the request it waited on commits, and at the stricter ones it
+refuses the waiting write with `40001`, which your client sees as a `500`.
+`packages/server/src/racing-writes.integration.test.ts` races each, and its harness,
+`packages/server/src/testing/in-flight.ts`, runs against any `postgres.js` address whose role may
+make roles.
 
 ## A rule can withdraw an option (Unreleased)
 

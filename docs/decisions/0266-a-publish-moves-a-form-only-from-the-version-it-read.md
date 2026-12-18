@@ -1,6 +1,14 @@
 # 0266 — A publish moves a form only from the version it read, and one overtaken starts again from a fresh read
 
-- **Status:** accepted
+- **Status:** accepted; its level, named on the publish's transaction alone with the adapter's other
+  writes left at the session's, superseded in part by
+  [0267](0267-the-servers-connections-start-at-read-committed.md), which has every connection the
+  server writes on ask for it as it starts and names it on no transaction. That is a trade: the level
+  named here held whatever the session said, and the publish now holds at a stricter default only if
+  the connection's request reaches PostgreSQL and nothing sets the level after it — a connection
+  pooler that drops the parameter, a login trigger — which the server checks once, at start, on one
+  connection. With the parameter taken off the pool and the storage's refusal with it,
+  `publish-race.integration.test.ts` fails the two cases waiting on a commit at both stricter levels
 - **Date:** 2026-12-17
 - **Extends:** [0092](0092-publishing-declares-what-it-opened.md), whose comparison was made before
   the write and is now made good by it, and [0025](0025-immutability-in-the-database.md), which is why

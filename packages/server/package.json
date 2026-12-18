@@ -21,7 +21,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check:pkg": "publint && attw --pack . --profile esm-only",
-    "dev": "tsdown && node dist/main.mjs"
+    "dev": "tsdown && node dist/main.mjs",
+    "bench:isolation": "node bench/isolation.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.1",

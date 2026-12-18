@@ -1,6 +1,7 @@
 import postgres from 'postgres'
 import type { FastifyBaseLogger } from 'fastify'
 import type { FastifyRateLimitStore, FastifyRateLimitStoreCtor } from '@fastify/rate-limit'
+import { refuseAnAddressOverriding, SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { databaseNotices } from './server-log.js'
 
 /**
@@ -79,7 +80,8 @@ export interface PostgresRateLimits {
  * by the `statement_timeout` of these connections, with no cancel request — a connection more —
  * needed for it. The error the plugin is handed says nothing about the database, because a route
  * that refuses without a count sends it to whoever asked; what each route does then is its own
- * declaration (`rate-limits.ts`).
+ * declaration (`rate-limits.ts`). It throws as it is made, before it connects, when the address
+ * would replace a parameter those connections set (0267).
  *
  * The plugin's in-memory store is the second implementation of the same interface, and what
  * `createApp` counts in when it is given none.
@@ -88,12 +90,19 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
   const timeoutMs = options.timeoutMs ?? COUNT_TIMEOUT_MS
   const sweepEveryMs = options.sweepEveryMs ?? SWEEP_EVERY_MS
   const log = options.log
+  // Both on the connection, as storage's level is (0267). Sent at connect, each outranks the
+  // database's and the role's default. An address that would replace one is refused, since the
+  // counter cannot see its connections' settings: `?statement_timeout=0` would let a count
+  // abandoned at the bound go on holding one of the four, and another level refuse two counts of
+  // one key at once.
+  const connection = { statement_timeout: timeoutMs, ...SESSIONS_AT_READ_COMMITTED }
   const sql = postgres(databaseUrl, {
     max: COUNTER_CONNECTIONS,
-    connection: { statement_timeout: timeoutMs },
+    connection,
     // By their code, as storage's are, rather than printed whole by the driver.
     onnotice: databaseNotices(log),
   })
+  refuseAnAddressOverriding(sql, connection, "the rate limits' counter")
 
   // Whether the last count was answered: said when it changes, not once a request.
   let answering = true

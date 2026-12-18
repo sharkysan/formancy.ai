@@ -1,12 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import postgres from 'postgres'
 import { createApp } from './app.js'
-import { bootstrapSchema } from './db.js'
-import { createPostgresStorage } from './postgres-storage.js'
-import { createPostgresRateLimitStore } from './postgres-rate-limits.js'
-import { startOutboxWorker } from './outbox-worker.js'
-import { startFileCollector } from './file-collector.js'
-import { startChallengeSweeper } from './challenge-sweeper.js'
+import { openDatabase } from './open-database.js'
+import { startBackgroundWork } from './background-work.js'
 import { createLocalFileStore } from './file-store.js'
 import type { FileStore } from './file-store.js'
 import { createS3FileStore } from './s3-file-store.js'
@@ -17,7 +12,6 @@ import { trustProxyFrom } from './trust-proxy.js'
 import { modelSettings } from './model-settings.js'
 import { createCompleter } from './completers.js'
 import { logLevelFrom } from './log-settings.js'
-import { createServerLog, databaseNotices } from './server-log.js'
 
 // recheck ships a 23 MB JVM jar and a native binary per platform as OPTIONAL
 // dependencies and falls back to a pure-JavaScript engine without them. For
@@ -52,8 +46,7 @@ const port = Number(process.env['PORT'] ?? 4380)
  * does the rate limits' counter, which is made before the app whose log it would otherwise use.
  */
 const logLevel = logLevelFrom(process.env)
-const log = logLevel === 'off' ? undefined : createServerLog(process.stdout, logLevel)
-const sql = postgres(databaseUrl, { onnotice: databaseNotices(log) })
+const log = logLevel === 'off' ? undefined : { sink: process.stdout, level: logLevel }
 
 let authSecret = process.env['FORMANCY_AUTH_SECRET']
 if (authSecret === undefined || authSecret === '') {
@@ -142,13 +135,9 @@ const trustProxy = trustProxyFrom(process.env['FORMANCY_TRUST_PROXY'])
 const modelChoice = modelSettings(process.env)
 const model = modelChoice.kind === 'none' ? undefined : { provider: modelChoice.provider, model: modelChoice.model, completer: createCompleter(modelChoice) }
 
-await bootstrapSchema(sql)
-const storage = createPostgresStorage(sql)
-// Every limit counts in the database, so behind any number of replicas it is the limit it says
-// rather than that many times it; on connections of its own, so a counter that cannot answer
-// holds none of the ones storage queries on. No setting turns it off (0170). It says in the log
-// when it stops answering and when it answers again, and nothing when the log is off.
-const rateLimits = createPostgresRateLimitStore(databaseUrl, log === undefined ? {} : { log })
+// The storage and the rate limits' counter, refused before anything connects if the address would
+// change what their connections ask for, then the level confirmed, then the schema (0170, 0267).
+const { storage, rateLimits, end } = await openDatabase(databaseUrl, log === undefined ? {} : { log })
 const app = await createApp(storage, {
   authSecret,
   rateLimitStore: rateLimits.store,
@@ -158,34 +147,29 @@ const app = await createApp(storage, {
   ...(scanner === undefined ? {} : { scanner }),
   ...(trustProxy === undefined ? {} : { trustProxy }),
   ...(model === undefined ? {} : { model }),
-  ...(logLevel === 'off' ? {} : { log: { sink: process.stdout, level: logLevel } }),
+  ...(log === undefined ? {} : { log }),
   maxFileBytes,
 })
 
-// Queued deliveries are useless until something sends them. Each worker says a failed pass
-// in the app's log, by the same rule, and says nothing when it is off.
-const outbox = startOutboxWorker(storage, {
+// The outbox worker, the file collector and the challenge sweeper, which `createApp` does not
+// start: queued deliveries are useless until something sends them. Each says a failed pass in the
+// app's log, by the same rule, and says nothing when it is off.
+const work = startBackgroundWork(storage, {
   log: app.log,
+  ...(fileStore === undefined ? {} : { fileStore }),
   ...(process.env['FORMANCY_WEBHOOK_ALLOW_HTTP'] === 'true' ? { allowHttp: true } : {}),
-  // Gives up the SSRF guard. For a sidecar receiver on a trusted network, and
-  // for nothing else.
   ...(process.env['FORMANCY_WEBHOOK_ALLOW_PRIVATE'] === 'true' ? { allowPrivateAddresses: true } : {}),
 })
-// Somebody who attaches a file and closes the tab leaves bytes behind. A disk
-// that fills up for a reason nobody is watching is the most tedious outage
-// there is.
-const collector = fileStore === undefined ? undefined : startFileCollector(storage, fileStore, { log: app.log })
 
-// Independent of the collector: a deployment can have public forms and no
-// uploads, and that deployment still accumulates spent challenges.
-const sweeper = challengeSecret === undefined ? undefined : startChallengeSweeper(storage, { log: app.log })
-
+// The workers first, so that no pass starts on a pool being ended; then the app, which answers what
+// it has; then the database.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    outbox.stop()
-    collector?.stop()
-    sweeper?.stop()
-    void app.close().then(() => process.exit(0))
+    work.stop()
+    void app
+      .close()
+      .then(() => end())
+      .then(() => process.exit(0))
   })
 }
 
@@ -193,13 +177,3 @@ await app.listen({ port, host: process.env['HOST'] ?? '0.0.0.0' })
 console.log(`formancy server listening on :${port}`)
 // Said once, at startup, so an operator reading the log knows where forms are sent.
 console.log(model === undefined ? 'No model configured.' : `Builders ask ${model.provider}'s ${model.model}.`)
-
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => {
-    void app
-      .close()
-      .then(() => rateLimits.end())
-      .then(() => sql.end())
-      .then(() => process.exit(0))
-  })
-}

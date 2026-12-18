@@ -10,6 +10,7 @@ import { bootstrapSchema } from './db.js'
 import { solveChallenge } from '@formancy/server-core'
 import type { ScanVerdict, Storage } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import type { FileStore } from './file-store.js'
 import { DEFAULT_MAX_FILE_BYTES, LARGEST_MAX_FILE_BYTES } from './upload-settings.js'
@@ -93,7 +94,7 @@ const fileStore: FileStore = {
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
-  sql = postgres(container.getConnectionUri())
+  sql = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   await bootstrapSchema(sql)
   app = await createApp(createPostgresStorage(sql), {
     authSecret: 'integration-test-secret-with-length',

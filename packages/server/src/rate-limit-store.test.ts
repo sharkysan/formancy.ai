@@ -413,3 +413,48 @@ describe('when the counter cannot answer', () => {
     await vi.waitFor(() => expect(log.lines()).toContainEqual(expect.objectContaining({ level: 'error', event: 'ratelimit.sweep.failed' })))
   })
 })
+
+describe("an address giving the counter's connections other values than they are given", () => {
+  // postgres.js lays the parameters of an address's own query string over the ones the counter
+  // names, so either written into DATABASE_URL would reach the counter and nothing would say so:
+  // the level would refuse two counts of one key at once (0267), and the timeout would stop
+  // ending a count abandoned at the bound, so it went on holding one of four connections (0170).
+  // Refused as the counter is made: postgres.js connects lazily, so no database is needed here.
+  const address = 'postgres://formancy:a-database-password@127.0.0.1:1/formancy'
+
+  test.each([
+    ['the level', '?default_transaction_isolation=serializable', 'default_transaction_isolation'],
+    [
+      'the level, spelt in capitals, which PostgreSQL reads as the same name',
+      '?DEFAULT_TRANSACTION_ISOLATION=repeatable%20read',
+      'default_transaction_isolation',
+    ],
+    ['the timeout', '?statement_timeout=0', 'statement_timeout'],
+  ])('giving %s another value is refused, by the name and never the address', (_, query, name) => {
+    let refusal: unknown
+    try {
+      counters.push(createPostgresRateLimitStore(`${address}${query}`))
+    } catch (error) {
+      refusal = error
+    }
+
+    expect(refusal).toBeInstanceOf(Error)
+    expect((refusal as Error).message).toContain(name)
+    expect((refusal as Error).message).toContain("The database's address gives")
+    expect((refusal as Error).message).not.toContain('a-database-password')
+  })
+
+  test('giving what the counter gives, written the same way, neither, or either inside `options`, is not', () => {
+    // Guards the refusal above against refusing every address: the level the counter asks for,
+    // in another case, a parameter it does not set, and the `options` PostgreSQL applies before
+    // the parameters, which outrank it (`isolation.integration.test.ts` measures that).
+    const queries = [
+      '',
+      '?default_transaction_isolation=READ%20COMMITTED',
+      '?application_name=formancy&sslmode=disable',
+      '?options=-c%20default-transaction-isolation%3Dserializable%20--statement_timeout%3D0',
+    ]
+    for (const query of queries) counters.push(createPostgresRateLimitStore(`${address}${query}`))
+    expect(counters).toHaveLength(queries.length)
+  })
+})

@@ -95,6 +95,21 @@ lifecycle is testable without a filesystem.
 to it. A form author's `accept` and size limits are enforced where they cannot
 be bypassed. And a disk that fills up is a bug rather than an inevitability.
 
+> **Corrected on 2026-12-17, while writing
+> [0267](0267-the-servers-connections-start-at-read-committed.md).** "A submission exists if and only if the files
+> it names belong to it" does not hold against the collector, in any release from `0.2.0`. A pass
+> reads the files nobody has claimed that are older than a day, removes their bytes one at a time,
+> and then deletes their rows by id. The claim asks only that a file be `stored`, at any age, so a
+> submission naming one of them — a draft resumed the next day — that commits between the pass's
+> read and its delete is accepted, and then loses the file: its bytes went first, and its row with
+> the delete. The window is the whole pass, from `abandonedFiles()` to the commit of
+> `deleteFiles`, open on each replica every fifteen minutes. The row's deletion was reproduced at
+> the storage on real PostgreSQL that day, by the last case in
+> `packages/server/src/racing-writes.integration.test.ts`, which asserts it so that closing it is
+> deliberate; that the bytes go first is read from `file-collector.ts`. Not fixed by 0267, and not
+> by a condition on the delete alone, which would leave a claimed row whose bytes are gone: the
+> order this record chose, bytes before rows, is what a fix has to revisit (SAFETY-ANALYSIS B10).
+
 **What it costs.** Two round trips per file instead of one. A `files` table
 with a foreign key to `forms` that is `ON DELETE RESTRICT`, so deleting a form
 with attachments is a deliberate act rather than a cascade. And the local store

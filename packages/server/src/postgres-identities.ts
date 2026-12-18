@@ -17,6 +17,7 @@ export function identitiesStorage(
 ): Pick<Storage, 'insertUser' | 'getUserByEmail' | 'insertApiKey' | 'listApiKeys' | 'findApiKeysByPrefix' | 'revokeApiKey'> {
   return {
     async insertUser(record) {
+      // Unique by email: one made for the same address at once waits on this one, then fails.
       await db.insert(users).values({
         id: record.id,
         email: record.email,

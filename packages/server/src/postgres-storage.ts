@@ -6,18 +6,17 @@ import type { AuditEntry, FileRecord, Storage } from '@formancy/server-core'
 import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsText, forms, formVersions, isUuid, submissions, webhooks } from './db.js'
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
+import { refuseAPoolNotAtReadCommitted } from './isolation.js'
 
 /**
- * The level a publish's transaction names rather than inherits (0266). Its write is conditional, and
- * one that waited on another publish's must test its condition again against the row that publish
- * committed, which `read committed` does. At `repeatable read` or `serializable` PostgreSQL refuses
- * that write with 40001 instead, a 500, and a database, a role or a connection string can make either
- * the session's default.
+ * The Storage port over Postgres — the mirror of server-core's in-memory one.
+ *
+ * Every write here is argued from what PostgreSQL does at `read committed`, and is made at the
+ * level the pool's connections start at, so it throws as it is made, before it connects, when
+ * they do not ask for that one (0267).
  */
-const RETESTED_AFTER_A_WAIT = { isolationLevel: 'read committed' } as const
-
-/** The Storage port over Postgres — the mirror of server-core's in-memory one. */
 export function createPostgresStorage(sql: postgres.Sql): Storage {
+  refuseAPoolNotAtReadCommitted(sql)
   const db = drizzle(sql)
 
   return {
@@ -131,7 +130,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
 
         if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
         return true
-      }, RETESTED_AFTER_A_WAIT)
+      })
     },
 
     async getVersionById(id) {
@@ -177,7 +176,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
         // response's token names, so a conflict on the primary key is that response sent
         // again (0169). `ON CONFLICT DO NOTHING` and look at what came back, as
         // `spendChallenge` does: a second send that arrives while the first is uncommitted
-        // waits on the key, then finds it taken.
+        // waits on the key, then finds it taken, at the level the connection starts at (0267).
         const stored = await tx
           .insert(submissions)
           .values({

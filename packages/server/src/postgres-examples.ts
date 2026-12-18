@@ -27,7 +27,8 @@ export function examplesStorage(db: PostgresJsDatabase): Pick<Storage, 'getExamp
     async keepExamples(record, audit) {
       // ONE transaction, as a publish's: a change that rolled back leaves no row saying it
       // happened. The insert is the write whether or not a list was kept before, and the
-      // foreign key refuses one for a form that is not there.
+      // foreign key refuses one for a form that is not there. Two changes at once: the later
+      // waits on the earlier's row, then replaces it, at the level the connection starts at (0267).
       await db.transaction(async (tx) => {
         const row = {
           formId: record.formId,

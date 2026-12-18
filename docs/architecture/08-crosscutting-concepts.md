@@ -433,10 +433,10 @@ every error that answered a request, naming what was thrown by its class and cod
 row a request writes carries the same id: the route passes `request.id` to the three use-cases
 that write their row inside their own transaction — a publish, a change of examples, a
 submission — as `audit-trail.ts` does for the rest. A route or a background worker adds a line
-by naming an event from `LOG_EVENTS` in `server/server-log.ts`; the outbox, the collector and
-the sweeper are handed the app's log, and so are the database's notices. The rate limits' counter
-is made before the app, so `main.ts` hands it a log of its own by the same rule, to the same place
-(0170).
+by naming an event from `LOG_EVENTS` in `server/server-log.ts`; `startBackgroundWork` hands the
+outbox, the collector and the sweeper the app's log (0268). The database's notices and the rate
+limits' counter come before the app, so `openDatabase` is given the settings `createApp` is and
+makes a log of its own from them, by the same rule, to the same place (0170).
 
 "Every request" includes three kinds Fastify's own request line misses, because it is written
 when an answer has been sent: a request refused before routing for a URL it cannot decode or a
@@ -562,3 +562,55 @@ not among them:
   field that says either property is said in its own look, so its box and its line in the review
   agree. The rule is `numberDisplayInWords`, in the spec, which the words and the summary both read
   rather than the summary importing the words' function and splitting their code into a chunk.
+
+## 8.14 Two requests writing one row
+
+Two requests at once are decided by the database, not by whichever check ran first: where a write
+could be made twice, it is **one conditional statement whose row count is the answer** — an
+`UPDATE … WHERE` the state it expects, or an `INSERT … ON CONFLICT` on the key it must be alone in.
+A file's lease, a response's id, a challenge's solution, a publish's base and a rate limit's count
+are each one.
+
+That holds because of what PostgreSQL does at `READ COMMITTED` when the second request's statement
+meets the first's uncommitted row: it waits, and once the first commits it **tests its condition
+again against the row as committed** — the lease is held, the key is taken, the count is one more —
+and the row count says so. At `REPEATABLE READ` and `SERIALIZABLE` it refuses the waiting statement
+with `40001` instead, and the default level is the deployment's to set. So **every connection the
+server writes on asks for `READ COMMITTED` as it starts**, with the startup parameter
+`default_transaction_isolation` — `SESSIONS_AT_READ_COMMITTED` in `packages/server/src/isolation.ts`,
+which holds the argument ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)
+for the publish, [0267](../decisions/0267-the-servers-connections-start-at-read-committed.md) for the
+rest):
+
+- **On the connection, so on everything sent over it.** PostgreSQL ranks a parameter sent at connect
+  above the server's, the database's and the role's default, and applies it to each connection as it
+  opens, so a default changed after start does not reach the pool either — measured, in
+  `isolation.integration.test.ts`. A single write, a transaction and a read are each at the level,
+  with no round trip more, and no write names it.
+- **The storage refuses a pool that does not ask for it**, or asks for another, as the pool is handed
+  in: `createPostgresStorage` is exported over a pool a host makes. The server's start,
+  `openDatabase`, refuses before anything connects an address giving the level, or the rate limits'
+  counter's `statement_timeout`, another value than the one it asks for.
+- **The server checks at start**, before it makes the schema, that a connection did start at
+  `read committed`, and refuses to start otherwise: something can set the level after the request,
+  for each connection — a connection pooler that drops a startup parameter it does not know, a login
+  trigger. One connection of the storage's, once — 0267 lists what that cannot see.
+
+**Three races the level does not decide**, and the rule does not claim:
+
+- **Two accounts made for one email at once.** The second waits on the first's uncommitted row and
+  is then refused `23505`, at every level — raced, and the same before 0267 as after.
+- **Two different responses naming one file.** The loser's claim matches no row and it throws to roll
+  its submission back: a `500` at every level, read from the code.
+- **The collector and a submission's claim.** A pass reads the unclaimed files and later deletes them
+  by id, removing their bytes in between; a submission claiming one in that window loses it (B10 in
+  the safety analysis). Not a single statement, so not a row count: a read, and a write on the
+  strength of it, the shape the first paragraph's statements are written to avoid.
+
+`racing-writes.integration.test.ts` races every write whose answer depends on the level, at all
+three levels, with the other request's transaction open and the write under test reported blocked by
+it before it commits, using the harness in `packages/server/src/testing/in-flight.ts` that the
+publish's suite shares — the deployment's level set on a role, the write made on the server's pool
+connected as it; the email's race too, and the collector's, asserted as it stands. A new `UPDATE`,
+`DELETE` or upsert is at the level because its connection is — and is raced only once somebody adds
+its case there.

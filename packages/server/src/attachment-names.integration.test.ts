@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { bootstrapSchema } from './db.js'
 import { createApp } from './app.js'
+import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import type { FileStore } from './file-store.js'
 
@@ -55,7 +56,7 @@ const schema = {
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
-  sql = postgres(container.getConnectionUri())
+  sql = postgres(container.getConnectionUri(), { connection: SESSIONS_AT_READ_COMMITTED })
   await bootstrapSchema(sql)
   app = await createApp(createPostgresStorage(sql), {
     authSecret: 'integration-test-secret-with-length',

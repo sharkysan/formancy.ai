@@ -30,6 +30,86 @@ the database's default, since at a stricter level a publish waiting on another's
 than tested again. No database change is needed
 ([0266](docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
 
+**Fixed: where the database's sessions default to `REPEATABLE READ` or `SERIALIZABLE`, two requests
+writing one row at once could be answered `500`.** At those levels PostgreSQL refuses a write that
+waited for another transaction's row with `40001`, where at its own default, `READ COMMITTED`, it
+tests the write again against the row the other committed; and `postgresql.conf`, the database, a
+role or a connection string can make either the default. So a response sent again while its first
+send was being stored was a `500` rather than `409 submission_token_spent`, from `0.5.0`; a
+challenge's solution sent twice at once was a `500` rather than `400 challenge_spent`, from `0.2.0`;
+a file's bytes sent by two requests, and a lease's settle after another request had taken the file
+over, were `500`s rather than `409 busy`, from `0.5.0`; a draft saved twice at once, from `0.1.0`, a
+form's examples kept twice, from `0.5.0`, and a form's access changed while a publish moved it, from
+`0.2.0`, were `500`s rather than saved. One client's two requests counted at once by the rate limits
+had one decided without a count — a sign-in refused `503`, a submission let through uncounted — and
+the counter's sweep could fail, from `0.5.0`; and two replicas' outbox workers, file collectors or
+challenge sweepers meeting on one row failed their pass, from `0.2.0`. Every connection the server
+writes on now asks for `READ COMMITTED` as it starts, which PostgreSQL ranks above the server's, the
+database's and the role's default, including one changed after the server started; each of those
+races was run against PostgreSQL with a role's sessions at both stricter levels, and failed `40001`
+before. Nothing to configure, and nothing added to a write: the parameter is sent once, as a
+connection opens, and a challenge spent, a draft saved or a file's lease measured what it measured
+before, against PostgreSQL in Docker on one machine
+([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md) has the method and
+the figures, beside those of naming the level on a transaction around each write, which cost three
+round trips).
+
+**Changed: the server refuses to start where its connections do not start at `READ COMMITTED`, and a
+connection pooler that does not know `default_transaction_isolation` may stop it connecting at
+all.** Before it makes anything in the database, the server asks one connection what level it
+started at, and refuses to start, saying so, when that is not `read committed` although it asked:
+something set the level after the request, for each connection, and the server's writes would run
+at that level with nothing saying so. A connection pooler between the server and the database does
+one of two things with a startup parameter it does not know — no pooler was run for this release.
+One that drops it leaves the connections at the database's default: a stricter default now stops
+the server at start, where it answered `500` when two requests first met on a row; at
+`READ COMMITTED` the server starts, and is right until somebody changes that default. One that
+refuses it refuses the connection: the server cannot connect, and the error is the pooler's, not
+formancy's. The storage's connections send the parameter from this release, so a pooler told to let
+through only `statement_timeout`, which the rate limits' connections have sent since `0.5.0`, is now
+sent one it does not know. What holds whatever the pooler does with it is the database's or the
+role's own default kept at `READ COMMITTED`, PostgreSQL's own, which the start check then confirms —
+once, at start ([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md) lists
+what it cannot see).
+
+**Breaking, for anybody handing `createPostgresStorage` a pool of their own: the pool must ask for
+`READ COMMITTED`.** Merge `SESSIONS_AT_READ_COMMITTED`, now exported, into the pool's connection
+parameters — `postgres(url, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } })` — and run
+`confirmReadCommitted(pool)`, also exported, where you start; or call `openDatabase(url)`, exported
+too, which opens the database as the server's own start does: the storage and the rate limits'
+counter, each refused before anything connects if the address would change what it asks for, then
+the level confirmed, then the schema. The storage throws as it is made, naming the parameter, on a
+pool that does not ask for the level or asks for another, because every write it makes is argued
+from that level and would otherwise run at whatever the database says. The self-hosting page shows
+a deployment composing `createApp` itself. Nothing changes for a deployment of the server's image.
+
+**Added: `startBackgroundWork` in `@formancy/server`, which starts what the server runs beside its
+routes — the outbox worker, the file collector and the challenge sweeper — and stops them with one
+call.** A deployment composing `createApp` itself, as one passing `senderRoles` must, could not start
+the outbox worker or the sweeper at all: neither was exported, `createApp` starts neither, and such a
+deployment queued every webhook delivery for ever, kept every spent challenge, and said nothing.
+The server's own start calls the same function, so a worker added later reaches both. `openDatabase`
+takes the same `log` settings as `createApp`, so the database's notices and the rate limits' counter
+say what happened in the same log. The image now sweeps spent challenges whether or not
+`FORMANCY_CHALLENGE_SECRET` is set: without it there are none, and the hourly delete finds nothing
+([0268](docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
+
+**Fixed: a `statement_timeout` in `DATABASE_URL` undid the rate limits' bound, from `0.5.0`; the
+server now refuses to start, before it connects, on an address giving it, or
+`default_transaction_isolation`, a value other than the one its connections ask for.** The counter
+ends a count it has given up on through its connections' `statement_timeout` (0170), and postgres.js
+lays an address's own parameters over the ones the counter names, so `?statement_timeout=0` let an
+abandoned count go on holding one of its four connections, and `?default_transaction_isolation=…`
+would bring back the refused counts above — each silently, read from `0.5.0`'s code and from
+postgres.js 3.4.9's, which every release since has used. The check reads the driver's own merge, in
+any case, for the storage's pool as for the counter's, and the refusal names the parameter, never
+the address; an address giving the same value, written the same way, starts — `1s` for the counter's
+`1000` is refused, though PostgreSQL reads them as one. An address's `options` is left alone:
+PostgreSQL applies it before the parameters, which outrank it, measured. A deployment whose address
+gives either another value no longer starts until it is taken out; set it on the database or the
+role if the rest of the server needs it
+([0267](docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
+
 **Breaking, for anybody implementing `Storage` themselves: `publishVersion` takes a `Publication`
 and answers whether it wrote.** It took the new version, its audit row and, for a new form, the
 form's record, moved the form whatever had happened since the publish read it, which was the defect
