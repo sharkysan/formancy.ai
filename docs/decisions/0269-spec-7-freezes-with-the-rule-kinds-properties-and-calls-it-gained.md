@@ -1,7 +1,7 @@
-# 0268 — Spec 7 freezes with the rule kinds, properties and calls it gained, and nothing opens version 8 yet
+# 0269 — Spec 7 freezes with the rule kinds, properties and calls it gained, and nothing opens version 8 yet
 
 - **Status:** accepted
-- **Date:** 2026-12-17
+- **Date:** 2026-12-18
 - **Extends:** [0249](0249-a-field-can-suggest-a-value-until-somebody-answers-it.md), which opened
   the version this closes, and [0239](0239-spec-6-freezes-with-the-property-it-opened-for.md), whose
   freeze this repeats

@@ -13,11 +13,11 @@ can both speak spec `"1"`.
 
 ## Spec version 7 is FROZEN
 
-Spec `"7"` is frozen as of 2026-12-17, with the `suggest` rule kind it was opened for and what
+Spec `"7"` is frozen as of 2026-12-18, with the `suggest` rule kind it was opened for and what
 joined it while it was open, and is the version this package writes: a new document declares it,
 and `upgradeSpecVersion` moves an older one to it unchanged but for the version line. It is first
 released with `0.15.0`. No version is open: version 8 opens when a construct needs one
-([0268](docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md), [0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
+([0269](docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md), [0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 
 It is a superset of version 6 and removes nothing, and adds rule kinds, properties and calls in a
 rule — no field type, widget or layout kind. A reader pinned to spec 6, which 0.14.0 is,

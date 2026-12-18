@@ -448,7 +448,7 @@ describe('the spec version 2 freeze', () => {
 
   test('and says every version the code speaks is frozen, and none is open', () => {
     // Version 6 froze with no version open (0239); version 7 opened for `suggest` (0249) and froze
-    // with what it held (0268), and again nothing is open. Read from the code's own list of
+    // with what it held (0269), and again nothing is open. Read from the code's own list of
     // versions, so a version 8 has to arrive with a heading — OPEN while it gains constructs, when
     // this case says so again. A frozen version left saying OPEN tells a manufacturer the format
     // they pinned may still move, which is the claim the freeze exists to withdraw.

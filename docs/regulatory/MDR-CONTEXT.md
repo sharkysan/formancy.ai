@@ -109,10 +109,10 @@ in another.
    ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)). Version `"6"` is **frozen** as of 2026-11-16 and first
    released with 0.14.0, which writes it; a release before it cannot read a version 6 document,
    and pinning it settles the shape of documents as the others do
-   ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)). Version `"7"` is **frozen** as of 2026-12-17 and first
+   ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)). Version `"7"` is **frozen** as of 2026-12-18 and first
    released with 0.15.0, which writes it; a release before it cannot read a version 7 document,
    and pinning it settles the shape of documents as the others do
-   ([0268](../decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)). Version `"1"` stays frozen and readable
+   ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)). Version `"1"` stays frozen and readable
    ([0042](../decisions/0042-freeze-the-spec.md)), so the shape of your form
    documents and stored submissions is settled in either. Version 2 is a
    superset that removes nothing, so a version 1 document is also a valid

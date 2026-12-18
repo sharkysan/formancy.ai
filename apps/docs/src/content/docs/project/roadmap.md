@@ -111,7 +111,7 @@ field is shown because of it. The verdicts are tested to agree with the engine; 
 field in a repeater row is listed, and has no verdict, because it has one per row
 ([0128](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0128-a-form-says-why-a-field-is-hidden.md)).
 
-**Spec version 7 is frozen** ([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), with rule kinds,
+**Spec version 7 is frozen** ([0269](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), with rule kinds,
 properties and calls in a rule. The `suggest` rule kind's expression fills a field in a new form,
 and follows what it reads, until somebody answers the field — a date suggested from today that a
 person can change, a name on a badge taken from the name given. From the first value written there
@@ -345,7 +345,7 @@ than asserted.
    is a specification, a namespace and versions, and half of one is worse than none.
 
 Version 7 is frozen with what it gained while it was open
-([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), as version 6 froze
+([0269](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), as version 6 froze
 with the property it was opened for ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)).
 
 ### Done since this list was written

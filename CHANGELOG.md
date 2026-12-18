@@ -10,14 +10,14 @@ later.
 
 ## Unreleased
 
-## 0.15.0 — 2026-12-17
+## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule
 kind it was opened for and what joined it while it was open — the `offered` rule kind and its
 `option`, a sourced list's `optionsReads`, a `number` field's `grouping` and `decimals`, and, in a
 rule, `dec` of a number, `round` with a rounding mode, `roundSignificant` and `hasRole` — and is
 what this release writes: every new form declares `7`, whether or not it uses any of them, and
-every release up to `0.14.0` refuses it, loudly (0268). **Upgrade every reader before the
+every release up to `0.14.0` refuses it, loudly (0269). **Upgrade every reader before the
 documents**: `0.15.0` reads versions 1 to 7, and nothing stored converts. Besides spec 7, a form
 can be opened read-only, and viewing it writes nothing (0258); a document's rules can be compiled
 once and shared by every engine built over it (0260); the server can ask the deployment for the
@@ -50,7 +50,7 @@ refuses to publish one (0263).
 entries on `Storage`, a server's published forms and a host's tests, and the Node and MCP entries
 say it themselves; each is told in full below.
 
-- **A new form declares spec 7**, which every reader on `0.14.0` or earlier refuses (0249, 0268). A
+- **A new form declares spec 7**, which every reader on `0.14.0` or earlier refuses (0249, 0269). A
   document calling `hasRole` is refused by an engine whose host passes no `capabilities.roles`, and
   by `@formancy/server`'s publish unless `createApp` is given `senderRoles` (0261, 0263).
 - **Breaking: formancy runs on Node 22.19 or later**, where it said 22.12, and `@formancy/server`
@@ -103,14 +103,14 @@ say it themselves; each is told in full below.
   the conformance suite's `expectShown`, `expectOffered`, `expectReadOnly`, `expectOptions` and
   `SUBMIT_COMMAND` (0254, 0258, 0262).
 
-**Spec version 7 is frozen**, as of 2026-12-17, with the `suggest` and `offered` rule kinds and an
+**Spec version 7 is frozen**, as of 2026-12-18, with the `suggest` and `offered` rule kinds and an
 offered rule's `option`, a sourced list's `optionsReads`, a `number` field's `grouping` and
 `decimals`, and, in a rule, `dec` of a number, `round` with a rounding mode, `roundSignificant` and
 `hasRole`, each in an entry below; it adds no field type, widget or layout kind. It is first
 released with `0.15.0`, which writes it for every new form, and `0.14.0` and earlier refuse every
 document declaring it, so upgrade the readers before the documents. No version is open: version 8
 opens when a construct needs one
-([0268](docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)).
+([0269](docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)).
 Moving a document to 7 is one line, and a version 6 rule calling `dec` of a number, which fails at
 every evaluation, works once its document is moved ([`MIGRATIONS.md`](MIGRATIONS.md)).
 
@@ -788,7 +788,7 @@ evaluated keeps, and submits, the last value it wrote. It is refused in a repeat
 `default` or a `computed` rule; both builders offer it only where it would be taken
 ([0249](docs/decisions/0249-a-field-can-suggest-a-value-until-somebody-answers-it.md)).
 **Spec version 7 is frozen** with it and what joined it while it was open
-([0268](docs/decisions/0268-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)): a document a builder on this code
+([0269](docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)): a document a builder on this code
 writes declares `"7"` and is refused by every reader on `0.14.0` or earlier, so upgrade the readers
 before the documents (`MIGRATIONS.md`). On formancy.ai the footer says which spec version is the newest frozen,
 read from `MIGRATIONS.md` when the site is built, and no longer pairs a spec version with the
