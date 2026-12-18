@@ -165,7 +165,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0039](0039-pin-typescript.md) | Pin TypeScript to the range Angular accepts | accepted |
 | [0040](0040-no-eval.md) | No `eval` and no `new Function`, anywhere | accepted |
 | [0054](0054-expressions-that-never-work.md) | Refuse an expression that compiles and then never works | accepted; its *the previous value stands until the inputs make sense* superseded in part by 0251 |
-| [0055](0055-files-are-claimed.md) | A file belongs to a submission, or it is rubbish | accepted |
+| [0055](0055-files-are-claimed.md) | A file belongs to a submission, or it is rubbish | accepted; its collector, which removed the bytes and the rows of files it had only read as unclaimed, so that a claim committed during a pass lost its file, and its claim's shortfall, thrown as a fault, superseded in part by 0270 |
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
@@ -370,3 +370,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0267](0267-the-servers-connections-start-at-read-committed.md) | The server's connections start at `READ COMMITTED`, so a database's default level changes no answer | accepted |
 | [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md) | What the server runs beside its routes is started by one function, which the image and a host both call | accepted |
 | [0269](0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md) | Spec 7 freezes with the rule kinds, properties and calls it gained, and nothing opens version 8 yet | accepted |
+| [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md) | The collector takes a file before it removes its bytes, and a claim that finds it taken is refused | accepted |

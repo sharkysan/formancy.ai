@@ -10,6 +10,47 @@ later.
 
 ## Unreleased
 
+**Fixed: a response sent while the file collector ran could be answered `201` and then lose its
+attachment, in every release from `0.2.0` through `0.15.0`.** A pass of the collector read the files
+nobody had claimed that were a day old, removed their bytes one at a time, and then deleted their
+rows by id; a submission's claim asks only that a file be `stored`, at any age. So a response naming
+such a file — a draft resumed the next day — that was stored while a pass ran was accepted, and its
+file's bytes and then its row were gone, with nothing logged: the submission still names the file,
+which is missing only when somebody asks for it. The window was the whole pass, on each replica
+every fifteen minutes; reproduced on 2026-12-18 against PostgreSQL through the submission route. A
+pass now takes the files it will collect before it removes any bytes, moving them to a new state,
+`collecting`, in one conditional write that a claim in flight is waited for and then wins; and a
+claim takes only a file that is `stored`. A response naming a file a pass has taken is refused, and
+uploads it again. A pass that dies partway leaves its files taken, never claimable again, and the
+next pass finishes them. The server's first start of this release replaces the check on
+`files.state` to admit the new state, without reading the table; `MIGRATIONS.md` has it
+([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+
+**Changed: a response whose file another response, or the collector, takes between the server's
+check and its claim is refused `422` with `unknown_file`, and no longer answered `500`; and a
+response naming one file twice is stored.** The claim inside the submission's transaction threw when
+it matched fewer files than the response named, and the route answered the throw `500`, from
+`0.2.0` — for two responses naming one file at once, the second of which lost there. It is now
+answered as a retry of it is, `{ "error": "invalid", "errors": { "_files": ["unknown_file:<id>"] } }`,
+naming the file, and nothing of the response is written. The count compared with the names also
+took a file named twice for one another response had claimed, a `500`; a file is now claimed once
+however often a response names it (0270).
+
+**Breaking, for anybody implementing `Storage` themselves: the collector's two methods and
+`insertSubmission`'s answer change, and a file has a fourth state.** `abandonedFiles` read the files
+a pass would collect and left them claimable while their bytes went, which was the defect above; a
+port offering that read invites the next storage to repeat it. `markAbandonedFiles(beforeIso)`
+replaces it: one atomic conditional write moves every file neither `claimed` nor `collecting` that
+was created before `beforeIso` to `collecting`, and returns those with every file already
+`collecting`, whatever its age. `deleteFiles` deletes only files that are `collecting`.
+`insertSubmission` answers an `InsertedSubmission` — `{ stored: true }`, `{ stored: false, reason:
+'id_taken' }` where it answered `false`, or `{ stored: false, reason: 'files_taken', files }` where
+it threw — and writes nothing for either refusal. `FileRecord.state` may be `collecting`. A storage
+that keeps the old methods fails to compile, as does a `switch` over the states that names every
+one. **A caller that tested `insertSubmission`'s boolean**, `if (!stored)`, still compiles and is
+never told it was refused, since an object is never false: read `stored`. `MIGRATIONS.md` says what
+each must do, and `createMemoryStorage` is a second implementation to read beside your own (0270).
+
 ## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule

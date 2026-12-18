@@ -25,7 +25,7 @@ function fake() {
     }
   const storage = {
     claimDueDeliveries: answer('outbox', []),
-    abandonedFiles: answer('collector', []),
+    markAbandonedFiles: answer('collector', []),
     forgetExpiredChallenges: answer('sweeper', undefined),
   } as unknown as Storage
   return {

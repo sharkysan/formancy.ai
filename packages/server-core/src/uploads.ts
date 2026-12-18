@@ -6,7 +6,7 @@ import { flattenPages } from './pages.js'
 import type { FileRecord, FormRecord, Storage } from './ports.js'
 
 /**
- * The file lifecycle: offered, stored, claimed, collected.
+ * The file lifecycle: offered, stored, and then claimed, or taken and collected.
  *
  * **Bytes are not the submission's problem.** A submission stores what each
  * file is and where it went, never the bytes themselves, so a submission read
@@ -188,7 +188,13 @@ export async function filesToClaim(storage: Storage, input: { schema: FormSchema
 }
 
 /**
- * Files nobody claimed, old enough that nobody is going to.
+ * Files nobody claimed, old enough that nobody is going to: taken, and returned.
+ *
+ * Taken first — `collecting` — so that no submission can claim one while the
+ * host removes its bytes: a claim that lands then is a submission accepted with
+ * an attachment that is about to be gone
+ * ([0270](../../../docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+ * With them come any a pass took and did not finish, whatever their age.
  *
  * Returns the rows rather than deleting anything: the host removes the bytes
  * and then the rows, in that order, because a row without bytes is a broken
@@ -197,7 +203,7 @@ export async function filesToClaim(storage: Storage, input: { schema: FormSchema
  */
 export async function collectAbandonedFiles(storage: Storage, now: Date, afterHours: number): Promise<FileRecord[]> {
   const before = new Date(now.getTime() - afterHours * 3_600_000).toISOString()
-  return storage.abandonedFiles(before)
+  return storage.markAbandonedFiles(before)
 }
 
 // ------------------------------------------------------------------ helpers

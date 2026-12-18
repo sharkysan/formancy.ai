@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, lt, lte, max, ne, or, sql as fragment }
 import { drizzle } from 'drizzle-orm/postgres-js'
 import type postgres from 'postgres'
 import type { FormSchema } from '@formancy/spec'
-import type { AuditEntry, FileRecord, Storage } from '@formancy/server-core'
+import type { AuditEntry, FileRecord, InsertedSubmission, Storage } from '@formancy/server-core'
 import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsText, forms, formVersions, isUuid, submissions, webhooks } from './db.js'
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
@@ -171,65 +171,73 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // ONE transaction. The submission and the deliveries it triggers commit
       // together or not at all — the requirement that chose this database
       // (docs/decisions/0024-postgres-over-mongodb.md).
-      return db.transaction(async (tx) => {
-        // First, and the answer to whether anything else is written. The id is the one the
-        // response's token names, so a conflict on the primary key is that response sent
-        // again (0169). `ON CONFLICT DO NOTHING` and look at what came back, as
-        // `spendChallenge` does: a second send that arrives while the first is uncommitted
-        // waits on the key, then finds it taken, at the level the connection starts at (0267).
-        const stored = await tx
-          .insert(submissions)
-          .values({
-            id: record.id,
-            formId: record.formId,
-            formVersionId: record.formVersionId,
-            data: record.data,
-            submittedAt: new Date(record.submittedAt),
-          })
-          .onConflictDoNothing({ target: submissions.id })
-          .returning({ id: submissions.id })
-        if (stored.length === 0) return false
+      try {
+        return await db.transaction(async (tx): Promise<InsertedSubmission> => {
+          // First, and the answer to whether anything else is written. The id is the one the
+          // response's token names, so a conflict on the primary key is that response sent
+          // again (0169). `ON CONFLICT DO NOTHING` and look at what came back, as
+          // `spendChallenge` does: a second send that arrives while the first is uncommitted
+          // waits on the key, then finds it taken, at the level the connection starts at (0267).
+          const stored = await tx
+            .insert(submissions)
+            .values({
+              id: record.id,
+              formId: record.formId,
+              formVersionId: record.formVersionId,
+              data: record.data,
+              submittedAt: new Date(record.submittedAt),
+            })
+            .onConflictDoNothing({ target: submissions.id })
+            .returning({ id: submissions.id })
+          if (stored.length === 0) return { stored: false, reason: 'id_taken' }
 
-        if (queued !== undefined && queued.length > 0) {
-          await tx.insert(deliveries).values(
-            queued.map((delivery) => ({
-              id: delivery.id,
-              webhookId: delivery.webhookId,
-              submissionId: delivery.submissionId,
-              eventId: delivery.eventId,
-              body: delivery.body,
-              attempt: delivery.attempt,
-              nextAttemptAt: new Date(delivery.nextAttemptAt),
-              state: delivery.state,
-              lastError: delivery.lastError,
-            })),
-          )
-        }
-
-        if (claimFileIds !== undefined && claimFileIds.length > 0) {
-          // In the same transaction, and only from `stored`: two concurrent
-          // submissions naming the same file both pass the check made outside
-          // the transaction, and this is where the second one loses. The row
-          // count is what says it lost — an UPDATE that matched nothing is not
-          // an error in SQL, so it has to be looked at.
-          const claimed = await tx
-            .update(files)
-            .set({ state: 'claimed', submissionId: record.id })
-            .where(and(inArray(files.id, [...claimFileIds]), eq(files.state, 'stored')))
-            .returning({ id: files.id })
-
-          if (claimed.length !== claimFileIds.length) {
-            throw new Error(
-              'A file this submission names was claimed by another one first. Rolling back, so the submission does not reference bytes it does not own.',
+          if (queued !== undefined && queued.length > 0) {
+            await tx.insert(deliveries).values(
+              queued.map((delivery) => ({
+                id: delivery.id,
+                webhookId: delivery.webhookId,
+                submissionId: delivery.submissionId,
+                eventId: delivery.eventId,
+                body: delivery.body,
+                attempt: delivery.attempt,
+                nextAttemptAt: new Date(delivery.nextAttemptAt),
+                state: delivery.state,
+                lastError: delivery.lastError,
+              })),
             )
           }
-        }
 
-        // Last, and inside: a submission that rolled back must leave nothing
-        // behind saying it happened.
-        if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
-        return true
-      })
+          // Each file once, however often the response names it: the UPDATE matches a row once.
+          const named = [...new Set(claimFileIds ?? [])]
+          if (named.length > 0) {
+            // In the same transaction, and only from `stored`: two concurrent submissions naming
+            // the same file both pass the check made outside the transaction, and so does one
+            // naming a file the collector takes meanwhile (0270). This is where they lose. The
+            // UPDATE that waited on the other's tests its condition again once that commits, finds
+            // the file `claimed` or `collecting`, and matches nothing — an UPDATE that matched
+            // nothing is not an error in SQL, so what came back has to be looked at.
+            const claimed = await tx
+              .update(files)
+              .set({ state: 'claimed', submissionId: record.id })
+              .where(and(inArray(files.id, named), eq(files.state, 'stored')))
+              .returning({ id: files.id })
+
+            if (claimed.length !== named.length) {
+              const got = new Set(claimed.map((row) => row.id))
+              throw new FilesTaken(named.filter((id) => !got.has(id)))
+            }
+          }
+
+          // Last, and inside: a submission that rolled back must leave nothing
+          // behind saying it happened.
+          if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
+          return { stored: true }
+        })
+      } catch (error) {
+        // Thrown above to roll the submission and its deliveries back, and the answer.
+        if (error instanceof FilesTaken) return { stored: false, reason: 'files_taken', files: error.files }
+        throw error
+      }
     },
 
     async hasSubmission(id) {
@@ -325,19 +333,26 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       return released.length === 1
     },
 
-    async abandonedFiles(beforeIso) {
-      // A claimed file belongs to a submission and is never rubbish, however
-      // old. Age is a reason to collect an unclaimed one, never a claimed one.
+    async markAbandonedFiles(beforeIso) {
+      // ONE statement that chooses the files and takes them, so that nothing comes between the
+      // two (0270). A claim that reached a row first is waited for, and the row tested again once
+      // it commits, which finds it claimed and leaves it; a claim that comes second waits for this,
+      // finds the file no longer `stored` and matches nothing — at the level the connection
+      // starts at (0267). A claimed file belongs to a submission and is never rubbish, however
+      // old; one already `collecting` is taken again whatever its age, since a pass took it and
+      // did not finish.
       const rows = await db
-        .select()
-        .from(files)
-        .where(and(ne(files.state, 'claimed'), lt(files.createdAt, new Date(beforeIso))))
+        .update(files)
+        .set({ state: 'collecting' })
+        .where(and(ne(files.state, 'claimed'), or(eq(files.state, 'collecting'), lt(files.createdAt, new Date(beforeIso)))))
+        .returning()
       return rows.map(toFileRecord)
     },
 
     async deleteFiles(ids) {
       if (ids.length === 0) return
-      await db.delete(files).where(inArray(files.id, [...ids]))
+      // Only a file a pass took: one claimed, named here by mistake, keeps its row.
+      await db.delete(files).where(and(inArray(files.id, [...ids]), eq(files.state, 'collecting')))
     },
 
     async webhooksForForm(formId) {
@@ -511,6 +526,20 @@ function toDeliveryRecord(row: typeof deliveries.$inferSelect) {
     nextAttemptAt: row.nextAttemptAt.toISOString(),
     state: row.state as 'pending' | 'delivered' | 'dead',
     lastError: row.lastError,
+  }
+}
+
+/**
+ * Thrown inside `insertSubmission`'s transaction when a file it names could not be claimed, and
+ * caught outside it: drizzle rolls a transaction back only on a throw, and this one carries which
+ * files, for the answer.
+ */
+class FilesTaken extends Error {
+  readonly files: readonly string[]
+
+  constructor(files: readonly string[]) {
+    super('A file this submission names is no longer stored: another submission claimed it, or the collector took it.')
+    this.files = files
   }
 }
 

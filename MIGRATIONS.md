@@ -510,6 +510,46 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## The collector takes a file before it removes its bytes, and a claim that finds it taken is refused (Unreleased)
+
+**The database.** Nothing to run. A file has a fourth state, `collecting`, and the server's first
+start of this release replaces the check on `files.state` with one that admits it, once: it drops
+the check every release through `0.15.0` made, `files_state_check`, and adds `files_state_known`
+`NOT VALID`, so it reads no row — every row satisfies the narrower check it replaces. Both take a
+lock on `files` for as long as the statements run, which holds back uploads and claims meanwhile.
+A database whose `files` table carries a check of your own on `state`, under another name, keeps
+it, and refuses the new state until you drop it. Rolled back to `0.15.0`, the server keeps the
+wider check and has its window again; a file a pass took and did not finish is one that release's
+collector deletes, being unclaimed and a day old, and its claim does not take, not being `stored` —
+read from its code
+([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+
+**If you implement `Storage` yourself**, rather than using `@formancy/server`'s PostgreSQL one,
+three methods change and a file's state has a fourth value. Each refusal below writes nothing.
+
+| Method | Was | Is |
+|---|---|---|
+| `markAbandonedFiles(beforeIso)` | `abandonedFiles(beforeIso)`, a read | **one atomic conditional write**: every file that is neither `claimed` nor `collecting` and was created before `beforeIso` becomes `collecting`; it returns those and every file already `collecting`, whatever its age |
+| `deleteFiles(ids)` | deleted the named rows | deletes only those still `collecting` |
+| `insertSubmission(…)` | returned `false` for a taken id, and threw when it claimed fewer files than it named | returns `{ stored: true }`, `{ stored: false, reason: 'id_taken' }` — decided first — or `{ stored: false, reason: 'files_taken', files }`, naming the files it named that are not `stored`. A file named twice is claimed once |
+
+`markAbandonedFiles` must be one statement, like `publishVersion` and the claim: a read of the files
+followed by a write on the strength of it is the window this closes. On PostgreSQL, a conditional
+`UPDATE … RETURNING`; a claim waiting on it, at `READ COMMITTED`, then finds the file no longer
+`stored`. A file taken must never become claimable again, since some of its bytes may be gone, and
+a taken file whatever its age is returned again, so a pass that died is finished by the next.
+
+A storage keeping the old names fails to compile. **A caller that tested the boolean
+`insertSubmission` returned**, as `if (!stored)`, still compiles, and is never told it was refused:
+an object is never false. Read `stored`. A `switch` over `FileRecord.state` naming every state
+stops compiling until it names `collecting`. `createMemoryStorage` in `@formancy/server-core` is a
+second implementation to read beside your own, and the repository's
+`packages/server-core/src/claim-race.test.ts` and `uploads.test.ts` say what each condition prevents.
+
+**A client may see one new answer.** A response naming a file that another response claimed, or
+the collector took, after the server checked it is refused `422` with `unknown_file:<id>` — where it
+was a `500`, or a `201` whose file was then collected. A response naming one file twice is stored.
+
 ## A publish moves a form only from the version it read (0.15.0)
 
 **The database.** Nothing to run: the condition reads `forms.current_version_id` and the unique

@@ -209,18 +209,10 @@ export async function createSubmission(
     formId: current.formId,
     data: canonical,
   })
-  if (!claimable.ok) {
-    return {
-      ok: false,
-      kind: 'invalid',
-      errors: {
-        _files: [`unknown_file:${claimable.unknown.join(',')}`],
-      },
-    }
-  }
+  if (!claimable.ok) return unknownFiles(claimable.unknown)
 
   const at = deps.nowIso()
-  const stored = await deps.storage.insertSubmission(
+  const written = await deps.storage.insertSubmission(
     {
       id,
       formId: current.formId,
@@ -252,8 +244,19 @@ export async function createSubmission(
       },
     },
   )
+  if (written.stored) return { ok: true, id, canonicalData: canonical }
   // Two sends of one response at once both found nothing stored above; the storage decided
   // which of them it is, and wrote nothing at all for the other.
-  if (!stored) return { ok: false, kind: 'token_spent', id }
-  return { ok: true, id, canonicalData: canonical }
+  if (written.reason === 'id_taken') return { ok: false, kind: 'token_spent', id }
+  // A file checked above was claimed by another response, or taken by the collector, before
+  // this one's claim: refused as a retry would be, with nothing written (0270).
+  return unknownFiles(written.files)
+}
+
+/**
+ * The refusal for a response naming files it cannot claim — none there, another form's, or no
+ * longer `stored` — whether the check finds them so or the claim does.
+ */
+function unknownFiles(ids: readonly string[]): SubmissionOutcome {
+  return { ok: false, kind: 'invalid', errors: { _files: [`unknown_file:${ids.join(',')}`] } }
 }

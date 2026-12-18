@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import postgres from 'postgres'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import type { FastifyRateLimitStore } from '@fastify/rate-limit'
 import { schemaHash } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
@@ -150,7 +150,7 @@ function claimedByAnother(uploaded: Uploaded, submissionId: string) {
 }
 
 /** A response naming `uploaded` sent through the route, with the token its form hands out; `id` is the one it would be stored under. */
-async function aResponse(app: FastifyInstance, uploaded: Uploaded): Promise<{ id: string; send: () => ReturnType<FastifyInstance['inject']> }> {
+async function aResponse(app: FastifyInstance, uploaded: Uploaded): Promise<{ id: string; send: () => Promise<LightMyRequestResponse> }> {
   const token = (await app.inject({ method: 'GET', url: `/f/${uploaded.path}` })).json<{ submissionToken: string }>().submissionToken
   return {
     id: token.slice(0, token.indexOf('.')),
@@ -174,7 +174,7 @@ async function whereIs(uploaded: Uploaded): Promise<{ row: { state: string; subm
 }
 
 /** What a promise came to, read as it is started: a rejection nobody listens for yet fails the whole run. */
-function settled<T>(pending: Promise<T>): Promise<{ value: T } | { error: unknown }> {
+function outcome<T>(pending: Promise<T>): Promise<{ value: T } | { error: unknown }> {
   return pending.then(
     (value) => ({ value }),
     (error: unknown) => ({ error }),
@@ -220,7 +220,7 @@ async function aQueuedDelivery(): Promise<{ webhook: WebhookRecord; delivery: De
   const stored = await base.insertSubmission({ id: submissionId, formId, formVersionId: versionId, data: {}, submittedAt: new Date().toISOString() }, [
     delivery,
   ])
-  expect(stored).toBe(true)
+  expect(stored).toEqual({ stored: true })
   return { webhook, delivery }
 }
 
@@ -313,8 +313,8 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     })
 
     test('the storage writes nothing for it, no delivery and no audit row, and answers that it did not', async () => {
-      // The port's half of the case above: `insertSubmission` answers false and writes nothing else
-      // (0169), so no webhook goes out about a response stored once. At the stricter levels it threw
+      // The port's half of the case above: `insertSubmission` answers that the id is taken and
+      // writes nothing else (0169), so no webhook goes out about a response stored once. At the stricter levels it threw
       // 40001 instead, which is the 500 above.
       const { formId, versionId } = await aForm()
       const webhook: WebhookRecord = { id: randomUUID(), formId, url: 'https://example.org/hook', secret: 'secret', consecutiveFailures: 0, openedAt: null }
@@ -347,7 +347,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       await racing.waitingForALock('insert into "submissions"')
       await ending('commit')
 
-      expect(await stored).toBe(false)
+      expect(await stored).toEqual({ stored: false, reason: 'id_taken' })
       expect(await sql`SELECT 1 FROM deliveries WHERE id = ${delivery.id}`).toHaveLength(0)
       expect(await sql`SELECT 1 FROM audit_log WHERE id = ${audit.id}`).toHaveLength(0)
     })
@@ -562,7 +562,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     await sql`UPDATE files SET created_at = now() - interval '25 hours' WHERE id = ${id}`
     const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${id}`)
 
-    const taken = settled(storage().markAbandonedFiles(later(-24 * 3_600_000)))
+    const taken = outcome(storage().markAbandonedFiles(later(-24 * 3_600_000)))
     await racing.waitingForALock('update "files"')
     await ending('commit')
 
@@ -579,7 +579,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     await sql`UPDATE files SET state = 'collecting' WHERE id = ${id}`
     const ending = await racing.inFlight((tx) => tx`DELETE FROM files WHERE id = ${id}`)
 
-    const deleted = settled(storage().deleteFiles([id]))
+    const deleted = outcome(storage().deleteFiles([id]))
     await racing.waitingForALock('delete from "files"')
     await ending('commit')
 
@@ -610,7 +610,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     })
 
     /** One pass of the collector, as its timer runs one, with its default day, on the server's pool. */
-    const aPass = (through: FileStore = store) => settled(collectFiles(storage(), through, new Date(), 24))
+    const aPass = (through: FileStore = store) => outcome(collectFiles(storage(), through, new Date(), 24))
 
     /** The refusal a response naming a file it cannot claim is given, sent again or not. */
     const unknownFile = (uploaded: Uploaded) => ({
@@ -784,7 +784,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       }
       const audit = { id: randomUUID(), at: new Date().toISOString(), action: 'submission.created' as const, subject: id }
 
-      const stored = settled(
+      const stored = outcome(
         storage().insertSubmission(
           {
             id,
@@ -822,7 +822,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       expect({ status: reply.statusCode, body: reply.json() }).toEqual(unknownFile(withBytes))
       const id = randomUUID()
       const record = { id, formId: withBytes.formId, formVersionId: withBytes.versionId, data: {}, submittedAt: new Date().toISOString() }
-      expect(await settled(storage().insertSubmission(record, [], [withBytes.file.id]))).toEqual({
+      expect(await outcome(storage().insertSubmission(record, [], [withBytes.file.id]))).toEqual({
         value: { stored: false, reason: 'files_taken', files: [withBytes.file.id] },
       })
 
@@ -994,37 +994,4 @@ describe('the harness', () => {
     // file's timeout, minutes on, instead of the statement that failed.
     await expect(racing.inFlight((tx) => tx`SELECT 1 / 0`)).rejects.toThrow(/division by zero/)
   }, 5_000)
-})
-
-describe('two writes to one row this file does not settle', () => {
-  test("a file the collector listed and a submission then claimed is deleted under its claim: B10's residual, asserted so that closing it is deliberate", async () => {
-    // The collector reads the files nobody claimed, removes their bytes one at a time, then deletes
-    // their rows by id. A stored file older than its day can still be claimed — the claim asks only
-    // that it be `stored` — and a submission that claims it between the read and the delete is
-    // accepted and loses it. Not a matter of the level: the delete names the file, which is there.
-    const { formId, versionId } = await aForm()
-    const id = randomUUID()
-    await base.insertFile({
-      id,
-      formId,
-      name: 'report.pdf',
-      size: 3,
-      contentType: 'application/pdf',
-      storageKey: `${formId}/${id}`,
-      state: 'stored',
-      createdAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
-      submissionId: null,
-      receivingUntil: null,
-    })
-    const listed = await base.abandonedFiles(new Date(Date.now() - 24 * 3_600_000).toISOString())
-    expect(listed.map((file) => file.id)).toContain(id)
-
-    const submissionId = randomUUID()
-    const submission = { id: submissionId, formId, formVersionId: versionId, data: {}, submittedAt: new Date().toISOString() }
-    expect(await base.insertSubmission(submission, [], [id])).toBe(true)
-    await base.deleteFiles([id])
-
-    expect(await base.hasSubmission(submissionId)).toBe(true)
-    expect(await base.getFile(id)).toBeUndefined()
-  })
 })

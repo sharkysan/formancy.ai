@@ -11,19 +11,25 @@ import type { WorkerLog } from './server-log.js'
  * Without this they stay forever, and a disk that fills up for a reason nobody
  * is watching is the most tedious kind of outage.
  *
- * **Bytes first, then the row.** A row with no bytes is a broken reference and
+ * **Taken first, then the bytes, then the row.** A pass takes the files it will
+ * collect before it removes anything — one conditional write, to `collecting` —
+ * and a submission can claim only a file that is `stored`. A file a submission
+ * could still claim while its bytes went was a submission answered `201` with an
+ * attachment about to be gone, which nothing said (0270).
+ *
+ * **Bytes before the row.** A row with no bytes is a broken reference and
  * shows up the moment anybody tries to download it. Bytes with no row are
  * invisible: nothing will ever look for them again, and the disk fills up
  * silently. Of the two ways to be interrupted halfway, the first is the one
- * you find out about.
+ * you find out about — and a row taken and not yet deleted is one the next
+ * pass takes again, and finishes.
  *
  * The same shape as the outbox worker, for the same reasons: a timer in the
  * server process rather than a queue library, one pass at a time, and a
  * thrown pass complains and comes back rather than stopping the timer. It is
- * likewise not a distributed job — `abandonedFiles` takes no lock, so two
- * replicas would both try to delete the same file. That is harmless here,
- * unlike a webhook sent twice, because deleting a file twice is deleting it
- * once.
+ * likewise not a distributed job: two replicas' passes both take a file the
+ * other took, and both try to delete it. That is harmless here, unlike a
+ * webhook sent twice, because deleting a file twice is deleting it once.
  */
 export interface CollectorHandle {
   stop: () => void
@@ -70,14 +76,15 @@ export function startFileCollector(
  * run exactly one, against a real database, while another request's write is in flight.
  */
 export async function collectFiles(storage: Storage, store: FileStore, now: Date, afterHours: number): Promise<void> {
-  const abandoned = await collectAbandonedFiles(storage, now, afterHours)
-  if (abandoned.length === 0) return
+  // Taken before a byte goes, so that no submission can claim one of them from here on.
+  const taken = await collectAbandonedFiles(storage, now, afterHours)
+  if (taken.length === 0) return
 
   const removed: string[] = []
-  for (const file of abandoned) {
+  for (const file of taken) {
     // One at a time, and the row only once its bytes are gone. A failure
-    // partway leaves the rest for the next pass rather than losing track
-    // of what was already done.
+    // partway leaves the rest taken, for the next pass to finish, rather
+    // than losing track of what was already done.
     await store.remove(file.storageKey)
     removed.push(file.id)
   }

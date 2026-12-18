@@ -286,8 +286,10 @@ export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
       size integer NOT NULL,
       content_type text NOT NULL,
       storage_key text NOT NULL,
+      -- 'collecting': taken by the collector, so that no submission can claim
+      -- it while its bytes are removed (0270).
       state text NOT NULL DEFAULT 'offered'
-        CHECK (state IN ('offered', 'stored', 'claimed')),
+        CONSTRAINT files_state_known CHECK (state IN ('offered', 'stored', 'claimed', 'collecting')),
       created_at timestamptz NOT NULL,
       -- RESTRICT for the same reason a delivery uses it: the row is the record
       -- that something was attached, and deleting the submission must not
@@ -300,10 +302,25 @@ export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
       CONSTRAINT files_one_submission UNIQUE (id, submission_id)
     )`
   // One request receives a file's bytes at a time (0153): until this instant, or nobody
-  // while it is null. A lease rather than a fourth state, so the CHECK above stands and a
-  // request that died holding it holds it only until it runs out. Added here rather than
+  // while it is null. A lease rather than a state of its own, so a request that died
+  // holding it holds it only until it runs out. Added here rather than
   // in the CREATE so a database from before it gains the column on start.
   await sql`ALTER TABLE files ADD COLUMN IF NOT EXISTS receiving_until timestamptz`
+  // A database from before `collecting` (0270) has the check the CREATE above made in every
+  // release through 0.15.0, three states under the name PostgreSQL gives a column's check:
+  // replaced here, once, so that it gains the state on start. NOT VALID, so the replacement reads
+  // no row under the lock it takes, which holds back every upload and every claim meanwhile —
+  // every row there already satisfies the narrower check it replaces.
+  await sql`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'files'::regclass AND conname = 'files_state_known') THEN
+        ALTER TABLE files DROP CONSTRAINT IF EXISTS files_state_check;
+        ALTER TABLE files ADD CONSTRAINT files_state_known
+          CHECK (state IN ('offered', 'stored', 'claimed', 'collecting')) NOT VALID;
+      END IF;
+    END
+    $$`
   await sql`
     CREATE INDEX IF NOT EXISTS files_abandoned
       ON files (created_at) WHERE state <> 'claimed'`

@@ -596,21 +596,28 @@ rest):
   for each connection — a connection pooler that drops a startup parameter it does not know, a login
   trigger. One connection of the storage's, once — 0267 lists what that cannot see.
 
-**Three races the level does not decide**, and the rule does not claim:
+**One race the level does not decide**, and the rule does not claim: **two accounts made for one
+email at once.** The second waits on the first's uncommitted row and is then refused `23505`, at
+every level — raced, and the same before 0267 as after.
 
-- **Two accounts made for one email at once.** The second waits on the first's uncommitted row and
-  is then refused `23505`, at every level — raced, and the same before 0267 as after.
-- **Two different responses naming one file.** The loser's claim matches no row and it throws to roll
-  its submission back: a `500` at every level, read from the code.
-- **The collector and a submission's claim.** A pass reads the unclaimed files and later deletes them
-  by id, removing their bytes in between; a submission claiming one in that window loses it (B10 in
-  the safety analysis). Not a single statement, so not a row count: a read, and a write on the
-  strength of it, the shape the first paragraph's statements are written to avoid.
+Two more were listed here until
+[0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md), and are now
+decided as every other write is, each a single conditional statement whose row count is the answer:
+
+- **Two different responses naming one file.** The loser's claim waits on the other's, matches no row
+  once it commits, and is refused `422` with `unknown_file` and nothing written. It threw to roll its
+  submission back, a `500`.
+- **The collector and a submission's claim.** A pass takes the files it will collect, `collecting`,
+  in one `UPDATE` before it removes any bytes, and a claim takes only a file that is `stored`, so
+  whichever reaches the row second waits and matches nothing (§6.6). The pass read the unclaimed files
+  and deleted them by id later, removing their bytes in between: a read, and a write on the strength
+  of it, the shape the first paragraph's statements are written to avoid, and a submission claiming
+  one in that window lost it (B10 in the safety analysis).
 
 `racing-writes.integration.test.ts` races every write whose answer depends on the level, at all
 three levels, with the other request's transaction open and the write under test reported blocked by
 it before it commits, using the harness in `packages/server/src/testing/in-flight.ts` that the
 publish's suite shares — the deployment's level set on a role, the write made on the server's pool
-connected as it; the email's race too, and the collector's, asserted as it stands. A new `UPDATE`,
+connected as it; the email's race too, and the collector's pass against a claim, each way round. A new `UPDATE`,
 `DELETE` or upsert is at the level because its connection is — and is raced only once somebody adds
 its case there.

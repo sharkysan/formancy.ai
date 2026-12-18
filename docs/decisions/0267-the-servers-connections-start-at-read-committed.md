@@ -257,6 +257,13 @@ and throws to roll its submission back — read from the code, not run here; and
 deleting a file a submission has just claimed (B10). It says nothing about a host's own queries on
 the database.
 
+> **Noted on 2026-12-18, after `0.15.0`.** Two of those three are now decided as this record's
+> writes are, each a single conditional statement whose row count is the answer, at `READ
+> COMMITTED`: the collector takes a file before it removes its bytes, and a claim that matches fewer
+> files than it names is refused `422`, not thrown
+> ([0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). The account's email is
+> the one that remains.
+
 ## Alternatives considered
 
 **Name the level on every write, in a transaction of its own, through one function the adapters

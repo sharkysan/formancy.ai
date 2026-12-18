@@ -6,11 +6,12 @@ import type { FileRecord, FormRecord, Storage } from './ports.js'
 import type { FormSchema } from '@formancy/spec'
 
 /**
- * The file lifecycle, which is three states and one rule.
+ * The file lifecycle, which is four states and one rule.
  *
  * A file is **offered** when somebody asks where to put one, **stored** once
  * the bytes arrive, and **claimed** when a submission that references it is
- * accepted. The rule: a file that is never claimed is rubbish, and rubbish
+ * accepted — or **collecting** once the collector has taken it, never to be
+ * claimed (0270). The rule: a file that is never claimed is rubbish, and rubbish
  * that is never collected is a disk filling up in a way nobody is watching.
  *
  * The claim happens inside the submission's own transaction, so a submission

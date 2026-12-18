@@ -1251,6 +1251,24 @@ describe('uploaded files', () => {
     await expect(sql`UPDATE files SET state = 'gone' WHERE id = ${id}`).rejects.toMatchObject({ code: '23514' })
   })
 
+  test('the collector deletes only the rows of files it took: a claimed file named to it keeps its row', async () => {
+    // The rows go once their bytes have. A claimed file's row deleted by an id handed in by mistake
+    // would be a submission's attachment gone, its bytes left in the store where nothing looks (0270).
+    const file = await upload()
+    const submitted = await app.inject({
+      method: 'POST',
+      url: '/f/claim/submissions',
+      headers: { [SCHEMA_HASH_HEADER]: hash, ...(await handedOut('claim')) },
+      payload: { reference: 'E-1', evidence: [file] },
+    })
+    expect(submitted.statusCode).toBe(201)
+
+    await createPostgresStorage(sql).deleteFiles([file['id'] as string])
+
+    const rows = await sql`SELECT state FROM files WHERE id = ${file['id'] as string}`
+    expect(rows[0]?.['state']).toBe('claimed')
+  })
+
   test('a response with a file, sent again, is told it was sent rather than that its file is unknown', async () => {
     // The first send claimed the file. A claim checked before the token would call it unknown,
     // and a respondent told their attachment is missing uploads it again for nothing.
