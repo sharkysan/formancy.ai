@@ -3,12 +3,6 @@ import { namedFileIds } from '@formancy/server-core'
 import type { FormSchema } from '@formancy/spec'
 import { isUuid } from './column-values.js'
 
-/**
- * Any number nothing else in the database takes an advisory lock by: the first start of 0271 holds it
- * while it makes `draft_files` and fills it. Exported for the test of two first starts at once.
- */
-export const DRAFTS_FILES_UPGRADE_LOCK = 2_710_271
-
 /** How many drafts the upgrade reads at a time. Exported, so that a test can seed one page more. */
 export const BACKFILL_PAGE = 500
 
@@ -24,22 +18,32 @@ type DraftRow = { form_id: string; id: string; form_version_id: string; data: un
  *
  * In one transaction with the table's creation, so the table exists if and only if it is filled: a
  * start that fails half-way leaves no table, and the next start makes it again. Two replicas making
- * their first start at once both find no table; the second waits on the advisory lock for the first,
- * then finds the table there and its holds made.
+ * their first start at once do not both make it: the second waits for the first's lock on the whole
+ * schema (0272), then finds the table there and its holds made.
+ *
+ * `session` is that start's own connection, which a `BEGIN` here holds the transaction on, as
+ * postgres.js allows on a reserved connection; `sql.begin` would take another of the pool's, outside
+ * the lock, and wait for ever on a pool of one.
  *
  * Its own module because it changes for its own reason — how a database from before 0271 is brought
  * to it — and runs once for a database, where the rest of the schema's start runs on every start.
  */
-export async function holdDraftsFiles(sql: postgres.Sql): Promise<void> {
-  await sql.begin(async (tx) => {
-    await tx`SELECT pg_advisory_xact_lock(${DRAFTS_FILES_UPGRADE_LOCK}::bigint)`
-    const [existing] = await tx<{ name: string | null }[]>`SELECT to_regclass('draft_files')::text AS name`
-    if (existing?.name != null) return
+export async function holdDraftsFiles(session: postgres.ISql): Promise<void> {
+  const [existing] = await session<{ name: string | null }[]>`SELECT to_regclass('draft_files')::text AS name`
+  if (existing?.name != null) return
 
-    await makeTheTable(tx)
-    await holdWhatDraftsName(tx)
-    await keyTheTable(tx)
-  })
+  await session`BEGIN`
+  try {
+    await makeTheTable(session)
+    await holdWhatDraftsName(session)
+    await keyTheTable(session)
+    await session`COMMIT`
+  } catch (error) {
+    // Back to no table, so the next start makes it again; and the session out of its failed
+    // transaction before the start lets it go.
+    await session`ROLLBACK`
+    throw error
+  }
 }
 
 /** The table, without its foreign keys: those come after the reading (`keyTheTable`). */

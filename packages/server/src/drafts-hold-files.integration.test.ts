@@ -360,10 +360,10 @@ describe('a saved draft holds its files, through the routes', () => {
     expect(await at(file)).toEqual(gone(file))
   })
 
-  test("the draft's response releases what it did not claim: that file is collected a day after the draft's last save", async () => {
+  test("the draft's response releases what it did not claim: that file is collected a day after the save that took hold of it", async () => {
     // A response sent with the draft's token is the draft finished. Left held, a file it left out
     // stayed until the draft expired, a month on; released and stamped afresh, its day would start
-    // again at the send. Neither: it is rubbish from the draft's last save.
+    // again at the send. Neither: it is rubbish from the save that took hold of it.
     const { path } = await aForm(storage)
     const sent = await anUpload(app, path)
     const left = await anUpload(app, path)
@@ -666,9 +666,9 @@ describe.each(LEVELS)("a draft's save, its expiry, a pass and a claim at once, t
       expect(await whereIs(file)).toEqual({ row: { state: 'claimed', submission_id: theirs }, bytes: true })
     })
 
-    test("and when the claim rolls back, the file's day counts from the draft's last hold, the sweep having left it unstamped", async () => {
+    test("and when the claim rolls back, the file's day counts from its last stamp, the sweep having left it unstamped", async () => {
       // The price of a sweep that never waits: the file the claim was writing is released without its
-      // stamp, so its day counts from the save that last held it. Here that save was two days ago, and
+      // stamp, so its day counts from the save that took hold of it. Here that was two days ago, and
       // the next pass collects the file.
       const { formId, versionId, file } = await anExpiredDraftHolding()
       await sql`UPDATE files SET last_held_at = now() - interval '2 days' WHERE id = ${file.id}`

@@ -147,6 +147,9 @@ A pool of your own, instead of `openDatabase`'s, must ask for the level — merg
 `createPostgresStorage` throws as it is made; then run `confirmReadCommitted(pool)` and
 `bootstrapSchema(pool)` where you start
 ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
+`bootstrapSchema` reserves one of the pool's connections while it runs and waits there for any other
+start making the schema, so two replicas started together take turns rather than one failing
+([0272](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 ## Behind a reverse proxy
 
@@ -303,6 +306,16 @@ it.
 **If you grant the application's role privileges table by table**, it needs `SELECT`, `INSERT`,
 `UPDATE` and `DELETE` on `rate_limit_counters`. Without them every count fails: nobody can sign
 in, and the public plane has no limit at all.
+
+**Replicas started at once take turns making the schema.** Every start makes the schema, or brings
+a database from an earlier release to this one, behind one lock every start waits on, so two
+replicas started together — a first deployment, an upgrade of all of them — both start, one after
+the other; through `0.15.0` one of the two failed
+([0272](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
+A start waits for the whole of another's, which on the first start of a release that reads every
+draft is as long as that reading takes. The lock belongs to a database session, so a connection
+pooler between the server and PostgreSQL must give the server sessions, not a server connection per
+transaction: with one, the lock can outlive the start that took it, and the next start waits for it.
 
 Two things still want one replica: webhooks, because the outbox takes no row lock and every
 replica delivers each one, and the local file store, which the

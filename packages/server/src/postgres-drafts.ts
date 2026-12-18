@@ -15,7 +15,8 @@ const SWEEP_BATCH = 500
  * because `postgres-storage.ts` would otherwise have crossed the size budget with it.
  *
  * What each write locks, in order, is the argument: a save takes the draft's row, then the rows of
- * the files it holds and lets go of, in one statement, then the draft's holds; a response's claim
+ * the files it takes hold of anew and lets go of, in one statement, then the draft's holds; a
+ * response's claim
  * takes the files' rows, then the holds of the draft it was sent from. Both take files before holds,
  * so neither can hold what the other waits for, except two files taken in opposite orders — the
  * cost 0270 accepted for two claims, and accepted again here.
@@ -45,24 +46,38 @@ export function draftsStorage(db: PostgresJsDatabase): Pick<Storage, 'keepDraft'
             set: { formVersionId: record.formVersionId, data: record.data, updatedAt: at, expiresAt: new Date(record.expiresAt) },
           })
 
-        // The files it names that it can hold, and those it held and lets go of, stamped in ONE
-        // statement: the stamp is what a pass meets. A take that reaches a file after this commits
-        // tests the file's own row again and finds it held a moment ago; one that reached it first
-        // is waited for, and leaves the file `collecting`, which this then does not match. Only a
-        // file of the draft's own form that is `stored` is held, as only such a file is claimed.
+        // Only a file of the draft's own form that is `stored` is held, as only such a file is claimed.
         const holding = tx
           .select({ fileId: draftFiles.fileId })
           .from(draftFiles)
           .where(and(eq(draftFiles.formId, record.formId), eq(draftFiles.draftId, record.id)))
-        const naming = ids.length === 0 ? undefined : inArray(files.id, ids)
+        const holdable = and(eq(files.formId, record.formId), eq(files.state, 'stored'))
+
+        // The files it held and still names, read and not written: a hold already made is in the
+        // snapshot of every take that begins after it, and one that began before it was decided by
+        // the stamp the hold was made with. Stamped again by every autosave, each would be a new
+        // version of its row every few seconds, for nothing.
+        const kept =
+          ids.length === 0
+            ? []
+            : await tx
+                .select({ id: files.id })
+                .from(files)
+                .where(and(holdable, inArray(files.id, ids), inArray(files.id, holding)))
+
+        // The files it takes hold of anew, and those it lets go of, stamped in ONE statement: the
+        // stamp is what a pass meets. A take that reaches a file after this commits tests the file's
+        // own row again and finds it held a moment ago; one that reached it first is waited for, and
+        // leaves the file `collecting`, which this then does not match.
+        const taking = ids.length === 0 ? undefined : and(inArray(files.id, ids), notInArray(files.id, holding))
+        const releasing = ids.length === 0 ? inArray(files.id, holding) : and(inArray(files.id, holding), notInArray(files.id, ids))
         const stamped = await tx
           .update(files)
           .set({ lastHeldAt: at })
-          .where(and(eq(files.formId, record.formId), eq(files.state, 'stored'), or(naming, inArray(files.id, holding))))
+          .where(and(holdable, or(taking, releasing)))
           .returning({ id: files.id })
-        const wanted = new Set(ids)
-        const kept = new Set(stamped.map((row) => row.id).filter((id) => wanted.has(id)))
-        const held = ids.filter((id) => kept.has(id))
+        const holds = new Set([...kept, ...stamped].map((row) => row.id))
+        const held = ids.filter((id) => holds.has(id))
 
         // Then the holds, made exactly the files it holds now.
         await tx

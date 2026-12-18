@@ -234,9 +234,9 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
 
           // The draft it was sent from lets go of its files: its id is the submission's (0169), and
           // what the response did not claim is no longer the draft's to keep. Unstamped, so a file
-          // it left out is rubbish from the draft's last save, as it would have been had the draft
-          // been saved without it; and after the claim, so that this takes the files before the
-          // holds, in the order a save does (0271).
+          // it left out is rubbish from its last stamp, the save that took hold of it, and its day
+          // does not start again at the send; and after the claim, so that this takes the files
+          // before the holds, in the order a save does (0271).
           await tx.delete(draftFiles).where(and(eq(draftFiles.formId, record.formId), eq(draftFiles.draftId, record.id)))
 
           // Last, and inside: a submission that rolled back must leave nothing

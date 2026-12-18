@@ -32,7 +32,7 @@ export function createMemoryStorage(): Storage {
   const files = new Map<string, FileRecord>()
   const examples = new Map<string, ExamplesRecord>()
   // What the real `draft_files` and `files.last_held_at` hold: the files each draft holds, by the
-  // draft's form and id, and when a draft last held or released each file (0271).
+  // draft's form and id, and when a draft last took hold of each file or let go of it (0271).
   const holds = new Map<string, Set<string>>()
   const lastHeld = new Map<string, string>()
   const heldByAnyDraft = (id: string): boolean => [...holds.values()].some((held) => held.has(id))
@@ -189,8 +189,8 @@ export function createMemoryStorage(): Storage {
       for (const file of files.values()) {
         if (file.state === 'claimed') continue
         if (file.state !== 'collecting') {
-          // A day from the later of its offer and its last hold or release, and never while a draft
-          // holds it (0271).
+          // A day from the later of its offer and its last stamp, and never while a draft holds it
+          // (0271).
           const since = lastHeld.get(file.id)
           if (file.createdAt >= beforeIso || (since !== undefined && since >= beforeIso) || heldByAnyDraft(file.id)) continue
         }
@@ -235,7 +235,7 @@ export function createMemoryStorage(): Storage {
       // saying it happened.
       if (audit !== undefined) audits.push({ ...audit })
       // And the draft it was sent from lets go of its files, unstamped: what the response left out is
-      // rubbish from the draft's last save (0271).
+      // rubbish from its last stamp, the save that took hold of it (0271).
       holds.delete(record.formId + ':' + record.id)
       return { stored: true }
     },
@@ -286,14 +286,17 @@ export function createMemoryStorage(): Storage {
 
     keepDraft: async (record, named) => {
       // One step, as the real transaction is: the draft, the files it holds now, and those it let go.
+      // Stamped: a file it takes hold of anew, and one it lets go of; one it held and still does is
+      // left as it was, as the real save leaves its row.
       const key = record.formId + ':' + record.id
       drafts.set(key, { ...record })
+      const before = holds.get(key) ?? new Set<string>()
       const held = [...new Set(named)].filter((id) => {
         const file = files.get(id)
         return file !== undefined && file.formId === record.formId && file.state === 'stored'
       })
-      for (const id of holds.get(key) ?? []) if (!held.includes(id)) stamp(id, record.updatedAt)
-      for (const id of held) stamp(id, record.updatedAt)
+      for (const id of before) if (!held.includes(id)) stamp(id, record.updatedAt)
+      for (const id of held) if (!before.has(id)) stamp(id, record.updatedAt)
       if (held.length === 0) holds.delete(key)
       else holds.set(key, new Set(held))
       return { held }

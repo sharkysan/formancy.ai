@@ -170,8 +170,9 @@ export const files = pgTable('files', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   submissionId: uuid('submission_id'),
   receivingUntil: timestamp('receiving_until', { withTimezone: true }),
-  // When a draft last held or released the file, from which the collector counts its day as well as
-  // from its offer (0271). Written by the save, so that a pass and a save meet on the file's row.
+  // When a draft last took hold of the file or let go of it, from which the collector counts its day
+  // as well as from its offer (0271). Written by the save, so that a pass and a save meet on the
+  // file's row.
   lastHeldAt: timestamp('last_held_at', { withTimezone: true }),
 })
 
@@ -199,7 +200,7 @@ export const submissions = pgTable('submissions', {
  * done, not a failure: `duplicate_object` is caught, and the start goes on rather than being
  * refused once.
  */
-export async function widenFileStates(sql: postgres.Sql): Promise<void> {
+export async function widenFileStates(sql: postgres.ISql): Promise<void> {
   await sql`
     DO $$
     BEGIN
@@ -215,11 +216,52 @@ export async function widenFileStates(sql: postgres.Sql): Promise<void> {
 }
 
 /**
+ * Any number nothing else in the database takes an advisory lock by: a start holds it for as long as
+ * it makes the schema, and every other start waits for it (0272).
+ */
+const SCHEMA_LOCK = 2_720_272
+
+/**
+ * Make the schema, or bring a database from an earlier release to this one: on every start, by
+ * `openDatabase`, or by a host composing the server and calling this itself.
+ *
+ * One start at a time
+ * ([0272](../../../docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)). The
+ * statements are written to be run again on a database that has what they make — `IF NOT EXISTS`,
+ * `CREATE OR REPLACE` — and were never safe beside themselves: two starts at once both find a table
+ * missing and both make it, or both replace a function, and one is refused, in every release before
+ * this one. So a start takes a lock every start waits on, and lets it go when the schema is made.
+ *
+ * A lock of the session, not of a transaction: each statement still commits on its own, as it always
+ * has, so no start holds a table's lock past its statement, and none is half of a deadlock with a live
+ * replica's requests — one transaction taking every table's lock in turn would be both. A session's
+ * lock is its connection's, so the start reserves one, runs every statement on it, and lets the lock
+ * go before the connection goes back to the pool. Should that last statement fail, the connection is
+ * gone, and the lock with it.
+ */
+export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
+  const session = await sql.reserve()
+  try {
+    await session`SELECT pg_advisory_lock(${SCHEMA_LOCK}::bigint)`
+    try {
+      await makeSchema(session)
+    } finally {
+      await session`SELECT pg_advisory_unlock(${SCHEMA_LOCK}::bigint)`
+    }
+  } finally {
+    session.release()
+  }
+}
+
+/**
  * Bootstrap DDL for the thin slice — drizzle-kit migrations arrive with the
  * lifecycle work; a self-hosted skeleton that creates its own tables on first
  * start is worth more right now than a migration pipeline.
+ *
+ * On the start's own session, under its lock: `ISql`, which runs statements and has no `begin`, since
+ * a transaction here is a `BEGIN` on that session, never one on another connection of the pool.
  */
-export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
+async function makeSchema(sql: postgres.ISql): Promise<void> {
   await sql`
     CREATE TABLE IF NOT EXISTS forms (
       id uuid PRIMARY KEY,

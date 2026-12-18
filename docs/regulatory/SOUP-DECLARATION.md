@@ -414,14 +414,30 @@ read from its code, which took files by their age alone from `0.2.0`, when files
 arrived. And **no release deletes a draft**: a draft and its answers are kept for ever, and its key,
 which has no expiry of its own, opens it for ever — where 0062 said a draft sweeper bounds it. A
 deployment on those releases keeps drafts as long as it keeps its database, unless it deletes them
-itself. Fixed after `0.15.0`: a saved draft holds the files it names, a file let go of is collected
-a day after its release, and a draft expires thirty days after its last save unless the deployment
-says otherwise, deleted by a sweeper — which is new behaviour that deletes data (SAFETY-ANALYSIS B16).
-A database upgraded to it counts its drafts' lifetime from the upgrade, and holds the files they
-already name from its first start; a `0.15.0` replica still running during a rolling upgrade keeps
-the old behaviour until it stops
+itself. Fixed after `0.15.0`: a saved draft holds the files it names, a file a re-save or the
+draft's expiry lets go of is collected a day after that release — one the draft's response left out,
+a day after the save that took hold of it — and a draft expires thirty days after its last save
+unless the deployment says otherwise, deleted by a sweeper — which is new behaviour that deletes
+data (SAFETY-ANALYSIS B16). A database upgraded to it counts its drafts' lifetime from the upgrade,
+and holds the files they already name from its first start; a `0.15.0` replica still running during
+a rolling upgrade keeps the old behaviour until it stops
 ([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md); SAFETY-ANALYSIS
 B10, B16, C5).
+
+**`@formancy/server` from `0.1.0` through `0.15.0` fails one of two starts made at once on one
+database.** Every start makes the schema with statements meant to be run again on a database that has
+what they make, not beside themselves: two starts at once both make a missing table, or both drop the
+trigger that keeps a published version from changing and make it again, and PostgreSQL refuses one —
+`duplicate key value violates unique constraint "pg_type_typname_nsp_index"` on a new database,
+`trigger "form_versions_immutable" for relation "form_versions" already exists` on one already made.
+That replica does not start; a start that failed leaves nothing the next one does not make, so it
+starts when it is started again. Reproduced on PostgreSQL on 2026-12-18, two starts at once on pools
+of their own, on a new database, one already made and one in `0.15.0`'s shape, with `main`'s code
+after `0.15.0` and 0271's statements; the failure on a database already made is at statements every
+release has unchanged. Each earlier release is read from its code: every tag from `0.1.0` makes its
+tables with `CREATE TABLE IF NOT EXISTS` and drops and makes that trigger again on each start. Fixed
+after `0.15.0`, where starts take turns behind one advisory lock
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md); SAFETY-ANALYSIS D22).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read

@@ -320,8 +320,8 @@ export interface Storage {
    * draft's token is stored under the draft's id
    * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)), and what it did not claim
    * is no longer the draft's to keep. The release does not restart a file's day: one the response
-   * left out is rubbish from the draft's last save, as it would have been had the draft been saved
-   * without it ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+   * left out is rubbish from its last stamp — the save that took hold of it, unless a draft took
+   * hold of it or let go of it since ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
    *
    * ATOMIC, as `spendChallenge` is and for its reason: two sends of one response, two responses
    * naming one file, or a response and the collector, each pass every check made before this, and
@@ -424,10 +424,10 @@ export interface Storage {
    * Take the files nobody claimed in time, so that no submission can claim one, and return them.
    *
    * Every file neither `claimed` nor `collecting` that was created before `beforeIso`, that no saved
-   * draft holds, and that no draft held or released at or after `beforeIso`, is moved to
+   * draft holds, and that no draft took hold of or let go of at or after `beforeIso`, is moved to
    * `collecting`; the files returned are those and every other already `collecting`, whatever its
    * age — one a pass took and did not finish. A file's day counts from the later of its offer and
-   * its last hold or release, so one a draft let go of is kept a day from then, not from its offer
+   * its last stamp, so one a draft let go of is kept a day from then, not from its offer
    * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). ATOMIC, as the claim in `insertSubmission` is and for
    * its reason: a claim and a pass both find a file `stored`, and only the storage can decide which
    * of them has it. One that reads the files and then moves them leaves a claim committed in
@@ -476,8 +476,9 @@ export interface Storage {
    *
    * A draft holds a file of its own form that is `stored`; any other id in `files` — a file taken,
    * claimed, not yet received, another form's, or none at all — is not held, and is left out of
-   * `held`. The files the draft held before and does not now are released. A file held or released
-   * is stamped with `record.updatedAt`, from which the collector counts its day
+   * `held`. The files the draft held before and does not now are released. A file it takes hold of
+   * anew, or lets go of, is stamped with `record.updatedAt`, from which the collector counts its day;
+   * one it held already and still holds is left as it was, since the hold was stamped when it was made
    * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
    *
    * ATOMIC, as the take is and for its reason: a save and a pass both find a file `stored`, and only
@@ -496,7 +497,7 @@ export interface Storage {
    * **The sweep never waits**, as the collector does not: a draft a save is writing, or a file a claim
    * is, is left to the next sweep rather than waited for, so a sweep can never be one half of a
    * deadlock with a respondent. A file left so is released all the same, without its stamp, and its
-   * day counts from the draft's last save. On PostgreSQL, `FOR UPDATE SKIP LOCKED`.
+   * day counts from its last one. On PostgreSQL, `FOR UPDATE SKIP LOCKED`.
    */
   deleteExpiredDrafts(nowIso: string): Promise<number>
   insertUser(record: UserRecord): Promise<void>

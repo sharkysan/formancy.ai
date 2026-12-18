@@ -34,18 +34,37 @@
       at `expires_at`, which did not exist, or because the save took no lock a take could meet
       (`no update "files" waited for a lock`). With the sweep's stamp waiting rather than skipping,
       the claim in flight failed at each level, the sweep reported waiting for the open write.
-    - *Two first starts at once*, outside the levels: without the advisory lock the second failed
-      `23505 duplicate key value violates unique constraint "pg_type_typname_nsp_index"`.
+    - *Two first starts at once* had a case here, for the upgrade's own advisory lock: without it
+      the second failed `23505 duplicate key value violates unique constraint
+      "pg_type_typname_nsp_index"`. The review of this record found the rest of the start failing
+      the same way, and 0272 put the whole start behind one lock; the case is
+      `concurrent-starts.integration.test.ts`'s now.
     - Added after the others, and failing with the release taken out of `insertSubmission`: a file
-      the draft's response left out was still held a day after the draft's last save.
+      the draft's response left out was still held a day after the save that took hold of it.
     - With the take reading no release stamp — `NOT EXISTS` alone — three route cases failed: a
       file let go of by a re-save, by the response, and by the expiry each went before its day.
+    - Added in review, with the hold's stamp two days old, so that it cannot pass for the release's:
+      a re-save releasing a file, which with the release's stamp taken out of the save went at the
+      next pass. Before it, every release case held and released seconds apart, and passed without
+      that stamp.
+    - Added in review, and failing on the code before it: a re-save keeping a file left the file's
+      row as it was, where every save wrote it again (`expected { version: '810', … } to deeply
+      equal { version: '809', … }`, its `xmin`).
+    - Added in review, for what only the memory storage had covered, each failing with one guard of
+      the PostgreSQL storage taken out: two drafts naming one file (a release taking every draft's
+      hold on it); a file put back within the day (no hold written); every kind of file a save
+      cannot hold (a file held whatever its state; and, asked with an id in no shape a uuid takes,
+      a `500`); a rebind keeping its expiry and releasing the file whose field went (an expiry
+      renewed by every write); and the upgrade reading past its first page, across forms (a cursor
+      comparing ids without their form, and a reading of one page only).
   - **`packages/server/src/racing-writes.integration.test.ts`**, its draft saved twice at once, now
     through `keepDraft` and asserting the later save's holds: three of three levels failed,
     `keepDraft is not a function`. The other 104 cases pass unchanged.
   - **`packages/server-core/src/draft-files.test.ts`**, new, on the memory storage, which models the
     same holds: thirteen of fourteen failed. The fourteenth, a save naming only files it holds says
-    nothing about files, is the twin of the save that names one it cannot hold.
+    nothing about files, is the twin of the save that names one it cannot hold. A fifteenth, added in
+    review, failed on the code before it: a file kept by a re-save and left out of the response went
+    a day after the save that took hold of it, not a day after the last autosave.
   - **`packages/server/src/background-work.test.ts`**: three of four failed with the draft sweeper
     not started. **`draft-sweeper.test.ts`** and **`draft-settings.test.ts`**, new, failed to load;
     once the sweeper existed, its case for a failed pass failed until `drafts.sweep.failed` was an
@@ -77,19 +96,23 @@ is `stored`, and nothing else; the save's answer names the ids it could not hold
 **The collector never takes a held file, and its day counts from the later of the offer and the
 release.** The take's condition, still one statement and `FOR UPDATE SKIP LOCKED`, adds: no row in
 `draft_files` names the file, and `files.last_held_at` is null or older than the day. A save writes
-`last_held_at` on every file it holds and every file it lets go of, in one `UPDATE`. On the file's
+`last_held_at` on every file it takes hold of anew and every file it lets go of, in one `UPDATE`,
+and leaves a file it held already and still names as it was: that hold is in the snapshot of every
+take that begins after it, and one that began before it was decided by the stamp the hold was made
+with. On the file's
 own row because that is what PostgreSQL tests again when a save that held the file commits while a
 take waits to lock it, at `READ COMMITTED` (0267); a row in another table it reads only as the
 take's statement began.
 
 **A file is released by a re-save without it, from the save; by the draft's expiry, from the sweep;
 and by the response sent with the draft's token, unstamped.** The response's release does not
-restart the day: a file it left out is rubbish from the draft's last save, as it would have been
-had the draft been saved without it.
+restart the day: a file it left out is rubbish from its last stamp, the save that took hold of it.
 
 **A save naming a file it cannot hold is kept**, and its answer names the file. The respondent's
 answers since the last save are worth more than a refusal about a file they have to upload again
-either way; the response's `422` is unchanged.
+either way; the response's `422` is unchanged. The answer discloses nothing the `422` does not: a
+file's id is a random UUID, and the response route already tells a sender which of the ids it sent
+are files it can claim.
 
 **A draft expires a lifetime after its last save**: thirty days unless the deployment says
 otherwise — `FORMANCY_DRAFT_LIFETIME_DAYS` in the image, `draftLifetimeDays` for `createApp`, a
@@ -105,8 +128,9 @@ held, `SKIP LOCKED` on the drafts and on the files.
 the default `now()` plus thirty days, which PostgreSQL evaluates once, at the `ALTER`, for every row
 already there; the default stays, for a replica of the release before saving drafts during a
 rolling upgrade. `draft_files` is made and filled from every draft's answers, read by the same walk
-against the version each draft is bound to, in one transaction under an advisory lock, so the table
-exists if and only if it is filled, and two first starts make it once. Its foreign keys come last,
+against the version each draft is bound to, in one transaction, so the table exists if and only if
+it is filled; two first starts make it once because every start takes turns
+([0272](0272-starts-that-make-the-schema-at-once-take-turns.md)). Its foreign keys come last,
 `NOT VALID`, so the reading holds back no write.
 
 **The races, each decided:**
@@ -122,44 +146,52 @@ exists if and only if it is filled, and two first starts make it once. Its forei
 **What it buys.** A draft resumed within its lifetime is sent with its files, however long after
 their upload. A file a respondent takes out of a draft and puts back within the day is still there.
 A draft that is never finished goes, with its answers, its orphaned answers and its files, a bounded
-time after it was last touched, and its key with it. A page learns a file is gone when it saves,
+time after it was last touched; a key that leaks after that reads nothing of it. A page learns a file
+is gone when it saves,
 while the respondent is still there to upload it again.
 
 **What it costs.** **Drafts are deleted**: a draft nobody saves for thirty days is gone, with what
 was typed into it — the hazard this adds (SAFETY-ANALYSIS B16). A save is a transaction of up to
-four statements where it was one `INSERT … ON CONFLICT`, not measured. A file a draft names is kept
+five statements where it was one `INSERT … ON CONFLICT`, not measured. A file a draft names is kept
 for as long as the draft, up to thirty days and a day where it was one, for every draft that is
 abandoned rather than finished. The first start of this release reads every draft: measured
 2026-12-18, on a database of 100,000 drafts each naming one stored file, 7.0–8.4 s over three runs,
 during which a write to `files` from another connection was answered in 13–50 ms (an Intel
-i9-10900K, 20 threads, 32 GiB, PostgreSQL 17 in Docker). The table's first form made its keys with
-it, and took 22.9–26.0 s, holding a lock that refuses every write to `files` for that long — the
-lock read from PostgreSQL's documentation, not measured. A drafts table in the millions is a start
-of minutes, once. **The port changes**, and the CHANGELOG has it as Breaking for a host implementing
-`Storage`: `upsertDraft` is `keepDraft(record, files)`, which answers what it held; `DraftRecord`
-has `expiresAt`; `deleteExpiredDrafts` is new; `takeAbandonedFiles` leaves held files and counts
-from the release; `insertSubmission` releases the holds of the draft whose id is the submission's.
-A database from before is given every draft's lifetime from the upgrade at the default, whatever
-`FORMANCY_DRAFT_LIFETIME_DAYS` says; the setting applies from each draft's next save, and
-`MIGRATIONS.md` has the statement that applies it at once. **A rolling upgrade leaves the defect
-open** until the last `0.15.0` replica stops: its collector reads no hold, and a draft it saves
-holds nothing until a replica of this release saves it again.
+i9-10900K, 20 threads, 32 GiB, PostgreSQL 17 in Docker), with the upgrade's own lock, before 0272
+put the whole start behind one; the reading's statements are the same. The table's first form made
+its keys with it, and took 22.9–26.0 s, holding a lock that refuses every write to `files` for that
+long — the lock read from PostgreSQL's documentation, not measured. A drafts table in the millions
+is a start of minutes, once. **The port changes**, and the CHANGELOG has it as Breaking for a host
+implementing `Storage`: `upsertDraft` is `keepDraft(record, files)`, which answers what it held;
+`DraftRecord` has `expiresAt`; `deleteExpiredDrafts` is new; `takeAbandonedFiles` leaves held files
+and counts from the release; `insertSubmission` releases the holds of the draft whose id is the
+submission's. A database from before is given every draft's lifetime from the upgrade at the
+default, whatever `FORMANCY_DRAFT_LIFETIME_DAYS` says; the setting applies from each draft's next
+save, and `MIGRATIONS.md` has the statement that applies it at once. **A rolling upgrade leaves the
+defect open** until the last `0.15.0` replica stops: its collector reads no hold, and a draft it
+saves holds nothing until a replica of this release saves it again. A draft such a replica saves
+again keeps the expiry it had, since its write sets the answers and not the expiry; one it saves for
+the first time gets thirty days from the column's default.
 
-**What it does not do.** The stamp on a file a save holds closes a window no case here can hold
-open — a take whose statement began before the save committed and reaches the file after it — and
-is argued from PostgreSQL's documented behaviour, not run; the release stamp beside it is held by
-the cases above. The sweep waits, briefly, for a response sent from an expiring draft to commit
-its release of that draft's holds, since both delete the same rows; the response waits on nothing
-the sweep holds by then, so the two cannot deadlock — read from the code, not raced. A claim whose
-file the sweep released unstamped and that then rolls back leaves the file's day counting from the
-draft's last save. A save and a claim of the same two files still lock them each in the order of
-its own plan, as two claims do (0270). A lossy rebind moves an answer whose field was removed to
-`__orphaned`, which no file field reads, so its file is released and collected a day later; a
-republish that brings the field back brings back an answer whose file is gone. A draft deleted by
-an operator's `DELETE` takes its holds by the foreign key's cascade, unstamped. The key still has no
-expiry of its own: it opens the draft for as long as the draft is kept, and a save made with it
-renews the draft, as any save does. There is no route to delete a draft. And the sweeper, like the
-collector, is not a distributed job: two replicas sweeping at once skip the drafts the other holds.
+**What it does not do.** The stamp on a file a save takes hold of decides a take whose statement
+began before the save committed and reaches the file after it. That window can be held open — a
+take over enough files older than a day lasts long enough for a save to commit inside it — and no
+case here holds it: what decides it is PostgreSQL testing the file's own row again before it locks
+it, as documented for `READ COMMITTED`, observed once by hand in review and not run as a case. The
+release stamp beside it is held by the cases above. The sweep waits, briefly, for a response sent
+from an expiring draft to commit its release of that draft's holds, since both delete the same rows;
+the response waits on nothing the sweep holds by then, so the two cannot deadlock — read from the
+code, not raced. A claim whose file the sweep released unstamped and that then rolls back leaves the
+file's day counting from its last stamp. A save and a claim of the same two files still lock them
+each in the order of its own plan, as two claims do (0270). A lossy rebind moves an answer whose
+field was removed to `__orphaned`, which no file field reads, so its file is released and collected
+a day later; a republish that brings the field back brings back an answer whose file is gone. A
+draft deleted by an operator's `DELETE` takes its holds by the foreign key's cascade, unstamped. The
+key still has no expiry of its own, and the lifetime bounds only what it reads: a save is accepted
+under it whether or not a draft is kept, so a leaked key writes at any time — over the draft, and
+after it expired as a new draft the person's page resumes as theirs (SAFETY-ANALYSIS C5). There is
+no route to delete a draft. And the sweeper, like the collector, is not a distributed job: two
+replicas sweeping at once skip the drafts the other holds.
 
 ## Alternatives considered
 

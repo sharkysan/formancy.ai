@@ -1154,9 +1154,11 @@ PUT /f/claim/drafts/:id      ───▶  the draft's key, checked before anyth
   { evidence: [{ id, … }] }         namedFileIds(schema, answers) — the walk a claim reads by
                                     in ONE transaction:
                                       upsert the draft, expires_at = now + lifetime
+                                      SELECT the files held already and still named (no write)
                                       UPDATE files SET last_held_at = now
-                                        WHERE stored, this form's, and named — or held until now
-                                      draft_files: exactly the files named and stamped
+                                        WHERE stored, this form's, and named and not held
+                                              — or held and no longer named
+                                      draft_files: exactly the files named and held or stamped
                       ◀───  200 { version }  ·  { version, unknownFiles: [named, not held] }
 
 GET /f/claim/drafts/:id      ───▶  expires_at passed?  ──▶ 404 unknown_draft, as for none
@@ -1182,16 +1184,48 @@ only as the take began. The file a take already holds is waited for, and the sav
 A pass never waits for a save. Two saves of one draft meet on the draft's row, and the later's holds
 stand.
 
-A file's day counts from the later of its offer and its last stamp: a re-save without it stamps it
-as it lets go, so it goes a day after that; the sweep stamps the files of the drafts it deletes; a
-response sent with the draft's token releases what it did not claim without a stamp, so a file it
-left out is rubbish from the draft's last save. The sweep, like the collector, never waits: a draft
-a save is writing is left to the next sweep, and a file a claim is writing is released unstamped.
-An expired draft is answered as missing from the moment it expires, whether or not the sweep has
-reached it, and a save sent with its key makes it anew.
+A file's day counts from the later of its offer and its last stamp. A save stamps a file as it takes
+hold of it and as it lets go of it, and leaves one it held already as it was: that hold is in the
+snapshot of every take that begins after it, so an autosave writes no file's row it does not need
+to. A re-save without a file stamps it as it lets go, so it goes a day after that; the sweep stamps
+the files of the drafts it deletes; a response sent with the draft's token releases what it did
+not claim without a stamp, so a file it left out is rubbish from the save that took hold of it. The
+sweep, like the collector, never waits: a draft a save is writing is left to the next sweep, and a
+file a claim is writing is released unstamped. An expired draft is answered as missing from the
+moment it expires, whether or not the sweep has reached it, and a save sent with its key makes it
+anew.
 
 The first start of 0271 on a database from before reads every draft's answers, by the same walk,
-into `draft_files` — in one transaction under an advisory lock, its foreign keys added `NOT VALID`
-after the reading so that no write waits on it — and gives every draft there a lifetime from the
-upgrade, by the column's default.
+into `draft_files` — in one transaction, its foreign keys added `NOT VALID` after the reading so
+that no write waits on it — and gives every draft there a lifetime from the upgrade, by the
+column's default. Two first starts at once make it once, because every start takes turns (6.23).
+
+## 6.23 Two replicas starting at once
+
+```
+replica A                         PostgreSQL                        replica B
+─────────                         ──────────                        ─────────
+bootstrapSchema(pool)                                               bootstrapSchema(pool)
+  reserve one connection                                              reserve one connection
+  pg_advisory_lock(schema)  ───▶  granted                             pg_advisory_lock(schema) ───▶ waits
+  CREATE TABLE IF NOT EXISTS …    each statement commits alone
+  ALTER … ADD COLUMN IF NOT EXISTS
+  the first start of a release:
+    BEGIN · its upgrade · COMMIT  on the same connection
+  pg_advisory_unlock(schema) ───▶ released                    ───▶  granted
+  release the connection                                              the same statements, each
+                                                                      finding its work done
+                                                                    pg_advisory_unlock · release
+```
+
+Every start makes the schema by statements written to be run again on a database that has what they
+make, and never safe beside themselves: two at once both made a missing table, or both dropped and
+made the version trigger again, and one start was refused
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)). So a start takes a
+lock of its session, on a connection it reserves from the pool it was given, and runs every
+statement there; the second start waits, then finds each statement's work done. A lock of the
+session rather than one transaction, so that each statement still commits alone and no start holds
+a table's lock past its statement, or meets a live replica's request half-way through a deadlock.
+The upgrade a release makes once, 0271's, is a `BEGIN` on that same connection — never `sql.begin`,
+which would take another of the pool's, outside the lock.
 

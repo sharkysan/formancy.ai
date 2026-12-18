@@ -25,7 +25,8 @@ the two cannot deadlock. A response naming a file a pass has taken is refused, a
 again; bytes sent for one are refused `404`, `unknown_file`, as for a file that is not there. A
 pass that dies partway leaves its files taken, never claimable again, and the next pass finishes
 them. The server's first start of this release replaces the check on `files.state` to admit the new
-state, without reading the table, and replicas starting together all start. Until every replica
+state, without reading the table, and replicas starting together all start, since starts now take
+turns (0272). Until every replica
 runs this release, a `0.15.0` replica's collector keeps the old window open; `MIGRATIONS.md` has
 both ([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
 
@@ -66,8 +67,8 @@ uploaded it again. A saved draft now holds the files its answers name — read b
 response's claim reads them by — and the collector leaves a held file alone. A file a draft lets go
 of, saved again without it or deleted when the draft expires, is collected a day after the release
 rather than a day after its offer, so one taken out and put back within the day is still there. A
-response sent with the draft's token releases what it did not claim, collected a day after the
-draft's last save. The server's first start of this release reads every draft's answers to hold the
+response sent with the draft's token releases what it did not claim, collected a day after the save
+that took hold of it. The server's first start of this release reads every draft's answers to hold the
 files they already name, so an upgraded database does not lose them at its first pass
 ([0271](docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
 
@@ -99,14 +100,28 @@ at the first sweep; `MIGRATIONS.md` has the statement for a different lifetime (
 expires, and is swept.** A storage that saved a draft without its files left the collector to take
 them, which was the defect above, so the port asks for both at once. `upsertDraft(record)` is
 `keepDraft(record, files)`: it writes the draft and makes the files it holds exactly those of
-`files` it can hold — a `stored` file of the draft's form — stamps each file held or let go of with
-`record.updatedAt`, and answers `{ held }`. `DraftRecord` has `expiresAt`. `deleteExpiredDrafts(nowIso)`
-is new: it deletes every draft whose `expiresAt` is at or before `nowIso`, releases its files from
-`nowIso`, waits for no row another transaction is writing, and answers how many went.
-`takeAbandonedFiles` leaves a held file and counts a file's day from the later of its offer and its
-last hold or release; `insertSubmission`, once stored, releases the holds of the draft whose id is the
-submission's. A storage that keeps `upsertDraft` fails to compile. `MIGRATIONS.md` says what each
-must do, and `createMemoryStorage` models the same holds (0271).
+`files` it can hold — a `stored` file of the draft's form — stamps each file it takes hold of anew
+or lets go of with `record.updatedAt`, leaving one it already held as it was, and answers
+`{ held }`. `DraftRecord` has `expiresAt`. `deleteExpiredDrafts(nowIso)` is new: it deletes every
+draft whose `expiresAt` is at or before `nowIso`, releases its files from `nowIso`, waits for no row
+another transaction is writing, and answers how many went. `takeAbandonedFiles` leaves a held file
+and counts a file's day from the later of its offer and its last stamp; `insertSubmission`, once
+stored, releases the holds of the draft whose id is the submission's. A storage that keeps
+`upsertDraft` fails to compile. `MIGRATIONS.md` says what each must do, and `createMemoryStorage`
+models the same holds (0271).
+
+**Fixed: of two replicas starting at once on one database, one failed to start, in every release
+from `0.1.0` through `0.15.0`.** Every start makes the schema with statements meant to be run again,
+never beside themselves: two starts at once both made a missing table, or both dropped and made again
+the trigger that keeps a published version from changing, and PostgreSQL refused one, so its replica
+did not start — a first deployment of two replicas, an upgrade of every replica together, any two
+restarts at once. Reproduced on 2026-12-18 on a new database, on one already made and on one being
+upgraded from `0.15.0`. A start now takes one advisory lock for the whole schema, on a connection it
+reserves, and every other start waits for it; each statement still commits on its own, so no start
+holds a table's lock longer than it did. A start waits for the whole of another's — on the first
+start of this release, for as long as reading every draft takes — and behind a connection pooler
+that hands out a server connection per transaction the lock can outlive its start; `MIGRATIONS.md`
+has both ([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 ## 0.15.0 — 2026-12-18
 

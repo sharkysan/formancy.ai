@@ -1826,7 +1826,14 @@ foreign key uses `ON DELETE RESTRICT`, so the version cannot be deleted while
 submissions reference it.
 
 *Residual:* a superuser can drop the trigger. Database administration is
-outside this software's control.
+outside this software's control. **And every start drops it and makes it
+again**, in two statements that each commit alone — `DROP TRIGGER IF EXISTS`,
+then `CREATE TRIGGER` — so for the moment between them a version row has no
+trigger, and an `UPDATE` reaching it then is not refused. In every release; read
+from the code on 2026-12-18, while making starts take turns
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)),
+which leaves it as it was, and not run. PostgreSQL 17 and 18 have
+`CREATE OR REPLACE TRIGGER`, one statement with no such moment.
 
 ### B4. A schema is altered without detection
 
@@ -2142,25 +2149,33 @@ seen from the draft, in every release from `0.2.0` through `0.15.0`: a file was 
 its offer whatever a saved draft named, so a respondent who attached a file, saved, and came back
 two days later was shown the file and refused `422 unknown_file` on sending, and had to upload it
 again — if they still had it. A save now writes the draft and the files it holds in one transaction,
-reading the answers by the walk a response's claim reads them by, and stamps each file held or let
-go of on its own row; the take leaves a held file, and counts a file's day from the later of its
-offer and that stamp. A save that comes after a take of its file is kept, and its answer names the
-file as `unknownFiles`; a take never waits for a save. The first start of this release reads every
+reading the answers by the walk a response's claim reads them by, and stamps each file it takes hold
+of anew or lets go of on its own row, leaving one it already held as it was; the take leaves a held
+file, and counts a file's day from the later of its offer and that stamp. A save that comes after a
+take of its file is kept, and its answer names the file as `unknownFiles`; a take never waits for a
+save. The first start of this release reads every
 draft's answers to hold what they already name
 ([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). Held by
 `drafts-hold-files.integration.test.ts` on real PostgreSQL — the file of a saved draft surviving a
 pass and sent `201` with the resumed draft, which failed on `0.15.0`'s code; the release by a
-re-save, by the draft's response and by its expiry, each a day from then; a database in `0.15.0`'s
-shape keeping a year-old draft's two-day-old file; and the save, the pass, the sweep and the claim
-raced at each level — and by `draft-files.test.ts` against the in-memory storage.
+re-save and by the draft's expiry, each a day from the release — the re-save's with the hold two
+days old, so that the hold's stamp cannot pass for the release's — and by the draft's response,
+unstamped, a day from the save that took hold of the file; a re-save keeping a file leaving its row
+unwritten; two drafts naming one file, a file put back within the day, every kind of file a save
+cannot hold, and a rebind keeping its expiry; a database in `0.15.0`'s shape keeping a year-old
+draft's two-day-old file, and read past its first page of drafts; and the save, the pass, the sweep
+and the claim raced at each level — and by `draft-files.test.ts` against the in-memory storage.
 
 *Residual:* the hold lasts as long as the draft, so the files of an abandoned draft stay for its
 lifetime and a day, where they stayed a day. **A rolling upgrade leaves the old behaviour** on each
 `0.15.0` replica until it stops: its collector reads no hold. A save and a claim of the same two
 files lock them each in its own order and can deadlock, one of them answered `500` — as two claims
-can (0270), and not raced here. The stamp on a file a save holds is what decides a take that began
-before the save committed and reaches the file after it; no case can hold that moment open, and it
-is argued from PostgreSQL's documented behaviour, not run.
+can (0270), and not raced here. The stamp on a file a save takes hold of is what decides a take whose
+statement began before the save committed and reaches the file after it. That window can be held
+open — a take over enough files older than a day lasts long enough for a save to commit inside it —
+and no case here holds it: what decides it is PostgreSQL testing the file's own row again before it
+locks it, as its documentation describes for `READ COMMITTED`, observed once by hand in review
+(2026-12-18) and not run as a case.
 
 ### B11. An answer is read from what every object has, or written where no object keeps one
 
@@ -2572,9 +2587,11 @@ it, which failed with the column's default at the upgrade's moment, the first sw
 expires, so a page cannot warn that it will, and a person who saved once and was interrupted learns
 of it only by its absence. The sweep deletes the rows; nothing keeps a copy, and an operator cannot
 bring one back but from a backup. Whether thirty days is right for a deployment's forms is the
-deployment's question, and the default is a product choice rather than a measured one. A draft
-saved by a `0.15.0` replica during a rolling upgrade is given thirty days from its save by the
-column's default.
+deployment's question, and the default is a product choice rather than a measured one. During a
+rolling upgrade, a draft a `0.15.0` replica saves for the first time is given thirty days from that
+save by the column's default, but one it saves again keeps the expiry it had, since its write sets
+the answers and not the expiry: a draft saved only by `0.15.0` replicas goes thirty days after the
+upgrade however often it is saved — which matters only to an upgrade that takes that long.
 
 
 
@@ -2826,13 +2843,18 @@ over form and id, verified before the write and before the lookup, compared in
 constant time. A wrong token is answered exactly like a draft that is not there,
 so the reply cannot be used to discover which ids exist.
 
-*Residual:* **the token does not expire.** A leaked one is good for as long as
-the draft is kept: a lifetime after its last save, thirty days unless the deployment
-sets another, and a save made with the leaked token renews it as any save does
-([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
-That is a weaker bound than an expiry of the token's own. Until 0271 this sentence
-said "until the draft is swept" of a sweep that did not exist: in every release
-through `0.15.0` nothing deleted a draft, and a leaked token was good for ever. And this hazard was absent from
+*Residual:* **the token does not expire, and the draft's lifetime does not bound
+it.** A save is accepted under any key the server signed, whether or not a draft is
+kept under it, so a leaked token can write at any time: over the draft while it is
+kept, and after it has expired as a new draft under the same id, which the person's
+page, still holding the key, resumes as their own. That is the altering half above,
+with no bound in time. What the lifetime bounds is reading: a token first used more
+than a lifetime after the draft's last save finds nothing of the person's answers
+([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)) —
+but a holder who reads within it and saves keeps the draft, and the answers in it,
+for as long as they go on saving. Until 0271 this sentence said "until the draft is
+swept" of a sweep that did not exist: in every release through `0.15.0` nothing
+deleted a draft, and a leaked token read and wrote for ever. And this hazard was absent from
 this document until the code was fixed — C2 covers a *submission* read by
 somebody not entitled to it, and a draft is not a submission and took a different
 route. An analysis that misses a live hole is a worse artefact than the code was,
@@ -4506,6 +4528,42 @@ and by `packages/core/src/computed-answer.test.ts`. Each failed before the fix.
   or for the `hidden` type is the host's, and shows what the host has it show.
 - **The fixtures find a field by its label**, so they cannot see a hidden field drawn without one;
   the bindings' tests, which look for the value itself, hold one document, not every shape of one.
+
+### D22. A replica does not start because another was starting at once
+
+*How it arises:* every start makes the schema, by statements written to be run again on a database
+that has what they make — `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, a trigger
+dropped and made again — and never safe beside themselves. Two replicas starting at once both find a
+table missing and both make it, or both replace one function, and one is refused by PostgreSQL's
+catalogue: `duplicate key value violates unique constraint "pg_type_typname_nsp_index"` on a new
+database, `trigger "form_versions_immutable" for relation "form_versions" already exists` on one
+already made, `"pg_class_relname_nsp_index"` on one being upgraded. That start fails, and its replica
+serves nobody. In every release from `0.1.0`, whose start already had those statements — read from
+each tag, not run against it — and this release's own upgrade notes advised exactly that case, every
+replica upgraded together
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
+
+*Severity:* with every replica started at once — a first deployment, an upgrade of all of them — one
+of two is down until something starts it again. No data is lost or altered: each statement commits
+alone or not at all, and what a failed start left unmade the next start makes. An orchestrator that
+restarts a failed replica hides it; one that does not leaves the deployment on fewer replicas than it
+asked for.
+
+*Constraint:* a start takes a lock every start waits on — an advisory lock of the session, on a
+connection it reserves for the whole schema — and lets it go when the schema is made, so starts take
+turns; each statement still commits on its own, so a start holds no table's lock past its statement
+(0272). Held by `concurrent-starts.integration.test.ts`: two starts at once on a new database, on one
+already made and, through `openDatabase`, on one in `0.15.0`'s shape, three rounds each, each case
+failing before the lock with the error above; and no advisory lock left once both have started —
+with the release taken out, the second start waited until the case timed out.
+
+*Residual:* a start waits for the whole of another's: on the first start of 0271, for as long as the
+reading of every draft takes, measured at 7.0–8.4 s for 100,000 drafts. A `statement_timeout` set on
+the server's role ends a start that waits longer than it. **Behind a connection pooler that hands out
+a server connection per transaction**, the lock and its release can land on different server
+connections: the lock then stays with the one it was taken on until the pooler closes it, and every
+later start waits for it — not run. A replica of `0.15.0` or earlier takes no lock, so during a
+rolling upgrade an old replica restarting as a new one starts can still meet it.
 
 ## E — Provenance is lost
 

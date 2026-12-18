@@ -152,14 +152,14 @@ check it was about to add, and takes that for the work done. **A rolling upgrade
 open** until the last `0.15.0` replica stops, since its collector still reads and deletes by id;
 `MIGRATIONS.md` says how to close it at once.
 
-**What it does not do.** It changes nothing about which files are rubbish: a file is taken a day
-after it was offered, whether or not a saved draft names it, as before.
+> **Corrected on 2026-12-18 by [0272](0272-starts-that-make-the-schema-at-once-take-turns.md).** Two
+> replicas making their first start at once did not both start: this step was safe beside itself,
+> and the start's other statements were not, so one of the two failed at another — on a database
+> already made, at the trigger every start drops and makes again. From 0272 a start takes one lock
+> for the whole schema, every other start waits for it, and both start.
 
-> **Closed on 2026-12-18 by [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)**,
-> after `0.15.0`, for the sentence above: a saved draft holds the files it names, the take leaves a
-> held file and counts a file's day from the later of its offer and its release, and a draft expires
-> so that what it holds does not stay for ever. The take is still one statement, `SKIP LOCKED`, and
-> meets a save on the file's row as it meets a claim. The rest of this paragraph stands. An upload still receiving
+**What it does not do.** It changes nothing about which files are rubbish: a file is taken a day
+after it was offered, whether or not a saved draft names it, as before. An upload still receiving
 bytes for a file offered more than a day ago is taken like any other; its settle is then refused
 `409`, as it was when the pass deleted the row, and bytes it writes after the pass removed them
 have no row — read from the code, not run. And the collector is still not a distributed job: two
@@ -167,6 +167,13 @@ passes at once take different files, since each skips the other's, but a pass th
 another's take has committed takes those files again, and both remove them, which is doing it once.
 Two claims of the same two files still lock them each in the order of its own plan; that is not
 this record's, and is not raced here.
+
+> **Closed on 2026-12-18 by [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)**,
+> after `0.15.0`, for the first sentence of the paragraph above: a saved draft holds the files it
+> names, the take leaves a held file and counts a file's day from the later of its offer and its
+> last hold or release, and a draft expires so that what it holds does not stay for ever. The take
+> is still one statement, `SKIP LOCKED`, and meets a save on the file's row as it meets a claim. The
+> rest of the paragraph stands.
 
 ## Alternatives considered
 

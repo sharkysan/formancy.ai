@@ -620,12 +620,14 @@ decided as every other write is, each a single conditional statement whose row c
 Since [0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md) a **draft's
 save** meets the take the same way, and the sweep meets a claim as the take does:
 
-- **A save and a pass.** The save stamps each file it holds on the file's own row,
-  `last_held_at`, in its transaction, and only a `stored` one; the take leaves a file a draft holds
-  and one stamped within the day. A take that waits to lock a file a save has just committed tests
-  the file's row again and finds it held a moment ago — a hold in `draft_files` alone it would read
-  only as its statement began, which is why the stamp is on the row. A save that meets a take waits,
-  finds the file `collecting`, and holds nothing; the take skips a save's row.
+- **A save and a pass.** The save stamps each file it takes hold of anew, or lets go of, on the
+  file's own row, `last_held_at`, in its transaction, and only a `stored` one; a file it held
+  already it reads and does not write, since that hold is in the snapshot of every later take. The
+  take leaves a file a draft holds and one stamped within the day. A take that waits to lock a file
+  a save has just committed tests the file's row again and finds it held a moment ago — a hold in
+  `draft_files` alone it would read only as its statement began, which is why the stamp is on the
+  row. A save that meets a take waits, finds the file `collecting`, and holds nothing; the take
+  skips a save's row.
 - **The sweep and a claim.** The draft sweeper deletes expired drafts and stamps the files they
   held, `SKIP LOCKED` on both, so it never waits for a save or for a claim of a file; a claim that
   comes second waits for the stamp and claims the file. It does wait, briefly, for a response sent
@@ -642,3 +644,11 @@ connected as it; the email's race too, and the collector's pass against a claim,
 claim, each way round, with the same harness at the same three levels. A new `UPDATE`,
 `DELETE` or upsert is at the level because its connection is — and is raced only once somebody adds
 its case there.
+
+The **schema's start** is the one write here two replicas make by statements rather than rows, and
+statements written to be run again are not thereby safe at once: two starts both made a missing
+table and one was refused. Every start takes one advisory lock of its session for the whole schema
+and the others wait ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md));
+`concurrent-starts.integration.test.ts` starts two at once on a new database, on one already made
+and on one in `0.15.0`'s shape. A statement added to the schema is behind the lock by being in
+`bootstrapSchema`.

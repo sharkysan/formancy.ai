@@ -280,7 +280,7 @@ the right length is a question the product has to answer rather than the library
 
 **Not holding its files once it is sent.** A response sent with the draft's token releases the
 files the draft held; what it claimed is the response's, and a file it left out is
-collected a day after the draft's last save. The draft's answers stay until it expires,
+collected a day after the save that took hold of it. The draft's answers stay until it expires,
 so that a reload after a lost answer still finds the draft and is told the response was
 stored.
 
@@ -298,9 +298,14 @@ files it held are collected a day after that. A save sent with the key of an exp
 draft is kept as a new draft under the same key, holding what it carries — the answers the
 page still has are not lost because the server's copy was.
 
-The token itself has no expiry, so a leaked one is good for as long as the draft is kept:
-a lifetime after its last save, and a save made with the leaked token renews it, as any
-save does. That is the bound, stated here rather than left to be discovered.
+The token itself has no expiry, and the lifetime bounds only what a leaked one can **read**:
+used more than a lifetime after the draft's last save, it finds nothing of the person's
+answers — but whoever reads within it and saves keeps the draft for as long as they go on
+saving. What it can **write** has no bound. A save is accepted under any key the server
+signed, whether or not a draft is kept under it, so a leaked token can overwrite the draft
+while it is kept, and after it expires can save a new one under the same key, which the
+person's page, still holding the key, resumes as theirs. Stated here rather than left to be
+discovered; the safety analysis has it as C5.
 
 A database upgraded from 0.15.0 or earlier counts its drafts' lifetime from the upgrade, not
 from their last save: no draft goes at the first sweep after it, and the files they name

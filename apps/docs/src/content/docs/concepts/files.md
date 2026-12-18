@@ -55,7 +55,7 @@ lets go of — saved again without it, deleted when the draft expires — is col
 a day after that, not a day after it was offered, so one taken out of a draft and
 put back within the day is still there. A response sent with the draft's token
 releases what it did not claim without restarting the day, which then counts from
-the draft's last save. Through `0.15.0` the day counted from the offer whatever a
+the save that took hold of the file. Through `0.15.0` the day counted from the offer whatever a
 draft said, and a draft resumed after it named files the collector had taken
 ([0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
 
