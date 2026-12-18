@@ -481,24 +481,50 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     })
   })
 
-  test('a draft saved twice at once keeps the save that came last, and neither fails', async () => {
+  test('a draft saved twice at once keeps the save that came last, with the files it holds, and neither fails', async () => {
     // Two saves of one draft — two tabs, or a retry behind a slow answer. Whichever writes last is
-    // kept, as when they come one after the other. At the stricter levels the upsert that waited on
-    // the other's row was refused 40001, and the save answered 500.
-    const { formId, versionId } = await aForm()
-    const draft = { id: randomUUID(), formId, formVersionId: versionId, updatedAt: new Date().toISOString() }
-    await base.upsertDraft({ ...draft, data: { email: 'first@b.ch' } })
-    const ending = await racing.inFlight(
-      (tx) => tx`UPDATE drafts SET data = ${tx.json({ email: 'theirs@b.ch' })} WHERE form_id = ${formId} AND id = ${draft.id}`,
-    )
+    // kept, as when they come one after the other, and so is the set of files it holds: the other's
+    // are released (0271). At the stricter levels the upsert that waited on the other's row was
+    // refused 40001, and the save answered 500.
+    const { formId, versionId } = await aForm(claim)
+    const aStoredFile = async (): Promise<string> => {
+      const id = randomUUID()
+      await base.insertFile({
+        id,
+        formId,
+        name: 'report.pdf',
+        size: 3,
+        contentType: 'application/pdf',
+        storageKey: `${formId}/${id}`,
+        state: 'stored',
+        createdAt: new Date().toISOString(),
+        submissionId: null,
+        receivingUntil: null,
+      })
+      return id
+    }
+    const first = await aStoredFile()
+    const theirs = await aStoredFile()
+    const mine = await aStoredFile()
+    const naming = (id: string) => ({ evidence: [{ id, name: 'report.pdf', size: 3, contentType: 'application/pdf', storageKey: `${formId}/${id}` }] })
+    const draft = { id: randomUUID(), formId, formVersionId: versionId, updatedAt: new Date().toISOString(), expiresAt: later(30 * 24 * 3_600_000) }
+    expect(await base.keepDraft({ ...draft, data: naming(first) }, [first])).toEqual({ held: [first] })
+    // The other save's write as `keepDraft` makes it: the draft, then its holds replaced.
+    const ending = await racing.inFlight(async (tx) => {
+      await tx`UPDATE drafts SET data = ${tx.json(naming(theirs))} WHERE form_id = ${formId} AND id = ${draft.id}`
+      await tx`DELETE FROM draft_files WHERE form_id = ${formId} AND draft_id = ${draft.id}`
+      await tx`INSERT INTO draft_files (form_id, draft_id, file_id) VALUES (${formId}, ${draft.id}, ${theirs})`
+    })
 
-    const saved = storage().upsertDraft({ ...draft, data: { email: 'mine@b.ch' } })
+    const saved = outcome(storage().keepDraft({ ...draft, data: naming(mine) }, [mine]))
     await racing.waitingForALock('insert into "drafts"')
     await ending('commit')
 
-    await expect(saved).resolves.toBeUndefined()
-    const [row] = await sql<{ email: string }[]>`SELECT data->>'email' AS email FROM drafts WHERE form_id = ${formId} AND id = ${draft.id}`
-    expect(row?.email).toBe('mine@b.ch')
+    expect(await saved).toEqual({ value: { held: [mine] } })
+    const [row] = await sql<{ id: string }[]>`SELECT data->'evidence'->0->>'id' AS id FROM drafts WHERE form_id = ${formId} AND id = ${draft.id}`
+    expect(row?.id).toBe(mine)
+    const holds = await sql<{ file_id: string }[]>`SELECT file_id FROM draft_files WHERE form_id = ${formId} AND draft_id = ${draft.id}`
+    expect(holds.map(({ file_id }) => file_id)).toEqual([mine])
   })
 
   test("a form's examples kept twice at once keep the change that came last, with its audit row, and neither fails", async () => {
