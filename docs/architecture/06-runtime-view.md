@@ -349,6 +349,7 @@ POST /f/claim/submissions    ───▶  the replay in 6.2, then in its ONE tr
 every 15 minutes, in the server process:
   UPDATE SET collecting
   WHERE (offered or stored, created more than a day ago) OR collecting
+        and no other transaction is writing it  (SKIP LOCKED: never waits)
                                        │  each one returned:
                                        ▼
                                   the bytes removed, then the row, WHERE collecting
@@ -360,9 +361,11 @@ transaction**, so a submission exists if and only if its files belong to it
 ([0055](../decisions/0055-files-are-claimed.md)). **The collector's take before its removal**, so
 that a file is either a submission's, with its bytes, or the collector's, whose claim is refused:
 a pass that read the files and deleted them by id later, removing their bytes in between, let a
-submission that committed meanwhile be answered `201` and lose its file. A pass that dies after the
-take leaves files no claim can take, which the next pass takes again whatever their age, and
-finishes ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). **The scan before the bytes are kept**, so a
+submission that committed meanwhile be answered `201` and lose its file. The take yields to a
+respondent: a file a claim is writing is left for the next pass, never waited for, since a take
+that waited could deadlock with a claim of two files and have PostgreSQL end the claim. A pass that
+dies after the take leaves files no claim can take, which the next pass takes again whatever their
+age, and finishes ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). **The scan before the bytes are kept**, so a
 file the scanner refuses is never in the store
 ([0131](../decisions/0131-an-upload-is-scanned-before-it-is-kept.md)). And **one request between
 the lease and the settle**, because the scan is where the time goes: a request that wrote back

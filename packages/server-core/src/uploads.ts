@@ -167,7 +167,9 @@ export type ClaimOutcome = { ok: true; ids: readonly string[] } | { ok: false; u
  * break a different one.
  */
 export async function filesToClaim(storage: Storage, input: { schema: FormSchema; formId: string; data: unknown }): Promise<ClaimOutcome> {
-  const ids = referencedFileIds(input.schema, input.data)
+  // Each file once, however often the response names it, as the claim takes it: a file named
+  // twice is one file, and the refusal names it once.
+  const ids = [...new Set(referencedFileIds(input.schema, input.data))]
   if (ids.length === 0) return { ok: true, ids: [] }
 
   const unknown: string[] = []
@@ -203,7 +205,7 @@ export async function filesToClaim(storage: Storage, input: { schema: FormSchema
  */
 export async function collectAbandonedFiles(storage: Storage, now: Date, afterHours: number): Promise<FileRecord[]> {
   const before = new Date(now.getTime() - afterHours * 3_600_000).toISOString()
-  return storage.markAbandonedFiles(before)
+  return storage.takeAbandonedFiles(before)
 }
 
 // ------------------------------------------------------------------ helpers

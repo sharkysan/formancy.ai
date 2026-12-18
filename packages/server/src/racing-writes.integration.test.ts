@@ -12,7 +12,7 @@ import { schemaHash } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
 import type { DeliveryRecord, Storage, WebhookRecord } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
-import { bootstrapSchema } from './db.js'
+import { bootstrapSchema, widenFileStates } from './db.js'
 import { collectFiles } from './file-collector.js'
 import { createLocalFileStore } from './file-store.js'
 import type { FileStore } from './file-store.js'
@@ -179,6 +179,22 @@ function outcome<T>(pending: Promise<T>): Promise<{ value: T } | { error: unknow
     (value) => ({ value }),
     (error: unknown) => ({ error }),
   )
+}
+
+/**
+ * `pending`, which must end while another request's write is still open. One that waits for that
+ * write instead is reported as soon as the database shows any statement waiting on it, rather than
+ * as the case's timeout: it would never end, since the other ends only after this returns. The
+ * watch goes on in the background for its few seconds once `pending` has ended, and is not read.
+ */
+async function withoutWaiting<T>(pending: Promise<T>): Promise<T> {
+  const waited = racing.waitingForALock('').then(
+    () => true,
+    () => false,
+  )
+  const first = await Promise.race([pending.then(() => 'ended' as const), waited.then((seen) => (seen ? ('waited' as const) : new Promise<never>(() => {})))])
+  if (first === 'waited') throw new Error("it waited for the other request's write, which is still open")
+  return pending
 }
 
 /** An offered file of a form of its own, held by the lease `receivingUntil` names, or by nobody. */
@@ -552,22 +568,21 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     expect(row?.consecutive_failures).toBe(2)
   })
 
-  test('a file two collectors take at once is taken by both, and neither pass fails', async () => {
-    // Two replicas' passes run over one table, and both take a file a day old. The one that waited
-    // tests its condition again once the other commits, finds the file taken, and takes it too, so
-    // both remove its bytes and delete its row: doing it twice, which is doing it once (0270). At
-    // the stricter levels the mark that waited was refused 40001, its pass ended as
-    // `collector.failed`.
+  test('a file another pass is taking is left to it, not waited for, and the next pass takes it again', async () => {
+    // Two replicas' passes over one table take what they find free: a take never waits, since a
+    // take that waited could be one half of a deadlock with a claim (0270). The file the other
+    // pass took is still to be finished by whichever pass comes next, if that one dies — a pass
+    // takes again a file already taken, and removing it twice is removing it once.
     const id = await anOfferedFile(null)
     await sql`UPDATE files SET created_at = now() - interval '25 hours' WHERE id = ${id}`
     const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${id}`)
 
-    const taken = outcome(storage().markAbandonedFiles(later(-24 * 3_600_000)))
-    await racing.waitingForALock('update "files"')
+    const meanwhile = await withoutWaiting(outcome(storage().takeAbandonedFiles(later(-24 * 3_600_000))))
+    expect('value' in meanwhile ? meanwhile.value.map((file) => file.id) : meanwhile).not.toContain(id)
     await ending('commit')
 
-    const answered = await taken
-    expect('value' in answered ? answered.value.map((file) => [file.id, file.state]) : answered).toContainEqual([id, 'collecting'])
+    const next = await storage().takeAbandonedFiles(later(-24 * 3_600_000))
+    expect(next.map((file) => [file.id, file.state])).toContainEqual([id, 'collecting'])
   })
 
   test('a file two collectors delete at once is deleted, and neither pass fails', async () => {
@@ -591,12 +606,14 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
    * The collector and a submission over one file (0270, SAFETY-ANALYSIS B10).
    *
    * A pass takes the files nobody claimed that are a day old — one conditional `UPDATE`, to
-   * `collecting` — before it removes any bytes, and a claim takes only a file that is `stored`. So
-   * whichever of the two writes reaches the row second waits for the other, tests its condition
-   * again against what the other committed, and matches nothing: a file is either the submission's,
-   * with its bytes, or the collector's, and the submission is refused as naming an unknown file.
-   * Before 0270 the pass read the files, removed their bytes and then deleted the rows by id, and a
-   * claim committed anywhere in between was answered `201` with an attachment that was gone.
+   * `collecting` — before it removes any bytes, and a claim takes only a file that is `stored`. The
+   * pass yields: a file a claim is writing is left, not waited for, so the two never wait for each
+   * other and no deadlock can end the claim. A claim that reaches a file the pass is taking waits,
+   * tests its condition again once the take commits, and matches nothing. So a file is either the
+   * submission's, with its bytes, or the collector's, and the submission is refused as naming an
+   * unknown file. Before 0270 the pass read the files, removed their bytes and then deleted the rows
+   * by id, and a claim committed anywhere in between was answered `201` with an attachment that was
+   * gone.
    */
   describe("a collector's pass and a submission's claim of one file", () => {
     let app: FastifyInstance
@@ -625,43 +642,46 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       return { submission: submission.length, audit: audit.length }
     }
 
-    test('a claim in flight as a pass starts keeps its file: the pass waits for it, then leaves the file, its bytes and its submission', async () => {
-      // The claim reached the row first, so the file is its submission's. Before 0270 the pass read
-      // the file as unclaimed past the claim's uncommitted write, removed its bytes, and met the
-      // claim only at its DELETE, which then deleted the claimed row by its id: a submission answered
-      // `201` with an attachment that was gone, and nothing said so.
+    test('a claim in flight as a pass runs keeps its file: the pass ends without waiting for it, and leaves the file and its bytes', async () => {
+      // The claim reached the row first, so the file is its submission's, and the pass does not wait
+      // to find out. A pass that waited could be half of a deadlock — it locks rows in the order of
+      // its plan, a claim of two files in the order of its own — and a claim PostgreSQL ended there
+      // was a respondent's `500`. Before 0270 the pass read the file as unclaimed past the claim's
+      // uncommitted write, removed its bytes, and met the claim only at its DELETE, which then
+      // deleted the claimed row by its id: a submission answered `201` with an attachment that was
+      // gone, and nothing said so.
       const uploaded = await anUpload(app)
       const theirs = randomUUID()
       const ending = await racing.inFlight(claimedByAnother(uploaded, theirs))
 
-      const passed = aPass()
-      await racing.waitingForALock('update "files"')
+      expect(await withoutWaiting(aPass())).toEqual({ value: undefined })
+      expect(await whereIs(uploaded)).toEqual({ row: { state: 'stored', submission_id: null }, bytes: true })
       await ending('commit')
 
-      expect(await passed).toEqual({ value: undefined })
       expect(await whereIs(uploaded)).toEqual({ row: { state: 'claimed', submission_id: theirs }, bytes: true })
       expect(await written(theirs)).toMatchObject({ submission: 1 })
     })
 
-    test('and the pass collects the file when the claim rolls back', async () => {
-      // Waiting is not refusing: a file nobody claimed a day after it was uploaded is rubbish, and a
-      // pass that left every file it had waited on would leave it to the next.
+    test('and when the claim rolls back, the next pass collects the file', async () => {
+      // Leaving is not keeping: a file nobody claimed a day after it was uploaded is rubbish, and the
+      // pass that left it because a claim was writing it leaves it to the next.
       const uploaded = await anUpload(app)
       const ending = await racing.inFlight(claimedByAnother(uploaded, randomUUID()))
 
-      const passed = aPass()
-      await racing.waitingForALock('update "files"')
+      expect(await withoutWaiting(aPass())).toEqual({ value: undefined })
       await ending('rollback')
+      expect(await whereIs(uploaded)).toEqual({ row: { state: 'stored', submission_id: null }, bytes: true })
 
-      expect(await passed).toEqual({ value: undefined })
+      expect(await aPass()).toEqual({ value: undefined })
       expect(await whereIs(uploaded)).toEqual({ row: undefined, bytes: false })
     })
 
-    test("a pass's mark in flight as a response claims the file refuses the response as naming an unknown file, and writes nothing of it", async () => {
+    test("a pass's take in flight as a response claims the file refuses the response as naming an unknown file, and writes nothing of it", async () => {
       // The pass reached the row first, so the file is the collector's. The claim's UPDATE waits on
-      // the mark, tests its condition again once the mark commits, finds the file no longer `stored`
+      // the take, tests its condition again once the take commits, finds the file no longer `stored`
       // and matches nothing; the submission rolls back, and the respondent is told what a retry would
-      // be. Before 0270 there was no state a pass took a file into before removing its bytes.
+      // be. The take waits for nothing, so this wait ends. Before 0270 there was no state a pass took
+      // a file into before removing its bytes.
       const uploaded = await anUpload(app)
       const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${uploaded.file.id}`)
 
@@ -676,7 +696,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       expect((await whereIs(uploaded)).row).toEqual({ state: 'collecting', submission_id: null })
     })
 
-    test('and the response is stored with its file when the mark rolls back', async () => {
+    test('and the response is stored with its file when the take rolls back', async () => {
       // Waiting is not refusing: a file the collector did not take is the response's to claim.
       const uploaded = await anUpload(app)
       const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${uploaded.file.id}`)
@@ -808,7 +828,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     })
 
     test('a pass that died after taking files leaves them to the next, which finishes them, and no response can claim one meanwhile', async () => {
-      // What a pass leaves when it dies after its mark — a restart, a store that refused — is files
+      // What a pass leaves when it dies after its take — a restart, a store that refused — is files
       // taken and not deleted, some of their bytes already gone. None may become claimable again: a
       // claim would accept a file that may have no bytes. And the next pass finishes them whatever
       // its own day, since one taken by a pass with a shorter day is not old enough for this one's.
@@ -985,6 +1005,31 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       const [row] = await sql<{ hits: number }[]>`SELECT hits FROM rate_limit_counters WHERE key = ${key}`
       expect(row?.hits).toBe(1)
     })
+  })
+})
+
+describe('two replicas making their first start of 0270 on one database at once', () => {
+  test('the one that waited finds the check already widened, and starts', async () => {
+    // Both find the check every release through 0.15.0 made, and set out to replace it; the second
+    // waits for the first's lock, then finds the check it was about to add already there. Refused
+    // `42710` until the widening took that for the work done, so the replica started only on its
+    // next try. Not a level's case: DDL, on the server's own connection.
+    const checks = await sql<{ conname: string }[]>`SELECT conname FROM pg_constraint WHERE conrelid = 'files'::regclass AND contype = 'c'`
+    for (const { conname } of checks) await sql`ALTER TABLE files DROP CONSTRAINT ${sql(conname)}`
+    await sql`ALTER TABLE files ADD CONSTRAINT files_state_check CHECK (state IN ('offered', 'stored', 'claimed'))`
+    // The first replica's widening, as it makes it, not yet committed.
+    const first = await racing.inFlight(async (tx) => {
+      await tx`ALTER TABLE files DROP CONSTRAINT files_state_check`
+      await tx`ALTER TABLE files ADD CONSTRAINT files_state_known CHECK (state IN ('offered', 'stored', 'claimed', 'collecting')) NOT VALID`
+    })
+
+    const second = outcome(widenFileStates(sql))
+    await racing.waitingForALock('DO $$')
+    await first('commit')
+
+    expect(await second).toEqual({ value: undefined })
+    const after = await sql<{ conname: string }[]>`SELECT conname FROM pg_constraint WHERE conrelid = 'files'::regclass AND contype = 'c' ORDER BY conname`
+    expect(after.map(({ conname }) => conname)).toEqual(['files_state_known'])
   })
 })
 

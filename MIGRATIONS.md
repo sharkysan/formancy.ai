@@ -517,8 +517,17 @@ start of this release replaces the check on `files.state` with one that admits i
 the check every release through `0.15.0` made, `files_state_check`, and adds `files_state_known`
 `NOT VALID`, so it reads no row — every row satisfies the narrower check it replaces. Both take a
 lock on `files` for as long as the statements run, which holds back uploads and claims meanwhile.
-A database whose `files` table carries a check of your own on `state`, under another name, keeps
-it, and refuses the new state until you drop it. Rolled back to `0.15.0`, the server keeps the
+Replicas making their first start at once all start: the one that waited for the lock finds the
+check already there, and goes on. A database whose `files` table carries a check of your own on
+`state`, under another name, keeps it, and refuses the new state until you drop it.
+
+**A rolling upgrade keeps the old window open until the last `0.15.0` replica stops.** Its
+collector still reads the files and deletes them by id, so a response it races can still be
+answered `201` and lose its file, as before; and it collects a file a new replica's pass has
+taken and not finished, which is only doing that pass's work. To close the window at once,
+upgrade every replica together. The image has no switch for its collector alone: it starts one
+wherever it has a file store. A host that calls `startBackgroundWork` itself can leave `fileStore`
+out of it on the old replicas, which then start no collector, until they are replaced. Rolled back to `0.15.0`, the server keeps the
 wider check and has its window again; a file a pass took and did not finish is one that release's
 collector deletes, being unclaimed and a day old, and its claim does not take, not being `stored` —
 read from its code
@@ -529,20 +538,24 @@ three methods change and a file's state has a fourth value. Each refusal below w
 
 | Method | Was | Is |
 |---|---|---|
-| `markAbandonedFiles(beforeIso)` | `abandonedFiles(beforeIso)`, a read | **one atomic conditional write**: every file that is neither `claimed` nor `collecting` and was created before `beforeIso` becomes `collecting`; it returns those and every file already `collecting`, whatever its age |
+| `takeAbandonedFiles(beforeIso)` | `abandonedFiles(beforeIso)`, a read | **one atomic conditional write that waits for nothing**: every file that is neither `claimed` nor `collecting` and was created before `beforeIso` becomes `collecting`; it returns those and every file already `collecting`, whatever its age. A file another transaction is writing is left out |
 | `deleteFiles(ids)` | deleted the named rows | deletes only those still `collecting` |
 | `insertSubmission(…)` | returned `false` for a taken id, and threw when it claimed fewer files than it named | returns `{ stored: true }`, `{ stored: false, reason: 'id_taken' }` — decided first — or `{ stored: false, reason: 'files_taken', files }`, naming the files it named that are not `stored`. A file named twice is claimed once |
 
-`markAbandonedFiles` must be one statement, like `publishVersion` and the claim: a read of the files
+`takeAbandonedFiles` must be one statement, like `publishVersion` and the claim: a read of the files
 followed by a write on the strength of it is the window this closes. On PostgreSQL, a conditional
-`UPDATE … RETURNING`; a claim waiting on it, at `READ COMMITTED`, then finds the file no longer
-`stored`. A file taken must never become claimable again, since some of its bytes may be gone, and
+`UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED) RETURNING`; a claim waiting on it, at
+`READ COMMITTED`, then finds the file no longer `stored`. **It must not wait on a claim**: it locks
+rows in the order of its plan, and a claim of two files in the order of its own, so a take that
+waited could deadlock with one, and PostgreSQL ending the claim is a respondent's `500`. A file taken must never become claimable again, since some of its bytes may be gone, and
 a taken file whatever its age is returned again, so a pass that died is finished by the next.
 
 A storage keeping the old names fails to compile. **A caller that tested the boolean
 `insertSubmission` returned**, as `if (!stored)`, still compiles, and is never told it was refused:
-an object is never false. Read `stored`. A `switch` over `FileRecord.state` naming every state
-stops compiling until it names `collecting`. `createMemoryStorage` in `@formancy/server-core` is a
+an object is never false. Read `stored`. A `switch` over `FileRecord.state` stops compiling until it
+names `collecting` only where it is checked to be exhaustive — a `never` in its `default`, or a
+return type every branch must meet; any other goes on compiling and treats a taken file as its
+`default` does. `createMemoryStorage` in `@formancy/server-core` is a
 second implementation to read beside your own, and the repository's
 `packages/server-core/src/claim-race.test.ts` and `uploads.test.ts` say what each condition prevents.
 

@@ -15,7 +15,9 @@ import type { WorkerLog } from './server-log.js'
  * collect before it removes anything — one conditional write, to `collecting` —
  * and a submission can claim only a file that is `stored`. A file a submission
  * could still claim while its bytes went was a submission answered `201` with an
- * attachment about to be gone, which nothing said (0270).
+ * attachment about to be gone, which nothing said (0270). The take yields: a
+ * file a claim is writing is left for the next pass, never waited for, so a pass
+ * is never half of a deadlock that ends a respondent's claim.
  *
  * **Bytes before the row.** A row with no bytes is a broken reference and
  * shows up the moment anybody tries to download it. Bytes with no row are
@@ -27,8 +29,9 @@ import type { WorkerLog } from './server-log.js'
  * The same shape as the outbox worker, for the same reasons: a timer in the
  * server process rather than a queue library, one pass at a time, and a
  * thrown pass complains and comes back rather than stopping the timer. It is
- * likewise not a distributed job: two replicas' passes both take a file the
- * other took, and both try to delete it. That is harmless here, unlike a
+ * likewise not a distributed job: two passes at once take different files, but
+ * one that starts after another's take committed takes those files again, and
+ * both try to delete them. That is harmless here, unlike a
  * webhook sent twice, because deleting a file twice is deleting it once.
  */
 export interface CollectorHandle {

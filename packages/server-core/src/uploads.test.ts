@@ -240,6 +240,18 @@ describe('filesToClaim', () => {
     expect((await filesToClaim(storage, { schema, formId: 'form1', data: { reference: 'x' } })).ok).toBe(true)
   })
 
+  test('names a file once however often the response names it, kept or refused', async () => {
+    // The claim takes each file once; the check named it as often as the response did, so a refusal
+    // read `unknown_file:a,a` and the ids handed to the claim carried the second naming too (0270).
+    await storage.insertFile(file({ id: 'a' }))
+
+    expect(await filesToClaim(storage, { schema, formId: 'form1', data: { evidence: [{ id: 'a' }, { id: 'a' }] } })).toEqual({ ok: true, ids: ['a'] })
+    expect(await filesToClaim(storage, { schema, formId: 'form1', data: { evidence: [{ id: 'ghost' }, { id: 'ghost' }] } })).toEqual({
+      ok: false,
+      unknown: ['ghost'],
+    })
+  })
+
   test('ignores values that merely look like file references', async () => {
     // A text answer of `{ id: 'a' }` is not an attachment. Only the paths the
     // model says are file fields are read, which is also what stops a client

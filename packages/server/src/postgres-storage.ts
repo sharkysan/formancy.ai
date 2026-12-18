@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, lt, lte, max, ne, or, sql as fragment }
 import { drizzle } from 'drizzle-orm/postgres-js'
 import type postgres from 'postgres'
 import type { FormSchema } from '@formancy/spec'
-import type { AuditEntry, FileRecord, InsertedSubmission, Storage } from '@formancy/server-core'
+import type { AuditEntry, FileRecord, InsertOutcome, Storage } from '@formancy/server-core'
 import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsText, forms, formVersions, isUuid, submissions, webhooks } from './db.js'
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
@@ -172,7 +172,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // together or not at all — the requirement that chose this database
       // (docs/decisions/0024-postgres-over-mongodb.md).
       try {
-        return await db.transaction(async (tx): Promise<InsertedSubmission> => {
+        return await db.transaction(async (tx): Promise<InsertOutcome> => {
           // First, and the answer to whether anything else is written. The id is the one the
           // response's token names, so a conflict on the primary key is that response sent
           // again (0169). `ON CONFLICT DO NOTHING` and look at what came back, as
@@ -333,19 +333,25 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       return released.length === 1
     },
 
-    async markAbandonedFiles(beforeIso) {
+    async takeAbandonedFiles(beforeIso) {
       // ONE statement that chooses the files and takes them, so that nothing comes between the
-      // two (0270). A claim that reached a row first is waited for, and the row tested again once
-      // it commits, which finds it claimed and leaves it; a claim that comes second waits for this,
-      // finds the file no longer `stored` and matches nothing — at the level the connection
-      // starts at (0267). A claimed file belongs to a submission and is never rubbish, however
-      // old; one already `collecting` is taken again whatever its age, since a pass took it and
-      // did not finish.
-      const rows = await db
-        .update(files)
-        .set({ state: 'collecting' })
+      // two (0270). A claimed file belongs to a submission and is never rubbish, however old; one
+      // already `collecting` is taken again whatever its age, since a pass took it and did not
+      // finish.
+      //
+      // SKIP LOCKED, because the collector yields to a respondent. A row a claim has written and
+      // not yet committed is left, not waited for: it is claimed once that commits, or taken by the
+      // next pass if it rolls back. Waiting would let a deadlock form — this locks rows in the
+      // order of its plan, by age on a large table, and a claim of two files in the order of its
+      // own, by id — and PostgreSQL ends one of the two: a claim ended there is a respondent's
+      // `500`. A claim that comes second waits for this, finds the file no longer `stored` and
+      // matches nothing, at the level the connection starts at (0267).
+      const abandoned = db
+        .select({ id: files.id })
+        .from(files)
         .where(and(ne(files.state, 'claimed'), or(eq(files.state, 'collecting'), lt(files.createdAt, new Date(beforeIso)))))
-        .returning()
+        .for('update', { skipLocked: true })
+      const rows = await db.update(files).set({ state: 'collecting' }).where(inArray(files.id, abandoned)).returning()
       return rows.map(toFileRecord)
     },
 

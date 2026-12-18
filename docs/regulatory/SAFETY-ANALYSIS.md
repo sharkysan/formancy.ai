@@ -2108,21 +2108,26 @@ it is deliberate.
 *Constraint:* the collector takes a file before it removes its bytes. A pass moves the files it will
 collect to `collecting` in one conditional update — every file neither claimed nor already taken
 that is a day old — and only then removes their bytes, then their rows, which it deletes only while
-`collecting`; a claim takes only a file that is `stored`. Whichever reaches the row second waits
-for the other and, at `READ COMMITTED`, tests its condition again: a claim that came first keeps
-its file and the pass leaves it, and a pass that came first keeps it and the claim matches nothing,
-so the submission is refused `422`, `unknown_file`, with nothing of it written, as a retry of it
-is. A pass that dies partway leaves its files taken, never claimable again since their bytes may be
-partly gone, and the next pass takes them again whatever their age and finishes them; removing
-bytes that are not there is success in both stores
+`collecting`; a claim takes only a file that is `stored`. The take yields: a file a claim is
+writing and has not committed is left, not waited for (`FOR UPDATE SKIP LOCKED`), so the claim
+keeps it, or the next pass takes it if the claim rolls back. A claim that reaches a file the take
+holds waits and, at `READ COMMITTED`, tests its condition again, matches nothing, and the
+submission is refused `422`, `unknown_file`, with nothing of it written, as a retry of it is.
+Since the take waits for nothing, the two cannot deadlock: a take that waited could, locking rows
+in the order of its plan while a claim of two files locks them in its own, and PostgreSQL ending
+the claim would be a respondent's `500`. A pass that dies partway leaves its files taken, never
+claimable again since their bytes may be partly gone, and the next pass takes them again whatever
+their age and finishes them; removing bytes that are not there is success in both stores
 ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). Held by
 `racing-writes.integration.test.ts` on real PostgreSQL at each level: a claim in flight as a pass
-starts, a pass's mark in flight as a response claims, each with the other rolled back as well, a
-response sent while the pass is held at the file's bytes, and a pass that died after its mark —
-all failing on `0.15.0`'s code, the third answered `201` with the file gone after; by
+runs, where the pass ends without waiting and leaves the file, and the next pass collects it if the
+claim rolls back; a pass's take in flight as a response claims, and rolled back; a response sent
+while the pass is held at the file's bytes, answered `201` with the file gone after on `0.15.0`'s
+code; a pass that died after its take; and another pass's take, not waited for. By
 `server.integration.test.ts`, which also holds that a database from before the state gains it on
-start and that `deleteFiles` leaves a claimed row; and by `claim-race.test.ts` and
-`uploads.test.ts` against the in-memory storage.
+start, that bytes sent for a taken file are refused as for a missing one, and that `deleteFiles`
+leaves a claimed row; and by `claim-race.test.ts` and `uploads.test.ts` against the in-memory
+storage.
 
 ### B11. An answer is read from what every object has, or written where no object keeps one
 

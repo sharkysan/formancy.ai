@@ -193,6 +193,33 @@ export function fitsText(value: string): boolean {
 }
 
 /**
+ * A database from before `collecting` (0270) has the check every release through 0.15.0 made on
+ * `files.state`: three states, under the name PostgreSQL gives a column's check. Replaced here,
+ * once, so that it gains the state on start. NOT VALID, so the replacement reads no row under the
+ * lock it takes, which holds back every upload and every claim meanwhile — every row there already
+ * satisfies the narrower check it replaces.
+ *
+ * Two replicas making their first start at once both find the check missing; the second waits for
+ * the first's lock and then finds the check it was about to add already there. That is the work
+ * done, not a failure: `duplicate_object` is caught, and the start goes on rather than being
+ * refused once.
+ */
+export async function widenFileStates(sql: postgres.Sql): Promise<void> {
+  await sql`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'files'::regclass AND conname = 'files_state_known') THEN
+        ALTER TABLE files DROP CONSTRAINT IF EXISTS files_state_check;
+        ALTER TABLE files ADD CONSTRAINT files_state_known
+          CHECK (state IN ('offered', 'stored', 'claimed', 'collecting')) NOT VALID;
+      END IF;
+    EXCEPTION WHEN duplicate_object THEN
+      NULL;
+    END
+    $$`
+}
+
+/**
  * Bootstrap DDL for the thin slice — drizzle-kit migrations arrive with the
  * lifecycle work; a self-hosted skeleton that creates its own tables on first
  * start is worth more right now than a migration pipeline.
@@ -306,21 +333,7 @@ export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
   // holding it holds it only until it runs out. Added here rather than
   // in the CREATE so a database from before it gains the column on start.
   await sql`ALTER TABLE files ADD COLUMN IF NOT EXISTS receiving_until timestamptz`
-  // A database from before `collecting` (0270) has the check the CREATE above made in every
-  // release through 0.15.0, three states under the name PostgreSQL gives a column's check:
-  // replaced here, once, so that it gains the state on start. NOT VALID, so the replacement reads
-  // no row under the lock it takes, which holds back every upload and every claim meanwhile —
-  // every row there already satisfies the narrower check it replaces.
-  await sql`
-    DO $$
-    BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'files'::regclass AND conname = 'files_state_known') THEN
-        ALTER TABLE files DROP CONSTRAINT IF EXISTS files_state_check;
-        ALTER TABLE files ADD CONSTRAINT files_state_known
-          CHECK (state IN ('offered', 'stored', 'claimed', 'collecting')) NOT VALID;
-      END IF;
-    END
-    $$`
+  await widenFileStates(sql)
   await sql`
     CREATE INDEX IF NOT EXISTS files_abandoned
       ON files (created_at) WHERE state <> 'claimed'`

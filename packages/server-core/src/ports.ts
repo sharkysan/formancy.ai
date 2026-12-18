@@ -214,7 +214,7 @@ export type Publication =
  * What `Storage.insertSubmission` did. Only `stored: true` wrote anything; each refusal wrote
  * nothing at all.
  */
-export type InsertedSubmission =
+export type InsertOutcome =
   | { stored: true }
   /** A submission with this id is stored already: the same response sent again (0169). */
   | { stored: false; reason: 'id_taken' }
@@ -319,7 +319,7 @@ export interface Storage {
     deliveries?: readonly DeliveryRecord[],
     claimFileIds?: readonly string[],
     audit?: AuditEntry,
-  ): Promise<InsertedSubmission>
+  ): Promise<InsertOutcome>
 
   /**
    * Whether a submission with this id is stored.
@@ -417,8 +417,14 @@ export interface Storage {
    * of them has it. One that reads the files and then moves them leaves a claim committed in
    * between to be collected under its submission
    * ([0270](../../../docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+   *
+   * **The collector yields to a respondent: it never waits.** A file another transaction is
+   * writing — a claim not yet committed, another pass's take — is left out, not waited for, so a
+   * take can never be one half of a deadlock with a claim, whose loser would be a respondent's
+   * `500`. The next pass takes such a file if it is still not claimed. On PostgreSQL,
+   * `FOR UPDATE SKIP LOCKED`.
    */
-  markAbandonedFiles(beforeIso: string): Promise<FileRecord[]>
+  takeAbandonedFiles(beforeIso: string): Promise<FileRecord[]>
   /** Delete the rows of those of these files that are `collecting`, once their bytes are removed; no other. */
   deleteFiles(ids: readonly string[]): Promise<void>
   webhooksForForm(formId: string): Promise<WebhookRecord[]>

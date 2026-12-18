@@ -608,8 +608,11 @@ decided as every other write is, each a single conditional statement whose row c
   once it commits, and is refused `422` with `unknown_file` and nothing written. It threw to roll its
   submission back, a `500`.
 - **The collector and a submission's claim.** A pass takes the files it will collect, `collecting`,
-  in one `UPDATE` before it removes any bytes, and a claim takes only a file that is `stored`, so
-  whichever reaches the row second waits and matches nothing (§6.6). The pass read the unclaimed files
+  in one `UPDATE` before it removes any bytes, and a claim takes only a file that is `stored`. The
+  take skips a row a claim holds rather than waiting for it, `FOR UPDATE SKIP LOCKED`, so a claim
+  that comes second waits for the take and matches nothing, and the two never wait for each other:
+  a take that waited could deadlock with a claim of two files, which PostgreSQL would end as a
+  `500` (§6.6). The pass read the unclaimed files
   and deleted them by id later, removing their bytes in between: a read, and a write on the strength
   of it, the shape the first paragraph's statements are written to avoid, and a submission claiming
   one in that window lost it (B10 in the safety analysis).

@@ -1,9 +1,8 @@
 # 0055 — A file belongs to a submission, or it is rubbish
 
-- **Status:** accepted; superseded in part by
-  [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md), whose collector takes the
-  files it will collect before it removes their bytes, so that none can be claimed meanwhile, and
-  whose claim that matches fewer files than it names is answered as a refusal rather than thrown
+- **Status:** accepted; its *collector that removes the bytes of the files it read as unclaimed*
+  and its *claim that throws when it matches fewer files than it names* superseded in part by
+  [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)
 - **Date:** 2026-09-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/uploads.test.ts` (19 cases: the

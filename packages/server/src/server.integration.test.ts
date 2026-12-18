@@ -1251,6 +1251,23 @@ describe('uploaded files', () => {
     await expect(sql`UPDATE files SET state = 'gone' WHERE id = ${id}`).rejects.toMatchObject({ code: '23514' })
   })
 
+  test('bytes sent for a file the collector has taken are refused as for a file that is not there', async () => {
+    // A taken file is being removed, and in a moment has no row, whose answer is this one. Told it
+    // was already uploaded, a client would think its bytes were kept and stop sending them (0270).
+    const body = Buffer.from('%PDF-1.4 pretend')
+    const offered = await app.inject({
+      method: 'POST',
+      url: '/f/claim/files',
+      payload: { field: 'evidence', name: 'late.pdf', size: body.byteLength, contentType: 'application/pdf' },
+    })
+    const file = offered.json<{ id: string; uploadUrl: string }>()
+    await sql`UPDATE files SET state = 'collecting' WHERE id = ${file.id}`
+
+    const sent = await app.inject({ method: 'PUT', url: file.uploadUrl, headers: { 'content-type': 'application/pdf' }, payload: body })
+
+    expect({ status: sent.statusCode, body: sent.json() }).toEqual({ status: 404, body: { error: 'unknown_file' } })
+  })
+
   test('the collector deletes only the rows of files it took: a claimed file named to it keeps its row', async () => {
     // The rows go once their bytes have. A claimed file's row deleted by an id handed in by mistake
     // would be a submission's attachment gone, its bytes left in the store where nothing looks (0270).

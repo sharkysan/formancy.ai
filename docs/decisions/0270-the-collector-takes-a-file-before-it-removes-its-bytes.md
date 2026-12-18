@@ -9,49 +9,56 @@
 - **Extends:** [0267](0267-the-servers-connections-start-at-read-committed.md), whose
   `READ COMMITTED` is what both conditional writes below are argued from
 - **Deciders:** Daniel Bacher
-- **Verified by:**
-  - **`packages/server/src/racing-writes.integration.test.ts`**, on real PostgreSQL through
-    Testcontainers, at each level a deployment's sessions can start at, the other request's write
-    held open on the file and the write under test reported blocked by it before the other ends. A
-    claim in flight as a pass starts keeps its file, the file's bytes and its submission, and the
-    pass collects the file once the claim rolls back instead. A pass's mark in flight as a response
-    claims the file has the response refused `422`, `unknown_file`, with no submission and no audit
-    row written, and stored once the mark rolls back instead. Of two responses naming one file, the
-    one that waited is refused the same rather than `500`, and stored once the other rolls back;
-    the storage writes no submission, delivery or audit row for it, and names the file. A response
-    sent while a pass is held at the file's bytes is refused. Files a pass took and did not finish
-    cannot be claimed, and the next pass finishes them, one whose bytes were already gone and one
-    younger than its day among them. Two passes taking one file both take it, and two deleting it
-    delete it once. Ten cases at each level. On `0.15.0`'s server code — run at `7f0bf179`, whose
-    server sources the release did not change — with the pass moved into a function of its own
-    unchanged, all thirty failed: the response sent while the pass
-    was held at the bytes was answered `201` and stored with its audit row, and its file's row and
-    bytes were gone once the pass went on; the response that waited for another's claim was a `500`,
-    and the storage threw; the pass met a claim in flight only at its `DELETE`, after removing the
-    bytes, so the case's wait for the mark ran out, and with the wait taken to any statement the
-    claimed file's row and bytes were gone; and every case holding a file taken failed on the
-    database's check, which knew no such state. With the fix, taking out the take's condition for
-    files already taken failed the case of the pass that died.
-  - **`packages/server/src/server.integration.test.ts`**: two responses naming one file sent at once
-    are one `201` and one `422`, `unknown_file`, whichever way the second lost; a response naming
-    one file twice is stored, the file claimed once; a database whose check is the one every
-    release through `0.15.0` made gains the state on start, twice over, and still refuses any other;
-    and `deleteFiles` named a claimed file leaves its row. Before, the second was a `500` and the
-    third failed `23514` on the state; the first passed, its loser having lost at the check made
-    before the claim, which is as timing decides. The fourth was written with the fix, and failed
-    with `deleteFiles`' condition on the state taken out.
+- **Verified by:** the cases below, each run before the change against `main`'s code at `c713eff0`
+  (`0.15.0`) with only the pass moved, unchanged, into a function a test can call (`21f15b84`), and
+  after it; the server's integration cases on real PostgreSQL through Testcontainers.
+  - **`packages/server/src/racing-writes.integration.test.ts`**, at each level a deployment's
+    sessions can start at, the other request's write held open on the file. Thirteen cases at each
+    level and one that is not a level's: forty of the file's 107 failed before the change, and all
+    pass after it.
+    - *The defect, reproduced.* A response sent while a pass is held at its file's bytes was
+      answered `201`, its submission and audit row written, and the file's row and bytes gone once
+      the pass went on. A claim in flight as a pass runs, and the same rolled back: the pass waited
+      for it — at its `DELETE`, after removing the bytes. Of two responses naming one file, the one
+      that waited was a `500`, and the storage threw rather than answering. Five cases, failing at
+      every level.
+    - *A state the database did not know.* A pass's take in flight as a response claims, and the
+      same rolled back; a pass that died after its take; another pass's take, not waited for; and
+      two passes deleting one taken file: each failed setting a file `collecting`, on the check
+      `files_state_check`.
+    - *The port's answer.* The response sent again that the storage refuses on its id (0169) was
+      answered `false` where the case reads `{ stored: false, reason: 'id_taken' }`, and two cases of
+      the webhook workers failed at their setup, which stores a submission and reads `{ stored: true }`.
+    - *Two first starts at once*, the one case outside the levels: the widening the second start
+      waits for, then finds done, did not exist as a function. With it, and without the catch of
+      `duplicate_object`, it failed `42710 constraint "files_state_known" … already exists`.
+    - *Passed before, as a twin should*: of two responses naming one file, the one that waited is
+      stored with the file when the other rolls back. The code before claimed a file it found
+      still `stored`, as it does now.
+    - *The take does not wait.* With `FOR UPDATE SKIP LOCKED` taken out of the take, the change's
+      own first form, the claim in flight as a pass runs, its rollback, and another pass's take all
+      failed at each level, the pass reported waiting for the open write: nine cases.
+  - **`packages/server/src/server.integration.test.ts`**, its uploaded files: four of fourteen
+    failed before. A response naming one file twice was a `500`; a database with the check every
+    release through `0.15.0` made still refused `collecting` once the server had started on it,
+    `23514`; `deleteFiles`
+    named a claimed file deleted its row; and bytes sent for a taken file failed at setting it
+    taken. With the route's own condition taken out, that last answered `409 already_uploaded`.
+    Two responses naming one file at once, one `201` and one `422`, passed before: its loser lost
+    at the check made before the claim, which is as timing decides, and the race cases above place
+    it.
   - **`packages/server-core/src/claim-race.test.ts`** and **`uploads.test.ts`**, on the memory
-    storage, the other write placed by the storage just after the check reads the file: a response
-    whose file another response or the collector takes first is refused `unknown_file`, with
-    nothing of it stored; the collector takes the files it returns, takes again one taken before
-    whatever its age, and takes no other; `deleteFiles` deletes only a taken file; and the claim of
-    a file claimed, taken or still offered writes nothing and names it. Before, ten of the new cases
-    failed: the memory storage claimed the file again under the second response, `ok: true`, and
-    the collector took nothing. The case of the same response sent twice — told it was sent, not
-    that its file is unknown — passed before and after; with the memory storage's two refusals
-    swapped, it failed.
-  - **`packages/server/src/file-collector.test.ts`**: a pass takes its files before it removes any
-    bytes. Before, it failed on the port's method, which did not exist.
+    storage, the other write placed by the storage just after the check reads the file: eleven of
+    43 failed before. A response whose file another response or the collector took first was
+    stored, `ok: true`; the collector took nothing it returned, and did not take again a file left
+    taken; `deleteFiles` deleted a claimed row; the claim of a file claimed, taken or still offered
+    was stored; a file named twice was named twice by the check. Two more failed on the port's
+    answer, `true` where `{ stored: true }` is read. The case of the same response sent twice — told
+    it was sent, not that its file is unknown — passed before and after; with the memory storage's
+    two refusals swapped, it failed.
+  - **`packages/server/src/file-collector.test.ts`** and **`background-work.test.ts`**: a pass takes
+    its files before it removes any bytes. Eight of fourteen failed before, every one on the port's
+    method, which the fake offered under its new name.
   - That removing bytes that are not there is success, which a pass finishing another's rests on,
     is held for both stores by `file-store.test.ts` and `s3-file-store.test.ts`.
 
@@ -82,18 +89,28 @@ level does not decide.
 **A pass takes its files before it removes anything.** One conditional `UPDATE` moves every file
 that is neither claimed nor already taken and was created more than a day ago to a fourth state,
 `collecting`, and returns it. Then the bytes go, one file at a time, and then the rows, by id and
-only while `collecting`. A claim takes only a file that is `stored`, so whichever reaches the row
-second waits for the other and tests its condition again against what the other committed:
+only while `collecting`. A claim takes only a file that is `stored`.
 
-- a claim that reaches it first is waited for by the mark, which finds the file `claimed` and leaves
-  it, its bytes and its submission;
-- a mark that reaches it first is waited for by the claim, which finds the file `collecting` and
-  matches nothing.
+**The collector yields to a respondent.** The take chooses its rows `FOR UPDATE SKIP LOCKED`: a
+file another transaction is writing is left out, never waited for.
+
+- A claim that reaches a file first keeps it. The pass does not wait to see whether it commits: if
+  it does, the file is its submission's; if it rolls back, the file is still `stored`, and the next
+  pass takes it.
+- A take that reaches a file first is waited for by the claim, which tests its condition again
+  once the take commits, finds the file `collecting`, and matches nothing.
 
 Each is one statement whose answer is what it matched, the shape 0267 argued every decision between
-two requests from.
+two requests from. The take waiting for nothing is what keeps the two from deadlocking. A take that
+waited locks rows in the order of its plan — by age, through the index on unclaimed files, once the
+table is large enough to use it — and a claim of two files locks them in the order of its own; each
+can hold the row the other wants next, and PostgreSQL then ends one of the two with `40P01`. Ended
+there, the claim is a respondent's `500`. That is a failure the collector's read never had, since
+it took no lock. Both endings were reproduced while this change was reviewed, in SQL on PostgreSQL
+17 with the index plan forced; no case here forces a plan, and the cases instead show that the take
+does not wait. A pass that skips a file loses nothing: a fifteen-minute wait for rubbish.
 
-- **A pass that dies after its mark is finished by the next.** `markAbandonedFiles` returns, with
+- **A pass that dies after its take is finished by the next.** `takeAbandonedFiles` returns, with
   the files it takes, every file already `collecting`, whatever its age: a pass with a shorter day
   may have taken it, so its age is no longer the question. Removing bytes that are not there is
   success in both stores. A taken file never becomes claimable again, since its bytes may be partly
@@ -113,27 +130,37 @@ two requests from.
 
 **What it buys.** A submission answered `201` has its files, whatever a pass is doing, and one
 refused names the file it could not claim, as its retry would. A pass interrupted anywhere leaves
-nothing claimable that may have lost bytes, and nothing the next pass will not find. Two responses
-naming one file are a `422`, not a `500`.
+nothing claimable that may have lost bytes, and nothing the next pass will not find. A pass never
+waits for a respondent, so it is never half of a deadlock with one. Two responses naming one file
+are a `422`, not a `500`. Bytes sent for a file a pass has taken are refused `404`, `unknown_file`,
+as they are once its row is gone, rather than `409 already_uploaded`, which told a client its bytes
+were kept.
 
 **What it costs.** A write for every file a pass takes, where the pass read. A response naming a
 file a pass has taken is refused where it used to be accepted and then lose the file, and the
 respondent uploads it again. For a host implementing `Storage` itself the port changes, and the
-CHANGELOG has it as Breaking: `abandonedFiles` is `markAbandonedFiles` and writes, `deleteFiles`
-deletes only taken files, `insertSubmission` returns an `InsertedSubmission` rather than a boolean,
+CHANGELOG has it as Breaking: `abandonedFiles` is `takeAbandonedFiles` and writes, `deleteFiles`
+deletes only taken files, `insertSubmission` returns an `InsertOutcome` rather than a boolean,
 and `FileRecord.state` has a fourth value. A caller that read `insertSubmission`'s boolean as
 `if (!stored)` still compiles and is never told it was refused, since an object is never false. The
 release's first start takes a lock on `files` to replace its check, which holds back uploads and
 claims while it lasts; `NOT VALID` means it reads no row, so the table's size does not lengthen it —
-not measured. Two replicas making their first start on one database at once can have one refused as
-the other replaces the check, read from the statements and not run; it starts on its next try.
+not measured. The check stays `NOT VALID` on a database that had the old one, which PostgreSQL still
+enforces on every row written; only the rows already there were never read against it. Two replicas
+making their first start at once both start: the one that waited for the other's lock finds the
+check it was about to add, and takes that for the work done. **A rolling upgrade keeps the window
+open** until the last `0.15.0` replica stops, since its collector still reads and deletes by id;
+`MIGRATIONS.md` says how to close it at once.
 
 **What it does not do.** It changes nothing about which files are rubbish: a file is taken a day
 after it was offered, whether or not a saved draft names it, as before. An upload still receiving
 bytes for a file offered more than a day ago is taken like any other; its settle is then refused
 `409`, as it was when the pass deleted the row, and bytes it writes after the pass removed them
 have no row — read from the code, not run. And the collector is still not a distributed job: two
-replicas take the same files and both remove them, which is doing it once.
+passes at once take different files, since each skips the other's, but a pass that starts after
+another's take has committed takes those files again, and both remove them, which is doing it once.
+Two claims of the same two files still lock them each in the order of its own plan; that is not
+this record's, and is not raced here.
 
 ## Alternatives considered
 
@@ -144,13 +171,19 @@ delete, so a claim committed during the pass keeps its row and loses its bytes.
 RETURNING storage_key`. One statement, no fourth state and no schema change, and the claim's race
 decided the same way. Rejected because it turns 0055's order round: a pass that dies, or a store
 that refuses, after the delete leaves bytes with no row, which nothing will ever look for — the
-failure 0055 chose its order to avoid, because it is the one nobody finds out about. The mark keeps
+failure 0055 chose its order to avoid, because it is the one nobody finds out about. The take keeps
 every row until its bytes are gone, at the price of a state.
 
 **Hold the rows for the whole pass**, `SELECT … FOR UPDATE` in a transaction around the removals. A
 transaction open across the object store's removals — a request each, given up only after 30
 seconds of silence — with every claim of a file in the batch waiting as long; and a claim that
 waited would still need to see that the file had gone.
+
+**Lock in one order in both statements**, by id: the take's subquery `ORDER BY id FOR UPDATE`, the
+claim's likewise. It removes the deadlock between a take and a claim as surely, and keeps the take
+waiting, so a pass would sit behind every claim it met. It also binds every future statement that
+locks files to the same order, a rule nothing enforces. Skipping asks nothing of the claim, and
+the collector is the side that can afford to wait fifteen minutes.
 
 **A longer day.** Fewer files a resumed draft names would be old enough, and the window would be as
 open for those that are.

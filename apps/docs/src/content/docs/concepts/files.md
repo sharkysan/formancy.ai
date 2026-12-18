@@ -38,7 +38,10 @@ and nothing of it is stored. A response naming one file twice claims it once.
 state, `collecting`, in one statement; a claim takes only a file that is
 stored. So a file is either a submission's, with its bytes, or the collector's,
 and a response naming one the collector has taken is refused the same way, and
-uploads it again. Through `0.15.0`, a response sent while a pass was removing a
+uploads it again. Bytes sent for a taken file are refused `404`, `unknown_file`,
+as they are once its row is gone. **The collector yields to a respondent**: a
+file a submission is claiming at that moment is left for the next pass, never
+waited for. Through `0.15.0`, a response sent while a pass was removing a
 file's bytes could be accepted and lose the file
 ([0270](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
 A pass that stops partway leaves its files taken, never claimable again, and the

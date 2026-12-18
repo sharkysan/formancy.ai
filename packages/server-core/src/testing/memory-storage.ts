@@ -173,9 +173,9 @@ export function createMemoryStorage(): Storage {
     },
 
     // One step with no await, standing in for the conditional UPDATE: what is chosen is what is
-    // taken. A claimed file belongs to a submission and is never rubbish, however old; one already
+    // taken, and with no other transaction open there is no row to skip rather than wait for. A claimed file belongs to a submission and is never rubbish, however old; one already
     // taken is taken again whatever its age, since a pass took it and did not finish (0270).
-    markAbandonedFiles: async (beforeIso) => {
+    takeAbandonedFiles: async (beforeIso) => {
       const taken: FileRecord[] = []
       for (const file of files.values()) {
         if (file.state === 'claimed' || (file.state !== 'collecting' && file.createdAt >= beforeIso)) continue

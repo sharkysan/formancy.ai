@@ -38,7 +38,7 @@ function fakes(abandoned: FileRow[]) {
   }
 
   const storage = {
-    markAbandonedFiles: async () => {
+    takeAbandonedFiles: async () => {
       order.push('take')
       return abandoned
     },

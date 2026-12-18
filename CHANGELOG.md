@@ -19,12 +19,15 @@ file's bytes and then its row were gone, with nothing logged: the submission sti
 which is missing only when somebody asks for it. The window was the whole pass, on each replica
 every fifteen minutes; reproduced on 2026-12-18 against PostgreSQL through the submission route. A
 pass now takes the files it will collect before it removes any bytes, moving them to a new state,
-`collecting`, in one conditional write that a claim in flight is waited for and then wins; and a
-claim takes only a file that is `stored`. A response naming a file a pass has taken is refused, and
-uploads it again. A pass that dies partway leaves its files taken, never claimable again, and the
-next pass finishes them. The server's first start of this release replaces the check on
-`files.state` to admit the new state, without reading the table; `MIGRATIONS.md` has it
-([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+`collecting`, in one conditional write; and a claim takes only a file that is `stored`. The take
+yields to a respondent: a file a claim is writing is left for the next pass, never waited for, so
+the two cannot deadlock. A response naming a file a pass has taken is refused, and uploads it
+again; bytes sent for one are refused `404`, `unknown_file`, as for a file that is not there. A
+pass that dies partway leaves its files taken, never claimable again, and the next pass finishes
+them. The server's first start of this release replaces the check on `files.state` to admit the new
+state, without reading the table, and replicas starting together all start. Until every replica
+runs this release, a `0.15.0` replica's collector keeps the old window open; `MIGRATIONS.md` has
+both ([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
 
 **Changed: a response whose file another response, or the collector, takes between the server's
 check and its claim is refused `422` with `unknown_file`, and no longer answered `500`; and a
@@ -34,20 +37,24 @@ it matched fewer files than the response named, and the route answered the throw
 answered as a retry of it is, `{ "error": "invalid", "errors": { "_files": ["unknown_file:<id>"] } }`,
 naming the file, and nothing of the response is written. The count compared with the names also
 took a file named twice for one another response had claimed, a `500`; a file is now claimed once
-however often a response names it (0270).
+however often a response names it, and a refusal names it once (0270). Those are the `500`s this
+removes, each raced against PostgreSQL; it does not make every failure of a claim a `422`.
 
 **Breaking, for anybody implementing `Storage` themselves: the collector's two methods and
 `insertSubmission`'s answer change, and a file has a fourth state.** `abandonedFiles` read the files
 a pass would collect and left them claimable while their bytes went, which was the defect above; a
-port offering that read invites the next storage to repeat it. `markAbandonedFiles(beforeIso)`
+port offering that read invites the next storage to repeat it. `takeAbandonedFiles(beforeIso)`
 replaces it: one atomic conditional write moves every file neither `claimed` nor `collecting` that
 was created before `beforeIso` to `collecting`, and returns those with every file already
-`collecting`, whatever its age. `deleteFiles` deletes only files that are `collecting`.
-`insertSubmission` answers an `InsertedSubmission` — `{ stored: true }`, `{ stored: false, reason:
+`collecting`, whatever its age — and waits for no row another transaction is writing, leaving it
+out instead, so it can never deadlock with a claim. `deleteFiles` deletes only files that are
+`collecting`.
+`insertSubmission` answers an `InsertOutcome` — `{ stored: true }`, `{ stored: false, reason:
 'id_taken' }` where it answered `false`, or `{ stored: false, reason: 'files_taken', files }` where
 it threw — and writes nothing for either refusal. `FileRecord.state` may be `collecting`. A storage
-that keeps the old methods fails to compile, as does a `switch` over the states that names every
-one. **A caller that tested `insertSubmission`'s boolean**, `if (!stored)`, still compiles and is
+that keeps the old methods fails to compile, as does a `switch` over the states checked to be
+exhaustive, by a `never` in its `default` or a return type every branch must meet; any other
+`switch` compiles and treats a taken file as its `default` does. **A caller that tested `insertSubmission`'s boolean**, `if (!stored)`, still compiles and is
 never told it was refused, since an object is never false: read `stored`. `MIGRATIONS.md` says what
 each must do, and `createMemoryStorage` is a second implementation to read beside your own (0270).
 
