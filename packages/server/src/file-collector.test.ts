@@ -38,7 +38,10 @@ function fakes(abandoned: FileRow[]) {
   }
 
   const storage = {
-    abandonedFiles: async () => abandoned,
+    markAbandonedFiles: async () => {
+      order.push('take')
+      return abandoned
+    },
     deleteFiles: async (ids: readonly string[]) => {
       order.push(`rows:${ids.join(',')}`)
       deletedRows.push([...ids])
@@ -72,6 +75,18 @@ describe('startFileCollector', () => {
     vi.restoreAllMocks()
   })
 
+  test('takes the files before it removes any bytes', async () => {
+    // A file a submission can still claim while its bytes go is a submission accepted with an
+    // attachment that is about to be gone (0270). Taken, it can no longer be claimed.
+    const world = fakes([{ id: 'f1', storageKey: 'k1' }])
+    startFileCollector(world.storage, world.store, { intervalMs: 1000 })
+
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+
+    expect(world.order).toEqual(['take', 'bytes:k1', 'rows:f1'])
+  })
+
   test('deletes the BYTES before the row, never the other way round', async () => {
     // The one ordering that matters, and it is not symmetric. A row with no bytes is a
     // broken reference somebody finds the moment they try to download it; bytes with no
@@ -82,7 +97,7 @@ describe('startFileCollector', () => {
     await vi.advanceTimersByTimeAsync(1000)
     await settle()
 
-    expect(world.order).toEqual(['bytes:k1', 'rows:f1'])
+    expect(world.order.filter((step) => step !== 'take')).toEqual(['bytes:k1', 'rows:f1'])
   })
 
   test('deletes the rows in one call once every file’s bytes are gone', async () => {
@@ -95,7 +110,7 @@ describe('startFileCollector', () => {
     await vi.advanceTimersByTimeAsync(1000)
     await settle()
 
-    expect(world.order).toEqual(['bytes:k1', 'bytes:k2', 'rows:f1,f2'])
+    expect(world.order).toEqual(['take', 'bytes:k1', 'bytes:k2', 'rows:f1,f2'])
   })
 
   test('a store that refuses leaves the rest for the next pass, and keeps every row', async () => {
@@ -118,14 +133,14 @@ describe('startFileCollector', () => {
 
   test('touches nothing when there is nothing abandoned', async () => {
     // Not merely tidy: `deleteFiles([])` against a real database is a statement with an
-    // empty IN list, which some drivers turn into a delete of everything.
+    // empty IN list, which some drivers turn into a delete of everything. It asks, each pass.
     const world = fakes([])
     startFileCollector(world.storage, world.store, { intervalMs: 1000 })
 
     await vi.advanceTimersByTimeAsync(3000)
     await settle()
 
-    expect(world.order).toEqual([])
+    expect(world.order).toEqual(['take', 'take', 'take'])
   })
 
   test('does nothing until the first interval elapses', async () => {
@@ -161,7 +176,7 @@ describe('startFileCollector', () => {
     await vi.advanceTimersByTimeAsync(1000)
     await settle()
 
-    expect(world.order).toEqual(['bytes:planted-storage-key-2c9d', 'rows:f1'])
+    expect(world.order).toEqual(['take', 'take', 'bytes:planted-storage-key-2c9d', 'rows:f1'])
   })
 
   test('given no log, it complains on standard error, through the same rule', async () => {
@@ -200,12 +215,12 @@ describe('startFileCollector', () => {
 
     await vi.advanceTimersByTimeAsync(5000)
     await settle()
-    expect(world.order).toEqual([])
+    expect(world.order).toEqual(['take'])
 
     release()
     await settle()
 
-    expect(world.order).toEqual(['bytes:k1', 'rows:f1'])
+    expect(world.order).toEqual(['take', 'bytes:k1', 'rows:f1'])
   })
 
   test('stop() means stop', async () => {

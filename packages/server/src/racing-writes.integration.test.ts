@@ -1,6 +1,9 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import { randomUUID } from 'node:crypto'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import postgres from 'postgres'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import type { FastifyInstance } from 'fastify'
@@ -10,6 +13,9 @@ import type { FormSchema } from '@formancy/spec'
 import type { DeliveryRecord, Storage, WebhookRecord } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
 import { bootstrapSchema } from './db.js'
+import { collectFiles } from './file-collector.js'
+import { createLocalFileStore } from './file-store.js'
+import type { FileStore } from './file-store.js'
 import { createPostgresRateLimitStore } from './postgres-rate-limits.js'
 import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
@@ -42,6 +48,9 @@ let sql: postgres.Sql
 /** The storage as the server makes it, on the database's own role, for what a case sets up before the race. */
 let base: Storage
 let racing: InFlight
+/** Where the uploads' bytes go: the server's own disk store, so removing a missing file is its answer. */
+let root: string
+let store: FileStore
 
 beforeAll(async () => {
   container = await new PostgreSqlContainer('postgres:17-alpine').start()
@@ -49,12 +58,15 @@ beforeAll(async () => {
   await bootstrapSchema(sql)
   base = createPostgresStorage(sql)
   racing = await inFlightOn(container.getConnectionUri())
+  root = await mkdtemp(join(tmpdir(), 'formancy-racing-'))
+  store = createLocalFileStore(root)
 }, 180_000)
 
 afterAll(async () => {
   await racing?.end()
   await sql?.end()
   await container?.stop()
+  if (root !== undefined) await rm(root, { recursive: true, force: true })
 })
 
 afterEach(async () => {
@@ -68,19 +80,105 @@ const contact: FormSchema = {
   model: { fields: [{ key: 'email', type: 'text', label: 'Email', required: true }] },
 }
 
+/** A form a file is attached to, as a claim's evidence. */
+const claim: FormSchema = {
+  specVersion: '2',
+  id: 'claim',
+  title: 'Claim',
+  model: {
+    fields: [
+      { key: 'reference', type: 'text', label: 'Reference', required: true },
+      { key: 'evidence', type: 'file', label: 'Evidence', accept: ['application/pdf'] },
+    ],
+  },
+}
+
 const later = (ms: number): string => new Date(Date.now() + ms).toISOString()
 
 /** A public form of the case's own, at version 1: the database is shared by every case in the file. */
-async function aForm(): Promise<{ formId: string; versionId: string; path: string }> {
+async function aForm(schema: FormSchema = contact): Promise<{ formId: string; versionId: string; path: string }> {
   const formId = randomUUID()
   const versionId = randomUUID()
   const path = `race-${randomUUID().slice(0, 8)}`
   const published = await base.publishVersion({
     form: { id: formId, path, accessSubmit: 'public', allowedOrigins: null },
-    version: { id: versionId, formId, version: 1, schema: contact, schemaHash: schemaHash(contact) },
+    version: { id: versionId, formId, version: 1, schema, schemaHash: schemaHash(schema) },
   })
   expect(published).toBe(true)
   return { formId, versionId, path }
+}
+
+/** What a response names an attachment by: the offer's answer, without where to send the bytes. */
+type FileValue = { id: string; name: string; size: number; contentType: string; storageKey: string }
+
+/** A file of a form of its own, offered and uploaded through the routes, its bytes in `store`. */
+interface Uploaded {
+  formId: string
+  versionId: string
+  path: string
+  file: FileValue
+}
+
+/**
+ * A file uploaded a day and an hour ago, stored and claimed by nothing — what a draft resumed the
+ * next day names. `young` leaves it as it was uploaded, now.
+ */
+async function anUpload(app: FastifyInstance, age: 'a day old' | 'young' = 'a day old'): Promise<Uploaded> {
+  const { formId, versionId, path } = await aForm(claim)
+  const bytes = Buffer.from('%PDF-1.4 pretend')
+  const offered = await app.inject({
+    method: 'POST',
+    url: `/f/${path}/files`,
+    payload: { field: 'evidence', name: 'report.pdf', size: bytes.byteLength, contentType: 'application/pdf' },
+  })
+  expect(offered.statusCode).toBe(201)
+  const { uploadUrl, ...file } = offered.json<FileValue & { uploadUrl: string }>()
+  const sent = await app.inject({ method: 'PUT', url: uploadUrl, headers: { 'content-type': 'application/pdf' }, payload: bytes })
+  expect(sent.statusCode).toBe(204)
+  if (age === 'a day old') await sql`UPDATE files SET created_at = now() - interval '25 hours' WHERE id = ${file.id}`
+  return { formId, versionId, path, file }
+}
+
+/** Another response's claim of `uploaded`, as `insertSubmission` makes it: its submission, then the file. */
+function claimedByAnother(uploaded: Uploaded, submissionId: string) {
+  return async (tx: postgres.TransactionSql): Promise<void> => {
+    await tx`
+      INSERT INTO submissions (id, form_id, form_version_id, data, submitted_at)
+      VALUES (${submissionId}, ${uploaded.formId}, ${uploaded.versionId}, ${tx.json({ reference: 'theirs', evidence: [uploaded.file] })}, now())`
+    await tx`UPDATE files SET state = 'claimed', submission_id = ${submissionId} WHERE id = ${uploaded.file.id} AND state = 'stored'`
+  }
+}
+
+/** A response naming `uploaded` sent through the route, with the token its form hands out; `id` is the one it would be stored under. */
+async function aResponse(app: FastifyInstance, uploaded: Uploaded): Promise<{ id: string; send: () => ReturnType<FastifyInstance['inject']> }> {
+  const token = (await app.inject({ method: 'GET', url: `/f/${uploaded.path}` })).json<{ submissionToken: string }>().submissionToken
+  return {
+    id: token.slice(0, token.indexOf('.')),
+    send: () =>
+      app.inject({
+        method: 'POST',
+        url: `/f/${uploaded.path}/submissions`,
+        headers: { [SCHEMA_HASH_HEADER]: schemaHash(claim), [SUBMISSION_TOKEN_HEADER]: token },
+        payload: { reference: 'mine', evidence: [uploaded.file] },
+      }),
+  }
+}
+
+/** Where `uploaded` stands: its row's state and owner, or none, and whether its bytes are in the store. */
+async function whereIs(uploaded: Uploaded): Promise<{ row: { state: string; submission_id: string | null } | undefined; bytes: boolean }> {
+  const [row] = await sql<{ state: string; submission_id: string | null }[]>`SELECT state, submission_id FROM files WHERE id = ${uploaded.file.id}`
+  return {
+    row: row === undefined ? undefined : { state: row.state, submission_id: row.submission_id },
+    bytes: (await store.sizeOf(uploaded.file.storageKey)) !== undefined,
+  }
+}
+
+/** What a promise came to, read as it is started: a rejection nobody listens for yet fails the whole run. */
+function settled<T>(pending: Promise<T>): Promise<{ value: T } | { error: unknown }> {
+  return pending.then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
+  )
 }
 
 /** An offered file of a form of its own, held by the lease `receivingUntil` names, or by nobody. */
@@ -454,19 +552,285 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     expect(row?.consecutive_failures).toBe(2)
   })
 
-  test('a file two collectors delete at once is deleted, and neither pass fails', async () => {
-    // Deleting a file twice is deleting it once, the collector says of two replicas. At the
-    // stricter levels the delete that waited on the other's was refused 40001, and its pass ended
-    // as `collector.failed` with the file's bytes already gone and its row still there.
+  test('a file two collectors take at once is taken by both, and neither pass fails', async () => {
+    // Two replicas' passes run over one table, and both take a file a day old. The one that waited
+    // tests its condition again once the other commits, finds the file taken, and takes it too, so
+    // both remove its bytes and delete its row: doing it twice, which is doing it once (0270). At
+    // the stricter levels the mark that waited was refused 40001, its pass ended as
+    // `collector.failed`.
     const id = await anOfferedFile(null)
+    await sql`UPDATE files SET created_at = now() - interval '25 hours' WHERE id = ${id}`
+    const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${id}`)
+
+    const taken = settled(storage().markAbandonedFiles(later(-24 * 3_600_000)))
+    await racing.waitingForALock('update "files"')
+    await ending('commit')
+
+    const answered = await taken
+    expect('value' in answered ? answered.value.map((file) => [file.id, file.state]) : answered).toContainEqual([id, 'collecting'])
+  })
+
+  test('a file two collectors delete at once is deleted, and neither pass fails', async () => {
+    // Deleting a file twice is deleting it once, the collector says of two replicas: both took it,
+    // and both delete it. At the stricter levels the delete that waited on the other's was refused
+    // 40001, and its pass ended as `collector.failed` with the file's bytes already gone and its
+    // row still there.
+    const id = await anOfferedFile(null)
+    await sql`UPDATE files SET state = 'collecting' WHERE id = ${id}`
     const ending = await racing.inFlight((tx) => tx`DELETE FROM files WHERE id = ${id}`)
 
-    const deleted = storage().deleteFiles([id])
+    const deleted = settled(storage().deleteFiles([id]))
     await racing.waitingForALock('delete from "files"')
     await ending('commit')
 
-    await expect(deleted).resolves.toBeUndefined()
+    expect(await deleted).toEqual({ value: undefined })
     expect(await sql`SELECT 1 FROM files WHERE id = ${id}`).toHaveLength(0)
+  })
+
+  /**
+   * The collector and a submission over one file (0270, SAFETY-ANALYSIS B10).
+   *
+   * A pass takes the files nobody claimed that are a day old — one conditional `UPDATE`, to
+   * `collecting` — before it removes any bytes, and a claim takes only a file that is `stored`. So
+   * whichever of the two writes reaches the row second waits for the other, tests its condition
+   * again against what the other committed, and matches nothing: a file is either the submission's,
+   * with its bytes, or the collector's, and the submission is refused as naming an unknown file.
+   * Before 0270 the pass read the files, removed their bytes and then deleted the rows by id, and a
+   * claim committed anywhere in between was answered `201` with an attachment that was gone.
+   */
+  describe("a collector's pass and a submission's claim of one file", () => {
+    let app: FastifyInstance
+
+    beforeAll(async () => {
+      app = await createApp(storage(), { authSecret: SECRET, fileStore: store, submissionRateLimit: { max: 10_000, timeWindowMs: 60_000 } })
+    })
+
+    afterAll(async () => {
+      await app?.close()
+    })
+
+    /** One pass of the collector, as its timer runs one, with its default day, on the server's pool. */
+    const aPass = (through: FileStore = store) => settled(collectFiles(storage(), through, new Date(), 24))
+
+    /** The refusal a response naming a file it cannot claim is given, sent again or not. */
+    const unknownFile = (uploaded: Uploaded) => ({
+      status: 422,
+      body: { error: 'invalid', errors: { _files: [`unknown_file:${uploaded.file.id}`] } },
+    })
+
+    /** Whether anything of the response stored under `id` was written: it, or its audit row. */
+    async function written(id: string): Promise<{ submission: number; audit: number }> {
+      const submission = await sql`SELECT 1 FROM submissions WHERE id = ${id}`
+      const audit = await sql`SELECT 1 FROM audit_log WHERE action = 'submission.created' AND detail->>'submissionId' = ${id}`
+      return { submission: submission.length, audit: audit.length }
+    }
+
+    test('a claim in flight as a pass starts keeps its file: the pass waits for it, then leaves the file, its bytes and its submission', async () => {
+      // The claim reached the row first, so the file is its submission's. Before 0270 the pass read
+      // the file as unclaimed past the claim's uncommitted write, removed its bytes, and met the
+      // claim only at its DELETE, which then deleted the claimed row by its id: a submission answered
+      // `201` with an attachment that was gone, and nothing said so.
+      const uploaded = await anUpload(app)
+      const theirs = randomUUID()
+      const ending = await racing.inFlight(claimedByAnother(uploaded, theirs))
+
+      const passed = aPass()
+      await racing.waitingForALock('update "files"')
+      await ending('commit')
+
+      expect(await passed).toEqual({ value: undefined })
+      expect(await whereIs(uploaded)).toEqual({ row: { state: 'claimed', submission_id: theirs }, bytes: true })
+      expect(await written(theirs)).toMatchObject({ submission: 1 })
+    })
+
+    test('and the pass collects the file when the claim rolls back', async () => {
+      // Waiting is not refusing: a file nobody claimed a day after it was uploaded is rubbish, and a
+      // pass that left every file it had waited on would leave it to the next.
+      const uploaded = await anUpload(app)
+      const ending = await racing.inFlight(claimedByAnother(uploaded, randomUUID()))
+
+      const passed = aPass()
+      await racing.waitingForALock('update "files"')
+      await ending('rollback')
+
+      expect(await passed).toEqual({ value: undefined })
+      expect(await whereIs(uploaded)).toEqual({ row: undefined, bytes: false })
+    })
+
+    test("a pass's mark in flight as a response claims the file refuses the response as naming an unknown file, and writes nothing of it", async () => {
+      // The pass reached the row first, so the file is the collector's. The claim's UPDATE waits on
+      // the mark, tests its condition again once the mark commits, finds the file no longer `stored`
+      // and matches nothing; the submission rolls back, and the respondent is told what a retry would
+      // be. Before 0270 there was no state a pass took a file into before removing its bytes.
+      const uploaded = await anUpload(app)
+      const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${uploaded.file.id}`)
+
+      const response = await aResponse(app, uploaded)
+      const replied = response.send()
+      await racing.waitingForALock('update "files"')
+      await ending('commit')
+
+      const reply = await replied
+      expect({ status: reply.statusCode, body: reply.json() }).toEqual(unknownFile(uploaded))
+      expect(await written(response.id)).toEqual({ submission: 0, audit: 0 })
+      expect((await whereIs(uploaded)).row).toEqual({ state: 'collecting', submission_id: null })
+    })
+
+    test('and the response is stored with its file when the mark rolls back', async () => {
+      // Waiting is not refusing: a file the collector did not take is the response's to claim.
+      const uploaded = await anUpload(app)
+      const ending = await racing.inFlight((tx) => tx`UPDATE files SET state = 'collecting' WHERE id = ${uploaded.file.id}`)
+
+      const response = await aResponse(app, uploaded)
+      const replied = response.send()
+      await racing.waitingForALock('update "files"')
+      await ending('rollback')
+
+      expect((await replied).statusCode).toBe(201)
+      expect(await whereIs(uploaded)).toEqual({ row: { state: 'claimed', submission_id: response.id }, bytes: true })
+    })
+
+    test('a response sent while a pass is removing bytes is refused, and never answered 201 without its file', async () => {
+      // The window was the whole pass, not only the moment two writes meet on the row: the pass held
+      // here at this file's bytes. Before 0270 the response was answered `201`, and its file's bytes
+      // and row were gone once the pass went on.
+      const uploaded = await anUpload(app)
+      let reached = (): void => undefined
+      const atTheBytes = new Promise<void>((resolve) => (reached = resolve))
+      let release = (): void => undefined
+      const released = new Promise<void>((resolve) => (release = resolve))
+      const held: FileStore = {
+        ...store,
+        remove: async (key) => {
+          if (key === uploaded.file.storageKey) {
+            reached()
+            await released
+          }
+          await store.remove(key)
+        },
+      }
+
+      const passed = aPass(held)
+      // A pass that ended without reaching the file says so now, not as the case's timeout.
+      await Promise.race([atTheBytes, passed.then((ended) => Promise.reject(new Error(`the pass ended before the file's bytes: ${JSON.stringify(ended)}`)))])
+      const response = await aResponse(app, uploaded)
+      const reply = await response.send()
+      release()
+
+      expect(await passed).toEqual({ value: undefined })
+      expect({ status: reply.statusCode, written: await written(response.id), file: await whereIs(uploaded) }).toEqual({
+        status: 422,
+        written: { submission: 0, audit: 0 },
+        file: { row: undefined, bytes: false },
+      })
+    })
+
+    test('two responses naming one file: the one that waited is refused as naming an unknown file, not a 500', async () => {
+      // Both checked the file before their transactions and found it stored; the claim decides. Before
+      // 0270 the storage threw on the claim that matched nothing, and the respondent whose response
+      // lost was answered `500` for a file another response had taken.
+      const uploaded = await anUpload(app, 'young')
+      const ending = await racing.inFlight(claimedByAnother(uploaded, randomUUID()))
+
+      const response = await aResponse(app, uploaded)
+      const replied = response.send()
+      await racing.waitingForALock('update "files"')
+      await ending('commit')
+
+      const reply = await replied
+      expect({ status: reply.statusCode, body: reply.json() }).toEqual(unknownFile(uploaded))
+      expect(await written(response.id)).toEqual({ submission: 0, audit: 0 })
+    })
+
+    test('and the one that waited is stored with the file when the other rolls back', async () => {
+      // Waiting is not refusing: a file whose other claim never committed is still free.
+      const uploaded = await anUpload(app, 'young')
+      const ending = await racing.inFlight(claimedByAnother(uploaded, randomUUID()))
+
+      const response = await aResponse(app, uploaded)
+      const replied = response.send()
+      await racing.waitingForALock('update "files"')
+      await ending('rollback')
+
+      expect((await replied).statusCode).toBe(201)
+      expect((await whereIs(uploaded)).row).toEqual({ state: 'claimed', submission_id: response.id })
+    })
+
+    test('the storage writes nothing for the one that waited, no delivery and no audit row, and names the file it could not claim', async () => {
+      // The port's half of the case above: `insertSubmission` answers why it stored nothing, rather
+      // than throwing, so the use-case can answer it as a refusal and not as a fault.
+      const uploaded = await anUpload(app, 'young')
+      const webhook: WebhookRecord = {
+        id: randomUUID(),
+        formId: uploaded.formId,
+        url: 'https://example.org/hook',
+        secret: 'secret',
+        consecutiveFailures: 0,
+        openedAt: null,
+      }
+      await base.insertWebhook(webhook)
+      const ending = await racing.inFlight(claimedByAnother(uploaded, randomUUID()))
+      const id = randomUUID()
+      const delivery: DeliveryRecord = {
+        id: randomUUID(),
+        webhookId: webhook.id,
+        submissionId: id,
+        eventId: randomUUID(),
+        body: '{}',
+        attempt: 0,
+        nextAttemptAt: new Date().toISOString(),
+        state: 'pending',
+        lastError: null,
+      }
+      const audit = { id: randomUUID(), at: new Date().toISOString(), action: 'submission.created' as const, subject: id }
+
+      const stored = settled(
+        storage().insertSubmission(
+          {
+            id,
+            formId: uploaded.formId,
+            formVersionId: uploaded.versionId,
+            data: { reference: 'mine', evidence: [uploaded.file] },
+            submittedAt: new Date().toISOString(),
+          },
+          [delivery],
+          [uploaded.file.id],
+          audit,
+        ),
+      )
+      await racing.waitingForALock('update "files"')
+      await ending('commit')
+
+      expect(await stored).toEqual({ value: { stored: false, reason: 'files_taken', files: [uploaded.file.id] } })
+      expect(await sql`SELECT 1 FROM submissions WHERE id = ${id}`).toHaveLength(0)
+      expect(await sql`SELECT 1 FROM deliveries WHERE id = ${delivery.id}`).toHaveLength(0)
+      expect(await sql`SELECT 1 FROM audit_log WHERE id = ${audit.id}`).toHaveLength(0)
+    })
+
+    test('a pass that died after taking files leaves them to the next, which finishes them, and no response can claim one meanwhile', async () => {
+      // What a pass leaves when it dies after its mark — a restart, a store that refused — is files
+      // taken and not deleted, some of their bytes already gone. None may become claimable again: a
+      // claim would accept a file that may have no bytes. And the next pass finishes them whatever
+      // its own day, since one taken by a pass with a shorter day is not old enough for this one's.
+      const withBytes = await anUpload(app)
+      const without = await anUpload(app, 'young')
+      await sql`UPDATE files SET state = 'collecting' WHERE id IN (${withBytes.file.id}, ${without.file.id})`
+      await store.remove(without.file.storageKey)
+
+      const response = await aResponse(app, withBytes)
+      const reply = await response.send()
+      expect({ status: reply.statusCode, body: reply.json() }).toEqual(unknownFile(withBytes))
+      const id = randomUUID()
+      const record = { id, formId: withBytes.formId, formVersionId: withBytes.versionId, data: {}, submittedAt: new Date().toISOString() }
+      expect(await settled(storage().insertSubmission(record, [], [withBytes.file.id]))).toEqual({
+        value: { stored: false, reason: 'files_taken', files: [withBytes.file.id] },
+      })
+
+      // Removing bytes that are not there is success in both of the server's stores.
+      expect(await aPass()).toEqual({ value: undefined })
+      expect(await whereIs(withBytes)).toEqual({ row: undefined, bytes: false })
+      expect(await whereIs(without)).toEqual({ row: undefined, bytes: false })
+    })
   })
 
   test('a spent challenge two sweepers forget at once is forgotten, and neither pass fails', async () => {

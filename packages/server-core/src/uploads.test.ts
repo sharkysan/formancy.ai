@@ -388,6 +388,109 @@ describe('collectAbandonedFiles', () => {
     expect(collected[0]?.storageKey).toBe('k/f1')
     expect(await storage.getFile('a')).toBeDefined()
   })
+
+  test('takes each file it returns, so that no submission can claim one any more', async () => {
+    // The host removes the bytes next. A file a submission could still claim then is a submission
+    // accepted with an attachment that is about to go (0270).
+    await storage.insertFile(file({ id: 'a', createdAt: hoursAgo(30) }))
+
+    const collected = await collectAbandonedFiles(storage, NOW, 24)
+
+    expect(collected.map((entry) => [entry.id, entry.state])).toEqual([['a', 'collecting']])
+    expect(await filesToClaim(storage, { schema, formId: 'form1', data: { evidence: [{ id: 'a' }] } })).toEqual({ ok: false, unknown: ['a'] })
+  })
+
+  test('takes again a file a pass took and did not finish, whatever its age', async () => {
+    // A pass that died after taking its files — a restart, a store that refused — leaves them
+    // taken, some of their bytes gone. Only the next pass can finish them, and one taken with a
+    // shorter day than this pass's is not old enough to be found by its age.
+    await storage.insertFile(file({ id: 'a', state: 'collecting', createdAt: hoursAgo(2) }))
+
+    expect((await collectAbandonedFiles(storage, NOW, 24)).map((entry) => entry.id)).toEqual(['a'])
+  })
+
+  test('leaves a file it does not take as it was', async () => {
+    // Taking is the collection's first step, so a file that is not rubbish must not be taken.
+    await storage.insertFile(file({ id: 'a', createdAt: hoursAgo(2) }))
+    await storage.insertFile(file({ id: 'b', createdAt: hoursAgo(10_000), state: 'claimed', submissionId: 's1' }))
+
+    await collectAbandonedFiles(storage, NOW, 24)
+
+    expect((await storage.getFile('a'))?.state).toBe('stored')
+    expect((await storage.getFile('b'))?.state).toBe('claimed')
+  })
+})
+
+describe('deleteFiles', () => {
+  test('deletes only the rows of files the collector took', async () => {
+    // Its rows go once their bytes have, and a claimed file named to it by mistake would be a
+    // submission's attachment gone with its bytes still in the store, which nothing looks for.
+    const storage = createMemoryStorage()
+    await storage.insertFile(file({ id: 'a', state: 'collecting' }))
+    await storage.insertFile(file({ id: 'b', state: 'claimed', submissionId: 's1' }))
+    await storage.insertFile(file({ id: 'c', state: 'stored' }))
+
+    await storage.deleteFiles(['a', 'b', 'c'])
+
+    expect(await storage.getFile('a')).toBeUndefined()
+    expect((await storage.getFile('b'))?.state).toBe('claimed')
+    expect((await storage.getFile('c'))?.state).toBe('stored')
+  })
+})
+
+describe("the claim, in the submission's own call", () => {
+  const record = { id: 's2', formId: 'form1', formVersionId: 'v1', data: {}, submittedAt: NOW.toISOString() }
+  const delivery = {
+    id: 'd1',
+    webhookId: 'w1',
+    submissionId: 's2',
+    eventId: 'e1',
+    body: '{}',
+    attempt: 0,
+    nextAttemptAt: NOW.toISOString(),
+    state: 'pending' as const,
+    lastError: null,
+  }
+  const audit = { id: 'a1', at: NOW.toISOString(), action: 'submission.created' as const }
+
+  test.each<[string, Partial<FileRecord>]>([
+    ['claimed by another submission', { state: 'claimed', submissionId: 's1' }],
+    ['taken by the collector', { state: 'collecting' }],
+    ['still waiting for its bytes', { state: 'offered' }],
+  ])('of a file %s writes nothing, and names the file', async (_, over) => {
+    // Only the storage can decide between two writes both of which passed the check made before
+    // it. The loser writes nothing — no submission, no delivery, no audit row — and says which
+    // file it could not claim, so the use-case can refuse it as a retry would be refused. This
+    // storage claimed the file again until 0270, whatever its state.
+    const storage = createMemoryStorage()
+    await storage.insertFile(file({ id: 'a', ...over }))
+    await storage.insertFile(file({ id: 'b' }))
+
+    expect(await storage.insertSubmission(record, [delivery], ['b', 'a'], audit)).toEqual({ stored: false, reason: 'files_taken', files: ['a'] })
+    expect(await storage.hasSubmission('s2')).toBe(false)
+    expect(await storage.getDelivery('d1')).toBeUndefined()
+    expect(await storage.listAudit(10)).toEqual([])
+    expect(await storage.getFile('b')).toMatchObject({ state: 'stored', submissionId: null })
+  })
+
+  test('of a file named twice claims it once, and stores the submission', async () => {
+    // One file named in two places of one response is still one file, the response's.
+    const storage = createMemoryStorage()
+    await storage.insertFile(file({ id: 'a' }))
+
+    expect(await storage.insertSubmission(record, [], ['a', 'a'])).toEqual({ stored: true })
+    expect(await storage.getFile('a')).toMatchObject({ state: 'claimed', submissionId: 's2' })
+  })
+
+  test('of a response already stored says so before anything about its files', async () => {
+    // The same response sent twice: its first send took the file and the id at once. Told the
+    // file is unknown, a respondent would upload it again for a response that is already stored.
+    const storage = createMemoryStorage()
+    await storage.insertFile(file({ id: 'a' }))
+    expect(await storage.insertSubmission(record, [], ['a'])).toEqual({ stored: true })
+
+    expect(await storage.insertSubmission(record, [], ['a'])).toEqual({ stored: false, reason: 'id_taken' })
+  })
 })
 
 /**

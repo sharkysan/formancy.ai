@@ -44,18 +44,7 @@ export function startFileCollector(
     if (running || stopped) return
     running = true
     try {
-      const abandoned = await collectAbandonedFiles(storage, new Date(), afterHours)
-      if (abandoned.length === 0) return
-
-      const removed: string[] = []
-      for (const file of abandoned) {
-        // One at a time, and the row only once its bytes are gone. A failure
-        // partway leaves the rest for the next pass rather than losing track
-        // of what was already done.
-        await store.remove(file.storageKey)
-        removed.push(file.id)
-      }
-      await storage.deleteFiles(removed)
+      await collectFiles(storage, store, new Date(), afterHours)
     } catch (error) {
       // A collector that throws is a collector that stops, and a disk that
       // fills up. Complain and come back, without what was thrown (C3).
@@ -74,4 +63,23 @@ export function startFileCollector(
       clearInterval(timer)
     },
   }
+}
+
+/**
+ * One pass, which the timer above runs every interval: its own function so that a test can
+ * run exactly one, against a real database, while another request's write is in flight.
+ */
+export async function collectFiles(storage: Storage, store: FileStore, now: Date, afterHours: number): Promise<void> {
+  const abandoned = await collectAbandonedFiles(storage, now, afterHours)
+  if (abandoned.length === 0) return
+
+  const removed: string[] = []
+  for (const file of abandoned) {
+    // One at a time, and the row only once its bytes are gone. A failure
+    // partway leaves the rest for the next pass rather than losing track
+    // of what was already done.
+    await store.remove(file.storageKey)
+    removed.push(file.id)
+  }
+  await storage.deleteFiles(removed)
 }
