@@ -19,7 +19,7 @@ file **is** and where it went — never its bytes:
 A submission read back years later is therefore small, readable on its own, and
 still says what was attached even if the object store has since been emptied.
 
-## Three states, and one rule
+## Four states, and one rule
 
 A file is **offered** when somebody asks where to put one — before any bytes
 exist — **stored** when they arrive, and **claimed** when a submission that
@@ -30,7 +30,26 @@ The rule underneath: **the claim happens inside the submission's own
 transaction.** A submission exists if and only if the files it names belong to
 it. Two submissions naming the same file are adjudicated by the database rather
 than by whichever check ran first, because the check made before the
-transaction passes for both of them.
+transaction passes for both of them. The one that loses is refused `422`, with
+`unknown_file` and the file's id under `_files` — as a retry of it would be —
+and nothing of it is stored. A response naming one file twice claims it once.
+
+**The collector takes a file before it removes anything**, moving it to the fourth
+state, `collecting`, in one statement; a claim takes only a file that is
+stored. So a file is either a submission's, with its bytes, or the collector's,
+and a response naming one the collector has taken is refused the same way, and
+uploads it again. Bytes sent for a taken file are refused `404`, `unknown_file`,
+as they are once its row is gone. **The collector yields to a respondent**: a
+file a submission is claiming at that moment is left for the next pass, never
+waited for. Through `0.15.0`, a response sent while a pass was removing a
+file's bytes could be accepted and lose the file
+([0270](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+A pass that stops partway leaves its files taken, never claimable again, and the
+next pass finishes them.
+
+**The day is counted from the offer, not from the last time a draft was saved.**
+A draft kept longer than that names files the collector may already have taken,
+and submitting it is refused until they are uploaded again.
 
 The row is written *before* the bytes, too. Bytes with no row are invisible
 rubbish that nothing will ever look for; a row with no bytes is a broken

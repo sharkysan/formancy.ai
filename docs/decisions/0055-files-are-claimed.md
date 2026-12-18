@@ -1,6 +1,8 @@
 # 0055 — A file belongs to a submission, or it is rubbish
 
-- **Status:** accepted
+- **Status:** accepted; its *collector that removes the bytes of the files it read as unclaimed*
+  and its *claim that throws when it matches fewer files than it names* superseded in part by
+  [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)
 - **Date:** 2026-09-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/uploads.test.ts` (19 cases: the
@@ -97,7 +99,8 @@ be bypassed. And a disk that fills up is a bug rather than an inevitability.
 
 > **Corrected on 2026-12-17, while writing
 > [0267](0267-the-servers-connections-start-at-read-committed.md).** "A submission exists if and only if the files
-> it names belong to it" does not hold against the collector, in any release from `0.2.0`. A pass
+> it names belong to it" does not hold against the collector, in any release from `0.2.0` through
+> `0.15.0`. A pass
 > reads the files nobody has claimed that are older than a day, removes their bytes one at a time,
 > and then deletes their rows by id. The claim asks only that a file be `stored`, at any age, so a
 > submission naming one of them — a draft resumed the next day — that commits between the pass's
@@ -105,10 +108,17 @@ be bypassed. And a disk that fills up is a bug rather than an inevitability.
 > the delete. The window is the whole pass, from `abandonedFiles()` to the commit of
 > `deleteFiles`, open on each replica every fifteen minutes. The row's deletion was reproduced at
 > the storage on real PostgreSQL that day, by the last case in
-> `packages/server/src/racing-writes.integration.test.ts`, which asserts it so that closing it is
-> deliberate; that the bytes go first is read from `file-collector.ts`. Not fixed by 0267, and not
+> `packages/server/src/racing-writes.integration.test.ts`, which asserted it so that closing it would
+> be deliberate; that the bytes go first is read from `file-collector.ts`. Not fixed by 0267, and not
 > by a condition on the delete alone, which would leave a claimed row whose bytes are gone: the
 > order this record chose, bytes before rows, is what a fix has to revisit (SAFETY-ANALYSIS B10).
+>
+> **Closed on 2026-12-18 by [0270](0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)**,
+> after `0.15.0`. The order stands, behind a step before it: a pass takes its files, `collecting`,
+> before it removes any bytes, and a claim takes only a file that is `stored`, so a file is either
+> its submission's, with its bytes, or the collector's, and the submission is refused. The case
+> above was replaced by ones that race the pass and the claim through the route, and reproduced
+> the `201` without its file on `0.15.0`'s code.
 
 **What it costs.** Two round trips per file instead of one. A `files` table
 with a foreign key to `forms` that is `ON DELETE RESTRICT`, so deleting a form

@@ -390,17 +390,19 @@ those releases avoids it by naming neither in its address. Fixed in `0.15.0`, wh
 before it connects, on an address giving either a value other than the one its connections ask for, in any
 case (*Required environment*; 0267).
 
-**`@formancy/server` from `0.2.0`, `0.15.0` included, can delete a file a submission has just
-claimed.** The collector reads the files nobody has claimed that are older than
-a day, removes their bytes one at a time, then deletes their rows by id. The claim asks only that a
-file be `stored`, at any age, so a submission naming one — a draft resumed the next day — that
-commits between the read and the delete is accepted and loses the file: its bytes first, then its
-row. The window is the whole pass, from `abandonedFiles()` to the commit of `deleteFiles`, open on
-each replica every fifteen minutes. The row's deletion was reproduced at the storage on real
-PostgreSQL on 2026-12-17, on `0.15.0`'s code; that the bytes go first is read from
-`file-collector.ts`, and each earlier release is read from its code. The level changes nothing here.
-Not fixed; SAFETY-ANALYSIS B10 has it as a residual, and
-[0055](../decisions/0055-files-are-claimed.md) carries a note.
+**`@formancy/server` from `0.2.0` through `0.15.0` can delete a file a submission has just
+claimed.** The collector reads the files nobody has claimed that are older than a day, removes their
+bytes one at a time, then deletes their rows by id. The claim asks only that a file be `stored`, at
+any age, so a submission naming one — a draft resumed the next day — that commits between the read
+and the delete is answered `201` and loses the file: its bytes first, then its row. The window is
+the whole pass, from `abandonedFiles()` to the commit of `deleteFiles`, open on each replica every
+fifteen minutes. Reproduced on PostgreSQL on 2026-12-18 through the submission route, on `0.15.0`'s
+code, after the row's deletion was reproduced at the storage the day before; each earlier release
+is read from its code. The level changes nothing here. Fixed after `0.15.0`, where a pass takes the
+files it will collect before it removes any bytes, so that none can be claimed meanwhile, and a
+response naming one it has taken is refused `422` rather than accepted
+([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md); SAFETY-ANALYSIS
+B10).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read

@@ -1208,6 +1208,82 @@ describe('uploaded files', () => {
     const id = file['id'] as string
     const rows = await sql`SELECT submission_id FROM files WHERE id = ${id}`
     expect(rows[0]?.['submission_id']).toBe(accepted[0]!.json<{ id: string }>().id)
+    // And the other is told its file is not there to claim, as it would be sent again, whether it
+    // lost at the check or at the claim: until 0270 a claim that matched nothing threw, a `500`.
+    const refused = [first, second].find((reply) => reply.statusCode !== 201)
+    expect({ status: refused?.statusCode, body: refused?.json() }).toEqual({
+      status: 422,
+      body: { error: 'invalid', errors: { _files: [`unknown_file:${id}`] } },
+    })
+  })
+
+  test('a response naming one file twice is stored, and the file claimed once', async () => {
+    // The claim's UPDATE matches each file once however often it is named, and a count compared
+    // with the names took the second naming for a file another response had claimed: a `500`,
+    // until 0270 compared the files rather than the names.
+    const file = await upload()
+
+    const submitted = await app.inject({
+      method: 'POST',
+      url: '/f/claim/submissions',
+      headers: { [SCHEMA_HASH_HEADER]: hash, ...(await handedOut('claim')) },
+      payload: { reference: 'D-1', evidence: [file, file] },
+    })
+
+    expect(submitted.statusCode).toBe(201)
+    const rows = await sql`SELECT submission_id FROM files WHERE id = ${file['id'] as string}`
+    expect(rows[0]?.['submission_id']).toBe(submitted.json<{ id: string }>().id)
+  })
+
+  test('a database from before the collector took files widens their state on start, and still refuses any other', async () => {
+    // The check as every release through 0.15.0 made it, by the name PostgreSQL gives a column's.
+    // In the CREATE alone, `collecting` would be a state on a fresh database and refused on an
+    // existing one, where every pass of the collector would then fail at its first write (0270).
+    const checks = await sql<{ conname: string }[]>`SELECT conname FROM pg_constraint WHERE conrelid = 'files'::regclass AND contype = 'c'`
+    for (const { conname } of checks) await sql`ALTER TABLE files DROP CONSTRAINT ${sql(conname)}`
+    await sql`ALTER TABLE files ADD CONSTRAINT files_state_check CHECK (state IN ('offered', 'stored', 'claimed'))`
+    await bootstrapSchema(sql)
+    // Twice, as a second replica's start, or the next one's, makes it.
+    await bootstrapSchema(sql)
+
+    const id = (await upload())['id'] as string
+    await expect(sql`UPDATE files SET state = 'collecting' WHERE id = ${id}`).resolves.toBeDefined()
+    await expect(sql`UPDATE files SET state = 'gone' WHERE id = ${id}`).rejects.toMatchObject({ code: '23514' })
+  })
+
+  test('bytes sent for a file the collector has taken are refused as for a file that is not there', async () => {
+    // A taken file is being removed, and in a moment has no row, whose answer is this one. Told it
+    // was already uploaded, a client would think its bytes were kept and stop sending them (0270).
+    const body = Buffer.from('%PDF-1.4 pretend')
+    const offered = await app.inject({
+      method: 'POST',
+      url: '/f/claim/files',
+      payload: { field: 'evidence', name: 'late.pdf', size: body.byteLength, contentType: 'application/pdf' },
+    })
+    const file = offered.json<{ id: string; uploadUrl: string }>()
+    await sql`UPDATE files SET state = 'collecting' WHERE id = ${file.id}`
+
+    const sent = await app.inject({ method: 'PUT', url: file.uploadUrl, headers: { 'content-type': 'application/pdf' }, payload: body })
+
+    expect({ status: sent.statusCode, body: sent.json() }).toEqual({ status: 404, body: { error: 'unknown_file' } })
+  })
+
+  test('the collector deletes only the rows of files it took: a claimed file named to it keeps its row', async () => {
+    // The rows go once their bytes have. A claimed file's row deleted by an id handed in by mistake
+    // would be a submission's attachment gone, its bytes left in the store where nothing looks (0270).
+    const file = await upload()
+    const submitted = await app.inject({
+      method: 'POST',
+      url: '/f/claim/submissions',
+      headers: { [SCHEMA_HASH_HEADER]: hash, ...(await handedOut('claim')) },
+      payload: { reference: 'E-1', evidence: [file] },
+    })
+    expect(submitted.statusCode).toBe(201)
+
+    await createPostgresStorage(sql).deleteFiles([file['id'] as string])
+
+    const rows = await sql`SELECT state FROM files WHERE id = ${file['id'] as string}`
+    expect(rows[0]?.['state']).toBe('claimed')
   })
 
   test('a response with a file, sent again, is told it was sent rather than that its file is unknown', async () => {

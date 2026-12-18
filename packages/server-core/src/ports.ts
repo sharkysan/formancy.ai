@@ -124,12 +124,15 @@ export interface DeliveryRecord {
 }
 
 /**
- * One uploaded file, in three states.
+ * One uploaded file, in four states.
  *
  * `offered` means somebody asked where to put a file and the bytes have not
  * arrived. `stored` means they have. `claimed` means a submission that
  * references it was accepted, which is the only state that makes a file worth
- * keeping — everything else is rubbish waiting to be collected.
+ * keeping — everything else is rubbish waiting to be collected. `collecting`
+ * means the collector has taken it, before it removes the bytes: no submission
+ * can claim it any more, its bytes may be partly gone, and its row goes once
+ * they are ([0270](../../../docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
  *
  * The row is written BEFORE the bytes, so a file that dies halfway through
  * uploading is still something the collector knows to look for. An orphan on
@@ -148,7 +151,7 @@ export interface FileRecord {
   contentType: string
   /** Where the bytes are, in whatever the host's storage calls a location. */
   storageKey: string
-  state: 'offered' | 'stored' | 'claimed'
+  state: 'offered' | 'stored' | 'claimed' | 'collecting'
   createdAt: string
   /** The submission that claimed it, or null. One file, one submission. */
   submissionId: string | null
@@ -206,6 +209,20 @@ export type Publication =
       version: FormVersionRecord
       audit?: AuditEntry
     }
+
+/**
+ * What `Storage.insertSubmission` did. Only `stored: true` wrote anything; each refusal wrote
+ * nothing at all.
+ */
+export type InsertOutcome =
+  | { stored: true }
+  /** A submission with this id is stored already: the same response sent again (0169). */
+  | { stored: false; reason: 'id_taken' }
+  /**
+   * These files it names are no longer `stored` as it claims them: another submission claimed one
+   * first, or the collector took it (0270).
+   */
+  | { stored: false; reason: 'files_taken'; files: readonly string[] }
 
 export interface Storage {
   /**
@@ -282,14 +299,27 @@ export interface Storage {
    * submission nothing was sent about, an accepted submission whose files the
    * collector deletes — are the ones a self-hoster cannot debug.
    *
-   * Returns false, and writes NOTHING — no delivery, no claim, no audit row — when a
-   * submission with `record.id` is already stored. The id is the one a response's token
-   * names, so that is the same response sent twice
-   * ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)). ATOMIC, as
-   * `spendChallenge` is and for its reason: two sends of one response both pass every check
-   * made before this, and only the storage can decide which is stored.
+   * Answers `stored: false`, and writes NOTHING — no submission, no delivery, no claim, no audit
+   * row — in two cases, the first decided first:
+   *
+   * - `id_taken`, when a submission with `record.id` is already stored. The id is the one a
+   *   response's token names, so that is the same response sent twice
+   *   ([0169](../../../docs/decisions/0169-a-response-is-stored-once.md)).
+   * - `files_taken`, naming them, when a file in `claimFileIds` is not `stored` as it is claimed:
+   *   another submission claimed it first, or the collector took it
+   *   ([0270](../../../docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+   *   A file named twice is one file, claimed once.
+   *
+   * ATOMIC, as `spendChallenge` is and for its reason: two sends of one response, two responses
+   * naming one file, or a response and the collector, each pass every check made before this, and
+   * only the storage can decide.
    */
-  insertSubmission(record: SubmissionRecord, deliveries?: readonly DeliveryRecord[], claimFileIds?: readonly string[], audit?: AuditEntry): Promise<boolean>
+  insertSubmission(
+    record: SubmissionRecord,
+    deliveries?: readonly DeliveryRecord[],
+    claimFileIds?: readonly string[],
+    audit?: AuditEntry,
+  ): Promise<InsertOutcome>
 
   /**
    * Whether a submission with this id is stored.
@@ -377,8 +407,25 @@ export interface Storage {
    * must not free the one that took over.
    */
   releaseFile(id: string, untilIso: string): Promise<boolean>
-  /** Every file in a state other than `claimed`, created before `beforeIso`. */
-  abandonedFiles(beforeIso: string): Promise<FileRecord[]>
+  /**
+   * Take the files nobody claimed in time, so that no submission can claim one, and return them.
+   *
+   * Every file neither `claimed` nor `collecting` that was created before `beforeIso` is moved to
+   * `collecting`; the files returned are those and every other already `collecting`, whatever its
+   * age — one a pass took and did not finish. ATOMIC, as the claim in `insertSubmission` is and for
+   * its reason: a claim and a pass both find a file `stored`, and only the storage can decide which
+   * of them has it. One that reads the files and then moves them leaves a claim committed in
+   * between to be collected under its submission
+   * ([0270](../../../docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+   *
+   * **The collector yields to a respondent: it never waits.** A file another transaction is
+   * writing — a claim not yet committed, another pass's take — is left out, not waited for, so a
+   * take can never be one half of a deadlock with a claim, whose loser would be a respondent's
+   * `500`. The next pass takes such a file if it is still not claimed. On PostgreSQL,
+   * `FOR UPDATE SKIP LOCKED`.
+   */
+  takeAbandonedFiles(beforeIso: string): Promise<FileRecord[]>
+  /** Delete the rows of those of these files that are `collecting`, once their bytes are removed; no other. */
   deleteFiles(ids: readonly string[]): Promise<void>
   webhooksForForm(formId: string): Promise<WebhookRecord[]>
   insertWebhook(record: WebhookRecord): Promise<void>

@@ -2053,6 +2053,16 @@ open — the row read `stored`, its submission was null, and the store held the 
 bytes — and, with no scanner, with the first request's write held open instead. The releases
 this affects are in [`SOUP-DECLARATION.md`](SOUP-DECLARATION.md).
 
+A second way, in every release from `0.2.0` through `0.15.0`: **the collector deleted a file a
+submission had just claimed.** A pass read the files nobody had claimed that were a day old,
+removed their bytes one at a time, then deleted their rows by id; the claim asks only that a file be
+`stored`, at any age. A submission naming one of them — a draft resumed the next day, a long form
+finished after a night — that committed between the pass's read and its delete was answered `201`,
+and then carried a file whose bytes were gone and whose row followed them. The window was the whole
+pass, open on each replica every fifteen minutes. Reproduced on 2026-12-18 on real PostgreSQL
+through the submission route, with the pass held at that file's bytes: `201`, the submission and its
+audit row stored, the file's row and bytes gone once the pass went on.
+
 *Severity:* the submission was accepted with an attachment, then carried a different one, then
 none, and nothing in the submission records either change. It still names the file; the file is
 gone when somebody asks for it. On evidence attached to a claim or a declaration, that is the
@@ -2095,20 +2105,29 @@ store. **Nothing tells it apart** from any other `409` on that route — the req
 records the status, not which refusal it was — and a test asserts the residual so that closing
 it is deliberate.
 
-*Residual:* **the collector can delete a file a submission has just claimed**, in every release from
-`0.2.0`. A pass reads the files nobody has claimed that are older than a day, removes their bytes one
-at a time, then deletes their rows by id; the claim asks only that a file be `stored`, at any age. A
-submission naming one of them — a draft resumed the next day, a long form finished after a night —
-that commits between the pass's read and its delete is accepted, and then carries a file whose bytes
-are gone and whose row follows them. The window is the whole pass, from `abandonedFiles()` to the
-commit of `deleteFiles`, open on each replica every fifteen minutes, and the files in it are those
-stored, unclaimed and more than a day old. **Nothing says so**: the submission was answered `201`,
-and the file is missing only when somebody asks for it. The row's deletion was reproduced at the
-storage on real PostgreSQL on 2026-12-17, and `racing-writes.integration.test.ts` asserts it so that
-closing it is deliberate; that the bytes go first is read from `file-collector.ts`. A condition on
-the delete alone would leave a claimed row whose bytes are gone, because the order 0055 chose, bytes
-before rows, is what puts them first; the isolation level plays no part
-([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
+*Constraint:* the collector takes a file before it removes its bytes. A pass moves the files it will
+collect to `collecting` in one conditional update — every file neither claimed nor already taken
+that is a day old — and only then removes their bytes, then their rows, which it deletes only while
+`collecting`; a claim takes only a file that is `stored`. The take yields: a file a claim is
+writing and has not committed is left, not waited for (`FOR UPDATE SKIP LOCKED`), so the claim
+keeps it, or the next pass takes it if the claim rolls back. A claim that reaches a file the take
+holds waits and, at `READ COMMITTED`, tests its condition again, matches nothing, and the
+submission is refused `422`, `unknown_file`, with nothing of it written, as a retry of it is.
+Since the take waits for nothing, the two cannot deadlock: a take that waited could, locking rows
+in the order of its plan while a claim of two files locks them in its own, and PostgreSQL ending
+the claim would be a respondent's `500`. A pass that dies partway leaves its files taken, never
+claimable again since their bytes may be partly gone, and the next pass takes them again whatever
+their age and finishes them; removing bytes that are not there is success in both stores
+([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). Held by
+`racing-writes.integration.test.ts` on real PostgreSQL at each level: a claim in flight as a pass
+runs, where the pass ends without waiting and leaves the file, and the next pass collects it if the
+claim rolls back; a pass's take in flight as a response claims, and rolled back; a response sent
+while the pass is held at the file's bytes, answered `201` with the file gone after on `0.15.0`'s
+code; a pass that died after its take; and another pass's take, not waited for. By
+`server.integration.test.ts`, which also holds that a database from before the state gains it on
+start, that bytes sent for a taken file are refused as for a missing one, and that `deleteFiles`
+leaves a claimed row; and by `claim-race.test.ts` and `uploads.test.ts` against the in-memory
+storage.
 
 ### B11. An answer is read from what every object has, or written where no object keeps one
 

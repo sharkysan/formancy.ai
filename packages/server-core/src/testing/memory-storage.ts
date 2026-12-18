@@ -172,35 +172,50 @@ export function createMemoryStorage(): Storage {
       return true
     },
 
-    // A claimed file belongs to a submission and is never rubbish, however
-    // old. Age is a reason to collect an unclaimed one, never a claimed one.
-    abandonedFiles: async (beforeIso) =>
-      [...files.values()].filter((file) => file.state !== 'claimed' && file.createdAt < beforeIso).map((file) => ({ ...file })),
+    // One step with no await, standing in for the conditional UPDATE: what is chosen is what is
+    // taken, and with no other transaction open there is no row to skip rather than wait for. A claimed file belongs to a submission and is never rubbish, however old; one already
+    // taken is taken again whatever its age, since a pass took it and did not finish (0270).
+    takeAbandonedFiles: async (beforeIso) => {
+      const taken: FileRecord[] = []
+      for (const file of files.values()) {
+        if (file.state === 'claimed' || (file.state !== 'collecting' && file.createdAt >= beforeIso)) continue
+        const marked = { ...file, state: 'collecting' as const }
+        files.set(file.id, marked)
+        taken.push({ ...marked })
+      }
+      return taken
+    },
 
     deleteFiles: async (ids) => {
-      for (const id of ids) files.delete(id)
+      for (const id of ids) {
+        if (files.get(id)?.state === 'collecting') files.delete(id)
+      }
     },
 
     insertSubmission: async (record, queued, claimFileIds, audit) => {
       // The primary key the real table has: a response sent twice is stored once, and the
       // second writes nothing at all.
-      if (submissions.some((stored) => stored.id === record.id)) return false
-      // One step, like the real transaction it stands in for: both land or
-      // neither does.
+      if (submissions.some((stored) => stored.id === record.id)) return { stored: false, reason: 'id_taken' }
+      // The claim's condition, which the real transaction rolls back on: only a file still
+      // `stored` is claimed, and a submission that cannot claim every file it names stores
+      // nothing. Checked before anything is written, so nothing is to undo (0270).
+      const named = [...new Set(claimFileIds ?? [])]
+      const taken = named.filter((id) => files.get(id)?.state !== 'stored')
+      if (taken.length > 0) return { stored: false, reason: 'files_taken', files: taken }
+      // One step, like the real transaction it stands in for: all of it lands or
+      // none does.
       submissions.push({ ...record })
       for (const delivery of queued ?? []) deliveries.set(delivery.id, { ...delivery })
-      for (const id of claimFileIds ?? []) {
+      for (const id of named) {
         const file = files.get(id)
         // Same call, same commit: a submission exists if and only if the
         // files it names belong to it.
-        if (file !== undefined) {
-          files.set(id, { ...file, state: 'claimed', submissionId: record.id })
-        }
+        if (file !== undefined) files.set(id, { ...file, state: 'claimed', submissionId: record.id })
       }
       // Same commit again: a submission that rolled back must leave no trace
       // saying it happened.
       if (audit !== undefined) audits.push({ ...audit })
-      return true
+      return { stored: true }
     },
 
     hasSubmission: async (id) => submissions.some((stored) => stored.id === id),

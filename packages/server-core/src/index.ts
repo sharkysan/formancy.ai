@@ -52,6 +52,7 @@ export type {
   FileRecord,
   FormRecord,
   FormVersionRecord,
+  InsertOutcome,
   Publication,
   Storage,
   SubmissionPlace,

@@ -343,16 +343,29 @@ PUT uploadUrl  (bytes)       ───▶  this form's file, and still offered? 
 POST /f/claim/submissions    ───▶  the replay in 6.2, then in its ONE transaction:
   { evidence: [{ id, … }] }         UPDATE SET claimed, submission_id
                                     WHERE id IN (…) AND stored
-                                       └─ fewer rows than named ──▶ the whole submission rolls back
+                                       └─ fewer rows than named ──▶ the whole submission rolls back:
+                                                                    422 unknown_file, naming them
 
 every 15 minutes, in the server process:
-  offered or stored, created more than a day ago ──▶ the bytes removed, then the row
+  UPDATE SET collecting
+  WHERE (offered or stored, created more than a day ago) OR collecting
+        and no other transaction is writing it  (SKIP LOCKED: never waits)
+                                       │  each one returned:
+                                       ▼
+                                  the bytes removed, then the row, WHERE collecting
 ```
 
-The order is the design, in four places. **The row before the bytes**, so an upload that dies
+The order is the design, in five places. **The row before the bytes**, so an upload that dies
 halfway leaves something the collector knows to look for; **the claim inside the submission's
 transaction**, so a submission exists if and only if its files belong to it
-([0055](../decisions/0055-files-are-claimed.md)). **The scan before the bytes are kept**, so a
+([0055](../decisions/0055-files-are-claimed.md)). **The collector's take before its removal**, so
+that a file is either a submission's, with its bytes, or the collector's, whose claim is refused:
+a pass that read the files and deleted them by id later, removing their bytes in between, let a
+submission that committed meanwhile be answered `201` and lose its file. The take yields to a
+respondent: a file a claim is writing is left for the next pass, never waited for, since a take
+that waited could deadlock with a claim of two files and have PostgreSQL end the claim. A pass that
+dies after the take leaves files no claim can take, which the next pass takes again whatever their
+age, and finishes ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)). **The scan before the bytes are kept**, so a
 file the scanner refuses is never in the store
 ([0131](../decisions/0131-an-upload-is-scanned-before-it-is-kept.md)). And **one request between
 the lease and the settle**, because the scan is where the time goes: a request that wrote back

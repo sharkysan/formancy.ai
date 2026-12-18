@@ -194,7 +194,10 @@ export async function fileRoutes(
         const file = await storage.getFile(id)
         // Checked against the form in the URL: an id alone must not be enough to
         // write bytes into a form somebody cannot submit to.
-        if (file === undefined || file.formId !== form.id) {
+        // A file the collector has taken is one it is removing: in a moment there is no row, and
+        // the answer then is this one. Told it was already uploaded, a client would think its
+        // bytes were kept and stop (0270).
+        if (file === undefined || file.formId !== form.id || file.state === 'collecting') {
           return reply.code(404).send({ error: 'unknown_file' })
         }
         if (file.state !== 'offered') {

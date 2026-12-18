@@ -96,7 +96,11 @@ A response is sent with a token naming the id it will be stored under, and store
 under it ([0169](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0169-a-response-is-stored-once.md)).
 Reading the form hands out one; so does starting a draft, and that one names the **draft**.
 Every resume hands back the same one, so a draft is one response however late and however
-often it is resumed — a draft picked up a month later still submits, once.
+often it is resumed — a draft picked up a month later still submits, once, **unless it
+names a file**. An uploaded file is collected a day after it was offered, saved draft or
+not, and a draft naming one that is gone is refused `422`, `unknown_file`, until the file
+is uploaded again ([files](/docs/concepts/files/#four-states-and-one-rule)). The refusal is
+under `_files`, which is no field's path, so the renderers show it beside no field.
 
 So a page holds two tokens once a draft starts, and **sends the draft's**:
 
