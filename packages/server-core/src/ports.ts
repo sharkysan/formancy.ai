@@ -478,7 +478,10 @@ export interface Storage {
    * claimed, not yet received, another form's, or none at all — is not held, and is left out of
    * `held`. The files the draft held before and does not now are released. A file it takes hold of
    * anew, or lets go of, is stamped with `record.updatedAt`, from which the collector counts its day;
-   * one it held already and still holds is left as it was, since the hold was stamped when it was made
+   * one it held already and still holds is not stamped again, since the hold was stamped when it was
+   * made — but it is kept from a take until the save commits, because the draft's response can
+   * delete the hold meanwhile without waiting for the save. A `held` that names a file a pass has
+   * taken is the defect this port exists to prevent. On PostgreSQL, `FOR KEY SHARE`
    * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
    *
    * ATOMIC, as the take is and for its reason: a save and a pass both find a file `stored`, and only

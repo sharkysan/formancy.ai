@@ -2150,10 +2150,12 @@ its offer whatever a saved draft named, so a respondent who attached a file, sav
 two days later was shown the file and refused `422 unknown_file` on sending, and had to upload it
 again — if they still had it. A save now writes the draft and the files it holds in one transaction,
 reading the answers by the walk a response's claim reads them by, and stamps each file it takes hold
-of anew or lets go of on its own row, leaving one it already held as it was; the take leaves a held
-file, and counts a file's day from the later of its offer and that stamp. A save that comes after a
-take of its file is kept, and its answer names the file as `unknownFiles`; a take never waits for a
-save. The first start of this release reads every
+of anew or lets go of on its own row; one it already held it does not stamp again, but locks
+`FOR KEY SHARE` until it commits, since the draft's response can delete the hold meanwhile without
+waiting for the save, and a pass would then take the file the save answers that it holds. The take
+leaves a held file, and a file locked so, and counts a file's day from the later of its offer and
+its last stamp. A save that comes after a take of its file is kept, and its answer names the file
+as `unknownFiles`; a take never waits for a save. The first start of this release reads every
 draft's answers to hold what they already name
 ([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). Held by
 `drafts-hold-files.integration.test.ts` on real PostgreSQL — the file of a saved draft surviving a
@@ -2161,21 +2163,25 @@ pass and sent `201` with the resumed draft, which failed on `0.15.0`'s code; the
 re-save and by the draft's expiry, each a day from the release — the re-save's with the hold two
 days old, so that the hold's stamp cannot pass for the release's — and by the draft's response,
 unstamped, a day from the save that took hold of the file; a re-save keeping a file leaving its row
-unwritten; two drafts naming one file, a file put back within the day, every kind of file a save
-cannot hold, and a rebind keeping its expiry; a database in `0.15.0`'s shape keeping a year-old
-draft's two-day-old file, and read past its first page of drafts; and the save, the pass, the sweep
-and the claim raced at each level — and by `draft-files.test.ts` against the in-memory storage.
+unwritten, and keeping it from a pass while the draft's response lets go of it — at each level,
+held between its read and its commit by a second file another request has locked, which answered
+`500` when the kept file was read without a lock; two drafts naming one file, a file put back within
+the day, every kind of file a save cannot hold, and a rebind keeping its expiry; a database in
+`0.15.0`'s shape keeping a year-old draft's two-day-old file, and read past its first page of
+drafts; and the save, the pass, the sweep and the claim raced at each level — and by
+`draft-files.test.ts` against the in-memory storage.
 
 *Residual:* the hold lasts as long as the draft, so the files of an abandoned draft stay for its
 lifetime and a day, where they stayed a day. **A rolling upgrade leaves the old behaviour** on each
 `0.15.0` replica until it stops: its collector reads no hold. A save and a claim of the same two
-files lock them each in its own order and can deadlock, one of them answered `500` — as two claims
-can (0270), and not raced here. The stamp on a file a save takes hold of is what decides a take whose
-statement began before the save committed and reaches the file after it. That window can be held
-open — a take over enough files older than a day lasts long enough for a save to commit inside it —
-and no case here holds it: what decides it is PostgreSQL testing the file's own row again before it
-locks it, as its documentation describes for `READ COMMITTED`, observed once by hand in review
-(2026-12-18) and not run as a case.
+files lock them each in its own order and can deadlock, one of them answered `500` — files a save
+only keeps included, since a claim's write changes a column a unique index reads and so waits even
+for the save's `FOR KEY SHARE` — as two claims can (0270), and not raced here. The stamp on a file a
+save takes hold of is what decides a take whose statement began before the save committed and
+reaches the file after it. That window can be held open — a take over enough files older than a day
+lasts long enough for a save to commit inside it — and no case here holds it: what decides it is
+PostgreSQL testing the file's own row again before it locks it, as its documentation describes for
+`READ COMMITTED`, observed once by hand in review (2026-12-18) and not run as a case.
 
 ### B11. An answer is read from what every object has, or written where no object keeps one
 
@@ -4534,17 +4540,18 @@ and by `packages/core/src/computed-answer.test.ts`. Each failed before the fix.
 *How it arises:* every start makes the schema, by statements written to be run again on a database
 that has what they make — `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, a trigger
 dropped and made again — and never safe beside themselves. Two replicas starting at once both find a
-table missing and both make it, or both replace one function, and one is refused by PostgreSQL's
-catalogue: `duplicate key value violates unique constraint "pg_type_typname_nsp_index"` on a new
-database, `trigger "form_versions_immutable" for relation "form_versions" already exists` on one
-already made, `"pg_class_relname_nsp_index"` on one being upgraded. That start fails, and its replica
-serves nobody. In every release from `0.1.0`, whose start already had those statements — read from
+table missing and both make it, or both replace one function, and one can be refused — a race,
+whose loser fails at whichever statement the two met on: for example `duplicate key value violates
+unique constraint "pg_type_typname_nsp_index"` on a new database, `trigger "form_versions_immutable"
+for relation "form_versions" already exists` or `tuple concurrently updated` on one already made,
+`"pg_class_relname_nsp_index"` on one being upgraded. That start fails, and its replica serves
+nobody. In every release from `0.1.0`, whose start already had those statements — read from
 each tag, not run against it — and this release's own upgrade notes advised exactly that case, every
 replica upgraded together
 ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 *Severity:* with every replica started at once — a first deployment, an upgrade of all of them — one
-of two is down until something starts it again. No data is lost or altered: each statement commits
+of two can be down until something starts it again. No data is lost or altered: each statement commits
 alone or not at all, and what a failed start left unmade the next start makes. An orchestrator that
 restarts a failed replica hides it; one that does not leaves the deployment on fewer replicas than it
 asked for.
@@ -4554,7 +4561,7 @@ connection it reserves for the whole schema — and lets it go when the schema i
 turns; each statement still commits on its own, so a start holds no table's lock past its statement
 (0272). Held by `concurrent-starts.integration.test.ts`: two starts at once on a new database, on one
 already made and, through `openDatabase`, on one in `0.15.0`'s shape, three rounds each, each case
-failing before the lock with the error above; and no advisory lock left once both have started —
+failing before the lock with an error above; and no advisory lock left once both have started —
 with the release taken out, the second start waited until the case timed out.
 
 *Residual:* a start waits for the whole of another's: on the first start of 0271, for as long as the
@@ -4563,7 +4570,11 @@ the server's role ends a start that waits longer than it. **Behind a connection 
 a server connection per transaction**, the lock and its release can land on different server
 connections: the lock then stays with the one it was taken on until the pooler closes it, and every
 later start waits for it — not run. A replica of `0.15.0` or earlier takes no lock, so during a
-rolling upgrade an old replica restarting as a new one starts can still meet it.
+rolling upgrade an old replica restarting as a new one starts can still meet it. **A start cut off
+from the database** — its host gone, the network split — leaves its session, and the lock, on the
+server until TCP keepalive finds the client gone: about two hours by the operating system's default,
+since `tcp_keepalives_idle` is 0 unless a deployment sets it, and every start waits that long. A
+connection closed takes its lock with it at once. Read from PostgreSQL's documentation, not run.
 
 ## E — Provenance is lost
 

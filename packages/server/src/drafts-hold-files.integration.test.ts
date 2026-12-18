@@ -250,8 +250,9 @@ describe('a saved draft holds its files, through the routes', () => {
 
   test('a re-save that keeps a file writes nothing to it: its stamp and its row stay as they were', async () => {
     // Every autosave stamped every file it already held: a new version of each file's row on every save,
-    // every few seconds while somebody types, for nothing. A hold already made is in the snapshot of
-    // every take that begins after it, so only a new hold and a release need the stamp.
+    // every few seconds while somebody types, for nothing. The save locks a file it keeps against a
+    // take until it commits, and its hold keeps it after, so only a new hold and a release need the
+    // stamp. A lock is not a write: it leaves `xmin` as it was.
     const { path } = await aForm(storage)
     const file = await anUpload(app, path, 3)
     const draft = await aDraft(app, path)

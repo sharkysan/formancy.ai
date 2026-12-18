@@ -15,11 +15,12 @@ const SWEEP_BATCH = 500
  * because `postgres-storage.ts` would otherwise have crossed the size budget with it.
  *
  * What each write locks, in order, is the argument: a save takes the draft's row, then the rows of
- * the files it takes hold of anew and lets go of, in one statement, then the draft's holds; a
- * response's claim
- * takes the files' rows, then the holds of the draft it was sent from. Both take files before holds,
- * so neither can hold what the other waits for, except two files taken in opposite orders — the
- * cost 0270 accepted for two claims, and accepted again here.
+ * the files it keeps, `FOR KEY SHARE`, then those it takes hold of anew and lets go of, in one
+ * statement, then the draft's holds; a response's claim takes the files' rows, then the holds of the
+ * draft it was sent from. Both take files before holds, so neither can hold what the other waits
+ * for, except two files taken in opposite orders — a claim's write changes `submission_id`, which a
+ * unique index reads, so it waits even for a file a save only keeps. That is the cost 0270 accepted
+ * for two claims, and accepted again here.
  */
 export function draftsStorage(db: PostgresJsDatabase): Pick<Storage, 'keepDraft' | 'getDraft' | 'deleteExpiredDrafts'> {
   return {
@@ -53,10 +54,14 @@ export function draftsStorage(db: PostgresJsDatabase): Pick<Storage, 'keepDraft'
           .where(and(eq(draftFiles.formId, record.formId), eq(draftFiles.draftId, record.id)))
         const holdable = and(eq(files.formId, record.formId), eq(files.state, 'stored'))
 
-        // The files it held and still names, read and not written: a hold already made is in the
-        // snapshot of every take that begins after it, and one that began before it was decided by
-        // the stamp the hold was made with. Stamped again by every autosave, each would be a new
-        // version of its row every few seconds, for nothing.
+        // The files it held and still names: locked, and not written. Its hold keeps such a file from
+        // a take only while the hold's row is there, and the draft's response deletes it without
+        // waiting for this save; a pass could then take the file before this commits, and this would
+        // answer that it holds a file the collector has. `FOR KEY SHARE`, the weakest lock a take's
+        // `FOR UPDATE SKIP LOCKED` skips, and one that neither another draft's save of the file nor
+        // its stamp waits for. Not stamped: stamped by every autosave, each would be a new version of
+        // its row every few seconds, for nothing. A file a take or a claim is writing is waited for,
+        // and is no longer `stored` once it commits, so it is not kept.
         const kept =
           ids.length === 0
             ? []
@@ -64,6 +69,7 @@ export function draftsStorage(db: PostgresJsDatabase): Pick<Storage, 'keepDraft'
                 .select({ id: files.id })
                 .from(files)
                 .where(and(holdable, inArray(files.id, ids), inArray(files.id, holding)))
+                .for('key share')
 
         // The files it takes hold of anew, and those it lets go of, stamped in ONE statement: the
         // stamp is what a pass meets. A take that reaches a file after this commits tests the file's

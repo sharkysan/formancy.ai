@@ -310,7 +310,7 @@ in, and the public plane has no limit at all.
 **Replicas started at once take turns making the schema.** Every start makes the schema, or brings
 a database from an earlier release to this one, behind one lock every start waits on, so two
 replicas started together — a first deployment, an upgrade of all of them — both start, one after
-the other; through `0.15.0` one of the two failed
+the other; through `0.15.0` one of the two could fail
 ([0272](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 A start waits for the whole of another's, which on the first start of a release that reads every
 draft is as long as that reading takes. The lock belongs to a database session, so a connection

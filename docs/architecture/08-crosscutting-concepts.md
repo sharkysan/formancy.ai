@@ -622,9 +622,12 @@ save** meets the take the same way, and the sweep meets a claim as the take does
 
 - **A save and a pass.** The save stamps each file it takes hold of anew, or lets go of, on the
   file's own row, `last_held_at`, in its transaction, and only a `stored` one; a file it held
-  already it reads and does not write, since that hold is in the snapshot of every later take. The
-  take leaves a file a draft holds and one stamped within the day. A take that waits to lock a file
-  a save has just committed tests the file's row again and finds it held a moment ago — a hold in
+  already it locks `FOR KEY SHARE` and does not write: its hold keeps the file from a take only
+  while the hold's row is there, which the draft's response deletes without waiting for the save, so
+  the lock keeps it until the save commits — a take's `FOR UPDATE SKIP LOCKED` skips it, and a
+  claim, whose write changes `submission_id`, which a unique index reads, waits for it. The take
+  leaves a file a draft holds and one stamped within the day. A take that waits to lock a file a
+  save has just committed tests the file's row again and finds it held a moment ago — a hold in
   `draft_files` alone it would read only as its statement began, which is why the stamp is on the
   row. A save that meets a take waits, finds the file `collecting`, and holds nothing; the take
   skips a save's row.

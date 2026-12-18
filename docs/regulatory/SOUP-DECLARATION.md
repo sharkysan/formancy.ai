@@ -424,13 +424,14 @@ a rolling upgrade keeps the old behaviour until it stops
 ([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md); SAFETY-ANALYSIS
 B10, B16, C5).
 
-**`@formancy/server` from `0.1.0` through `0.15.0` fails one of two starts made at once on one
+**`@formancy/server` from `0.1.0` through `0.15.0` can fail one of two starts made at once on one
 database.** Every start makes the schema with statements meant to be run again on a database that has
 what they make, not beside themselves: two starts at once both make a missing table, or both drop the
-trigger that keeps a published version from changing and make it again, and PostgreSQL refuses one —
-`duplicate key value violates unique constraint "pg_type_typname_nsp_index"` on a new database,
-`trigger "form_versions_immutable" for relation "form_versions" already exists` on one already made.
-That replica does not start; a start that failed leaves nothing the next one does not make, so it
+trigger that keeps a published version from changing and make it again, and PostgreSQL can refuse
+one, at whichever statement the two met on — for example `duplicate key value violates unique
+constraint "pg_type_typname_nsp_index"` on a new database, `trigger "form_versions_immutable" for
+relation "form_versions" already exists` or `tuple concurrently updated` on one already made. That
+replica does not start; a start that failed leaves nothing the next one does not make, so it
 starts when it is started again. Reproduced on PostgreSQL on 2026-12-18, two starts at once on pools
 of their own, on a new database, one already made and one in `0.15.0`'s shape, with `main`'s code
 after `0.15.0` and 0271's statements; the failure on a database already made is at statements every

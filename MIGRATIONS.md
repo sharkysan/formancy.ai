@@ -515,8 +515,8 @@ again.
 **The database.** Nothing to run. Every start of this release takes an advisory lock for as long as
 it makes the schema, on a connection it reserves from its pool, and every other start of this
 release waits for it. Two replicas started at once — a first deployment, every replica upgraded
-together, two restarts — both start, where in every release through `0.15.0` one of them failed
-([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
+together, two restarts — both start, where in every release through `0.15.0` one of them could
+fail ([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 **A start can now wait.** A replica started while another makes the schema waits for it — on the
 first start of this release, for as long as the reading of every draft takes (the entry below) —
@@ -528,6 +528,10 @@ connection per transaction can take the lock on one server connection and its re
 and the lock then stays held until the pooler closes the first, every later start waiting for it.
 Not run. **A replica of `0.15.0` or earlier takes no lock**, so during a rolling upgrade an old
 replica restarting as a new one starts can still fail as before; it starts when started again.
+**A start cut off from the database** — its host gone, the network split — leaves the lock held on
+the server until TCP keepalive finds the client gone, about two hours by the operating system's
+default, and every start waits that long. Setting `tcp_keepalives_idle` on the server, or on the
+server's role, shortens it. Read from PostgreSQL's documentation, not run.
 
 **If you call `bootstrapSchema` yourself**, you call it as before. It reserves one connection of the
 pool you pass for as long as it runs, and runs every statement on it, so a pool of one is enough.
@@ -583,7 +587,7 @@ one method is replaced, one is new, two change what they do, and a draft has a f
 
 | Method | Was | Is |
 |---|---|---|
-| `keepDraft(record, files)` | `upsertDraft(record)`, the draft alone | **one atomic write**: the draft, and its holds made exactly those of `files` that are `stored` files of `record.formId`, answering `{ held }`. Every file it takes hold of anew, and every file it held before and does not now, is stamped with `record.updatedAt`, from which the collector counts its day; a file it held already and still holds is left as it was |
+| `keepDraft(record, files)` | `upsertDraft(record)`, the draft alone | **one atomic write**: the draft, and its holds made exactly those of `files` that are `stored` files of `record.formId`, answering `{ held }`. Every file it takes hold of anew, and every file it held before and does not now, is stamped with `record.updatedAt`, from which the collector counts its day; a file it held already and still holds is not stamped again, but is kept from a take until the save commits — the draft's response can delete the hold meanwhile, without waiting for the save. The PostgreSQL storage locks it `FOR KEY SHARE`, which the take's `FOR UPDATE SKIP LOCKED` skips |
 | `deleteExpiredDrafts(nowIso)` | — | deletes every draft whose `expiresAt` is at or before `nowIso`, releases its files, stamping them with `nowIso`, and answers how many went. **Waits for nothing**: a draft or a file another transaction is writing is left, as the take leaves one; a file so left is released unstamped |
 | `takeAbandonedFiles(beforeIso)` | every file neither `claimed` nor `collecting` created before `beforeIso` | the same, less every file a draft holds and every file stamped at or after `beforeIso` |
 | `insertSubmission(…)` | as 0270 left it | once stored, also releases the holds of the draft whose id is `record.id`, without stamping |

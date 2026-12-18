@@ -9,17 +9,25 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server/src/concurrent-starts.integration.test.ts`, on real PostgreSQL
   through Testcontainers, run before the change in the commit that adds it, `d361f00a`, and after
-  it. Two starts at once, each on a pool of its own, three rounds a case:
-  - *on a new database* — before, one was refused `duplicate key value violates unique constraint
+  it. Two starts at once, each on a pool of its own, three rounds a case. Before, each case failed,
+  one start refused at whichever statement the two met on, which a race decides — what this run
+  showed, for example:
+  - *on a new database* — `duplicate key value violates unique constraint
     "pg_type_typname_nsp_index"`;
-  - *on a database already made* — before, `trigger "form_versions_immutable" for relation
-    "form_versions" already exists`;
-  - *on a database in `0.15.0`'s shape, both through `openDatabase`* — before, `duplicate key value
-    violates unique constraint "pg_class_relname_nsp_index"`; after, both start and the draft's
-    file is held once.
+  - *on a database already made* — `trigger "form_versions_immutable" for relation "form_versions"
+    already exists`; the review saw `tuple concurrently updated` there instead;
+  - *on a database in `0.15.0`'s shape, both through `openDatabase`* — `duplicate key value violates
+    unique constraint "pg_class_relname_nsp_index"`; after, both start and the draft's file is held
+    once.
   - Each case asks, once both have started, that no advisory lock is left on the database. With the
     release taken out, the case on a new database timed out at 120 s: the second start waited for
     a lock kept by an idle connection of the first one's pool.
+  - `packages/server/src/schema-start.test.ts`, added in review, over a connection that fails the
+    statements it is told to: a start whose schema fails and whose unlock fails after it fails with
+    the schema's error, and an upgrade whose rollback fails after it with the upgrade's. Before,
+    both failed with the second error (`expected 'the unlock failed' to be 'the schema failed'`,
+    `expected 'the rollback failed' to be 'the upgrade failed'`); a start whose schema was made and
+    whose unlock fails still fails with the unlock's, the twin.
 
 ## Context
 
@@ -27,9 +35,10 @@ Every start of the server runs `bootstrapSchema`, which makes the schema, or bri
 an earlier release to this one. Its statements are written to be run again — `CREATE TABLE IF NOT
 EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, a trigger dropped and made again —
 so that a start on a database that has what they make changes nothing. They were never safe beside
-themselves. Two starts at once both find a table missing and both make it, and PostgreSQL refuses
-the second on its catalogue once the first commits; both drop the trigger and both make it, and the
-second is told it already exists; both replace one function, `tuple concurrently updated`. The
+themselves. Two starts at once can both find a table missing and both make it, and PostgreSQL
+refuses the second on its catalogue once the first commits; both drop the trigger and both make it,
+and the second is told it already exists; both replace one function, `tuple concurrently updated`.
+Which, if any, depends on how the two interleave. The
 review of 0271 found it: one of two starts failed in each of ten rounds on a database being upgraded,
 and in each of six on one already made.
 
@@ -69,8 +78,13 @@ that waits longer than it. One connection of the pool is reserved while a start 
 connection pooler that hands out a server connection per transaction**, the lock and its release can
 land on different server connections: the lock then stays with the one it was taken on until the
 pooler closes it, and every later start waits for it — not run, and no pooler was run for 0267
-either. A release that fails because the connection was lost loses nothing: PostgreSQL ends the
-session, and its lock with it.
+either. PostgreSQL fails an unlock only when the connection is lost. A connection closed takes its
+lock with it at once; one cut off — the start's host gone, the network split — leaves its session,
+and the lock, on the server until TCP keepalive finds the client gone, about two hours by the
+operating system's default since `tcp_keepalives_idle` is 0 unless a deployment sets it, and every
+start waits that long. Read from PostgreSQL's documentation, not run. When the schema failed first,
+the start throws that failure, not the unlock's, and the upgrade's failure rather than a rollback's,
+held by `schema-start.test.ts`.
 
 **What it does not do.** A replica of `0.15.0` or earlier takes no lock: during a rolling upgrade,
 an old replica restarting as a new one starts can still meet it. The trigger that keeps a published

@@ -229,25 +229,34 @@ const SCHEMA_LOCK = 2_720_272
  * ([0272](../../../docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)). The
  * statements are written to be run again on a database that has what they make — `IF NOT EXISTS`,
  * `CREATE OR REPLACE` — and were never safe beside themselves: two starts at once both find a table
- * missing and both make it, or both replace a function, and one is refused, in every release before
- * this one. So a start takes a lock every start waits on, and lets it go when the schema is made.
+ * missing and both make it, or both replace a function, and one can be refused, in every release
+ * before this one. So a start takes a lock every start waits on, and lets it go when the schema is made.
  *
  * A lock of the session, not of a transaction: each statement still commits on its own, as it always
  * has, so no start holds a table's lock past its statement, and none is half of a deadlock with a live
  * replica's requests — one transaction taking every table's lock in turn would be both. A session's
  * lock is its connection's, so the start reserves one, runs every statement on it, and lets the lock
- * go before the connection goes back to the pool. Should that last statement fail, the connection is
- * gone, and the lock with it.
+ * go before the connection goes back to the pool.
+ *
+ * PostgreSQL fails an unlock only when the connection is lost. A connection closed takes its session's
+ * lock with it at once. One cut off — the host gone, the network split — keeps the session, and the
+ * lock, on the server until TCP keepalive finds the client gone: about two hours by the operating
+ * system's default, since `tcp_keepalives_idle` is 0 unless a deployment sets it, and every start
+ * waits that long. When the schema failed first, that failure is the one thrown; the unlock's would
+ * only say the connection went.
  */
 export async function bootstrapSchema(sql: postgres.Sql): Promise<void> {
   const session = await sql.reserve()
+  const unlock = () => session`SELECT pg_advisory_unlock(${SCHEMA_LOCK}::bigint)`
   try {
     await session`SELECT pg_advisory_lock(${SCHEMA_LOCK}::bigint)`
     try {
       await makeSchema(session)
-    } finally {
-      await session`SELECT pg_advisory_unlock(${SCHEMA_LOCK}::bigint)`
+    } catch (error) {
+      await unlock().catch(() => undefined)
+      throw error
     }
+    await unlock()
   } finally {
     session.release()
   }

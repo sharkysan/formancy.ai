@@ -171,9 +171,9 @@ this record's, and is not raced here.
 > **Closed on 2026-12-18 by [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)**,
 > after `0.15.0`, for the first sentence of the paragraph above: a saved draft holds the files it
 > names, the take leaves a held file and counts a file's day from the later of its offer and its
-> last hold or release, and a draft expires so that what it holds does not stay for ever. The take
-> is still one statement, `SKIP LOCKED`, and meets a save on the file's row as it meets a claim. The
-> rest of the paragraph stands.
+> last stamp — when a draft last took hold of it or let go of it — and a draft expires so that what
+> it holds does not stay for ever. The take is still one statement, `SKIP LOCKED`, and meets a save
+> on the file's row as it meets a claim. The rest of the paragraph stands.
 
 ## Alternatives considered
 

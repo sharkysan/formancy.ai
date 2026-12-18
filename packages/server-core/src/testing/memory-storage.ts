@@ -286,8 +286,9 @@ export function createMemoryStorage(): Storage {
 
     keepDraft: async (record, named) => {
       // One step, as the real transaction is: the draft, the files it holds now, and those it let go.
-      // Stamped: a file it takes hold of anew, and one it lets go of; one it held and still does is
-      // left as it was, as the real save leaves its row.
+      // Stamped: a file it takes hold of anew, and one it lets go of; one it held and still does is not
+      // stamped again, as the real save does not write its row. Nothing comes between reading that file
+      // and holding it here, which is what the real save's lock on it is for.
       const key = record.formId + ':' + record.id
       drafts.set(key, { ...record })
       const before = holds.get(key) ?? new Set<string>()

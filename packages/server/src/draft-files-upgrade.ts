@@ -40,8 +40,9 @@ export async function holdDraftsFiles(session: postgres.ISql): Promise<void> {
     await session`COMMIT`
   } catch (error) {
     // Back to no table, so the next start makes it again; and the session out of its failed
-    // transaction before the start lets it go.
-    await session`ROLLBACK`
+    // transaction before the start lets it go. A rollback fails only on a connection that is gone,
+    // and says only that: what failed the upgrade is what is thrown.
+    await session`ROLLBACK`.catch(() => undefined)
     throw error
   }
 }

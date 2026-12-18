@@ -358,10 +358,11 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // `500`. A claim that comes second waits for this, finds the file no longer `stored` and
       // matches nothing, at the level the connection starts at (0267).
       //
-      // Never a file a saved draft holds, and a day from the later of its offer and the last time a
-      // draft held or let go of it (0271). The stamp is on the file's own row because that is what
-      // PostgreSQL tests again when a save that held the file commits while this waits to lock it;
-      // the hold, in another table, it reads only as this statement began.
+      // Never a file a saved draft holds, and a day from the later of its offer and its last stamp,
+      // when a draft took hold of it or let go of it (0271). The stamp is on the file's own row
+      // because that is what PostgreSQL tests again when a save that held the file commits while
+      // this waits to lock it; the hold, in another table, it reads only as this statement began. A
+      // file a save is keeping is locked `FOR KEY SHARE` by it, which `FOR UPDATE` skips.
       const before = new Date(beforeIso)
       const held = db
         .select({ one: fragment`1` })

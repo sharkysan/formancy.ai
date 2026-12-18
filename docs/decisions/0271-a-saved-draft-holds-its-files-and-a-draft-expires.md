@@ -50,6 +50,12 @@
     - Added in review, and failing on the code before it: a re-save keeping a file left the file's
       row as it was, where every save wrote it again (`expected { version: '810', … } to deeply
       equal { version: '809', … }`, its `xmin`).
+    - Added in the review's second round, and failing at each level on the code before it: a
+      re-save keeping a file, held between its reading of the file and its commit by a second file
+      another request has locked, while the draft's response lets go of the file and a pass runs.
+      With the kept file read without a lock the pass took it, and the save answered `500`, its
+      hold failing the foreign key on the row the pass had deleted (`expected { status: 500, … } to
+      deeply equal { status: 200, body: { version: 1 } }`).
     - Added in review, for what only the memory storage had covered, each failing with one guard of
       the PostgreSQL storage taken out: two drafts naming one file (a release taking every draft's
       hold on it); a file put back within the day (no hold written); every kind of file a save
@@ -97,12 +103,16 @@ is `stored`, and nothing else; the save's answer names the ids it could not hold
 release.** The take's condition, still one statement and `FOR UPDATE SKIP LOCKED`, adds: no row in
 `draft_files` names the file, and `files.last_held_at` is null or older than the day. A save writes
 `last_held_at` on every file it takes hold of anew and every file it lets go of, in one `UPDATE`,
-and leaves a file it held already and still names as it was: that hold is in the snapshot of every
-take that begins after it, and one that began before it was decided by the stamp the hold was made
-with. On the file's
-own row because that is what PostgreSQL tests again when a save that held the file commits while a
-take waits to lock it, at `READ COMMITTED` (0267); a row in another table it reads only as the
-take's statement began.
+and does not write a file it held already and still names: it locks it, `FOR KEY SHARE`, which a
+take's `FOR UPDATE SKIP LOCKED` skips. Its hold keeps the file from a take only while the hold's
+row is there, and the draft's response deletes that row without waiting for the save; read
+without a lock, the file could be let go of by the response and taken by a pass before the save
+committed, and the save answered that it held a file the collector had — and, once the pass had
+deleted the row, failed on the hold's foreign key, a `500`. A take that began before the hold was
+made was decided by the stamp the hold was made with. The stamp is on the file's own row because
+that is what PostgreSQL tests again when a save that held the file commits while a take waits to
+lock it, at `READ COMMITTED` (0267); a row in another table it reads only as the take's statement
+began.
 
 **A file is released by a re-save without it, from the save; by the draft's expiry, from the sweep;
 and by the response sent with the draft's token, unstamped.** The response's release does not
@@ -140,6 +150,7 @@ it is filled; two first starts make it once because every start takes turns
 | A save naming a file, and a pass | Whichever reaches the file's row first has it. A pass never waits for a save; a save waits for a take, and holds the file only if the take rolls back. A save that comes second is kept, and names the file in `unknownFiles`. |
 | The draft's expiry, and its response's claim | The claim has the file. The sweep never waits for a claim's file: it releases it unstamped. A claim waits for the sweep's stamp, then claims. |
 | Two saves of one draft | The later's draft and holds stand, as two saves one after another; the earlier's holds it lost are released by the later's stamp. |
+| A re-save keeping a file, the draft's response letting go of it, and a pass | The save has it: it locks the file as it reads it, the response deletes the hold without waiting, and the pass skips the locked file. Once the save commits, its hold keeps the file. Added in review: read without the lock, the pass took the file and the save answered `500`. |
 
 ## Consequences
 
@@ -183,15 +194,17 @@ from an expiring draft to commit its release of that draft's holds, since both d
 the response waits on nothing the sweep holds by then, so the two cannot deadlock — read from the
 code, not raced. A claim whose file the sweep released unstamped and that then rolls back leaves the
 file's day counting from its last stamp. A save and a claim of the same two files still lock them
-each in the order of its own plan, as two claims do (0270). A lossy rebind moves an answer whose
-field was removed to `__orphaned`, which no file field reads, so its file is released and collected
-a day later; a republish that brings the field back brings back an answer whose file is gone. A
-draft deleted by an operator's `DELETE` takes its holds by the foreign key's cascade, unstamped. The
-key still has no expiry of its own, and the lifetime bounds only what it reads: a save is accepted
-under it whether or not a draft is kept, so a leaked key writes at any time — over the draft, and
-after it expired as a new draft the person's page resumes as theirs (SAFETY-ANALYSIS C5). There is
-no route to delete a draft. And the sweeper, like the collector, is not a distributed job: two
-replicas sweeping at once skip the drafts the other holds.
+each in the order of its own plan, as two claims do (0270) — the files a save only keeps as well as
+those it stamps, since a claim's write changes `submission_id`, which a unique index reads, and so
+waits even for `FOR KEY SHARE`. A lossy rebind moves an answer whose field was removed to
+`__orphaned`, which no file field reads, so its file is released and collected a day later; a
+republish that brings the field back brings back an answer whose file is gone. A draft deleted by an
+operator's `DELETE` takes its holds by the foreign key's cascade, unstamped. The key still has no
+expiry of its own, and the lifetime bounds only what it reads: a save is accepted under it whether
+or not a draft is kept, so a leaked key writes at any time — over the draft, and after it expired as
+a new draft the person's page resumes as theirs (SAFETY-ANALYSIS C5). There is no route to delete a
+draft. And the sweeper, like the collector, is not a distributed job: two replicas sweeping at once
+skip the drafts the other holds.
 
 ## Alternatives considered
 

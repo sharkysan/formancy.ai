@@ -101,27 +101,28 @@ expires, and is swept.** A storage that saved a draft without its files left the
 them, which was the defect above, so the port asks for both at once. `upsertDraft(record)` is
 `keepDraft(record, files)`: it writes the draft and makes the files it holds exactly those of
 `files` it can hold — a `stored` file of the draft's form — stamps each file it takes hold of anew
-or lets go of with `record.updatedAt`, leaving one it already held as it was, and answers
-`{ held }`. `DraftRecord` has `expiresAt`. `deleteExpiredDrafts(nowIso)` is new: it deletes every
-draft whose `expiresAt` is at or before `nowIso`, releases its files from `nowIso`, waits for no row
-another transaction is writing, and answers how many went. `takeAbandonedFiles` leaves a held file
-and counts a file's day from the later of its offer and its last stamp; `insertSubmission`, once
-stored, releases the holds of the draft whose id is the submission's. A storage that keeps
-`upsertDraft` fails to compile. `MIGRATIONS.md` says what each must do, and `createMemoryStorage`
-models the same holds (0271).
+or lets go of with `record.updatedAt`, keeps one it already held from a take until it commits
+without stamping it again, and answers `{ held }`. `DraftRecord` has `expiresAt`.
+`deleteExpiredDrafts(nowIso)` is new: it deletes every draft whose `expiresAt` is at or before
+`nowIso`, releases its files from `nowIso`, waits for no row another transaction is writing, and
+answers how many went. `takeAbandonedFiles` leaves a held file and counts a file's day from the
+later of its offer and its last stamp; `insertSubmission`, once stored, releases the holds of the
+draft whose id is the submission's. A storage that keeps `upsertDraft` fails to compile.
+`MIGRATIONS.md` says what each must do, and `createMemoryStorage` models the same holds (0271).
 
-**Fixed: of two replicas starting at once on one database, one failed to start, in every release
+**Fixed: of two replicas starting at once on one database, one could fail to start, in every release
 from `0.1.0` through `0.15.0`.** Every start makes the schema with statements meant to be run again,
-never beside themselves: two starts at once both made a missing table, or both dropped and made again
-the trigger that keeps a published version from changing, and PostgreSQL refused one, so its replica
-did not start — a first deployment of two replicas, an upgrade of every replica together, any two
-restarts at once. Reproduced on 2026-12-18 on a new database, on one already made and on one being
-upgraded from `0.15.0`. A start now takes one advisory lock for the whole schema, on a connection it
-reserves, and every other start waits for it; each statement still commits on its own, so no start
-holds a table's lock longer than it did. A start waits for the whole of another's — on the first
-start of this release, for as long as reading every draft takes — and behind a connection pooler
-that hands out a server connection per transaction the lock can outlive its start; `MIGRATIONS.md`
-has both ([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
+never beside themselves: two starts at once both made a missing table, or both dropped and made
+again the trigger that keeps a published version from changing, and PostgreSQL could refuse one, so
+its replica did not start — a first deployment of two replicas, an upgrade of every replica
+together, any two restarts at once. Reproduced on 2026-12-18 on a new database, on one already made
+and on one being upgraded from `0.15.0`. A start now takes one advisory lock for the whole schema,
+on a connection it reserves, and every other start waits for it; each statement still commits on its
+own, so no start holds a table's lock longer than it did. A start waits for the whole of another's —
+on the first start of this release, for as long as reading every draft takes — and behind a
+connection pooler that hands out a server connection per transaction the lock can outlive its start;
+`MIGRATIONS.md` has both
+([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 ## 0.15.0 — 2026-12-18
 
