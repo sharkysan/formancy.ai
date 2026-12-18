@@ -632,6 +632,33 @@ describe.each(LEVELS)("a draft's save, its expiry, a pass and a claim at once, t
       expect(await aPass(storage(), 72)).toEqual({ value: undefined })
       expect(await at(file)).toEqual(stored(file))
     })
+
+    test("a re-save keeping a file, as the draft's response lets go of it and a pass runs: the pass leaves it, and the save holds it", async () => {
+      // A save stamps only what it takes hold of anew or lets go of; a file it already held it reads.
+      // Read without a lock, that file could be let go of by the draft's response and taken by a pass
+      // between the read and the save's commit: the save answered that it held a file the collector
+      // had, wrote a hold on a `collecting` file, and, once the pass had deleted the row, failed on
+      // the hold's foreign key — a `500` for an autosave. Locked as it is read, the pass skips it.
+      // The save is held between the two by a second file it takes hold of, which another request
+      // has locked.
+      const { path, file, draft } = await aDraftAndAFile()
+      expect((await save(app, path, draft, { evidence: [file] })).json()).toEqual({ version: 1 })
+      await sql`UPDATE files SET last_held_at = now() - interval '2 days' WHERE id = ${file.id}`
+      const another = await anUpload(app, path, 0)
+      const ending = await racing.inFlight((tx) => tx`SELECT 1 FROM files WHERE id = ${another.id} FOR UPDATE`)
+
+      const saved = outcome(save(app, path, draft, { evidence: [file, another] }))
+      await racing.waitingForALock('update "files"')
+      expect((await send(app, path, draft, { reference: 'A-1' })).statusCode).toBe(201)
+      expect(await aPass(storage())).toEqual({ value: undefined })
+      await ending('commit')
+
+      const reply = await saved
+      expect('value' in reply ? { status: reply.value.statusCode, body: reply.value.json() } : reply).toEqual({ status: 200, body: { version: 1 } })
+      expect(await at(file)).toEqual(stored(file))
+      const holds = await sql<{ file_id: string }[]>`SELECT file_id FROM draft_files WHERE draft_id = ${draft.draftId}`
+      expect(holds.map((hold) => hold.file_id).sort()).toEqual([file.id, another.id].sort())
+    })
   })
 
   describe("a draft's expiry, and a response claiming its file", () => {
