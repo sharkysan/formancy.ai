@@ -206,7 +206,7 @@ const DAY_MS = 86_400_000
  * The answers are read by `namedFileIds`, the walk the response's claim reads them by, so that the
  * draft holds what its response would claim and nothing else (0271).
  */
-async function keepDraft(deps: ServerDeps, record: DraftRecord, schema: FormSchema): Promise<string[]> {
+async function writeDraft(deps: ServerDeps, record: DraftRecord, schema: FormSchema): Promise<string[]> {
   const named = namedFileIds(schema, record.data)
   const { held } = await deps.storage.keepDraft(record, named)
   const holding = new Set(held)
@@ -250,7 +250,7 @@ export async function saveDraft(
     updatedAt: now,
     expiresAt: new Date(Date.parse(now) + lifetime * DAY_MS).toISOString(),
   }
-  const unknownFiles = await keepDraft(deps, record, current.schema)
+  const unknownFiles = await writeDraft(deps, record, current.schema)
   return { version: current.version, saved: true, ...(unknownFiles.length === 0 ? {} : { unknownFiles }) }
 }
 
@@ -361,7 +361,7 @@ export async function resumeDraft(
   // The rebind is the server's write, not the respondent's save: it keeps the draft's expiry, and
   // holds what the migrated answers name — a file whose field was removed moves to `__orphaned`,
   // which no file field reads, and is released.
-  await keepDraft(deps, { ...draft, formVersionId: current.versionId, data: migrated, updatedAt: deps.nowIso() }, current.schema)
+  await writeDraft(deps, { ...draft, formVersionId: current.versionId, data: migrated, updatedAt: deps.nowIso() }, current.schema)
 
   return {
     outcome: 'resumed',

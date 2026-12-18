@@ -1,8 +1,8 @@
 import { jsonb, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type postgres from 'postgres'
-import { DRAFT_LIFETIME_DAYS, namedFileIds } from '@formancy/server-core'
+import { DRAFT_LIFETIME_DAYS } from '@formancy/server-core'
 import type { AuditEntry } from '@formancy/server-core'
-import type { FormSchema } from '@formancy/spec'
+import { holdDraftsFiles } from './draft-files-upgrade.js'
 
 /**
  * The thin slice's tables. Three rules from the design spec are enforced HERE,
@@ -188,28 +188,6 @@ export const submissions = pgTable('submissions', {
 })
 
 /**
- * Whether `id` can be compared with a `uuid` column: the hyphenated form every id this server
- * mints has. PostgreSQL refuses anything it cannot read as a uuid with an error, `22P02`, where
- * a `text` column — or the in-memory storage — finds no row; so a lookup by an id from a URL
- * that is not one answers no row without asking (0172). A spelling PostgreSQL would also read,
- * braced or without hyphens, names no row either: no id was handed out in one.
- */
-export function isUuid(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-}
-
-/**
- * Whether `value` can be compared with a `text` column: PostgreSQL holds no NUL character in
- * text and refuses one with an error, `22021`, where the in-memory storage finds no row. So a
- * lookup by a value with one — a form's path from a URL, an API key's prefix from a header —
- * answers no row without asking, as `isUuid` does for its column (0173). No row was ever
- * written with one, since no write of one ever succeeded.
- */
-export function fitsText(value: string): boolean {
-  return !value.includes('\u0000')
-}
-
-/**
  * A database from before `collecting` (0270) has the check every release through 0.15.0 made on
  * `files.state`: three states, under the name PostgreSQL gives a column's check. Replaced here,
  * once, so that it gains the state on start. NOT VALID, so the replacement reads no row under the
@@ -234,99 +212,6 @@ export async function widenFileStates(sql: postgres.Sql): Promise<void> {
       NULL;
     END
     $$`
-}
-
-/**
- * Any number nothing else in the database takes an advisory lock by: the first start of 0271 holds it
- * while it makes `draft_files` and fills it. Exported for the test of two first starts at once.
- */
-export const DRAFTS_FILES_UPGRADE_LOCK = 2_710_271
-
-/** How many drafts the upgrade reads at a time. */
-const BACKFILL_PAGE = 500
-
-/**
- * Make `draft_files` and fill it from the answers every draft already saved names, once: a database
- * from before 0271 has drafts that name files and no holds, and its first pass after the upgrade would
- * otherwise collect every one of those files a day old — the defect, on the first day of the release
- * that fixes it. Read by `namedFileIds`, the walk a save and a response read answers by, against the
- * version each draft is bound to. Only a stored file of the draft's own form is held, as a save holds;
- * its day is not restarted, and counts from its offer once the draft holds it no longer.
- *
- * In one transaction with the table's creation, so the table exists if and only if it is filled: a
- * start that fails half-way leaves no table, and the next start makes it again. Two replicas making
- * their first start at once both find no table; the second waits on the advisory lock for the first,
- * then finds the table there and its holds made.
- *
- * The foreign keys come last, `NOT VALID`, so that the reading holds back no write: a key made with
- * the table would lock `files` and `drafts` against every upload, claim and save for as long as the
- * reading takes, which grows with the drafts there are. A replica of the release before, collecting
- * meanwhile, can remove a file the reading has just held; `NOT VALID` leaves that hold in place, a
- * row naming no file, which nothing reads, where checking it would refuse the start.
- */
-export async function holdDraftsFiles(sql: postgres.Sql): Promise<void> {
-  await sql.begin(async (tx) => {
-    await tx`SELECT pg_advisory_xact_lock(${DRAFTS_FILES_UPGRADE_LOCK}::bigint)`
-    const [existing] = await tx<{ name: string | null }[]>`SELECT to_regclass('draft_files')::text AS name`
-    if (existing?.name != null) return
-
-    await tx`
-      CREATE TABLE draft_files (
-        form_id uuid NOT NULL,
-        draft_id text NOT NULL,
-        file_id uuid NOT NULL,
-        PRIMARY KEY (form_id, draft_id, file_id)
-      )`
-
-    const schemas = new Map<string, FormSchema>()
-    let after: { form_id: string; id: string } | undefined
-    for (;;) {
-      const page = await tx<{ form_id: string; id: string; form_version_id: string; data: unknown }[]>`
-        SELECT form_id, id, form_version_id, data FROM drafts
-        ${after === undefined ? tx`` : tx`WHERE (form_id, id) > (${after.form_id}, ${after.id})`}
-        ORDER BY form_id, id
-        LIMIT ${BACKFILL_PAGE}`
-      const last = page.at(-1)
-      if (last === undefined) break
-      const forms: string[] = []
-      const ids: string[] = []
-      const named: string[] = []
-      for (const draft of page) {
-        let schema = schemas.get(draft.form_version_id)
-        if (schema === undefined) {
-          const [version] = await tx<{ schema: FormSchema }[]>`SELECT schema FROM form_versions WHERE id = ${draft.form_version_id}`
-          if (version === undefined) continue
-          schema = version.schema
-          schemas.set(draft.form_version_id, schema)
-        }
-        // An id a file's column cannot hold is no file's, as a save finds.
-        for (const file of namedFileIds(schema, draft.data).filter(isUuid)) {
-          forms.push(draft.form_id)
-          ids.push(draft.id)
-          named.push(file)
-        }
-      }
-      if (named.length > 0) {
-        await tx`
-          INSERT INTO draft_files (form_id, draft_id, file_id)
-          SELECT held.form_id, held.draft_id, files.id
-          FROM unnest(${forms}::uuid[], ${ids}::text[], ${named}::uuid[]) AS held (form_id, draft_id, file_id)
-          JOIN files ON files.id = held.file_id AND files.form_id = held.form_id AND files.state = 'stored'
-          ON CONFLICT DO NOTHING`
-      }
-      after = last
-    }
-
-    // A file the collector removes takes its holds with it; none can be held, but a row that outlived
-    // its file would refuse the collector's delete. A draft that goes, by the sweep or by an
-    // operator's DELETE, takes its holds with it.
-    await tx`ALTER TABLE draft_files ADD CONSTRAINT draft_files_file FOREIGN KEY (file_id) REFERENCES files (id) ON DELETE CASCADE NOT VALID`
-    await tx`
-      ALTER TABLE draft_files ADD CONSTRAINT draft_files_draft
-        FOREIGN KEY (form_id, draft_id) REFERENCES drafts (form_id, id) ON DELETE CASCADE NOT VALID`
-    // What the collector asks of every file it considers: whether a draft holds it.
-    await tx`CREATE INDEX draft_files_by_file ON draft_files (file_id)`
-  })
 }
 
 /**

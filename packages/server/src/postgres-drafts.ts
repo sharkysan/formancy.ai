@@ -1,7 +1,8 @@
 import { and, eq, inArray, notInArray, or, sql as fragment } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { Storage } from '@formancy/server-core'
-import { draftFiles, drafts, files, fitsText, isUuid } from './db.js'
+import { fitsText, isUuid } from './column-values.js'
+import { draftFiles, drafts, files } from './db.js'
 
 /** How many expired drafts one statement of a sweep deletes; a sweep runs them until fewer go. */
 const SWEEP_BATCH = 500
