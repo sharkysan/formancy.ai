@@ -44,7 +44,7 @@ const published = (): Manifest[] =>
 /** The lowest version a `^`, `~` or `>=` range admits. */
 const lowestOf = (range: string): string | undefined => /^(?:\^|~|>=)\s*(\d+\.\d+\.\d+)$/.exec(range.trim())?.[1]
 
-/** The range every publishable package declares for a peer — refused if they disagree. */
+/** The range every publishable package declares for a peer — refused if they disagree, or if none declares it. */
 function declaredPeer(name: string): string {
   const ranges = new Set(
     published().flatMap((manifest) => {
@@ -52,7 +52,7 @@ function declaredPeer(name: string): string {
       return range === undefined ? [] : [range]
     }),
   )
-  expect([...ranges], `the packages disagree about ${name}`).toHaveLength(1)
+  expect([...ranges], `the packages declare ${name} at no range, or disagree about it`).toHaveLength(1)
   return [...ranges][0]!
 }
 
@@ -201,10 +201,13 @@ describe('the versions formancy says it supports', () => {
     expect(installs).toEqual([pin![1]])
   })
 
-  test('and Angular Material is promised at the range Angular is', () => {
-    // Angular refuses siblings at different versions, so Material's range is Angular's.
+  test('and Angular Material and @angular/common are promised at the range Angular is', () => {
+    // Angular refuses siblings at different versions, so Material's range is Angular's, and so is
+    // @angular/common's, which both Angular packages import and which a range of its own would let a
+    // consumer's install pair with an @angular/core the runs never tried.
     expect(declaredPeer('@angular/material')).toBe(declared().angular)
     expect(declaredPeer('@angular/cdk')).toBe(declared().angular)
+    expect(declaredPeer('@angular/common')).toBe(declared().angular)
   })
 
   test('are what the workflow runs, each list as a job matrix', () => {

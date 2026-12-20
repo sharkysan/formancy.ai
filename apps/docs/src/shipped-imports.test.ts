@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { isBuiltin } from 'node:module'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
 
 /**
- * A published package's shipped source imports a formancy package only if it depends on it at runtime.
+ * A published package's shipped source imports a package only if it depends on it at runtime.
  *
  * **The defect this exists for.** `@formancy/mcp` takes `@formancy/server` as a devDependency, to run
  * its tools against a real one ([0264](../../../docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
@@ -16,20 +17,25 @@ import { describe, expect, test } from 'vitest'
  * resolves, and nothing asked which kind it is.
  *
  * So the source is read, not the build, since a bundled package leaves no import in the output to
- * find. Every `@formancy/*` that a published package's shipped source names must be in its
- * `dependencies`, `peerDependencies` or `optionalDependencies`. This is the guard for every published
- * package. MCP's build refuses the same import as well (its `tsdown.config.ts`), which no other
- * package's does.
+ * find. Every package that a published package's shipped source names must be in its `dependencies`,
+ * `peerDependencies` or `optionalDependencies`. This is the guard for every published package. MCP's
+ * build refuses the same import as well (its `tsdown.config.ts`), which no other package's does.
  *
- * **Only formancy's own packages.** A third-party package imported from shipped source while the
- * manifest lists it only as a devDependency is not this test's business yet: `@formancy/angular` and
- * `@formancy/builder-angular` do exactly that with `@angular/common`, and widening the guard is its
- * own change (`docs/architecture/11-risks-and-debt.md`).
+ * **Every package, not only formancy's own.** The same devDependency is wrong in another way where
+ * the build leaves the import in place. `@formancy/angular` from `0.2.0`, and `@formancy/builder-angular`
+ * from its first release, `0.3.0`, through `0.15.0`, imported `@angular/common` from shipped source
+ * while their manifests named it only as a devDependency, and ng-packagr, which leaves a package's
+ * imports in place, wrote manifests for npm that did not name it at all: a consumer's install was
+ * never told the package needs it. The guard first written read `@formancy/*` names alone, and passed
+ * both packages. A Node built-in is no package, and which names are built in is Node's own answer
+ * (`isBuiltin`), not a list kept here. A subpath names its package, with the scope part of the name:
+ * `@angular/core/testing` is `@angular/core`, `rxjs/operators` is `rxjs`.
  *
  * **Every import form, by TypeScript's own scanner.** `ts.preProcessFile` reads `import … from`, a
  * side-effect `import '…'`, `export … from`, `import type`, `import x = require(…)` and a dynamic
  * `import(…)`, and skips strings and comments. A pattern written here would know the spelling its
- * author expected, the failure `published-packages.test.ts` records seven times.
+ * author expected, the failure `published-packages.test.ts` records seven times. A type-only import
+ * counts: the declarations a package publishes keep it, and a consumer type-checking them needs it.
  *
  * **Shipped means reached from an entry the build is given**, through relative imports: tsdown's
  * `entry`, ng-packagr's `entryFile`, and a manifest's `exports` or `bin` naming a source file itself.
@@ -40,7 +46,6 @@ import { describe, expect, test } from 'vitest'
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
 
-const SCOPE = '@formancy/'
 const SOURCE = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/
 
 /** Every module specifier `text` names, in every import form, comments and strings excluded. */
@@ -48,8 +53,18 @@ function specifiersOf(text: string): string[] {
   return ts.preProcessFile(text, true, true).importedFiles.map(({ fileName }) => fileName)
 }
 
-/** The package a specifier names: `@formancy/core/authoring` names `@formancy/core`. */
-const packageOf = (specifier: string): string => specifier.split('/').slice(0, 2).join('/')
+/**
+ * The package a module specifier names, or `undefined` for a file of the package's own or a Node
+ * built-in. A scoped name is two segments and any other one: `@formancy/core/authoring` names
+ * `@formancy/core`, and `rxjs/operators` names `rxjs`.
+ */
+function packageNamedBy(specifier: string): string | undefined {
+  if (specifier.startsWith('.') || specifier.startsWith('/') || isBuiltin(specifier)) return undefined
+  return specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/')
+}
 
 /** Where a relative specifier lands among `files`, as TypeScript's NodeNext resolution finds it. */
 function resolveRelative(from: string, specifier: string, files: ReadonlySet<string>): string | undefined {
@@ -182,25 +197,23 @@ function publishedPackages(): Array<{ dir: string; manifest: Manifest & { name: 
 let readOnce: ReturnType<typeof publishedPackages> | undefined
 const thePublishedPackages = (): ReturnType<typeof publishedPackages> => (readOnce ??= publishedPackages())
 
-/** A sentence for each formancy package a published package's shipped source imports without depending on it at runtime. */
+/** A sentence for each package a published package's shipped source imports without depending on it at runtime. */
 function strayImports(packages: ReturnType<typeof publishedPackages>): string[] {
   return packages.flatMap(({ manifest, sources, ships }) => {
     const runtime = new Set(Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies, ...manifest.optionalDependencies }))
     const development = new Set(Object.keys(manifest.devDependencies ?? {}))
     return [...ships].flatMap((file) =>
-      specifiersOf(sources.get(file)!)
-        .filter((specifier) => specifier.startsWith(SCOPE))
-        .map(packageOf)
-        .filter((name) => name !== manifest.name && !runtime.has(name))
+      [...new Set(specifiersOf(sources.get(file)!).map(packageNamedBy))]
+        .filter((name): name is string => name !== undefined && name !== manifest.name && !runtime.has(name))
         .map(
           (name) =>
-            `${file} imports ${name}, which ${manifest.name} ${development.has(name) ? 'has only as a devDependency, so its build would carry it inside' : 'does not declare'}`,
+            `${file} imports ${name}, which ${manifest.name} ${development.has(name) ? 'has only as a devDependency, so its build carries it inside or a consumer is never told it needs it' : 'does not declare'}`,
         ),
     )
   })
 }
 
-describe('what a published package’s shipped source imports from formancy', () => {
+describe('what a published package’s shipped source imports', () => {
   test('reads every import form, and nothing in a string or a comment', () => {
     // The failure this repository has recorded seven times: a guard knowing one spelling of a thing
     // that has several. A side-effect import or a dynamic one bundles a package as surely as a named one.
@@ -217,6 +230,42 @@ describe('what a published package’s shipped source imports from formancy', ()
     ].join('\n')
 
     expect(specifiersOf(text)).toEqual(['@formancy/a', '@formancy/b/theme.css', '@formancy/c', '@formancy/d', '@formancy/e', '@formancy/f', '@formancy/g'])
+  })
+
+  test('names the package a specifier imports, its scope included, and no built-in', () => {
+    // Two segments for every name, the rule this guard had while it read `@formancy/*` alone, takes
+    // `ajv/dist/runtime/equal.js`, which the spec's generated validator imports, for a package `ajv/dist`
+    // that no manifest declares, and fails one that is right; one segment takes `@angular/core/testing`
+    // for `@angular`. A built-in taken for a package fails every file of the server that imports one.
+    const named = [
+      '@angular/core/testing',
+      '@formancy/core/authoring',
+      '@angular/common',
+      'rxjs/operators',
+      'uqr',
+      'uqr/x',
+      'node:fs',
+      'fs',
+      'fs/promises',
+      'node:test',
+      './a.js',
+      '../b.js',
+    ]
+
+    expect(named.map(packageNamedBy)).toEqual([
+      '@angular/core',
+      '@formancy/core',
+      '@angular/common',
+      'rxjs',
+      'uqr',
+      'uqr',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
   })
 
   test('follows an entry through every relative hop, and no further', () => {
@@ -268,12 +317,18 @@ describe('what a published package’s shipped source imports from formancy', ()
     expect([...named('@formancy/angular').ships].some((file) => file.startsWith('packages/angular/material/src/'))).toBe(true)
     // A manifest that ships a source file as it is.
     expect(named('@formancy/code-style').ships).toContain('packages/code-style/src/code-style.mjs')
+    // A third party's import is read, not only formancy's: the Angular renderer's shipped source names
+    // `@angular/common`, the package a guard reading `@formancy/*` alone passed undeclared.
+    const angular = named('@formancy/angular')
+    expect([...angular.ships].some((file) => specifiersOf(angular.sources.get(file)!).includes('@angular/common'))).toBe(true)
   })
 
   test('is a runtime dependency of the package, never only a devDependency', () => {
     // The defect: a devDependency imported from shipped source resolves, type-checks and is bundled.
     // `@formancy/server` imported by MCP's `tools.ts` built into 7.51 MB of MCP with every other
-    // gate green, and `@formancy/server-core` into MCP's bundle past tsdown's `onlyBundle`.
+    // gate green, and `@formancy/server-core` into MCP's bundle past tsdown's `onlyBundle`. Where the
+    // build leaves the import in place, it is left to a consumer's install that was never told of it:
+    // `@angular/common` in both Angular packages, a devDependency of each until it was made a peer.
     expect(strayImports(thePublishedPackages())).toEqual([])
   })
 })
