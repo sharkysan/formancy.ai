@@ -4,24 +4,33 @@
   [0179](0179-the-paid-modules-are-named-as-not-free.md) and
   [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md):
   the repository's README names the modules as the landing page does, each beside its terms,
-  and links only their product pages from where it names them
+  and, from its section on them, links only their product pages
 - **Date:** 2026-12-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** each watched failing on 2026-12-20, its fault planted once and put back:
-  - **`apps/site/src/readme.test.ts`**. *Links its product page, with its promise and its
-    terms beside it* reads `apps/site/src/paid-modules.json`, the landing page's cards in
-    `modules.tsx` and `TERMS` in `products/product.ts`, and requires, in each module's cell of
-    the README's section, a link to `https://formancy.ai` and the module's product path, the
-    card's promise word for word, the terms, and the module's own share card as its picture.
-    Failed on all three modules against the README as it stood at the start of this change,
-    whose cells lowered each promise's first letter after a dash and wrote the terms in another
-    order (`expected 'Formancy Data — your existing Postgre…' to contain 'Your existing
-    PostgreSQL or SQL Serve…'`), and on Formancy Data's with its card's promise changed on the
-    site. *Formancy Health's cell carries HL7's sentence* failed with the sentence taken out.
-    *Link only to the product pages* failed with a demo link put in a cell (`expected
-    'https://formancy.ai/data/demo/' to match …`). *The README gives no address and no price*
-    failed with a `mailto:` link, an address at formancy.ai and an amount in francs a year put
-    in, naming each.
+  - **`apps/site/src/readme.test.ts`**, which reads `apps/site/src/paid-modules.json`, the
+    landing page's cards in `module-cards.ts` and `TERMS` and `HL7_MARK` in
+    `products/product.ts`:
+    - *Links its product page, with its promise and its terms beside it*, for each module:
+      failed on all three against the README as it stood at the start of this change, whose
+      cells lowered each promise's first letter after a dash and wrote the terms in another
+      order (`expected 'Formancy Data — your existing Postgre…' to contain 'Your existing
+      PostgreSQL or SQL Serve…'`), and on Formancy Data's with its card's promise changed on
+      the site. *Formancy Health's cell carries HL7's sentence* failed with the sentence taken
+      out.
+    - *Link outside this repository only to the product pages*, which reads an address written
+      out, a Markdown link, an `href` quoted either way or not at all, and a reference defined
+      anywhere in the file: failed with a demo link in a cell, with a bare demo address, a
+      single-quoted `href` and a reference to a booking page in the section, and with a
+      reference used in the section and defined at the file's end.
+    - *Says the terms beside every link to a paid module* failed against the licence section
+      when its links to the modules' repositories had no terms beside them.
+    - *Links none of a module's own pages* failed on the bare demo address and the
+      single-quoted `href`; *links only formancy.ai, GitHub, npm and its badges* failed on a
+      "Book a demo" link in the link row under the pitch.
+    - *Gives no address, no telephone number and no price* failed with a `mailto:` link, an
+      address at formancy.ai, another at another domain, a number with its country code,
+      and prices written `CHF 1200 per year`, `Fr. 1'200 a year` and `99$/month`, naming each.
   - **`apps/docs/src/markdown-links.test.ts`**, which resolves the link row's
     `#paid-modules-built-on-formancy` against the section's heading, as it does every anchor in
     the root Markdown files.
@@ -52,11 +61,24 @@ page's card's words; and its terms, `Not free · paid in production`, as every m
 the site carries them. Formancy Health's cell carries HL7's sentence. The section's
 introduction says that nothing formancy itself needs is behind them.
 
-From that section, the only way on is a product page. The README links no module's demo, gives
-no address to write to and names no price, anywhere in it. That is deliberately unlike the
-product pages, which do give an address: the page is where the terms are said in full and dated,
-and the README sends a buyer there. Its licence section still links each module's repository,
-which is where each licence is.
+From that section, every link that leaves this repository goes to a product page; a link
+within the repository, to a decision record, is not a way on and may stay. Anywhere in the
+README:
+
+- every link to a module — its repository, its product page, or one of its own pages — has the
+  module's terms in the same paragraph or table cell;
+- no link goes to a module's own pages, its demonstrations among them, which its product page
+  links after saying the terms;
+- every web address is on formancy.ai, GitHub or npm, or is one of the two services that draw its
+  badges, so a booking page or a form on another site fails until somebody adds its host;
+- there is no `mailto:` or `tel:` link, no e-mail address, no telephone number written with its
+  country code, and no price: an amount beside a currency (CHF, EUR, USD, GBP, Fr., francs, €, $, £),
+  or what it is paid by (per month, year, seat, user or developer; a month, a year; /month,
+  /year).
+
+That is deliberately unlike the product pages, which do give an address: the page is where the
+terms are said in full and dated, and the README sends a buyer there. The licence section still
+links each module's repository, which is where each licence is, with the terms beside it.
 
 ## Consequences
 
@@ -69,17 +91,20 @@ the same.
 
 **What it costs.** A buyer who is ready to ask takes one more step than the product page asks
 of them: the README gives them a page, not an address. The promises are written twice, once in
-`modules.tsx` and once in the README, and a change to a card is now a change to both; the test
+`module-cards.ts` and once in the README, and a change to a card is now a change to both; the test
 holds them together but does not write the second copy. What the cards say was read from the
 modules' repositories on a day (`READ_ON`), and the README inherits that: nothing here reads
 those repositories again. The share cards in the cells are pictures, taken by hand, and only
-their file names are checked. And a reader who came for an Apache-2.0 form engine now meets
+their file names are checked. What the test forbids is a list of shapes, not an understanding:
+a price spelled out in words, a telephone number without its country code or a way to buy
+hosted on formancy.ai itself would pass it. And a reader who came for an Apache-2.0 form engine now meets
 three paid products before the engine's own story is told, which is a cost to that story, paid
 so that a paid module is never discovered late.
 
 **What it forecloses.** A price, an address or a demo to book in the README, without reversing
-this record. A link from the modules' section to anything but their product pages. Describing a
-module in the README in words the site does not use.
+this record. A link from the modules' section to anything outside this repository but their product pages.
+A link from the README to a site it does not link today, without that site being added to the
+test's list. Describing a module in the README in words the site does not use.
 
 ## Alternatives considered
 

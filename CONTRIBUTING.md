@@ -16,9 +16,9 @@ project gains is permission.
 builder and the self-hostable backend are free forever under Apache-2.0. What is sold is
 beside it: modules built on formancy — Formancy Data, Formancy Report and Formancy Health
 today ([0179](docs/decisions/0179-the-paid-modules-are-named-as-not-free.md),
-[0180](docs/decisions/0180-formancy-health-is-named-before-its-first-release.md)) — and
-operating the platform, some of which may be a proprietary build of code that also lives here
-([0003](docs/decisions/0003-open-core-line.md)). Without a CLA, that option closes the day a
+[0180](docs/decisions/0180-formancy-health-is-named-before-its-first-release.md)) — and, in
+time, operating the platform, some of which may be a proprietary build of code that also lives
+here ([0003](docs/decisions/0003-open-core-line.md)). Without a CLA, that option closes the day a
 first outside contribution is merged, and it cannot be reopened afterwards.
 
 That is a real trade and you may not like it. A CLA does signal that the project keeps the

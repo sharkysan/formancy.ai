@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import readme from '../../../README.md?raw'
-import { CARDS } from './modules.js'
+import { CARDS } from './module-cards.js'
 import PAID_MODULES from './paid-modules.json'
 import { HL7_MARK, TERMS } from './products/product.js'
 
@@ -18,6 +18,9 @@ import { HL7_MARK, TERMS } from './products/product.js'
  * What the README does not say is held too. The product pages give an address to ask for a
  * production licence; the README deliberately does not, and names no price and no demo to book,
  * so a buyer reading it is sent to the page that says the terms in full and dates what it says.
+ * Each check below reads every way the README can carry a link, because the first version of
+ * this file read only `[..](..)` and `href="…"` and passed a bare address, a reference and a
+ * single-quoted attribute, each a demo link in a module's cell.
  */
 const HEADING = '## Paid modules, built on formancy'
 
@@ -39,6 +42,55 @@ const text = (html: string): string =>
     .trim()
 
 const cells = [...section().matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((match) => match[1]!)
+
+/** Each reference's definition, by its label as Markdown matches it: case and spacing ignored. */
+const label = (words: string): string => words.trim().replace(/\s+/g, ' ').toLowerCase()
+const definitions = new Map([...readme.matchAll(/^ {0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?/gm)].map((match) => [label(match[1]!), match[2]!] as const))
+
+/**
+ * Every address a stretch of the README links to: an address written out, which GitHub links by
+ * itself; a Markdown link's; an HTML `href`, quoted either way or not at all; and the definition
+ * of every reference the stretch uses, wherever in the file it is defined. A link to a picture
+ * file is the picture, not a way on.
+ */
+function addresses(markdown: string): string[] {
+  const written = [...markdown.matchAll(/https?:\/\/[^\s"'<>)\]`]+/g)].map((match) => match[0].replace(/[.,;:!?]+$/, ''))
+  const inline = [...markdown.matchAll(/\]\(\s*<?([^\s)>]+)/g)].map((match) => match[1]!)
+  const href = [...markdown.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi)].map((match) => match[1] ?? match[2] ?? match[3]!)
+  const referenced = [...markdown.matchAll(/\[([^\]]+)\](?!\()/g)].flatMap((match) => {
+    const address = definitions.get(label(match[1]!))
+    return address === undefined ? [] : [address]
+  })
+  return [...new Set([...written, ...inline, ...href, ...referenced].map((address) => address.replace(/&amp;/g, '&')))].filter(
+    (address) => !/\.(?:png|jpe?g|gif|svg|webp)$/i.test(address),
+  )
+}
+
+const productPages = PAID_MODULES.map((module) => `https://formancy.ai${module.product}`)
+
+/**
+ * A module's own pages, its demonstrations among them, from the list the footer and the sitemaps
+ * read: those it names, and the directory each of its sitemaps lies in.
+ */
+const ownPages = (module: (typeof PAID_MODULES)[number]): string[] => [
+  ...module.pages,
+  ...module.sitemaps.map((sitemap: string) => new URL('./', sitemap).href),
+]
+const modulePages = PAID_MODULES.flatMap(ownPages)
+
+/** Whether an address is one of a paid module's: its repository, its product page, or one of its own pages. */
+const namesAModule = (address: string): boolean =>
+  PAID_MODULES.some(
+    (module) => address.includes(`/${module.repository}`) || address.includes(module.product) || ownPages(module).some((page) => address.startsWith(page)),
+  )
+
+/**
+ * The stretches of the README a link is read beside: each table cell on its own, and otherwise
+ * each block between blank lines, as GitHub draws a paragraph or a list.
+ */
+const stretches = readme
+  .split(/\n[ \t]*\n/)
+  .flatMap((block) => (/<td\b/.test(block) ? [...block.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((match) => match[1]!) : [block]))
 
 describe("the README's paid modules", () => {
   // The two lists are one list: a module on the site with no card, or a card for no module,
@@ -71,25 +123,72 @@ describe("the README's paid modules", () => {
     expect(text(health ?? '')).toContain(HL7_MARK)
   })
 
-  // Every way on from the section is a product page: no repository, no demo, no address. The
-  // page is where the terms are said in full and dated; a demo link alone skips them.
-  test('link only to the product pages', () => {
-    const links = [...section().matchAll(/\]\(([^)\s]+)|\shref="([^"]+)"/g)].map((match) => match[1] ?? match[2])
-    expect(links.length).toBeGreaterThan(0)
-    for (const link of links) expect(link).toMatch(/^https:\/\/formancy\.ai\/products\/[a-z]+\/$/)
+  // Every way out of the section is a product page: no repository, no demo, no address. The
+  // page is where the terms are said in full and dated; a demo link alone skips them. A link
+  // within this repository, to a decision record, stays here and is not a way on.
+  test('link outside this repository only to the product pages', () => {
+    const found = addresses(section()).filter((address) => /^[a-z][a-z\d+.-]*:/i.test(address))
+    expect(found.length).toBeGreaterThan(0)
+    expect(found.filter((address) => !productPages.includes(address))).toEqual([])
   })
 })
 
 describe('the README', () => {
+  // As on the site (0179, 0241): a link to a module is often reached alone, by tab or from a
+  // list of links, and one without the module's terms beside it reads as one more free package.
+  // The licence section's links to the modules' repositories are the case this exists for.
+  test('says the terms beside every link to a paid module', () => {
+    const linked = stretches.filter((stretch) => addresses(stretch).some(namesAModule))
+    // A guard on the guard: the cells and the licence section each link the modules.
+    expect(linked.length).toBeGreaterThan(PAID_MODULES.length)
+    const bare = linked.filter((stretch) => !text(stretch).toLowerCase().includes(TERMS.toLowerCase()))
+    expect(bare.map((stretch) => text(stretch).slice(0, 120))).toEqual([])
+  })
+
+  // A module's own pages, its demonstrations among them, are reached from its product page,
+  // which says the terms first; from the README they would skip them.
+  test("links none of a module's own pages", () => {
+    expect(modulePages.length).toBeGreaterThan(0)
+    expect(addresses(readme).filter((address) => modulePages.some((page) => address.startsWith(page)))).toEqual([])
+  })
+
+  // Every site the README sends a reader to is one of these: the project's own, where its code
+  // and packages live, and the two that draw its badges. A booking page, a form elsewhere or a
+  // shop would each be another, and fails here until somebody adds it — which is the moment to
+  // read 0275 again.
+  test('links only formancy.ai, GitHub, npm and its badges', () => {
+    const hosts = new Set(['formancy.ai', 'github.com', 'www.npmjs.com', 'img.shields.io', 'codecov.io'])
+    const elsewhere = addresses(readme).filter((address) => /^https?:/i.test(address) && !hosts.has(new URL(address).hostname))
+    expect(elsewhere).toEqual([])
+  })
+
   // The product pages give an address to ask; the README sends a buyer to them instead (0275),
-  // so an address or a price here is a second place the terms are said and can go stale.
-  test('gives no address and no price', () => {
+  // so an address or a price here is a second place the terms are said and can go stale. A
+  // telephone number is looked for as a buyer would be given one, with its country code: written
+  // without it, a number cannot be told from a date or a version, and is not looked for.
+  test('gives no address, no telephone number and no price', () => {
     const forbidden = {
-      'a link to write to': /mailto:[^\s"'<>)]*/gi,
-      'an address at formancy.ai': /[\w.+-]+@formancy\.ai\b/gi,
-      'a price': /(?:CHF|EUR|USD|GBP|[€$£])\s?\d[\d'’,.]*|\d[\d'’,.]*\s?(?:CHF|EUR|USD|GBP|[€£])|\bper (?:month|year|seat|user|developer)\b/gi,
+      'a link to write or call to': /\b(?:mailto|tel):[^\s"'<>)]*/gi,
+      'an address to write to': /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
+      'a telephone number': /(?<![\w+])\+\d[\d\s().\-/]{5,}\d/g,
+      'a price': new RegExp(
+        [
+          // an amount after its currency: CHF 1200, Fr. 1'200, € 90, $99
+          String.raw`(?:\b(?:CHF|EUR|USD|GBP|Fr\.?|francs?)|[€$£])\s?\d`,
+          // an amount before its currency: 1200 CHF, 1'200 francs, 90 €, 99$
+          String.raw`\d[\d'’,.]*\s?(?:(?:CHF|EUR|USD|GBP|Fr\.|francs?)\b|[€$£])`,
+          // what it is paid by: per year, per seat, a month, /month
+          String.raw`\bper\s(?:month|year|seat|user|developer)\b|\ban?\s(?:month|year)\b`,
+          String.raw`\/\s?(?:month|mo|year|yr)\b`,
+        ].join('|'),
+        'gi',
+      ),
     }
-    const found = Object.entries(forbidden).flatMap(([what, pattern]) => [...readme.matchAll(pattern)].map((match) => `${what}: ${match[0]}`))
+    const found = Object.entries(forbidden).flatMap(([what, pattern]) =>
+      [...readme.matchAll(pattern)]
+        .filter((match) => what !== 'a telephone number' || match[0].replace(/\D/g, '').length >= 7)
+        .map((match) => `${what}: ${match[0]}`),
+    )
     expect(found).toEqual([])
   })
 })

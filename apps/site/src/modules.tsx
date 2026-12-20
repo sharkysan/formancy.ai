@@ -2,7 +2,8 @@ import type { ReactElement } from 'react'
 import { DataExample } from './module-examples/data.js'
 import { HealthExample } from './module-examples/health.js'
 import { ReportExample } from './module-examples/report.js'
-import { HL7_MARK, READ_ON, TERMS, longDate } from './products/product.js'
+import { CARDS } from './module-cards.js'
+import { READ_ON, TERMS, longDate } from './products/product.js'
 import './modules.css'
 
 /**
@@ -26,57 +27,16 @@ import './modules.css'
  * top: somebody moving by headings lands on a module's name and then reads its sketch, rather
  * than reading one module's sketch under the previous module's heading.
  *
- * What each card says was read from the module's repository on `READ_ON`; nothing here
- * checks it again, so it is dated on the page.
+ * What each card says is in `module-cards.ts`, read from the module's repository on
+ * `READ_ON`; nothing here checks it again, so it is dated on the page.
  */
 
-/**
- * Exported for `readme.test.ts`: the repository's README names the modules in these words, and
- * that test holds it to them (0275).
- */
-export const CARDS = [
-  {
-    id: 'data',
-    name: 'Formancy Data',
-    subheading: 'Forms over the database you already run',
-    promise: 'Your existing PostgreSQL or SQL Server database, as forms in your own React or Angular application, under your own rules.',
-    chips: ['PostgreSQL · SQL Server', 'Your rules on every request', 'Lookups and child records', 'CSV, bulk changes, actions'],
-    example: <DataExample variant="card" />,
-    links: [
-      { label: 'What Formancy Data does', href: '/products/data/' },
-      { label: 'Try the live demo', href: 'https://formancy.ai/data/demo/' },
-    ],
-  },
-  {
-    id: 'report',
-    name: 'Formancy Report',
-    subheading: 'The documents your business sends',
-    promise: 'Invoices, quotations and sales reports, designed inside your Angular or React application and printed from your own data as PDF or Word.',
-    chips: ['PDF and Word', 'Swiss QR-bill · EPC QR code', 'Factur-X · XRechnung', 'Charts'],
-    example: <ReportExample variant="card" />,
-    links: [
-      { label: 'What Formancy Report does', href: '/products/report/' },
-      { label: 'Try it in the Studio', href: 'https://formancy.ai/report/' },
-    ],
-  },
-  {
-    id: 'health',
-    name: 'Formancy Health',
-    subheading: 'Records healthcare can exchange',
-    // What Health's README says it does: SDC for the form and its answers, a base R4 document
-    // Bundle for a PDF, and CH ORF on CH Core for a Swiss referral. A PDF is refused in a CH
-    // ORF document, so the profiles are said of the referral alone.
-    promise:
-      'Your formancy forms and a person’s answers as HL7® FHIR® R4 resources, your PDFs in a FHIR document Bundle, and Swiss referrals as CH ORF on CH Core.',
-    chips: ['HL7® FHIR® R4', 'SDC Questionnaire', 'CH Core · CH ORF', 'PDF in a DocumentReference'],
-    example: <HealthExample variant="card" />,
-    links: [
-      { label: 'What Formancy Health does', href: '/products/health/' },
-      { label: 'Try the demo', href: 'https://formancy.ai/health/' },
-    ],
-    mark: HL7_MARK,
-  },
-] as const
+/** Each card's sketch, by its module's id, so a card cannot show another module's. */
+const EXAMPLES: Readonly<Record<(typeof CARDS)[number]['id'], ReactElement>> = {
+  data: <DataExample variant="card" />,
+  report: <ReportExample variant="card" />,
+  health: <HealthExample variant="card" />,
+}
 
 export function Modules(): ReactElement {
   return (
@@ -114,7 +74,7 @@ export function Modules(): ReactElement {
                 </p>
                 {'mark' in card && <p className="module-card-mark">{card.mark}</p>}
               </div>
-              {card.example}
+              {EXAMPLES[card.id]}
             </li>
           ))}
         </ul>

@@ -593,6 +593,10 @@ Each module also has a page of this site's own, `/products/data/`, `/products/re
 `/products/health/`, which the footer links each module to, and a card in the landing page's
 `#modules` section, `src/modules.tsx`, just before the licence section
 ([0242](../decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)).
+The cards' words are in `src/module-cards.ts`, apart from the component, because the
+repository's README names the modules in the same words and `src/readme.test.ts` holds it to
+them
+([0275](../decisions/0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md)).
 The pages are one layout, `src/product-page.tsx`, over one file of words per module in
 `src/products/`, which say what the module makes and does, its status and its terms, and leave
 what it does not do yet to the module's own pages, which they link

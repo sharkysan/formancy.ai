@@ -34,7 +34,7 @@ Apache-2.0 throughout.
 </h3>
 
 <p align="center">
-  <a href="https://formancy.ai"><img src="./docs/images/readme/hero.jpg" alt="The live form preview on formancy.ai, in its Dusk theme: a name and an email typed in, the second pass chosen, the workshops a rule shows for it with one ticked, and the total the engine calculated from the pass, 790; beside it, the four themes it switches between" width="80%" /></a>
+  <a href="https://formancy.ai"><img src="./docs/images/readme/hero.jpg" alt="The live form preview on formancy.ai, in its Dusk theme: a name and an email typed in, the second pass chosen, the workshops a rule shows for it with one ticked, an arrival date, and the total the engine calculated from the pass, 790; beside the form, the four themes it switches between" width="60%" /></a>
 </p>
 
 ## Design it. Add rules. Put it to work.
@@ -86,8 +86,8 @@ Forms over your database, documents from your data, records for healthcare. Each
 built on formancy's released packages and sold beside it, from a repository of its own, under a
 source-available licence and not Apache-2.0: free to read, evaluate and develop with, in a
 company too, and paid in production. Nothing formancy itself needs is behind them: the spec, the
-engine, the renderers, the builder, the themes and the self-hostable backend stay Apache-2.0.
-Each module's page on formancy.ai says what it makes, on what terms, and which release it
+engine, the renderers, the builder, the themes and the self-hostable backend stay Apache-2.0
+([0003](./docs/decisions/0003-open-core-line.md)). Each module's page on formancy.ai says what it makes, on what terms, and which release it
 describes, including whether it is still a developer preview.
 
 <table>
@@ -325,9 +325,9 @@ the drop surface over the rendered form, and the prompt pane. In both:
   ([0114](./docs/decisions/0114-the-builder-speaks-the-authors-language.md),
   [0122](./docs/decisions/0122-a-validator-error-has-a-code.md)).
 
-Each of the three runs a model makes there — a proposal, a translation and a draft of examples —
-can be held by the host rather than the pane that asked, so a turn outlives the tab it was asked
-under; a translation is held for its language and drafts for their form
+Each run a model makes there — a proposal, a translation or a draft of examples — can be held
+by the host rather than the pane that asked, so a turn outlives the tab it was asked under; a
+translation is held for its language and drafts for their form
 ([0163](./docs/decisions/0163-a-models-run-belongs-to-the-host.md),
 [0164](./docs/decisions/0164-a-translation-is-held-for-its-language-and-a-draft-for-its-form.md)).
 
@@ -570,9 +570,10 @@ Apache-2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
 [Formancy Report](https://github.com/sharkysan/formancy.ai-report) and
 [Formancy Health](https://github.com/sharkysan/formancy.ai-health) are not part of this: each
 is built on formancy in a repository of its own, under a source-available licence, not
-Apache-2.0 ([0179](./docs/decisions/0179-the-paid-modules-are-named-as-not-free.md),
+Apache-2.0 — not free · paid in production
+([0179](./docs/decisions/0179-the-paid-modules-are-named-as-not-free.md),
 [0180](./docs/decisions/0180-formancy-health-is-named-before-its-first-release.md)). Their
-terms are on their pages: [Formancy Data](https://formancy.ai/products/data/),
+terms in full are on their pages: [Formancy Data](https://formancy.ai/products/data/),
 [Formancy Report](https://formancy.ai/products/report/) and
 [Formancy Health](https://formancy.ai/products/health/)
 ([0242](./docs/decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)).

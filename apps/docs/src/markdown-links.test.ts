@@ -15,14 +15,29 @@ import { describe, expect, test } from 'vitest'
  *
  * Anchors are resolved the way GitHub makes them: from a heading's rendered text, lowercased,
  * with punctuation other than `-` and `_` removed and each space made a `-`, a repeated heading
- * taking `-1`, `-2` after its first; an `id` or a `name` written into the file's own HTML counts
- * as well. The files are listed from the directory, so a new one is read without being named
+ * taking `-1`, `-2` after its first; an element's `id` in the file's own HTML counts as well,
+ * and an `<a>`'s `name`, read as attributes rather than as words anywhere in a tag. The files are listed from the directory, so a new one is read without being named
  * here.
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
 
 const rootDocuments = readdirSync(repo).filter((name) => name.endsWith('.md'))
+
+/**
+ * `text` with every match of `pattern` removed, again until nothing more is: one pass over
+ * `<!-<!-- -->- x -->` leaves a comment behind, and CodeQL holds any single pass of a multi-character
+ * removal to that (js/incomplete-multi-character-sanitization). Nothing here sanitises anything,
+ * but a reader that misses an anchor for the same reason would be wrong in the same way.
+ */
+function stripped(text: string, pattern: RegExp): string {
+  let previous: string
+  do {
+    previous = text
+    text = text.replace(pattern, '')
+  } while (text !== previous)
+  return text
+}
 
 /** The file without its fenced blocks and HTML comments, which hold text rather than links or headings. */
 function outsideFences(text: string): string {
@@ -40,7 +55,7 @@ function outsideFences(text: string): string {
     }
     lines.push(line)
   }
-  return lines.join('\n').replace(/<!--[\s\S]*?-->/g, '')
+  return stripped(lines.join('\n'), /<!--[\s\S]*?-->/g)
 }
 
 /** Inline code holds text too, but only once a heading has been read: a heading's code is its id's. */
@@ -49,13 +64,29 @@ const withoutCode = (text: string): string => text.replace(/(`+)[^`\n]+?\1/g, ''
 const entity = /&(?:#\d+|#x[\da-f]+|[a-z]+);/gi
 
 /**
+ * Every HTML start tag in `text`, with its attributes as GitHub's sanitiser reads them: quoted
+ * with either mark or not quoted at all. A tag is matched whole, quoted values included, so a
+ * `>` or a `name='…'` written inside another attribute's value stays inside that value.
+ */
+function* tags(text: string): Generator<{ name: string; attributes: ReadonlyMap<string, string> }> {
+  const value = `(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+)`
+  const attribute = `\\s+[^\\s"'>/=]+(?:\\s*=\\s*${value})?`
+  for (const tag of text.matchAll(new RegExp(`<([a-z][\\w-]*)((?:${attribute})*)\\s*/?>`, 'gi'))) {
+    const attributes = new Map<string, string>()
+    for (const pair of tag[2]!.matchAll(/\s+([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+      attributes.set(pair[1]!.toLowerCase(), (pair[2] ?? pair[3] ?? pair[4] ?? '').replace(/&amp;/g, '&'))
+    }
+    yield { name: tag[1]!.toLowerCase(), attributes }
+  }
+}
+
+/**
  * The id GitHub gives a heading. Its text is taken as rendered — a link by its words, inline
  * code by its contents, emphasis and tags dropped — and then slugged as github-slugger does:
  * everything but letters, marks, numbers, spaces, `-` and `_` removed, each space a `-`.
  */
 function slug(heading: string): string {
-  const rendered = heading
-    .replace(/<[^>]+>/g, '')
+  const rendered = stripped(heading, /<[^>]+>/g)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .split(/(`+[^`]*?`+)/)
     .map((part, index) =>
@@ -77,7 +108,13 @@ const anchorCache = new Map<string, ReadonlySet<string>>()
 function anchorsOf(file: string): ReadonlySet<string> {
   const cached = anchorCache.get(file)
   if (cached) return cached
-  const text = outsideFences(readFileSync(file, 'utf8'))
+  const anchors = anchorsIn(readFileSync(file, 'utf8'), relative(repo, file))
+  anchorCache.set(file, anchors)
+  return anchors
+}
+
+function anchorsIn(markdown: string, name = 'the text'): ReadonlySet<string> {
+  const text = outsideFences(markdown)
   const anchors = new Set<string>()
   const seen = new Map<string, number>()
   let previous = ''
@@ -85,7 +122,7 @@ function anchorsOf(file: string): ReadonlySet<string> {
     // An underlined heading is one this reader has no rule for; it would slug the line above
     // as a paragraph and report its anchor missing, so it refuses the file instead.
     if (/^ {0,3}(?:=+|-+)\s*$/.test(line) && previous.trim() !== '' && !/^ {0,3}#/.test(previous)) {
-      throw new Error(`${relative(repo, file)}: an underlined (setext) heading under "${previous}" is not read`)
+      throw new Error(`${name}: an underlined (setext) heading under "${previous}" is not read`)
     }
     previous = line
     const heading = /^ {0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(line)?.[1]
@@ -95,19 +132,34 @@ function anchorsOf(file: string): ReadonlySet<string> {
     seen.set(base, count + 1)
     anchors.add(count === 0 ? base : `${base}-${count}`)
   }
-  for (const match of withoutCode(text).matchAll(/<[a-z][^>]*?\s(?:id|name)\s*=\s*(["'])(.*?)\1/gi)) anchors.add(match[2]!)
-  anchorCache.set(file, anchors)
+  // Any element's `id` is an anchor, and an `<a>`'s `name`, as in the HTML GitHub keeps.
+  for (const { name: element, attributes } of tags(withoutCode(text))) {
+    for (const anchor of [attributes.get('id'), element === 'a' ? attributes.get('name') : undefined]) {
+      if (anchor !== undefined && anchor !== '') anchors.add(anchor)
+    }
+  }
   return anchors
 }
 
-/** Every link target in a file: Markdown's inline links and images, references, and HTML's. */
+/**
+ * Every link target in a file: Markdown's inline links and images and its references, and
+ * HTML's `href`, `src` and every candidate a `srcset` lists.
+ */
 function linksOf(text: string): string[] {
   const body = withoutCode(outsideFences(text))
+  const html = [...tags(body)].flatMap(({ attributes }) => [
+    ...['href', 'src'].flatMap((key) => (attributes.has(key) ? [attributes.get(key)!] : [])),
+    // A candidate is an address and, after white space, its width or density.
+    ...(attributes.get('srcset') ?? '')
+      .split(',')
+      .map((candidate) => candidate.trim().split(/\s+/)[0]!)
+      .filter((address) => address !== ''),
+  ])
   return [
     ...[...body.matchAll(/\]\(\s*<([^>]*)>/g)].map((match) => match[1]!),
     ...[...body.matchAll(/\]\(\s*([^<\s)][^\s)]*)/g)].map((match) => match[1]!),
     ...[...body.matchAll(/^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?/gm)].map((match) => match[1]!),
-    ...[...body.matchAll(/\s(?:href|src)\s*=\s*(["'])(.*?)\1/gi)].map((match) => match[2]!.replace(/&amp;/g, '&')),
+    ...html,
   ]
 }
 
@@ -172,6 +224,29 @@ describe('the link reader', () => {
       '```',
     ].join('\n')
     expect(linksOf(text).sort()).toEqual(['#six', './five.md#part', './one.md', './seven.svg', 'three four.md', 'two.png'].sort())
+  })
+
+  // A picture's other sources are links too, and HTML lets an attribute go unquoted; a reader
+  // that knew only `href="…"` and `src="…"` would pass either broken and unread.
+  test('reads every source a srcset names, and unquoted attributes', () => {
+    const text = ['<picture><source srcset="./wide.png 2x, ./narrow.png 600w" /><img src=./one.png alt="x" /></picture>', '<a href=./two.md>unquoted</a>'].join(
+      '\n',
+    )
+    expect(linksOf(text).sort()).toEqual(['./narrow.png', './one.png', './two.md', './wide.png'])
+  })
+
+  // An anchor is an attribute of an element, not the words `name='…'` wherever they occur: inside
+  // another attribute's value they name nothing, and counting them would pass a link to nothing.
+  // A `name` is an anchor only on an `<a>`.
+  test('takes an id or a name only where it is an attribute', () => {
+    const anchors = anchorsIn('<img alt="a name=\'ghost\' in an alt" name="nor" /> <a name="real"></a> <span id=bare></span>')
+    expect([...anchors].sort()).toEqual(['bare', 'real'])
+  })
+
+  // A comment that one pass of the removal would rebuild is still a comment, and a link in it
+  // is no link: read as one, a link left in a comment would be reported broken or, worse, count.
+  test('reads nothing inside a comment, even one a single pass would leave', () => {
+    expect(outsideFences('a<!-<!-- -->- [x](./gone.md) -->b')).toBe('ab')
   })
 
   // The README's own links include both, and either left unresolved would let a broken one by.

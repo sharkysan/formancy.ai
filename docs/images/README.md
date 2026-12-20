@@ -22,8 +22,10 @@ cd apps/site/dist && python -m http.server 4399
 
 The studio frame on `http://localhost:4399/`, the form preview the landing page opens with, on
 the Dusk appearance it opens on, at 1440×900 and a device scale of 2, saved as JPEG. Only the
-frame: the README's own heading says what the page's pitch beside it says, and the whole page
-at README width shrinks the form until its answers and its total cannot be read.
+frame, and only down to the row holding the arrival date and the total: the README's own
+heading says what the page's pitch beside it says, the whole page at README width shrinks the
+form until its answers and its total cannot be read, and the whole frame is taller than a
+laptop's screen at the width the README shows it.
 
 The page opens with the form empty, and a picture of that shows an engine doing nothing, so
 type answers in first: *Mara Lindqvist* and *mara@example.ch*, the pass *Conference and
@@ -31,8 +33,10 @@ workshops* — which shows the workshops, by a rule — with *Accessible forms* 
 arrival date of 4 May 2027. The total then reads 790, computed from the pass. Take it in a
 browser that prefers reduced motion, so the frame stands straight rather than tilted; move
 focus out of the form and the pointer off it, hide the sticky bar and the running submission's
-panel (`.bar` and `.panel`), which can lie over the frame once it is scrolled to, and take an
-element screenshot of `.studio-frame`.
+panel (`.bar` and `.panel`), which can lie over the frame once it is scrolled to. Scroll the
+frame's top to the window's top and clip from it, on whole pixels, to 24 pixels under the
+*Total* field, which leaves out the toggle, the button, the link to the full editor and the
+frame's footer.
 
 ## `readme/themes.png` — one form, four themes
 
