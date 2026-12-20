@@ -658,8 +658,13 @@ and on one in `0.15.0`'s shape. A statement added to the schema is behind the lo
 
 Each of a start's statements still commits alone, while other replicas serve requests, so **what
 holds between two of them is what every other connection meets**. A guard the schema makes is
-therefore replaced in place, never dropped and made again: through `0.15.0` every start dropped the
-trigger that keeps a published version from changing, and the audit log's append-only trigger, and
-made each again, and a write between the two was not refused. Both are now
-`CREATE OR REPLACE TRIGGER`; `guards-through-starts.integration.test.ts` puts a probe at the start
-and the end of every statement that changes the schema, which tries the writes the two refuse.
+therefore never dropped by one statement and made by the next: through `0.15.0` every start dropped
+the trigger that keeps a published version from changing, and from `0.2.0` the audit log's
+append-only trigger, and made each again by the next statement, and a write between the two was not
+refused. Both are now replaced in place, `CREATE OR REPLACE TRIGGER`. The check on `files.state`
+that 0270 widens is the one guard a start still drops, once, on a database from before it: the old
+check is dropped and the wider one added inside one `DO` block, one statement and so one
+transaction, which no other connection sees half-done — read from the code and PostgreSQL's
+documentation, not tested. `guards-through-starts.integration.test.ts` puts a probe at the start
+and the end of every statement that changes the schema; it tries the writes the two triggers
+refuse, and asks about nothing else.

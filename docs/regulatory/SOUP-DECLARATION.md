@@ -443,19 +443,19 @@ after `0.15.0`, where starts take turns behind one advisory lock
 **`@formancy/server` from `0.1.0` through `0.15.0` leaves a published version unguarded for a moment
 on every start, and from `0.2.0` the audit log too.** Every start drops the trigger that refuses an
 `UPDATE` of a `form_versions` row and makes it again — `DROP TRIGGER IF EXISTS`, then
-`CREATE TRIGGER`, two statements that each commit alone — and from `0.2.0` does the same with the trigger
-that refuses an `UPDATE` or `DELETE` of an `audit_log` row. Between the two, such a write is not
-refused, from any connection, and a start comes with every restart, while other replicas serve
+`CREATE TRIGGER`, two statements that each commit alone — and from `0.2.0` does the same with the
+trigger that refuses an `UPDATE` or `DELETE` of an `audit_log` row. Between the two, such a write is
+not refused, from any connection, and a start comes with every restart, while other replicas serve
 requests. The server's own routes make neither write: the trigger stands against every other path
 into the database ([0025](../decisions/0025-immutability-in-the-database.md)). A deployment that
 gave the application's role only `INSERT` and `SELECT` on `audit_log`, as the deployment notes ask,
 kept that role from rewriting it throughout; not any other role. How long the moment lasts was not
 measured. Read from each tag's code, not run against a release: `0.1.0` makes the version's trigger
 so and has no audit log, and every tag from `0.2.0` has both pairs of statements unchanged.
-Reproduced on 2026-12-20, on PostgreSQL 17.11, on `main`'s code after `0.15.0`, whose statements
-are the same, by a probe at every statement of a start. Fixed after `0.15.0`, where a start
-replaces each trigger in place with `CREATE OR REPLACE TRIGGER`; a replica of `0.15.0` or earlier
-that starts during a rolling upgrade still drops them (SAFETY-ANALYSIS B3).
+Reproduced on 2026-12-20, on PostgreSQL 17.11, on `main`'s code after `0.15.0`, whose statements are
+the same, by a probe at every statement of a start. Fixed after `0.15.0`, where a start replaces
+each trigger in place with `CREATE OR REPLACE TRIGGER`; a replica of `0.15.0` or earlier that starts
+during a rolling upgrade still drops them (SAFETY-ANALYSIS B3).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read

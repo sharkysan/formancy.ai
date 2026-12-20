@@ -838,9 +838,12 @@ database role `INSERT` and `SELECT` on `audit_log` and nothing else**: the
 trigger is the belt, the grant is the braces, and the grant is the part only
 you can do. Each start of the server replaces this trigger, and the one that
 keeps a published version from changing, in place, so a replica restarting
-while others serve leaves neither missing at any moment; through `0.15.0` each
-start dropped both and made them again, and a write arriving between the two
-was not refused.
+while others serve leaves neither missing at any moment. Through `0.15.0` each
+start dropped the version's trigger and made it again, and from `0.2.0` this
+one too, and a write arriving between the two was not refused. **During a
+rolling upgrade, a replica of `0.15.0` or earlier still drops them as it
+starts**, so each start of an old replica opens that moment again; upgrading
+every replica together starts no old one.
 
 ```sql
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM formancy;

@@ -13,8 +13,9 @@ import { asIn0150 } from './testing/as-in-0150.js'
 
 /**
  * A start leaves the database's two guards in force at every moment of it: the trigger that keeps a
- * published version from changing ([0025](../../../docs/decisions/0025-immutability-in-the-database.md))
- * and the one that keeps the audit log append-only.
+ * published version from changing
+ * ([0025](../../../docs/decisions/0025-immutability-in-the-database.md)), and the one that keeps the
+ * audit log append-only.
  *
  * Every start makes the schema again, on a database other replicas are serving requests from, and
  * each of its statements commits on its own
@@ -24,10 +25,11 @@ import { asIn0150 } from './testing/as-in-0150.js'
  * version row then is not refused.
  *
  * Asked as the guards are, by a write, not by reading the catalogue or the statements: a probe on the
- * database, an event trigger, runs at the start and at the end of each of the start's statements and
- * fails the statement when a published version could be changed, or an audit row rewritten or
- * deleted, at that moment. Not a hook in the server's code: the probe is the database's own, and the
- * start runs as it does in production.
+ * database, an event trigger, runs at the start and at the end of each of the start's statements that
+ * changes the schema, and fails the statement when a published version could be changed, or an audit
+ * row rewritten or deleted, at that moment. It asks about those two triggers and nothing else. Not a
+ * hook in the server's code: the probe is the database's own, and the start runs as it does in
+ * production.
  */
 let container: StartedPostgreSqlContainer
 let admin: postgres.Sql
@@ -155,9 +157,9 @@ describe('a start keeps the guards in force', () => {
 
   test('after a restart, the guards still refuse, and an audit row is still appended', async () => {
     // A start that replaces a trigger with one that refuses less — on another event, or not at all —
-    // leaves every database it restarts on unguarded from then on: asked here as an operator meets it,
-    // with no probe on the database. And one that refuses more refuses the audit log's own appends, so
-    // every publish and every response would fail.
+    // leaves every database it restarts on unguarded from then on: asked here as an operator meets
+    // it, with no probe on the database. And one that refuses more refuses the audit log's own
+    // appends, so every publish and every response would fail.
     const { url, own } = await aDatabaseMade()
     const restart = aPool(url)
     try {

@@ -1829,12 +1829,12 @@ serve requests, and replaces the trigger in place, `CREATE OR REPLACE TRIGGER`,
 one statement with no moment between; the audit log's append-only trigger is
 replaced the same way. Held by `guards-through-starts.integration.test.ts`: a
 probe on the database, at the start and the end of every statement of a start
-that changes the schema — on a database already made, and through
-`openDatabase` on one in `0.15.0`'s shape — tries an `UPDATE` of a published
-version and an `UPDATE` and a `DELETE` of an audit row, and fails the statement
-that let one through; and after a restart each is still refused. Before, the start failed at the end of the
-`DROP TRIGGER` (`a published version could be changed`), and with the version's
-trigger alone replaced in place, at the audit log's
+that changes the schema — on a database already made, and through `openDatabase`
+on one in `0.15.0`'s shape — tries an `UPDATE` of a published version and an
+`UPDATE` and a `DELETE` of an audit row, and fails the statement that let one
+through; and after a restart each is still refused. Before, the start failed at
+the end of the `DROP TRIGGER` (`a published version could be changed`), and with
+the version's trigger alone replaced in place, at the audit log's
 (`an audit row could be rewritten`).
 
 *Residual:* a superuser can drop the trigger. Database administration is
@@ -4555,10 +4555,9 @@ can be refused — a race, whose loser fails at whichever statement the two met 
 `duplicate key value violates unique constraint "pg_type_typname_nsp_index"` on a new database,
 `trigger "form_versions_immutable" for relation "form_versions" already exists` or
 `tuple concurrently updated` on one already made, `"pg_class_relname_nsp_index"` on one being
-upgraded. That start fails, and its replica serves
-nobody. In every release from `0.1.0`, whose start already had those statements — read from
-each tag, not run against it — and this release's own upgrade notes advised exactly that case, every
-replica upgraded together
+upgraded. That start fails, and its replica serves nobody. In every release from `0.1.0`, whose
+start already had those statements — read from each tag, not run against it — and this release's own
+upgrade notes advised exactly that case, every replica upgraded together
 ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 *Severity:* with every replica started at once — a first deployment, an upgrade of all of them — one
