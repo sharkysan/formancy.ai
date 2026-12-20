@@ -195,6 +195,16 @@ those linkers resolve leaves the packages unable to find it under pnpm with `hoi
 Plug'n'Play without its fallback; not tried here. Widening the guard and declaring the peer are one
 change, recorded in [§11](../architecture/11-risks-and-debt.md) until it is made.
 
+> **Closed on 2026-12-20**, after `0.15.0`. The guard reads every package a shipped file imports, an
+> import of a `node:` built-in aside, and both Angular packages take `@angular/common` as a peer at `^22.0.0`,
+> the range of their `@angular/core`. Widened on the manifests as they were, the guard failed naming
+> `@angular/common` in every shipped file of either package that imports it, and nothing in any
+> other published package. What the paragraph above reads from how pnpm resolves is wrong: measured
+> with pnpm 12.4.2, Node 24.21.0 and Node's own resolver, from a probe package declaring what these
+> two did, the import resolves with `hoist: false`, through the project's own `node_modules`, which
+> holds pnpm's virtual store, and fails under pnpm's global virtual store, which keeps the package
+> outside the project. An Angular application's build was not tried, nor was Yarn.
+
 ## Alternatives considered
 
 **The server takes a key as a bearer too.** Rejected. A bearer is a token the server signed, read

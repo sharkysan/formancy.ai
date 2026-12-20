@@ -140,6 +140,27 @@ run against it. The statement needs PostgreSQL 14 or later, inside the 17 and 18
 declared for. A replica of `0.15.0` or earlier that starts during a rolling upgrade still drops them
 as it starts.
 
+**Fixed: `@formancy/angular` and `@formancy/builder-angular` did not declare `@angular/common`, which
+both import, in every release from `0.2.0` through `0.15.0` — `@formancy/builder-angular` from its
+first, `0.3.0`.** Both now take it as a peer, at `^22.0.0`, the range of their `@angular/core`, so a
+package manager is told the package needs it and at which versions. Their shipped code imports
+`NgTemplateOutlet` and `NgComponentOutlet` from it, which ng-packagr leaves for the application's
+install to satisfy; but each manifest listed it only as a devDependency, and the manifests published
+to npm name no devDependency, so a consumer's package manager was never told. An application has
+`@angular/common` itself, so an install that places the package inside the project found it there.
+Measured on 2026-12-20 with pnpm 12.4.2 and Node 24.21.0, by Node's own resolver: a probe package
+declaring what these two declared, installed from its tarball beside `@angular/common` 22.3.3, asks
+for `@angular/common` with `import.meta.resolve`. With `hoist: false` it resolves, through the
+project's own `node_modules`, which holds pnpm's virtual store — not, as `0.15.0`'s notes below say,
+a failure — and under pnpm's global virtual store (`enableGlobalVirtualStore`), which keeps the
+package outside the project, it fails with `ERR_MODULE_NOT_FOUND`; the same probe declaring the peer
+resolves there. An Angular application's build, whose bundler would meet the same import, was not
+tried, nor was Yarn Plug'n'Play. `apps/docs/src/shipped-imports.test.ts`, which holds what a
+published package's shipped source imports to its manifest, read formancy's own package names alone;
+it now reads every package, an import of a `node:` built-in aside, and on `0.15.0`'s manifests fails
+naming `@angular/common` in both
+([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
+
 ## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule

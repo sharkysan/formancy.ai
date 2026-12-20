@@ -259,7 +259,7 @@ npm install @formancy/react @formancy/core @formancy/spec    # React 19
 npm install @formancy/angular @formancy/core @formancy/spec  # Angular 22
 ```
 
-ESM-only, Node >= 22.19. The framework package is a peer dependency, so you
+ESM-only, Node >= 22.19. The framework's packages are peer dependencies, so you
 keep the React or Angular version you already have. The backend is a container
 rather than a dependency — see [running the stack](#run-the-stack-locally).
 

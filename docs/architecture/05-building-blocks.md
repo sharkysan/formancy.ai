@@ -276,7 +276,8 @@ it to the shape of a schema hash, and lets the server refuse a publish that was 
 its own. The server's comparison is itself made before its write, so a publish landing while
 the server works is not refused (§11). The devDependency stays a devDependency:
 `apps/docs/src/shipped-imports.test.ts` fails when a file a package's build reaches imports a
-formancy package the package does not depend on at runtime, for every published package; and
+package, formancy's own or a third party's, that the package does not depend on at runtime or take
+as a peer, for every published package; and
 MCP's `tsdown.config.ts` fails MCP's build when a package resolved from `node_modules` would be
 bundled (`onlyBundle`) or when the output would import a package that is not a runtime
 dependency (`neverBundle` of `@formancy/*` with `onlyImport`), which is the route a workspace

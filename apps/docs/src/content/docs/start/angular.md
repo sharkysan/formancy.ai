@@ -9,8 +9,8 @@ description: Render a working formancy form in Angular with provideFormancy, inj
 npm install @formancy/angular @formancy/core @formancy/spec
 ```
 
-`@angular/core` is a peer dependency, and the binding targets Angular 22. To
-work inside the monorepo instead, clone
+`@angular/core` and `@angular/common` are peer dependencies, and the binding
+targets Angular 22. To work inside the monorepo instead, clone
 [the repository](https://github.com/sharkysan/formancy.ai) and run
 `pnpm install && pnpm build`.
 

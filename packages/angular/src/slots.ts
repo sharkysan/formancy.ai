@@ -39,11 +39,12 @@ import type { RowFocus } from './focus-row.js'
  */
 
 /**
- * A minimal dynamic-component outlet: NgComponentOutlet's job without pulling
- * @angular/common into the library's runtime dependencies for one directive.
- * Creation happens in ngOnChanges — the framework-blessed moment for view
- * manipulation — and the injector input is how the slot hands each component
- * its FORMANCY_FIELD_CONTEXT.
+ * A minimal dynamic-component outlet: NgComponentOutlet's job. It was written so
+ * that the library would not need @angular/common for one directive; the library
+ * needs it now — NgTemplateOutlet above comes from it — and takes it as a peer, so
+ * NgComponentOutlet could take this one's place, as a change of its own. Creation
+ * happens in ngOnChanges — the framework-blessed moment for view manipulation — and
+ * the injector input is how the slot hands each component its FORMANCY_FIELD_CONTEXT.
  */
 @Directive({ selector: '[formancyOutlet]' })
 export class FormancyComponentOutlet implements OnChanges, OnDestroy {
