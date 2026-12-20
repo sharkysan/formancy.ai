@@ -10,21 +10,37 @@ than the dev server — the dev server injects styles the build does not, and it
 `@monaco-editor/react` cancellation error the build has no trace of. And in an **`en-US`**
 browser locale: a date field is the platform's input and draws the browser's own format, so a
 German browser puts `04.05.2027` into an English page. The README's pictures were retaken for
-that at 0.5.0 and the social card at 0.6.0.
+that at 0.5.0 and the social card at 0.6.0. The hero, the themes and the playground were taken
+again on 2026-12-20, after 0.15.0; the admin's is still the one taken for 0.6.0, on 2026-10-18.
 
 ```bash
 pnpm build:web
 cd apps/site/dist && python -m http.server 4399
 ```
 
-## `readme/hero.jpg` — the landing page
+## `readme/hero.jpg` — the landing page's live form
 
-`http://localhost:4399/` at 1440×900, saved as JPEG. Nothing to set up: the page opens on
-the Dusk appearance with an empty form, which is what a visitor sees.
+The studio frame on `http://localhost:4399/`, the form preview the landing page opens with, on
+the Dusk appearance it opens on, at 1440×900 and a device scale of 2, saved as JPEG. Only the
+frame, and only down to the row holding the arrival date and the total: the README's own
+heading says what the page's pitch beside it says, the whole page at README width shrinks the
+form until its answers and its total cannot be read, and the whole frame is taller than a
+laptop's screen at the width the README shows it.
+
+The page opens with the form empty, and a picture of that shows an engine doing nothing, so
+type answers in first: *Mara Lindqvist* and *mara@example.ch*, the pass *Conference and
+workshops* — which shows the workshops, by a rule — with *Accessible forms* ticked, and an
+arrival date of 4 May 2027. The total then reads 790, computed from the pass. Take it in a
+browser that prefers reduced motion, so the frame stands straight rather than tilted; move
+focus out of the form and the pointer off it, hide the sticky bar and the running submission's
+panel (`.bar` and `.panel`), which can lie over the frame once it is scrolled to. Scroll the
+frame's top to the window's top and clip from it, on whole pixels, to 24 pixels under the
+*Total* field, which leaves out the toggle, the button, the link to the full editor and the
+frame's footer.
 
 ## `readme/themes.png` — one form, four themes
 
-Four element screenshots of `.studio-canvas`, one per appearance, stitched side by side.
+Four screenshots of `.studio-canvas`, one per appearance, stitched side by side.
 
 The stitching is not decoration. Captured as they sit on the page, the four cards are
 different heights and the first one carries a shadow the others do not — which reads as
@@ -38,8 +54,16 @@ c.style.width = '460px'
 c.style.borderRadius = '0'
 ```
 
-Type the same answers into every one, then pad each panel to the tallest with **its own
-page colour** rather than the sheet's, so the four are one rectangle each.
+Take them in a browser that prefers reduced motion, so the frame is not tilted and each
+capture is square to the canvas, and hide the page's sticky bar (`.bar`, and the running
+submission's `.panel`) once the canvas is scrolled to the top of the window, or the bar lies
+over it. The canvas sits at a fractional position, so an element screenshot carries a row or a
+column of the frame behind it: clip each capture to the whole pixels inside the canvas instead.
+
+Type the hero's answers in once: the four appearances are one engine, so the answers stay as
+the appearance changes, and every panel says 790. Then pad each panel to the tallest with **its
+own page colour** rather than the sheet's, so the four are one rectangle each, on the page's own
+ground, each named under it.
 
 ## `readme/builder.png` — the admin
 
@@ -65,8 +89,16 @@ group's three settings in it.
 ## `readme/playground.png` — the playground
 
 `http://localhost:4399/playground/` at 2400×1350, wide enough that the form pane draws the
-React and the Angular renderer side by side — at 1600 it draws one — with a few answers typed
-in so the engine pane shows a submission value rather than empty rows.
+React and the Angular renderer side by side — at 1600 it draws one — with the same few answers
+typed into each: *Mara*, *Lindqvist*, *mara@example.ch*, Switzerland as the country, which asks
+for the canton by a rule, and *Zürich* as the canton. Leave the builder on *Fields*, as the page
+opens.
+
+Then clip to the form pane alone, the region named *Form*, from its top to 24 pixels above the
+React form's *What you want* heading, so the picture ends between two sections rather than
+through a field, and the canton the rule asked for is near its foot. The whole screen at README
+width made both forms too small to read, and the builder and the engine beside them are
+described in the README's words.
 
 ## `../../apps/site/public/og.png` — the social card
 

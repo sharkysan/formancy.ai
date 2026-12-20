@@ -55,6 +55,9 @@ function liveDocuments(): Array<{ name: string; text: string }> {
   walk(join(repo, 'docs'))
   walk(join(repo, 'apps', 'docs', 'src', 'content'))
   out.push({ name: 'README.md', text: readFileSync(join(repo, 'README.md'), 'utf8') })
+  // How to work on formancy left the README for CONTRIBUTING.md, its requirements and its ports
+  // with it, and a claim does not stop being one by moving file.
+  out.push({ name: 'CONTRIBUTING.md', text: readFileSync(join(repo, 'CONTRIBUTING.md'), 'utf8') })
   // Each package's README is its page on npm, which is where an integrator reads it, and it
   // describes the package as it is now. The server's said "has no submission tokens" after the
   // token shipped (0169) and nothing here read it.

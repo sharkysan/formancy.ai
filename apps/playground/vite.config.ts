@@ -70,7 +70,7 @@ export default defineConfig(({ command }) => ({
       transformFilter: (_code, id) => ANGULAR_SOURCES.some((part) => id.includes(part)),
     }),
   ],
-  // Fail rather than wander: the readme writes this port down, and Vite's
+  // Fail rather than wander: CONTRIBUTING.md writes this port down, and Vite's
   // default of taking the next free one turns a stale dev server from an
   // error into a page at an address nobody was told about.
   server: { port: 4381, strictPort: true },

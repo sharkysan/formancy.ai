@@ -10,6 +10,25 @@ later.
 
 ## Unreleased
 
+**Changed: the README leads with what formancy does and what is sold beside it, and working on
+formancy moved to `CONTRIBUTING.md`.** The paid modules were named only in the licence section at
+the very end, and a long block of status and limitations stood between the four steps and what
+you can build. Formancy Data, Formancy Report and Formancy Health now follow the pitch and the
+status, each with its card, its promise in the landing page's words and its terms, linking only its
+product page: no address, no price and no demo to book, by the owner's decision, unlike the
+product pages, which give an address
+([0275](docs/decisions/0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md)).
+A test holds the section to the site's cards and terms, and another resolves every relative link
+and anchor in the root Markdown files the way GitHub does, since no build looks at them: the
+status badge had linked `#formancy`, an anchor gone since the title became *formancy.ai*, and now
+links *Status*. The status is two short paragraphs that keep the warning that formancy's own
+server is not ready for a public deployment and link where the full account lives; the
+development setup, running the source and building formancy.ai are in `CONTRIBUTING.md`, with a
+pointer under *Development*, whose anchor still resolves. The hero and the playground pictures are
+taken again, each cut to the form it shows so that its answers can be read at the README's width,
+and the themes picture from the current site; the admin's is still 0.6.0's. No `@formancy/*`
+package changes.
+
 **Changed, on formancy.ai: a product page is dated by its own reading, and a daily check compares
 the release it names with its module's latest.** Formancy Data's page still said 0.5.0 on
 2026-12-20, after 0.6.0 was released on 2026-12-12, and nothing failed. It is read again: 0.6.0, records created from a CSV
