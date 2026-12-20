@@ -465,13 +465,15 @@ npm name no devDependency, and their peers are `@angular/core`, and for the rend
 its CDK, so a consumer's package manager is never told the package needs it. Read from each tag's
 manifest and source and from npm's record of each release's, not run against a release. An
 application has `@angular/common` itself, so an install that places the package inside the project
-finds it there. Measured on 2026-12-20 with pnpm 12.4.2, `@angular/common` 22.3.3 and a package
-declaring what these two declared: the import resolves with `hoist: false`, through the
-project's own `node_modules`, which holds pnpm's virtual store, and fails with `ERR_MODULE_NOT_FOUND`
-under pnpm's global virtual store (`enableGlobalVirtualStore`), which keeps the package outside the
-project. Yarn Plug'n'Play was not tried. Fixed after `0.15.0`, where both take `@angular/common` as a
-peer at `^22.0.0`, the range of their `@angular/core` — the same package declaring it resolves under
-the global virtual store — and `apps/docs/src/shipped-imports.test.ts` fails a published package
+finds it there. Measured on 2026-12-20 with pnpm 12.4.2 and Node 24.21.0, by Node's own resolver: a
+probe package declaring what these two declared, installed from its tarball beside `@angular/common`
+22.3.3, asks for `@angular/common` with `import.meta.resolve`. With `hoist: false` it resolves,
+through the project's own `node_modules`, which holds pnpm's virtual store, and under pnpm's global
+virtual store (`enableGlobalVirtualStore`), which keeps the package outside the project, it fails
+with `ERR_MODULE_NOT_FOUND`. An Angular application's build, whose bundler would meet the same
+import, was not tried, nor was Yarn Plug'n'Play. Fixed after `0.15.0`, where both take
+`@angular/common` as a peer at `^22.0.0`, the range of their `@angular/core` — the same probe
+declaring it resolves under the global virtual store — and `apps/docs/src/shipped-imports.test.ts` fails a published package
 whose shipped source imports any package its manifest does not depend on at runtime or take as a
 peer, where it read formancy's own names alone (arc42 §10;
 [0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).

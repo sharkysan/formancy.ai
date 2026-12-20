@@ -1,5 +1,4 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { isBuiltin } from 'node:module'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -27,21 +26,25 @@ import { describe, expect, test } from 'vitest'
  * while their manifests named it only as a devDependency, and ng-packagr, which leaves a package's
  * imports in place, wrote manifests for npm that did not name it at all: a consumer's install was
  * never told the package needs it. The guard first written read `@formancy/*` names alone, and passed
- * both packages. A Node built-in is no package, and which names are built in is Node's own answer
- * (`isBuiltin`), not a list kept here. A subpath names its package, with the scope part of the name:
- * `@angular/core/testing` is `@angular/core`, `rxjs/operators` is `rxjs`.
+ * both packages. A Node built-in imported as `node:` is no package. A bare built-in name is one: in
+ * a browser package `events`, `buffer` or `util` is npm's polyfill, which the manifest must declare,
+ * and a package for Node writes `node:`, as every shipped import of a built-in here does. A subpath
+ * names its package, with the scope part of the name: `@angular/core/testing` is `@angular/core`,
+ * `rxjs/operators` is `rxjs`.
  *
  * **Every import form, by TypeScript's own scanner.** `ts.preProcessFile` reads `import … from`, a
  * side-effect `import '…'`, `export … from`, `import type`, `import x = require(…)` and a dynamic
  * `import(…)`, and skips strings and comments. A pattern written here would know the spelling its
  * author expected, the failure `published-packages.test.ts` records seven times. A type-only import
- * counts: the declarations a package publishes keep it, and a consumer type-checking them needs it.
+ * counts: the declarations a package publishes can keep it, and a consumer type-checking them needs it.
  *
  * **Shipped means reached from an entry the build is given**, through relative imports: tsdown's
- * `entry`, ng-packagr's `entryFile`, and a manifest's `exports` or `bin` naming a source file itself.
- * That leaves out tests, the setup files a test runner loads, and the renderers' conformance drivers,
- * which import `@formancy/conformance`, a devDependency, and which only conformance tests import. A
- * package whose entries cannot be read is refused rather than passed.
+ * `entry`, ng-packagr's `entryFile`, and a manifest's `exports` or `bin` naming a source file itself,
+ * and with a JavaScript file the declarations written beside it, which the declaration build reads in
+ * its place: the spec's generated validator has one, importing `ajv`. That leaves out tests, the setup
+ * files a test runner loads, and the renderers' conformance drivers, which import
+ * `@formancy/conformance`, a devDependency, and which only conformance tests import. A package whose
+ * entries cannot be read is refused rather than passed.
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
@@ -54,12 +57,13 @@ function specifiersOf(text: string): string[] {
 }
 
 /**
- * The package a module specifier names, or `undefined` for a file of the package's own or a Node
+ * The package a module specifier names, or `undefined` for a file of the package's own or a `node:`
  * built-in. A scoped name is two segments and any other one: `@formancy/core/authoring` names
- * `@formancy/core`, and `rxjs/operators` names `rxjs`.
+ * `@formancy/core`, and `rxjs/operators` names `rxjs`. A bare `events` names a package, since that is
+ * what a browser's bundler takes it for.
  */
 function packageNamedBy(specifier: string): string | undefined {
-  if (specifier.startsWith('.') || specifier.startsWith('/') || isBuiltin(specifier)) return undefined
+  if (specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('node:')) return undefined
   return specifier
     .split('/')
     .slice(0, specifier.startsWith('@') ? 2 : 1)
@@ -74,7 +78,11 @@ function resolveRelative(from: string, specifier: string, files: ReadonlySet<str
   return candidates.find((candidate) => files.has(candidate))
 }
 
-/** Of `sources` (path → text, paths with `/`), the files reached from `entries` through relative imports. */
+/**
+ * Of `sources` (path → text, paths with `/`), the files reached from `entries` through relative imports.
+ * A JavaScript file brings the declarations written beside it, `v.d.ts` for `v.js`, which the declaration
+ * build reads in its place. A declaration file no import reaches, an ambient one for tests, is not read.
+ */
 function reached(entries: readonly string[], sources: ReadonlyMap<string, string>): Set<string> {
   const files = new Set(sources.keys())
   const seen = new Set<string>()
@@ -84,6 +92,8 @@ function reached(entries: readonly string[], sources: ReadonlyMap<string, string
     if (seen.has(file)) continue
     if (!files.has(file)) throw new Error(`${file} is an entry and no source file`)
     seen.add(file)
+    const declarations = file.replace(/\.([cm]?)js$/, '.d.$1ts')
+    if (declarations !== file && files.has(declarations)) pending.push(declarations)
     for (const specifier of specifiersOf(sources.get(file)!)) {
       if (!specifier.startsWith('.')) continue
       const target = resolveRelative(file, specifier, files)
@@ -232,11 +242,13 @@ describe('what a published package’s shipped source imports', () => {
     expect(specifiersOf(text)).toEqual(['@formancy/a', '@formancy/b/theme.css', '@formancy/c', '@formancy/d', '@formancy/e', '@formancy/f', '@formancy/g'])
   })
 
-  test('names the package a specifier imports, its scope included, and no built-in', () => {
+  test('names the package a specifier imports, its scope included, and no `node:` built-in', () => {
     // Two segments for every name, the rule this guard had while it read `@formancy/*` alone, takes
     // `ajv/dist/runtime/equal.js`, which the spec's generated validator imports, for a package `ajv/dist`
     // that no manifest declares, and fails one that is right; one segment takes `@angular/core/testing`
-    // for `@angular`. A built-in taken for a package fails every file of the server that imports one.
+    // for `@angular`. A `node:` built-in taken for a package fails every file of the server that
+    // imports one. A bare `events` or `fs` is a package's name: in a browser package it is npm's
+    // polyfill, which a manifest must declare, and a Node package writes `node:`.
     const named = [
       '@angular/core/testing',
       '@formancy/core/authoring',
@@ -245,9 +257,10 @@ describe('what a published package’s shipped source imports', () => {
       'uqr',
       'uqr/x',
       'node:fs',
-      'fs',
-      'fs/promises',
+      'node:fs/promises',
       'node:test',
+      'events',
+      'fs/promises',
       './a.js',
       '../b.js',
     ]
@@ -262,9 +275,55 @@ describe('what a published package’s shipped source imports', () => {
       undefined,
       undefined,
       undefined,
+      'events',
+      'fs',
       undefined,
       undefined,
-      undefined,
+    ])
+  })
+
+  test('reports every package shipped source imports and the manifest does not depend on, its own scope or not', () => {
+    // The widening itself: the guard this replaced kept only `@formancy/*` names, and passed a
+    // devDependency of any other name imported from shipped source, `@angular/common` among them. A
+    // declared dependency, a peer, an optional one, the package itself and a `node:` built-in are not
+    // reported; a test file's import is not shipped, so is not read. A bare `events` is a package: in a
+    // browser it is npm's, and nothing here installs it.
+    const sentence = (name: string, kind: string) => `p/src/index.ts imports ${name}, which @formancy/p ${kind}`
+    const devDependency = 'has only as a devDependency, so its build carries it inside or a consumer is never told it needs it'
+    const shipped = [
+      "import { a } from 'tool/sub/deep.js'",
+      "import type { B } from '@other/b/types'",
+      "import '@formancy/dev-only'",
+      "import 'undeclared'",
+      "import '@formancy/core/authoring'",
+      "import { signal } from '@angular/core'",
+      "import 'optional-thing'",
+      "import '@formancy/p/sub'",
+      "import { readFile } from 'node:fs/promises'",
+      "import { EventEmitter } from 'events'",
+    ].join('\n')
+    const p = {
+      dir: 'packages/p',
+      manifest: {
+        name: '@formancy/p',
+        dependencies: { '@formancy/core': 'workspace:*' },
+        peerDependencies: { '@angular/core': '^22.0.0' },
+        optionalDependencies: { 'optional-thing': '^1.0.0' },
+        devDependencies: { tool: '^1.0.0', '@other/b': '^1.0.0', '@formancy/dev-only': 'workspace:*' },
+      },
+      sources: new Map([
+        ['p/src/index.ts', shipped],
+        ['p/src/index.test.ts', "import 'vitest'"],
+      ]),
+      ships: new Set(['p/src/index.ts']),
+    }
+
+    expect(strayImports([p])).toEqual([
+      sentence('tool', devDependency),
+      sentence('@other/b', devDependency),
+      sentence('@formancy/dev-only', devDependency),
+      sentence('undeclared', 'does not declare'),
+      sentence('events', 'does not declare'),
     ])
   })
 
@@ -280,6 +339,21 @@ describe('what a published package’s shipped source imports', () => {
     ])
 
     expect([...reached(['p/src/index.ts'], sources)].sort()).toEqual(['p/src/deeper/index.ts', 'p/src/index.ts', 'p/src/shared.ts'])
+  })
+
+  test('reads the declarations written beside a JavaScript file it reaches, and what they import', () => {
+    // The spec's generated validator is JavaScript with a hand-written `.d.ts` beside it, which the
+    // declaration build reads in the JavaScript's place and which imports `ajv`: the walk took the
+    // `.js` alone, so the `.d.ts`, and whatever only it imports, shipped unread.
+    const sources = new Map([
+      ['p/src/index.ts', "export * from './generated/v.js'"],
+      ['p/src/generated/v.js', "import 'ajv/dist/runtime/equal.js'"],
+      ['p/src/generated/v.d.ts', "import type { V } from 'ajv/dist/2020.js'\nimport type { T } from '../types.js'"],
+      ['p/src/types.ts', 'export type T = 1'],
+      ['p/src/other.d.ts', "declare module '*?raw'"],
+    ])
+
+    expect([...reached(['p/src/index.ts'], sources)].sort()).toEqual(['p/src/generated/v.d.ts', 'p/src/generated/v.js', 'p/src/index.ts', 'p/src/types.ts'])
   })
 
   test('refuses a relative import it cannot find, rather than stopping there', () => {
@@ -315,12 +389,20 @@ describe('what a published package’s shipped source imports', () => {
     expect(react.ships).not.toContain('packages/react/src/conformance-driver.tsx')
     // ng-packagr's secondary entry, outside the package's own `src`.
     expect([...named('@formancy/angular').ships].some((file) => file.startsWith('packages/angular/material/src/'))).toBe(true)
+    // A hand-written declaration file beside the JavaScript an import reaches.
+    expect(named('@formancy/spec').ships).toContain('packages/spec/src/generated/document-validator.d.ts')
     // A manifest that ships a source file as it is.
     expect(named('@formancy/code-style').ships).toContain('packages/code-style/src/code-style.mjs')
-    // A third party's import is read, not only formancy's: the Angular renderer's shipped source names
-    // `@angular/common`, the package a guard reading `@formancy/*` alone passed undeclared.
+    // A third party's import is judged on the real packages, not only formancy's: with its peer taken
+    // back out, the Angular renderer is reported for `@angular/common`, the package a guard reading
+    // `@formancy/*` alone passed undeclared, in its main entry and in `/material`.
     const angular = named('@formancy/angular')
-    expect([...angular.ships].some((file) => specifiersOf(angular.sources.get(file)!).includes('@angular/common'))).toBe(true)
+    const peers = Object.fromEntries(Object.entries(angular.manifest.peerDependencies ?? {}).filter(([name]) => name !== '@angular/common'))
+    const reported = strayImports([{ ...angular, manifest: { ...angular.manifest, peerDependencies: peers } }])
+    const because = 'which @formancy/angular has only as a devDependency, so its build carries it inside or a consumer is never told it needs it'
+    expect(reported).toContain(`packages/angular/src/form.ts imports @angular/common, ${because}`)
+    expect(reported).toContain(`packages/angular/material/src/input-fields.ts imports @angular/common, ${because}`)
+    expect(reported.every((line) => line.includes(' imports @angular/common, '))).toBe(true)
   })
 
   test('is a runtime dependency of the package, never only a devDependency', () => {
