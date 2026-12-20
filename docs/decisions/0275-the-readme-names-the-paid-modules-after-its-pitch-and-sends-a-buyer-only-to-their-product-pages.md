@@ -24,13 +24,21 @@
       single-quoted `href` and a reference to a booking page in the section, and with a
       reference used in the section and defined at the file's end.
     - *Says the terms beside every link to a paid module* failed against the licence section
-      when its links to the modules' repositories had no terms beside them.
+      when its links to the modules' repositories had no terms beside them, and on a tight list
+      whose second item linked a module's repository without them.
     - *Links none of a module's own pages* failed on the bare demo address and the
-      single-quoted `href`; *links only formancy.ai, GitHub, npm and its badges* failed on a
-      "Book a demo" link in the link row under the pitch.
+      single-quoted `href`, and on a demo address without its trailing slash or with `http://`;
+      *links only formancy.ai, GitHub, npm and its badges* failed on a "Book a demo" link in the
+      link row under the pitch, and on a booking address written from `www.` with no scheme.
     - *Gives no address, no telephone number and no price* failed with a `mailto:` link, an
-      address at formancy.ai, another at another domain, a number with its country code,
-      and prices written `CHF 1200 per year`, `Fr. 1'200 a year` and `99$/month`, naming each.
+      address at formancy.ai, another at another domain, numbers with their country code after
+      `+` and after `00`, and prices written `CHF 1200 per year`, `Fr. 1'200 a year`,
+      `1200 a year`, `99$/month`, `1,200 euros` and `per seat`, naming each.
+    - Each reads the README as GitHub links it, without fenced blocks, inline code or
+      comments: a sample's `curl` to `http://localhost:3000` with `mara@example.ch` in its body,
+      `@formancy/mcp@0.15.0` in inline code, "kept for a month" and "per user" in prose, and a
+      reference to a module's repository defined at the file's end, used in a paragraph that
+      says the terms, each failed one of them before and passes now.
   - **`apps/docs/src/markdown-links.test.ts`**, which resolves the link row's
     `#paid-modules-built-on-formancy` against the section's heading, as it does every anchor in
     the root Markdown files.
@@ -66,15 +74,20 @@ within the repository, to a decision record, is not a way on and may stay. Anywh
 README:
 
 - every link to a module — its repository, its product page, or one of its own pages — has the
-  module's terms in the same paragraph or table cell;
+  module's terms in the same paragraph, list item or table cell;
 - no link goes to a module's own pages, its demonstrations among them, which its product page
-  links after saying the terms;
-- every web address is on formancy.ai, GitHub or npm, or is one of the two services that draw its
-  badges, so a booking page or a form on another site fails until somebody adds its host;
+  links after saying the terms, whatever its scheme or trailing slash;
+- every web address, written with its scheme or from `www.`, is on formancy.ai, GitHub or npm,
+  or is one of the two services that draw its badges, so a booking page or a form on another
+  site fails until somebody adds its host;
 - there is no `mailto:` or `tel:` link, no e-mail address, no telephone number written with its
-  country code, and no price: an amount beside a currency (CHF, EUR, USD, GBP, Fr., francs, €, $, £),
-  or what it is paid by (per month, year, seat, user or developer; a month, a year; /month,
-  /year).
+  country code after `+` or `00`, and no price: an amount beside a currency (CHF, EUR, USD, GBP,
+  Fr., francs, euros, dollars, pounds, €, $, £); an amount followed by what it is paid by
+  (`/`, `per`, `a` or `an`, then month, mo, year, yr, seat, user or developer); or "per seat" or
+  "per developer" with no amount, since only a licence is counted by those.
+
+The README is read as GitHub links it: what a fenced block, inline code or a comment holds is
+text, not a link or an address.
 
 That is deliberately unlike the product pages, which do give an address: the page is where the
 terms are said in full and dated, and the README sends a buyer there. The licence section still
@@ -96,10 +109,10 @@ holds them together but does not write the second copy. What the cards say was r
 modules' repositories on a day (`READ_ON`), and the README inherits that: nothing here reads
 those repositories again. The share cards in the cells are pictures, taken by hand, and only
 their file names are checked. What the test forbids is a list of shapes, not an understanding:
-a price spelled out in words, a telephone number without its country code or a way to buy
-hosted on formancy.ai itself would pass it. And a reader who came for an Apache-2.0 form engine now meets
-three paid products before the engine's own story is told, which is a cost to that story, paid
-so that a paid module is never discovered late.
+a price spelled out in words, a telephone number without its country code, or a way to buy
+hosted on formancy.ai itself, or on GitHub, would pass it. And a reader who came for an
+Apache-2.0 form engine now meets three paid products before the engine's own story is told,
+which is a cost to that story, paid so that a paid module is never discovered late.
 
 **What it forecloses.** A price, an address or a demo to book in the README, without reversing
 this record. A link from the modules' section to anything outside this repository but their product pages.

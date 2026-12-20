@@ -16,8 +16,8 @@ import { describe, expect, test } from 'vitest'
  * Anchors are resolved the way GitHub makes them: from a heading's rendered text, lowercased,
  * with punctuation other than `-` and `_` removed and each space made a `-`, a repeated heading
  * taking `-1`, `-2` after its first; an element's `id` in the file's own HTML counts as well,
- * and an `<a>`'s `name`, read as attributes rather than as words anywhere in a tag. The files are listed from the directory, so a new one is read without being named
- * here.
+ * and an `<a>`'s `name`, read as attributes rather than as words anywhere in a tag. The files
+ * are listed from the directory, so a new one is read without being named here.
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')

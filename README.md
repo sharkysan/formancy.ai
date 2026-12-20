@@ -87,8 +87,9 @@ built on formancy's released packages and sold beside it, from a repository of i
 source-available licence and not Apache-2.0: free to read, evaluate and develop with, in a
 company too, and paid in production. Nothing formancy itself needs is behind them: the spec, the
 engine, the renderers, the builder, the themes and the self-hostable backend stay Apache-2.0
-([0003](./docs/decisions/0003-open-core-line.md)). Each module's page on formancy.ai says what it makes, on what terms, and which release it
-describes, including whether it is still a developer preview.
+([0003](./docs/decisions/0003-open-core-line.md)). Each module's page on formancy.ai says what
+it makes, on what terms, and which release it describes, including whether it is still a
+developer preview.
 
 <table>
   <tr>
