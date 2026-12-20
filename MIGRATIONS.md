@@ -515,24 +515,38 @@ again.
 **The database.** Nothing to run, unless a form's access was ever written other than through the
 server. A database first made by `0.1.0` has `forms.access_submit` without the check a newer one has,
 since the column came to it by an `ADD COLUMN` that carries none. The first start of this release
-adds the check, `forms_access_submit_check`, and validates it, reading every row of `forms` once
-while reads and writes go on. A database made by `0.2.0` or later has the check already, and the
-start changes nothing there
+adds the check, `forms_access_submit_check`, in one statement that reads every row of `forms` to
+validate it, holding back every request that reads a form meanwhile — measured at 14–24 ms for
+100,000 forms on PostgreSQL 17.11, on 2026-12-20. A database made by `0.2.0` or later has the check
+already, and the start changes nothing there
 ([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
 
 **If a form's access was ever written by hand**, by a migration or by a fixture, look for a value
 the check refuses before you upgrade:
 
 ```sql
-SELECT id, path, access_submit FROM forms WHERE access_submit NOT IN ('authenticated', 'public');
+SELECT id, path, access_submit, allowed_origins FROM forms WHERE access_submit NOT IN ('authenticated', 'public');
 ```
 
-Every release has read such a value as `authenticated`, so correcting it to `'authenticated'` keeps
-the form as it has been served; `'public'` opens it. A start that meets one fails with `check
+Every release from `0.2.0` has read such a value as `authenticated`, so correcting it to
+`authenticated` keeps the form as it has been served; `public` opens it. Either way, correct it
+before the upgrade, or after a start refused by it:
+
+- **Through the server, with no database console:** `PUT /f/:path/access` on a replica of the release
+  you are upgrading from, as somebody allowed to publish, with `{ "submit": "authenticated" }` or
+  `"public"`. **Send the form's `allowedOrigins` again** if it has any: the route sets what it is not
+  sent to none, which turns the form's origin allowlist off. The change is written to the audit log
+  as `form.access.changed`, as any change of access is.
+- **In the database:** `UPDATE forms SET access_submit = 'authenticated' WHERE access_submit NOT IN
+  ('authenticated', 'public');`, or one form at a time by `id`.
+
+**A start that meets such a value is refused**, and the server does not start: it throws
+`UnknownFormAccessError`, whose message and `paths` name the forms by path, with PostgreSQL's `check
 constraint "forms_access_submit_check" of relation "forms" is violated by some row`, SQLSTATE
-`23514`, and leaves the row as it was. The check is in force from that start on, unvalidated, so
-until the value is corrected a write to that form's row is refused — a publish of it, from a replica
-of an earlier release still running too. Correct it and start again.
+`23514`, as its `cause`. The start leaves the database as it found it — no check added, no value
+changed — so replicas of the release before go on serving, and going back to it is unaffected.
+**With one replica, the upgrade does not come up** until the value is corrected: correct it in the
+database, or start the release before again and use the route, then start this one.
 
 **If you call `bootstrapSchema` yourself**, you call it as before; on such a database it now throws
 that error.

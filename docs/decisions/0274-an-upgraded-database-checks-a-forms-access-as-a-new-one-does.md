@@ -1,4 +1,4 @@
-# 0274 — An upgraded database checks a form's access as a new one does, and a start validates the check
+# 0274 — An upgraded database checks a form's access as a new one does, and a start that cannot add the check is refused
 
 - **Status:** accepted
 - **Date:** 2026-12-20
@@ -6,24 +6,36 @@
   `forms.access_submit` as part of the guarantee, and which a database first made by `0.1.0` never
   had
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/server/src/form-access-check.integration.test.ts`, on real PostgreSQL
-  17.11 through Testcontainers, run before the change in the commit that adds it, `8080c85a`, and
-  after it. `forms` is taken to the shape `0.1.0`'s start made, and to the one every start from
-  `0.2.0` through `0.15.0` left after it, by those releases' own statements.
-  - Before, four of its five cases failed. On both shapes, after a start, an `INSERT` of `'Public'`
-    was accepted (`promise resolved "[]" instead of rejecting`); after a second start there was still
-    no check where a new database has one; and a start on a database holding `'Public'` started. The
-    case on a new database — one check, the `CREATE`'s, which every start leaves as it is — passed,
-    as it should.
-  - Then each part of the change was taken out or bent, one at a time, and a case failed. The check
-    added whether or not it is there: every case, `constraint "forms_access_submit_check" for
-    relation "forms" already exists`. The check dropped and added again by each start: the second
-    start's case and the new database's, the check's identity moved. The validation left out: four
-    cases, the check left `NOT VALID` and the start on a stray value starting. Another name for the
-    check in the `CREATE`: every case, two checks. The start correcting the stray value itself: the
-    case on a stray value.
+- **Verified by:** on real PostgreSQL through Testcontainers, 17.11 in CI and once, by hand, 18.6.
+  - **`packages/server/src/form-access-check.integration.test.ts`.** Each case takes `forms` to the
+    shape a release left it in, by that release's own statements, and starts this one on it.
+    - *Upgraded through `0.15.0`* and *still in `0.1.0`'s shape*: after a start, an `INSERT` and an
+      `UPDATE` of an access the server does not know are refused `23514`, every value is kept, and
+      the check is a new database's, validated. On the code before the change both failed, the
+      `INSERT` of `'Public'` accepted (`promise resolved "[]" instead of rejecting`).
+    - *A second start* leaves the check as it is, the same in the catalogue.
+    - *A start on one holding an access it does not know* is refused with `UnknownFormAccessError`
+      naming the forms by path, PostgreSQL's refusal its cause; it leaves no check and the rows as
+      they were, and a publish's write to that row still goes through. *A start after the values are
+      corrected* — one by the write `PUT /f/:path/access` makes, one by hand — makes the check and
+      keeps the form's allowlist.
+    - *The refusal points at a section `MIGRATIONS.md` has*, by the title the error names.
+    - *Made by `0.2.0` through `0.15.0`*, by their own `CREATE` with the check inline and unnamed:
+      a start adds none and leaves it as it is. *Made new by this release*: one check, the
+      `CREATE`'s, which every start leaves.
+  - **`packages/server/src/form-access-upgrade.test.ts`**, over a connection that fails the step as
+    it is told: a failure that is not this check's refusal — a connection lost, a lock not had in
+    time, another check — is passed on as it came, and nothing more is read.
+  - Each part of the change was then bent, one at a time, and a case failed. The check added
+    whether or not it is there: six cases, `constraint "forms_access_submit_check" for relation
+    "forms" already exists`. Dropped and added again by each start: the second start's, the new
+    database's and `0.2.0`–`0.15.0`'s, the check's identity moved. Added `NOT VALID` and validated
+    by a second statement: the refused start's case, the check left behind. The refusal not
+    caught, or caught whatever it was: the cases naming the forms, or the ones passing another
+    failure on. The start correcting the value itself: the cases of a refused start. The check's name
+    changed in the `CREATE` and the step together: `0.2.0`–`0.15.0`'s case alone, two checks.
   - Read, not run: that every release from `0.2.0` through `0.15.0` adds the column by the same
-    statement, with no check, from each tag's `db.ts`.
+    statement, with no check, and makes `forms` new by the same `CREATE`, from each tag's `db.ts`.
 
 ## Context
 
@@ -33,9 +45,9 @@ A form's access, `forms.access_submit`, arrived in `0.2.0`
 writes is private unless it says otherwise and says it in a word the server knows. A database first
 made by `0.1.0` already has a `forms` table, so its `CREATE TABLE IF NOT EXISTS` does nothing there,
 and the column comes from the `ALTER TABLE … ADD COLUMN IF NOT EXISTS` beside it, which carries no
-check. Every release through `0.15.0` ran that statement unchanged. Putting the check on the `ADD
-COLUMN` would not reach those databases either: on a column that exists, PostgreSQL skips the whole
-clause, check and all — run on PostgreSQL 17.11.
+check. Every release from `0.2.0` through `0.15.0` ran that statement unchanged. Putting the check
+on the `ADD COLUMN` would not reach those databases either: on a column that exists, PostgreSQL
+skips the whole clause, check and all — run on PostgreSQL 17.11.
 
 So on such a database a value typed by hand — `'Public'`, `'everyone'` — is kept. The server reads
 anything but `public` as `authenticated`, so such a row opened no form: it fails closed. What it
@@ -47,15 +59,17 @@ in its `CREATE` alone, except `files.state`'s check, which the first start of 02
 
 ## Decision
 
-**Every start gives `forms` the check a new database has, under the name it has there, and validates
-it.** A `DO` block adds `forms_access_submit_check` `NOT VALID` where no constraint has that name;
-a statement of its own then validates it. The `CREATE` now writes the name out — the one PostgreSQL
-gave it anyway — so that the step and the `CREATE` agree by a name the code states rather than by
-PostgreSQL's convention.
+**Every start gives `forms` the check a new database has, under the name it has there, in one
+statement that adds it and validates it.** A `DO` block adds `forms_access_submit_check` where no
+constraint has that name; the `ADD` reads every row before it commits. The `CREATE` now writes the
+name out — the one PostgreSQL gives the inline check anyway, which a database made by `0.2.0`
+through `0.15.0` has — so that the step and the `CREATE` agree by a name the code states.
 
-**A start on a database holding a value the check refuses fails**, `23514`, naming the check, and
-does not correct the value. The check, added by then, stays in force, and the next start after
-somebody corrects the value validates it and starts.
+**A start on a database holding a value the check refuses is refused, and leaves the database as it
+found it.** PostgreSQL refuses the `ADD` whole, so no check is left behind. The start reads which
+forms hold such a value and throws `UnknownFormAccessError`, naming them by path, with PostgreSQL's
+refusal as its `cause` and the section of `MIGRATIONS.md` to read next. It does not correct the
+value. Only that refusal is named so; any other failure of the statement is passed on as it came.
 
 **No `duplicate_object` is caught**, unlike 0270's step. That catch was written for two starts at
 once, which since [0272](0272-starts-that-make-the-schema-at-once-take-turns.md) take turns; this
@@ -66,44 +80,56 @@ step runs only under that lock, so a second start finds the check and adds none.
 **What it buys.** A database first made by `0.1.0` refuses an access it does not know, written by
 any path, as a new one does, and its catalogue says the same: one check, of the same name and
 definition, validated. The DDL's "private by default in the database" holds of every database a
-start of this release has made or upgraded.
+start of this release has made or upgraded. A refused start costs nothing to go back from: the
+database is in the shape the release before left it.
 
 **What it costs.** A database holding a stray value does not start on this release until somebody
-corrects the value: a deployment that ran on `0.15.0` stops at the upgrade, with PostgreSQL's
-`check constraint "forms_access_submit_check" of relation "forms" is violated by some row`.
-`MIGRATIONS.md` has the query that finds such a row before the upgrade. From that start on, the
-check is in force unvalidated, so a write to that form's row — its next publish, which writes
-`current_version_id` — is refused, from a replica of an earlier release still running too, until
-the value is corrected. The first start on such a database reads every row of `forms` once, under
-a lock that holds back no read or write; how long that takes was not measured. Every later start
-runs the validation again, which reads no row — a check whose function raised a notice for each row
-it read raised none — and takes `SHARE UPDATE EXCLUSIVE` on `forms` for that statement, a weaker lock
-than the `ACCESS EXCLUSIVE` the start's `ADD COLUMN IF NOT EXISTS` already takes there. Each was
-observed by hand on PostgreSQL 17.11, the locks in `pg_locks`, not by a test.
+corrects the value. **With one replica, the upgrade does not come up**, and the deployment serves
+nothing until the value is corrected or the release before is started again; with replicas of the
+release before still running, they go on serving. `MIGRATIONS.md` has the query that finds such a
+value before the upgrade, and two ways to correct one. The first start on such a database — once,
+since a later start finds the check — holds an `ACCESS EXCLUSIVE` lock on `forms` while the `ADD`
+reads every row, holding back every request that reads a form: measured on 2026-12-20, PostgreSQL
+17.11 under Docker Desktop on Windows, at 14–24 ms over eight runs for 100,000 forms, as the time
+of the statement, which holds the lock throughout. A later start's step reads the catalogue and
+takes no lock on `forms`, observed in `pg_locks`.
 
 **What it does not do.** It does not say what a stray value meant, nor correct one. It does not
 compare the rest of an upgraded database's catalogue with a new one's: no test does, and that no
 other constraint differs is read from the tags, above. A replica of `0.15.0` or earlier does not run
-it. The test runs on PostgreSQL 17 in CI; it was run once on 18.6, which the server is declared for
-too, by hand.
+it.
 
 ## Alternatives considered
 
-**Leave the check `NOT VALID`.** No start would fail. But a row an unvalidated check refuses is
-refused every write to it, of any column, so a stray value would surface later as its form's next
-publish failing, naming a check nobody on that deployment added, at whatever moment somebody
-publishes; and the catalogue would say unvalidated where a new database's says validated. It moves
-the failure from the upgrade, where somebody is watching, to a publish.
+**Add the check `NOT VALID`, then validate it by a statement of its own** — the shape this change
+had first, and the one PostgreSQL's documentation gives for a table in use. The `ADD` would read no
+row under its lock, and the validation would read them under one that holds back no read or write.
+But a refused validation leaves the check behind, unvalidated and in force, and an unvalidated check
+refuses every later write whose row keeps a value it refuses — a publish of that form, which writes
+`current_version_id`. That outlives the refused start, on whichever release runs next: an operator
+who goes back to the release before finds that form's publish failing with a check that release
+never made. For `forms`, a table of one row per form, the lock it saves was measured above at tens
+of milliseconds; the state it leaves was not worth that.
+
+**Validate, and when the validation fails, start anyway with the check left `NOT VALID` and the
+forms' paths written to the log.** No upgrade would stop. But it leaves the same half-applied
+check, whose refusals then surface as that form's publishes failing. And the log is not always
+there to say it: the image writes one, at `info` unless told otherwise
+([0168](0168-the-log-is-built-from-a-list-of-fields.md)), but `bootstrapSchema` is given none, so a
+host that calls it is told nothing, nor is a deployment with `FORMANCY_LOG_LEVEL=off`. A refused
+start cannot be missed.
+
+**Leave the check `NOT VALID` for good.** No start would fail, and nothing would be read. But a
+stray row would refuse every later write keeping its value — the same failing publish, at whatever
+moment somebody publishes — and the catalogue would say unvalidated where a new database's says
+validated.
 
 **Correct a stray value at the start**, to `authenticated`. The server already reads it so, and the
 rewrite would change nothing it does. But it rewrites an operator's data unasked, and somebody who
 typed `'Public'` more likely meant public than private: that is not the start's to decide.
 
-**Add the check validated, in one statement.** Nothing left behind by a start that fails, and one
-statement fewer. But the `ADD` reads every row under `ACCESS EXCLUSIVE`, holding back every request
-that reads a form for as long as it takes. `forms` holds one row per form, so the difference is
-probably small; it was not measured. The two steps are the way PostgreSQL's documentation gives for
-adding a check to a table in use, and 0270's step adds its own `NOT VALID` for the same reason.
+**Refuse with PostgreSQL's error alone.** It names the check and the table, not the row, so the
+operator's next step would be the query `MIGRATIONS.md` gives; the start runs that query itself.
 
 **Catch `duplicate_object`**, as 0270's step does. Under 0272's lock nothing reaches it, so it would
 be a path no test can take; and 0272 turned down catching each statement's failure as a way of

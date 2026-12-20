@@ -674,9 +674,11 @@ refuse, and asks about nothing else.
 NOT EXISTS`, which skips everything on a column that exists, a check included. So a check given in
 the `CREATE` needs its own step for the databases that have the table already: 0270's on
 `files.state` has one; `forms.access_submit`'s had none, and a database first made by `0.1.0` kept
-any access written to it through `0.15.0`. Every start now adds that check where it is missing and
-validates it ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)),
-and `form-access-check.integration.test.ts` takes `forms` to the shapes earlier releases left and
+any access written to it through `0.15.0`. Every start now adds that check where it is missing, in
+one statement that validates it, so that a start the check refuses leaves nothing half-made for the
+release before to meet
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)), and
+`form-access-check.integration.test.ts` takes `forms` to the shapes earlier releases left and
 compares its check with a new database's. Nothing compares the rest of an upgraded database's
 catalogue with a new one's; that no other `CREATE` gained a constraint on a table an earlier release
 made is read from each tag's code.

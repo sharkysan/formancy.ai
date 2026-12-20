@@ -151,6 +151,20 @@ A pool of your own, instead of `openDatabase`'s, must ask for the level — merg
 start making the schema, so two replicas started together take turns rather than one failing
 ([0272](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
+### Upgrading a database first made by 0.1.0
+
+Its first start of a release after `0.15.0` gives it the check on a form's access that a newer
+database has: every release from `0.2.0` through `0.15.0` let it keep any value written to
+`forms.access_submit` around the server, where a newer database refuses anything but
+`authenticated` and `public`. If a row there holds another value, the start is refused — it throws
+`UnknownFormAccessError`, naming the forms by path — and changes nothing in the database, so the
+release you came from still runs on it. Correct each value, through `PUT /f/:path/access` on that
+release, sending the form's `allowedOrigins` again since the route clears what it is not sent, or in
+the database, and start again. With one replica, the upgrade does not come up until you do.
+[`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) has the query that
+finds such a value beforehand
+([0274](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
 ## Behind a reverse proxy
 
 Put the server behind one for TLS, as the
@@ -316,14 +330,6 @@ A start waits for the whole of another's, which on the first start of a release 
 draft is as long as that reading takes. The lock belongs to a database session, so a connection
 pooler between the server and PostgreSQL must give the server sessions, not a server connection per
 transaction: with one, the lock can outlive the start that took it, and the next start waits for it.
-
-**A database first made by `0.1.0` gains the check on a form's access** on its first start of a
-release after `0.15.0`: every release before let it keep any value written to `forms.access_submit`
-around the server, where a newer database refuses anything but `authenticated` and `public`. If a
-row there holds another value, the start fails with `check constraint "forms_access_submit_check" of
-relation "forms" is violated by some row` and leaves the row as it was; correct the value and start
-again. `MIGRATIONS.md` has the query that finds one beforehand
-([0274](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
 
 Two things still want one replica: webhooks, because the outbox takes no row lock and every
 replica delivers each one, and the local file store, which the
