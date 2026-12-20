@@ -404,6 +404,42 @@ response naming one it has taken is refused `422` rather than accepted
 ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md); SAFETY-ANALYSIS
 B10).
 
+**`@formancy/server` from `0.2.0` through `0.15.0` collects the files a saved draft names a day after
+they were uploaded.** The collector takes every file nobody has claimed a day after its offer,
+whatever a saved draft names, so a draft resumed after that shows its files and its response is
+refused `422 unknown_file` until each is uploaded again. Reproduced on PostgreSQL on 2026-12-18
+through the routes, on `main`'s code after `0.15.0`, with a file offered two days before and named
+by a saved draft: one pass of the collector removed its row and its bytes. Each earlier release is
+read from its code, which took files by their age alone from `0.2.0`, when files and the collector
+arrived. And **no release deletes a draft**: a draft and its answers are kept for ever, and its key,
+which has no expiry of its own, opens it for ever — where 0062 said a draft sweeper bounds it. A
+deployment on those releases keeps drafts as long as it keeps its database, unless it deletes them
+itself. Fixed after `0.15.0`: a saved draft holds the files it names, a file a re-save or the
+draft's expiry lets go of is collected a day after that release — one the draft's response left out,
+a day after the save that took hold of it — and a draft expires thirty days after its last save
+unless the deployment says otherwise, deleted by a sweeper — which is new behaviour that deletes
+data (SAFETY-ANALYSIS B16). A database upgraded to it counts its drafts' lifetime from the upgrade,
+and holds the files they already name from its first start; a `0.15.0` replica still running during
+a rolling upgrade keeps the old behaviour until it stops
+([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md); SAFETY-ANALYSIS
+B10, B16, C5).
+
+**`@formancy/server` from `0.1.0` through `0.15.0` can fail one of two starts made at once on one
+database.** Every start makes the schema with statements meant to be run again on a database that has
+what they make, not beside themselves: two starts at once both make a missing table, or both drop the
+trigger that keeps a published version from changing and make it again, and PostgreSQL can refuse
+one, at whichever statement the two met on — for example `duplicate key value violates unique
+constraint "pg_type_typname_nsp_index"` on a new database, `trigger "form_versions_immutable" for
+relation "form_versions" already exists` or `tuple concurrently updated` on one already made. That
+replica does not start; a start that failed leaves nothing the next one does not make, so it
+starts when it is started again. Reproduced on PostgreSQL on 2026-12-18, two starts at once on pools
+of their own, on a new database, one already made and one in `0.15.0`'s shape, with `main`'s code
+after `0.15.0` and 0271's statements; the failure on a database already made is at statements every
+release has unchanged. Each earlier release is read from its code: every tag from `0.1.0` makes its
+tables with `CREATE TABLE IF NOT EXISTS` and drops and makes that trigger again on each start. Fixed
+after `0.15.0`, where starts take turns behind one advisory lock
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md); SAFETY-ANALYSIS D22).
+
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
 from its lockfile, which the image is built from. Each fix is within the ranges already declared,

@@ -773,11 +773,13 @@ Fastify refuses before routing; `server/log-settings.ts` reads
 for `server/audit-trail.ts` to make room, its failure being the log's business. What a failed
 request answers is `server/error-replies.ts`, beside it rather than in it: the reply's rule
 shares the log's for what a code looks like, and is not the log's to keep
-([0172](../decisions/0172-a-5xx-says-nothing-of-what-was-thrown.md)). `server/db.ts` holds what a
-`uuid` column can be asked about, which the PostgreSQL storage checks a file's or a delivery's id
-against before it asks, and what a `text` column can — no NUL character — which it checks a
-form's path, a draft's id, an email and an API key's prefix against. A body with a NUL in it is
-refused by `server/nul-characters.ts`, one hook on the root instance before any route
+([0172](../decisions/0172-a-5xx-says-nothing-of-what-was-thrown.md)). `server/column-values.ts`
+holds what a `uuid` column can be asked about, which the PostgreSQL storage checks a file's or a
+delivery's id against before it asks, and what a `text` column can — no NUL character — which it
+checks a form's path, a draft's id, an email and an API key's prefix against — moved out of `db.ts`
+so that the upgrade 0271 makes on start can read with it while `db.ts` starts that upgrade, and
+neither imports the other. A body with a NUL in it is refused by `server/nul-characters.ts`, one
+hook on the root instance before any route
 ([0173](../decisions/0173-a-nul-character-names-nothing-and-a-body-with-one-is-refused.md)). The
 storage's users and API keys moved to `server/postgres-identities.ts` when that check would have
 taken `postgres-storage.ts` past the size budget: who may sign in changes for its own reason, as a
@@ -785,17 +787,34 @@ form's examples do. `server/isolation.ts` holds the level every connection the s
 for as it starts, `SESSIONS_AT_READ_COMMITTED`; the refusals of a pool that does not ask for it and
 of an address that would replace what a pool asks for, which `postgres-storage.ts`,
 `postgres-rate-limits.ts` and `open-database.ts` make before anything connects; and
-`confirmReadCommitted`, the check at start that a connection got it.
-`server/open-database.ts` holds `openDatabase`, the database as the server starts on it — the
-storage and the counter, refused before anything connects, then the check, then the schema — which
-`main.ts` calls and a deployment composing `createApp` itself can
-([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)).
+`confirmReadCommitted`, the check at start that a connection got it. `server/open-database.ts` holds
+`openDatabase`, the database as the server starts on it — the storage and the counter, refused
+before anything connects, then the check, then the schema — which `main.ts` calls and a deployment
+composing `createApp` itself can
+([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). The schema is
+`bootstrapSchema` in `server/db.ts`, beside the tables it makes, which a start runs on a connection
+it reserves, behind a lock every start waits on, so two starts at once take turns
+([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 `server/background-work.ts` holds `startBackgroundWork`, which starts the outbox worker, the file
-collector and the challenge sweeper and stops them with one call: `createApp` starts none of them,
-and one list that `main.ts` and such a deployment both call is one that cannot differ between them
+collector, the challenge sweeper and the draft sweeper and stops them with one call: `createApp`
+starts none of them, and one list that `main.ts` and such a deployment both call is one that cannot
+differ between them
 ([0268](../decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
-`server/header-values.ts` makes a response header's value from data — a file's name, a form's
-path — in what Node will write, and is the only place a route may get one from
+Saved drafts went to `server/postgres-drafts.ts` when they gained the files they hold and an expiry
+([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)): `keepDraft`,
+`getDraft` and `deleteExpiredDrafts`, over `drafts` and `draft_files`, by the reason they change —
+what a draft keeps and for how long — and because `postgres-storage.ts` would otherwise have crossed
+the size budget. `server/draft-sweeper.ts` is the hourly timer that asks for the deletion, the
+challenge sweeper's shape; `server/draft-settings.ts` reads `FORMANCY_DRAFT_LIFETIME_DAYS`, which
+`createApp` checks again as `draftLifetimeDays`, as `upload-settings.ts` does for its ceiling. In
+`server-core`, `namedFileIds` in `uploads.ts` is the one reading of which files a set of answers
+names, which a response's claim, a draft's save and the upgrade's backfill all call. The backfill is
+`server/draft-files-upgrade.ts`, out of `db.ts` because it changes for its own reason — how a
+database from before 0271 is brought to it — and runs once for a database where the rest of the
+schema runs on every start: the table, the reading of every draft a page at a time, what one page
+holds, and the keys that come last, each a function of its own. `server/header-values.ts` makes a
+response header's value from data — a file's name, a form's path — in what Node will write, and is
+the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).
 
 Who sent a request on the public plane, in roles, is `server/sender-roles.ts`

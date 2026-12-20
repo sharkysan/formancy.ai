@@ -200,13 +200,14 @@ describe('a draft is one response, however late and however often it is resumed'
     // the day they did. The token sent is the one handed out at the START, a month before it
     // is sent: one minted by the resume, at the later clock, would pass under any expiry. And
     // the resume a month on hands back that same token, which a token carrying the time it was
-    // minted could not.
+    // minted could not. Twenty-nine days on, inside the thirty a draft is kept after its last save:
+    // the token does not expire, the draft does, and that is 0271's case, not this one's.
     const hash = await openForm()
     const started = await startDraft(deps, { path: 'contact-us' })
     if (started === undefined) throw new Error('no draft')
     await saveDraft(deps, { path: 'contact-us', draftId: started.draftId, token: started.token, data: { email: 'a@b.ch' } })
 
-    now = '2026-11-12T09:00:00.000Z'
+    now = '2026-11-08T09:00:00.000Z'
     const resumed = await resumeDraft(deps, { path: 'contact-us', draftId: started.draftId, token: started.token })
     if (resumed?.outcome !== 'resumed') throw new Error('not resumed')
     expect(resumed.submissionToken).toBe(started.submissionToken)

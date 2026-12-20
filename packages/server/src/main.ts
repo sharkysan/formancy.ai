@@ -8,6 +8,7 @@ import { createS3FileStore } from './s3-file-store.js'
 import { fileStoreSettings } from './file-store-settings.js'
 import { CLAMD_DEFAULT_MAX_BYTES, createClamdScanner } from './clamd-scanner.js'
 import { maxFileBytesFrom } from './upload-settings.js'
+import { draftLifetimeDaysFrom } from './draft-settings.js'
 import { trustProxyFrom } from './trust-proxy.js'
 import { modelSettings } from './model-settings.js'
 import { createCompleter } from './completers.js'
@@ -75,6 +76,10 @@ const fileStore: FileStore | undefined =
 
 // A whole number of bytes no larger than `files.size` holds, or the server does not start.
 const maxFileBytes = maxFileBytesFrom(process.env)
+
+// A whole number of days, thirty unless set, or the server does not start: a wrong value here
+// deletes people's answers (0271).
+const draftLifetimeDays = draftLifetimeDaysFrom(process.env)
 
 /**
  * A ClamAV daemon to ask about every upload before its bytes are kept.
@@ -149,10 +154,11 @@ const app = await createApp(storage, {
   ...(model === undefined ? {} : { model }),
   ...(log === undefined ? {} : { log }),
   maxFileBytes,
+  draftLifetimeDays,
 })
 
-// The outbox worker, the file collector and the challenge sweeper, which `createApp` does not
-// start: queued deliveries are useless until something sends them. Each says a failed pass in the
+// The outbox worker, the file collector, the challenge sweeper and the draft sweeper, which
+// `createApp` does not start: queued deliveries are useless until something sends them. Each says a failed pass in the
 // app's log, by the same rule, and says nothing when it is off.
 const work = startBackgroundWork(storage, {
   log: app.log,

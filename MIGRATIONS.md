@@ -510,6 +510,98 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## Replicas starting at once take turns (Unreleased)
+
+**The database.** Nothing to run. Every start of this release takes an advisory lock for as long as
+it makes the schema, on a connection it reserves from its pool, and every other start of this
+release waits for it. Two replicas started at once — a first deployment, every replica upgraded
+together, two restarts — both start, where in every release through `0.15.0` one of them could
+fail ([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
+
+**A start can now wait.** A replica started while another makes the schema waits for it — on the
+first start of this release, for as long as the reading of every draft takes (the entry below) —
+and serves nobody meanwhile. A `statement_timeout` set on the server's role ends a start that waits
+longer than it.
+
+**Behind a connection pooler**, the start needs a session: a pooler that hands out a server
+connection per transaction can take the lock on one server connection and its release on another,
+and the lock then stays held until the pooler closes the first, every later start waiting for it.
+Not run. **A replica of `0.15.0` or earlier takes no lock**, so during a rolling upgrade an old
+replica restarting as a new one starts can still fail as before; it starts when started again.
+**A start cut off from the database** — its host gone, the network split — leaves the lock held on
+the server until TCP keepalive finds the client gone, about two hours by the operating system's
+default, and every start waits that long. Setting `tcp_keepalives_idle` on the server, or on the
+server's role, shortens it. Read from PostgreSQL's documentation, not run.
+
+**If you call `bootstrapSchema` yourself**, you call it as before. It reserves one connection of the
+pool you pass for as long as it runs, and runs every statement on it, so a pool of one is enough.
+
+## A saved draft holds the files it names, and a draft expires (Unreleased)
+
+**The database.** Nothing to run. The server's first start of this release makes three changes,
+each once:
+
+- `drafts.expires_at` is added, `NOT NULL`, with the default `now()` plus thirty days. PostgreSQL
+  evaluates that default once, at the `ALTER`, for every draft already there, so **every existing
+  draft's lifetime counts from the upgrade, not from its last save**: a draft last saved a year ago
+  is kept thirty days from the start, and none goes at the first sweep. It is thirty whatever
+  `FORMANCY_DRAFT_LIFETIME_DAYS` says; the setting applies from each draft's next save. To give the
+  drafts already there another lifetime from now, once the server has started:
+  `UPDATE drafts SET expires_at = now() + make_interval(days => 90) WHERE expires_at > now();`
+  — or measure it from their last save, `updated_at + make_interval(days => 90)`, which expires at
+  once every draft older than that. The default stays on the column, for a replica of the release
+  before that saves a draft during a rolling upgrade.
+- `files.last_held_at` is added, null for every file there: a file's day counts from its offer
+  until a draft takes hold of it or lets go of it.
+- `draft_files` is made and filled from every saved draft's answers, read as a save reads them,
+  against the version each draft is bound to: a draft holds each stored file of its own form that
+  its answers name. One transaction, so a start that fails half-way leaves no table and the next makes
+  it again; replicas making their first start at once take turns (the entry above), and the one that
+  waited finds it made. The reading holds back no write: its foreign keys are added `NOT VALID` after it.
+  It takes time in proportion to the drafts there are — measured 2026-12-18 at 7.0–8.4 s for
+  100,000 drafts each naming one file, with writes to `files` answered meanwhile in 13–50 ms
+  ([0271](docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+
+**A rolling upgrade leaves the defect open until the last `0.15.0` replica stops.** Its collector
+reads no hold, so it still takes a held file a day after its offer; and a draft it saves holds
+nothing until a replica of this release saves it again. A draft a `0.15.0` replica saves again keeps
+the expiry it had, since its write sets the answers and not the expiry; one it saves for the first
+time is given thirty days from then by the column's default. To close it at once, upgrade every
+replica together, which from this release both start (the entry above), or keep the old replicas
+from collecting as the 0270 entry below describes. Rolled back to `0.15.0`, the server ignores
+`draft_files`, `drafts.expires_at` and `files.last_held_at`, and deletes no draft; its collector
+takes held files as before. **Upgraded again after a rollback**, the server finds `draft_files`
+there and does not read the drafts again: a draft `0.15.0` saved in between holds nothing until
+this release saves it again, and a file only it names is collected a day after its offer meanwhile.
+To hold what those drafts name at once, drop the table before the second upgrade —
+`DROP TABLE draft_files;` — and the first start makes it again from every draft, as the upgrade's
+case in `drafts-hold-files.integration.test.ts` has it start on a database without the table.
+
+**A respondent's draft can now go.** A draft not saved for its lifetime is answered
+`404 unknown_draft` on resume and deleted within the hour. A page that already forgets the draft's
+key on a `404`, as the drafts documentation has said since 0062, needs nothing new; one that keeps
+the key and saves again gets a new draft under it, holding what it sends.
+
+**If you implement `Storage` yourself**, rather than using `@formancy/server`'s PostgreSQL one,
+one method is replaced, one is new, two change what they do, and a draft has a field.
+
+| Method | Was | Is |
+|---|---|---|
+| `keepDraft(record, files)` | `upsertDraft(record)`, the draft alone | **one atomic write**: the draft, and its holds made exactly those of `files` that are `stored` files of `record.formId`, answering `{ held }`. Every file it takes hold of anew, and every file it held before and does not now, is stamped with `record.updatedAt`, from which the collector counts its day; a file it held already and still holds is not stamped again, but is kept from a take until the save commits — the draft's response can delete the hold meanwhile, without waiting for the save. The PostgreSQL storage locks it `FOR KEY SHARE`, which the take's `FOR UPDATE SKIP LOCKED` skips |
+| `deleteExpiredDrafts(nowIso)` | — | deletes every draft whose `expiresAt` is at or before `nowIso`, releases its files, stamping them with `nowIso`, and answers how many went. **Waits for nothing**: a draft or a file another transaction is writing is left, as the take leaves one; a file so left is released unstamped |
+| `takeAbandonedFiles(beforeIso)` | every file neither `claimed` nor `collecting` created before `beforeIso` | the same, less every file a draft holds and every file stamped at or after `beforeIso` |
+| `insertSubmission(…)` | as 0270 left it | once stored, also releases the holds of the draft whose id is `record.id`, without stamping |
+
+`DraftRecord.expiresAt` is required: the save sets it, and `getDraft` returns it whether or not it has
+passed — the use-case answers an expired draft as missing. On PostgreSQL the stamp belongs on the
+file's own row, written in the save's transaction: a take that waits on a save tests the file's row
+again when the save commits, and not a row in another table. A storage keeping `upsertDraft` fails to
+compile. `createMemoryStorage` in `@formancy/server-core` models the same holds, and the repository's
+`packages/server-core/src/draft-files.test.ts` says what each prevents.
+
+**A client may see one new field.** `PUT /f/:path/drafts/:draftId` adds `unknownFiles` to its answer
+when the draft names a file it could not hold; a page reading only `version` is unaffected.
+
 ## The collector takes a file before it removes its bytes, and a claim that finds it taken is refused (Unreleased)
 
 **The database.** Nothing to run. A file has a fourth state, `collecting`, and the server's first
@@ -517,7 +609,8 @@ start of this release replaces the check on `files.state` with one that admits i
 the check every release through `0.15.0` made, `files_state_check`, and adds `files_state_known`
 `NOT VALID`, so it reads no row — every row satisfies the narrower check it replaces. Both take a
 lock on `files` for as long as the statements run, which holds back uploads and claims meanwhile.
-Replicas making their first start at once all start: the one that waited for the lock finds the
+Replicas making their first start at once all start, since starts take turns (the 0272 entry
+above): the one that waited finds the
 check already there, and goes on. A database whose `files` table carries a check of your own on
 `state`, under another name, keeps it, and refuses the new state until you drop it.
 

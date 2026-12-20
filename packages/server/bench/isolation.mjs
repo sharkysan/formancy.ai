@@ -74,8 +74,13 @@ try {
     // Not a write: one round trip and nothing else, the unit the others are counted in.
     'SELECT 1, a round trip': () => sql`SELECT 1`,
     'spendChallenge, a new solution': () => storage.spendChallenge(randomUUID(), expires),
-    'upsertDraft, over its last save': (i) =>
-      storage.upsertDraft({ id: drafts[i], formId, formVersionId: versionId, data: { a: randomUUID() }, updatedAt: new Date().toISOString() }),
+    // `upsertDraft` in 0267's table: since 0271 a save is a transaction that also makes the draft's holds,
+    // here of no file.
+    'keepDraft, over its last save': (i) =>
+      storage.keepDraft(
+        { id: drafts[i], formId, formVersionId: versionId, data: { a: randomUUID() }, updatedAt: new Date().toISOString(), expiresAt: expires },
+        [],
+      ),
     // A lease that ends as it is taken, so the next run takes it again: the conditional UPDATE that matches.
     'leaseFile, an upload taking its file': (i) => {
       const now = new Date().toISOString()

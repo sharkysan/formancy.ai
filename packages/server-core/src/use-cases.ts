@@ -3,6 +3,8 @@ import { diffSchemas } from '@formancy/spec'
 import type { Change, FormSchema } from '@formancy/spec'
 import { draftKey, sameToken, submissionToken } from './signing.js'
 import type { ServerDeps } from './deps.js'
+import type { DraftRecord } from './ports.js'
+import { namedFileIds } from './uploads.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
 
@@ -185,12 +187,49 @@ export async function startDraft(deps: ServerDeps, input: { path: string }): Pro
   }
 }
 
-/** Save (or re-save) a partial form, bound to the CURRENT version. Undefined
- *  for an unknown form. */
+/**
+ * How many days a saved draft is kept after its last save, unless the deployment says otherwise.
+ *
+ * Thirty, because a draft is somebody coming back to a form they began, and a month is long enough
+ * for the forms this serves to be finished and short enough that what an abandoned draft holds — its
+ * answers, and the files it names — does not stay for ever
+ * ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+ */
+export const DRAFT_LIFETIME_DAYS = 30
+
+const DAY_MS = 86_400_000
+
+/**
+ * Write a draft, and hold exactly the files its answers name that it can hold, answering the ids it
+ * named and does not hold — the ones its response would be refused for as `unknown_file`.
+ *
+ * The answers are read by `namedFileIds`, the walk the response's claim reads them by, so that the
+ * draft holds what its response would claim and nothing else (0271).
+ */
+async function writeDraft(deps: ServerDeps, record: DraftRecord, schema: FormSchema): Promise<string[]> {
+  const named = namedFileIds(schema, record.data)
+  const { held } = await deps.storage.keepDraft(record, named)
+  const holding = new Set(held)
+  return named.filter((id) => !holding.has(id))
+}
+
+/** Whether `draft` has outlived its lifetime at `nowIso`: from that moment it is not there. */
+const expired = (draft: DraftRecord, nowIso: string): boolean => Date.parse(draft.expiresAt) <= Date.parse(nowIso)
+
+/**
+ * Save (or re-save) a partial form, bound to the CURRENT version. Undefined for an unknown form.
+ *
+ * A save is a draft's lease renewed: it is kept a lifetime from now, and holds the files its answers
+ * name, so the collector leaves them while the draft is kept. A file it names and cannot hold — taken
+ * by the collector, claimed by another response, not yet received — does not stop the save: the
+ * answers are kept, and `unknownFiles` names the file, so a page can ask for it again now rather than
+ * at the response's refusal (0271). A draft that expired and is saved again is saved as a draft that
+ * was never there would be: the answers it carries, under its key.
+ */
 export async function saveDraft(
   deps: ServerDeps,
   input: { path: string; draftId: string; token: string; data: unknown },
-): Promise<{ version: number; saved: boolean } | undefined> {
+): Promise<{ version: number; saved: boolean; unknownFiles?: readonly string[] } | undefined> {
   const current = await resolveForm(deps, input.path)
   if (current === undefined) return undefined
 
@@ -201,14 +240,18 @@ export async function saveDraft(
     return { version: current.version, saved: false }
   }
 
-  await deps.storage.upsertDraft({
+  const now = deps.nowIso()
+  const lifetime = deps.draftLifetimeDays ?? DRAFT_LIFETIME_DAYS
+  const record: DraftRecord = {
     id: input.draftId,
     formId: current.formId,
     formVersionId: current.versionId,
     data: input.data,
-    updatedAt: deps.nowIso(),
-  })
-  return { version: current.version, saved: true }
+    updatedAt: now,
+    expiresAt: new Date(Date.parse(now) + lifetime * DAY_MS).toISOString(),
+  }
+  const unknownFiles = await writeDraft(deps, record, current.schema)
+  return { version: current.version, saved: true, ...(unknownFiles.length === 0 ? {} : { unknownFiles }) }
 }
 
 export interface DraftMigration {
@@ -271,8 +314,10 @@ export async function resumeDraft(
     return undefined
   }
 
+  // An expired draft is a draft that is not there, whether or not the sweep has reached it yet: the
+  // lifetime the deployment states is the one a respondent meets, not the sweep's hour (0271).
   const draft = await deps.storage.getDraft(current.formId, input.draftId)
-  if (draft === undefined) return undefined
+  if (draft === undefined || expired(draft, deps.nowIso())) return undefined
 
   const sendWith = submissionToken(deps.draftSecret, current.formId, draft.id)
   if (draft.formVersionId === current.versionId) {
@@ -313,13 +358,10 @@ export async function resumeDraft(
   const roles = await rolesFor(current, input.senderRoles)
   const migrated = migrateDraftData(draft.data, current.schema, changes)
 
-  await deps.storage.upsertDraft({
-    id: draft.id,
-    formId: draft.formId,
-    formVersionId: current.versionId,
-    data: migrated,
-    updatedAt: deps.nowIso(),
-  })
+  // The rebind is the server's write, not the respondent's save: it keeps the draft's expiry, and
+  // holds what the migrated answers name — a file whose field was removed moves to `__orphaned`,
+  // which no file field reads, and is released.
+  await writeDraft(deps, { ...draft, formVersionId: current.versionId, data: migrated, updatedAt: deps.nowIso() }, current.schema)
 
   return {
     outcome: 'resumed',

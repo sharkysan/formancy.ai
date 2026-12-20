@@ -58,6 +58,9 @@ export const LOG_EVENTS = [
   'outbox.failed',
   'collector.failed',
   'sweeper.failed',
+  // The draft sweeper's (0271), named apart from the challenge sweeper's so that a log says which
+  // of the two stopped deleting.
+  'drafts.sweep.failed',
   // The rate limits' counter (0170): it stopped answering, so each limit admits uncounted or
   // refuses with a 503 as it declares, and it answers again — each said when it changes, not
   // once a request — and its sweep of ended windows threw.

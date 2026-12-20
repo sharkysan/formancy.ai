@@ -63,8 +63,10 @@ server's connections ask for, confirms they start at `READ COMMITTED`, and makes
 of your own must ask for that level with `SESSIONS_AT_READ_COMMITTED`
 ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)).
 `startBackgroundWork` starts what `createApp` does not — the outbox worker, without which no webhook
-is delivered, the file collector and the challenge sweeper
-([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)).
+is delivered, the file collector, the challenge sweeper, and the draft sweeper, which deletes drafts
+past the lifetime `createApp` was given as `draftLifetimeDays`, thirty days unless set
+([0268](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md),
+[0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
 The self-hosting page's *Composing the server yourself* has the snippet, with the log and the order
 of shutdown.
 

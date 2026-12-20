@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { Role, Storage } from '@formancy/server-core'
-import { apiKeys, fitsText, users } from './db.js'
+import { fitsText } from './column-values.js'
+import { apiKeys, users } from './db.js'
 
 /**
  * Who may use the management plane, over PostgreSQL: users with a password and API keys, each

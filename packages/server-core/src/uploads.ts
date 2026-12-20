@@ -167,9 +167,7 @@ export type ClaimOutcome = { ok: true; ids: readonly string[] } | { ok: false; u
  * break a different one.
  */
 export async function filesToClaim(storage: Storage, input: { schema: FormSchema; formId: string; data: unknown }): Promise<ClaimOutcome> {
-  // Each file once, however often the response names it, as the claim takes it: a file named
-  // twice is one file, and the refusal names it once.
-  const ids = [...new Set(referencedFileIds(input.schema, input.data))]
+  const ids = namedFileIds(input.schema, input.data)
   if (ids.length === 0) return { ok: true, ids: [] }
 
   const unknown: string[] = []
@@ -239,6 +237,20 @@ function accepted(accept: readonly string[] | undefined, name: string, contentTy
     if (rule.endsWith('/*')) return lowerType.startsWith(rule.slice(0, -1))
     return lowerType === rule
   })
+}
+
+/**
+ * Every file id answers name, each once, in the order they first name it.
+ *
+ * What a response claims and what a saved draft holds are read here, by one walk, so that the two can
+ * never disagree about which files a set of answers names: a draft holding a file its response would
+ * not claim keeps rubbish, and one not holding a file its response would claim loses it to the
+ * collector ([0271](../../../docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+ * Each once, however often the answers name it, as the claim takes it: a file named twice is one
+ * file, and a refusal names it once.
+ */
+export function namedFileIds(schema: FormSchema, data: unknown): string[] {
+  return [...new Set(referencedFileIds(schema, data))]
 }
 
 /**

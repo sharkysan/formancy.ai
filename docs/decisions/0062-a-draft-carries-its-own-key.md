@@ -124,6 +124,17 @@ because the right lifetime is a product question. The routes also still have no
 rate limit of their own, which is a separate gap from this one and is listed in
 the safety analysis.
 
+> **Corrected on 2026-12-18, by [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md).**
+> There was no draft sweeper: in every release through `0.15.0` nothing deleted a draft, so a
+> leaked token was good for ever. 0271 delivers it. A draft expires thirty days after its last
+> save unless the deployment says otherwise, is answered as missing from then, and is deleted by a
+> sweeper `startBackgroundWork` starts. The token still has no expiry of its own, and the draft's
+> lifetime bounds only what it reads: a token first used more than a lifetime after the draft's last
+> save finds nothing of the person's answers. A save under it is accepted whether or not a draft is
+> kept, so a leaked token writes at any time — over the draft while it is kept, and after it expired
+> as a new draft under the same id, which the person's page resumes as theirs. "Good until the draft
+> is collected" was never a bound on writing, with a sweeper or without one.
+
 ## Alternatives considered
 
 **Requiring a session.** Rejected: it would make drafts unavailable on exactly

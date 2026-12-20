@@ -1,9 +1,11 @@
-import { and, desc, eq, inArray, isNull, lt, lte, max, ne, or, sql as fragment } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, lte, max, ne, notExists, or, sql as fragment } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import type postgres from 'postgres'
 import type { FormSchema } from '@formancy/spec'
 import type { AuditEntry, FileRecord, InsertOutcome, Storage } from '@formancy/server-core'
-import { auditLog, auditRow, spentChallenges, deliveries, drafts, files, fitsText, forms, formVersions, isUuid, submissions, webhooks } from './db.js'
+import { fitsText, isUuid } from './column-values.js'
+import { auditLog, auditRow, spentChallenges, deliveries, draftFiles, files, forms, formVersions, submissions, webhooks } from './db.js'
+import { draftsStorage } from './postgres-drafts.js'
 import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
 import { refuseAPoolNotAtReadCommitted } from './isolation.js'
@@ -24,6 +26,8 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
     ...examplesStorage(db),
     // Who may sign in, and with what: users and API keys, their own file by theirs.
     ...identitiesStorage(db),
+    // Saved drafts, the files they hold and their expiry, their own file by theirs (0271).
+    ...draftsStorage(db),
 
     async getFormByPath(path) {
       // A path from a URL: one a text column cannot hold is no form, not a 22021 (0173).
@@ -228,6 +232,13 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
             }
           }
 
+          // The draft it was sent from lets go of its files: its id is the submission's (0169), and
+          // what the response did not claim is no longer the draft's to keep. Unstamped, so a file
+          // it left out is rubbish from its last stamp, the save that took hold of it, and its day
+          // does not start again at the send; and after the claim, so that this takes the files
+          // before the holds, in the order a save does (0271).
+          await tx.delete(draftFiles).where(and(eq(draftFiles.formId, record.formId), eq(draftFiles.draftId, record.id)))
+
           // Last, and inside: a submission that rolled back must leave nothing
           // behind saying it happened.
           if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit))
@@ -346,10 +357,26 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
       // own, by id — and PostgreSQL ends one of the two: a claim ended there is a respondent's
       // `500`. A claim that comes second waits for this, finds the file no longer `stored` and
       // matches nothing, at the level the connection starts at (0267).
+      //
+      // Never a file a saved draft holds, and a day from the later of its offer and its last stamp,
+      // when a draft took hold of it or let go of it (0271). The stamp is on the file's own row
+      // because that is what PostgreSQL tests again when a save that held the file commits while
+      // this waits to lock it; the hold, in another table, it reads only as this statement began. A
+      // file a save is keeping is locked `FOR KEY SHARE` by it, which `FOR UPDATE` skips.
+      const before = new Date(beforeIso)
+      const held = db
+        .select({ one: fragment`1` })
+        .from(draftFiles)
+        .where(eq(draftFiles.fileId, files.id))
       const abandoned = db
         .select({ id: files.id })
         .from(files)
-        .where(and(ne(files.state, 'claimed'), or(eq(files.state, 'collecting'), lt(files.createdAt, new Date(beforeIso)))))
+        .where(
+          and(
+            ne(files.state, 'claimed'),
+            or(eq(files.state, 'collecting'), and(lt(files.createdAt, before), or(isNull(files.lastHeldAt), lt(files.lastHeldAt, before)), notExists(held))),
+          ),
+        )
         .for('update', { skipLocked: true })
       const rows = await db.update(files).set({ state: 'collecting' }).where(inArray(files.id, abandoned)).returning()
       return rows.map(toFileRecord)
@@ -468,44 +495,6 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
         schema: row.schema as FormSchema,
         schemaHash: row.schemaHash,
       }))
-    },
-
-    async upsertDraft(record) {
-      await db
-        .insert(drafts)
-        .values({
-          id: record.id,
-          formId: record.formId,
-          formVersionId: record.formVersionId,
-          data: record.data,
-          updatedAt: new Date(record.updatedAt),
-        })
-        .onConflictDoUpdate({
-          target: [drafts.formId, drafts.id],
-          set: {
-            formVersionId: record.formVersionId,
-            data: record.data,
-            updatedAt: new Date(record.updatedAt),
-          },
-        })
-    },
-
-    async getDraft(formId, draftId) {
-      if (!fitsText(draftId)) return undefined
-      const rows = await db
-        .select()
-        .from(drafts)
-        .where(and(eq(drafts.formId, formId), eq(drafts.id, draftId)))
-        .limit(1)
-      const row = rows[0]
-      if (row === undefined) return undefined
-      return {
-        id: row.id,
-        formId: row.formId,
-        formVersionId: row.formVersionId,
-        data: row.data,
-        updatedAt: row.updatedAt.toISOString(),
-      }
     },
   }
 }
