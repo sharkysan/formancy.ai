@@ -655,3 +655,11 @@ and the others wait ([0272](../decisions/0272-starts-that-make-the-schema-at-onc
 `concurrent-starts.integration.test.ts` starts two at once on a new database, on one already made
 and on one in `0.15.0`'s shape. A statement added to the schema is behind the lock by being in
 `bootstrapSchema`.
+
+Each of a start's statements still commits alone, while other replicas serve requests, so **what
+holds between two of them is what every other connection meets**. A guard the schema makes is
+therefore replaced in place, never dropped and made again: through `0.15.0` every start dropped the
+trigger that keeps a published version from changing, and the audit log's append-only trigger, and
+made each again, and a write between the two was not refused. Both are now
+`CREATE OR REPLACE TRIGGER`; `guards-through-starts.integration.test.ts` puts a probe at the start
+and the end of every statement that changes the schema, which tries the writes the two refuse.

@@ -836,7 +836,11 @@ of it.
 The table is append-only, enforced by a trigger. **Give the application's
 database role `INSERT` and `SELECT` on `audit_log` and nothing else**: the
 trigger is the belt, the grant is the braces, and the grant is the part only
-you can do.
+you can do. Each start of the server replaces this trigger, and the one that
+keeps a published version from changing, in place, so a replica restarting
+while others serve leaves neither missing at any moment; through `0.15.0` each
+start dropped both and made them again, and a write arriving between the two
+was not refused.
 
 ```sql
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM formancy;

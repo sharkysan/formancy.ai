@@ -93,6 +93,15 @@ commit alone, so for the moment between them a version row has no trigger (SAFET
 Taking turns does not change that; `CREATE OR REPLACE TRIGGER`, in PostgreSQL 17 and 18, would.
 Nothing tells an operator what a waiting start waits for.
 
+> **Closed on 2026-12-20**, after `0.15.0`, and not by this decision: every start replaces the
+> version's trigger, and the audit log's append-only trigger, which was dropped and made again the
+> same way, in place with `CREATE OR REPLACE TRIGGER`, so no moment between two of its statements
+> leaves either missing. Held by `packages/server/src/guards-through-starts.integration.test.ts`: a
+> probe on the database at the start and the end of every statement that changes the schema tries the
+> writes the two triggers refuse, and failed the start at the end of the `DROP TRIGGER` before
+> (SAFETY-ANALYSIS B3). A replica of `0.15.0` or earlier that starts during a rolling upgrade still
+> drops both as it starts.
+
 ## Alternatives considered
 
 **One transaction for the whole start, with a transaction's lock.** The shape 0271's upgrade already
