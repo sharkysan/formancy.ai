@@ -157,10 +157,13 @@ Its first start of a release after `0.15.0` gives it the check on a form's acces
 database has: every release from `0.2.0` through `0.15.0` let it keep any value written to
 `forms.access_submit` around the server, where a newer database refuses anything but
 `authenticated` and `public`. If a row there holds another value, the start is refused — it throws
-`UnknownFormAccessError`, naming the forms by path — and changes nothing in the database, so the
-release you came from still runs on it. Correct each value, through `PUT /f/:path/access` on that
-release, sending the form's `allowedOrigins` again since the route clears what it is not sent, or in
-the database, and start again. With one replica, the upgrade does not come up until you do.
+`UnknownFormAccessError`, exported from `@formancy/server`, whose `paths` holds the forms and whose
+message names them and links to
+[what to do](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md#form-access-on-start)
+— and changes nothing in the database, so the release you came from still runs on it. Correct each
+value, through `PUT /f/:path/access` on that release, sending the form's `allowedOrigins` again since
+the route clears what it is not sent, or in the database, and start again. With one replica, the
+upgrade does not come up until you do.
 [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) has the query that
 finds such a value beforehand
 ([0274](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).

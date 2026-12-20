@@ -14,18 +14,30 @@
       the check is a new database's, validated. On the code before the change both failed, the
       `INSERT` of `'Public'` accepted (`promise resolved "[]" instead of rejecting`).
     - *A second start* leaves the check as it is, the same in the catalogue.
-    - *A start on one holding an access it does not know* is refused with `UnknownFormAccessError`
-      naming the forms by path, PostgreSQL's refusal its cause; it leaves no check and the rows as
-      they were, and a publish's write to that row still goes through. *A start after the values are
-      corrected* — one by the write `PUT /f/:path/access` makes, one by hand — makes the check and
-      keeps the form's allowlist.
-    - *The refusal points at a section `MIGRATIONS.md` has*, by the title the error names.
+    - *A start on one holding an access it does not know*, with a form open to the public among
+      them, is refused with `UnknownFormAccessError` naming the two stray forms by path and not the
+      open one, in `paths` and in the message, which gives the section's address; PostgreSQL's
+      refusal is its cause. It leaves no check and the rows as they were, and a publish's write to
+      that row still goes through. *A start after the values are corrected* — one by the write
+      `PUT /f/:path/access` makes, one by hand — makes the check and keeps the form's allowlist.
     - *Made by `0.2.0` through `0.15.0`*, by their own `CREATE` with the check inline and unnamed:
       a start adds none and leaves it as it is. *Made new by this release*: one check, the
       `CREATE`'s, which every start leaves.
-  - **`packages/server/src/form-access-upgrade.test.ts`**, over a connection that fails the step as
-    it is told: a failure that is not this check's refusal — a connection lost, a lock not had in
-    time, another check — is passed on as it came, and nothing more is read.
+  - **`packages/server/src/form-access-upgrade.test.ts`**, with no database. Over a connection that
+    fails the step as it is told: a failure that is not this check's refusal — a connection lost, a
+    lock not had in time, another check — is passed on as it came, and nothing more is read; where
+    reading the forms after the refusal fails as well, the start is still refused with
+    `UnknownFormAccessError`, PostgreSQL's refusal its cause, `paths` `undefined` and the failure
+    in the message. Of the error itself: its message names each form and the section's address;
+    past `PATHS_NAMED` forms it names that many and counts the rest, with `paths` holding all; with
+    none left it prints no empty list. The address's anchor stands once in `MIGRATIONS.md`, directly
+    above this section's heading, and the address is in the repository `@formancy/server`'s
+    `package.json` names.
+  - **`packages/server/src/access-route.test.ts`**, through `createApp` with the memory storage: on a
+    form with an origin allowlist, `PUT /f/:path/access` sent the list again keeps it, and in force —
+    a response from the site on it is taken, one from another refused; sent none, it clears it, and
+    a response from any site is taken. What `MIGRATIONS.md` tells an operator correcting the access
+    through that route rests on these.
   - Each part of the change was then bent, one at a time, and a case failed. The check added
     whether or not it is there: six cases, `constraint "forms_access_submit_check" for relation
     "forms" already exists`. Dropped and added again by each start: the second start's, the new
@@ -33,7 +45,14 @@
     by a second statement: the refused start's case, the check left behind. The refusal not
     caught, or caught whatever it was: the cases naming the forms, or the ones passing another
     failure on. The start correcting the value itself: the cases of a refused start. The check's name
-    changed in the `CREATE` and the step together: `0.2.0`–`0.15.0`'s case alone, two checks.
+    changed in the `CREATE` and the step together: `0.2.0`–`0.15.0`'s case alone, two checks. The
+    read after the refusal taking every form, its `WHERE` gone: the refused start's case alone, the
+    open form among those named. The message replaced by one naming nothing: four cases of the unit
+    file and the refused start's. A failure reading the forms thrown as it came, the list not cut
+    short, no message for an empty list, another anchor in the address, the anchor set above another
+    section or twice: one case each. The heading renamed as a release renames it: every case still
+    passes, as it should. In the route, the allowlist kept when left out: the case that clears it;
+    the list sent dropped: all three.
   - Read, not run: that every release from `0.2.0` through `0.15.0` adds the column by the same
     statement, with no check, and makes `forms` new by the same `CREATE`, from each tag's `db.ts`.
 
@@ -67,9 +86,17 @@ through `0.15.0` has — so that the step and the `CREATE` agree by a name the c
 
 **A start on a database holding a value the check refuses is refused, and leaves the database as it
 found it.** PostgreSQL refuses the `ADD` whole, so no check is left behind. The start reads which
-forms hold such a value and throws `UnknownFormAccessError`, naming them by path, with PostgreSQL's
-refusal as its `cause` and the section of `MIGRATIONS.md` to read next. It does not correct the
-value. Only that refusal is named so; any other failure of the statement is passed on as it came.
+forms hold such a value and throws `UnknownFormAccessError`, with PostgreSQL's refusal as its `cause`
+and every such form's path in `paths`. Its message names them — the first few, and how many more,
+where there are many, so that thousands of rows do not make a message thousands of paths long — and
+gives the address of the section of `MIGRATIONS.md` to read next: neither the package nor the image
+ships that file, so the address is the repository's, by an anchor the file sets above the section,
+since the heading's own changes when a release writes its version over `(Unreleased)`. Read after the
+refusal, the forms may be none by then, corrected in between, and the message then names none and
+says to start again; where reading them fails, `paths` is `undefined`, the message says what failed,
+and the refusal stays the cause. `@formancy/server` exports the error, for a host that calls
+`bootstrapSchema` itself. The start does not correct the value. Only that refusal is named so; any
+other failure of the statement is passed on as it came.
 
 **No `duplicate_object` is caught**, unlike 0270's step. That catch was written for two starts at
 once, which since [0272](0272-starts-that-make-the-schema-at-once-take-turns.md) take turns; this
@@ -89,7 +116,8 @@ nothing until the value is corrected or the release before is started again; wit
 release before still running, they go on serving. `MIGRATIONS.md` has the query that finds such a
 value before the upgrade, and two ways to correct one. The first start on such a database — once,
 since a later start finds the check — holds an `ACCESS EXCLUSIVE` lock on `forms` while the `ADD`
-reads every row, holding back every request that reads a form: measured on 2026-12-20, PostgreSQL
+reads every row, holding back every read and every write of the table — every request that opens,
+submits to or publishes a form: measured on 2026-12-20, PostgreSQL
 17.11 under Docker Desktop on Windows, at 14–24 ms over eight runs for 100,000 forms, as the time
 of the statement, which holds the lock throughout. A later start's step reads the catalogue and
 takes no lock on `forms`, observed in `pg_locks`.
@@ -130,6 +158,15 @@ typed `'Public'` more likely meant public than private: that is not the start's 
 
 **Refuse with PostgreSQL's error alone.** It names the check and the table, not the row, so the
 operator's next step would be the query `MIGRATIONS.md` gives; the start runs that query itself.
+
+**Add the check again when the forms, read after the refusal, are none any longer.** A second try
+would then likely succeed and save a restart. But it is a loop on a race, run once in a great while,
+and starting again — which an orchestrator does anyway, and the message asks for otherwise — does the
+same with nothing new to test.
+
+**Point at the section by the anchor its heading makes.** No change to `MIGRATIONS.md`. But that
+anchor carries `(Unreleased)`, which the release writes over with its version, so the address in
+every image built before would open the file at its top, hundreds of lines above the section.
 
 **Catch `duplicate_object`**, as 0270's step does. Under 0272's lock nothing reaches it, so it would
 be a path no test can take; and 0272 turned down catching each statement's failure as a way of

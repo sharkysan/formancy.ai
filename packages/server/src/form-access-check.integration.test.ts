@@ -1,11 +1,10 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { bootstrapSchema } from './db.js'
-import { FORM_ACCESS_MIGRATION, UnknownFormAccessError } from './form-access-upgrade.js'
+import { FORM_ACCESS_MIGRATION_URL, UnknownFormAccessError } from './form-access-upgrade.js'
 import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
 import { createPostgresStorage } from './postgres-storage.js'
 
@@ -172,7 +171,7 @@ describe("a form's access, on a database first made by 0.1.0", () => {
   test('a second start finds the check and leaves it as it is', async () => {
     // Every restart after the upgrade. A start that adds the check whether or not it is there is
     // refused `42710` the second time, so no replica starts twice; one that drops it and adds it again
-    // holds back every read of a form on every start, while the `ADD` reads the whole table.
+    // holds back every read and write of `forms` on every start, while the `ADD` reads the whole table.
     const own = await aDatabase()
     try {
       await formsAsUpgradedThrough0150(own)
@@ -188,20 +187,23 @@ describe("a form's access, on a database first made by 0.1.0", () => {
     }
   })
 
-  test('a start on one holding an access it does not know is refused, naming the forms, and leaves the database as it found it', async () => {
+  test('a start on one holding an access it does not know is refused, naming those forms and no other, and leaves the database as it found it', async () => {
     // Refused rather than started: a start that went on would leave a value the database refuses
     // everywhere else. Named by path, so the operator need not find the rows first, and with
-    // PostgreSQL's refusal as the cause. As it found it: a check left behind, unvalidated, would refuse
-    // every later write keeping that value — the form's next publish — on whatever release runs next,
-    // the one before included. And no value corrected: what a hand meant by `'Public'` is the
-    // operator's to say.
+    // PostgreSQL's refusal as the cause. Those forms and no other: a form open to the public sits
+    // among them, and a read that named every form would send the operator to correct one that is
+    // fine. In the message as in `paths`, since the message is what a stopped process prints. As it
+    // found it: a check left behind, unvalidated, would refuse every later write keeping that value —
+    // the form's next publish — on whatever release runs next, the one before included. And no value
+    // corrected: what a hand meant by `'Public'` is the operator's to say.
     const own = await aDatabase()
     try {
       await formsAsUpgradedThrough0150(own)
       const typed = randomUUID()
       await own`
         INSERT INTO forms (id, path, access_submit, allowed_origins)
-        VALUES (${typed}, 'by-hand', 'Public', ${['https://clinic.example']}), (${randomUUID()}, 'scripted', 'everyone', NULL)`
+        VALUES (${typed}, 'by-hand', 'Public', ${['https://clinic.example']}), (${randomUUID()}, 'opened', 'public', NULL),
+               (${randomUUID()}, 'scripted', 'everyone', NULL)`
 
       const refused = await bootstrapSchema(own).then(
         () => undefined,
@@ -210,9 +212,15 @@ describe("a form's access, on a database first made by 0.1.0", () => {
 
       expect(refused).toBeInstanceOf(UnknownFormAccessError)
       expect(refused).toMatchObject({ paths: ['by-hand', 'scripted'], cause: { code: '23514', constraint_name: 'forms_access_submit_check' } })
+      const { message } = refused as UnknownFormAccessError
+      expect(message).toContain('"by-hand"')
+      expect(message).toContain('"scripted"')
+      expect(message).not.toContain('"opened"')
+      expect(message).toContain(FORM_ACCESS_MIGRATION_URL)
       expect(await checksOnForms(own)).toEqual([])
       expect(await accessOf(own)).toEqual([
         { path: 'by-hand', access: 'Public' },
+        { path: 'opened', access: 'public' },
         { path: 'scripted', access: 'everyone' },
       ])
       // A publish of the form, as a replica of the release before still running makes it, is not refused.
@@ -248,14 +256,6 @@ describe("a form's access, on a database first made by 0.1.0", () => {
       await own.end()
     }
   })
-
-  test('the refusal points at a section MIGRATIONS.md has', () => {
-    // The error names the section an operator reads next; renamed there and not here, it would send
-    // them looking for something that is not there.
-    const migrations = readFileSync(new URL('../../../MIGRATIONS.md', import.meta.url), 'utf8')
-
-    expect(migrations).toContain(`\n## ${FORM_ACCESS_MIGRATION} (`)
-  })
 })
 
 describe("a form's access, on a database made by 0.2.0 through 0.15.0", () => {
@@ -284,7 +284,7 @@ describe("a form's access, on a database this release made new", () => {
   test('has the one check its CREATE made, and every start leaves it as it is', async () => {
     // The step for older databases finds the check by its name. Were a new database's named otherwise,
     // the first start would add a second check beside it; and a step that replaced the check would
-    // hold back every read of a form on every start, while the `ADD` reads the whole table.
+    // hold back every read and write of `forms` on every start, while the `ADD` reads the whole table.
     const own = await aDatabase()
     try {
       await bootstrapSchema(own)

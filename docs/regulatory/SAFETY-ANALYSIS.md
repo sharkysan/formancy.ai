@@ -4620,26 +4620,36 @@ start leaves the database exactly as it found it — no check left behind to ref
 before's writes to that row, and the value unchanged, read as private as before. An orchestrator
 restarting the replica meets the same refusal each time until the value is corrected.
 
-*Constraint:* the refusal names the forms, by path, in `UnknownFormAccessError`, with PostgreSQL's
-refusal as its `cause` and the section of `MIGRATIONS.md` to read, which gives the query that finds
+*Constraint:* the refusal names the forms, by path, in `UnknownFormAccessError` — every one in
+`paths`, the first few and a count of the rest in the message — with PostgreSQL's refusal as its
+`cause` and the address of the section of `MIGRATIONS.md` to read, which gives the query that finds
 such a value before an upgrade and two ways to correct one — the access route on a replica of the
 release before, sending the form's allowlist again, or an `UPDATE`
 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)). Held by
 `form-access-check.integration.test.ts`, on real PostgreSQL: on a database holding `'Public'` and
-`'everyone'`, the start is refused naming both forms, leaves no check and both values, and an
-`UPDATE` of the row's `current_version_id`, the write a publish of the release before makes, goes
-through; after one is corrected by the write `PUT /f/:path/access` makes and the other by hand, the
-start makes the check, validated, and the allowlist sent again is kept. Before, the start added the
-check `NOT VALID` and validated it after, and a refused start left it behind: the refused start's
-case failed on it. By `form-access-upgrade.test.ts`, a failure of that statement that is not this
-check's refusal — a connection lost, a lock not had in time, another check — is passed on as it
-came, not named as a stray access.
+`'everyone'` beside a form open to the public, the start is refused naming the two, in `paths` and
+in the message, and not the open one; it leaves no check and every value, and an `UPDATE` of the
+row's `current_version_id`, the write a publish of the release before makes, goes through; after one
+is corrected by the write `PUT /f/:path/access` makes and the other by hand, the start makes the
+check, validated, and the allowlist sent again is kept. Before, the start added the check `NOT
+VALID` and validated it after, and a refused start left it behind: the refused start's case failed
+on it. By `form-access-upgrade.test.ts`, with no database: a failure of that statement that is not
+this check's refusal — a connection lost, a lock not had in time, another check — is passed on as it
+came, not named as a stray access; a failure reading the forms after the refusal leaves the refusal
+the cause, with `paths` `undefined`; the message names the forms, cut short with a count, names none
+where none is left, and its address's anchor stands above this section's heading in `MIGRATIONS.md`.
+By `access-route.test.ts`, that the route clears an allowlist it is not sent, which a public form
+then shows by taking a response from any site, and keeps and enforces one sent again — what the
+advice to send it again rests on.
 
 *Residual:* the upgrade of such a deployment needs a person, and one upgraded unattended stays on
 the release before, or down, until somebody acts. The error is thrown from `openDatabase`, which the
 image's process awaits at the top of `main.ts`, so the process stops on it — read from the code,
-not run. While the first start adds the check it holds every request that reads a form, measured at
-14–24 ms for 100,000 forms on PostgreSQL 17.11.
+not run. While the first start adds the check it holds back every read and every write of `forms` —
+every request that opens, submits to or publishes a form — measured at 14–24 ms for 100,000 forms on
+PostgreSQL 17.11. The message's address is to `main` in the repository, by an anchor
+`MIGRATIONS.md` sets: a test holds the anchor to the section in the file, and GitHub's rendering of
+it was seen through GitHub's own Markdown API, not by opening the page.
 
 ## E — Provenance is lost
 

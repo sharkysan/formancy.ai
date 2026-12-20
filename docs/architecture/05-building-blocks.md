@@ -820,7 +820,8 @@ schema runs on every start: the table, the reading of every draft a page at a ti
 holds, and the keys that come last, each a function of its own. `server/form-access-upgrade.ts` is
 out of `db.ts` for the same kind of reason: `constrainFormAccess` gives a database first made by
 `0.1.0` the check on `forms.access_submit` a newer one has, in one statement, and
-`UnknownFormAccessError` is what a start refused by it says — the forms, by path
+`UnknownFormAccessError`, exported for a host calling `bootstrapSchema`, is what a start refused by
+it says — the forms, by path, and where to read what to do
 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)). `server/header-values.ts` makes a
 response header's value from data — a file's name, a form's path — in what Node will write, and is
 the only place a route may get one from

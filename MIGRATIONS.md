@@ -510,15 +510,18 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+<a name="form-access-on-start"></a>
+
 ## A database first made by 0.1.0 checks a form's access on start (Unreleased)
 
 **The database.** Nothing to run, unless a form's access was ever written other than through the
 server. A database first made by `0.1.0` has `forms.access_submit` without the check a newer one has,
 since the column came to it by an `ADD COLUMN` that carries none. The first start of this release
 adds the check, `forms_access_submit_check`, in one statement that reads every row of `forms` to
-validate it, holding back every request that reads a form meanwhile — measured at 14–24 ms for
-100,000 forms on PostgreSQL 17.11, on 2026-12-20. A database made by `0.2.0` or later has the check
-already, and the start changes nothing there
+validate it, under a lock that holds back every read and every write of `forms` meanwhile — every
+request that opens, submits to or publishes a form waits — measured at 14–24 ms for 100,000 forms on
+PostgreSQL 17.11, on 2026-12-20. A database made by `0.2.0` or later has the check already, and the
+start changes nothing there
 ([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
 
 **If a form's access was ever written by hand**, by a migration or by a fixture, look for a value
@@ -541,15 +544,22 @@ before the upgrade, or after a start refused by it:
   ('authenticated', 'public');`, or one form at a time by `id`.
 
 **A start that meets such a value is refused**, and the server does not start: it throws
-`UnknownFormAccessError`, whose message and `paths` name the forms by path, with PostgreSQL's `check
-constraint "forms_access_submit_check" of relation "forms" is violated by some row`, SQLSTATE
-`23514`, as its `cause`. The start leaves the database as it found it — no check added, no value
-changed — so replicas of the release before go on serving, and going back to it is unaffected.
-**With one replica, the upgrade does not come up** until the value is corrected: correct it in the
-database, or start the release before again and use the route, then start this one.
+`UnknownFormAccessError`, with PostgreSQL's `check constraint "forms_access_submit_check" of
+relation "forms" is violated by some row`, SQLSTATE `23514`, as its `cause`. Its `paths` holds every
+form with such a value, by path; its message names them, or where there are many the first of them
+and how many more, and gives the address of this section. The forms are read after the refusal, so
+the message can read two other ways. If none holds such a value any longer — corrected or removed in
+between, by a replica of the release before or by you — `paths` is empty, and the message names no
+form and says to start again. If reading them fails as well, `paths` is `undefined`, the message says
+what failed, and the `cause` is still PostgreSQL's refusal; the query above finds them. The start
+leaves the database as it found it — no check added, no value changed — so replicas of the release
+before go on serving, and going back to it is unaffected. **With one replica, the upgrade does not
+come up** until the value is corrected: correct it in the database, or start the release before again
+and use the route, then start this one.
 
 **If you call `bootstrapSchema` yourself**, you call it as before; on such a database it now throws
-that error.
+that error, which `@formancy/server` exports, so that a host can tell it from a database that cannot
+be reached and print its `paths`.
 
 ## Replicas starting at once take turns (Unreleased)
 
