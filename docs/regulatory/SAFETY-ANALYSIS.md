@@ -4636,11 +4636,16 @@ VALID` and validated it after, and a refused start left it behind: the refused s
 on it. By `form-access-upgrade.test.ts`, with no database: a failure of that statement that is not
 this check's refusal — a connection lost, a lock not had in time, another check — is passed on as it
 came, not named as a stray access; a failure reading the forms after the refusal leaves the refusal
-the cause, with `paths` `undefined`; the message names the forms, cut short with a count, names none
-where none is left, and its address's anchor stands above this section's heading in `MIGRATIONS.md`.
-By `access-route.test.ts`, that the route clears an allowlist it is not sent, which a public form
-then shows by taking a response from any site, and keeps and enforces one sent again — what the
-advice to send it again rests on.
+the cause, with `paths` `undefined`, the failure kept as `unread` and named in the message by its
+code, never its words, which name the database's address; the message names the forms, cut short
+with a count, names none where none is left, and its address's anchor stands above this section's
+heading in `MIGRATIONS.md`, with no other target of that name. By `access-route.test.ts`, that this
+release's route clears an allowlist it is not sent, which a public form then shows by taking a
+response from any site, and keeps and enforces one sent again. The advice to send it again is for
+the route of the release being upgraded from, which is the same in every release from `0.2.0`
+through `0.15.0` — read from each tag's `setFormAccess`, which writes `allowedOrigins ?? null`, and
+its route, which passes the list only when sent — not run against them. What that route writes to
+the audit log for a cleared list says `unchanged`, a known anomaly in the SOUP declaration.
 
 *Residual:* the upgrade of such a deployment needs a person, and one upgraded unattended stays on
 the release before, or down, until somebody acts. The error is thrown from `openDatabase`, which the

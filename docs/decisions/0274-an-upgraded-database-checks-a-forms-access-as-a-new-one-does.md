@@ -27,17 +27,21 @@
     fails the step as it is told: a failure that is not this check's refusal — a connection lost, a
     lock not had in time, another check — is passed on as it came, and nothing more is read; where
     reading the forms after the refusal fails as well, the start is still refused with
-    `UnknownFormAccessError`, PostgreSQL's refusal its cause, `paths` `undefined` and the failure
-    in the message. Of the error itself: its message names each form and the section's address;
+    `UnknownFormAccessError`, PostgreSQL's refusal its cause, `paths` `undefined`, the failure kept
+    as `unread` and named in the message by its code alone, not by its words, which name the
+    database's address. Of the error itself: its message names each form and the section's address;
     past `PATHS_NAMED` forms it names that many and counts the rest, with `paths` holding all; with
     none left it prints no empty list. The address's anchor stands once in `MIGRATIONS.md`, directly
-    above this section's heading, and the address is in the repository `@formancy/server`'s
-    `package.json` names.
+    above this section's heading, no other element's `id` and no heading's own anchor has its name,
+    and the address is in the repository `@formancy/server`'s `package.json` names.
   - **`packages/server/src/access-route.test.ts`**, through `createApp` with the memory storage: on a
     form with an origin allowlist, `PUT /f/:path/access` sent the list again keeps it, and in force —
     a response from the site on it is taken, one from another refused; sent none, it clears it, and
-    a response from any site is taken. What `MIGRATIONS.md` tells an operator correcting the access
-    through that route rests on these.
+    a response from any site is taken. That is this release's route. `MIGRATIONS.md` sends an
+    operator to the route of the release they upgrade from, where it is the same in every release
+    from `0.2.0` through `0.15.0` — read from each tag's `setFormAccess`, which writes
+    `allowedOrigins ?? null`, and its route, which passes the list only when sent — not run against
+    them.
   - Each part of the change was then bent, one at a time, and a case failed. The check added
     whether or not it is there: six cases, `constraint "forms_access_submit_check" for relation
     "forms" already exists`. Dropped and added again by each start: the second start's, the new
@@ -50,8 +54,9 @@
     open form among those named. The message replaced by one naming nothing: four cases of the unit
     file and the refused start's. A failure reading the forms thrown as it came, the list not cut
     short, no message for an empty list, another anchor in the address, the anchor set above another
-    section or twice: one case each. The heading renamed as a release renames it: every case still
-    passes, as it should. In the route, the allowlist kept when left out: the case that clears it;
+    section or twice, the read failure's words in the message, the failure not kept as `unread`, an
+    `id` of the anchor's name elsewhere in the file, a heading whose own anchor is that name: one
+    case each. The heading renamed as a release renames it: every case still passes, as it should. In the route, the allowlist kept when left out: the case that clears it;
     the list sent dropped: all three.
   - Read, not run: that every release from `0.2.0` through `0.15.0` adds the column by the same
     statement, with no check, and makes `forms` new by the same `CREATE`, from each tag's `db.ts`.
@@ -93,10 +98,12 @@ gives the address of the section of `MIGRATIONS.md` to read next: neither the pa
 ships that file, so the address is the repository's, by an anchor the file sets above the section,
 since the heading's own changes when a release writes its version over `(Unreleased)`. Read after the
 refusal, the forms may be none by then, corrected in between, and the message then names none and
-says to start again; where reading them fails, `paths` is `undefined`, the message says what failed,
-and the refusal stays the cause. `@formancy/server` exports the error, for a host that calls
-`bootstrapSchema` itself. The start does not correct the value. Only that refusal is named so; any
-other failure of the statement is passed on as it came.
+says to start again; where reading them fails, `paths` is `undefined`, `unread` holds what failed, the
+message names it by its code alone, since a driver's words name the database's address, as the log
+never writes them ([0168](0168-the-log-is-built-from-a-list-of-fields.md)), and the refusal stays the
+cause. `@formancy/server` exports the error for a host that calls `bootstrapSchema` itself to catch;
+only the start makes one, and its constructor is not part of the API. The start does not correct the
+value. Only that refusal is named so; any other failure of the statement is passed on as it came.
 
 **No `duplicate_object` is caught**, unlike 0270's step. That catch was written for two starts at
 once, which since [0272](0272-starts-that-make-the-schema-at-once-take-turns.md) take turns; this
@@ -125,7 +132,9 @@ takes no lock on `forms`, observed in `pg_locks`.
 **What it does not do.** It does not say what a stray value meant, nor correct one. It does not
 compare the rest of an upgraded database's catalogue with a new one's: no test does, and that no
 other constraint differs is read from the tags, above. A replica of `0.15.0` or earlier does not run
-it.
+it. It does not correct what the audit log records when the access route clears an allowlist, which
+the remedy through that route meets: the entry says `unchanged`, in every release from `0.2.0` and
+on `main` as it is, a known anomaly the SOUP declaration lists.
 
 ## Alternatives considered
 

@@ -1,4 +1,5 @@
 import type postgres from 'postgres'
+import { described } from './server-log.js'
 
 /** The check on `forms.access_submit`, by the name a new database's `CREATE` gives it. */
 const CHECK = 'forms_access_submit_check'
@@ -27,28 +28,39 @@ export type FormsFound = { readonly paths: readonly string[] } | { readonly unre
 /**
  * A start refused because forms hold an access the check refuses, naming them by path, so that an
  * operator can correct each without first finding them. PostgreSQL's refusal is the `cause`, whatever
- * reading the forms after it found.
+ * reading the forms after it found. A host catches it and reads `paths`, `unread` and `cause`.
  */
 export class UnknownFormAccessError extends Error {
   override readonly name = 'UnknownFormAccessError'
   /**
    * The forms whose `access_submit` is neither `authenticated` nor `public`, by path, every one. Empty
    * where none held one by the time they were read, changed or removed since the check refused it;
-   * `undefined` where reading them failed, which the message says.
+   * `undefined` where reading them failed, and `unread` is what failed.
    */
   readonly paths: readonly string[] | undefined
+  /**
+   * What failed reading the forms after the refusal, where that failed, as it was thrown. The message
+   * names it by its code alone: a driver's words name the database's address, which the log never
+   * writes either ([0168](../../../docs/decisions/0168-the-log-is-built-from-a-list-of-fields.md)).
+   */
+  readonly unread: unknown
 
+  /**
+   * @internal The start makes this error, not a host, and what it is given may change in any release:
+   * `FormsFound` is not exported from the package.
+   */
   constructor(found: FormsFound, cause: unknown) {
     super(`The check on forms.access_submit refused a value a form held, so the schema was not made. ${nextStep(found)}`, { cause })
     this.paths = 'paths' in found ? found.paths : undefined
+    this.unread = 'unread' in found ? found.unread : undefined
   }
 }
 
 /** What the message tells the operator to do, by what reading the forms found. */
 function nextStep(found: FormsFound): string {
   if (!('paths' in found)) {
-    const reason = found.unread instanceof Error ? found.unread.message : String(found.unread)
-    return `Which forms hold one could not be read (${reason}); ${FORM_ACCESS_MIGRATION_URL} has the query that finds them.`
+    const { kind, code } = described(found.unread)
+    return `Which forms hold one could not be read (${code ?? kind ?? 'not an Error'}); ${FORM_ACCESS_MIGRATION_URL} has the query that finds them.`
   }
   const { paths } = found
   if (paths.length === 0) {

@@ -180,10 +180,12 @@ every start from `0.2.0` through `0.15.0` left after it, by those releases' own 
 database made by `0.2.0` or later always had the check. Every start now gives such a database the
 check a new one has, by the same name, in one statement that adds it and reads every row to validate
 it. **A start on a database holding a value the check refuses is refused**, with
-`UnknownFormAccessError`, which `@formancy/server` exports for a host calling `bootstrapSchema`: its
-`paths` holds every such form, its message names them, the first few where there are many, and gives
-the address of the section of `MIGRATIONS.md` to read, since neither the package nor the image ships
-that file. The start leaves the database as it found it — no check added, no value corrected — so
+`UnknownFormAccessError`, which `@formancy/server` exports for a host calling `bootstrapSchema` to
+catch, its constructor not part of the API: its `paths` holds every such form, its message names
+them, the first few where there are many, and gives the address of the section of `MIGRATIONS.md` to
+read, since neither the package nor the image ships that file. Where reading the forms fails, the
+message names what failed by its code alone, since a driver's words name the database's address, and
+`unread` holds it. The start leaves the database as it found it — no check added, no value corrected — so
 going back to the release before is unaffected. With one replica, the upgrade does not come up until
 somebody corrects the value; `MIGRATIONS.md` has the query that finds such a value before upgrading,
 and two ways to correct one. The first start on such a database holds back every read and every

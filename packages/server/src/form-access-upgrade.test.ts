@@ -32,6 +32,17 @@ async function failureOf(pending: Promise<unknown>): Promise<unknown> {
   }
 }
 
+/**
+ * The anchor GitHub gives a Markdown heading line: its words in lower case, without punctuation but
+ * `-` and `_`, spaces made `-`.
+ */
+const githubAnchor = (line: string): string =>
+  line
+    .replace(/^#+ /, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
+    .replaceAll(' ', '-')
+
 /** PostgreSQL refusing to add the check, as the driver reports it. */
 const refusal = (): Error =>
   Object.assign(new Error('check constraint "forms_access_submit_check" of relation "forms" is violated by some row'), {
@@ -57,17 +68,23 @@ describe('a start whose check on the access fails', () => {
     // The read after the refusal is a second trip to the database, which can fail on its own — a
     // connection lost in between. Thrown as it came, that failure would take the refusal's place, and
     // the start would read as a lost connection that a restart cures, when every restart meets the
-    // same refusal. What failed reading is in the message; which forms, the query MIGRATIONS.md gives.
+    // same refusal. What failed reading is on the error as it was thrown, and named in the message by
+    // its code alone: the driver's words name the database's address, which a message printed to
+    // whoever reads the process's output must not carry, as the log does not (0168). Which forms,
+    // the query MIGRATIONS.md gives.
     const refused = refusal()
-    const lost = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })
+    const lost = Object.assign(new Error('connect ECONNREFUSED 10.1.2.3:5432'), { code: 'ECONNREFUSED' })
     const { session, ran } = aSession(refused, lost)
 
     const failure = await failureOf(constrainFormAccess(session))
 
     expect(failure).toBeInstanceOf(UnknownFormAccessError)
     expect(failure).toMatchObject({ paths: undefined, cause: refused })
-    expect((failure as Error).message).toContain(lost.message)
-    expect((failure as Error).message).toContain(FORM_ACCESS_MIGRATION_URL)
+    expect((failure as UnknownFormAccessError).unread).toBe(lost)
+    const { message } = failure as Error
+    expect(message).toContain('ECONNREFUSED')
+    expect(message).not.toContain('10.1.2.3')
+    expect(message).toContain(FORM_ACCESS_MIGRATION_URL)
     expect(ran).toHaveLength(2)
   })
 
@@ -125,8 +142,9 @@ describe("the refused start's message", () => {
     // The address the message gives. A fragment no element of the file has opens the file at its top,
     // hundreds of lines above the section; the heading's own anchor changes when a release writes
     // its version in place of `(Unreleased)`, so the file sets one that does not, and it must sit on
-    // this section and on no other. A repository other than the package's sends the operator to
-    // somebody else's file.
+    // this section and on no other — nor share its name with another element's `id`, or with the
+    // anchor GitHub makes of another heading, either of which a browser may scroll to instead. A
+    // repository other than the package's sends the operator to somebody else's file.
     const migrations = readFileSync(new URL('../../../MIGRATIONS.md', import.meta.url), 'utf8')
     const { repository } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { repository: { url: string } }
     const [address, fragment] = FORM_ACCESS_MIGRATION_URL.split('#')
@@ -136,5 +154,12 @@ describe("the refused start's message", () => {
     expect(migrations.split(anchor)).toHaveLength(2)
     const below = migrations.slice(migrations.indexOf(anchor) + anchor.length).trimStart()
     expect(below.startsWith(`## ${FORM_ACCESS_MIGRATION} (`)).toBe(true)
+    expect(migrations.match(new RegExp(`\\b(?:name|id)\\s*=\\s*["']${fragment}["']`, 'g'))).toHaveLength(1)
+    expect(
+      migrations
+        .split('\n')
+        .filter((line) => /^#{1,6} /.test(line))
+        .map(githubAnchor),
+    ).not.toContain(fragment)
   })
 })

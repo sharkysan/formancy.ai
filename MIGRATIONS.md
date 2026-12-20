@@ -539,7 +539,8 @@ before the upgrade, or after a start refused by it:
   you are upgrading from, as somebody allowed to publish, with `{ "submit": "authenticated" }` or
   `"public"`. **Send the form's `allowedOrigins` again** if it has any: the route sets what it is not
   sent to none, which turns the form's origin allowlist off. The change is written to the audit log
-  as `form.access.changed`, as any change of access is.
+  as `form.access.changed`, as any change of access is; its detail records the allowlist as
+  `unchanged` even when it was cleared, a defect of every release from `0.2.0`, not fixed yet.
 - **In the database:** `UPDATE forms SET access_submit = 'authenticated' WHERE access_submit NOT IN
   ('authenticated', 'public');`, or one form at a time by `id`.
 
@@ -550,16 +551,18 @@ form with such a value, by path; its message names them, or where there are many
 and how many more, and gives the address of this section. The forms are read after the refusal, so
 the message can read two other ways. If none holds such a value any longer — corrected or removed in
 between, by a replica of the release before or by you — `paths` is empty, and the message names no
-form and says to start again. If reading them fails as well, `paths` is `undefined`, the message says
-what failed, and the `cause` is still PostgreSQL's refusal; the query above finds them. The start
-leaves the database as it found it — no check added, no value changed — so replicas of the release
-before go on serving, and going back to it is unaffected. **With one replica, the upgrade does not
-come up** until the value is corrected: correct it in the database, or start the release before again
-and use the route, then start this one.
+form and says to start again. If reading them fails as well, `paths` is `undefined`, the message
+names what failed by its code alone, such as `ECONNREFUSED`, since a driver's words name the
+database's address, `unread` holds it as it was thrown, and the `cause` is still PostgreSQL's
+refusal; the query above finds the forms. The start leaves the database as it found it — no check
+added, no value changed — so replicas of the release before go on serving, and going back to it is
+unaffected. **With one replica, the upgrade does not come up** until the value is corrected: correct
+it in the database, or start the release before again and use the route, then start this one.
 
 **If you call `bootstrapSchema` yourself**, you call it as before; on such a database it now throws
-that error, which `@formancy/server` exports, so that a host can tell it from a database that cannot
-be reached and print its `paths`.
+that error, which `@formancy/server` exports for catching, so that a host can tell it from a database
+that cannot be reached and print its `paths`. Only the start makes one: its constructor is not part
+of the API.
 
 ## Replicas starting at once take turns (Unreleased)
 

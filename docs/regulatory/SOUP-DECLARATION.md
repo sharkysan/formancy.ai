@@ -473,6 +473,21 @@ naming the forms by path, and leaves the database as it found it until somebody 
 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md);
 SAFETY-ANALYSIS C2, D23).
 
+**`@formancy/server` from `0.2.0` through `0.15.0`, and on `main` after it as it is, records a change
+of a form's access that clears its origin allowlist as leaving the allowlist `unchanged`.**
+`PUT /f/:path/access` sent without `allowedOrigins` sets the form's allowlist to none, so a public
+form then takes a response from any site; the `form.access.changed` entry it writes to the audit log
+has `allowedOrigins: 'unchanged'` in its detail. Somebody reading the audit log for when a form was
+opened to every site finds it recorded nowhere: the entry names the change of access, not the list
+it cleared. Read from each tag's code — the route in `app.ts` through `0.4.0`, in `routes/access.ts`
+from `0.5.0` — not run against a release. On `main`'s code after `0.15.0`, that the route clears the
+list is held by `access-route.test.ts`; the entry's detail was observed once, on 2026-12-20, through
+`createApp` with the memory storage and `GET /audit`, not by a test. The upgrade past `0.15.0` of a
+database first made by `0.1.0` that holds a stray access sends an operator down this route, and
+`MIGRATIONS.md` says what the entry records there
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)). Not
+fixed.
+
 **`@formancy/angular` from `0.2.0`, and `@formancy/builder-angular` from its first release, `0.3.0`,
 through `0.15.0`, import `@angular/common` without declaring it.** Their shipped code imports
 `NgTemplateOutlet` and `NgComponentOutlet` from it, which ng-packagr leaves for the application's

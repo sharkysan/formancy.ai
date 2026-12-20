@@ -9,11 +9,14 @@ import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js
  * ([0044](../../../docs/decisions/0044-access-outside-the-document.md)).
  *
  * What these hold is what the route writes of a form's origin allowlist for a body that sends one
- * and for one that leaves it out. `MIGRATIONS.md` tells an operator correcting a form's access
- * through this route, to let a start of a release after `0.15.0` through
+ * and for one that leaves it out, in this release. `MIGRATIONS.md` tells an operator correcting a
+ * form's access, to let a start of a release after `0.15.0` through
  * ([0274](../../../docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)),
- * to send the allowlist again because the route clears what it is not sent; these are what that
- * advice rests on. What the audit records of it is not held here.
+ * to use this route on the release they upgrade from and to send the allowlist again, because the
+ * route clears what it is not sent. There it is the same in every release from `0.2.0` through
+ * `0.15.0` — `setFormAccess` writes `allowedOrigins ?? null` and the route passes the list only when
+ * sent — read from each tag's code, not run against them. What the audit records of it is not held
+ * here: it records a cleared list as `unchanged`, a known anomaly the SOUP declaration lists.
  */
 const ROOT = { email: 'root@test.ch', password: 'root-password-1' }
 const CLINIC = 'https://clinic.example'
