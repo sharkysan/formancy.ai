@@ -596,7 +596,11 @@ Each module also has a page of this site's own, `/products/data/`, `/products/re
 The pages are one layout, `src/product-page.tsx`, over one file of words per module in
 `src/products/`, which say what the module makes and does, its status and its terms, and leave
 what it does not do yet to the module's own pages, which they link
-([0245](../decisions/0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md));
+([0245](../decisions/0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md)),
+each dated by the day it was read; `scripts/product-releases.mjs`, run daily by
+`.github/workflows/product-pages.yml`, compares the release each served page names with its
+module's latest, its repository read from `src/paid-modules.json`
+([0273](../decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md));
 each card and each page draws the module's example with the same component in
 `src/module-examples/`, in HTML and CSS, a `card` crop for the one and a `page` crop for the
 other. Report's carries its sample's own Swiss QR Code, an SVG that `swiss-qr-code.tsx` encodes

@@ -4,7 +4,9 @@ import type { Product } from './product.js'
 import { github } from './product.js'
 
 /**
- * `/products/data/` (0242), read from formancy.ai-data on 2026-11-25 at 0.5.0's `main`:
+ * `/products/data/` (0242), read from formancy.ai-data on 2026-11-25 at 0.5.0's `main`, and
+ * again on 2026-12-20 at `main` after 0.6.0, for its release, a file of records and a lookup
+ * narrowed by another field (0273):
  * each capability names what its README, `docs/guide/capabilities.md` and the files under
  * `packages/data-core/src` and `packages/data-server/src` do today. Each is said as a buyer
  * would ask it; the guide that `further` links says it in full. What it does not do yet its
@@ -59,7 +61,7 @@ export const DATA: Product = {
       label: 'Lists, lookups and child records',
       detail:
         'People page, search, sort and filter the records they may see, and keep views of their own. A lookup offers only the rows a person may ' +
-        'choose, and child rows sit in tabs beside their parent.',
+        'choose, such as active customers only, or the towns of the region already picked. Child rows sit in tabs beside their parent.',
     },
     {
       label: 'Saves that overwrite nobody',
@@ -74,10 +76,10 @@ export const DATA: Product = {
         'ones they chose, in one transaction and never twice for one request.',
     },
     {
-      label: 'CSV exports, bulk changes and deletes',
+      label: 'CSV files in and out, bulk changes and deletes',
       detail:
-        'People download what their list shows as one CSV file, whole or not at all, and change or delete the records they chose on a page in ' +
-        'one go. They are told what became of each.',
+        'People download what their list shows as one CSV file, whole or not at all, and create records from a CSV file, each line checked ' +
+        'first. They change or delete the records they chose on a page in one go, and are told what became of each.',
     },
     {
       label: 'Schema changes caught before they break a form',
@@ -110,6 +112,8 @@ export const DATA: Product = {
     'Status workflows such as draft, placed, shipped, where each move is allowed only to named roles',
     'An “approve” or “ship” button that runs a stored procedure your DBA already wrote',
     'A clerk downloading exactly the records they may see as CSV',
+    'A supplier’s CSV file turned into records, each line checked first',
+    'A visit whose town is picked only from the towns of its region',
     'Checking what a schema migration does to every published form before it goes live',
     'An administrator browsing any table or view’s rows as the connection’s account sees them',
   ],
@@ -131,11 +135,14 @@ export const DATA: Product = {
     </>,
   ],
   release: {
-    version: '0.5.0',
-    date: '2026-11-22',
+    version: '0.6.0',
+    date: '2026-12-12',
     preview: false,
-    said: 'Its fifth release. The examples page and the live demo are deployed from the repository’s main branch, not from a release.',
+    said:
+      'This page describes the repository’s main branch, which can hold work the next release will bring. The examples page and the live ' +
+      'demo are deployed from it too.',
   },
+  readOn: '2026-12-20',
   licence: {
     line: 'Formancy Data Source-Available Licence, Version 1.1, in force from 11 October 2026. Not reviewed by a lawyer.',
     rows: [

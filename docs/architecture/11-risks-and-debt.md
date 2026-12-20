@@ -428,10 +428,13 @@ checks it again when they change.
 **The modules' product pages describe three other repositories in detail, and nothing here
 reads them** ([0242](../decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)).
 What `/products/data/`, `/products/report/` and `/products/health/`, and the landing page's
-cards, say each module does, its release and its licence, were read from
-each repository on 2026-11-25, and the pages say so beside them. The first release of a module
-after that can make some of it wrong, and no gate fails: the pages are read again by hand
-when a module releases. The examples' values are the modules' own fixtures, copied, and go
+cards, say each module does, its release and its licence, were read from each repository by
+hand, and each page and the cards say on what day. A module's release can make some of it
+wrong, and no gate fails. Since 2026-12-20 a scheduled run fails the morning after a page's
+release falls behind its module's; what the module does, and the release's date, are still
+read again by hand, and a page can name the latest release and miss what it brought
+([0273](../decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)). Formancy Data's page said 0.5.0 from 12 to 20 December 2026, when
+0.6.0 had been released, which is what that run is for. The examples' values are the modules' own fixtures, copied, and go
 stale the same way. Report's draws its sample's Swiss QR Code from a payload read from Report on
 2026-11-26 and encoded with uqr pinned at Report's version: the tests hold the code and the slip's
 words to that payload, and the modules to a fingerprint of Report's published picture taken that

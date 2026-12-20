@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Backdrop, SiteBar, SiteFooter } from './chrome.js'
 import type { Product } from './products/product.js'
-import { READ_ON, TERMS, askAbout, github, longDate } from './products/product.js'
+import { TERMS, askAbout, github, longDate } from './products/product.js'
 import './product-page.css'
 
 /**
@@ -136,7 +136,7 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
             {product.release.preview && <span className="product-preview">developer preview</span>}
           </p>
           <p>{product.release.said}</p>
-          <Dated />
+          <Dated readOn={product.readOn} />
         </Part>
 
         <Part id="terms" title="Terms">
@@ -216,11 +216,11 @@ function Offer({ name, className, children }: { name: string; className: string;
   )
 }
 
-/** When what a part says was read, since nothing here reads it again. */
-function Dated(): ReactElement {
+/** When what the page says was read from the module's repository, since nothing here reads most of it again (0273). */
+function Dated({ readOn }: { readonly readOn: string }): ReactElement {
   return (
     <p className="product-dated">
-      Read from the module’s repository on <time dateTime={READ_ON}>{longDate(READ_ON)}</time>.
+      Read from the module’s repository on <time dateTime={readOn}>{longDate(readOn)}</time>.
     </p>
   )
 }

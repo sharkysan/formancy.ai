@@ -10,6 +10,13 @@ later.
 
 ## Unreleased
 
+**Changed, on formancy.ai: a product page is dated by its own reading, and a daily check compares
+the release it names with its module's latest.** Formancy Data's page still said 0.5.0 on
+2026-12-20, after 0.6.0 was released on 2026-12-12, and nothing failed. It is read again: 0.6.0, records created from a CSV
+file, and a lookup narrowed by another field. A workflow reads each served page's release every
+morning and fails when it is not the module's latest on GitHub. No `@formancy/*` package changes
+([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
+
 **Fixed: a response sent while the file collector ran could be answered `201` and then lose its
 attachment, in every release from `0.2.0` through `0.15.0`.** A pass of the collector read the files
 nobody had claimed that were a day old, removed their bytes one at a time, and then deleted their

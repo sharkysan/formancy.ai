@@ -5,8 +5,10 @@ import type { Page } from '../chrome.js'
  * What a paid module's product page says (0242), one file per module beside this one, and
  * one layout, `product-page.tsx`, that draws each of them in the site's shell.
  *
- * Nothing in this repository can read those modules' repositories, so nothing here checks
- * what the pages say about them: it was read from each on `READ_ON`, and the pages say so.
+ * Nothing in a pull request here can read those modules' repositories, so nothing here checks
+ * what the pages say about them: each was read from its module on its own `readOn`, and the
+ * page says so (0273). The release a page names is read again once a day, from the page
+ * formancy.ai serves, by `scripts/product-releases.mjs`.
  * What is held here is the shape — every module link beside its terms, HL7's sentence on a
  * page that names HL7, the head each page's `index.html` carries — in `product-page.test.tsx`.
  *
@@ -14,7 +16,7 @@ import type { Page } from '../chrome.js'
  * and the page links them (0245).
  */
 
-/** The day the modules' pages, and the landing page's section, were read from each module's repository. */
+/** The day the landing page's section was read from each module's repository; each product page has its own `readOn` (0273). */
 export const READ_ON = '2026-11-25'
 
 /** HL7's own sentence, as Formancy Health's NOTICE quotes it, owed by every page that names HL7 or FHIR. */
@@ -52,6 +54,8 @@ export interface Product {
   /** Another paid module this one works with, linked in a group named by that module's terms, not this one's. */
   readonly related?: { readonly name: string; readonly link: Link }
   readonly release: { readonly version: string; readonly date: string; readonly preview: boolean; readonly said: string }
+  /** The day what the page says was read from the module's repository, `YYYY-MM-DD`, which the page dates itself by (0273). */
+  readonly readOn: string
   readonly licence: {
     readonly line: string
     readonly rows: ReadonlyArray<readonly [use: string, terms: string]>

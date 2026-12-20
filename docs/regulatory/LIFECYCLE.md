@@ -319,6 +319,13 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   run with the workflow's secrets. `apps/docs/src/workflow-actions.test.ts` reads
   every workflow and fails on a third-party action named by tag; GitHub's own
   `actions/*` and `github/*` are exempt.
+- **A scheduled check, not a gate.** `product-pages.yml` runs once a day and on
+  demand, never on a pull request, and fails when a paid module's product page,
+  as formancy.ai serves it, names another release than the module's latest on
+  GitHub, or when either cannot be read. A module is released from another
+  repository, so nothing in a pull request here can see the page fall behind;
+  the run says so the morning after
+  ([0273](../decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
 - **The publishing token.** `NPM_TOKEN` is a secret of the `npm` environment, not
   of the repository, so GitHub hands it only to a job that names the environment
   ([0176](../decisions/0176-the-npm-token-is-a-secret-of-the-npm-environment.md)).

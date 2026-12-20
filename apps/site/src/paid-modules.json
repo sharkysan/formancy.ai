@@ -1,18 +1,21 @@
 [
   {
     "name": "Formancy Data",
+    "repository": "formancy.ai-data",
     "product": "/products/data/",
     "pages": ["https://formancy.ai/data/examples/", "https://formancy.ai/data/demo/"],
     "sitemaps": []
   },
   {
     "name": "Formancy Report",
+    "repository": "formancy.ai-report",
     "product": "/products/report/",
     "pages": [],
     "sitemaps": ["https://formancy.ai/report/sitemap.xml"]
   },
   {
     "name": "Formancy Health",
+    "repository": "formancy.ai-health",
     "product": "/products/health/",
     "pages": ["https://formancy.ai/health/"],
     "sitemaps": []
