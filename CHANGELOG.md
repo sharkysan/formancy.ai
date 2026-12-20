@@ -168,6 +168,31 @@ it now reads every package, an import of a `node:` built-in aside, and on `0.15.
 naming `@angular/common` in both
 ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
+**Fixed: on a database first made by `0.1.0`, a form's access kept any value written to it, in every
+release from `0.2.0` through `0.15.0`.** `forms.access_submit` arrived in `0.2.0` with a check
+refusing anything but `authenticated` and `public` — in the `CREATE`, which reaches only a new
+database. One made by `0.1.0` gained the column from an `ADD COLUMN IF NOT EXISTS` that carries no
+check, and no later start added one, so a value written there by hand, `'Public'`, was kept. The
+server reads anything but `public` as private, so no such value opened a form; but the database kept
+what a new one refuses, under a comment saying the database keeps a form private by default.
+Reproduced on 2026-12-20 on PostgreSQL 17.11, with `forms` in the shape `0.1.0` made and in the one
+every start from `0.2.0` through `0.15.0` left after it, by those releases' own statements; a
+database made by `0.2.0` or later always had the check. Every start now gives such a database the
+check a new one has, by the same name, in one statement that adds it and reads every row to validate
+it. **A start on a database holding a value the check refuses is refused**, with
+`UnknownFormAccessError`, which `@formancy/server` exports for a host calling `bootstrapSchema` to
+catch, its constructor not part of the API: its `paths` holds every such form, its message names
+them, the first few where there are many, and gives the address of the section of `MIGRATIONS.md` to
+read, since neither the package nor the image ships that file. Where reading the forms fails, the
+message names what failed by its code alone, since a driver's words name the database's address, and
+`unread` holds it. The start leaves the database as it found it — no check added, no value corrected — so
+going back to the release before is unaffected. With one replica, the upgrade does not come up until
+somebody corrects the value; `MIGRATIONS.md` has the query that finds such a value before upgrading,
+and two ways to correct one. The first start on such a database holds back every read and every
+write of `forms` — every request that opens, submits to or publishes a form — while the check reads
+the table, measured at 14–24 ms for 100,000 forms
+([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
 ## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule

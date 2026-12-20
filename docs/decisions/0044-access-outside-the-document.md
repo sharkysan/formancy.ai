@@ -13,6 +13,16 @@
   `'authenticated'` in the DDL with a `CHECK` constraint, so a row inserted by
   a migration or a fixture is private too.
 
+> **Corrected on 2026-12-20.** The check held only on a database made by `0.2.0`
+> or later. On one first made by `0.1.0`, every release from `0.2.0` through
+> `0.15.0` added the column by `ADD COLUMN IF NOT EXISTS`, which carries no
+> check, so a value typed by hand there was kept — read as private, so it opened
+> no form. Read from each tag's code; reproduced on `main`'s code after
+> `0.15.0`. Since then every start adds the same check to such a database,
+> validated, or is refused naming the forms whose value it refuses, held by
+> `packages/server/src/form-access-check.integration.test.ts`
+> ([0274](0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
 ## Context
 
 Anonymous submission is the highest-risk surface in the product, so a form must
