@@ -510,6 +510,60 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+<a name="form-access-on-start"></a>
+
+## A database first made by 0.1.0 checks a form's access on start (Unreleased)
+
+**The database.** Nothing to run, unless a form's access was ever written other than through the
+server. A database first made by `0.1.0` has `forms.access_submit` without the check a newer one has,
+since the column came to it by an `ADD COLUMN` that carries none. The first start of this release
+adds the check, `forms_access_submit_check`, in one statement that reads every row of `forms` to
+validate it, under a lock that holds back every read and every write of `forms` meanwhile — every
+request that opens, submits to or publishes a form waits — measured at 14–24 ms for 100,000 forms on
+PostgreSQL 17.11, on 2026-12-20. A database made by `0.2.0` or later has the check already, and the
+start changes nothing there
+([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
+**If a form's access was ever written by hand**, by a migration or by a fixture, look for a value
+the check refuses before you upgrade:
+
+```sql
+SELECT id, path, access_submit, allowed_origins FROM forms WHERE access_submit NOT IN ('authenticated', 'public');
+```
+
+Every release from `0.2.0` has read such a value as `authenticated`, so correcting it to
+`authenticated` keeps the form as it has been served; `public` opens it. Either way, correct it
+before the upgrade, or after a start refused by it:
+
+- **Through the server, with no database console:** `PUT /f/:path/access` on a replica of the release
+  you are upgrading from, as somebody allowed to publish, with `{ "submit": "authenticated" }` or
+  `"public"`. **Send the form's `allowedOrigins` again** if it has any: the route sets what it is not
+  sent to none, which turns the form's origin allowlist off. The change is written to the audit log
+  as `form.access.changed`, as any change of access is; its detail records the allowlist as
+  `unchanged` even when it was cleared, a defect of every release from `0.2.0`, not fixed yet.
+- **In the database:** `UPDATE forms SET access_submit = 'authenticated' WHERE access_submit NOT IN
+  ('authenticated', 'public');`, or one form at a time by `id`.
+
+**A start that meets such a value is refused**, and the server does not start: it throws
+`UnknownFormAccessError`, with PostgreSQL's `check constraint "forms_access_submit_check" of
+relation "forms" is violated by some row`, SQLSTATE `23514`, as its `cause`. Its `paths` holds every
+form with such a value, by path; its message names them, or where there are many the first of them
+and how many more, and gives the address of this section. The forms are read after the refusal, so
+the message can read two other ways. If none holds such a value any longer — corrected or removed in
+between, by a replica of the release before or by you — `paths` is empty, and the message names no
+form and says to start again. If reading them fails as well, `paths` is `undefined`, the message
+names what failed by its code alone, such as `ECONNREFUSED`, since a driver's words name the
+database's address, `unread` holds it as it was thrown, and the `cause` is still PostgreSQL's
+refusal; the query above finds the forms. The start leaves the database as it found it — no check
+added, no value changed — so replicas of the release before go on serving, and going back to it is
+unaffected. **With one replica, the upgrade does not come up** until the value is corrected: correct
+it in the database, or start the release before again and use the route, then start this one.
+
+**If you call `bootstrapSchema` yourself**, you call it as before; on such a database it now throws
+that error, which `@formancy/server` exports for catching, so that a host can tell it from a database
+that cannot be reached and print its `paths`. Only the start makes one: its constructor is not part
+of the API.
+
 ## Replicas starting at once take turns (Unreleased)
 
 **The database.** Nothing to run. Every start of this release takes an advisory lock for as long as

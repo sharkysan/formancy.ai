@@ -2645,11 +2645,29 @@ connections from.
 management plane requires authentication and the public plane is separate. A
 form is **private until opened**, and an origin allowlist — when set — is
 matched exactly, with a missing `Origin` header refused
-([0044](../decisions/0044-access-outside-the-document.md)).
+([0044](../decisions/0044-access-outside-the-document.md)). The server reads
+any access but `public` as `authenticated`, and **the database refuses any
+other than those two**, by a check, so that a row written around the server —
+by hand, a migration, a fixture — is refused rather than kept: a new database
+has it from its `CREATE`, and every start gives one first made by `0.1.0` the
+same check, validated, in one statement — or is refused while a row holds a
+value it refuses, correcting none (D23)
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+Held by `form-access-check.integration.test.ts`, on real PostgreSQL: `forms` in
+the shape `0.1.0` made and in the one every start through `0.15.0` left after
+it, then started by this release, refuses `'Public'` written by an `INSERT` and
+an `UPDATE` (`23514`) and has a new database's check, validated; a second start
+leaves it as it is, and so does a start on a database made by `0.2.0` through
+`0.15.0`, whose inline check is the one the step looks for. Before, on both
+earlier shapes the `INSERT` of `'Public'` was accepted.
 
 *Residual:* **no release has multi-tenancy**. Authorisation is per-user and
 per-form, and there is no tenant boundary. A deployment serving more than one
-organisation must provide that boundary itself.
+organisation must provide that boundary itself. **Every release from `0.2.0`
+through `0.15.0` left a database first made by `0.1.0` without the check**, so a
+value written there around the server was kept — read as private, so it opened
+no form (SOUP *Known anomalies*). A role that owns the table can drop the
+check, as it can any constraint.
 
 A form opened read-only to show a record
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides
@@ -4585,6 +4603,58 @@ from the database** — its host gone, the network split — leaves its session,
 server until TCP keepalive finds the client gone: about two hours by the operating system's default,
 since `tcp_keepalives_idle` is 0 unless a deployment sets it, and every start waits that long. A
 connection closed takes its lock with it at once. Read from PostgreSQL's documentation, not run.
+
+### D23. An upgrade does not start because a form's access holds a value the database refuses
+
+*How it arises:* a database first made by `0.1.0` has `forms.access_submit` with no check, and every
+release from `0.2.0` through `0.15.0` kept whatever was written there around the server — by hand, by
+a migration, by a fixture — such as `'Public'` (C2). The first start of a release after `0.15.0`
+gives the column the check a newer database has, which refuses that row, and the start is refused:
+its replica serves nobody.
+
+*Severity:* with one replica, the deployment does not come up on the new release until somebody
+corrects the value or starts the release before again; with replicas of the release before still
+running, they go on serving, as before. No data is lost or altered, and going back is unaffected:
+the check is added, and validated, by one statement, which PostgreSQL refuses whole, so the refused
+start leaves the database exactly as it found it — no check left behind to refuse the release
+before's writes to that row, and the value unchanged, read as private as before. An orchestrator
+restarting the replica meets the same refusal each time until the value is corrected.
+
+*Constraint:* the refusal names the forms, by path, in `UnknownFormAccessError` — every one in
+`paths`, the first few and a count of the rest in the message — with PostgreSQL's refusal as its
+`cause` and the address of the section of `MIGRATIONS.md` to read, which gives the query that finds
+such a value before an upgrade and two ways to correct one — the access route on a replica of the
+release before, sending the form's allowlist again, or an `UPDATE`
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)). Held by
+`form-access-check.integration.test.ts`, on real PostgreSQL: on a database holding `'Public'` and
+`'everyone'` beside a form open to the public, the start is refused naming the two, in `paths` and
+in the message, and not the open one; it leaves no check and every value, and an `UPDATE` of the
+row's `current_version_id`, the write a publish of the release before makes, goes through; after one
+is corrected by the write `PUT /f/:path/access` makes and the other by hand, the start makes the
+check, validated, and the allowlist sent again is kept. Before, the start added the check `NOT
+VALID` and validated it after, and a refused start left it behind: the refused start's case failed
+on it. By `form-access-upgrade.test.ts`, with no database: a failure of that statement that is not
+this check's refusal — a connection lost, a lock not had in time, another check — is passed on as it
+came, not named as a stray access; a failure reading the forms after the refusal leaves the refusal
+the cause, with `paths` `undefined`, the failure kept as `unread` and named in the message by its
+code, never its words, which name the database's address; the message names the forms, cut short
+with a count, names none where none is left, and its address's anchor stands above this section's
+heading in `MIGRATIONS.md`, with no other target of that name. By `access-route.test.ts`, that this
+release's route clears an allowlist it is not sent, which a public form then shows by taking a
+response from any site, and keeps and enforces one sent again. The advice to send it again is for
+the route of the release being upgraded from, which is the same in every release from `0.2.0`
+through `0.15.0` — read from each tag's `setFormAccess`, which writes `allowedOrigins ?? null`, and
+its route, which passes the list only when sent — not run against them. What that route writes to
+the audit log for a cleared list says `unchanged`, a known anomaly in the SOUP declaration.
+
+*Residual:* the upgrade of such a deployment needs a person, and one upgraded unattended stays on
+the release before, or down, until somebody acts. The error is thrown from `openDatabase`, which the
+image's process awaits at the top of `main.ts`, so the process stops on it — read from the code,
+not run. While the first start adds the check it holds back every read and every write of `forms` —
+every request that opens, submits to or publishes a form — measured at 14–24 ms for 100,000 forms on
+PostgreSQL 17.11. The message's address is to `main` in the repository, by an anchor
+`MIGRATIONS.md` sets: a test holds the anchor to the section in the file, and GitHub's rendering of
+it was seen through GitHub's own Markdown API, not by opening the page.
 
 ## E — Provenance is lost
 

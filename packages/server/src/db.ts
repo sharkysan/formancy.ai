@@ -3,6 +3,7 @@ import type postgres from 'postgres'
 import { DRAFT_LIFETIME_DAYS } from '@formancy/server-core'
 import type { AuditEntry } from '@formancy/server-core'
 import { holdDraftsFiles } from './draft-files-upgrade.js'
+import { constrainFormAccess } from './form-access-upgrade.js'
 
 /**
  * The thin slice's tables. Three rules from the design spec are enforced HERE,
@@ -277,9 +278,11 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
       path text NOT NULL UNIQUE,
       current_version_id uuid,
       -- Private by default in the DATABASE, not only in the code, so a row
-      -- inserted by a migration or a fixture is not accidentally open.
+      -- inserted by a migration or a fixture is not accidentally open. The
+      -- check's name is the one PostgreSQL gives it, written out because
+      -- constrainFormAccess finds it by that name on a database from before (0274).
       access_submit text NOT NULL DEFAULT 'authenticated'
-        CHECK (access_submit IN ('authenticated', 'public')),
+        CONSTRAINT forms_access_submit_check CHECK (access_submit IN ('authenticated', 'public')),
       -- NULL: no allowlist in force. Empty array: nothing allowed. Different
       -- things, which is why this is nullable rather than defaulting to '{}'.
       allowed_origins text[],
@@ -287,11 +290,14 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
     )`
   // Existing databases predate the two columns above. Adding them here rather
   // than in a separate migration keeps bootstrap idempotent for both a fresh
-  // database and one created before access control existed.
+  // database and one created before access control existed. The ADD carries
+  // no check, and one with it would add none where the column exists — every
+  // database from 0.1.0 a later release has started: constrainFormAccess adds it.
   await sql`
     ALTER TABLE forms
       ADD COLUMN IF NOT EXISTS access_submit text NOT NULL DEFAULT 'authenticated'`
   await sql`ALTER TABLE forms ADD COLUMN IF NOT EXISTS allowed_origins text[]`
+  await constrainFormAccess(sql)
   await sql`
     CREATE TABLE IF NOT EXISTS form_versions (
       id uuid PRIMARY KEY,

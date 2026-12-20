@@ -821,7 +821,12 @@ names, which a response's claim, a draft's save and the upgrade's backfill all c
 `server/draft-files-upgrade.ts`, out of `db.ts` because it changes for its own reason — how a
 database from before 0271 is brought to it — and runs once for a database where the rest of the
 schema runs on every start: the table, the reading of every draft a page at a time, what one page
-holds, and the keys that come last, each a function of its own. `server/header-values.ts` makes a
+holds, and the keys that come last, each a function of its own. `server/form-access-upgrade.ts` is
+out of `db.ts` for the same kind of reason: `constrainFormAccess` gives a database first made by
+`0.1.0` the check on `forms.access_submit` a newer one has, in one statement, and
+`UnknownFormAccessError`, exported for a host calling `bootstrapSchema`, is what a start refused by
+it says — the forms, by path, and where to read what to do
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)). `server/header-values.ts` makes a
 response header's value from data — a file's name, a form's path — in what Node will write, and is
 the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).

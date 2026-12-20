@@ -134,7 +134,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0030](0030-never-trust-client-state.md) | Recompute every derived value on the server | accepted; a value sent for a computed field it could not recompute, which it stored as sent, decided by 0181 |
 | [0031](0031-enumeration-resistant-login.md) | Make a failed login indistinguishable from an unknown user | accepted |
 | [0032](0032-csv-formula-neutralisation.md) | Neutralise formulas in exported CSV | accepted |
-| [0044](0044-access-outside-the-document.md) | Who may submit is a property of the deployment, not of the document | accepted |
+| [0044](0044-access-outside-the-document.md) | Who may submit is a property of the deployment, not of the document | accepted; its check on the access, which a database first made by `0.1.0` never had, given to every database by 0274 |
 | [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226 |
 | [0046](0046-keyboard-before-drag.md) | Build the builder UI keyboard path before its drag surface | accepted |
 | [0047](0047-layouts-render.md) | Render layouts, with the DOM as the arrangement | accepted |
@@ -375,3 +375,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0271](0271-a-saved-draft-holds-its-files-and-a-draft-expires.md) | A saved draft holds the files it names, and a draft expires | accepted |
 | [0272](0272-starts-that-make-the-schema-at-once-take-turns.md) | Starts that make the schema at once take turns | accepted |
 | [0273](0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md) | A product page is dated by its own reading, and a daily check compares the release it names with its module's latest | accepted |
+| [0274](0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md) | An upgraded database checks a form's access as a new one does, and a start that cannot add the check is refused | accepted |

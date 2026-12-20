@@ -271,9 +271,10 @@ export function serverLogOptions(log: ServerLogSettings | undefined): Pick<Fasti
 /**
  * What a thrown thing is, from what it calls itself: its class, and the first code along its
  * causes — Drizzle wraps PostgreSQL's error, whose SQLSTATE is the useful part. Never its
- * message or its stack, whose first line is the message.
+ * message or its stack, whose first line is the message. Exported for the one message outside
+ * the log that names a driver's failure, a refused start's (0274), so that both say it alike.
  */
-function described(error: unknown): { kind?: string; code?: string } {
+export function described(error: unknown): { kind?: string; code?: string } {
   if (!(error instanceof Error)) return {}
   let code: string | undefined
   let at: unknown = error

@@ -14,6 +14,9 @@ export type { BackgroundWork, BackgroundWorkOptions } from './background-work.js
 export { createPostgresRateLimitStore } from './postgres-rate-limits.js'
 export type { PostgresRateLimitOptions, PostgresRateLimits } from './postgres-rate-limits.js'
 export { bootstrapSchema } from './db.js'
+// What `bootstrapSchema` throws on a database first made by 0.1.0 whose forms hold an access the check
+// it adds refuses, naming them in `paths` (0274): for catching, since only the start makes one.
+export { UnknownFormAccessError } from './form-access-upgrade.js'
 export { createLocalFileStore, sha256 } from './file-store.js'
 export type { FileStore } from './file-store.js'
 export { startFileCollector } from './file-collector.js'
