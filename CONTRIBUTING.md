@@ -86,6 +86,111 @@ reviews are against. The short version:
   conflict for your own change, run `pnpm format`, then `pnpm build` and `pnpm lint`, and fix
   what it finds.
 
+## Development
+
+Requires a current Node 22 or 24, since the development tools, Angular 22's build
+among them, declare more than the 22.19 the packages run on; pnpm (via
+`corepack enable pnpm`); and Docker (for the server's integration tests and the
+dev database).
+
+```bash
+pnpm install
+pnpm build
+pnpm test        # server tests start a disposable Postgres via Testcontainers
+pnpm typecheck
+pnpm lint        # after pnpm build: the type-aware rules read the built declarations
+pnpm format      # Prettier, over every TypeScript and JavaScript file, before committing
+```
+
+CI fails a TypeScript or JavaScript file that breaks a lint rule or that Prettier would
+write otherwise. The rules and the format are `@formancy/code-style`, which this repository
+publishes for the four formancy repositories and holds itself to
+([0225](./docs/decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)).
+
+### Run the source
+
+[`README.md`](README.md#run-the-stack-locally) runs the whole stack from its image. To work on
+the source instead, run only the database and start the server from the workspace:
+
+```bash
+docker compose up -d postgres           # Postgres on :5439
+
+DATABASE_URL=postgres://formancy:formancy@localhost:5439/formancy \
+  pnpm --filter @formancy/server dev    # API on :4380
+
+pnpm --filter @formancy/admin dev       # admin on :4382 (proxies /api)
+pnpm --filter @formancy/playground dev  # playground on :4381
+pnpm --filter @formancy/site dev        # formancy.ai on :4384
+```
+
+Those ports are fixed rather than "the next free one", so a stale dev
+server is an error you see immediately instead of a page at an address
+nobody was told about.
+
+### Build formancy.ai
+
+The website is one static deployment, composed by `scripts/build-web.mjs`: the
+landing page at `/` with its *Templates* and *Angular* pages at `/templates/` and
+`/angular-form-builder/` and a page for each paid module under `/products/`, the
+playground at `/playground/`, the documentation at `/docs/`, and the Angular starter at
+`/angular-form-builder/demo/`, which the Angular page embeds.
+
+```bash
+pnpm build:web                          # -> apps/site/dist
+```
+
+Each app is its own build, because each is its own product — and serving them
+together is a copy. Each is **built knowing where it is served from**, which is
+the part that is easy to get wrong and impossible to notice: Vite writes absolute
+asset URLs, so a playground built at the default base asks for
+`/assets/index-<hash>.js`, which is the *site's* asset directory. The page loads,
+the script 404s, and the deployment is a blank screen while every build log says it
+succeeded. `scripts/build-web.mjs` reads each built page back and refuses to finish
+if that has happened. The starter, served inside another page, is built with a
+relative base instead.
+
+Every page of the site's own build — the landing page, the templates gallery, the
+Angular page and the paid modules' product pages — is sent with its words in the
+HTML: the site's `build` renders each into its root after Vite has built it, with
+`vite build --ssr` and `apps/site/prerender.mjs`, and `scripts/build-web.mjs`
+refuses a page whose root holds no page
+([0242](./docs/decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)).
+In the browser each page's script takes that markup over rather than drawing it
+again, and `pnpm test:browser` fails a page it had to draw again
+([0243](./docs/decisions/0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md)).
+The playground is a build of its own and is still drawn by its script; the
+documentation is Astro's, which writes its pages as HTML.
+
+The sitemaps are files in `apps/site/public`, which the build checks rather than
+writes. `sitemap-pages.xml` lists the landing page, the playground and the site's
+other pages, and the index lists that file and the documentation's sitemaps as
+Astro wrote them. After the site's own entries, each lists what the paid modules
+served under formancy.ai make indexable, read from `apps/site/src/paid-modules.json`,
+the list every page's footer links the modules from. Those pages are deployed by the
+modules' own repositories, so the build holds the files to the list and cannot see
+the pages
+([0241](./docs/decisions/0241-the-sitemaps-name-the-paid-modules-pages-and-every-pages-footer-links-them.md)).
+
+Deploying is whatever serves a directory. With Cloudflare:
+
+```bash
+pnpm build:web                          # build command
+cd apps/site && npx wrangler deploy --assets=dist   --name=formancy-ai --compatibility-date=2026-09-18
+```
+
+`pnpm build:web` also writes `apps/site/dist/_headers`, which Cloudflare's static assets
+read: a content security policy for each section of the site, each admitting that
+section's own files and what it was measured to need, and on every response `nosniff`,
+no referrer, no camera, microphone or location, and `no-transform`
+([0234](./docs/decisions/0234-the-website-is-served-under-a-policy-for-each-section.md)).
+Another host has to send the same headers its own way. `pnpm test:browser` serves the site
+under them and fails on anything they refuse. Nothing reads what the live site sends, so
+read a response after a deploy:
+
+```bash
+curl -sI https://formancy.ai/playground/ | grep -i -e content-security -e nosniff -e no-transform
+```
+
 ## Reporting a vulnerability
 
 Not here. [`SECURITY.md`](SECURITY.md) has the coordinated-disclosure process — please do

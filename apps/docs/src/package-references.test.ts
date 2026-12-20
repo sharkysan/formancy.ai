@@ -76,7 +76,7 @@ function workspacePackages(): Map<string, WorkspacePackage> {
 const FETCHED_FROM_ELSEWHERE: ReadonlyArray<{ name: string; why: string }> = [
   {
     name: 'wrangler',
-    why: "Cloudflare's own deploy command, in the README's paragraph on serving the composed site from Cloudflare. Deploying is whatever serves a directory, so nothing here depends on it.",
+    why: "Cloudflare's own deploy command, in CONTRIBUTING.md's paragraph on serving the composed site from Cloudflare. Deploying is whatever serves a directory, so nothing here depends on it.",
   },
 ]
 
