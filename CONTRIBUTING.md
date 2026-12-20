@@ -13,11 +13,13 @@ It does **not** ask you to assign copyright. You keep ownership of your work; wh
 project gains is permission.
 
 **Why, plainly.** formancy is open core. The spec, the engine, every renderer, the full
-builder and the self-hostable backend are free forever under Apache-2.0. Managed hosting,
-multi-tenancy, SSO, audit logs, PDF output and e-signatures are what will be sold, and
-some of that is a proprietary build of code that also lives here. Without a CLA, that
-option closes the day a first outside contribution is merged, and it cannot be reopened
-afterwards.
+builder and the self-hostable backend are free forever under Apache-2.0. What is sold is
+beside it: modules built on formancy — Formancy Data, Formancy Report and Formancy Health
+today ([0179](docs/decisions/0179-the-paid-modules-are-named-as-not-free.md),
+[0180](docs/decisions/0180-formancy-health-is-named-before-its-first-release.md)) — and
+operating the platform, some of which may be a proprietary build of code that also lives here
+([0003](docs/decisions/0003-open-core-line.md)). Without a CLA, that option closes the day a
+first outside contribution is merged, and it cannot be reopened afterwards.
 
 That is a real trade and you may not like it. A CLA does signal that the project keeps the
 option of a proprietary build — because it does. Better that you read it here than
@@ -56,9 +58,10 @@ The most useful contributions right now are not code:
 
 - **A form this cannot express.** Concrete and from real work, not hypothetical. That is
   the feedback the spec needs while there is still time to change it.
-- **An accessibility failure.** The claim is WCAG 2.2 AA by default and the automated
-  floor only catches roughly 57% of machine-detectable issues. A real screen-reader
-  finding is worth more than anything else here.
+- **An accessibility failure.** The claim is "built to be accessible and tested to a
+  floor", not conformance, and the automated floor only catches roughly 57% of
+  machine-detectable issues. No manual screen-reader audit has been performed, so a real
+  screen-reader finding is worth more than anything else here.
 - **A wrong statement in the documentation.** Especially in `docs/regulatory/` — that set
   exists for somebody incorporating formancy under IEC 62304, and a wrong statement there
   is worse than an absent one.
@@ -102,9 +105,8 @@ pnpm lint        # after pnpm build: the type-aware rules read the built declara
 pnpm format      # Prettier, over every TypeScript and JavaScript file, before committing
 ```
 
-CI fails a TypeScript or JavaScript file that breaks a lint rule or that Prettier would
-write otherwise. The rules and the format are `@formancy/code-style`, which this repository
-publishes for the four formancy repositories and holds itself to
+The rules and the format are `@formancy/code-style`, which this repository publishes for
+every formancy repository and holds itself to
 ([0225](./docs/decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)).
 
 ### Run the source
@@ -115,7 +117,7 @@ the source instead, run only the database and start the server from the workspac
 ```bash
 docker compose up -d postgres           # Postgres on :5439
 
-DATABASE_URL=postgres://formancy:formancy@localhost:5439/formancy \
+DATABASE_URL=postgres://formancy:formancy@127.0.0.1:5439/formancy \
   pnpm --filter @formancy/server dev    # API on :4380
 
 pnpm --filter @formancy/admin dev       # admin on :4382 (proxies /api)

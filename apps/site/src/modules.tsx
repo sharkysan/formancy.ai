@@ -30,7 +30,11 @@ import './modules.css'
  * checks it again, so it is dated on the page.
  */
 
-const CARDS = [
+/**
+ * Exported for `readme.test.ts`: the repository's README names the modules in these words, and
+ * that test holds it to them (0275).
+ */
+export const CARDS = [
   {
     id: 'data',
     name: 'Formancy Data',

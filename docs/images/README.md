@@ -18,15 +18,21 @@ pnpm build:web
 cd apps/site/dist && python -m http.server 4399
 ```
 
-## `readme/hero.jpg` — the landing page
+## `readme/hero.jpg` — the landing page's live form
 
-`http://localhost:4399/` at 1440×900, on the Dusk appearance the page opens on, saved as JPEG.
+The studio frame on `http://localhost:4399/`, the form preview the landing page opens with, on
+the Dusk appearance it opens on, at 1440×900 and a device scale of 2, saved as JPEG. Only the
+frame: the README's own heading says what the page's pitch beside it says, and the whole page
+at README width shrinks the form until its answers and its total cannot be read.
+
 The page opens with the form empty, and a picture of that shows an engine doing nothing, so
 type answers in first: *Mara Lindqvist* and *mara@example.ch*, the pass *Conference and
 workshops* — which shows the workshops, by a rule — with *Accessible forms* ticked, and an
-arrival date of 4 May 2027. The total then reads 790, computed from the pass. Move focus out of
-the form and the pointer off it, and wait for the frame to tilt back before taking it: focus or
-a hover inside the preview straightens it.
+arrival date of 4 May 2027. The total then reads 790, computed from the pass. Take it in a
+browser that prefers reduced motion, so the frame stands straight rather than tilted; move
+focus out of the form and the pointer off it, hide the sticky bar and the running submission's
+panel (`.bar` and `.panel`), which can lie over the frame once it is scrolled to, and take an
+element screenshot of `.studio-frame`.
 
 ## `readme/themes.png` — one form, four themes
 
@@ -80,9 +86,15 @@ group's three settings in it.
 
 `http://localhost:4399/playground/` at 2400×1350, wide enough that the form pane draws the
 React and the Angular renderer side by side — at 1600 it draws one — with the same few answers
-typed into each, so the engine pane shows a submission value rather than empty rows: *Mara*,
-*Lindqvist*, *mara@example.ch*, Switzerland as the country, which asks for the canton by a rule,
-and *Zürich* as the canton. Leave the builder on *Fields*, as the page opens.
+typed into each: *Mara*, *Lindqvist*, *mara@example.ch*, Switzerland as the country, which asks
+for the canton by a rule, and *Zürich* as the canton. Leave the builder on *Fields*, as the page
+opens.
+
+Then clip to the form pane alone, the region named *Form*, from its top to 24 pixels above the
+React form's *What you want* heading, so the picture ends between two sections rather than
+through a field, and the canton the rule asked for is near its foot. The whole screen at README
+width made both forms too small to read, and the builder and the engine beside them are
+described in the README's words.
 
 ## `../../apps/site/public/og.png` — the social card
 

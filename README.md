@@ -29,10 +29,12 @@ Apache-2.0 throughout.
   <a href="https://formancy.ai/playground/">Build your first form</a>
   &nbsp;·&nbsp;
   <a href="https://formancy.ai/docs/">Read the documentation</a>
+  &nbsp;·&nbsp;
+  <a href="#paid-modules-built-on-formancy">Paid modules</a>
 </h3>
 
 <p align="center">
-  <a href="https://formancy.ai"><img src="./docs/images/readme/hero.jpg" alt="The formancy landing page: a working form preview with a name and an email typed in, the second pass chosen, the workshops a rule shows for it, and the total the engine calculated from the pass, 790; its appearance switchable between four themes" width="100%" /></a>
+  <a href="https://formancy.ai"><img src="./docs/images/readme/hero.jpg" alt="The live form preview on formancy.ai, in its Dusk theme: a name and an email typed in, the second pass chosen, the workshops a rule shows for it with one ticked, and the total the engine calculated from the pass, 790; beside it, the four themes it switches between" width="80%" /></a>
 </p>
 
 ## Design it. Add rules. Put it to work.
@@ -58,48 +60,55 @@ separately in your UI and the formancy backend.
 
 ## Status
 
-> **Status: beta, version 0.15.0.** Every spec version is frozen, and each only adds, so an
-> older document keeps working and its submissions keep their shape
-> ([0051](./docs/decisions/0051-spec-2-adds-types.md)). The direction that costs something is
-> the other one: a reader pinned to an older release *refuses* a newer document rather than
-> ignoring what it cannot read, so upgrade the readers before the documents.
-> [`MIGRATIONS.md`](./MIGRATIONS.md) lists what each version added. The package APIs are
-> **not** frozen, and will change before 1.0.
+> **Status: beta, version 0.15.0.** Once a version of the form format is released it is frozen,
+> and later versions only add, so a form written today keeps working and its submissions keep
+> their shape ([0051](./docs/decisions/0051-spec-2-adds-types.md)). Upgrade the apps that render
+> forms before you publish forms in a newer version: an older release refuses a newer form rather
+> than silently dropping what it cannot read. [`MIGRATIONS.md`](./MIGRATIONS.md) lists what each
+> version added. The package APIs are **not** frozen and will change before 1.0.
 >
-> **The server is not ready for a public deployment.** It has authentication, role-based
-> authorization, rate limits counted once across replicas, an audit log, a proof-of-work
-> challenge for anonymous submissions, and a token every form is handed out with, so that a
-> response sent twice is stored once
+> **formancy's own server is not ready for a public deployment.** It has authentication,
+> role-based authorization, rate limits counted once across replicas, an audit log, a
+> proof-of-work challenge for anonymous submissions, and a token every form is handed out with,
+> so that a response sent twice is stored once
 > ([0169](./docs/decisions/0169-a-response-is-stored-once.md)). What it knowingly lacks is
 > recorded, with what each costs, as debt in
 > [arc42 §11.2](./docs/architecture/11-risks-and-debt.md) and as residual risk in the
 > [safety analysis](./docs/regulatory/SAFETY-ANALYSIS.md). Among it: while its rate-limit
-> counter cannot answer, the public plane has no limit and nobody can sign in, and a limit per
-> address does not slow anybody with many addresses. Webhooks want a single replica, as the
+> counter cannot answer, the public plane has no limit and nobody can sign in; a limit per
+> address does not slow anybody with many addresses; and webhooks want a single replica, as the
 > [deployment view](./docs/architecture/07-deployment-view.md#operational-notes-a-self-hoster-needs)
-> says. Read them before putting it in front of the public.
+> says. Read both before putting it in front of the public.
 
 ## Paid modules, built on formancy
 
 Forms over your database, documents from your data, records for healthcare. Each module is
 built on formancy's released packages and sold beside it, from a repository of its own, under a
 source-available licence and not Apache-2.0: free to read, evaluate and develop with, in a
-company too, and paid in production. Each module's page on formancy.ai says what it makes and
-on what terms.
+company too, and paid in production. Nothing formancy itself needs is behind them: the spec, the
+engine, the renderers, the builder, the themes and the self-hostable backend stay Apache-2.0.
+Each module's page on formancy.ai says what it makes, on what terms, and which release it
+describes, including whether it is still a developer preview.
 
 <table>
   <tr>
     <td width="33%" valign="top">
-      <a href="https://formancy.ai/products/data/"><img src="./apps/site/public/products/data/og.png" alt="Formancy Data: “Your existing database, as forms in your own application”. Not free, paid in production; source-available. Beside it, a list of orders and the form for one of them" width="100%" /></a>
-      <p><strong><a href="https://formancy.ai/products/data/">Formancy Data</a></strong> — your existing PostgreSQL or SQL Server database, as forms in your own React or Angular application, under your own rules. <em>Source-available · not free · paid in production.</em></p>
+      <a href="https://formancy.ai/products/data/"><img src="./apps/site/public/products/data/og.png" alt="Formancy Data's card on formancy.ai: its name, its headline and its terms, beside three orders in a table and the form for the one selected" width="100%" /></a>
+      <p><strong><a href="https://formancy.ai/products/data/">Formancy Data</a></strong></p>
+      <p>Your existing PostgreSQL or SQL Server database, as forms in your own React or Angular application, under your own rules.</p>
+      <p><em>Not free · paid in production.</em> Source-available.</p>
     </td>
     <td width="33%" valign="top">
-      <a href="https://formancy.ai/products/report/"><img src="./apps/site/public/products/report/og.png" alt="Formancy Report: “The documents your business sends, designed inside your application”. Not free, paid in production; source-available. Beside it, an invoice with its Swiss QR-bill" width="100%" /></a>
-      <p><strong><a href="https://formancy.ai/products/report/">Formancy Report</a></strong> — invoices, quotations and sales reports, designed inside your Angular or React application and printed from your own data as PDF or Word. <em>Source-available · not free · paid in production.</em></p>
+      <a href="https://formancy.ai/products/report/"><img src="./apps/site/public/products/report/og.png" alt="Formancy Report's card on formancy.ai: its name, its headline and its terms, beside an invoice with its Swiss QR-bill payment part" width="100%" /></a>
+      <p><strong><a href="https://formancy.ai/products/report/">Formancy Report</a></strong></p>
+      <p>Invoices, quotations and sales reports, designed inside your Angular or React application and printed from your own data as PDF or Word.</p>
+      <p><em>Not free · paid in production.</em> Source-available.</p>
     </td>
     <td width="33%" valign="top">
-      <a href="https://formancy.ai/products/health/"><img src="./apps/site/public/products/health/og.png" alt="Formancy Health: “Forms, answers and PDFs, exported to the HL7® FHIR® standard”. Not free, paid in production; source-available. Beside it, a synthetic referral's question and its answers as a QuestionnaireResponse" width="100%" /></a>
-      <p><strong><a href="https://formancy.ai/products/health/">Formancy Health</a></strong> — your formancy forms and a person’s answers as HL7® FHIR® R4 resources, your PDFs in a FHIR document Bundle, and Swiss referrals as CH ORF on CH Core. <em>Source-available · not free · paid in production.</em></p>
+      <a href="https://formancy.ai/products/health/"><img src="./apps/site/public/products/health/og.png" alt="Formancy Health's card on formancy.ai: its name, its headline and its terms, beside a synthetic referral's question and its answers as a FHIR QuestionnaireResponse" width="100%" /></a>
+      <p><strong><a href="https://formancy.ai/products/health/">Formancy Health</a></strong></p>
+      <p>Your formancy forms and a person’s answers as HL7® FHIR® R4 resources, your PDFs in a FHIR document Bundle, and Swiss referrals as CH ORF on CH Core.</p>
+      <p><em>Not free · paid in production.</em> Source-available.</p>
       <p><sub>HL7, FHIR and the FHIR [FLAME DESIGN] are the registered trademarks of Health Level Seven International and their use does not constitute endorsement by HL7.</sub></p>
     </td>
   </tr>
@@ -145,44 +154,18 @@ already have.
 ### Click an answer. Watch the form adapt.
 
 <p align="center">
-  <img src="./docs/images/readme/playground.png" alt="The playground on a wide screen: the builder's field tree with changes to try beside it, the same form rendered by React and by Angular side by side with the same answers typed into each and the canton asked because Switzerland was chosen, and the engine's submission value and the fields it tracks" width="100%" />
+  <img src="./docs/images/readme/playground.png" alt="The playground's form pane: the demo form rendered twice, by React and by Angular side by side, with the same name and email typed into each, Switzerland chosen as the country, and the canton a rule asks for because of it" width="100%" />
 </p>
 
-[The playground](https://formancy.ai/playground/) is one screen: the schema or the builder on
-the left, the live form in the middle, the engine's actual state on the right. The form is
-rendered **twice — once by Angular and once by React** — from one schema over two engines
-built from it, side by side on a wide screen and one below the other on a narrower one, so the
-claim that the engine is framework-neutral is something you can look at rather than something
-this file asserts. Under **Build**, *Fields*, *Arrangement*, *Rules* and *Translations* are
-views of one document: move a field into a row in either tree, or drag it on the form itself,
-and all three panes follow; *Rules* says every rule in words and, from the answers typed into
-the form, why a field is hidden or required now. Beside the fields, each form's own examples
-run after every edit. The switchers are not decoration either:
-
-- **Theme** proves the headless claim: the renderers ship no CSS, and themes that look like
-  unrelated products swap live with no remount and no component change.
-- **Language** switches the form and the renderers' own words — Submit, a row's buttons, what a
-  field announces while a file is sent — in both panes, from one catalogue both renderers share
-  ([0171](./docs/decisions/0171-the-renderers-words-are-the-forms-language.md)). French is
-  deliberately incomplete: a label nobody has translated stays English rather than printing a
-  message id at somebody, and the builder's *Translations* tab marks every message still to
-  translate.
-- **Viewing as** says who is filling the form in. Choose a reviewer and an internal note
-  appears at the top of the starter, required, in both renderers, from `hasRole("reviewer")`
-  and the roles the host hands the engine; each viewer gets a new pair of engines, opened with
-  what was typed
-  ([0265](./docs/decisions/0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md)).
-- **Describe a change in words** under *Fields*, in either builder, and the playground shows
-  the exact request it would send a model — it calls none, because formancy.ai asks no other
-  site for anything. Copy it into a chat of your own and paste the answer back: it is checked,
-  diffed against the form and held for review like any model's, and the request waits while
-  your chat answers, whatever you look at meanwhile
-  ([0160](./docs/decisions/0160-a-person-carries-the-models-turn.md),
-  [0163](./docs/decisions/0163-a-models-run-belongs-to-the-host.md)). Copying puts the whole
-  request on your clipboard, the form included, and pasting it into a chat gives it to that
-  service under your own account.
-- **`?dir=rtl`** opens it right to left: both forms and both builders follow the reading
-  order ([0123](./docs/decisions/0123-the-builder-reads-right-to-left.md)).
+[The playground](https://formancy.ai/playground/) is one screen: the builder or the schema on the
+left, the live form in the middle, the engine's state on the right. The form is rendered twice,
+by Angular and by React, from one schema over two engines built from it, so the claim that the
+engine is framework-neutral is something you can look at rather than something this file
+asserts. Switch the theme live, the language, who the form is viewed as (a reviewer sees an
+internal note a rule shows only to that role), and the reading direction with `?dir=rtl`.
+Describe a change in words and it shows the exact request it would send a model, for you to take
+to a chat of your own; paste the answer back and it is checked, diffed and held for review before
+it lands.
 
 ### Reasons to build with formancy
 
@@ -331,11 +314,7 @@ the drop surface over the rendered form, and the prompt pane. In both:
   model, both scenario panes draft examples from what the author says the form should do,
   showing the model the form's fields and never its rules, and the author keeps each one with
   the engine's verdict beside it
-  ([0162](./docs/decisions/0162-an-example-is-drafted-from-what-the-author-said.md)). Each of
-  those runs can be held by the host rather than the pane that asked, so a turn outlives the tab
-  it was asked under: a translation is held for its language and drafts for their form
-  ([0163](./docs/decisions/0163-a-models-run-belongs-to-the-host.md),
-  [0164](./docs/decisions/0164-a-translation-is-held-for-its-language-and-a-draft-for-its-form.md)).
+  ([0162](./docs/decisions/0162-an-example-is-drafted-from-what-the-author-said.md)).
 - **Blocks.** Both save a field as a block to use again — with the rules that live inside it
   and the words it names — and insert one with its keys made unique and its rules following
   them; the host keeps the blocks
@@ -345,6 +324,12 @@ the drop surface over the rendered form, and the prompt pane. In both:
   own catalogue a message at a time, and the playground's Language switch shows it
   ([0114](./docs/decisions/0114-the-builder-speaks-the-authors-language.md),
   [0122](./docs/decisions/0122-a-validator-error-has-a-code.md)).
+
+Each of the three runs a model makes there — a proposal, a translation and a draft of examples —
+can be held by the host rather than the pane that asked, so a turn outlives the tab it was asked
+under; a translation is held for its language and drafts for their form
+([0163](./docs/decisions/0163-a-models-run-belongs-to-the-host.md),
+[0164](./docs/decisions/0164-a-translation-is-held-for-its-language-and-a-draft-for-its-form.md)).
 
 ### Use it from a coding agent
 
@@ -559,7 +544,7 @@ cut, and what the pipeline signs and attests.
 Releases are published from CI with npm provenance, and each one carries a
 CycloneDX SBOM of what a consumer installs, signed with cosign.
 
-**`0.15.0` is the current beta.** Every package under the
+**The current release is a beta.** Every package under the
 [`@formancy`](https://www.npmjs.com/org/formancy) scope moves on one version
 number, so any two of them at the same version are known to work together — which
 is what makes the support matrix size one
@@ -573,9 +558,7 @@ npm install @formancy/core
 npm audit signatures
 ```
 
-The list of packages is not repeated here, because a list in prose goes stale: this
-one once left out `@formancy/builder-react`, the package a prospective adopter most
-wants to see. The authoritative list is the composition table in
+The packages are listed in the composition table of
 [`SOUP-DECLARATION.md`](./docs/regulatory/SOUP-DECLARATION.md), which
 `apps/docs/src/soup.test.ts` checks against the manifests on every run.
 
@@ -585,14 +568,11 @@ Apache-2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
 
 [Formancy Data](https://github.com/sharkysan/formancy.ai-data),
 [Formancy Report](https://github.com/sharkysan/formancy.ai-report) and
-[Formancy Health](https://github.com/sharkysan/formancy.ai-health), modules
-built on formancy, are not part of this: each lives in a repository of its own
-under a source-available licence, not Apache-2.0 — free to read, evaluate and
-develop with, in a company too, and paid in production
-([0179](./docs/decisions/0179-the-paid-modules-are-named-as-not-free.md),
-[0180](./docs/decisions/0180-formancy-health-is-named-before-its-first-release.md)).
-Each has a page on formancy.ai that says what it makes and on what terms:
-[Formancy Data](https://formancy.ai/products/data/),
+[Formancy Health](https://github.com/sharkysan/formancy.ai-health) are not part of this: each
+is built on formancy in a repository of its own, under a source-available licence, not
+Apache-2.0 ([0179](./docs/decisions/0179-the-paid-modules-are-named-as-not-free.md),
+[0180](./docs/decisions/0180-formancy-health-is-named-before-its-first-release.md)). Their
+terms are on their pages: [Formancy Data](https://formancy.ai/products/data/),
 [Formancy Report](https://formancy.ai/products/report/) and
 [Formancy Health](https://formancy.ai/products/health/)
 ([0242](./docs/decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)).

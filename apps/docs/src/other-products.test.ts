@@ -61,6 +61,8 @@ const pages = (name: string): boolean => name.endsWith('.html') || (/\.tsx?$/.te
 /** Every page a reader is expected to read as formancy describing itself. */
 const prose = [
   join(repo, 'README.md'),
+  // Working on formancy moved here from the README, and prose that moves must not leave the check.
+  join(repo, 'CONTRIBUTING.md'),
   ...files(join(repo, 'docs'), markdown),
   ...files(join(repo, 'apps', 'docs', 'src', 'content'), markdown),
   ...files(join(repo, 'packages'), (name) => name === 'README.md'),
