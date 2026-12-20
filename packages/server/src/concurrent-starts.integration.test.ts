@@ -16,13 +16,14 @@ import { asIn0150 } from './testing/as-in-0150.js'
  * ([0272](../../../docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
  *
  * Every start runs `bootstrapSchema`, whose statements are written to be run again on a database that
- * has what they make — `IF NOT EXISTS`, `CREATE OR REPLACE`, a trigger dropped and made again — and
- * were never safe to run beside themselves: two `CREATE TABLE IF NOT EXISTS` that both find no table
- * both make it, and the second is refused on PostgreSQL's catalogue; two `CREATE OR REPLACE FUNCTION`
- * that both replace one, the second `tuple concurrently updated`. So two replicas started together —
- * a first deployment, an upgrade of every replica at once, two restarts — lost one start. Here two
- * starts at once on each database a start meets: a new one, one in `0.15.0`'s shape, and one this
- * release has already made; several times each, since which statement two starts meet on is timing.
+ * has what they make — `IF NOT EXISTS`, `CREATE OR REPLACE`, and through 0.15.0 a trigger dropped and
+ * made again — and were never safe to run beside themselves: two `CREATE TABLE IF NOT EXISTS` that
+ * both find no table both make it, and the second is refused on PostgreSQL's catalogue; two
+ * `CREATE OR REPLACE FUNCTION` that both replace one, the second `tuple concurrently updated`. So two
+ * replicas started together — a first deployment, an upgrade of every replica at once, two restarts —
+ * lost one start. Here two starts at once on each database a start meets: a new one, one in
+ * `0.15.0`'s shape, and one this release has already made; several times each, since which statement
+ * two starts meet on is timing.
  */
 const ROUNDS = 3
 

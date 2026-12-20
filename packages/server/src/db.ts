@@ -486,9 +486,13 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
       RAISE EXCEPTION 'form_versions rows are immutable; publish a new version instead';
     END
     $$ LANGUAGE plpgsql`
-  await sql`DROP TRIGGER IF EXISTS form_versions_immutable ON form_versions`
+  // Replaced in place, by one statement, never dropped and made again. Each statement of a start
+  // commits alone while other replicas serve requests, so a trigger dropped by one statement and made
+  // by the next is missing between them, and a write to a published version then is not refused — in
+  // every release through 0.15.0. `CREATE OR REPLACE TRIGGER` (PostgreSQL 14 and later) changes the
+  // definition with no moment between, and makes it where there is none.
   await sql`
-    CREATE TRIGGER form_versions_immutable
+    CREATE OR REPLACE TRIGGER form_versions_immutable
     BEFORE UPDATE ON form_versions
     FOR EACH ROW EXECUTE FUNCTION refuse_version_update()`
 
@@ -507,9 +511,9 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
       RAISE EXCEPTION 'audit_log is append-only';
     END
     $$ LANGUAGE plpgsql`
-  await sql`DROP TRIGGER IF EXISTS audit_log_append_only ON audit_log`
+  // In place, as the version's trigger is, and for the same reason.
   await sql`
-    CREATE TRIGGER audit_log_append_only
+    CREATE OR REPLACE TRIGGER audit_log_append_only
     BEFORE UPDATE OR DELETE ON audit_log
     FOR EACH ROW EXECUTE FUNCTION refuse_audit_change()`
 }

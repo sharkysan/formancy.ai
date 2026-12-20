@@ -1823,17 +1823,27 @@ updates a `form_versions` row.
 it holds on every path into the database including ones nobody anticipated
 ([0025](../decisions/0025-immutability-in-the-database.md)). The submission's
 foreign key uses `ON DELETE RESTRICT`, so the version cannot be deleted while
-submissions reference it.
+submissions reference it. **A start never takes the trigger away**: every start
+makes the schema again, each statement committing alone while other replicas
+serve requests, and replaces the trigger in place, `CREATE OR REPLACE TRIGGER`,
+one statement with no moment between; the audit log's append-only trigger is
+replaced the same way. Held by `guards-through-starts.integration.test.ts`: a
+probe on the database, at the start and the end of every statement of a start
+that changes the schema — on a database already made, and through `openDatabase`
+on one in `0.15.0`'s shape — tries an `UPDATE` of a published version and an
+`UPDATE` and a `DELETE` of an audit row, and fails the statement that let one
+through; and after a restart each is still refused. Before, the start failed at
+the end of the `DROP TRIGGER` (`a published version could be changed`), and with
+the version's trigger alone replaced in place, at the audit log's
+(`an audit row could be rewritten`).
 
 *Residual:* a superuser can drop the trigger. Database administration is
-outside this software's control. **And every start drops it and makes it
-again**, in two statements that each commit alone — `DROP TRIGGER IF EXISTS`,
-then `CREATE TRIGGER` — so for the moment between them a version row has no
-trigger, and an `UPDATE` reaching it then is not refused. In every release; read
-from the code on 2026-12-18, while making starts take turns
-([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)),
-which leaves it as it was, and not run. PostgreSQL 17 and 18 have
-`CREATE OR REPLACE TRIGGER`, one statement with no such moment.
+outside this software's control. **Every release through `0.15.0` dropped it on
+every start and made it again**, in two statements that each committed alone —
+`DROP TRIGGER IF EXISTS`, then `CREATE TRIGGER` — so for the moment between them
+an `UPDATE` reaching a version row was not refused (SOUP *Known anomalies*); a
+replica of one of those releases that starts during a rolling upgrade still
+does.
 
 ### B4. A schema is altered without detection
 
@@ -4538,16 +4548,16 @@ and by `packages/core/src/computed-answer.test.ts`. Each failed before the fix.
 ### D22. A replica does not start because another was starting at once
 
 *How it arises:* every start makes the schema, by statements written to be run again on a database
-that has what they make — `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, a trigger
-dropped and made again — and never safe beside themselves. Two replicas starting at once both find a
-table missing and both make it, or both replace one function, and one can be refused — a race,
-whose loser fails at whichever statement the two met on: for example `duplicate key value violates
-unique constraint "pg_type_typname_nsp_index"` on a new database, `trigger "form_versions_immutable"
-for relation "form_versions" already exists` or `tuple concurrently updated` on one already made,
-`"pg_class_relname_nsp_index"` on one being upgraded. That start fails, and its replica serves
-nobody. In every release from `0.1.0`, whose start already had those statements — read from
-each tag, not run against it — and this release's own upgrade notes advised exactly that case, every
-replica upgraded together
+that has what they make — `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, and through
+`0.15.0` a trigger dropped and made again (B3) — and never safe beside themselves. Two replicas
+starting at once both find a table missing and both make it, or both replace one function, and one
+can be refused — a race, whose loser fails at whichever statement the two met on: for example
+`duplicate key value violates unique constraint "pg_type_typname_nsp_index"` on a new database,
+`trigger "form_versions_immutable" for relation "form_versions" already exists` or
+`tuple concurrently updated` on one already made, `"pg_class_relname_nsp_index"` on one being
+upgraded. That start fails, and its replica serves nobody. In every release from `0.1.0`, whose
+start already had those statements — read from each tag, not run against it — and this release's own
+upgrade notes advised exactly that case, every replica upgraded together
 ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
 *Severity:* with every replica started at once — a first deployment, an upgrade of all of them — one

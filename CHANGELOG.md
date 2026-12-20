@@ -124,6 +124,22 @@ connection pooler that hands out a server connection per transaction the lock ca
 `MIGRATIONS.md` has both
 ([0272](docs/decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)).
 
+**Fixed: every start left a published version unguarded for a moment, in every release from `0.1.0`
+through `0.15.0`, and the audit log from `0.2.0`.** Every start dropped the trigger that keeps a
+published version from changing and made it again, and did the same with the one that keeps the
+audit log append-only, each in two statements that committed alone. Between the two, an `UPDATE` of a
+published version, or an `UPDATE` or `DELETE` of an audit row, was not refused, from any connection —
+a script, a console, a role other than the application's — and a start comes with every restart,
+while other replicas serve requests. The server's own routes make neither write; the triggers are
+there for every path that does not go through them
+([0025](docs/decisions/0025-immutability-in-the-database.md)). Each start now replaces each trigger
+in place, `CREATE OR REPLACE TRIGGER`, one statement with no moment between. Reproduced on
+2026-12-20 on PostgreSQL 17.11 by a probe at every statement of a start, on `main`'s code after
+`0.15.0`, whose trigger statements every tag from `0.2.0` has unchanged — read from each tag, not
+run against it. The statement needs PostgreSQL 14 or later, inside the 17 and 18 the server is
+declared for. A replica of `0.15.0` or earlier that starts during a rolling upgrade still drops them
+as it starts.
+
 ## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule

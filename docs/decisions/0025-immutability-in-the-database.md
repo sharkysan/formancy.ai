@@ -9,7 +9,9 @@
   published version — immutability is a trigger, not a convention" in
   `packages/server/src/server.integration.test.ts` issues
   `UPDATE form_versions SET schema_hash = 'tampered'` over the raw connection,
-  going around the application entirely, and asserts that it throws.
+  going around the application entirely, and asserts that it throws. And
+  `packages/server/src/guards-through-starts.integration.test.ts`, which fails
+  a start that leaves any moment between its statements without the trigger.
 
 ## Context
 
@@ -29,6 +31,15 @@ Publishing inserts a new `form_versions` row and flips
 `forms.current_version_id`. Nothing updates a version row. Immutability is
 enforced by a database trigger rather than by application code, so it holds for
 every path into the database including the ones nobody thought about.
+
+> **Corrected on 2026-12-20.** It did not hold at every moment. Every start from
+> `0.1.0` through `0.15.0` dropped the trigger and made it again, in two
+> statements that each committed alone, so between them an `UPDATE` of a
+> published version was not refused, from any connection — on every restart,
+> while other replicas served requests. Read from each tag's code; reproduced on
+> `main`'s code after `0.15.0`. Since then a start replaces the trigger in place,
+> `CREATE OR REPLACE TRIGGER`, with no moment between, and the test named above
+> fails a start that leaves one (SAFETY-ANALYSIS B3).
 
 ## Consequences
 
