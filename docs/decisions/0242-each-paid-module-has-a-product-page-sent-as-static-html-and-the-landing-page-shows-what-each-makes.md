@@ -7,7 +7,9 @@
   in part by [0244](0244-reports-example-draws-its-samples-own-swiss-qr-code-encoded-as-report-encodes-it.md),
   which draws the sample's own code; the product pages' *What it does not do yet* superseded in
   part by [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md),
-  which takes it off them and leaves the absences to each module's own pages
+  which takes it off them and leaves the absences to each module's own pages; extended by
+  [0273](0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md), which dates each page by its own reading rather than one date for all three, and
+  compares the release each names with its module's latest once a day
 - **Date:** 2026-11-25
 - **Extends:** [0179](0179-the-paid-modules-are-named-as-not-free.md), whose licence section
   stays where a visitor decides what is free and which rejected "a page of its own" for that

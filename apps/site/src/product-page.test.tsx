@@ -230,10 +230,19 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     render(<ProductPage product={product} />)
 
     const status = screen.getByRole('region', { name: 'Status' })
-    expect(status.textContent).toContain('Read from the module’s repository on 25 November 2026.')
+    expect(status.textContent).toContain(`Read from the module’s repository on ${longDate(product.readOn)}.`)
     expect(within(status).getByText(product.release.version)).toBeTruthy()
     expect(within(status).getByText(product.release.said)).toBeTruthy()
     expect(within(status).queryAllByText('developer preview')).toHaveLength(product.release.preview ? 1 : 0)
+  })
+
+  test('is listed in paid-modules.json with the repository its page links, which the daily release check reads', () => {
+    // `scripts/product-releases.mjs` reads each module's repository from paid-modules.json
+    // and compares the page's release with that repository's latest (0273). A repository
+    // there other than the one the page links would hold the page to another module's
+    // releases, and pass or fail for the wrong reason.
+    const listed = PAID_MODULES.find((module) => module.product === `/products/${product.page}/`)
+    expect(listed?.repository).toBe(product.repository)
   })
 
   test('marks every word in another language with that language', () => {

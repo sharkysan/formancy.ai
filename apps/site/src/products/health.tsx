@@ -134,6 +134,7 @@ export const HEALTH: Product = {
       'A developer preview, not yet for the production export of a person’s record. No lawyer has read the licence, the intended purpose or the ' +
       'trademark position.',
   },
+  readOn: '2026-11-25',
   licence: {
     line: 'Formancy Health Source-Available Licence, Version 1, in force from 16 October 2026. Not reviewed by a lawyer.',
     rows: [

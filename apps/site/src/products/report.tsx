@@ -142,6 +142,7 @@ export const REPORT: Product = {
     preview: true,
     said: 'A developer preview. The report format is still version 0, a draft: a report written now is not promised to be read by a later release.',
   },
+  readOn: '2026-11-25',
   licence: {
     line: 'Formancy Report Source-Available Licence, Version 1, in force from 14 October 2026. Not reviewed by a lawyer.',
     rows: [

@@ -1,0 +1,37 @@
+name: Product pages
+
+# Whether each paid module's product page, as formancy.ai serves it, names the
+# module's latest release (0273). The page's release is typed here and the module
+# is released from a repository of its own, so no pull request here can see the
+# two part, and this runs on a schedule rather than on pull requests: a module's
+# release must not fail somebody else's change here. A failed run is the owner's
+# notice to update the page.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+# Read-only: it reads the public pages and the public releases, and writes
+# nothing.
+permissions:
+  contents: read
+
+jobs:
+  releases:
+    name: Each product page names its module's latest release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Node's built-ins only, so nothing is installed. The token raises GitHub's
+      # limit on unauthenticated reads of the releases.
+      - run: node scripts/product-releases.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
