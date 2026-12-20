@@ -2645,11 +2645,29 @@ connections from.
 management plane requires authentication and the public plane is separate. A
 form is **private until opened**, and an origin allowlist — when set — is
 matched exactly, with a missing `Origin` header refused
-([0044](../decisions/0044-access-outside-the-document.md)).
+([0044](../decisions/0044-access-outside-the-document.md)). The server reads
+any access but `public` as `authenticated`, and **the database refuses any
+other than those two**, by a check, so that a row written around the server —
+by hand, a migration, a fixture — is refused rather than kept: a new database
+has it from its `CREATE`, and every start gives one first made by `0.1.0` the
+same check and validates it, failing while a row holds a value it refuses and
+correcting none
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+Held by `form-access-check.integration.test.ts`, on real PostgreSQL: `forms` in
+the shape `0.1.0` made and in the one every start through `0.15.0` left after
+it, then started by this release, refuses `'Public'` written by an `INSERT` and
+an `UPDATE` (`23514`) and has a new database's check, validated; a second start
+leaves it as it is; a start on a database holding `'Public'` fails naming the
+check, leaves the row, and starts once it is corrected. Before, on both shapes
+the `INSERT` of `'Public'` was accepted.
 
 *Residual:* **no release has multi-tenancy**. Authorisation is per-user and
 per-form, and there is no tenant boundary. A deployment serving more than one
-organisation must provide that boundary itself.
+organisation must provide that boundary itself. **Every release from `0.2.0`
+through `0.15.0` left a database first made by `0.1.0` without the check**, so a
+value written there around the server was kept — read as private, so it opened
+no form (SOUP *Known anomalies*). A role that owns the table can drop the
+check, as it can any constraint.
 
 A form opened read-only to show a record
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides

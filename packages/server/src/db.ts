@@ -216,6 +216,39 @@ export async function widenFileStates(sql: postgres.ISql): Promise<void> {
 }
 
 /**
+ * A database first made by `0.1.0` has `forms.access_submit` from the `ADD COLUMN` in `makeSchema`,
+ * which carries no check, and every release through `0.15.0` left it so: a value typed by hand there
+ * was kept, and read as private, where a new database refuses it. Given here the check a new
+ * database's `CREATE` makes, by the name it has there, so that both end alike
+ * ([0274](../../../docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+ *
+ * Added `NOT VALID`, so that the `ADD`, which holds back every read of `forms` while it runs, reads no
+ * row; then validated by a statement of its own, which reads every row while reads and writes go on.
+ * Validated, because a row an unvalidated check refuses is refused every write to it, of any column:
+ * a stray value would surface later, as its form's next publish failing. So a start on a database
+ * holding one fails here, naming the check, until somebody corrects the value — the check in force
+ * meanwhile — and the start does not correct it, since what a hand meant by it is the operator's to
+ * say. Where the check is valid already — a new database, and every start after the first — the
+ * validation reads no row and takes only its lock.
+ *
+ * Unlike `widenFileStates`, it catches no `duplicate_object`. That catch was written for two starts at
+ * once, and since 0272 they take turns: this runs only under `bootstrapSchema`'s lock, so a second
+ * start finds the check made and adds none.
+ */
+async function checkFormAccess(sql: postgres.ISql): Promise<void> {
+  await sql`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'forms'::regclass AND conname = 'forms_access_submit_check') THEN
+        ALTER TABLE forms ADD CONSTRAINT forms_access_submit_check
+          CHECK (access_submit IN ('authenticated', 'public')) NOT VALID;
+      END IF;
+    END
+    $$`
+  await sql`ALTER TABLE forms VALIDATE CONSTRAINT forms_access_submit_check`
+}
+
+/**
  * Any number nothing else in the database takes an advisory lock by: a start holds it for as long as
  * it makes the schema, and every other start waits for it (0272).
  */
@@ -277,9 +310,11 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
       path text NOT NULL UNIQUE,
       current_version_id uuid,
       -- Private by default in the DATABASE, not only in the code, so a row
-      -- inserted by a migration or a fixture is not accidentally open.
+      -- inserted by a migration or a fixture is not accidentally open. The
+      -- check's name is the one PostgreSQL gives it, written out because
+      -- checkFormAccess finds it by that name on a database from before (0274).
       access_submit text NOT NULL DEFAULT 'authenticated'
-        CHECK (access_submit IN ('authenticated', 'public')),
+        CONSTRAINT forms_access_submit_check CHECK (access_submit IN ('authenticated', 'public')),
       -- NULL: no allowlist in force. Empty array: nothing allowed. Different
       -- things, which is why this is nullable rather than defaulting to '{}'.
       allowed_origins text[],
@@ -287,11 +322,14 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
     )`
   // Existing databases predate the two columns above. Adding them here rather
   // than in a separate migration keeps bootstrap idempotent for both a fresh
-  // database and one created before access control existed.
+  // database and one created before access control existed. The ADD carries
+  // no check, and one with it would add none where the column exists � every
+  // database from 0.1.0 a later release has started: checkFormAccess adds it.
   await sql`
     ALTER TABLE forms
       ADD COLUMN IF NOT EXISTS access_submit text NOT NULL DEFAULT 'authenticated'`
   await sql`ALTER TABLE forms ADD COLUMN IF NOT EXISTS allowed_origins text[]`
+  await checkFormAccess(sql)
   await sql`
     CREATE TABLE IF NOT EXISTS form_versions (
       id uuid PRIMARY KEY,

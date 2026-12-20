@@ -317,6 +317,14 @@ draft is as long as that reading takes. The lock belongs to a database session, 
 pooler between the server and PostgreSQL must give the server sessions, not a server connection per
 transaction: with one, the lock can outlive the start that took it, and the next start waits for it.
 
+**A database first made by `0.1.0` gains the check on a form's access** on its first start of a
+release after `0.15.0`: every release before let it keep any value written to `forms.access_submit`
+around the server, where a newer database refuses anything but `authenticated` and `public`. If a
+row there holds another value, the start fails with `check constraint "forms_access_submit_check" of
+relation "forms" is violated by some row` and leaves the row as it was; correct the value and start
+again. `MIGRATIONS.md` has the query that finds one beforehand
+([0274](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
 Two things still want one replica: webhooks, because the outbox takes no row lock and every
 replica delivers each one, and the local file store, which the
 [object store](/docs/concepts/files/) replaces.

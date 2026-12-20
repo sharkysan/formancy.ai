@@ -668,3 +668,15 @@ transaction, which no other connection sees half-done — read from the code and
 documentation, not tested. `guards-through-starts.integration.test.ts` puts a probe at the start
 and the end of every statement that changes the schema; it tries the writes the two triggers
 refuse, and asks about nothing else.
+
+**A guard written into a `CREATE TABLE` reaches only a new database.** On a database from before,
+`CREATE TABLE IF NOT EXISTS` does nothing, and a column it would have made comes from `ADD COLUMN IF
+NOT EXISTS`, which skips everything on a column that exists, a check included. So a check given in
+the `CREATE` needs its own step for the databases that have the table already: 0270's on
+`files.state` has one; `forms.access_submit`'s had none, and a database first made by `0.1.0` kept
+any access written to it through `0.15.0`. Every start now adds that check where it is missing and
+validates it ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)),
+and `form-access-check.integration.test.ts` takes `forms` to the shapes earlier releases left and
+compares its check with a new database's. Nothing compares the rest of an upgraded database's
+catalogue with a new one's; that no other `CREATE` gained a constraint on a table an earlier release
+made is read from each tag's code.

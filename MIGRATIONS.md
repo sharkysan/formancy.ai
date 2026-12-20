@@ -510,6 +510,33 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A database first made by 0.1.0 checks a form's access on start (Unreleased)
+
+**The database.** Nothing to run, unless a form's access was ever written other than through the
+server. A database first made by `0.1.0` has `forms.access_submit` without the check a newer one has,
+since the column came to it by an `ADD COLUMN` that carries none. The first start of this release
+adds the check, `forms_access_submit_check`, and validates it, reading every row of `forms` once
+while reads and writes go on. A database made by `0.2.0` or later has the check already, and the
+start changes nothing there
+([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
+**If a form's access was ever written by hand**, by a migration or by a fixture, look for a value
+the check refuses before you upgrade:
+
+```sql
+SELECT id, path, access_submit FROM forms WHERE access_submit NOT IN ('authenticated', 'public');
+```
+
+Every release has read such a value as `authenticated`, so correcting it to `'authenticated'` keeps
+the form as it has been served; `'public'` opens it. A start that meets one fails with `check
+constraint "forms_access_submit_check" of relation "forms" is violated by some row`, SQLSTATE
+`23514`, and leaves the row as it was. The check is in force from that start on, unvalidated, so
+until the value is corrected a write to that form's row is refused — a publish of it, from a replica
+of an earlier release still running too. Correct it and start again.
+
+**If you call `bootstrapSchema` yourself**, you call it as before; on such a database it now throws
+that error.
+
 ## Replicas starting at once take turns (Unreleased)
 
 **The database.** Nothing to run. Every start of this release takes an advisory lock for as long as

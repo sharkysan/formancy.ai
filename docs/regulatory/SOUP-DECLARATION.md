@@ -457,6 +457,22 @@ the same, by a probe at every statement of a start. Fixed after `0.15.0`, where 
 each trigger in place with `CREATE OR REPLACE TRIGGER`; a replica of `0.15.0` or earlier that starts
 during a rolling upgrade still drops them (SAFETY-ANALYSIS B3).
 
+**`@formancy/server` from `0.2.0` through `0.15.0`, on a database first made by `0.1.0`, keeps
+whatever value a form's access is written as.** A new database has `forms.access_submit` from its
+`CREATE`, with a check refusing anything but `authenticated` and `public`. A database first made by
+`0.1.0` gained the column from an `ADD COLUMN IF NOT EXISTS` that carries no check, and no later
+release added one, so a value written there other than through the server — by hand, by a
+migration, by a fixture — is kept. The server reads anything but `public` as `authenticated`, so no
+such value opened a form; what is missing is the database's half of *private until opened*, which a
+manufacturer's own writes to that table may rely on. A database made by `0.2.0` or later is not
+affected. Read from each tag's code, not run against a release; reproduced on 2026-12-20 on
+PostgreSQL 17.11, on `main`'s code after `0.15.0`, with `forms` taken to the shapes those releases
+left by their own statements. Fixed after `0.15.0`, where every start gives such a database the
+check and validates it, and a start on one holding a value the check refuses fails, naming the
+check, until somebody corrects the value
+([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md);
+SAFETY-ANALYSIS C2).
+
 **`@formancy/angular` from `0.2.0`, and `@formancy/builder-angular` from its first release, `0.3.0`,
 through `0.15.0`, import `@angular/common` without declaring it.** Their shipped code imports
 `NgTemplateOutlet` and `NgComponentOutlet` from it, which ng-packagr leaves for the application's

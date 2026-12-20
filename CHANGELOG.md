@@ -168,6 +168,23 @@ it now reads every package, an import of a `node:` built-in aside, and on `0.15.
 naming `@angular/common` in both
 ([0264](docs/decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
+**Fixed: on a database first made by `0.1.0`, a form's access kept any value written to it, in every
+release from `0.2.0` through `0.15.0`.** `forms.access_submit` arrived in `0.2.0` with a check
+refusing anything but `authenticated` and `public` — in the `CREATE`, which reaches only a new
+database. One made by `0.1.0` gained the column from an `ADD COLUMN IF NOT EXISTS` that carries no
+check, and no later start added one, so a value written there by hand, `'Public'`, was kept. The
+server reads anything but `public` as private, so no such value opened a form; but the database kept
+what a new one refuses, under a comment saying the database keeps a form private by default.
+Reproduced on 2026-12-20 on PostgreSQL 17.11, with `forms` in the shape `0.1.0` made and in the one
+every start from `0.2.0` through `0.15.0` left after it, by those releases' own statements; a
+database made by `0.2.0` or later always had the check. Every start now gives such a database the
+check a new one has, by the same name, added `NOT VALID` and then validated by a statement of its
+own. **A start on a database holding a value the check refuses fails**, naming
+`forms_access_submit_check`, and corrects nothing: left unvalidated, the check would instead have
+refused every later write to that row, its form's next publish among them. `MIGRATIONS.md` has the
+query that finds such a value before upgrading
+([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
 ## 0.15.0 — 2026-12-18
 
 **A minor release, and the spec version moves to 7.** Version 7 is frozen with the `suggest` rule
