@@ -520,12 +520,16 @@ checkbox and nothing was misread. In Pop the knob stayed, a dot filling the box 
 off, and moved almost wholly out of it when it was turned on, so off looked chosen; where the toggle
 is a consent, a person could leave believing they had agreed, or not, to the opposite of what is
 sent. The element's `checked` and the accessibility tree are right throughout. Fixed after
-`0.15.0`, where each theme names the toggle as the checkbox rules name it, a field's disabled and
-invalid rules name a toggle that is on as well, and the knob is mirrored right to left and drawn
-as a box of its own under forced colours. The same change has Blueprint's and Dusk's disabled rule
-say `background-color`, so a disabled select there keeps the arrow it lost in `0.15.0`, measured,
-and in Dusk so does a disabled typeahead (D7a). `scripts/toggle-browser-test.mjs`, in
-`pnpm test:browser`, fails a theme that draws the switch otherwise (SAFETY-ANALYSIS D7b).
+`0.15.0`, where each theme names the toggle as the checkbox rules name it; an on switch shows
+disabled and invalid as an off one does, and the keyboard on it, in every theme; its knob stands
+out from its fill by 3:1; and the knob is mirrored right to left and drawn as a box of its own
+under forced colours. The same change has Blueprint's and Dusk's disabled rule say
+`background-color`, so a disabled select there draws its arrow, measured on `0.15.0` and after: by
+each release's stylesheets, Dusk's has lacked it since `0.2.0`, the first release to draw one, and
+Blueprint's since its select first drew one, in `0.14.0`; a disabled typeahead in Dusk, likewise
+without one since `0.2.0`, draws its own (D7a). `scripts/toggle-browser-test.mjs` and
+`scripts/toggle-seen-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws the switch
+otherwise (SAFETY-ANALYSIS D7b).
 
 **In `0.15.0`, and on `main` after it as it is, two controls in the shipped themes do not show
 what they are or the state they are in.** Blueprint's typeahead draws no arrow, enabled or
@@ -535,8 +539,11 @@ And a checked checkbox outweighs a field's disabled and invalid rules, so in Blu
 that is disabled or invalid is painted exactly as an enabled, valid one, and in Pop it keeps the
 state's shadow and loses its fill; Paper's is unaffected. An invalid checkbox's field still shows
 its message, and a disabled one cannot be changed. Measured in Chromium on `0.15.0`'s stylesheets
-on 2026-12-21, on markup the renderers draw; earlier releases were not measured. Not fixed
-(SAFETY-ANALYSIS D7a and D7b; arc42 §11).
+on 2026-12-21, on markup the renderers draw; earlier releases were not measured. And in Dusk a
+checked checkbox's glow outweighs the focus ring, so with the keyboard on it it is drawn as without:
+its computed fill, edge, shadow and outline are the same, measured on 2026-12-21 on the stylesheets
+after `0.15.0`, whose checkbox rules differ from `0.15.0`'s only in naming a colour where they had
+said `background`. Not fixed (SAFETY-ANALYSIS D7a and D7b; arc42 §11).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read

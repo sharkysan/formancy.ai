@@ -1201,7 +1201,8 @@
    part alone it weighed less than either, and was drawn as the checkbox it is, a
    square with a tick, from 0.2.0 to 0.15.0 (D7b). At their weight it wins by coming
    after them. Not more: a field's invalid and disabled rules weigh less than this
-   one's `:checked` already, so those rules name a toggle that is on themselves. */
+   one's `:checked` already, so where one of them sets what `:checked` sets, it names
+   a toggle that is on itself. */
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
   appearance: none;
   flex: none;
@@ -1218,8 +1219,10 @@
   background-color: var(--fm-paper);
   cursor: pointer;
   /* The knob is a background gradient rather than a pseudo-element: the checkbox
-     rules above already spend ::before on the tick, and a switch has no tick. */
-  background-image: radial-gradient(circle at 0.5625rem 50%, var(--fm-ink) 0.40625rem, transparent 0.40625rem);
+     rules above already spend ::before on the tick, and a switch has no tick. It is
+     the ink taken halfway to black: the ink itself stands out from the signal an on
+     switch is filled with by 2.72:1, under the 3:1 a part that says a state needs. */
+  background-image: radial-gradient(circle at 0.5625rem 50%, color-mix(in srgb, var(--fm-ink), black) 0.40625rem, transparent 0.40625rem);
   background-repeat: no-repeat;
   transition: background-color 120ms ease, background-position 120ms ease, border-color 120ms ease;
 }
@@ -1243,6 +1246,14 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='toggle']:dir(rtl):checked {
   background-position: 0 0;
+}
+
+/* With the keyboard on it, an outline. The field's focus is the edge in the signal and a faint
+   ring, which changes the switch by less than 3:1, off or on, and forced colours take
+   the ring away (D7b). */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='toggle']:focus-visible {
+  outline: 2px solid var(--fm-signal);
+  outline-offset: 2px;
 }
 
 /* On or off said by position as well as colour, because a switch that says it only

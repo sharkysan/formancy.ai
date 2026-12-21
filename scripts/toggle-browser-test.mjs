@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { seen } from './toggle-seen-browser-test.mjs'
+
 /**
  * A field drawn with `widget: "toggle"` is a switch, in every shipped theme, on both renderers'
  * sheets, in every state a theme paints it in and in both reading orders.
@@ -303,6 +305,15 @@ export async function checkToggleSwitch(browser, url, check) {
       check(`${where(entry)} ${entry.state}, is a switch`, found.length === 0 ? null : found.join('; '))
     }
 
+    // What is drawn, as distinct from what is computed: `toggle-seen-browser-test.mjs` says why.
+    const drawn = (colours, mode) => {
+      for (const [where, found] of colours) {
+        const [theme, sheet, ...state] = where.split(' ')
+        check(`${theme}, ${renderer(Number(sheet))}’s toggle ${state.join(' ')}${mode}, as drawn, is seen`, found.length === 0 ? null : found.join('; '))
+      }
+    }
+    drawn(await seen(browser, page, { themes, states: STATES, measured, toggles }), '')
+
     /*
      * Under forced colours the system chooses the colours, and each theme hands the switch to its
      * pair by a rule of its own, the on state in Highlight in every state. A rule that lost to the
@@ -326,6 +337,7 @@ export async function checkToggleSwitch(browser, url, check) {
       probe.remove()
       return resolved
     })
+    drawn(await seen(browser, page, { themes, states: STATES, measured: forced.measured, toggles }), ', under forced colours')
     await page.emulateMedia({ forcedColors: 'none' })
     for (const entry of forced.measured) {
       const found = problems(entry, { colour: false })

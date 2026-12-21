@@ -1286,7 +1286,8 @@
    part alone it weighed less than either, and was drawn as the checkbox it is, a
    square with a tick, from 0.2.0 to 0.15.0 (D7b). At their weight it wins by coming
    after them. Not more: a field's invalid and disabled rules weigh less than this
-   one's `:checked` already, so those rules name a toggle that is on themselves. */
+   one's `:checked` already, so where one of them sets what `:checked` sets, it names
+   a toggle that is on itself. */
 [data-formancy-theme='pop'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
   appearance: none;
   flex: none;

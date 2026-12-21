@@ -23,10 +23,12 @@
 // dev server, not a component in isolation -- serves it over HTTP, and asks
 // Chromium for computed values and geometry.
 //
-// **Deliberately not screenshots.** The renderers ship no styling, so a pixel
+// **Deliberately no pixel baseline.** The renderers ship no styling, so a pixel
 // baseline would be testing demo CSS, and a baseline is a file somebody updates
 // when it goes red. What is asserted here is what the two defects actually were:
-// a computed property, a column count and an overflow in pixels.
+// a computed property, a column count and an overflow in pixels. The two checks
+// that read pixels, the Material starter's date button and a switch's contrasts,
+// compare them with a number or with a picture of the same run, never a kept one.
 //
 // `pnpm test:browser`, after `pnpm build:web`.
 

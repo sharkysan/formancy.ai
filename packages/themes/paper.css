@@ -232,10 +232,7 @@
   background-color: color-mix(in srgb, var(--fm-accent) 7%, transparent);
 }
 
-/* A toggle that is on is named as well: its own `:checked` rule outweighs this
-   one, so on it stood above it and was drawn as at rest while disabled (D7b). */
-[data-formancy-theme='paper'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']):disabled,
-[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+[data-formancy-theme='paper'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']):disabled {
   color: var(--fm-muted);
   border-block-end-style: dotted;
   cursor: not-allowed;
@@ -449,12 +446,8 @@
 /* ------------------------------------------------------------------- state */
 
 /* An invalid line turns vermilion, and the message beneath it is set in
-   italics after a dash — like a correction in the margin.
-
-   A toggle that is on is named as well: its own `:checked` rule outweighs this
-   one, so on it stood above it and was drawn as valid while invalid (D7b). */
-[data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] :is(input, select, textarea, [data-formancy-part='richtext-surface']),
-[data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] input[data-formancy-part='toggle']:checked {
+   italics after a dash — like a correction in the margin. */
+[data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] :is(input, select, textarea, [data-formancy-part='richtext-surface']) {
   border-block-end-color: var(--fm-invalid);
 }
 
@@ -1149,7 +1142,8 @@
    part alone it weighed less than either, and was drawn as the checkbox it is, a
    square with a tick, from 0.2.0 to 0.15.0 (D7b). At their weight it wins by coming
    after them. Not more: a field's invalid and disabled rules weigh less than this
-   one's `:checked` already, so those rules name a toggle that is on themselves. */
+   one's `:checked` already, so where one of them sets what `:checked` sets, it names
+   a toggle that is on itself. */
 [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
   appearance: none;
   flex: none;
@@ -1176,8 +1170,12 @@
   content: none;
 }
 
+/* On, the fill is the accent and the edge stays the ink it is off, drawn over the page
+   rather than under the fill. The edge is what a state redraws, dotted when disabled
+   and vermilion when invalid, and in the accent on the accent, or in vermilion on it at
+   1.3:1, neither was seen on a switch that was on (D7b). */
 [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
-  border-color: var(--fm-accent);
+  background-clip: padding-box;
   background-color: var(--fm-accent);
   background-position: 1rem 0;
 }
@@ -1201,9 +1199,8 @@
    away here too, so a browser that kept it would not draw two. `::after` is free on
    an input, and its margin is logical, so the box mirrors with the reading order.
 
-   On is Highlight in every state, so it is named at the weight of the field's
-   disabled and invalid rules for an on toggle, and wins by coming after them: their
-   author colour is replaced with Canvas here, under a knob in HighlightText. */
+   On is Highlight in every state: this appearance's disabled and invalid rules
+   redraw an edge and give no fill that could stand above it. */
 @media (forced-colors: active) {
   [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     border-color: ButtonBorder;
@@ -1218,9 +1215,7 @@
     border-radius: 50%;
     background-color: ButtonText;
   }
-  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked,
-  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled,
-  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] input[data-formancy-part='toggle']:checked {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
     background-color: Highlight;
   }
   [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked::after {
