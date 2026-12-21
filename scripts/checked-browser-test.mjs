@@ -1,10 +1,11 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
+import { FIELD_QUESTIONS, FIELD_STATES, asked, bothChecks } from './disabled-and-invalid.mjs'
+import { chosenProblems, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
- * A chosen checkbox or radio shows that it is disabled, that it is invalid and that the keyboard is
- * on it, in every shipped theme, on both renderers' sheets.
+ * A checkbox or radio, chosen and not, shows that it is disabled, that it is invalid, that it is both
+ * at once, and that the keyboard is on it, in every shipped theme, on both renderers' sheets.
  *
  * Each theme draws the two itself (`appearance: none`). Pop, Blueprint and Dusk say chosen on the box
  * with a rule of their own, `input:is([type='checkbox'], [type='radio']):checked`, which weighs a
@@ -19,26 +20,39 @@ import { themeNames } from './shipped-themes.mjs'
  * markup the renderers draw today: so from 0.2.0, the first to draw the two, through 0.15.0 (hazard
  * D7c). jsdom applies no CSS, so the question is asked here.
  *
- * Computed values first. Disabled and invalid are each painted otherwise than at rest, off against
- * off and on against on; and whatever part of the control a state changes off, its fill, an edge or
- * its shadow, it changes on too, though not necessarily to the same colour, since a chosen control
- * still has to say it is chosen. That second question is the one Pop failed: its disabled and
- * invalid shadows reached a chosen box and their fills did not. With the keyboard on it, the control
- * is painted otherwise than at rest, off and on, its outline counted.
+ * And a control both disabled and invalid was painted pixel for pixel as one only invalid in Pop,
+ * chosen or not, and in Blueprint where it was not chosen, measured the same way through the same
+ * releases: the field's rules for the two weigh the same, and invalid's comes later. So the two
+ * together are read against each alone, as well as against at rest, as the rating step's check
+ * reads them.
+ *
+ * Computed values first. Disabled, invalid and the two together are each painted otherwise than at
+ * rest, and the two together otherwise than either alone, off against off and on against on; and
+ * whatever part of the control a state changes off from what it is read against, its fill, an edge
+ * or its shadow, it changes on too, though not necessarily to the same colour, since a chosen
+ * control still has to say it is chosen. That second question is the one Pop failed: its disabled
+ * and invalid shadows reached a chosen box and their fills did not. The two together keep each part
+ * either alone paints where the other leaves it as at rest, and draw an edge invalid changes in
+ * invalid's colour, which `disabled-and-invalid.mjs` asks of a rating step as well. With the keyboard
+ * on it, the control is painted otherwise than at rest, off and on, its outline counted.
  *
  * Then what is drawn, since a computed value that differs is not a difference anybody sees: a chosen
  * box drawn disabled in Blueprint's muted ink would differ from the signal it replaced by 1.03:1.
- * Each control is drawn alone, at rest, disabled, invalid and with the keyboard on it, off and on,
- * and each picture compared with the same control at rest in the same value a moment earlier, over
- * its box and the room around it, where Pop draws its shadow and Dusk its ring, by the thresholds
- * `seen-in-pixels.mjs` holds for every check that reads a control's pixels (0277):
+ * Each control is drawn alone, at rest, disabled, invalid, both and with the keyboard on it, off and
+ * on, and each picture compared with the same control in the same value, in the state it is read
+ * against, a moment earlier, over its box and the room around it, where Pop draws its shadow and
+ * Dusk its ring, by the thresholds `seen-in-pixels.mjs` holds for every check that reads a control's
+ * pixels (0277):
  *
  * - With the keyboard on it, on each side of the control, the top, the bottom, the left and the
  *   right, at least as many pixels change by 3:1 as a line a pixel wide along that side has, a
  *   pixel belonging to the side it lies nearest.
- * - Disabled and invalid are seen, off and on: at least as many pixels change by 2:1 as a line a
- *   pixel wide along one side has, which a state drawn on one edge reaches. And on, at least half as
- *   many as off: being chosen does not hide what being disabled or invalid shows.
+ * - Disabled, invalid and both are seen against at rest, and both against invalid alone is seen as
+ *   disabled and against disabled alone as invalid, off and on: at least as many pixels change by
+ *   2:1 as a line a pixel wide along one side has, which a state drawn on one edge reaches. And on,
+ *   at least half as many as off: being chosen does not hide what being disabled or invalid shows.
+ * - Disabled, invalid and both do not hide that a control is chosen: in each, chosen against not
+ *   chosen, as many pixels change by 2:1 as a line along one side has.
  *
  * Where a theme draws a state fainter than that on purpose, the cell is named in `FAINT`, with the
  * reason, and printed as not read in pixels; it fails once it is drawn plainly, so the list cannot
@@ -57,11 +71,14 @@ import { themeNames } from './shipped-themes.mjs'
  * theme, takes away the dot of a chosen radio (recorded in risks and debt).
  */
 
-/** The states a theme paints a chosen control in with rules of its own, in the order they are measured. */
-const STATES = ['at rest', 'disabled', 'invalid', 'with the keyboard on it']
+/** The states a theme paints a control in with rules of its own, in the order they are measured. */
+const STATES = ['at rest', 'disabled', 'invalid', 'disabled and invalid', 'with the keyboard on it']
 
-/** Each state by the name of the field's rule that paints it, for what is printed. */
-const RULE = { disabled: 'disabled', invalid: 'invalid', 'with the keyboard on it': 'focus' }
+/** What is asked of a state: the field's, as `disabled-and-invalid.mjs` asks them of every control both can be, and the keyboard's. */
+const QUESTIONS = [...FIELD_QUESTIONS, { state: 'with the keyboard on it', against: 'at rest', shows: 'the keyboard' }]
+
+/** Whether a question is the keyboard's. */
+const keyboard = ({ state }) => state === 'with the keyboard on it'
 
 /** The controls read on each sheet, by name, in the order they are read. */
 const CONTROLS = ['checkbox', 'checkbox option', 'radio option']
@@ -78,13 +95,18 @@ const AROUND = 8
  */
 const FAINT = {
   // A disabled control's fill changes alone, to Blueprint's chrome and to Dusk's darker well, which
-  // inside a list's fieldset, whose own ground is darker, is all but the box's fill at rest.
+  // inside a list's fieldset, whose own ground is darker, is all but the box's fill at rest; and so
+  // it does on one invalid as well, whose red edge and ring stay.
   'blueprint disabled off': 'its chrome fill, 1.12:1',
+  'blueprint disabled and invalid against invalid off': 'its chrome in place of the wash, 1.03:1',
   'dusk disabled off': 'its darker well, 1.14:1, and 1.01:1 inside a list',
+  'dusk disabled and invalid against invalid off': 'its darker well, 1.14:1, and 1.01:1 inside a list',
   // Paper's boxes and circles are a hairline, and disabled dots its foot, which changes a few
-  // pixels a great deal. The same chosen or not.
+  // pixels a great deal. The same chosen or not, and invalid or not.
   'paper disabled off': 'its hairline dotted',
   'paper disabled on': 'its hairline dotted',
+  'paper disabled and invalid against invalid off': 'its vermilion hairline dotted',
+  'paper disabled and invalid against invalid on': 'its vermilion hairline dotted',
 }
 
 /**
@@ -147,6 +169,10 @@ function install() {
     }
   }
 
+  /** Whether a state is disabled, and whether it is invalid: the two together are both. */
+  const disabledIn = (state) => state === 'disabled' || state === 'disabled and invalid'
+  const invalidIn = (state) => state === 'invalid' || state === 'disabled and invalid'
+
   /**
    * One control in one theme, state and value, as a theme reads them: its part name off, its field's
    * `data-state`, its `disabled` and `checked`, and the keyboard on it only in the keyboard state.
@@ -154,8 +180,8 @@ function install() {
   function set(_name, control, { theme, state, checked }, focusables) {
     for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
     control.removeAttribute('data-formancy-part')
-    control.disabled = state === 'disabled'
-    control.closest('[data-formancy-part="field"]').setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
+    control.disabled = disabledIn(state)
+    control.closest('[data-formancy-part="field"]').setAttribute('data-state', invalidIn(state) ? 'invalid' : 'valid')
     // The last control given the keyboard keeps it into the next state unless it is taken away.
     if (state === 'with the keyboard on it') control.focus()
     else if (focusables.includes(document.activeElement)) document.activeElement.blur()
@@ -171,7 +197,7 @@ function install() {
     if (control.checked !== checked) premises.push(`it is ${control.checked ? '' : 'not '}:checked, so it was not the value measured`)
     if (state === 'with the keyboard on it' && !control.matches(':focus-visible')) premises.push('the keyboard on it does not show as :focus-visible')
     if (state !== 'with the keyboard on it' && control.matches(':focus')) premises.push('it has the keyboard on it, so it was not the state measured')
-    if (control.disabled !== (state === 'disabled') || field.getAttribute('data-state') !== (state === 'invalid' ? 'invalid' : 'valid'))
+    if (control.disabled !== disabledIn(state) || field.getAttribute('data-state') !== (invalidIn(state) ? 'invalid' : 'valid'))
       premises.push('its disabled or its field’s data-state is not the state measured')
     // The chip an option is drawn as, where it is one, and what fills it.
     const chip = control.closest('[data-formancy-part="checkbox-option"], [data-formancy-part="radio-option"], [data-formancy-part="matrix-option"]')
@@ -182,9 +208,8 @@ function install() {
       // a cursor and not paint.
       look: {
         fill: style.backgroundColor,
-        'top edge': style.borderTopColor,
-        'bottom edge': style.borderBottomColor,
-        'bottom edge style': style.borderBottomStyle,
+        'top edge': `${style.borderTopColor} ${style.borderTopStyle}`,
+        'bottom edge': `${style.borderBottomColor} ${style.borderBottomStyle}`,
         shadow: style.boxShadow,
         outline: style.outlineStyle === 'none' ? 'none' : `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
       },
@@ -224,22 +249,25 @@ function measure({ themes, states, names }) {
   return { found: found.map((sheet) => names.filter((name) => sheet[name] !== null)), measured }
 }
 
-/** What is wrong with one control's paint in one theme, against itself at rest, or nothing. */
-function paintProblems(readings, state) {
+/** What is wrong with one control's paint in one theme, in a question's state against what it is read against, or nothing. */
+function paintProblems(readings, question) {
+  const { state, against, shows } = question
   const found = []
-  for (const value of ['off', 'on']) found.push(...readings[`${state} ${value}`].premises.map((premise) => `${value}, ${premise}`))
-  const rest = { off: readings['at rest off'].look, on: readings['at rest on'].look }
+  for (const value of ['off', 'on'])
+    found.push(...[state, against].flatMap((each) => readings[`${each} ${value}`].premises.map((premise) => `${value}, ${each}, ${premise}`)))
+  const was = { off: readings[`${against} off`].look, on: readings[`${against} on`].look }
   const look = { off: readings[`${state} off`].look, on: readings[`${state} on`].look }
+  const why = against === 'at rest' ? `no rule for being ${state} reaches it` : `being ${shows} is not painted on one that is ${against}`
   for (const value of ['off', 'on']) {
-    if (Object.keys(rest[value]).every((part) => look[value][part] === rest[value][part])) {
-      found.push(`${value} is painted as at rest, ${Object.values(look[value]).join(' | ')}, so the field’s ${RULE[state]} rule does not reach it`)
+    if (Object.keys(was[value]).every((part) => look[value][part] === was[value][part])) {
+      found.push(`${value} is painted as ${against}, ${Object.values(look[value]).join(' | ')}, so ${why}`)
     }
   }
   // A focus is drawn on a chosen control with whatever shows there, not with what it changes off.
-  if (state === 'with the keyboard on it') return found
-  for (const part of Object.keys(rest.off)) {
-    if (look.off[part] !== rest.off[part] && look.on[part] === rest.on[part]) {
-      found.push(`its ${part} is ${look.off[part]} off and ${look.on[part]} on, as at rest, so being chosen hides it`)
+  if (keyboard(question)) return found
+  for (const part of Object.keys(was.off)) {
+    if (look.off[part] !== was.off[part] && look.on[part] === was.on[part]) {
+      found.push(`its ${part} is ${look.off[part]} off and ${look.on[part]} on, as ${against}, so being chosen hides it`)
     }
   }
   return found
@@ -323,9 +351,11 @@ async function draw(page, { themes, found }) {
     for (const [at, names] of found.entries()) {
       for (const name of names) {
         for (const theme of themes) {
+          const where = (state, value) => `${theme} ${String(at)} ${name} ${state} ${value}`
+          const drawn = new Map()
           for (const state of STATES) {
             for (const checked of [false, true]) {
-              const key = `${theme} ${String(at)} ${name} ${state} ${checked ? 'on' : 'off'}`
+              const key = where(state, checked ? 'on' : 'off')
               const { shot, lost, size, box } = await shoot(page, {
                 api: 'checkedControls',
                 at,
@@ -336,16 +366,17 @@ async function draw(page, { themes, found }) {
               })
               shots[key] = shot
               if (lost.length > 0) premises.set(key, lost)
-              if (state === STATES[0]) continue
-              jobs.push({
-                key,
-                against: `${theme} ${String(at)} ${name} ${STATES[0]} ${checked ? 'on' : 'off'}`,
-                shape: 'box',
-                box,
-                line: lineAlong('box', size),
-              })
+              drawn.set(key, { shape: 'box', box, line: lineAlong('box', size) })
             }
           }
+          for (const { state, against } of QUESTIONS) {
+            for (const value of ['off', 'on']) {
+              const shot = where(state, value)
+              jobs.push({ key: `${shot} against ${against}`, shot, against: where(against, value), ...drawn.get(shot) })
+            }
+          }
+          for (const state of FIELD_STATES)
+            jobs.push({ key: `${where(state, 'on')} chosen`, shot: where(state, 'on'), against: where(state, 'off'), ...drawn.get(where(state, 'on')) })
         }
       }
     }
@@ -356,25 +387,26 @@ async function draw(page, { themes, found }) {
   return { shots, jobs, premises }
 }
 
-/** What was not as measured when a cell's pictures, or the ones at rest they are read against, were taken. */
-function premiseProblems(premises, reading, { where, rest }) {
-  const found = [...premises.entries()]
-    .filter(([key]) => key.startsWith(`${where} `) || key.startsWith(`${rest} `))
-    .map(([key, lost]) => `${key.split(' ').at(-1)}${key.startsWith(rest) ? ' at rest' : ''}: ${lost.join(', ')}`)
-  for (const value of ['off', 'on']) if (reading[value]?.moved === true) found.push(`${value} moved between its picture and the one at rest`)
+/**
+ * What was not as measured when the pictures a question reads were taken, each named by its state and
+ * value, `where` giving a picture's key from those; or that moved between the two it compares.
+ */
+function premiseProblems(premises, reading, { where, cells }) {
+  const found = cells.flatMap((cell) => (premises.has(where(cell)) ? [`${cell}: ${premises.get(where(cell)).join(', ')}`] : []))
+  for (const [value, read] of Object.entries(reading)) if (read?.moved === true) found.push(`${value} moved between its picture and the one it is read against`)
   return found
 }
 
 /**
- * What a cell's pictures are asked, by the state and by what is named faint: the name it is printed
- * under, and the values not read in pixels, each with its reason.
+ * What a question's pictures are asked, by the question and by what is named faint: the name it is
+ * printed under, and the values not read in pixels, each with its reason.
  */
-function question(theme, state) {
-  if (state === 'with the keyboard on it') return { asks: 'is seen all the way round, off and on', faint: {} }
-  const faint = faintOf(FAINT, `${theme} ${state}`)
+function question(theme, each) {
+  if (keyboard(each)) return { asks: 'is seen all the way round, off and on', faint: {} }
+  const faint = faintOf(FAINT, `${theme} ${asked(each)}`)
   const read = ['off', 'on'].filter((value) => faint[value] === undefined)
   return {
-    asks: read.length === 0 ? 'is drawn no plainer than named, off and on' : `is seen ${read.join(' and ')}`,
+    asks: read.length === 0 ? 'is drawn no plainer than named, off and on' : `is seen as ${each.shows}, ${read.join(' and ')}`,
     faint,
   }
 }
@@ -387,34 +419,46 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs })
   const byKey = new Map(jobs.map((job) => [job.key, job]))
-  const margins = { focus: [], seen: [], plainly: [], faint: [] }
+  const margins = { focus: [], seen: [], plainly: [], chosen: [], decisive: [], faint: [] }
   for (const [at, names] of found.entries()) {
     for (const name of names) {
       for (const theme of themes) {
-        for (const state of STATES.slice(1)) {
-          const where = `${theme} ${String(at)} ${name} ${state}`
-          const reading = { off: results[`${where} off`], on: results[`${where} on`] }
-          const { asks, faint } = question(theme, state)
-          const problems = premiseProblems(premises, reading, { where, rest: `${theme} ${String(at)} ${name} ${STATES[0]}` })
-          const line = (value) => byKey.get(`${where} ${value}`).line
+        const where = (cell) => `${theme} ${String(at)} ${name} ${cell}`
+        for (const each of QUESTIONS) {
+          const key = (value) => `${where(`${each.state} ${value}`)} against ${each.against}`
+          const reading = { off: results[key('off')], on: results[key('on')] }
+          const { asks, faint } = question(theme, each)
+          const cells = ['off', 'on'].flatMap((value) => [`${each.state} ${value}`, `${each.against} ${value}`])
+          const problems = premiseProblems(premises, reading, { where, cells })
+          const line = (value) => byKey.get(key(value)).line
+          const margin = where(asked(each))
           if (problems.length === 0) {
             problems.push(
-              ...(state === 'with the keyboard on it'
-                ? focusProblems(reading, { off: line('off'), on: line('on') }, margins, where)
-                : seenProblems(reading, { off: line('off').top, on: line('on').top }, margins, { where, shows: state, faint })),
+              ...(keyboard(each)
+                ? focusProblems(reading, { off: line('off'), on: line('on') }, margins, margin)
+                : seenProblems(reading, { off: line('off').top, on: line('on').top }, margins, { where: margin, shows: each.shows, faint })),
             )
           }
-          const named = `${theme}, ${renderer(at)}’s ${name}, ${state}, as drawn,`
+          const named = `${theme}, ${renderer(at)}’s ${name}, ${asked(each)}, as drawn,`
           printFaint(named, faint, reading)
           check(`${named} ${asks}`, problems.length === 0 ? null : problems.join('; '))
+        }
+        for (const state of FIELD_STATES) {
+          const key = `${where(`${state} on`)} chosen`
+          const problems = premiseProblems(premises, { chosen: results[key] }, { where, cells: [`${state} on`, `${state} off`] })
+          if (problems.length === 0)
+            problems.push(
+              ...chosenProblems(results[key], byKey.get(key).line.top, margins, { where: where(state), why: `being ${state} hides that it is chosen` }),
+            )
+          check(`${theme}, ${renderer(at)}’s ${name}, ${state}, as drawn, still shows that it is chosen`, problems.length === 0 ? null : problems.join('; '))
         }
       }
     }
   }
-  // A cell named for a theme, a state or a value nobody measures any more is a name kept for nothing.
+  // A cell named for a theme, a question or a value nobody measures any more is a name kept for nothing.
   const stale = staleFaint(
     FAINT,
-    themes.flatMap((theme) => STATES.slice(1, 3).flatMap((state) => ['off', 'on'].map((value) => `${theme} ${state} ${value}`))),
+    themes.flatMap((theme) => QUESTIONS.filter((each) => !keyboard(each)).flatMap((each) => ['off', 'on'].map((value) => `${theme} ${asked(each)} ${value}`))),
   )
   check('every cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
   console.log(`  smallest margins: ${smallestMargins(margins)}`)
@@ -432,10 +476,12 @@ async function computedChecks(page, { themes, check, renderer }) {
       : `${found.map((names, at) => `sheet ${String(at)}: ${names.join(', ') || 'none'}`).join('; ') || 'no sheet'}, expected ${CONTROLS.join(', ')} on each of two`,
   )
   for (const { theme, sheet, name, readings } of measured) {
-    for (const state of STATES.slice(1)) {
-      const found = paintProblems(readings, state)
-      check(`${theme}, ${renderer(sheet)}’s ${name}, ${state}, is painted so, off and on`, found.length === 0 ? null : found.join('; '))
+    const named = `${theme}, ${renderer(sheet)}’s ${name}`
+    for (const question of QUESTIONS) {
+      const found = paintProblems(readings, question)
+      check(`${named}, ${asked(question)}, is painted so, off and on`, found.length === 0 ? null : found.join('; '))
     }
+    bothChecks((state, value) => readings[`${state} ${value}`].look, named, check)
   }
   const matrix = await page.evaluate(matrixChips, { themes })
   // A matrix option is asked about only where the playground draws one: so it must, on both sheets.
@@ -452,7 +498,7 @@ async function computedChecks(page, { themes, check, renderer }) {
 }
 
 export async function checkCheckedControls(browser, url, check) {
-  console.log('\na chosen checkbox and radio show disabled, invalid and the keyboard in every theme — 1180×820')
+  console.log('\na checkbox and radio, chosen and not, show disabled, invalid, both and the keyboard in every theme — 1180×820')
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })

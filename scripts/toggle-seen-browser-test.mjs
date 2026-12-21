@@ -1,5 +1,5 @@
 import { least } from './control-pictures.mjs'
-import { FOCUS, PLAINLY, STATE, focusProblems, installReader, lineAlong, staleFaint } from './seen-in-pixels.mjs'
+import { COUNTED, FOCUS, PLAINLY, STATE, decisiveProblems, focusProblems, installReader, lineAlong, staleFaint } from './seen-in-pixels.mjs'
 
 /**
  * Whether what a toggle's state says can be seen, read from what Chromium draws rather than from the
@@ -170,8 +170,8 @@ async function analyse({ shots, jobs, KNOB }) {
     if (job.rest !== null) {
       // The toggle's own box: a state here is drawn on the pill, and nothing a theme draws around it
       // says disabled or invalid.
-      const { inBox, sides } = changes(picture, await pixels(shots[job.rest]), { shape: 'pill', box: job.box })
-      Object.assign(result, { inBox, sides })
+      const { inBox, sides, countedInBox } = changes(picture, await pixels(shots[job.rest]), { shape: 'pill', box: job.box })
+      Object.assign(result, { inBox, sides, countedInBox })
     }
     results[job.key] = result
   }
@@ -264,8 +264,8 @@ function knobProblems(reading, margins, where) {
 }
 
 /**
- * Whether disabled or invalid is seen off, and on at least half as plainly; or, where the theme
- * draws it fainter on purpose, that it still is.
+ * Whether disabled or invalid is seen off, and on at least half as plainly, each by pixels that
+ * change clearly; or, where the theme draws it fainter on purpose, that it still is.
  */
 function stateProblems(reading, jobs, margins, { where, state, why }) {
   if (reading.off === undefined || reading.on === undefined) return []
@@ -288,7 +288,15 @@ function stateProblems(reading, jobs, margins, { where, state, why }) {
   if (on.inBox < off.inBox * PLAINLY) {
     return [`on, ${String(on.inBox)} pixels of the toggle change from rest by ${String(STATE)}:1, off ${String(off.inBox)}: being on hides that it is ${state}`]
   }
-  return []
+  // Each value by the count it must reach: off its straight edge, on half of what off changed.
+  return [
+    ...decisiveProblems({ changed: off.inBox, counted: off.countedInBox }, edge, margins, { where: `${where} off`, what: `being ${state}` }).map(
+      (problem) => `off, ${problem}`,
+    ),
+    ...decisiveProblems({ changed: on.inBox, counted: on.countedInBox }, off.inBox * PLAINLY, margins, { where: `${where} on`, what: `being ${state}` }).map(
+      (problem) => `on, ${problem}`,
+    ),
+  ]
 }
 
 /**
@@ -303,7 +311,7 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
   const reader = await browser.newPage()
   let results
   try {
-    await reader.evaluate(installReader, { FOCUS, STATE })
+    await reader.evaluate(installReader, { FOCUS, STATE, COUNTED })
     results = await reader.evaluate(analyse, { shots, jobs, KNOB })
   } finally {
     await reader.close()
@@ -311,7 +319,7 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
 
   const found = new Map()
   const byKey = new Map(jobs.map((job) => [job.key, job]))
-  const margins = { 'knob centre, printed only': [], 'knob cover': [], focus: [], seen: [], plainly: [] }
+  const margins = { 'knob centre, printed only': [], 'knob cover': [], focus: [], seen: [], decisive: [], plainly: [] }
   for (let at = 0; at < toggles; at++) {
     for (const theme of themes) {
       for (const state of states) {

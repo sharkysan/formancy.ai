@@ -386,19 +386,17 @@
    which says on with its knob and its own rules, and which the disabled and invalid
    rules name for themselves (D7b); `:not()` adds the weight of what it names.
 
-   Disabled, a chosen box takes the chrome every disabled control has, and its tick and
-   edge fade, as a disabled button's glyph does here: the muted ink taken 40% of the way
-   to the chrome. The muted ink itself differs from the signal it replaces by 1.03:1, a
-   change of hue alone, which a person who does not see hue does not see; the faded ink
-   differs from it by 2.2:1 and from the chrome by 2.4:1, each contrast computed from the
-   hex values. */
+   Disabled, a chosen box fades, as a disabled button's glyph does here: it is filled and
+   edged with the muted ink taken 40% of the way to the chrome, its tick still the paper.
+   The muted ink itself differs from the signal it replaces by 1.03:1, a change of hue
+   alone, which a person who does not see hue does not see; the faded ink differs from it
+   by 2.2:1 and from the chrome a box not chosen is filled with by 2.4:1, each contrast
+   computed from the hex values. A box on the chrome with a faded tick said chosen by the
+   tick alone, a stroke two pixels wide, which changed 13 pixels by 2:1 where a line along
+   a side is 17, measured on 2026-12-21. */
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[type='checkbox']:not([data-formancy-part='toggle']):checked:disabled {
   border-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
-  background-color: var(--fm-chrome);
-}
-
-[data-formancy-theme='blueprint'] [data-formancy-part='field'] input[type='checkbox']:not([data-formancy-part='toggle']):checked:disabled::before {
-  border-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+  background-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
 }
 
 /* A chosen circle's dot and edge fade alike, and the ring between them is the chrome. */
@@ -436,6 +434,23 @@
   box-shadow:
     inset 0 0 0 3px var(--fm-chrome),
     0 0 0 1px var(--fm-invalid);
+}
+
+/* A box or circle both disabled and invalid shows both: invalid keeps its red edge and ring, and
+   disabled takes the fill, the chrome, or the faded ink where it is chosen. Not chosen, it was
+   drawn as one only invalid, from 0.2.0 to 0.15.0 (D7c): the field's rules for the two weigh the
+   same, and invalid's comes later. Chosen, the red filled it, so a chosen circle said disabled by
+   its chrome ring alone, 1.13:1 from the paper one. The faded ink is 2.73:1 from the red; the
+   chrome of one not chosen is 1.03:1 from the wash it replaces, as faint as disabled alone is
+   here. Contrasts from the computed colours, 2026-12-21. The first weighs what invalid's rule for
+   a chosen control weighs, and comes after it. Under forced colours the system replaces the fill,
+   and GrayText says disabled. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled {
+  background-color: var(--fm-chrome);
+}
+
+[data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked:disabled {
+  background-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
 }
 
 /* With the keyboard on it, an outline in the signal: the field's focus, the edge in the

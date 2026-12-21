@@ -10,11 +10,14 @@
  * keyboard to a line along every side by `focusProblems`, and a list of faint cells to the cells they
  * measure by `staleFaint`. The checkbox's, the rating step's and the forced-colours check's hold a
  * state to a line along a side, chosen to `PLAINLY` of not chosen, and a faint cell to under that
- * line, by `seenProblems`, and print what they do not read by `printFaint`; the first two look their
- * faint cells up by `faintOf`, since the forced-colours check names a theme's state for every control
+ * line, by `seenProblems`, and print what they do not read by `printFaint`, and hold a control chosen
+ * to a line along a side against it not chosen by `chosenProblems`; the first two look their faint
+ * cells up by `faintOf`, since the forced-colours check names a theme's state for every control
  * and a control's state for every theme. The switch's state is its own: it counts the pixels of the
  * whole pill against its straight edge, and names a faint cell as changing none, so it keeps
- * `stateProblems` and what it prints to itself, and `PLAINLY` alone is shared.
+ * `stateProblems` and what it prints to itself, and `PLAINLY` is shared. All four hold the pixels a
+ * state or chosen is seen by to changing clearly, by `decisiveProblems`, the switch's those of its
+ * pill.
  *
  * Every comparison is a contrast between the luminance of two pixels, as WCAG measures one, and a
  * picture is compared only with a number or with another picture taken in the same run, never with
@@ -56,6 +59,19 @@ export const INK = 3
 export const PLAINLY = 0.5
 
 /**
+ * A state seen, or a control seen chosen, is seen by a line's worth of pixels that change by STATE; the
+ * pixel that makes their number reach the line, the line's-th strongest, is the one the answer turns
+ * on, and it changes by at least CLEARLY × STATE. A cell whose decisive pixels change by a hair over
+ * 2:1 passes on rounding, and a small shift in how a colour is drawn would fail it: Dusk's disabled
+ * chosen box was told from one not chosen by its fill, 2.09:1 from the well, 1.04× the 2:1 counted.
+ * The mirror of a faint cell, whose strongest change is printed against the same 2:1.
+ */
+export const CLEARLY = 1.05
+
+/** How many of a picture's changed pixels are kept, strongest first, to find the decisive one by: more than any line along a side is long. */
+export const COUNTED = 512
+
+/**
  * With the keyboard on a control, whether each side changes by FOCUS over a line along it, for each
  * value `lines` names, off or on or both, each picture against the same control without the
  * keyboard: the problems, with every side's margin put in `margins.focus`. `lines` holds, by value,
@@ -75,6 +91,24 @@ export function focusProblems(reading, lines, margins, where) {
     }
   }
   return found
+}
+
+/**
+ * Whether the pixels a cell is seen by change clearly, where enough of them change to be seen at all:
+ * the line's-th strongest by at least CLEARLY × STATE, its share of STATE in `margins.decisive`.
+ * `counted` is the contrast of each pixel changed by STATE, strongest first, `changed` how many there
+ * are; `what` is what is seen.
+ */
+export function decisiveProblems({ changed, counted }, line, margins, { where, what }) {
+  const needed = Math.ceil(line)
+  if (changed < needed) return []
+  if (needed > counted.length) throw new Error(`${where}: a line of ${String(needed)} pixels is longer than the ${String(counted.length)} kept`)
+  const decisive = counted[needed - 1]
+  margins.decisive.push({ value: decisive / STATE, where })
+  if (decisive >= STATE * CLEARLY) return []
+  return [
+    `${what} is seen by ${String(needed)} pixels changed by ${String(STATE)}:1, the weakest of them by ${decisive.toFixed(2)}:1, ${(decisive / STATE).toFixed(3)}× the ${String(STATE)}:1 a pixel is counted at and under ${String(CLEARLY)}×: a little less contrast and it is not seen`,
+  ]
 }
 
 /**
@@ -103,6 +137,9 @@ export function seenProblems(reading, lines, margins, { where, shows, faint }) {
       found.push(
         `${value}, ${String(changed)} pixels change by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${shows} is not seen`,
       )
+    found.push(
+      ...decisiveProblems(reading[value], line, margins, { where: `${where} ${value}`, what: `being ${shows}` }).map((problem) => `${value}, ${problem}`),
+    )
   }
   if (reading.off === undefined || reading.on === undefined) return found
   const { off, on } = { off: reading.off.changed, on: reading.on.changed }
@@ -111,6 +148,17 @@ export function seenProblems(reading, lines, margins, { where, shows, faint }) {
     if (on < off * PLAINLY) found.push(`on, ${String(on)} pixels change by ${String(STATE)}:1, off ${String(off)}: being chosen hides that it is ${shows}`)
   }
   return found
+}
+
+/**
+ * Whether a control chosen is told from the same control not chosen, in one state: at least as many
+ * pixels change by STATE as a line a pixel wide along one side has, the margin in `margins.chosen`.
+ * `why` says what it means where they do not.
+ */
+export function chosenProblems(reading, line, margins, { where, why }) {
+  margins.chosen.push({ value: reading.changed / line, where })
+  if (reading.changed >= line) return decisiveProblems(reading, line, margins, { where, what: 'chosen' })
+  return [`${String(reading.changed)} pixels change from not chosen by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: ${why}`]
 }
 
 /**
@@ -191,7 +239,7 @@ export function lineAlong(shape, { width, height, radius = 0 }) {
  * to a page carries nothing it closes over, so they are put there once and called by name. Runs in
  * the page.
  */
-export function installReader({ FOCUS, STATE, INK }) {
+export function installReader({ FOCUS, STATE, INK, COUNTED }) {
   /** A picture's pixels, from the PNG a screenshot returns. */
   async function picture(png) {
     const image = new Image()
@@ -234,12 +282,14 @@ export function installReader({ FOCUS, STATE, INK }) {
   /**
    * A picture against the same control at rest, the two the same size: how many pixels change by
    * STATE inside the control's box and over the whole picture, the room around the box included, how
-   * many change by FOCUS on each side, and the strongest change of any pixel.
+   * many change by FOCUS on each side, and the strongest change of any pixel; and the contrast of the
+   * COUNTED strongest of those that change by STATE, over the whole picture and inside the box.
    */
   function changes(shown, rest, { shape, box }) {
     let inBox = 0
     let changed = 0
     let strongest = 1
+    const [counted, countedInBox] = [[], []]
     const sides = shape === 'pill' ? { top: 0, bottom: 0, start: 0, end: 0 } : { top: 0, bottom: 0, left: 0, right: 0 }
     for (let y = 0; y < shown.height; y++) {
       for (let x = 0; x < shown.width; x++) {
@@ -248,10 +298,15 @@ export function installReader({ FOCUS, STATE, INK }) {
         if (step >= FOCUS) sides[sideOf(shape, box, x, y)]++
         if (step < STATE) continue
         changed++
-        if (x + 0.5 >= box.left && x + 0.5 < box.right && y + 0.5 >= box.top && y + 0.5 < box.bottom) inBox++
+        counted.push(step)
+        if (x + 0.5 >= box.left && x + 0.5 < box.right && y + 0.5 >= box.top && y + 0.5 < box.bottom) {
+          inBox++
+          countedInBox.push(step)
+        }
       }
     }
-    return { inBox, changed, sides, strongest }
+    const strongestFirst = (steps) => steps.sort((a, b) => b - a).slice(0, COUNTED)
+    return { inBox, changed, sides, strongest, counted: strongestFirst(counted), countedInBox: strongestFirst(countedInBox) }
   }
 
   /**

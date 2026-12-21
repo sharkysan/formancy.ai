@@ -582,8 +582,11 @@ foot alone in vermilion from `0.2.0`, which after it takes the whole hairline. `
 `scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
 otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c). In Pop, and in Blueprint where it
 is not chosen, a checkbox or radio both disabled and invalid is drawn as one only invalid, in every
-release from `0.2.0` through `0.15.0` and after it; nothing checks that yet (SAFETY-ANALYSIS D7c;
-arc42 §11).
+release from `0.2.0` through `0.15.0`; after it, each theme draws both, and the same check fails one
+that does not (SAFETY-ANALYSIS D7c). A switch both disabled and invalid is drawn as one only invalid
+in Pop and Blueprint, on or off, and in Dusk when on, in every release from `0.2.0` through
+`0.15.0`; after it, in Blueprint, on or off, and in Pop when off. A check holds it to invalid's paint
+in computed values, and nothing asks whether it shows disabled (SAFETY-ANALYSIS D7b; arc42 §11).
 
 **Every release from `0.4.0` through `0.15.0` draws a disabled or invalid rating step as an
 enabled, valid one, chosen or not, in every shipped theme; and every release from `0.2.0` through
