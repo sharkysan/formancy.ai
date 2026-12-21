@@ -509,6 +509,35 @@ whose shipped source imports any package its manifest does not depend on at runt
 peer, where it read formancy's own names alone (arc42 §10;
 [0264](../decisions/0264-mcps-server-tools-are-tested-against-the-real-server.md)).
 
+**Every release from `0.2.0` through `0.15.0` draws a field with `widget: "toggle"` as a checkbox
+in every shipped theme, and in Pop as on while it is off.** Both renderers draw the toggle, a
+checkbox marked `data-formancy-part="toggle"`, inside its field, where each theme's rules for a
+field's checkbox outweigh the toggle's own: they name the field and an attribute, and the toggle's
+named its part alone. Measured in Chromium on `0.2.0`'s stylesheets and on `0.15.0`'s: a square,
+28px in Pop, 20 in Blueprint and Paper and 22 in Dusk, with the checkbox's tick. In Blueprint, Dusk
+and Paper the checkbox's `background` also cleared the switch's knob, so the toggle was an ordinary
+checkbox and nothing was misread. In Pop the knob stayed, a dot filling the box while the toggle was
+off, and moved almost wholly out of it when it was turned on, so off looked chosen; where the toggle
+is a consent, a person could leave believing they had agreed, or not, to the opposite of what is
+sent. The element's `checked` and the accessibility tree are right throughout. Fixed after
+`0.15.0`, where each theme names the toggle as the checkbox rules name it, a field's disabled and
+invalid rules name a toggle that is on as well, and the knob is mirrored right to left and drawn
+as a box of its own under forced colours. The same change has Blueprint's and Dusk's disabled rule
+say `background-color`, so a disabled select there keeps the arrow it lost in `0.15.0`, measured,
+and in Dusk so does a disabled typeahead (D7a). `scripts/toggle-browser-test.mjs`, in
+`pnpm test:browser`, fails a theme that draws the switch otherwise (SAFETY-ANALYSIS D7b).
+
+**In `0.15.0`, and on `main` after it as it is, two controls in the shipped themes do not show
+what they are or the state they are in.** Blueprint's typeahead draws no arrow, enabled or
+disabled, so it looks like a box that takes typing: the rule every control in a field shares sets
+`background` and outweighs the typeahead's own rule, which draws the arrow in `background-image`.
+And a checked checkbox outweighs a field's disabled and invalid rules, so in Blueprint and Dusk one
+that is disabled or invalid is painted exactly as an enabled, valid one, and in Pop it keeps the
+state's shadow and loses its fill; Paper's is unaffected. An invalid checkbox's field still shows
+its message, and a disabled one cannot be changed. Measured in Chromium on `0.15.0`'s stylesheets
+on 2026-12-21, on markup the renderers draw; earlier releases were not measured. Not fixed
+(SAFETY-ANALYSIS D7a and D7b; arc42 §11).
+
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
 from its lockfile, which the image is built from. Each fix is within the ranges already declared,
@@ -1732,8 +1761,8 @@ requiring an accessibility conformance statement must perform that work.
 **Appearance is largely reviewed, not verified.** jsdom implements no layout and resolves
 no media queries, so almost no test here can ask where a box is. Defects of both kinds —
 where a box sits, and what a control's state looks like — have shipped and been found by
-somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7 and D7a have them by
-name.
+somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7, D7a and D7b have
+them by name.
 
 **The exception is `pnpm test:browser`**, which loads the composed site in Chromium at four
 viewports and asserts that nothing scrolls sideways, how many columns the pane row computes,
@@ -1745,10 +1774,11 @@ checks `scripts/browser-test.mjs` imports by name: the templates gallery and the
 drawn in the landing page's shell, both builders laid out alike (D4a), a drop between two nodes
 on the preview, the Material starter's date button, where the relay's suggestions sit, a
 select's arrow inside the room it keeps under every theme and in both reading orders (D7a), a
-toggle drawn as a switch under every theme in both renderers, at rest, disabled, invalid, with the
-keyboard on it and under forced colours (D7b), a host's button beside a select's or a typeahead's box joined to it under every theme, in both
-reading orders, at rest, invalid and with the keyboard in the row (0237), a time with a precision
-typed key by key in both renderers (0238), a grouped number keeping the selection a person made as
+toggle drawn as a switch under every theme in both renderers, at rest, disabled, invalid and with
+the keyboard on it, in both reading orders and under forced colours (D7b), a host's button beside a
+select's or a typeahead's box joined to it under every theme, in both reading orders, at rest,
+invalid and with the keyboard in the row (0237), a time with a precision typed key by key in both
+renderers (0238), a grouped number keeping the selection a person made as
 it takes focus in both renderers (0254), the playground's *Viewing as* switch worked from the
 keyboard at 320 pixels, both previews drawing what a role shows (0261, 0265), and that no page asks
 another host for anything (C6). Nothing else of appearance: no pixel baselines by

@@ -19,17 +19,26 @@ and 22 in Dusk, measured in Chromium on `0.2.0`'s stylesheets and on `0.15.0`'s.
 and Paper the checkbox's `background` also cleared the knob, which left an ordinary checkbox; in Pop
 the knob stayed, a dot filling the box while it was off, and slid almost wholly out of the box
 when it was turned on. `@formancy/themes` now names the toggle as the checkbox rules name it, a
-field and an input with one attribute, so it wins by coming after them and a field's invalid and
-disabled rules still paint it as they paint a checkbox. Where a rule that reaches the toggle said `background` and meant a colour,
-it now says `background-color`, since the shorthand also clears the image the knob is drawn in: the
-checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on it in Paper, and the
-disabled control in Blueprint and Dusk, which gives a disabled select in those two its arrow back, as
-Pop and Paper drew it. Under forced colours Chromium still draws no knob, since forced colours take a
-gradient out of a background, and the fill alone, the system's Highlight, says on.
-`scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each theme on the playground's
-toggle in both renderers and asks Chromium, at rest, disabled, invalid and with the keyboard on it,
-off and on, for a pill with no tick whose knob and fill say which; it failed on every one of them
-before the change (hazard D7b). The README's themes picture is taken again, with the switch in it.
+field and an input with one attribute, so it wins by coming after them. At that weight a toggle
+that is on also outweighs the field's disabled and invalid rules, so each of those rules names an
+on toggle as well, and it is drawn disabled or invalid as an off one is. A checked checkbox, which
+outweighs them the same way, still loses that paint in Pop, Blueprint and Dusk, as it did before;
+that is recorded rather than changed here. Where a rule that reaches the toggle said `background`
+and meant a colour, it now says `background-color`, since the shorthand also clears the image the
+knob is drawn in: the checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on it
+in Paper, and the disabled control in Blueprint and Dusk. That last gives a disabled control back
+what it draws in its background: the arrow of a disabled select in Blueprint and Dusk and of a
+disabled typeahead in Dusk, measured in Chromium, and the calendar and clock icons of a disabled
+date or time input on iOS in those two, found by reading the stylesheets, since Chromium never
+applies that rule. Under forced colours the knob is now a box of its own, an `::after` in the
+system's colours: forced colours take a gradient out of a background, so until now the fill alone
+said on or off there. And a form read right to left mirrors the switch, off at the right and on at
+the left. `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each theme on the
+playground's toggle in both renderers and asks Chromium, at rest, disabled, invalid and with the
+keyboard on it, off and on, in both reading orders and again under forced colours, for a pill with
+no tick whose knob lies inside it at the side that says which, painted disabled and invalid the
+same off as on, and whose knob glides; it failed in every theme before the change (hazard D7b). The
+README's themes picture is taken again, with the switch in it.
 
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
 default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before

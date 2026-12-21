@@ -317,8 +317,12 @@
 
 /* `background-color` and not `background`, which also clears what a control draws in
    its background: a disabled toggle lost its knob, and with it the only sign of on or
-   off that is not a colour, and a disabled select its arrow. */
-[data-formancy-theme='dusk'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']):disabled {
+   off that is not a colour, and a disabled select its arrow.
+
+   A toggle that is on is named as well: its own `:checked` rule outweighs this
+   one, so on it stood above it and was drawn as at rest while disabled (D7b). */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']):disabled,
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
   color: var(--fm-muted);
   background-color: color-mix(in srgb, var(--fm-inset) 60%, var(--fm-raised));
   cursor: not-allowed;
@@ -412,8 +416,12 @@
 }
 
 /* Invalid is a ring, not an edge bar — Blueprint's device, deliberately not
-   reused, so the two themes read as different products. */
-[data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] :is(input, select, textarea, [data-formancy-part='richtext-surface']) {
+   reused, so the two themes read as different products.
+
+   A toggle that is on is named as well: its own `:checked` rule outweighs this
+   one, so on it stood above it and was drawn as valid while invalid (D7b). */
+[data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] :is(input, select, textarea, [data-formancy-part='richtext-surface']),
+[data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] input[data-formancy-part='toggle']:checked {
   border-color: var(--fm-invalid);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--fm-invalid) 14%, transparent);
 }
@@ -1185,8 +1193,8 @@
    those rules reaches it and the rule every control shares does too. Named by its
    part alone it weighed less than either, and was drawn as the checkbox it is, a
    square with a tick, from 0.2.0 to 0.15.0 (D7b). At their weight it wins by coming
-   after them, and stands where a checkbox stands to every other rule, so a field's
-   invalid and disabled rules still paint it. */
+   after them. Not more: a field's invalid and disabled rules weigh less than this
+   one's `:checked` already, so those rules name a toggle that is on themselves. */
 [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
   appearance: none;
   flex: none;
@@ -1219,18 +1227,50 @@
   background-position: 1.125rem 0;
 }
 
+/* And the other reading order, where a switch is mirrored, off at the right and on at
+   the left, as a platform's is. CSS has no logical `background-position`, so the knob's
+   place is named again, each where the other was. */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:dir(rtl) {
+  background-position: 1.125rem 0;
+}
+
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:dir(rtl):checked {
+  background-position: 0 0;
+}
+
 /* On or off said by position as well as colour, because a switch that says it only
    in colour is one a person who cannot see the colour cannot read. Under
-   forced-colors the system's own pair carries it. The knob is restated in
-   ButtonText, but forced colours take a gradient out of `background-image` and
-   Chromium draws none, so there the fill alone says on or off (D7b). */
+   forced-colors the system's own pair carries it, and the knob is a box of its own:
+   forced colours take a gradient out of `background-image`, so the knob drawn there
+   was not drawn at all, and the fill alone said on or off (D7b). The image is taken
+   away here too, so a browser that kept it would not draw two. `::after` is free on
+   an input, and its margin is logical, so the box mirrors with the reading order.
+
+   On is Highlight in every state, so it is named at the weight of the field's
+   disabled and invalid rules for an on toggle, and wins by coming after them: their
+   author colour is replaced with Canvas here, under a knob in HighlightText. */
 @media (forced-colors: active) {
   [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     border-color: ButtonBorder;
-    background-image: radial-gradient(circle at 0.625rem 50%, ButtonText 0.4375rem, transparent 0.4375rem);
+    background-image: none;
   }
-  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']::after {
+    content: '';
+    display: block;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0.1875rem;
+    border-radius: 50%;
+    background-color: ButtonText;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked,
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled,
+  [data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] input[data-formancy-part='toggle']:checked {
     background-color: Highlight;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked::after {
+    margin-inline-start: 1.3125rem;
+    background-color: HighlightText;
   }
 }
 

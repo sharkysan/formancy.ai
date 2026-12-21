@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 /**
  * A field drawn with `widget: "toggle"` is a switch, in every shipped theme, on both renderers'
- * sheets, in every state a theme paints it in.
+ * sheets, in every state a theme paints it in and in both reading orders.
  *
  * The toggle is a checkbox with `data-formancy-part="toggle"` on it, and both renderers draw it
  * inside its field. So every rule a theme writes for a field's checkbox reaches it, as does the rule
@@ -13,28 +13,42 @@ import { fileURLToPath } from 'node:url'
  * was drawn as the checkbox, a square with the tick in its `::before`. In Blueprint, Dusk and Paper
  * the checkbox's `background` shorthand also took the knob away, so the toggle was a checkbox. In Pop
  * the knob stayed, a dot filling the box while it was off, and slid almost wholly out of the box when
- * it was turned on: a control showing the state it is not in (hazard D7b). Measured in Chromium on the stylesheets
- * of 0.2.0, the first release with the toggle, and of 0.15.0: 28px square in Pop, 20 in Blueprint and
- * Paper, 22 in Dusk, and a tick in every one. jsdom applies no CSS, so the question is asked here.
+ * it was turned on: a control showing the state it is not in (hazard D7b). Measured in Chromium on the
+ * stylesheets of 0.2.0, the first release with the toggle, and of 0.15.0: 28px square in Pop, 20 in
+ * Blueprint and Paper, 22 in Dusk, and a tick in every one. jsdom applies no CSS, so the question is
+ * asked here.
  *
  * Once the toggle won its own rules, its knob was still erased wherever a rule that reaches it said
  * `background`, which also clears the image the knob is drawn in: Blueprint's and Dusk's checked
- * checkbox, Paper's checkbox with the keyboard on it, and Blueprint's and Dusk's disabled control. So the switch is
- * judged in four states, since a theme paints each with rules of its own: at rest, with the keyboard
- * on it, disabled, and invalid. In each, off and on: it is a pill, wider than it is tall with its
- * ends rounded through half its height; its `::before` draws nothing, the tick being the checkbox's;
- * it says on or off by where its knob is and by its fill, as each theme's comment says it must; and,
- * disabled or invalid, it is painted unlike at rest, since a toggle standing above those rules would
- * hide what they say. Then once under forced colours, where each theme hands the switch to the
- * system's colours by a rule of its own; and its knob glides, by its own rule.
+ * checkbox, Paper's checkbox with the keyboard on it, and Blueprint's and Dusk's disabled control.
+ * And a toggle that was on then stood above the field's disabled and invalid rules, and hid them. So
+ * the switch is judged in four states, since a theme paints each with rules of its own: at rest, with
+ * the keyboard on it, disabled, and invalid; in each, off and on; and each left to right and right to
+ * left. In every one it is a pill, wider than it is tall with its ends rounded through half its
+ * height; its `::before` draws nothing, the tick being the checkbox's; and its knob lies inside it, at
+ * the start of the line when it is off and at the end when it is on, the start being the right when
+ * the form is read right to left, as a platform's switch mirrors. At rest and with the keyboard on it,
+ * its fill also says which, as each theme's comment says it must. Disabled and invalid, it is painted
+ * otherwise than at rest, off against off and on against on, and on with whatever the state paints
+ * it with off, since a toggle standing above those rules would hide what they say; there the state's
+ * paint may replace the on colour, and the knob still says which. Then all of it again under forced
+ * colours, where the system's colours replace a theme's and take its gradient knob away, and each
+ * theme draws the knob as a box of its own and the on state in Highlight; and the knob glides, by a
+ * transition of the property that moves it, which a colour eased beside a jumping knob is not.
+ *
+ * The knob is found from the computed values, not from the stylesheet's wording: in a theme's own
+ * colours it is the circle in `background-image`, placed by `background-position`, and under forced
+ * colours it is the `::after` box, placed by its margin. A knob moved past the pill's end, which
+ * comparing two positions as text passed, is out of the pill here.
  *
  * The playground's toggle is the consent at the foot of the starter; it is never disabled there, nor
- * invalid as the page opens. So it is disabled, made invalid and turned on the way a
- * theme reads each, by the element's `disabled` and `checked` and its field's `data-state`, for the
- * measurement, and put back in the same task, as `field-beside-browser-test.mjs` makes a field
- * invalid. Not held here: a toggle under the pointer, which lifts in Pop, since a theme switched under
- * a resting pointer is not reliably hovered again; and whether the switch *reads* as one, a judgement
- * of the eye that a shape, a knob and a fill only approach.
+ * invalid as the page opens. So it is disabled, made invalid and turned on the way a theme reads each,
+ * by the element's `disabled` and `checked` and its field's `data-state`, and the reading order by the
+ * document's `dir`, for the measurement, and all of it put back in the same task, as
+ * `field-beside-browser-test.mjs` makes a field invalid. Not held here: a toggle under the pointer,
+ * which lifts in Pop, since a theme switched under a resting pointer is not reliably hovered again;
+ * and whether the switch *reads* as one, a judgement of the eye that a shape, a knob and a fill only
+ * approach.
  */
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -51,9 +65,8 @@ function themeNames() {
 const STATES = ['at rest', 'disabled', 'invalid', 'with the keyboard on it']
 
 /**
- * Each theme put on every sheet in turn, and each toggle read in each state, off and on. Runs in the
- * page. `states` is which of `STATES` to measure: under forced colours only the toggle at rest is
- * asked about.
+ * Each theme put on every sheet in turn, and each toggle read in each reading order and state, off
+ * and on. Runs in the page.
  */
 function measure({ themes, states }) {
   const toggles = [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')]
@@ -61,6 +74,7 @@ function measure({ themes, states }) {
   const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
   const fields = toggles.map((toggle) => toggle.closest('[data-formancy-part="field"]'))
   const held = toggles.map((toggle, at) => ({ checked: toggle.checked, disabled: toggle.disabled, state: fields[at].getAttribute('data-state') }))
+  const order = document.documentElement.getAttribute('dir')
 
   /*
    * A theme eases the knob across, so read straight after a change the knob is where the last state
@@ -71,6 +85,45 @@ function measure({ themes, states }) {
     for (const toggle of toggles) void getComputedStyle(toggle).backgroundPosition
     for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish()
   }
+
+  /*
+   * Where the knob's centre lies across the padding box, and its radius, from the computed values.
+   * As a box, under forced colours: `::after`, a block placed from the content box's start edge by
+   * its inline-start margin. As a circle, in a theme's colours: the first `circle at <x>px` in
+   * `background-image`, whose first stop is its radius, moved by `background-position`. The gradient
+   * is the size of the padding box, as no theme gives it a `background-size`, so a percentage
+   * position moves it by nothing. Null where neither is drawn.
+   */
+  const knobOf = (toggle, style) => {
+    const after = getComputedStyle(toggle, '::after')
+    if (after.content !== 'none' && after.content !== 'normal' && after.display !== 'none') {
+      const size = parseFloat(after.width)
+      const start =
+        style.direction === 'rtl'
+          ? toggle.clientWidth - parseFloat(style.paddingRight) - parseFloat(after.marginRight) - size
+          : parseFloat(style.paddingLeft) + parseFloat(after.marginLeft)
+      return { centre: start + size / 2, radius: size / 2 }
+    }
+    const circle = /circle at (-?[\d.]+)px[^,]*,(.*)$/.exec(style.backgroundImage)
+    if (circle === null) return null
+    const radius = parseFloat(/([\d.]+)px/.exec(circle[2])?.[1] ?? 'NaN')
+    const moved = style.backgroundPositionX.endsWith('px') ? parseFloat(style.backgroundPositionX) : 0
+    return { centre: moved + parseFloat(circle[1]), radius }
+  }
+
+  /*
+   * Whether the knob's own movement is eased: a positive duration paired with a property that moves
+   * it. Each property takes the duration at its index, the list repeating as CSS repeats it. A colour
+   * eased beside a knob that jumps is not a glide.
+   */
+  const glides = (style) => {
+    const durations = style.transitionDuration.split(',').map((duration) => parseFloat(duration))
+    return style.transitionProperty
+      .split(',')
+      .map((property) => property.trim())
+      .some((property, at) => ['all', 'background', 'background-position', 'background-position-x'].includes(property) && durations[at % durations.length] > 0)
+  }
+
   const read = (toggle) => {
     const style = getComputedStyle(toggle)
     const { width, height } = toggle.getBoundingClientRect()
@@ -81,45 +134,58 @@ function measure({ themes, states }) {
       // The smallest corner, so one square corner on a pill counts.
       radius: Math.min(...['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((corner) => parseFloat(style[`border${corner}Radius`]))),
       tick: getComputedStyle(toggle, '::before').content,
-      knob: style.backgroundImage,
-      at: `${style.backgroundPositionX} ${style.backgroundPositionY}`,
+      knob: knobOf(toggle, style),
+      room: toggle.clientWidth,
       fill: style.backgroundColor,
-      // What a state paints besides the knob and the fill: the edges, the shadow and the pointer.
-      look: [style.borderTopColor, style.borderBottomColor, style.borderBottomStyle, style.boxShadow, style.cursor].join(' | '),
-      eased: style.transitionDuration.split(',').some((duration) => parseFloat(duration) > 0),
+      // What a state paints: the fill, the edges and the shadow. Not the pointer, which is a cursor
+      // and not paint, and which the disabled rule changes whatever else it fails to.
+      look: {
+        fill: style.backgroundColor,
+        'top edge': style.borderTopColor,
+        'bottom edge': style.borderBottomColor,
+        'bottom edge style': style.borderBottomStyle,
+        shadow: style.boxShadow,
+      },
+      glides: glides(style),
     }
   }
 
   const measured = []
-  for (const state of states) {
-    toggles.forEach((toggle, at) => {
-      toggle.disabled = state === 'disabled'
-      fields[at].setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
-    })
-    for (const theme of themes) {
-      for (const sheet of sheets) sheet.setAttribute('data-formancy-theme', theme)
-      for (const toggle of toggles) {
-        // One element has the keyboard at a time, so each toggle is given it in turn and read there.
-        if (state === 'with the keyboard on it') toggle.focus()
-        const readings = {}
-        for (const checked of [false, true]) {
-          toggle.checked = checked
-          settle()
-          readings[checked ? 'on' : 'off'] = read(toggle)
+  for (const direction of ['ltr', 'rtl']) {
+    document.documentElement.setAttribute('dir', direction)
+    for (const state of states) {
+      toggles.forEach((toggle, at) => {
+        toggle.disabled = state === 'disabled'
+        fields[at].setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
+      })
+      for (const theme of themes) {
+        for (const sheet of sheets) sheet.setAttribute('data-formancy-theme', theme)
+        for (const toggle of toggles) {
+          // One element has the keyboard at a time, so each toggle is given it in turn and read there.
+          if (state === 'with the keyboard on it') toggle.focus()
+          const readings = {}
+          for (const checked of [false, true]) {
+            toggle.checked = checked
+            settle()
+            readings[checked ? 'on' : 'off'] = read(toggle)
+          }
+          measured.push({
+            direction,
+            state,
+            theme,
+            sheet: sheets.indexOf(toggle.closest('[data-formancy-theme]')),
+            // Whether the keyboard on it is shown as the keyboard's, which is the state a theme paints.
+            keyboard: state === 'with the keyboard on it' ? toggle.matches(':focus-visible') : null,
+            ...readings,
+          })
         }
-        measured.push({
-          state,
-          theme,
-          sheet: sheets.indexOf(toggle.closest('[data-formancy-theme]')),
-          // Whether the keyboard on it is shown as the keyboard's, which is the state a theme paints.
-          keyboard: state === 'with the keyboard on it' ? toggle.matches(':focus-visible') : null,
-          ...readings,
-        })
       }
     }
   }
 
   if (toggles.includes(document.activeElement)) document.activeElement.blur()
+  if (order === null) document.documentElement.removeAttribute('dir')
+  else document.documentElement.setAttribute('dir', order)
   toggles.forEach((toggle, at) => {
     toggle.checked = held[at].checked
     toggle.disabled = held[at].disabled
@@ -131,10 +197,10 @@ function measure({ themes, states }) {
 }
 
 /**
- * What is wrong with one toggle's off and on in one state, or nothing. `knob: false` leaves the knob
- * out, for forced colours, where the browser draws none.
+ * What is wrong with one toggle's off and on in one state, or nothing. `colour` asks the fill to say
+ * on or off as well as the knob.
  */
-function problems({ off, on }, { knob = true } = {}) {
+function problems({ direction, off, on }, { colour }) {
   const found = []
   for (const [name, reading, expected] of [
     ['off', off, false],
@@ -147,22 +213,61 @@ function problems({ off, on }, { knob = true } = {}) {
       found.push(`${name} is ${reading.width.toFixed(1)}×${reading.height.toFixed(1)}px with corners of ${String(reading.radius)}px, a box rather than a pill`)
     }
     if (reading.tick !== 'none' && reading.tick !== 'normal') found.push(`${name} draws ${reading.tick} in ::before, the checkbox's tick`)
-    if (knob && reading.knob === 'none') found.push(`${name} has no knob: background-image is none`)
+    const knob = reading.knob
+    if (knob === null || !(knob.radius > 0)) {
+      found.push(`${name} has no knob: no circle in background-image and no ::after box`)
+      continue
+    }
+    const span = `its knob spans ${(knob.centre - knob.radius).toFixed(1)}–${(knob.centre + knob.radius).toFixed(1)}px`
+    // Half a pixel either way: a resolved length is fractional, and the comparison is not about rounding.
+    if (knob.centre - knob.radius < -0.5 || knob.centre + knob.radius > reading.room + 0.5) {
+      found.push(`${name}, ${span}, outside the pill's ${reading.room}px`)
+    }
+    // The start of the line is the left read left to right and the right read right to left.
+    const atStart = direction === 'rtl' ? knob.centre > reading.room / 2 : knob.centre < reading.room / 2
+    if (atStart !== !expected) {
+      found.push(
+        `${name}, ${span} of ${String(reading.room)}px, at the ${atStart ? 'start' : 'end'} of the line, where ${name} belongs at the ${expected ? 'end' : 'start'}`,
+      )
+    }
   }
-  if (knob && off.knob !== 'none' && on.knob !== 'none' && off.at === on.at) found.push(`the knob stays at ${off.at} when it is turned on`)
-  if (off.fill === on.fill) found.push(`its fill is ${off.fill} on as off`)
+  if (colour && off.fill === on.fill) found.push(`its fill is ${off.fill} on as off`)
   return found
 }
 
 export async function checkToggleSwitch(browser, url, check) {
-  console.log('\na toggle drawn as a switch in every theme and state — 1180×820')
+  console.log('\na toggle drawn as a switch in every theme, state and reading order — 1180×820')
   const themes = themeNames()
-  check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
   try {
     await page.goto(url, { waitUntil: 'load' })
-    await page.waitForSelector('[data-formancy-part="field"] [data-formancy-part="toggle"]', { timeout: 30_000 })
+    /*
+     * Both renderers' toggles, not the first: Angular mounts from an effect after React's commit, so
+     * the first toggle on the page can be React's alone. Two or more, so a page drawing a third still
+     * reaches the count below and is named there.
+     */
+    await page
+      .waitForFunction(() => document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]').length >= 2, null, {
+        timeout: 30_000,
+      })
+      .catch(() => undefined)
     const renderer = (sheet) => (sheet === 0 ? 'React' : 'Angular')
+    const where = ({ theme, sheet, direction }) => `${theme}, ${renderer(sheet)}’s toggle, ${direction === 'rtl' ? 'right to left' : 'left to right'},`
+
+    /*
+     * Every theme the playground offers is one this measures: the list it offers is the data, and the
+     * pattern that finds a theme in its stylesheet could miss one quietly.
+     */
+    const offered = await page
+      .getByRole('combobox', { name: 'Theme', exact: true })
+      .evaluate((select) => [...select.options].map((option) => option.value), null, { timeout: 30_000 })
+      // A chooser not found is reported below by name, as offering nothing, rather than ending the run.
+      .catch(() => [])
+    const unmeasured = offered.filter((theme) => !themes.includes(theme))
+    check(
+      'every theme the playground offers is measured',
+      offered.length === 0 ? 'the playground offers no theme' : unmeasured.length === 0 ? null : `${unmeasured.join(', ')} offered and not measured`,
+    )
 
     const { toggles, sheets, measured } = await page.evaluate(measure, { themes, states: STATES })
     // One sheet per renderer, in the order the page draws them, as the signature case reads them.
@@ -170,37 +275,49 @@ export async function checkToggleSwitch(browser, url, check) {
       'both renderers draw a toggle inside a field on the playground',
       toggles === 2 && sheets === 2 ? null : `${String(toggles)} toggles on ${String(sheets)} sheets, expected one per renderer`,
     )
-    const rest = new Map(measured.filter(({ state }) => state === 'at rest').map((entry) => [`${entry.theme} ${String(entry.sheet)}`, entry]))
+    const key = ({ theme, sheet, direction }) => `${theme} ${String(sheet)} ${direction}`
+    const rest = new Map(measured.filter(({ state }) => state === 'at rest').map((entry) => [key(entry), entry]))
     for (const entry of measured) {
-      const found = problems(entry)
+      const shown = entry.state === 'at rest' || entry.state === 'with the keyboard on it'
+      const found = problems(entry, { colour: shown })
       if (entry.keyboard === false) found.push('the keyboard on it does not show as :focus-visible, so it was not the state measured')
-      // Disabled and invalid say something a toggle must not hide by standing above the rules that say it.
-      const resting = rest.get(`${entry.theme} ${String(entry.sheet)}`)
-      if (
-        (entry.state === 'disabled' || entry.state === 'invalid') &&
-        resting !== undefined &&
-        entry.off.look === resting.off.look &&
-        entry.off.fill === resting.off.fill
-      ) {
-        found.push(`it is painted as at rest, ${entry.off.look}, so the field's ${entry.state} rule does not reach it`)
+      /*
+       * Disabled and invalid say something a toggle must not hide by standing above the rules that
+       * say it. Each is painted otherwise than at rest, off against off and on against on. And what
+       * the state paints on a toggle that is off it paints on one that is on: a lost fill passed the
+       * first question wherever the state also changed a shadow, as Pop's disabled does.
+       */
+      const resting = rest.get(key(entry))
+      if (!shown && resting !== undefined) {
+        for (const name of ['off', 'on']) {
+          if (Object.keys(resting[name].look).every((part) => entry[name].look[part] === resting[name].look[part])) {
+            found.push(`${name} is painted as at rest, ${Object.values(entry[name].look).join(' | ')}, so the field's ${entry.state} rule does not reach it`)
+          }
+        }
+        for (const [part, painted] of Object.entries(entry.off.look)) {
+          if (painted !== resting.off.look[part] && entry.on.look[part] !== painted) {
+            found.push(`its ${part} is ${painted} off and ${entry.on.look[part]} on, so the ${entry.state} rule does not reach it on`)
+          }
+        }
       }
-      check(`${entry.theme}, ${renderer(entry.sheet)}’s toggle ${entry.state} is a switch`, found.length === 0 ? null : found.join('; '))
+      check(`${where(entry)} ${entry.state}, is a switch`, found.length === 0 ? null : found.join('; '))
     }
 
     /*
      * Under forced colours the system chooses the colours, and each theme hands the switch to its
-     * pair by a rule of its own, the on state in Highlight. A rule that lost to the toggle's own left
-     * the on state in an author colour the system replaces with its Canvas, the colour off is shown
-     * on. So on is asked to be the system's Highlight, as the browser resolves it, and off not to be:
-     * comparing the two fills alone passed Paper's lost rule, whose off is the Canvas made transparent
-     * and so differs from its on as text while looking the same.
+     * pair by a rule of its own, the on state in Highlight in every state. A rule that lost to the
+     * toggle's own left the on state in an author colour the system replaces with its Canvas, the
+     * colour off is shown on. So on is asked to be the system's Highlight, as the browser resolves it,
+     * and off not to be: comparing the two fills alone passed Paper's lost rule, whose off is the
+     * Canvas made transparent and so differs from its on as text while looking the same.
      *
-     * The knob is not asked about: forced colours take a gradient out of `background-image`, as the
-     * colour-adjust specification says they do for any image but a `url()`, so Chromium draws no knob
-     * there whatever a theme writes, and the fill alone says on or off (D7b's residual).
+     * Forced colours take a gradient out of `background-image`, as the colour-adjust specification
+     * says they do for any image but a `url()`, so a theme's knob is not drawn there. Each theme draws
+     * it as an `::after` box instead, and the knob is asked for as it is everywhere else: inside the
+     * pill, at the start when off and the end when on.
      */
     await page.emulateMedia({ forcedColors: 'active' })
-    const forced = await page.evaluate(measure, { themes, states: ['at rest'] })
+    const forced = await page.evaluate(measure, { themes, states: STATES })
     const highlight = await page.evaluate(() => {
       const probe = document.createElement('i')
       probe.style.backgroundColor = 'Highlight'
@@ -209,13 +326,13 @@ export async function checkToggleSwitch(browser, url, check) {
       probe.remove()
       return resolved
     })
+    await page.emulateMedia({ forcedColors: 'none' })
     for (const entry of forced.measured) {
-      const found = problems(entry, { knob: false })
+      const found = problems(entry, { colour: false })
       if (entry.on.fill !== highlight) found.push(`on is filled ${entry.on.fill}, not the system's Highlight, ${highlight}`)
       if (entry.off.fill === highlight) found.push(`off is filled with the system's Highlight, ${highlight}, as on is`)
-      check(`${entry.theme}, ${renderer(entry.sheet)}’s toggle under forced colours is a switch`, found.length === 0 ? null : found.join('; '))
+      check(`${where(entry)} ${entry.state}, under forced colours, is a switch`, found.length === 0 ? null : found.join('; '))
     }
-    await page.emulateMedia({ forcedColors: 'none' })
 
     /*
      * The knob glides across, by the toggle's own `transition`: the checkbox's `transition: none`
@@ -226,10 +343,7 @@ export async function checkToggleSwitch(browser, url, check) {
      * toggle's at its old weight passed).
      */
     for (const entry of measured.filter(({ state }) => state === 'at rest')) {
-      check(
-        `${entry.theme}, ${renderer(entry.sheet)}’s toggle glides from off to on`,
-        entry.on.eased ? null : 'its knob jumps: the transition in effect is none, the checkbox’s',
-      )
+      check(`${where(entry)} glides from off to on`, entry.on.glides ? null : 'its knob jumps: no transition with a duration moves background-position')
     }
   } finally {
     await page.close()
