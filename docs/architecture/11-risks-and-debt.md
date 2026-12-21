@@ -528,11 +528,18 @@ than from how any sentence is worded.
 ## 11.6 No check on this repository is mechanically required
 
 A ruleset protects `main` against deletion and force-pushes, read from GitHub's API on
-2026-10-18, and requires no check to pass. Every gate in
+2026-10-18 and again on 2026-12-21, and requires no check to pass. Every gate in
 [§10.2](10-verification.md) runs on every pull request and reports, and what
 stops a red one from being merged is a maintainer reading it — including the
 contributor-agreement check that [0098](../decisions/0098-the-cla-is-checked-in-the-repository.md)
 added, whose whole purpose is to stop something.
+
+CodeRabbit's check is not required either, and is meant not to be. It is a review,
+and its result is not a gate
+([0276](../decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
+Requiring it would stop no merge for anything it found. GitHub accepts a neutral
+result, which is how CodeRabbit ends a review at its rate limit, and its check passes
+with findings open. It would only make every merge wait for a third party's service.
 
 This is honest rather than fine. It is also debt that no file in this tree can
 discharge, because branch protection is repository configuration and lives in

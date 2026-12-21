@@ -64,6 +64,23 @@ Each is recorded in the decision record for the area it affected. They are
 listed here because a review process that has never found anything is not
 evidence of quality.
 
+### An automated reviewer comments, and decides nothing
+
+Since 2026-12-20, CodeRabbit, a hosted service, has been installed to review pull requests
+here and comment on them. A maintainer reads the comments and decides. They are not a verification gate and not
+evidence:
+
+- nothing fails when CodeRabbit finds something;
+- a review it skips at its rate limit ends its check *neutral*, as on #399 and #400;
+- neither the gates below nor the evidence table in the SOUP declaration counts it.
+
+`.coderabbit.yaml` turns off what its defaults would have it do beyond commenting: write a
+summary into a pull request's description, commit tests or fixes to the branch unasked, or
+approve.
+`apps/docs/src/coderabbit.test.ts` fails when one of those comes back
+([0276](../decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)). Its check
+is not required, because no check is.
+
 ### Decisions are recorded with what enforces them
 
 Every record in [`../decisions/`](../decisions/) carries a **Verified by** line
@@ -298,8 +315,9 @@ Each gate exists for a reason that was paid for at least once:
   testing demo CSS, and a baseline is a file somebody updates when it goes red.
 
 **None of these gates is mechanically required.** A ruleset protects `main`
-against deletion and force-pushes, read from GitHub's API on 2026-10-18, and it
-requires no check to pass, so every gate reports and a maintainer decides. That is
+against deletion and force-pushes, read from GitHub's API on 2026-10-18 and again
+on 2026-12-21, and it requires no check to pass, so every gate reports and a
+maintainer decides. That is
 recorded in [§11.6](../architecture/11-risks-and-debt.md) rather than left to be
 inferred from the fact that the gates exist.
 
