@@ -3652,10 +3652,61 @@ positions resolved by the browser. It was observed failing before the change in 
 appearances: left to right first, and right to left once the room was restored. Unlike D7's
 numbers, these are measured again on every run.
 
-*Residual:* a disabled select still loses its arrow in the Blueprint and Dusk appearances,
-through their disabled rule's `background`. That is left as it is, since a disabled select
-cannot open. The check reads the selects on one demo schema in Chromium. A host's own
-stylesheet can still outweigh an appearance's rule, and nothing here can see that.
+*Residual:* a disabled select lost its arrow in the Blueprint and Dusk appearances, through
+their disabled rule's `background`, and that was left as it was, since a disabled select cannot
+open. The rule now says `background-color`, because the same shorthand took a disabled switch's
+knob (D7b), so a disabled select there keeps its arrow, as in Pop and Paper; measured once in
+Chromium, and the check reads only enabled selects. The check reads the selects on one demo
+schema in Chromium. A host's own stylesheet can still outweigh an appearance's rule, and nothing
+here can see that.
+
+### D7b. A switch is drawn as a checkbox, or as on while it is off
+
+*How it arises:* D7's mechanism, reaching `widget: "toggle"`. The toggle is a checkbox marked
+`data-formancy-part="toggle"`, and both renderers draw it inside its field, so every rule an
+appearance writes for a field's checkbox reaches it, as does the shared group, and those weigh
+(0,3,1) and (0,3,0). Each appearance's switch rule weighed (0,2,0) and lost every property the
+two also set: the switch was a square with the checkbox's tick. Where the checkbox's rules say
+`background`, the shorthand also cleared the knob, which is drawn in `background-image`. Measured in
+Chromium on the stylesheets of `0.2.0`, the first release with the widget, and of `0.15.0`: a
+square 28px in Pop, 20 in Blueprint and Paper and 22 in Dusk, with a tick in each. In Blueprint,
+Dusk and Paper no knob was drawn, so the toggle was an ordinary checkbox. In Pop the knob was a dot
+filling the box while the toggle was off, and moved almost wholly out of the box when it was
+turned on.
+
+*Severity:* in Blueprint, Dusk and Paper, low: the control is a checkbox, looks like one and
+behaves as one, so nothing is misread; the author's choice of a switch is simply not shown. In Pop,
+D7's: a filled dot in a box reads as chosen, so a toggle that was off looked on and one that was on
+looked empty but yellow. Where the toggle is a consent, as the playground's is, a person could
+leave believing they had agreed, or not, to the opposite of what is sent. As in D7, the element
+carries the right `checked` and the accessibility tree is correct, so the conformance drivers and
+the axe runs pass and only sighted use breaks.
+
+*Constraint:* each appearance names the toggle as the checkbox rules name it, a field and an input
+with one attribute, so it weighs what they weigh and wins by coming after them. Not more: a field's
+invalid and disabled rules weigh (0,4,0), and a toggle above them would hide what they say. Where a
+rule that reaches the toggle said `background` and meant a colour it says `background-color`: the
+checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on it in Paper and the
+disabled control in Blueprint and Dusk, each of which, once the toggle's own rules won, still
+cleared its knob. `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each appearance
+in turn on the playground's toggle in both renderers. At rest, disabled, invalid and with the
+keyboard on it, off and on, it fails unless the toggle is wider than it is tall with its ends
+rounded through half its height, its `::before` draws nothing, its knob is drawn and moves when it
+is turned on, and its fill changes; disabled and invalid, unless it is painted otherwise than at
+rest. Under forced colours it fails unless on is the system's Highlight and off is not, and it
+fails unless the knob glides. Observed failing before the change in every appearance, renderer and
+state; failing again with the forced-colours rules left at their old weight; with the toggle made
+heavier than the field's rules, on the disabled toggle in three appearances and the invalid one in
+two; and, with only the selectors changed, on the three `background` rules above.
+
+*Residual:* under forced colours no knob is drawn. Forced colours take a gradient out of
+`background-image`, as the colour-adjust specification says for any image but a `url()`, so
+Chromium draws none whatever an appearance writes there, and on or off is said by the fill alone.
+Each appearance's comment beside the switch says so. Reduced motion is not checked here: every
+appearance stops every transition under it with a rule of its own, and the playground's stylesheet
+does too, so a toggle rule that lost there cannot be seen on that page. The check reads one demo
+schema in Chromium, sets the disabled and invalid states and the value itself, the way an
+appearance reads them, and does not look at a toggle under the pointer.
 
 ### D8. A field renders on a different step from the one it was authored on
 

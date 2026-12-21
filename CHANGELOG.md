@@ -10,6 +10,27 @@ later.
 
 ## Unreleased
 
+**Fixed: a field drawn with `widget: "toggle"` was drawn as a checkbox by every shipped theme, and
+by Pop as on while it was off, in every release from `0.2.0` through `0.15.0`.** Both renderers draw
+the toggle inside its field, where each theme's rules for a field's checkbox reach it, and they
+outweighed its own: they name the field and an attribute, (0,3,1), and the toggle's named its part
+alone, (0,2,0). So it was a square with the checkbox's tick, 28px in Pop, 20 in Blueprint and Paper
+and 22 in Dusk, measured in Chromium on `0.2.0`'s stylesheets and on `0.15.0`'s. In Blueprint, Dusk
+and Paper the checkbox's `background` also cleared the knob, which left an ordinary checkbox; in Pop
+the knob stayed, a dot filling the box while it was off, and slid almost wholly out of the box
+when it was turned on. `@formancy/themes` now names the toggle as the checkbox rules name it, a
+field and an input with one attribute, so it wins by coming after them and a field's invalid and
+disabled rules still paint it as they paint a checkbox. Where a rule that reaches the toggle said `background` and meant a colour,
+it now says `background-color`, since the shorthand also clears the image the knob is drawn in: the
+checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on it in Paper, and the
+disabled control in Blueprint and Dusk, which gives a disabled select in those two its arrow back, as
+Pop and Paper drew it. Under forced colours Chromium still draws no knob, since forced colours take a
+gradient out of a background, and the fill alone, the system's Highlight, says on.
+`scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each theme on the playground's
+toggle in both renderers and asks Chromium, at rest, disabled, invalid and with the keyboard on it,
+off and on, for a pill with no tick whose knob and fill say which; it failed on every one of them
+before the change (hazard D7b). The README's themes picture is taken again, with the switch in it.
+
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
 default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before
 the merge. Its defaults also offer to commit tests and fixes to the branch. `.coderabbit.yaml` now

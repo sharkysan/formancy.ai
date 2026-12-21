@@ -1745,7 +1745,8 @@ checks `scripts/browser-test.mjs` imports by name: the templates gallery and the
 drawn in the landing page's shell, both builders laid out alike (D4a), a drop between two nodes
 on the preview, the Material starter's date button, where the relay's suggestions sit, a
 select's arrow inside the room it keeps under every theme and in both reading orders (D7a), a
-host's button beside a select's or a typeahead's box joined to it under every theme, in both
+toggle drawn as a switch under every theme in both renderers, at rest, disabled, invalid, with the
+keyboard on it and under forced colours (D7b), a host's button beside a select's or a typeahead's box joined to it under every theme, in both
 reading orders, at rest, invalid and with the keyboard in the row (0237), a time with a precision
 typed key by key in both renderers (0238), a grouped number keeping the selection a person made as
 it takes focus in both renderers (0254), the playground's *Viewing as* switch worked from the

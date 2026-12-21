@@ -375,10 +375,13 @@
   scale: 1;
 }
 
+/* `background-color` and not `background`: a toggle is this checkbox too, and draws its
+   knob in `background-image`, which the shorthand clears. With the keyboard on it, it
+   lost its knob. */
 [data-formancy-theme='paper'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):focus-visible {
   outline: 2px solid var(--fm-accent);
   outline-offset: 3px;
-  background: transparent;
+  background-color: transparent;
 }
 
 /* Hover and press, as a register mark rather than a glow. The text controls'
@@ -1131,8 +1134,16 @@
 /* `widget: "toggle"` — the same checkbox, drawn as a switch.
    Still `input[type=checkbox]` and still role `checkbox`: ARIA's switch means a
    control that takes effect when you operate it, and a form field sets a value
-   submitted later. So this is paint, which is the only thing a widget may be. */
-[data-formancy-theme='paper'] [data-formancy-part='toggle'] {
+   submitted later. So this is paint, which is the only thing a widget may be.
+
+   Named as the field's checkbox rules name it, a field and an input with one
+   attribute, because both renderers draw the toggle inside its field, where each of
+   those rules reaches it and the rule every control shares does too. Named by its
+   part alone it weighed less than either, and was drawn as the checkbox it is, a
+   square with a tick, from 0.2.0 to 0.15.0 (D7b). At their weight it wins by coming
+   after them, and stands where a checkbox stands to every other rule, so a field's
+   invalid and disabled rules still paint it. */
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
   appearance: none;
   flex: none;
   box-sizing: content-box;
@@ -1154,11 +1165,11 @@
   transition: background-color 120ms ease, background-position 120ms ease, border-color 120ms ease;
 }
 
-[data-formancy-theme='paper'] [data-formancy-part='toggle']::before {
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']::before {
   content: none;
 }
 
-[data-formancy-theme='paper'] [data-formancy-part='toggle']:checked {
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
   border-color: var(--fm-accent);
   background-color: var(--fm-accent);
   background-position: 1rem 0;
@@ -1166,19 +1177,21 @@
 
 /* On or off said by position as well as colour, because a switch that says it only
    in colour is one a person who cannot see the colour cannot read. Under
-   forced-colors the system's own pair carries it. */
+   forced-colors the system's own pair carries it. The knob is restated in
+   ButtonText, but forced colours take a gradient out of `background-image` and
+   Chromium draws none, so there the fill alone says on or off (D7b). */
 @media (forced-colors: active) {
-  [data-formancy-theme='paper'] [data-formancy-part='toggle'] {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     border-color: ButtonBorder;
     background-image: radial-gradient(circle at 0.5625rem 50%, ButtonText 0.40625rem, transparent 0.40625rem);
   }
-  [data-formancy-theme='paper'] [data-formancy-part='toggle']:checked {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
     background-color: Highlight;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-formancy-theme='paper'] [data-formancy-part='toggle'] {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     transition: none;
   }
 }
