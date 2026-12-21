@@ -1,3 +1,4 @@
+import { least } from './control-pictures.mjs'
 import { FOCUS, STATE, installReader, lineAlong } from './seen-in-pixels.mjs'
 
 /**
@@ -71,14 +72,16 @@ const FAINT = {
     'blueprint invalid': 'its red edge, 1.954:1, and a wash',
     'dusk disabled': 'its darker fill, 1.141:1',
   },
-  // The system replaces the colours that say invalid in every theme, and no theme names a colour for
-  // a disabled control there, GrayText or another. Paper's dotted edge is a style, which survives.
+  // The system replaces the colours that say invalid in every theme. Disabled, every theme draws a
+  // switch in the system's GrayText, as a box and a circle are (D7d), which the palette Chromium
+  // emulates sets 1.50:1 from its text colour; `toggle-browser-test.mjs` holds the on fill in it and
+  // `forced-chosen-browser-test.mjs` every part. Paper's dotted edge is a style, which survives.
   forced: {
-    'pop disabled': 'no colour for disabled',
+    'pop disabled': 'GrayText, 1.50:1 from the text colour',
     'pop invalid': 'its colours replaced',
-    'blueprint disabled': 'no colour for disabled',
+    'blueprint disabled': 'GrayText, 1.50:1 from the text colour',
     'blueprint invalid': 'its colours replaced',
-    'dusk disabled': 'no colour for disabled',
+    'dusk disabled': 'GrayText, 1.50:1 from the text colour',
     'dusk invalid': 'its colours replaced',
     'paper invalid': 'its colours replaced',
   },
@@ -173,11 +176,6 @@ async function analyse({ shots, jobs, KNOB }) {
     results[job.key] = result
   }
   return results
-}
-
-/** The smallest of some readings, with where it was read, for the log. */
-function least(readings) {
-  return readings.reduce((low, reading) => (low === null || reading.value < low.value ? reading : low), null)
 }
 
 /**

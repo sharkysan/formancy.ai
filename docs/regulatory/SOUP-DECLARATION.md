@@ -551,13 +551,29 @@ a hairline, faintly whether a control is chosen or not. `scripts/checked-browser
 `scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
 otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c).
 
-**Under forced colours a chosen radio is drawn as one not chosen in every shipped theme, in every
-release from `0.2.0` through `0.15.0` and on `main` after it.** The system replaces the fill and
-takes away the box-shadow Blueprint and Dusk draw the dot with, and replaces the background Pop and
-Paper draw it in; a chosen radio changes no pixel by 2:1 against one not chosen. Measured in
-Chromium on each release's stylesheets on 2026-12-21, on the same radio each time. The element is
-checked and the accessibility tree says so; a checkbox's tick is a border, which forced colours
-keep. Not fixed (SAFETY-ANALYSIS D7c; arc42 §11).
+**Every release from `0.2.0` through `0.15.0` draws a chosen radio as one not chosen under forced
+colours, in every shipped theme, and a typeahead's active row with its text white on white; from
+`0.4.0`, a chosen matrix radio too, and a chosen rating step in Pop, Dusk and Paper, and in
+Blueprint by its bolder number alone; and a disabled checkbox or radio as an enabled one, in Paper
+but for a few dots.** The system replaces the fill and takes away the shadow each theme drew the
+dot, a chosen step and a disabled control with: a chosen radio changes no pixel by 2:1 against one
+not chosen. The active row is the system's Highlight and HighlightText, and the browser draws a
+plate of Canvas behind its text, so no pixel of the text stands out. Measured in Chromium's
+emulation on each release's stylesheets on 2026-12-21, on today's markup, the same control each
+time; until `0.9.0` a disabled radio group disabled none of its radios (B6a). The element is
+checked and the accessibility tree says so; a checkbox's tick is an edge, and the switch's on the
+system's Highlight, which forced colours keep. Fixed after `0.15.0`, where each theme draws the dot
+as an edge in the text colour, a chosen step in Highlight and HighlightText, the number and the
+active row's text with no plate behind them, and a disabled checkbox, radio or switch in GrayText,
+Paper's box and circle dotted all round. `scripts/forced-chosen-browser-test.mjs` and
+`scripts/typeahead-browser-test.mjs`, in `pnpm test:browser`, fail a theme in which a chosen
+radio, matrix option or rating step is not seen as chosen; a chosen step or the active row is not
+the system's Highlight with its text in HighlightText, as Chromium resolves them, or its text has
+too little ink to be read; or a disabled checkbox, radio or switch paints any part in another
+colour than GrayText. They do not ask how the dot is drawn, only that chosen is seen. Under forced colours invalid is said in words, and in Blueprint by the bar on the
+field's leading edge as well; and the GrayText of the palette Chromium emulates is about 1.5:1 from
+its text, so there disabled is told by hue in Pop, Blueprint and Dusk (SAFETY-ANALYSIS D7d; arc42
+§11).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
@@ -1782,7 +1798,7 @@ requiring an accessibility conformance statement must perform that work.
 **Appearance is largely reviewed, not verified.** jsdom implements no layout and resolves
 no media queries, so almost no test here can ask where a box is. Defects of both kinds —
 where a box sits, and what a control's state looks like — have shipped and been found by
-somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7, D7a, D7b and D7c have
+somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7, D7a, D7b, D7c and D7d have
 them by name.
 
 **The exception is `pnpm test:browser`**, which loads the composed site in Chromium at four
@@ -1796,7 +1812,10 @@ drawn in the landing page's shell, both builders laid out alike (D4a), a drop be
 on the preview, the Material starter's date button, where the relay's suggestions sit, a
 select's and a typeahead's arrow inside the room it keeps under every theme and in both reading
 orders (D7a), a chosen checkbox and radio showing that they are disabled, invalid and have the
-keyboard on them under every theme in both renderers (D7c), a
+keyboard on them under every theme in both renderers (D7c), a chosen radio, matrix option and
+rating step seen as chosen under forced colours, a chosen step's number and a typeahead's active
+row legible there, and a disabled checkbox, radio or switch painted in the system's GrayText, under
+every theme in both renderers (D7d), a
 toggle drawn as a switch under every theme in both renderers, at rest, disabled, invalid and with
 the keyboard on it, in both reading orders and under forced colours (D7b), a host's button beside a
 select's or a typeahead's box joined to it under every theme, in both reading orders, at rest,

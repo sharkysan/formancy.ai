@@ -44,8 +44,9 @@ import { checkArrangeGaps } from './arrange-browser-test.mjs'
 import { checkMaterialDateButton } from './material-date-browser-test.mjs'
 import { checkNoForeignRequests } from './request-browser-test.mjs'
 import { checkSuggestionsPlacement } from './suggestions-browser-test.mjs'
-import { checkActiveOptionInView } from './typeahead-browser-test.mjs'
+import { checkActiveOptionInView, checkActiveOptionLegible } from './typeahead-browser-test.mjs'
 import { checkCheckedControls } from './checked-browser-test.mjs'
+import { checkForcedChosen } from './forced-chosen-browser-test.mjs'
 import { checkSelectArrow } from './select-arrow-browser-test.mjs'
 import { checkToggleSwitch } from './toggle-browser-test.mjs'
 import { checkTemporalEntry } from './temporal-entry-browser-test.mjs'
@@ -229,9 +230,11 @@ async function run() {
     await checkArrangeGaps(browser, url, check)
     await checkSuggestionsPlacement(browser, url, check)
     await checkActiveOptionInView(browser, url, check)
+    await checkActiveOptionLegible(browser, url, check)
     await checkSelectArrow(browser, url, check)
     await checkToggleSwitch(browser, url, check)
     await checkCheckedControls(browser, url, check)
+    await checkForcedChosen(browser, url, check)
     await checkTemporalEntry(browser, url, check)
     await checkNumberEntry(browser, url, check)
     await checkPaneSwitchClear(browser, url, check)

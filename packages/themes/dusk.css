@@ -480,6 +480,41 @@
   scale: 0.9;
 }
 
+/* Under forced colours the system replaces every fill with its own Canvas and takes every
+   shadow away, and Dusk draws the dot as the radio’s own fill inside an inset shadow: so a
+   chosen radio was drawn exactly as one not chosen, from 0.2.0 (D7d). An edge is kept,
+   painted in the control's text colour as the checkbox's tick is, so the dot is drawn as
+   an edge as thick as half the dot.
+
+   Disabled says itself here with a fill and a muted text colour, which the system replaces
+   as well, so a disabled box or circle was drawn as an enabled one. The system's own
+   colour for it, GrayText, takes the edge and the mark. Named chosen as well, at the
+   weight of the heaviest rule that paints a chosen control disabled, a checkbox's, and
+   after it. Not the switch, whose rules under forced colours are its own (D7b). */
+@media (forced-colors: active) {
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[type='radio']::before {
+    content: '';
+    box-sizing: border-box;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 0.25rem solid;
+    border-radius: 50%;
+    scale: 0;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[type='radio']:checked::before {
+    scale: 1;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled,
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled::before,
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked:disabled::before {
+    border-color: GrayText;
+  }
+}
+
 /* Invalid is a ring, not an edge bar — Blueprint's device, deliberately not
    reused, so the two themes read as different products.
 
@@ -1317,10 +1352,13 @@
    away here too, so a browser that kept it would not draw two. `::after` is free on
    an input, and its margin is logical, so the box mirrors with the reading order.
 
-   On is Highlight in every state, so it is named at the weight of the field's
-   disabled rule for an on toggle, and wins by coming after it: its author colour is
-   replaced with Canvas here, under a knob in HighlightText. The invalid rule gives
-   an edge and a ring, and no fill. */
+   On is Highlight, under a knob in HighlightText. The invalid rule gives an edge and a
+   ring, and no fill that could stand above it.
+
+   Disabled, the switch is drawn in the system's colour for disabled, GrayText, as a
+   disabled box or circle is (D7d): its edge and its knob off, and on its fill, with the
+   knob in Canvas, the colour it is cut from. Highlight on a disabled switch said it was on
+   and live. Named at the weight of the rules that paint an on switch, and after them. */
 @media (forced-colors: active) {
   [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     border-color: ButtonBorder;
@@ -1335,13 +1373,25 @@
     border-radius: 50%;
     background-color: ButtonText;
   }
-  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked,
-  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
     background-color: Highlight;
   }
   [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked::after {
     margin-inline-start: 1.3125rem;
     background-color: HighlightText;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:disabled,
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+    border-color: GrayText;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:disabled::after {
+    background-color: GrayText;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+    background-color: GrayText;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled::after {
+    background-color: Canvas;
   }
 }
 
@@ -1599,10 +1649,19 @@
   margin: 0;
 }
 
+/* Under forced colours the system's own pair carries the active row: a
+   background nobody renders is a row nobody can see. But the browser draws a plate of
+   Canvas behind every text it adjusts, so the row's text in HighlightText was white on
+   white, a block of Highlight with nothing in it to read, from 0.2.0 (D7d). So the row is
+   taken out of the adjustment and its text drawn on the Highlight it names; what else the
+   row paints in this appearance's colours, an inset ring, is named off, since nothing
+   replaces it now. */
 @media (forced-colors: active) {
   [data-formancy-theme='dusk'] [data-formancy-part='typeahead-option'][data-active='true'] {
+    forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+    box-shadow: none;
   }
 }
 
@@ -2164,6 +2223,24 @@
 [data-formancy-theme='dusk'] [data-formancy-part='rating-step']:focus-within {
   outline: 2px solid var(--fm-signal);
   outline-offset: 2px;
+}
+
+/* Under forced colours a chosen step was drawn as one not chosen: the system replaces its
+   fill and gives its edge and its number the text colour every step has, from 0.4.0 (D7d).
+   The system's own pair says chosen here, as it says a chosen item in a list.
+
+   But the browser draws a plate of Canvas behind every text it adjusts, so the number in
+   HighlightText was white on white, and the step said chosen with no number anybody could
+   read in it. So the number alone is taken out of the adjustment, and drawn on the
+   Highlight it names: it paints nothing else, and the step keeps every other adjustment. */
+@media (forced-colors: active) {
+  [data-formancy-theme='dusk'] [data-formancy-part='rating-step'][data-chosen] {
+    background-color: Highlight;
+  }
+  [data-formancy-theme='dusk'] [data-formancy-part='rating-step'][data-chosen] [data-formancy-part='rating-label'] {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
 }
 
 [data-formancy-theme='dusk'] [data-formancy-part='slider'] {

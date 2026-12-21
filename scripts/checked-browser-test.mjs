@@ -1,4 +1,5 @@
-import { FOCUS, STATE, installReader, lineAlong } from './seen-in-pixels.mjs'
+import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
+import { FOCUS, STATE, lineAlong } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -70,9 +71,6 @@ const AROUND = 8
 
 /** How much of what a state changes on a control not chosen it must change on a chosen one. */
 const PLAINLY = 0.5
-
-/** How many times a picture is taken before the premises it lost are reported. */
-const ATTEMPTS = 3
 
 /**
  * The cells, a theme, a state and a value, where a state is drawn fainter on purpose than the line
@@ -161,7 +159,7 @@ function install() {
    * One control in one theme, state and value, as a theme reads them: its part name off, its field's
    * `data-state`, its `disabled` and `checked`, and the keyboard on it only in the keyboard state.
    */
-  function set(control, { theme, state, checked }, focusables) {
+  function set(_name, control, { theme, state, checked }, focusables) {
     for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
     control.removeAttribute('data-formancy-part')
     control.disabled = state === 'disabled'
@@ -198,7 +196,7 @@ function install() {
     }
   }
 
-  globalThis.checkedControls = { controlsOf, hold, set, lookOf }
+  globalThis.checkedControls = { controlsOf, hold, set, lookOf, premisesOf: (control, cell) => lookOf(control, cell).premises }
 }
 
 /** Each control read in each theme, state and value. Runs in the page. */
@@ -217,7 +215,7 @@ function measure({ themes, states, names }) {
           const readings = {}
           for (const state of states) {
             for (const checked of [false, true]) {
-              set(control, { theme, state, checked }, focusables)
+              set(name, control, { theme, state, checked }, focusables)
               readings[`${state} ${checked ? 'on' : 'off'}`] = lookOf(control, { state, checked })
             }
           }
@@ -253,70 +251,6 @@ function paintProblems(readings, state) {
 }
 
 /**
- * One control alone in its field, the rest of what holds it hidden so a label that changes with the
- * state is not counted, in one theme, state and value, settled. The theme's fonts are loaded first,
- * since a face that arrives after the picture moves the control within it; and the state is set only
- * then, since a renderer that draws the control again while the page waits puts its `checked` back.
- * Runs in the page.
- */
-async function put({ at, name, theme, state, checked, AROUND, names }) {
-  const { controlsOf, set } = globalThis.checkedControls
-  const found = controlsOf()
-  const control = found[at][name]
-  const focusables = found.flatMap((sheet) => names.map((each) => sheet[each]))
-  for (const sibling of control.parentElement.children) if (sibling !== control) sibling.style.visibility = 'hidden'
-  for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
-  void control.getBoundingClientRect()
-  await document.fonts.ready
-  set(control, { theme, state, checked }, focusables)
-  /*
-   * Scrolled only when it and the room around it do not fit in the window, or something else is
-   * what the window shows at its middle: the playground's bar over the foot of its pane, or the
-   * edge of a scroller. Not every time, so a state that thickens one edge does not move the control
-   * between its picture and the one at rest it is compared with. At once, not smoothly as a page may
-   * ask, so the box read next is where the picture finds it.
-   */
-  const shown = () => {
-    const { top, left, bottom, right } = control.getBoundingClientRect()
-    const fits = top >= AROUND && left >= AROUND && bottom <= innerHeight - AROUND && right <= innerWidth - AROUND
-    return fits && document.elementFromPoint((left + right) / 2, (top + bottom) / 2) === control
-  }
-  if (!shown()) control.scrollIntoView({ block: 'center', behavior: 'instant' })
-  const { x, y, width, height } = control.getBoundingClientRect()
-  return { x, y, width, height, radius: parseFloat(getComputedStyle(control).borderTopLeftRadius), shown: shown() }
-}
-
-/**
- * Whether the control is still in the state its picture was taken in, and where it was: a picture
- * that missed it is caught here rather than read as a control that changed nothing. Runs in the page.
- */
-function still({ at, name, state, checked, box }) {
-  const { controlsOf, lookOf } = globalThis.checkedControls
-  const control = controlsOf()[at][name]
-  const { x, y } = control.getBoundingClientRect()
-  const moved =
-    Math.abs(x - box.x) > 0.5 || Math.abs(y - box.y) > 0.5
-      ? [`it moved from ${box.x.toFixed(1)},${box.y.toFixed(1)} to ${x.toFixed(1)},${y.toFixed(1)} as its picture was taken`]
-      : []
-  return [...lookOf(control, { state, checked }).premises, ...moved]
-}
-
-/**
- * The pictures read in a page of their own, by `seen-in-pixels.mjs`: each against the same control at
- * rest in the same value, or marked as moved where the two are not the same size.
- */
-async function analyse({ shots, jobs }) {
-  const { picture, changes } = globalThis.seenInPixels
-  const results = {}
-  for (const job of jobs) {
-    const shown = await picture(shots[job.key])
-    const rest = await picture(shots[job.rest])
-    results[job.key] = shown.width === rest.width && shown.height === rest.height ? changes(shown, rest, { shape: 'box', box: job.box }) : { moved: true }
-  }
-  return results
-}
-
-/**
  * Each control drawn in each theme, state and value, with where its box lies in each picture and
  * how long a line along each of its sides is. Every control is put back as it was.
  */
@@ -335,33 +269,23 @@ async function draw(page, { themes, found }) {
           for (const state of STATES) {
             for (const checked of [false, true]) {
               const key = `${theme} ${String(at)} ${name} ${state} ${checked ? 'on' : 'off'}`
-              /*
-               * The renderer owns `checked`: whenever the form draws itself again, for an answer a
-               * source or a check sends back or a timer of its own, it puts back the value its model
-               * holds, at a moment this page does not choose. So a picture whose premises were lost
-               * while it was taken is taken again, a few times at most, and only the last is kept,
-               * with what it lost. The computed half needs none of this: it reads in one task.
-               */
-              let box, clip, lost
-              for (let attempt = 0; attempt < ATTEMPTS && (lost === undefined || lost.length > 0); attempt++) {
-                box = await page.evaluate(put, { at, name, theme, state, checked, AROUND, names: CONTROLS })
-                // Whole pixels, so a pixel of the picture is a pixel of the page and the control's
-                // corner lies where `origin` says.
-                clip = { x: Math.floor(box.x) - AROUND, y: Math.floor(box.y) - AROUND }
-                clip.width = Math.ceil(box.x + box.width) + AROUND - clip.x
-                clip.height = Math.ceil(box.y + box.height) + AROUND - clip.y
-                shots[key] = (await page.screenshot({ clip })).toString('base64')
-                lost = await page.evaluate(still, { at, name, state, checked, box })
-                if (!box.shown) lost.push('something else is drawn where it is, so its picture is not of it')
-              }
+              const { shot, lost, size, box } = await shoot(page, {
+                api: 'checkedControls',
+                at,
+                name,
+                cell: { theme, state, checked },
+                names: CONTROLS,
+                around: AROUND,
+              })
+              shots[key] = shot
               if (lost.length > 0) premises.set(key, lost)
               if (state === STATES[0]) continue
-              const origin = { x: box.x - clip.x, y: box.y - clip.y }
               jobs.push({
                 key,
-                rest: `${theme} ${String(at)} ${name} ${STATES[0]} ${checked ? 'on' : 'off'}`,
-                box: { left: origin.x, top: origin.y, right: origin.x + box.width, bottom: origin.y + box.height },
-                line: lineAlong('box', box),
+                against: `${theme} ${String(at)} ${name} ${STATES[0]} ${checked ? 'on' : 'off'}`,
+                shape: 'box',
+                box,
+                line: lineAlong('box', size),
               })
             }
           }
@@ -373,11 +297,6 @@ async function draw(page, { themes, found }) {
     await putBack.dispose()
   }
   return { shots, jobs, premises }
-}
-
-/** The smallest of some readings, with where it was read, for the log. */
-function least(readings) {
-  return readings.reduce((low, reading) => (low === null || reading.value < low.value ? reading : low), null)
 }
 
 /** What was not as measured when a cell's pictures, or the ones at rest they are read against, were taken. */
@@ -464,14 +383,7 @@ function question(theme, state) {
  */
 async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
-  const reader = await browser.newPage()
-  let results
-  try {
-    await reader.evaluate(installReader, { FOCUS, STATE })
-    results = await reader.evaluate(analyse, { shots, jobs })
-  } finally {
-    await reader.close()
-  }
+  const results = await readPictures(browser, { shots, jobs })
   const byKey = new Map(jobs.map((job) => [job.key, job]))
   const margins = { focus: [], seen: [], plainly: [] }
   for (const [at, names] of found.entries()) {
@@ -506,11 +418,7 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
     (cell) => !themes.some((theme) => STATES.slice(1, 3).some((state) => ['off', 'on'].some((value) => cell === `${theme} ${state} ${value}`))),
   )
   check('every cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
-  const smallest = Object.entries(margins).map(([asked, list]) => {
-    const low = least(list)
-    return `${asked} ${low === null ? 'not read' : `${low.value.toFixed(2)}× at ${low.where}`}`
-  })
-  console.log(`  smallest margins: ${smallest.join('; ')}`)
+  console.log(`  smallest margins: ${smallestMargins(margins)}`)
 }
 
 /** The computed half: each control's paint in each theme and state, off and on, against itself at rest. */

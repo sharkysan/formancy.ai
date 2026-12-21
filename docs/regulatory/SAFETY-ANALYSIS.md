@@ -3728,9 +3728,11 @@ checkbox with the keyboard on it in Paper and the disabled control in Blueprint 
 which, once the toggle's own rules won, still cleared its knob. Under forced colours, which take a
 gradient out of `background-image` as the colour-adjust specification says for any image but a
 `url()`, the knob is an `::after` box in ButtonText, in HighlightText when on, placed by a logical
-margin; and on is the system's Highlight in every state, named at the weight of whichever of the
-disabled and invalid rules gives a fill, since that colour, which the system replaces with Canvas,
-would otherwise leave a HighlightText knob on it. Read right to left the knob's place is named again
+margin; and on is the system's Highlight, named at the weight of the invalid rule where it gives
+a fill, since that colour, which the system replaces with Canvas, would otherwise leave a
+HighlightText knob on it. Disabled, the switch is the system's GrayText, as a disabled checkbox or
+radio is (D7d): its edge and its knob off, and on its fill, with the knob in Canvas; Highlight on a
+disabled switch said it was on and live. Read right to left the knob's place is named again
 for `:dir(rtl)`, so the switch is mirrored, as a platform's is.
 
 `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each appearance in turn on the
@@ -3747,7 +3749,8 @@ against on, and paint on whatever they paint off, and unless an on toggle casts 
 one casts in those states; unless a disabled on toggle's edges are those of a chosen checkbox
 disabled, read from the same page as the toggle with its part name off, Dusk named with its reason
 as keeping its own; and unless a toggle disabled and invalid at once, off and on, keeps every part
-invalid paints on it; under forced colours, unless on is the system's Highlight and off is not. In
+invalid paints on it; under forced colours, unless on is the system's Highlight, or its GrayText
+disabled, and off is not. In
 an appearance's colours, at rest, it fails unless a transition with a duration moves the knob.
 Computed values that differ are not a difference anybody sees, so
 `scripts/toggle-seen-browser-test.mjs` then draws each toggle alone in its field, left to right, in
@@ -3787,10 +3790,13 @@ invalid rule, where it took the invalid ring off a switch disabled and invalid a
 *Residual:* the forced-colours knob is generated content on a form control with no native
 appearance, as the checkbox's tick is, and like the tick it is checked in Chromium alone. Under
 forced colours an invalid toggle is drawn as a valid one in every appearance, since the system
-replaces the colours that say invalid, and a disabled toggle as an enabled one in Pop, Blueprint
-and Dusk: no appearance names a colour for a disabled control there, GrayText or another. Paper's
+replaces the colours that say invalid; its field's message says it in words, and in Blueprint the
+bar on the field's leading edge as well (D7d). A disabled toggle is drawn in GrayText in every
+appearance, as a disabled checkbox or radio is (D7d), which the palette Chromium emulates sets
+about 1.50:1 from its text colour, so in Pop, Blueprint and Dusk it is seen only as far as a
+reader's own palette sets the two apart, and the computed comparison holds it in GrayText. Paper's
 dotted edge is a style rather than a colour, so forced colours keep it, and a disabled toggle there
-is still seen as one; its field's message says invalid in words in every appearance. In their own
+is seen as one whatever the palette. In their own
 colours Blueprint draws disabled and invalid, and Dusk disabled, fainter than 2:1, by design, so
 the drawn check reads nothing there and the computed comparison alone holds that an on toggle keeps
 them. The figures the drawn check holds are met with little to spare in places: the knob of an on
@@ -3889,19 +3895,124 @@ Pop's disabled drawn as a fill one shade from white with the shadow at rest kept
 comparison passes and which, before the line along a side was asked for, went unread; and a cell
 drawn plainly named as faint.
 
-*Residual:* under forced colours a chosen radio is drawn as one not chosen in every appearance,
-since the system replaces the fill Pop draws the dot in and the one Paper's `::before` draws it in,
-and takes away the box-shadow Blueprint and Dusk draw it with: it changes no pixel by 2:1 against
-one not chosen, from `0.2.0` through `0.15.0` and on `main` after it, measured in Chromium on each
-release's stylesheets on 2026-12-21, on the same radio each time. A checkbox's tick is a border,
-which forced colours keep. That is open, recorded in risks and debt, and not checked here, since the
-check does not run under forced colours. Blueprint's invalid on a chosen control is a change of hue
+*Residual:* this check runs in an appearance's colours; under forced colours a chosen radio was
+drawn as one not chosen, which is D7d. Blueprint's invalid on a chosen control is a change of hue
 alone, 1.24:1, as above. Paper's disabled and invalid are drawn on a hairline, faintly on a box or
 circle whether chosen or not; that is its design, and recorded in risks and debt. Under the pointer
 a chosen control that is invalid keeps its invalid edge in Blueprint, its ring in Dusk and its
 shadow in Pop, and the pointer is shown by the halo outline and by the lift; read once in Chromium
 for a radio in each appearance, and not checked. The check reads one demo schema in Chromium, left
 to right, and sets the states and the value itself, the way an appearance reads them.
+
+### D7d. Under forced colours a chosen radio or rating step is drawn as one not chosen, a disabled checkbox or radio as an enabled one, and a typeahead's active row cannot be read
+
+*How it arises:* forced colours draw a page in a palette its reader chose. The browser replaces
+every colour an author gives a fill, an edge, an outline or a text with one of the system's, unless
+the author named a system colour, and takes away every shadow and every background image (CSS Color
+Adjustment 1). What an appearance draws with a fill or a shadow is gone; what it draws with an
+edge, an outline, text or a system colour stays. Every appearance drew a radio's dot with a fill:
+Pop and Paper in `::before`, Blueprint and Dusk as the radio's own fill inside an inset shadow of
+the ground. A rating step said chosen with a fill and a coloured edge, and Blueprint's with a
+bolder number too. A disabled checkbox or radio said so with a fill and a muted text colour, and
+Paper's with its hairline's foot dotted. Each appearance handed a typeahead's active row to the
+system's own pair, Highlight behind HighlightText; but the browser draws a plate of Canvas behind
+every text it adjusts, so the row's text was white on white. Measured in Chromium under emulated
+forced colours on each release's stylesheets, on the markup the renderers draw today, the same
+control each time: a chosen radio changed no pixel by 2:1 against one not chosen in every
+appearance, from `0.2.0`, the first to draw one, through `0.15.0`, and the radio of a matrix
+likewise from `0.4.0`, the first to draw one; a chosen rating step changed none in Pop, Dusk and
+Paper, and in Blueprint only the strokes of its number, from `0.4.0`, the first to draw one,
+through `0.15.0`; disabled changed no pixel of a checkbox or a radio by 2:1 in Pop, Blueprint and
+Dusk, and 8 to 11 in Paper, fewer than a line along a side, from `0.2.0` through `0.15.0`; and no
+pixel of the box of a typeahead's active row's text stood out by 3:1 from its ground in any
+appearance, from `0.2.0`, the first to draw one, through `0.15.0`. The markup is today's: until `0.9.0` a radio group set `disabled` on no radio (B6a,
+record 0210), so the radios of a disabled group were drawn enabled because they were. A checkbox's
+tick is an edge, and the switch says on in the system's Highlight (D7b), so both were seen.
+
+*Severity:* the element is checked and the accessibility tree says so, so a screen reader, the
+conformance drivers and the axe runs pass. A person who reads the screen in forced colours could
+not see which radio of a set, which cell of a matrix's row or which step of a rating was chosen,
+and was in D7's position: they choose again, or leave believing they answered otherwise. Arrowing
+through a typeahead's list, they saw a block of colour where the row they were about to choose was,
+and could not read which it was. A disabled control still cannot be changed; what was lost is
+seeing that it is locked.
+
+*Constraint:* under `@media (forced-colors: active)` each appearance draws the dot as an edge in
+the control's text colour, a circle in `::before` whose edge is half its width, which the system
+keeps as it keeps the tick; fills a chosen rating step with the system's Highlight and writes its
+number in HighlightText, the pair the system gives a chosen item, as each draws a typeahead's
+active row; takes the number, and the active row, out of the adjustment with
+`forced-color-adjust: none`, so no plate is drawn behind the text, naming off what else the row
+paints in the appearance's colours, since nothing replaces it then; and paints a disabled checkbox
+or radio, its edge and its mark, in GrayText, the system's colour for disabled, and by D7b's rules
+a disabled switch too. Paper's whole edge is dotted there as well, its own sign for disabled, which
+a style carries without the palette's GrayText. In Blueprint and Dusk the rule names a chosen
+control too, at the weight of the rule that paints a chosen checkbox disabled, (0,6,1), and comes
+after it.
+`scripts/forced-chosen-browser-test.mjs`, in `pnpm test:browser`, emulates forced colours with
+Playwright, puts each appearance in turn on a radio option, a checkbox option, a checkbox field, a
+matrix option, a rating step and the toggle on the playground, in both renderers, and fails unless
+both draw all six. Computed, it fails unless chosen paints a part, the control's fill, edges and
+outline, its `::before` and `::after` where they are drawn, or a rating step's number, in a colour
+other than the ground's, Canvas or Field as the browser resolves them, otherwise than not chosen
+does. A colour or an edge, and not a weight: Blueprint's bolder number changed about a line's worth
+of pixels, at the edge of what the drawn half counts. And not what a rating step's input paints,
+which lies unseen over its label: the dot is drawn there too, and a first draft of the check read
+it as chosen and passed every appearance's step with the fill taken back. For a checkbox, a radio
+and the switch it fails unless disabled paints every part it paints in GrayText, chosen and not, and
+an edge among them. It fails unless a chosen rating step's fill is the system's Highlight and its
+number's colour HighlightText, as Chromium resolves them, which `scripts/typeahead-browser-test.mjs`
+asks of the active row too: another pair drawn legibly passes everything else here. And it fails
+unless the field of a radio option paints an edge invalid that it does not valid in Blueprint, and
+in no other appearance. Then it draws each
+control alone and compares the pictures with numbers and with each other, never with a kept
+baseline
+([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)),
+at the thresholds `scripts/seen-in-pixels.mjs` holds: it fails unless chosen changes, by 2:1, at
+least as many pixels as a line a pixel wide along one side has, against the same control not
+chosen; unless the keyboard on a chosen one changes each side by 3:1 over such a line; and unless
+disabled changes a chosen one by 2:1 over a line along a side, and at least half as many pixels as
+one not chosen. A chosen rating step's number was white on white once its step was Highlight, its
+computed colour not the ground's and its step changing thousands of pixels; so the check fails
+unless the number has, chosen, at least half the ink it has not chosen and at least as many pixels
+of it as its box is tall, counting the pixels of the number's own box that stand out by 3:1 from
+the box's commonest colour, in the same run; a ratio alone would pass a few pixels anywhere in the
+box. A number the check no longer finds has no reading, and fails rather than leaving the step to
+pass on its fill. `scripts/typeahead-browser-test.mjs` asks the same of a typeahead's second row,
+arrowed to against the same row before it is, so that both readings are of one label, in every
+appearance and both renderers. Comparing the text shown with the text hidden does not ask this:
+hiding it takes the plate away too, and the white block counted as a change, several times what was
+asked of Pop's chosen step, measured on 2026-12-21. Observed failing on `main` before the change: a radio and a matrix option neither
+painted nor seen chosen in every appearance and both renderers, a rating step not painted chosen in
+all four and not seen chosen in Pop, Dusk and Paper, no disabled checkbox or radio painted in
+GrayText, and Paper's disabled not seen. And again with each part taken back in turn: the dot,
+failing the radio and the matrix in every appearance; the rating step's Highlight, failing all
+four, and Blueprint's alone, failing Blueprint's; GrayText, failing every appearance; Blueprint's
+and Dusk's rule for a chosen disabled control, failing their checkboxes; and Paper's dotted edge,
+failing its disabled checkboxes and, in React, its radio, which in Angular reached the line by one
+pixel. The number's ink failed every appearance in both renderers while the number was HighlightText
+within the adjustment, with no pixel of it standing out, and again with `forced-color-adjust` taken
+back; so did the active row with it taken back; each did again with the ratio taken out of the
+check, on the floor alone; each failed with the text not found, the number's selector renamed or
+the row's text box empty, where before the number's check went unasked and passed; a disabled switch failed every appearance's GrayText before its rules, its edge and knob in
+black and on in Highlight; and Blueprint taken off the list of appearances whose field says invalid
+with an edge failed Blueprint's field. Pop's chosen step, and its active row, given ButtonText behind
+ButtonFace, drawn legibly and seen chosen, failed on the pair alone; with only the text given
+CanvasText, on the text's colour too.
+
+*Residual:* invalid has no system colour, so under forced colours it is said by the field's message
+in words, and in Blueprint by the bar on the field's leading edge as well, which forced colours
+keep; the bar lies outside a control's picture, so the computed half holds it, and the check names
+each appearance's invalid on a control as drawn fainter than it asks, and fails once one is drawn
+plainly. The ink a text is asked for says it is drawn in something other than its ground, not that
+it meets a contrast a reader needs: the palette chooses both colours. GrayText is the palette's to choose: the one Chromium
+emulates sets it a dark red, about 1.5:1 from its black text, computed from the colours Chromium
+reports, so a disabled checkbox or radio in Pop, Blueprint and Dusk changes no pixel by 2:1 there
+and is told from an enabled one by hue; the check holds it by its computed colour and names those
+cells too. A rating step draws neither disabled nor invalid on itself, in any colours: its input
+lies unseen over its label, and no appearance's rule for either reaches the label; named in the
+check, and recorded in risks and debt. A disabled switch is GrayText as well, fainter than 2:1 in
+Pop, Blueprint and Dusk by the same palette (D7b). Read in Chromium's emulation of one palette, a light one, and in no other browser.
 
 ### D8. A field renders on a different step from the one it was authored on
 

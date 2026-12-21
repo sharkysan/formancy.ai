@@ -10,6 +10,50 @@ later.
 
 ## Unreleased
 
+**Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
+rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**
+Forced colours draw a page in a palette its reader chose: the browser replaces every fill an author
+gives with the system's and takes away every shadow. Every theme drew a radio's dot with one or the
+other, so under forced colours a chosen radio was drawn exactly as one not chosen in every theme,
+from `0.2.0` through `0.15.0`, and so was the radio of a matrix, from `0.4.0`, the first to draw
+one. A chosen rating step, a fill and a coloured edge, was drawn as one not chosen in Pop, Dusk and
+Paper, and in Blueprint only by its bolder number, from `0.4.0`, the first to draw one, through
+`0.15.0`; and a disabled checkbox or radio as an enabled one in Pop, Blueprint and Dusk, and in
+Paper by a few dots of its hairline. A typeahead's active row could not be read in any theme, from
+`0.2.0` through `0.15.0`: each gave it the system's Highlight and HighlightText, and the browser
+draws a plate of Canvas behind every text it adjusts, so the row was a block of Highlight with its
+text white on white. Measured in Chromium's emulation on each release's stylesheets and today's
+markup, so a range says what each release's theme does to that markup: until `0.9.0` a radio group
+set `disabled` on no radio (hazard B6a, record 0210), so a disabled radio group's radios were drawn
+enabled because they were. The checkbox's tick is an edge and the switch says on in the system's
+Highlight, so both were seen. Under forced colours each theme now draws the dot as an edge in the
+control's text colour, which the system keeps as it keeps the tick; fills a chosen rating step with
+the system's Highlight and writes its number in HighlightText, the pair the system gives a chosen
+item, with the number taken out of the adjustment so that no plate is drawn behind it, and the
+active row of a typeahead the same way; and paints a disabled checkbox, radio or switch in GrayText,
+the system's colour for disabled, every part of it, Paper's box and circle with the whole edge
+dotted, its own sign for it. `scripts/forced-chosen-browser-test.mjs`, in `pnpm test:browser`,
+emulates forced colours and puts each theme on a radio option, a checkbox option, a checkbox field,
+a matrix option, a rating step and the toggle, in both renderers. It asks Chromium that chosen
+paints a colour or an edge other than the ground's that not chosen does not; that a disabled
+checkbox, radio or switch paints every part in GrayText, chosen and not; that a chosen rating step
+is filled with the system's Highlight and its number is HighlightText, as the typeahead check asks
+of the active row, since another pair drawn legibly passes the rest; and that a field says invalid
+with an edge of its own in Blueprint and in no other theme. Then it draws each, and fails
+unless chosen changes, by 2:1, at least as many pixels as a line along one side has, against the
+same control not chosen; unless a chosen rating step's number has at least half the ink it has not
+chosen, the pixels of its box that stand out by 3:1 from the box's commonest colour, and at least
+as many as the box is tall, a number the check cannot find failing too; unless the
+keyboard on a chosen one changes every side by 3:1; and unless disabled is seen on a chosen one.
+`scripts/typeahead-browser-test.mjs` asks the same ink of a row arrowed to against the same row
+before it is, in every theme and both renderers. Named in the check, each failing once it is drawn plainly:
+invalid, which no system colour says, so the field's message says it in words, and Blueprint's
+field by the bar on its leading edge as well, which forced colours keep and the computed half
+holds; disabled in Pop, Blueprint and Dusk, whose GrayText the emulated palette sets a dark red
+about 1.5:1 from its black text, so that no pixel changes by 2:1 and the computed half holds it; and
+a rating step's disabled and invalid, which no theme draws on the step in any colours. Failed on
+`main` in every theme and both renderers, and again with each fix taken back (hazard D7d).
+
 **Changed, on formancy.ai: Formancy Health's product page names 0.2.0, released on 2026-12-21.**
 That release reads forms of spec version 1 to 7, where 0.1.0 read 1 to 4, so it reads the version
 7 that formancy 0.15.0's admin writes, and carries such properties as help texts, example answers
@@ -69,7 +113,7 @@ toggle in both renderers and asks Chromium, at rest, disabled, invalid and with 
 off and on, in both reading orders and again under forced colours, for a pill with no tick whose
 knob is at least half its height across and lies inside it at the side that says which. In a theme's
 colours it also asks that disabled and invalid are painted the same off as on and that the knob
-glides; under forced colours, that on is the system's Highlight.
+glides; under forced colours, that on is the system's Highlight, or its GrayText disabled.
 `scripts/toggle-seen-browser-test.mjs` then draws each toggle and reads the pictures against numbers
 and against each other, never against a kept one (0277): four in five of the knob's pixels against
 its fill at 3:1, the keyboard on it changing every side of the pill by 3:1, and disabled and invalid
@@ -128,9 +172,8 @@ hairline. `scripts/select-arrow-browser-test.mjs` now asks every enabled typeahe
 select, with Paper's named as drawing none, and asks each renderer's sheet for a select and a
 typeahead of its own. The thresholds and the reading of pixels both checks and the switch's share
 now live in `scripts/seen-in-pixels.mjs`. Each failed before the change in the themes above, and
-again with each part of it taken back (hazards D7a and D7c). Still open: under forced colours a
-chosen radio is drawn as one not chosen in every theme, from `0.2.0`, since the system replaces the
-fill and takes away the shadow its dot is drawn with; recorded in risks and debt.
+again with each part of it taken back (hazards D7a and D7c). Under forced colours a chosen radio
+was still drawn as one not chosen in every theme; that is fixed too, above.
 
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
 default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before

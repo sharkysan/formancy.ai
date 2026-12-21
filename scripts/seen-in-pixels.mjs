@@ -2,7 +2,8 @@
  * When a pixel of a picture of a control counts as changed, and which side of the control it lies
  * on: what the checks that read pictures of a control decide by, kept in one place so that two of
  * them cannot come to disagree about it unnoticed. `toggle-seen-browser-test.mjs` reads a switch
- * with it, and `checked-browser-test.mjs` a checkbox and a radio.
+ * with it, `checked-browser-test.mjs` a checkbox and a radio, and `forced-chosen-browser-test.mjs`
+ * every chosen control under forced colours.
  *
  * Every comparison is a contrast between the luminance of two pixels, as WCAG measures one, and a
  * picture is compared only with a number or with another picture taken in the same run, never with
@@ -17,12 +18,49 @@
 export const FOCUS = 3
 
 /**
- * For disabled and invalid, a pixel counts when it changes from rest by 2:1. Measured, not taken
- * from a standard, on 2026-12-21: the on toggles that hid their state changed no pixel by more than
- * 1.42:1 in Paper or 1.58:1 in Dusk's invalid, and the faintest change a theme draws on purpose that
- * this counts, Paper's invalid line on a switch from ink to vermilion, is 2.404:1.
+ * For disabled and invalid, a pixel counts when it changes from rest by 2:1, and so does one that
+ * chosen changes against not chosen under forced colours. Measured, not taken from a standard, on
+ * 2026-12-21: the on toggles that hid their state changed no pixel by more than 1.42:1 in Paper or
+ * 1.58:1 in Dusk's invalid, and the faintest change a theme draws on purpose that this counts,
+ * Paper's invalid line on a switch from ink to vermilion, is 2.404:1.
  */
 export const STATE = 2
+
+/**
+ * A pixel of a text counts as ink where it stands out by 3:1 from the commonest colour inside the
+ * text's box, the ground the glyphs are drawn on, whatever paints it: a fill, or the plate a browser
+ * draws behind text under forced colours. 3:1 is the least contrast WCAG asks of any text, large text
+ * under 1.4.3; under forced colours the palette chooses the colours, so this asks only that a glyph is
+ * drawn in something other than its ground. A text drawn in its ground's colour has no ink, however
+ * much the plate behind it changes the picture.
+ */
+export const INK = 3
+
+/**
+ * A text marked, a step chosen or a row arrowed to, keeps at least half the ink it has unmarked, and
+ * at least as many pixels of it as its box is tall: a glyph's strokes cross its line, so a text that
+ * can be read has a column of ink at the least, where eleven pixels anywhere in a box would pass half
+ * of a small unmarked reading.
+ */
+export const LEGIBLY = 0.5
+
+/**
+ * Whether a text marked, `on`, can still be read against the same text unmarked, `off`, each as
+ * `ink` reads it in a picture of the same run: the problems, and the margin it passed by. A reading
+ * that is missing is a problem, not a pass: a text the check no longer finds has no ink job, and the
+ * control would pass on what else it draws.
+ */
+export function legibility({ on, off }) {
+  if (on === undefined || off === undefined) return { problems: ['its text was not found, so its ink was not read'] }
+  if (off.ink === 0) return { problems: [`unmarked, its text has no ink by ${String(INK)}:1 in a box of ${String(off.box)} pixels, so this measures nothing`] }
+  const [half, floor] = [off.ink * LEGIBLY, on.height]
+  const problems = []
+  if (on.ink < half)
+    problems.push(`${String(on.ink)} of its text’s pixels stand out from their ground by ${String(INK)}:1, under half the ${String(off.ink)} unmarked`)
+  if (on.ink < floor) problems.push(`${String(on.ink)} of its text’s pixels stand out by ${String(INK)}:1, fewer than its box is tall, ${String(floor)}`)
+  if (problems.length > 0) problems.push('it cannot be read')
+  return { problems, margin: on.ink / Math.max(half, floor) }
+}
 
 /**
  * A line a pixel wide along each side of a control, by its shape. A pill's sides are its straight
@@ -45,7 +83,7 @@ export function lineAlong(shape, { width, height, radius = 0 }) {
  * to a page carries nothing it closes over, so they are put there once and called by name. Runs in
  * the page.
  */
-export function installReader({ FOCUS, STATE }) {
+export function installReader({ FOCUS, STATE, INK }) {
   /** A picture's pixels, from the PNG a screenshot returns. */
   async function picture(png) {
     const image = new Image()
@@ -108,5 +146,25 @@ export function installReader({ FOCUS, STATE }) {
     return { inBox, changed, sides, strongest }
   }
 
-  globalThis.seenInPixels = { picture, luminance, contrast, changes }
+  /**
+   * How many pixels inside a text's box stand out by INK from the box's commonest luminance, its
+   * ground, with the box's area and height; the box in whole pixels of the picture, inside the text
+   * so no edge of what holds it is counted as a stroke.
+   */
+  function ink(shown, { left, top, right, bottom }) {
+    const counts = new Map()
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const key = luminance(shown, x, y).toFixed(4)
+        counts.set(key, (counts.get(key) ?? 0) + 1)
+      }
+    }
+    if (counts.size === 0) return { ink: 0, box: 0, height: 0 }
+    const ground = Number([...counts.entries()].reduce((most, entry) => (entry[1] > most[1] ? entry : most))[0])
+    let found = 0
+    for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) if (contrast(luminance(shown, x, y), ground) >= INK) found++
+    return { ink: found, box: (right - left) * (bottom - top), height: bottom - top }
+  }
+
+  globalThis.seenInPixels = { picture, luminance, contrast, changes, ink }
 }
