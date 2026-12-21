@@ -346,7 +346,16 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   its tag in a comment, because a tag can be moved to other code that would then
   run with the workflow's secrets. `apps/docs/src/workflow-actions.test.ts` reads
   every workflow and fails on a third-party action named by tag; GitHub's own
-  `actions/*` and `github/*` are exempt.
+  `actions/*` and `github/*` are exempt. GitHub's own run at or above the first
+  major of each that runs on Node 24 rather than the deprecated Node 20, and the
+  same test fails on one below it, or on one of GitHub's it states no such major
+  for; it failed on every use of `actions/checkout@v4`, `actions/setup-node@v4`
+  and `actions/cache@v4` on `main` before they moved to v7, v7 and v6. It does not
+  read a third party's runtime: `release.yml`'s `docker/setup-buildx-action`,
+  `docker/login-action`, `docker/build-push-action` and
+  `softprops/action-gh-release` declare Node 20 at the commits they are pinned
+  to, read on 2026-12-21, and GitHub runs them on Node 24, as it did for
+  `v0.15.0`'s release.
 - **A scheduled check, not a gate.** `product-pages.yml` runs once a day and on
   demand, never on a pull request, and fails when a paid module's product page,
   read from its file on `main`, names another release than the module's latest
