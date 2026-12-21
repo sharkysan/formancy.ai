@@ -55,7 +55,7 @@ of access was a third, appended after a write that a transaction could have held
 ## Decision
 
 **`Storage.updateFormAccess(formId, access, audit?)` answers the access it replaced, or `null` where
-no form has the id, and takes the audit row as a function of it**, `(before: FormAccess) => AuditEntry`, which it calls inside the
+no form has the id, and takes the audit row as a function of it**, `(before: FormAccess) => AuditEntry`, which, when given, it calls inside the
 step that makes the change and commits with it. A function and not a row, as a publish's is,
 because the row's detail names the access replaced, which only that step knows; and in that step,
 because a change whose row cannot be written must not be made. `setFormAccess` builds the row — a
@@ -85,7 +85,7 @@ waited.
 **What it costs.**
 
 - **The port breaks.** A storage implemented outside formancy must answer the access it replaced,
-  read in its write, and call the builder once, inside the commit of the change, after reading the
+  read in its write, and call the builder, when given, once, inside the commit of the change, after reading the
   form and only for a form it has, or `null`. Written in TypeScript, one whose method still answers
   nothing fails to compile, an object literal's included: `null` rather than `undefined`, because
   TypeScript reads a method with no `return` as answering `undefined` wherever the type admits it,

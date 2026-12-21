@@ -37,8 +37,8 @@ during a rolling upgrade; `MIGRATIONS.md` says how to read them
 **Breaking, for anybody implementing `Storage` themselves: `updateFormAccess(formId, access, audit?)`
 answers the access it replaced, and writes the audit row it is handed in the same commit as the
 change.** It answers `{ accessSubmit, allowedOrigins }` as the form had them before the write, read
-by the write under the row's lock, or `null`, writing nothing, when no form has the id. `audit` is
-a function from that access to the `form.access.changed` entry, called once, inside the change's
+by the write under the row's lock, or `null`, writing nothing, when no form has the id. `audit`, when
+given, is a function from that access to the `form.access.changed` entry, called once, inside the change's
 transaction, so the row commits with the change or neither does: a function rather than a row,
 because the row records the access replaced, which only the write knows. A storage written in
 TypeScript whose method answers nothing — the shape every storage had through `0.15.0`, an object

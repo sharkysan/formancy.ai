@@ -495,7 +495,11 @@ the entry has `submit` and `allowedOrigins` as the change left them and `submitB
 `allowlist: ` and the list as JSON — and the access found is the one the storage's write replaced,
 read by that write under the row's lock, so a change landing in between is the one recorded as
 replaced; and the entry commits in the change's transaction, so a change whose entry cannot be
-written is not made, and the request answers `500`. `access-route.test.ts` reads the entry back
+written is not made, and the request answers `500`. That holds for the two storages formancy
+ships, the PostgreSQL one and `createMemoryStorage`. A `Storage` implemented elsewhere that answers
+the access replaced without calling the builder makes the change with no entry and no error, and
+the server cannot tell; one written in JavaScript that answers nothing answers `500` with its
+change already made. `access-route.test.ts` reads the entry back
 through `GET /audit` for a list left out, a list and an empty one, holds the empty one to the form
 refusing the origin it had listed, and holds a change whose entry the storage cannot keep to leaving
 the access as it was; `access.test.ts` in `server-core` holds the words to what `maySubmit` does; on

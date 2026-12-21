@@ -527,6 +527,14 @@ list, which this change turned off. A form with no earlier entry had no allowlis
 made without one and no release before `0.2.0` had one to give. `''` is an empty list, which takes
 an anonymous response from no site at all — the opposite of no allowlist.
 
+Neither reading is certain from the detail alone. Those releases took any string as an origin and
+joined the list with spaces, so a request that sent the list `["unchanged"]` was written exactly as
+one that sent none, and cleared nothing; and `''` is also what a list of one empty string wrote.
+And they appended the entry once the change had committed, so two changes of one form made close
+together can hold their entries in the opposite order from their writes: `at` orders the entries,
+not the changes, and between two such entries the history is undecided even where none is missing.
+Where the detail cannot settle it, the form's later state and the server's request log can.
+
 ```sql
 SELECT at, actor_kind, actor_id, detail->>'submit' AS submit, detail->>'allowedOrigins' AS allowed_origins
 FROM audit_log WHERE action = 'form.access.changed' AND subject = 'contact-us' ORDER BY at;
@@ -552,8 +560,9 @@ a stored item holding a space as two.
   `null`, writing nothing, when no form has the id. Read it in the write itself, under the
   row's lock: a `SELECT` before the `UPDATE` answers the access from before a change that lands
   between them, and the log then records this change from an access the form no longer had.
-- **Call `audit` with that access, once, and insert the entry it answers in the same transaction as
-  the change**, as `publishVersion` inserts its row. If the insert fails, or `audit` throws, roll
+- **When `audit` is given, call it with that access, once, and insert the entry it answers in the
+  same transaction as the change**, as `publishVersion` inserts its row. Without it, make the change
+  alone: `setFormAccess` always gives one, and a caller of the port may not. If the insert fails, or `audit` throws, roll
   the change back and reject. Call it only for a form you found: for an unknown id, answer `null`
   without calling it.
 
