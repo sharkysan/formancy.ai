@@ -664,7 +664,7 @@ pool you pass for as long as it runs, and runs every statement on it, so a pool 
 
 ## A saved draft holds the files it names, and a draft expires (0.16.0)
 
-**The database.** Nothing to run. The server's first start of this release makes three changes,
+**The database.** Nothing to run. The server's first start of this release makes four changes,
 each once:
 
 - `drafts.expires_at` is added, `NOT NULL`, with the default `now()` plus thirty days. PostgreSQL
@@ -677,13 +677,19 @@ each once:
   — or measure it from their last save, `updated_at + make_interval(days => 90)`, which expires at
   once every draft older than that. The default stays on the column, for a replica of the release
   before that saves a draft during a rolling upgrade.
+- `drafts_expiry` is built, an index on `drafts.expires_at` that the sweep finds expired drafts by.
+  The bootstrap builds it with a plain `CREATE INDEX`, which holds back writes to `drafts` while it
+  builds, for a time that grows with the drafts there are: a draft saved meanwhile waits for it.
+  It cannot be made beforehand, since the column it reads comes with the same start. Upgrade when
+  few drafts are being saved.
 - `files.last_held_at` is added, null for every file there: a file's day counts from its offer
   until a draft takes hold of it or lets go of it.
 - `draft_files` is made and filled from every saved draft's answers, read as a save reads them,
   against the version each draft is bound to: a draft holds each stored file of its own form that
   its answers name. One transaction, so a start that fails half-way leaves no table and the next makes
   it again; replicas making their first start at once take turns (the entry above), and the one that
-  waited finds it made. The reading holds back no write: its foreign keys are added `NOT VALID` after it.
+  waited finds it made. The reading holds back no write: its foreign keys are added `NOT VALID` after
+  it, with `draft_files_by_file`, the index the collector reads.
   It takes time in proportion to the drafts there are — measured 2026-12-18 at 7.0–8.4 s for
   100,000 drafts each naming one file, with writes to `files` answered meanwhile in 13–50 ms
   ([0271](docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).

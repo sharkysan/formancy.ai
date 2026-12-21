@@ -1388,7 +1388,8 @@ route, and declares one dependency it did not: `@formancy/angular` and `@formanc
 take `@angular/common` as a peer, at `^22.0.0`, which both imported all along and an Angular
 application has (*Required environment*). It adds one setting,
 `FORMANCY_DRAFT_LIFETIME_DAYS`, and to the database one table, `draft_files`, two columns,
-`drafts.expires_at` and `files.last_held_at`, a file state, `collecting`, and, on a database first
+`drafts.expires_at` and `files.last_held_at`, two indexes, `drafts_expiry` and
+`draft_files_by_file`, a file state, `collecting`, and, on a database first
 made by `0.1.0`, the check on `forms.access_submit` a newer one has. **What the server refuses
 changes**: a start on such a database whose `forms.access_submit` holds a value other than
 `authenticated` or `public` is refused, naming the forms, until the value is corrected (0274); a
@@ -1439,8 +1440,8 @@ by `0.1.0`.
   radio disabled, invalid and with the keyboard on it, a checkbox or radio both disabled and invalid
   as both, and the typeahead's arrow (D7a, D7c); a rating step disabled and invalid, and a chosen box
   in Pop's chip filled with paper (D7c); and a chosen
-  radio, matrix option and rating step, a disabled control and a typeahead's active row under forced
-  colours (D7d). Each is held by a check in `pnpm test:browser`.
+  radio, matrix option and rating step, a disabled checkbox, radio or switch and a typeahead's active
+  row under forced colours (D7d). Each is held by a check in `pnpm test:browser`.
 
 ### Characterised by an earlier version of this document, and new in 0.15.0
 

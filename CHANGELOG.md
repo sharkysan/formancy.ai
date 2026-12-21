@@ -85,8 +85,9 @@ drafts that expire; each is told in full below.
   stored (0270).
 - **Every shipped theme draws these controls otherwise**: a toggle, a chosen checkbox or radio
   that is disabled, invalid or has the keyboard on it, a checkbox or radio both disabled and
-  invalid, a rating step, Pop's chosen box in a chip,
-  a typeahead's arrow, and each of them under forced colours (D7a to D7d).
+  invalid, a rating step, Pop's chosen box in a chip and a typeahead's arrow (D7a to D7c); and,
+  under forced colours, a chosen radio, matrix option and rating step, a disabled checkbox, radio or
+  switch and a typeahead's active row (D7d).
 - **`@formancy/angular` and `@formancy/builder-angular` take `@angular/common` as a peer**, at
   `^22.0.0`, which an Angular application has.
 - **New API**, each told below: `FormAccess`, `InsertOutcome`, `DRAFT_LIFETIME_DAYS` and
