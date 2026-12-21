@@ -37,6 +37,32 @@ export const STATE = 2
 export const INK = 3
 
 /**
+ * A text marked, a step chosen or a row arrowed to, keeps at least half the ink it has unmarked, and
+ * at least as many pixels of it as its box is tall: a glyph's strokes cross its line, so a text that
+ * can be read has a column of ink at the least, where eleven pixels anywhere in a box would pass half
+ * of a small unmarked reading.
+ */
+export const LEGIBLY = 0.5
+
+/**
+ * Whether a text marked, `on`, can still be read against the same text unmarked, `off`, each as
+ * `ink` reads it in a picture of the same run: the problems, and the margin it passed by. A reading
+ * that is missing is a problem, not a pass: a text the check no longer finds has no ink job, and the
+ * control would pass on what else it draws.
+ */
+export function legibility({ on, off }) {
+  if (on === undefined || off === undefined) return { problems: ['its text was not found, so its ink was not read'] }
+  if (off.ink === 0) return { problems: [`unmarked, its text has no ink by ${String(INK)}:1 in a box of ${String(off.box)} pixels, so this measures nothing`] }
+  const [half, floor] = [off.ink * LEGIBLY, on.height]
+  const problems = []
+  if (on.ink < half)
+    problems.push(`${String(on.ink)} of its text’s pixels stand out from their ground by ${String(INK)}:1, under half the ${String(off.ink)} unmarked`)
+  if (on.ink < floor) problems.push(`${String(on.ink)} of its text’s pixels stand out by ${String(INK)}:1, fewer than its box is tall, ${String(floor)}`)
+  if (problems.length > 0) problems.push('it cannot be read')
+  return { problems, margin: on.ink / Math.max(half, floor) }
+}
+
+/**
  * A line a pixel wide along each side of a control, by its shape. A pill's sides are its straight
  * top and bottom and a half-circle at either end. A box's, or a circle's, are its four sides, each a
  * straight run and a quarter of the arc of each corner it meets.
@@ -122,8 +148,8 @@ export function installReader({ FOCUS, STATE, INK }) {
 
   /**
    * How many pixels inside a text's box stand out by INK from the box's commonest luminance, its
-   * ground; the box in whole pixels of the picture, inside the text so no edge of what holds it is
-   * counted as a stroke.
+   * ground, with the box's area and height; the box in whole pixels of the picture, inside the text
+   * so no edge of what holds it is counted as a stroke.
    */
   function ink(shown, { left, top, right, bottom }) {
     const counts = new Map()
@@ -133,11 +159,11 @@ export function installReader({ FOCUS, STATE, INK }) {
         counts.set(key, (counts.get(key) ?? 0) + 1)
       }
     }
-    if (counts.size === 0) return { ink: 0, box: 0 }
+    if (counts.size === 0) return { ink: 0, box: 0, height: 0 }
     const ground = Number([...counts.entries()].reduce((most, entry) => (entry[1] > most[1] ? entry : most))[0])
     let found = 0
     for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) if (contrast(luminance(shown, x, y), ground) >= INK) found++
-    return { ink: found, box: (right - left) * (bottom - top) }
+    return { ink: found, box: (right - left) * (bottom - top), height: bottom - top }
   }
 
   globalThis.seenInPixels = { picture, luminance, contrast, changes, ink }

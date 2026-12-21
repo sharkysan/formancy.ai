@@ -1,5 +1,5 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { FOCUS, INK, STATE, lineAlong } from './seen-in-pixels.mjs'
+import { FOCUS, STATE, legibility, lineAlong } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -39,9 +39,10 @@ import { themeNames } from './shipped-themes.mjs'
  * white on white, and the step said chosen by its fill while its number could not be read. Its
  * computed colour was not the ground's, and its fill changed thousands of pixels. So the number is
  * asked, in the same picture, for its ink: the pixels of its box that stand out by 3:1 from the box's
- * commonest colour, at least half as many on a chosen step as on one not chosen. Comparing the step
- * with its number hidden does not ask this: hiding the number takes its plate away too, and the
- * white block that hid the number counted as a change.
+ * commonest colour, at least half as many on a chosen step as on one not chosen and at least as
+ * many as the box is tall (`legibility` in `seen-in-pixels.mjs`); and a number the check no longer
+ * finds fails rather than going unread. Comparing the step with its number hidden does not ask
+ * this: hiding the number takes its plate away too, and the white block counted as a change.
  *
  * Invalid has no system colour, so under forced colours a control says it only by the field's
  * message in words, or by an edge on the field that forced colours keep, Blueprint's, which lies
@@ -62,6 +63,9 @@ const CONTROLS = ['radio option', 'checkbox option', 'checkbox', 'matrix option'
 /** The states a chosen control is drawn in besides at rest. Not the switch's, which are D7b's. */
 const STATES = ['with the keyboard on it', 'disabled', 'invalid']
 const STATED = CONTROLS.filter((name) => name !== 'toggle')
+
+/** The controls whose text is read for its ink, chosen and not: a rating step's number. */
+const LEGIBLE = ['rating step']
 
 /** The controls a theme paints disabled in GrayText: all but a rating step, which draws no disabled. */
 const GREYED = CONTROLS.filter((name) => name !== 'rating step')
@@ -99,12 +103,12 @@ const UNDRAWN = {
 const EDGED = ['blueprint']
 
 /**
- * What the functions run in the page share to put a control in a cell, put on it once as
- * `forcedChosen`; what reads its paint is added by `installPaint`, and each control's own
- * knowledge under `kinds` by the install for it, below. A kind says how its control is
- * found on a sheet, `find`, and chosen, `choose` and `chosen`; and where it differs from an input
- * pictured alone, what is pictured, `target`, the text read, `text`, what `set` changes first,
- * `prepare`, and what else it must put back, `hold`. Runs in the page.
+ * How the functions run in the page find the controls and hold what they change, put on it once as
+ * `forcedChosen`; what puts a control in a cell is added by `installCells`, what reads its paint by
+ * `installPaint`, and each control's own knowledge under `kinds` by the install for it, below. A
+ * kind says how its control is found on a sheet, `find`, and chosen, `choose` and `chosen`; and
+ * where it differs from an input pictured alone, what is pictured, `target`, the text read, `text`,
+ * what `set` changes first, `prepare`, and what else it must put back, `hold`. Runs in the page.
  */
 function installForm() {
   const kinds = {}
@@ -160,6 +164,13 @@ function installForm() {
     }
   }
 
+  globalThis.forcedChosen = { kinds, fieldOf, controlsOf, targetOf, textOf, hold }
+}
+
+/** Adds what puts a control in a cell, and says whether it is in it, to `forcedChosen`. Runs in the page. */
+function installCells() {
+  const { kinds, fieldOf } = globalThis.forcedChosen
+
   /** One control in one theme, state and value, as a theme reads them, the keyboard on it only in the keyboard state. */
   function set(name, control, { theme, state, chosen }, all) {
     for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
@@ -184,13 +195,12 @@ function installForm() {
     return premises
   }
 
-  globalThis.forcedChosen = { kinds, controlsOf, targetOf, textOf, hold, set, premisesOf }
+  Object.assign(globalThis.forcedChosen, { set, premisesOf })
 }
 
 /** Adds what reads a control's paint, for the computed half, to `forcedChosen`. Runs in the page. */
 function installPaint() {
-  const { targetOf, textOf } = globalThis.forcedChosen
-  const fieldOf = (control) => control.closest('[data-formancy-part="field"]')
+  const { fieldOf, targetOf, textOf } = globalThis.forcedChosen
 
   /**
    * What an element paints, part by part, leaving out a part painted in the ground's colour, Canvas
@@ -404,16 +414,6 @@ function chosenProblems(reading, job, margins) {
   ]
 }
 
-/** Whether a chosen control's text has at least half the ink it has not chosen. */
-function legibleProblems({ on, off }, margins, where) {
-  if (off.ink === 0) return [`not chosen, its text has no ink by ${String(INK)}:1 in a box of ${String(off.box)} pixels, so this measures nothing`]
-  margins.legible.push({ value: on.ink / (off.ink * PLAINLY), where })
-  if (on.ink >= off.ink * PLAINLY) return []
-  return [
-    `chosen, ${String(on.ink)} of its text’s pixels stand out from their ground by ${String(INK)}:1, not chosen ${String(off.ink)}: its text cannot be read`,
-  ]
-}
-
 /** Whether the keyboard on a chosen control changes every side of it by 3:1. */
 function focusProblems(reading, job, margins) {
   for (const side of Object.keys(job.line)) margins.focus.push({ value: reading.sides[side] / job.line[side], where: `${job.key}, ${side}` })
@@ -483,16 +483,12 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
         const chosen = jobs.get(`${where} at rest on`)
         const lost = premiseProblems(premises, chosen, results[chosen.key])
         check(`${named} is seen chosen`, (lost.length > 0 ? lost : chosenProblems(results[chosen.key], chosen, margins)).join('; ') || null)
-        const ink = { on: results[`${where} at rest on ink`], off: results[`${where} at rest off ink`] }
-        if (ink.on !== undefined) {
-          const problems = [
-            ...premiseProblems(premises, jobs.get(`${where} at rest on ink`)),
-            ...premiseProblems(premises, jobs.get(`${where} at rest off ink`)),
-          ]
-          check(
-            `${named} chosen, its text can be read`,
-            (problems.length > 0 ? problems : legibleProblems(ink, margins, `${where} at rest`)).join('; ') || null,
-          )
+        if (LEGIBLE.includes(name)) {
+          const [on, off] = ['on', 'off'].map((value) => jobs.get(`${where} at rest ${value} ink`))
+          const lost = [on, off].flatMap((job) => (job === undefined ? [] : premiseProblems(premises, job)))
+          const { problems, margin } = lost.length > 0 ? { problems: lost } : legibility({ on: on && results[on.key], off: off && results[off.key] })
+          if (margin !== undefined) margins.legible.push({ value: margin, where: `${where} at rest` })
+          check(`${named} chosen, its text can be read`, problems.join('; ') || null)
         }
         if (name !== 'toggle') stateChecks({ results, jobs, premises, margins, check }, { where, named, name, theme })
       }
@@ -539,7 +535,7 @@ function computedProblems({ readings, name }, system) {
 
 /** The computed half: chosen paints what not chosen does not, disabled is GrayText, and a field says invalid on its edge where named. */
 async function computedChecks(page, { themes, check, renderer }) {
-  for (const install of [installForm, installPaint, installOptions, installSwitch, installRating]) await page.evaluate(install)
+  for (const install of [installForm, installCells, installPaint, installOptions, installSwitch, installRating]) await page.evaluate(install)
   const { found, measured, system } = await page.evaluate(measure, { themes, names: CONTROLS })
   check(
     `both renderers draw ${CONTROLS.join(', ')} on the playground`,

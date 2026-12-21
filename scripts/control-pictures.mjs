@@ -76,6 +76,20 @@ function still({ api, at, name, cell, box }) {
 }
 
 /**
+ * A clip of whole pixels round a box and the room `around` it, so a pixel of the picture is a pixel
+ * of the page and the box's corner lies where the box says.
+ */
+export function wholeClip({ x, y, width, height }, around = 0) {
+  const clip = { x: Math.floor(x) - around, y: Math.floor(y) - around }
+  return { ...clip, width: Math.ceil(x + width) + around - clip.x, height: Math.ceil(y + height) + around - clip.y }
+}
+
+/** A text's box in whole pixels inside it, within a clip, so its edge's blend with what surrounds it is not read. */
+export function innerBox({ left, top, right, bottom }, clip) {
+  return { left: Math.ceil(left) - clip.x, top: Math.ceil(top) - clip.y, right: Math.floor(right) - clip.x, bottom: Math.floor(bottom) - clip.y }
+}
+
+/**
  * One control's picture in one cell, with the room `around` it, where its box lies in the picture,
  * and what was lost while it was taken. The renderer owns `checked`: whenever the form draws itself
  * again, for an answer a source or a check sends back or a timer of its own, it puts back the value
@@ -86,23 +100,13 @@ export async function shoot(page, { api, at, name, cell, names, around }) {
   let box, clip, lost, shot
   for (let attempt = 0; attempt < ATTEMPTS && (lost === undefined || lost.length > 0); attempt++) {
     box = await page.evaluate(put, { api, at, name, cell, AROUND: around, names })
-    // Whole pixels, so a pixel of the picture is a pixel of the page and the control's corner lies
-    // where `box` says.
-    clip = { x: Math.floor(box.x) - around, y: Math.floor(box.y) - around }
-    clip.width = Math.ceil(box.x + box.width) + around - clip.x
-    clip.height = Math.ceil(box.y + box.height) + around - clip.y
+    clip = wholeClip(box, around)
     shot = (await page.screenshot({ clip })).toString('base64')
     lost = await page.evaluate(still, { api, at, name, cell, box })
     if (!box.shown) lost.push('something else is drawn where it is, so its picture is not of it')
   }
   const origin = { x: box.x - clip.x, y: box.y - clip.y }
-  // A text's box in whole pixels inside it, so its edge's blend with what surrounds it is not read.
-  const text = box.text && {
-    left: Math.ceil(box.text.left) - clip.x,
-    top: Math.ceil(box.text.top) - clip.y,
-    right: Math.floor(box.text.right) - clip.x,
-    bottom: Math.floor(box.text.bottom) - clip.y,
-  }
+  const text = box.text && innerBox(box.text, clip)
   return {
     shot,
     lost,

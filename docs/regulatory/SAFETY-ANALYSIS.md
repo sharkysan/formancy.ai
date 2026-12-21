@@ -3925,8 +3925,7 @@ Paper, and in Blueprint only the strokes of its number, from `0.4.0`, the first 
 through `0.15.0`; disabled changed no pixel of a checkbox or a radio by 2:1 in Pop, Blueprint and
 Dusk, and 8 to 11 in Paper, fewer than a line along a side, from `0.2.0` through `0.15.0`; and no
 pixel of the box of a typeahead's active row's text stood out by 3:1 from its ground in any
-appearance, where a row not active had 162 to 259, from `0.2.0`, the first to draw one, through
-`0.15.0`. The markup is today's: until `0.9.0` a radio group set `disabled` on no radio (B6a,
+appearance, from `0.2.0`, the first to draw one, through `0.15.0`. The markup is today's: until `0.9.0` a radio group set `disabled` on no radio (B6a,
 record 0210), so the radios of a disabled group were drawn enabled because they were. A checkbox's
 tick is an edge, and the switch says on in the system's Highlight (D7b), so both were seen.
 
@@ -3972,12 +3971,15 @@ chosen; unless the keyboard on a chosen one changes each side by 3:1 over such a
 disabled changes a chosen one by 2:1 over a line along a side, and at least half as many pixels as
 one not chosen. A chosen rating step's number was white on white once its step was Highlight, its
 computed colour not the ground's and its step changing thousands of pixels; so the check fails
-unless the number has, chosen, at least half the ink it has not chosen, counting the pixels of the
-number's own box that stand out by 3:1 from the box's commonest colour, in the same run.
-`scripts/typeahead-browser-test.mjs` asks the same of a typeahead's active row against a row of the
-list that is not active, in every appearance and both renderers. Comparing the text shown with the
-text hidden does not ask this: hiding it takes the plate away too, and the white block counted as a
-change, 144 pixels against the 20 asked of Pop's chosen step. Observed failing on `main` before the change: a radio and a matrix option neither
+unless the number has, chosen, at least half the ink it has not chosen and at least as many pixels
+of it as its box is tall, counting the pixels of the number's own box that stand out by 3:1 from
+the box's commonest colour, in the same run; a ratio alone would pass a few pixels anywhere in the
+box. A number the check no longer finds has no reading, and fails rather than leaving the step to
+pass on its fill. `scripts/typeahead-browser-test.mjs` asks the same of a typeahead's second row,
+arrowed to against the same row before it is, so that both readings are of one label, in every
+appearance and both renderers. Comparing the text shown with the text hidden does not ask this:
+hiding it takes the plate away too, and the white block counted as a change, several times what was
+asked of Pop's chosen step, measured on 2026-12-21. Observed failing on `main` before the change: a radio and a matrix option neither
 painted nor seen chosen in every appearance and both renderers, a rating step not painted chosen in
 all four and not seen chosen in Pop, Dusk and Paper, no disabled checkbox or radio painted in
 GrayText, and Paper's disabled not seen. And again with each part taken back in turn: the dot,
@@ -3986,9 +3988,10 @@ four, and Blueprint's alone, failing Blueprint's; GrayText, failing every appear
 and Dusk's rule for a chosen disabled control, failing their checkboxes; and Paper's dotted edge,
 failing its disabled checkboxes and, in React, its radio, which in Angular reached the line by one
 pixel. The number's ink failed every appearance in both renderers while the number was HighlightText
-within the adjustment, 0 against 22 to 46 not chosen, and again with `forced-color-adjust` taken
-back; the active row failed every appearance in both renderers with it taken back, 0 against 178 to
-240; a disabled switch failed every appearance's GrayText before its rules, its edge and knob in
+within the adjustment, with no pixel of it standing out, and again with `forced-color-adjust` taken
+back; so did the active row with it taken back; each did again with the ratio taken out of the
+check, on the floor alone; each failed with the text not found, the number's selector renamed or
+the row's text box empty, where before the number's check went unasked and passed; a disabled switch failed every appearance's GrayText before its rules, its edge and knob in
 black and on in Highlight; and Blueprint taken off the list of appearances whose field says invalid
 with an edge failed Blueprint's field.
 

@@ -1,5 +1,5 @@
-import { readPictures } from './control-pictures.mjs'
-import { INK } from './seen-in-pixels.mjs'
+import { innerBox, readPictures, wholeClip } from './control-pictures.mjs'
+import { legibility } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -82,48 +82,93 @@ export async function checkActiveOptionInView(browser, url, check) {
   }
 }
 
-/** How much of the ink a row not arrowed to has the row arrowed to must have. */
-const PLAINLY = 0.5
-
 /**
- * The second row, which two presses of the down arrow name, and the first, which they passed, each
- * as a whole-pixel clip of the page with the box of its text inside it; or what is not yet so. Each
- * renderer draws `data-active` on its own schedule, after it names the row, so both are asked.
- * Runs in the page.
+ * The list's second row, once the box names the row `presses` presses of the down arrow reach and
+ * draws it alone as active: the first, so the second is pictured not arrowed to, then the second
+ * itself. Its box and its text's box as the page lays them out, or what is not yet so. Each renderer
+ * draws `data-active` on its own schedule, after it names the row, so both are asked. Runs in the
+ * page.
  */
-function rowsOf(combobox) {
+function secondRow(combobox, presses) {
   const list = document.getElementById(combobox.getAttribute('aria-controls') ?? '')
   const named = document.getElementById(combobox.getAttribute('aria-activedescendant') ?? '')
   if (!matchMedia('(forced-colors: active)').matches) return { problem: 'forced colours are not active' }
   if (list === null || named === null) return { problem: 'the box names no row' }
-  const [rest, active] = list.children
-  if (active === undefined) return { problem: 'the list has no second row' }
-  if (named !== active) return { problem: `the box names “${named.textContent}”, not the second row` }
-  if (active.getAttribute('data-active') !== 'true' || rest.getAttribute('data-active') === 'true')
-    return { problem: `“${active.textContent}” is not alone drawn active` }
+  const [row, reached] = [list.children[1], list.children[presses - 1]]
+  if (row === undefined) return { problem: 'the list has no second row' }
+  if (named !== reached) return { problem: `the box names “${named.textContent}”, not row ${String(presses)}` }
+  if ([...list.children].some((each) => (each.getAttribute('data-active') === 'true') !== (each === reached)))
+    return { problem: `“${reached.textContent}” is not alone drawn active` }
   const shown = list.getBoundingClientRect()
-  const picture = (row) => {
-    const { left, top, right, bottom } = row.getBoundingClientRect()
-    if (top < shown.top || bottom > shown.bottom) return null
-    const clip = { x: Math.floor(left), y: Math.floor(top), width: Math.ceil(right) - Math.floor(left), height: Math.ceil(bottom) - Math.floor(top) }
-    const range = document.createRange()
-    range.selectNodeContents(row)
-    const text = range.getBoundingClientRect()
-    // The text's box in whole pixels inside it, so its edge's blend with what surrounds it is not read.
-    return {
-      clip,
-      text: {
-        left: Math.ceil(text.left) - clip.x,
-        top: Math.ceil(text.top) - clip.y,
-        right: Math.floor(text.right) - clip.x,
-        bottom: Math.floor(text.bottom) - clip.y,
-      },
-      label: row.textContent,
+  const box = row.getBoundingClientRect()
+  if (box.top < shown.top || box.bottom > shown.bottom) return { problem: 'the second row lies outside the list’s visible box' }
+  const range = document.createRange()
+  range.selectNodeContents(row)
+  const text = range.getBoundingClientRect()
+  return { box: box.toJSON(), text: text.width > 0 && text.height > 0 ? text.toJSON() : null, label: row.textContent }
+}
+
+/**
+ * One renderer's second row pictured not arrowed to and then arrowed to, `off` and `on`, each with
+ * its text's box in the picture, or null where it has none; or what went wrong.
+ */
+async function shootSecondRow(page, box) {
+  await box.scrollIntoViewIfNeeded()
+  await box.focus()
+  const pictured = {}
+  try {
+    for (const [presses, value] of [
+      [1, 'off'],
+      [2, 'on'],
+    ]) {
+      await box.press('ArrowDown')
+      let row = null
+      await settled(async () => {
+        row = await box.evaluate(secondRow, presses)
+        return row.problem ?? null
+      })
+      if (row.problem !== undefined) return { problem: row.problem }
+      await page.evaluate(() => document.fonts.ready)
+      const clip = wholeClip(row.box)
+      pictured[value] = { shot: (await page.screenshot({ clip })).toString('base64'), text: row.text && innerBox(row.text, clip), label: row.label }
     }
+    return pictured
+  } finally {
+    await box.press('Escape')
+    await box.evaluate((combobox) => combobox.blur())
   }
-  const pictured = { active: picture(active), rest: picture(rest) }
-  if (pictured.active === null || pictured.rest === null) return { problem: 'a row read lies outside the list’s visible box' }
-  return pictured
+}
+
+/** Each renderer's second row pictured in every theme, each sheet's own theme put back after. */
+async function shootEveryTheme(page, boxes) {
+  const sheets = await page.evaluate(() => [...document.querySelectorAll('[data-formancy-theme]')].map((sheet) => sheet.getAttribute('data-formancy-theme')))
+  const read = []
+  try {
+    for (const theme of themeNames()) {
+      await page.evaluate((theme) => {
+        for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
+      }, theme)
+      for (const [at, renderer] of ['React', 'Angular'].entries()) read.push({ where: `${theme}, ${renderer}`, row: await shootSecondRow(page, boxes.nth(at)) })
+    }
+  } finally {
+    await page.evaluate((themes) => {
+      document.querySelectorAll('[data-formancy-theme]').forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', themes[at] ?? ''))
+    }, sheets)
+  }
+  return read
+}
+
+/** Whether each second row arrowed to can still be read, as `legibility` asks, printing the smallest margin. */
+function legibleRowChecks(read, results, check) {
+  let smallest = null
+  for (const { where, row } of read) {
+    const { problems, margin } =
+      row.problem === undefined ? legibility({ on: results[`${where} on`], off: results[`${where} off`] }) : { problems: [row.problem] }
+    if (margin !== undefined && (smallest === null || margin < smallest.margin)) smallest = { margin, where }
+    const said = row.on === undefined ? '' : `“${row.on.label}”: `
+    check(`${where}: under forced colours, the row the list is arrowed to can be read`, problems.length === 0 ? null : said + problems.join('; '))
+  }
+  if (smallest !== null) console.log(`  smallest margin: ${smallest.margin.toFixed(2)}× at ${smallest.where}`)
 }
 
 /**
@@ -135,81 +180,28 @@ function rowsOf(combobox) {
  * 0.15.0, measured in Chromium on each release's stylesheets and today's markup (D7d). Its computed
  * colours were the system's pair and its fill changed every pixel of the row, so neither says
  * whether it can be read. So its text is asked for its ink, as a chosen rating step's number is in
- * `forced-chosen-browser-test.mjs`: the pixels of the text's box that stand out by 3:1 from the
- * box's commonest colour, at least half as many on the row arrowed to as on a row of the same list
- * that is not, in the same run. Comparing the row with its text hidden does not ask this: hiding the
- * text takes its plate away too, and the white block that hid the text counts as a change.
+ * `forced-chosen-browser-test.mjs`, by `legibility`: the pixels of the text's box that stand out by
+ * 3:1 from the box's commonest colour, on the second row arrowed to against the same row before it
+ * is, in the same run. The same row, so that the two readings are of one string and the ratio says
+ * nothing about the length of a label. Comparing the row with its text hidden does not ask this:
+ * hiding the text takes its plate away too, and the white block counts as a change.
  */
 export async function checkActiveOptionLegible(browser, url, check) {
   console.log('\nthe row a typeahead’s list is arrowed to, under forced colours in every theme — 1440×1000')
-  const themes = themeNames()
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   try {
     await page.goto(url, { waitUntil: 'load' })
     const boxes = page.getByRole('combobox', { name: NAME, exact: true })
     await boxes.nth(1).waitFor({ timeout: 30_000 })
     await page.emulateMedia({ forcedColors: 'active' })
-    const sheets = await page.evaluate(() => [...document.querySelectorAll('[data-formancy-theme]')].map((sheet) => sheet.getAttribute('data-formancy-theme')))
-    const shots = {}
-    const read = []
-    try {
-      for (const theme of themes) {
-        await page.evaluate((theme) => {
-          for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
-        }, theme)
-        for (const [at, renderer] of ['React', 'Angular'].entries()) {
-          const box = boxes.nth(at)
-          await box.scrollIntoViewIfNeeded()
-          await box.focus()
-          // The first row, then the second: the second arrowed to, the first read against it.
-          await box.press('ArrowDown')
-          await box.press('ArrowDown')
-          let rows = null
-          await settled(async () => {
-            rows = await box.evaluate(rowsOf)
-            return rows.problem ?? null
-          })
-          await page.evaluate(() => document.fonts.ready)
-          const where = `${theme}, ${renderer}`
-          if (rows.problem === undefined) {
-            for (const kind of ['active', 'rest']) shots[`${where} ${kind}`] = (await page.screenshot({ clip: rows[kind].clip })).toString('base64')
-          }
-          read.push({ where, rows })
-          await box.press('Escape')
-          await box.evaluate((combobox) => combobox.blur())
-        }
-      }
-    } finally {
-      await page.evaluate((themes) => {
-        document.querySelectorAll('[data-formancy-theme]').forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', themes[at] ?? ''))
-      }, sheets)
-    }
-    const jobs = read.flatMap(({ where, rows }) =>
-      rows.problem === undefined ? ['active', 'rest'].map((kind) => ({ key: `${where} ${kind}`, text: rows[kind].text })) : [],
+    const read = await shootEveryTheme(page, boxes)
+    const pictures = read.flatMap(({ where, row }) =>
+      row.problem === undefined ? ['on', 'off'].map((value) => ({ key: `${where} ${value}`, ...row[value] })) : [],
     )
-    const results = await readPictures(browser, { shots, jobs })
-    let smallest = null
-    for (const { where, rows } of read) {
-      const named = `${where}: under forced colours, the row the list is arrowed to can be read`
-      if (rows.problem !== undefined) {
-        check(named, rows.problem)
-        continue
-      }
-      const [active, rest] = [results[`${where} active`], results[`${where} rest`]]
-      if (rest.ink === 0) {
-        check(named, `“${rows.rest.label}”, not arrowed to, has no ink by ${String(INK)}:1 in a box of ${String(rest.box)} pixels, so this measures nothing`)
-        continue
-      }
-      const margin = active.ink / (rest.ink * PLAINLY)
-      if (smallest === null || margin < smallest.margin) smallest = { margin, where }
-      check(
-        named,
-        active.ink >= rest.ink * PLAINLY
-          ? null
-          : `${String(active.ink)} of “${rows.active.label}”’s pixels stand out from their ground by ${String(INK)}:1, “${rows.rest.label}”’s ${String(rest.ink)}: the row arrowed to cannot be read`,
-      )
-    }
-    if (smallest !== null) console.log(`  smallest margin: ${smallest.margin.toFixed(2)}× at ${smallest.where}`)
+    const shots = Object.fromEntries(pictures.map(({ key, shot }) => [key, shot]))
+    // A picture whose text has no box has no job, and `legibility` fails the reading it lacks.
+    const jobs = pictures.flatMap(({ key, text }) => (text === null ? [] : [{ key, text }]))
+    legibleRowChecks(read, await readPictures(browser, { shots, jobs }), check)
   } finally {
     await page.close()
   }

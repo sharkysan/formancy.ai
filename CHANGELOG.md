@@ -40,10 +40,11 @@ checkbox, radio or switch paints every part in GrayText, chosen and not; and tha
 invalid with an edge of its own in Blueprint and in no other theme. Then it draws each, and fails
 unless chosen changes, by 2:1, at least as many pixels as a line along one side has, against the
 same control not chosen; unless a chosen rating step's number has at least half the ink it has not
-chosen, the pixels of its box that stand out by 3:1 from the box's commonest colour; unless the
+chosen, the pixels of its box that stand out by 3:1 from the box's commonest colour, and at least
+as many as the box is tall, a number the check cannot find failing too; unless the
 keyboard on a chosen one changes every side by 3:1; and unless disabled is seen on a chosen one.
-`scripts/typeahead-browser-test.mjs` asks the same ink of the active row against a row that is not,
-in every theme and both renderers. Named in the check, each failing once it is drawn plainly:
+`scripts/typeahead-browser-test.mjs` asks the same ink of a row arrowed to against the same row
+before it is, in every theme and both renderers. Named in the check, each failing once it is drawn plainly:
 invalid, which no system colour says, so the field's message says it in words, and Blueprint's
 field by the bar on its leading edge as well, which forced colours keep and the computed half
 holds; disabled in Pop, Blueprint and Dusk, whose GrayText the emulated palette sets a dark red
