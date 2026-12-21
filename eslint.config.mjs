@@ -26,8 +26,8 @@ export default [
     // does not resolve; the install gates type-check them, in the consumer
     // projects that have them.
     untyped: ['scripts/install-fixture/**', 'scripts/angular-install-fixture/**'],
-    // The scripts that drive Playwright.
-    browser: ['scripts/*browser-test.mjs', 'scripts/angular-install-test.mjs'],
+    // The scripts that drive Playwright, and the reader of pixels some of them hand the page.
+    browser: ['scripts/*browser-test.mjs', 'scripts/angular-install-test.mjs', 'scripts/seen-in-pixels.mjs'],
     react: [
       'packages/react/**/*.{ts,tsx}',
       'packages/builder-react/**/*.{ts,tsx}',

@@ -1,0 +1,112 @@
+/**
+ * When a pixel of a picture of a control counts as changed, and which side of the control it lies
+ * on: what the checks that read pictures of a control decide by, kept in one place so that two of
+ * them cannot come to disagree about it unnoticed. `toggle-seen-browser-test.mjs` reads a switch
+ * with it, and `checked-browser-test.mjs` a checkbox and a radio.
+ *
+ * Every comparison is a contrast between the luminance of two pixels, as WCAG measures one, and a
+ * picture is compared only with a number or with another picture taken in the same run, never with
+ * one kept from before (0277).
+ */
+
+/**
+ * With the keyboard on a control, a pixel counts when it changes from rest by 3:1, WCAG 2.4.13's
+ * contrast for a focus indicator, a criterion at AAA; and each side is held to as many such pixels
+ * as a line a pixel wide along it has, half the area 2.4.13 asks for.
+ */
+export const FOCUS = 3
+
+/**
+ * For disabled and invalid, a pixel counts when it changes from rest by 2:1. Measured, not taken
+ * from a standard, on 2026-12-21: the on toggles that hid their state changed no pixel by more than
+ * 1.42:1 in Paper or 1.58:1 in Dusk's invalid, and the faintest change a theme draws on purpose that
+ * this counts, Paper's invalid line on a switch from ink to vermilion, is 2.404:1.
+ */
+export const STATE = 2
+
+/**
+ * A line a pixel wide along each side of a control, by its shape. A pill's sides are its straight
+ * top and bottom and a half-circle at either end. A box's, or a circle's, are its four sides, each a
+ * straight run and a quarter of the arc of each corner it meets.
+ */
+export function lineAlong(shape, { width, height, radius = 0 }) {
+  if (shape === 'pill') {
+    const straight = width - height
+    const end = (Math.PI * height) / 2
+    return { top: straight, bottom: straight, start: end, end }
+  }
+  const corner = Math.min(radius, width / 2, height / 2)
+  const arc = (Math.PI * corner) / 2 - 2 * corner
+  return { top: width + arc, bottom: width + arc, left: height + arc, right: height + arc }
+}
+
+/**
+ * Puts the functions that read pictures on a page of their own, as `seenInPixels`: a function handed
+ * to a page carries nothing it closes over, so they are put there once and called by name. Runs in
+ * the page.
+ */
+export function installReader({ FOCUS, STATE }) {
+  /** A picture's pixels, from the PNG a screenshot returns. */
+  async function picture(png) {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const canvas = new OffscreenCanvas(image.width, image.height)
+    const context = canvas.getContext('2d')
+    context.drawImage(image, 0, 0)
+    return context.getImageData(0, 0, image.width, image.height)
+  }
+
+  const channel = (value) => ((value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+
+  /** The relative luminance of the pixel at a place, which may fall between pixels. */
+  function luminance({ data, width }, x, y) {
+    const at = (Math.floor(y) * width + Math.floor(x)) * 4
+    return 0.2126 * channel(data[at]) + 0.7152 * channel(data[at + 1]) + 0.0722 * channel(data[at + 2])
+  }
+
+  function contrast(a, b) {
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  }
+
+  /**
+   * Which side of a control the pixel whose corner is at x, y lies on, by its centre. A pill: the
+   * end whose half-circle it lies across, and otherwise the top or the bottom by the half it lies in.
+   * A box or a circle: the side it lies nearest, its distance from the middle measured in halves of
+   * the box across and down, so a corner's pixels split between the two sides it joins.
+   */
+  function sideOf(shape, { left, top, right, bottom }, x, y) {
+    if (shape === 'pill') {
+      const half = (bottom - top) / 2
+      return x + 0.5 < left + half ? 'start' : x + 0.5 > right - half ? 'end' : y + 0.5 < top + half ? 'top' : 'bottom'
+    }
+    const across = (x + 0.5 - (left + right) / 2) / ((right - left) / 2)
+    const down = (y + 0.5 - (top + bottom) / 2) / ((bottom - top) / 2)
+    return Math.abs(across) >= Math.abs(down) ? (across < 0 ? 'left' : 'right') : down < 0 ? 'top' : 'bottom'
+  }
+
+  /**
+   * A picture against the same control at rest, the two the same size: how many pixels change by
+   * STATE inside the control's box and over the whole picture, the room around the box included, how
+   * many change by FOCUS on each side, and the strongest change of any pixel.
+   */
+  function changes(shown, rest, { shape, box }) {
+    let inBox = 0
+    let changed = 0
+    let strongest = 1
+    const sides = shape === 'pill' ? { top: 0, bottom: 0, start: 0, end: 0 } : { top: 0, bottom: 0, left: 0, right: 0 }
+    for (let y = 0; y < shown.height; y++) {
+      for (let x = 0; x < shown.width; x++) {
+        const step = contrast(luminance(shown, x, y), luminance(rest, x, y))
+        strongest = Math.max(strongest, step)
+        if (step >= FOCUS) sides[sideOf(shape, box, x, y)]++
+        if (step < STATE) continue
+        changed++
+        if (x + 0.5 >= box.left && x + 0.5 < box.right && y + 0.5 >= box.top && y + 0.5 < box.bottom) inBox++
+      }
+    }
+    return { inBox, changed, sides, strongest }
+  }
+
+  globalThis.seenInPixels = { picture, luminance, contrast, changes }
+}

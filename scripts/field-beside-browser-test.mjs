@@ -1,6 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { themeNames } from './shipped-themes.mjs'
 
 /**
  * What a host draws beside a field's box sits on the box's line, joined to it, in every shipped
@@ -52,16 +50,6 @@ import { fileURLToPath } from 'node:url'
  * and fills only approach; and a select's status, which every theme ends where a row's box ends as
  * it does the typeahead's, since the playground's country has no source and so no status.
  */
-const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-/** The form themes, by the name each scopes itself to, as `select-arrow-browser-test.mjs` finds them. */
-function themeNames() {
-  const directory = join(repo, 'packages', 'themes')
-  return readdirSync(directory)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => /\[data-formancy-theme='([a-z-]+)'\]/.exec(readFileSync(join(directory, name), 'utf8'))?.[1])
-    .filter((name) => name !== undefined)
-}
 
 /**
  * Each theme put on every sheet in turn, in each reading order, and where each row's box, button

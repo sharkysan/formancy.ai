@@ -1,8 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { seen } from './toggle-seen-browser-test.mjs'
+import { themeNames } from './shipped-themes.mjs'
 
 /**
  * A field drawn with `widget: "toggle"` is a switch, in every shipped theme, on both renderers'
@@ -34,11 +31,14 @@ import { seen } from './toggle-seen-browser-test.mjs'
  * comment says it must. Disabled and invalid, it is painted otherwise than at rest, off against off
  * and on against on, and on with whatever the state paints it with off, since a toggle standing
  * above those rules would hide what they say; there the state's paint may replace the on colour, and
- * the knob still says which. Then the pill and the knob again
- * under forced colours, where the system's colours replace a theme's and take its gradient knob
- * away, and each theme draws the knob as a box of its own, with on asked to be Highlight; the state
- * paint is not compared there, since the system replaces most of it, and what survives is the drawn
- * pass's question. And in a theme's colours the knob glides, by a transition of the property that
+ * the knob still says which. Disabled or invalid, an on switch casts the shadow an off one does;
+ * disabled, it has the edges a chosen checkbox has disabled, so it does not read as live beside one.
+ * Disabled and invalid at once, read in the computed pass alone, it keeps everything invalid paints
+ * on it, which a rule for disabled as heavy as the invalid one and after it takes away. Then the
+ * pill and the knob again under forced colours, where the system's colours replace a theme's and
+ * take its gradient knob away, and each theme draws the knob as a box of its own, with on asked to
+ * be Highlight; the state paint is not compared there, since the system replaces most of it, and
+ * what survives is the drawn pass's question. And in a theme's colours the knob glides, by a transition of the property that
  * moves it, which a colour eased beside a jumping knob is not.
  *
  * The knob is found from the computed values, not from the stylesheet's wording: in a theme's own
@@ -55,19 +55,25 @@ import { seen } from './toggle-seen-browser-test.mjs'
  * and whether the switch *reads* as one, a judgement of the eye that a shape, a knob and a fill only
  * approach.
  */
-const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-/** The form themes, by the name each scopes itself to, as `select-arrow-browser-test.mjs` finds them. */
-function themeNames() {
-  const directory = join(repo, 'packages', 'themes')
-  return readdirSync(directory)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => /\[data-formancy-theme='([a-z-]+)'\]/.exec(readFileSync(join(directory, name), 'utf8'))?.[1])
-    .filter((name) => name !== undefined)
-}
 
 /** The states a theme paints a toggle in with rules of its own, in the order they are measured. */
 const STATES = ['at rest', 'disabled', 'invalid', 'with the keyboard on it']
+
+/**
+ * Disabled and invalid at once, read in the computed pass alone: a rule for one state as heavy as
+ * the other's and after it takes what it sets from the other, which comparing each state with rest
+ * cannot see.
+ */
+const BOTH = 'disabled and invalid'
+
+/**
+ * The themes whose switch, disabled and on, keeps an edge other than the one a chosen checkbox has
+ * disabled, each with its reason. Elsewhere the two are the same, so a disabled switch does not read
+ * as live beside a disabled box. A theme named here fails once the two are the same.
+ */
+const OWN_EDGE = {
+  dusk: 'a switch keeps the edge it has off in every state, never the signal (D7b), so disabled it has a disabled control’s; a chosen box’s edge was the signal, and is drawn dim',
+}
 
 /**
  * The knob's least width, as a share of the pill's height inside its edges. The shipped knobs span
@@ -173,8 +179,8 @@ function measure({ themes, states }) {
       // The last toggle given the keyboard keeps it into the next state unless it is taken away.
       if (state !== 'with the keyboard on it' && toggles.includes(document.activeElement)) document.activeElement.blur()
       toggles.forEach((toggle, at) => {
-        toggle.disabled = state === 'disabled'
-        fields[at].setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
+        toggle.disabled = state === 'disabled' || state === 'disabled and invalid'
+        fields[at].setAttribute('data-state', state === 'invalid' || state === 'disabled and invalid' ? 'invalid' : 'valid')
       })
       for (const theme of themes) {
         for (const sheet of sheets) sheet.setAttribute('data-formancy-theme', theme)
@@ -186,6 +192,17 @@ function measure({ themes, states }) {
             toggle.checked = checked
             settle()
             readings[checked ? 'on' : 'off'] = read(toggle)
+          }
+          /*
+           * Disabled, the edges of the box a checkbox field draws, chosen: the toggle with its part
+           * name off is that markup, as `checked-browser-test.mjs` reads it.
+           */
+          if (state === 'disabled') {
+            toggle.removeAttribute('data-formancy-part')
+            settle()
+            const style = getComputedStyle(toggle)
+            readings.box = { 'top edge': style.borderTopColor, 'bottom edge': style.borderBottomColor }
+            toggle.setAttribute('data-formancy-part', 'toggle')
           }
           measured.push({
             direction,
@@ -290,7 +307,7 @@ export async function checkToggleSwitch(browser, url, check) {
       offered.length === 0 ? 'the playground offers no theme' : unmeasured.length === 0 ? null : `${unmeasured.join(', ')} offered and not measured`,
     )
 
-    const { toggles, sheets, measured } = await page.evaluate(measure, { themes, states: STATES })
+    const { toggles, sheets, measured } = await page.evaluate(measure, { themes, states: [...STATES, BOTH] })
     // One sheet per renderer, in the order the page draws them, as the signature case reads them.
     check(
       'both renderers draw a toggle inside a field on the playground',
@@ -298,6 +315,9 @@ export async function checkToggleSwitch(browser, url, check) {
     )
     const key = ({ theme, sheet, direction }) => `${theme} ${String(sheet)} ${direction}`
     const rest = new Map(measured.filter(({ state }) => state === 'at rest').map((entry) => [key(entry), entry]))
+    const invalid = new Map(measured.filter(({ state }) => state === 'invalid').map((entry) => [key(entry), entry]))
+    const ownEdge = Object.keys(OWN_EDGE).filter((theme) => !themes.includes(theme))
+    check('every theme named as keeping its own edge disabled is one measured', ownEdge.length === 0 ? null : `${ownEdge.join(', ')} named and not measured`)
     for (const entry of measured) {
       const shown = entry.state === 'at rest' || entry.state === 'with the keyboard on it'
       const found = problems(entry, { colour: shown })
@@ -320,6 +340,44 @@ export async function checkToggleSwitch(browser, url, check) {
         for (const [part, painted] of Object.entries(entry.off.look)) {
           if (painted !== resting.off.look[part] && entry.on.look[part] !== painted) {
             found.push(`its ${part} is ${painted} off and ${entry.on.look[part]} on, so the ${entry.state} rule does not reach it on`)
+          }
+        }
+        /*
+         * And an on toggle casts the shadow an off one does. A shadow is what says a control is lit or
+         * raised, and the state draws its own there, Dusk's ring and Pop's pink, or takes it away; the
+         * knob and the fill say on. Dusk's disabled switch kept the glow of a lit one.
+         */
+        if (entry.on.look.shadow !== entry.off.look.shadow) {
+          found.push(`on, it casts ${entry.on.look.shadow}, and off ${entry.off.look.shadow}: being on casts a shadow over being ${entry.state}`)
+        }
+      }
+      /*
+       * Disabled, an on switch's edges are a chosen checkbox's, disabled: an edge in the colour that
+       * says on, Blueprint's signal or Pop's yellow, read as live beside a box drawn faded.
+       */
+      if (entry.state === 'disabled' && entry.box !== undefined) {
+        const differs = ['top edge', 'bottom edge'].filter((part) => entry.on.look[part] !== entry.box[part])
+        const reason = OWN_EDGE[entry.theme]
+        if (reason === undefined) {
+          for (const part of differs) {
+            found.push(`on, its ${part} is ${entry.on.look[part]}, and a chosen checkbox's disabled is ${entry.box[part]}: it reads as live beside one`)
+          }
+        } else if (differs.length === 0) {
+          found.push(`on, its edges are a chosen disabled checkbox's, where it is named as keeping its own, ${reason}: take it off that list`)
+        }
+      }
+      /*
+       * Disabled and invalid at once, each part invalid paints is painted still, off and on. In Dusk the
+       * rule that takes the glow off a disabled switch weighed what the invalid rule weighs and came
+       * after it, so on it took the invalid ring away as well.
+       */
+      const alone = invalid.get(key(entry))
+      if (entry.state === BOTH && resting !== undefined && alone !== undefined) {
+        for (const name of ['off', 'on']) {
+          for (const [part, painted] of Object.entries(alone[name].look)) {
+            if (painted !== resting[name].look[part] && entry[name].look[part] !== painted) {
+              found.push(`${name}, its ${part} is ${entry[name].look[part]}, where invalid paints ${painted}: being disabled hides being invalid`)
+            }
           }
         }
       }

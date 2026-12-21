@@ -1,10 +1,8 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { themeNames } from './shipped-themes.mjs'
 
 /**
- * A select draws its arrow inside the room it keeps for it, in every shipped theme and in both
- * reading orders.
+ * A select, and a typeahead, draws its arrow inside the room it keeps for it, in every shipped theme
+ * and in both reading orders.
  *
  * Each theme takes the platform's arrow off a select (`appearance: none`) and draws its own as a
  * background image, with room kept for it at the end of the line. The rule every control shares,
@@ -16,29 +14,35 @@ import { fileURLToPath } from 'node:url'
  * logical `background-position`, while the room is logical: right to left, the two part company
  * unless the side is named again. jsdom applies no CSS, so the question is asked here.
  *
+ * A typeahead is a text box that opens a list, and says so with the same drawn arrow, by a rule
+ * that named its part alone, (0,2,0). The shared rule outweighed it as it had the select: in Blueprint
+ * its `background` took the arrow away, and in Pop and Dusk its `padding` the room kept for it, so a
+ * long choice ran under the arrow; nor was the arrow's side named again right to left. Measured in
+ * Chromium on the stylesheets of every release from 0.2.0, the first with a typeahead, through 0.15.0
+ * (hazard D7a). Paper draws none on purpose, and is named below.
+ *
  * So, on the playground's form, with each theme in turn on both renderers' sheets, left to right
- * and then right to left: every enabled single select has a background image, and each of its
- * layers lies inside the padding at the select's end. Where a layer lies is resolved by the
- * browser, not read from the stylesheet's wording.
+ * and then right to left: every enabled single select and every enabled typeahead has a background
+ * image, and each of its layers lies inside the padding at the control's end. Where a layer lies is
+ * resolved by the browser, not read from the stylesheet's wording.
  */
-const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
- * The form themes, by the name each scopes itself to: a stylesheet that says
- * `[data-formancy-theme='…']` is one a host can choose, as `apps/docs/src/themes.test.ts` tells
- * them apart. A new theme is held here the moment it exists.
+ * The themes whose typeahead draws no arrow by design, each with the reason its stylesheet gives. A
+ * typeahead there is held to drawing none, so a theme that starts to draw one is taken off this list
+ * and held to the room like the rest.
  */
-function themeNames() {
-  const directory = join(repo, 'packages', 'themes')
-  return readdirSync(directory)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => /\[data-formancy-theme='([a-z-]+)'\]/.exec(readFileSync(join(directory, name), 'utf8'))?.[1])
-    .filter((name) => name !== undefined)
+const NO_TYPEAHEAD_ARROW = {
+  paper: 'a control is a line to write on, and the list a footnote under it',
 }
 
-/** Each theme put on every sheet in turn, in each reading order, and where each select's arrow lies. Runs in the page. */
+/** Each theme put on every sheet in turn, in each reading order, and where each control's arrow lies. Runs in the page. */
 function measure(themes) {
-  const selects = [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] select:not([multiple], :disabled)')]
+  const selects = [
+    ...document.querySelectorAll(
+      '[data-formancy-theme] [data-formancy-part="field"] :is(select:not([multiple]), [data-formancy-part="typeahead"]):not(:disabled)',
+    ),
+  ]
   const sheets = [...new Set(selects.map((select) => select.closest('[data-formancy-theme]')))]
   const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
 
@@ -79,8 +83,9 @@ function measure(themes) {
         measured.push({
           direction,
           theme,
+          kind: select.localName === 'select' ? 'select' : 'typeahead',
           sheet: sheets.indexOf(select.closest('[data-formancy-theme]')),
-          label: select.labels?.[0]?.textContent?.trim() ?? select.name,
+          label: select.labels?.[0]?.textContent?.trim() || select.name,
           image: style.backgroundImage,
           room,
           layers,
@@ -99,7 +104,7 @@ function measure(themes) {
 const SLACK = 0.5
 
 export async function checkSelectArrow(browser, url, check) {
-  console.log('\na select’s arrow in every theme, both reading orders — 1180×820')
+  console.log('\na select’s and a typeahead’s arrow in every theme, both reading orders — 1180×820')
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
@@ -108,11 +113,33 @@ export async function checkSelectArrow(browser, url, check) {
     await page.waitForSelector('[data-formancy-part="field"] select', { timeout: 30_000 })
     const { sheets, measured } = await page.evaluate(measure, themes)
     // One sheet per renderer, in the order the page draws them, as the signature case reads them.
-    check('both renderers draw a select on the playground', sheets === 2 ? null : `${String(sheets)} sheets hold a select, expected one per renderer`)
-    for (const { direction, theme, sheet, label, image, room, layers } of measured) {
-      const where = `${theme}, ${direction}, ${sheet === 0 ? 'React' : 'Angular'}’s “${label}”`
+    check(
+      'the playground’s selects and typeaheads lie on two sheets, one per renderer',
+      sheets === 2 ? null : `${String(sheets)} sheets hold one, expected one per renderer`,
+    )
+    // Each kind on each sheet: a sheet that holds only a typeahead holds two sheets up and asks a
+    // select nothing.
+    for (const sheet of [0, 1]) {
+      for (const kind of ['select', 'typeahead']) {
+        check(
+          `${sheet === 0 ? 'React' : 'Angular'} draws a ${kind} on the playground`,
+          measured.some((entry) => entry.kind === kind && entry.sheet === sheet) ? null : `no enabled single ${kind} in a field on its sheet`,
+        )
+      }
+    }
+    const unknown = Object.keys(NO_TYPEAHEAD_ARROW).filter((theme) => !themes.includes(theme))
+    check('every theme named as drawing no typeahead arrow is one measured', unknown.length === 0 ? null : `${unknown.join(', ')} named and not measured`)
+    for (const { direction, theme, kind, sheet, label, image, room, layers } of measured) {
+      const where = `${theme}, ${direction}, ${sheet === 0 ? 'React' : 'Angular'}’s ${kind} “${label}”`
+      if (kind === 'typeahead' && Object.hasOwn(NO_TYPEAHEAD_ARROW, theme)) {
+        check(
+          `${where} draws no arrow, by design`,
+          image === 'none' ? null : `it draws one, where it is named as drawing none (${NO_TYPEAHEAD_ARROW[theme]}): take it off that list`,
+        )
+        continue
+      }
       if (image === 'none') {
-        check(`${where} draws its arrow`, 'background-image is none, and the platform’s arrow is off')
+        check(`${where} draws its arrow`, kind === 'select' ? 'background-image is none, and the platform’s arrow is off' : 'background-image is none')
         continue
       }
       const [from, to] = room
