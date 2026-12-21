@@ -85,8 +85,9 @@ reviews are against. The short version:
 - Run the gates for what you touched: `pnpm build`, `pnpm build:web`, `pnpm typecheck`,
   `pnpm lint`, `pnpm format:check`, `pnpm test:coverage`, `pnpm check:pkg`.
 - **CodeRabbit comments on a pull request, and a maintainer decides.** Its review is
-  advisory. It writes nothing into your description, commits nothing to your branch and
-  approves nothing; `.coderabbit.yaml` turns those off
+  advisory. It writes nothing into your description and approves nothing, and it commits to
+  your branch only when somebody asks it to in a comment; `.coderabbit.yaml` turns off what it
+  would do unasked
   ([0276](docs/decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
 - **A branch begun before every file was formatted** conflicts with `main` wherever the format
   rewrote a line the branch changed, or one beside it. Merge `main` into it, resolve each

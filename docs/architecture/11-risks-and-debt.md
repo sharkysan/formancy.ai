@@ -537,7 +537,9 @@ added, whose whole purpose is to stop something.
 CodeRabbit's check is not required either, and is meant not to be. It is a review,
 and its result is not a gate
 ([0276](../decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
-Making it required would hand the merge to a third party's quota.
+Requiring it would stop no merge for anything it found. GitHub accepts a neutral
+result, which is how CodeRabbit ends a review at its rate limit, and its check passes
+with findings open. It would only make every merge wait for a third party's service.
 
 This is honest rather than fine. It is also debt that no file in this tree can
 discharge, because branch protection is repository configuration and lives in

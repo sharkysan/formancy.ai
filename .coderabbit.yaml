@@ -1,10 +1,13 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 #
 # CodeRabbit reviews a pull request here and decides nothing: it writes nothing into the
-# description, commits nothing to the branch and approves nothing, and nothing requires its
-# check (docs/decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md).
-# Every setting below is one whose default does otherwise or adds noise; the rest are its
-# defaults. apps/docs/src/coderabbit.test.ts fails when one of the first kind is undone.
+# description, commits nothing to the branch unasked and approves nothing, and nothing
+# requires its check (docs/decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md).
+# Every setting below is one whose default does otherwise, but for `auto_approvals.enabled`,
+# stated as its default is; the rest are its defaults.
+# apps/docs/src/coderabbit.test.ts fails when one that keeps it to comments is undone, and
+# on any setting or value not read against CodeRabbit's schema: a file it cannot read is
+# dropped whole, and every default comes back with it.
 #
 # CodeRabbit reads this file from the pull request's own branch, so a change to it reviews
 # that pull request by the new settings. Read against schema.v2.json on 2026-12-21.
@@ -14,14 +17,17 @@
 language: en-GB
 
 reviews:
-  # A description is its author's account of the change. The summary goes into CodeRabbit's
-  # own comment instead.
+  # A description is its author's account of the change. Off means no summary anywhere; the
+  # walkthrough in CodeRabbit's own comment still says what the change does.
   high_level_summary: false
-  high_level_summary_in_walkthrough: true
 
-  # Off by default; stated so that turning it on is an edit to this line.
   auto_approvals:
+    # Off by default; stated so that turning it on is an edit to this line.
     enabled: false
+    # By CodeRabbit's command reference, `@coderabbitai approve` does not approve while the
+    # line above is off; by its schema, an author may use it on their own pull request. Off,
+    # so that neither reading lets an author approve their own.
+    allow_author_approval: false
 
   # Each of these, on, commits to the branch something no person wrote.
   finishing_touches:
@@ -41,17 +47,19 @@ reviews:
       mode: 'off'
 
   # Noise in a review comment.
-  poem: false
   in_progress_fortune: false
   sequence_diagrams: false
 
-  # Generated files: a suggestion there is undone by the next build.
+  # Generated files: a suggestion there is undone by the next run of its generator.
   path_filters:
-    - '!packages/spec/src/generated/**'
+    - '!packages/spec/src/generated/document-validator.js'
     - '!apps/docs/src/content/docs/reference/spec.md'
+    - '!packages/conformance/src/builtin-fixtures.ts'
+    - '!codecov.yml'
 
-  # CI lints by @formancy/code-style's rules (0225). Biome and Oxlint lint by others, and
-  # ESLint without a build reports the type-aware rules' missing declarations.
+  # CI runs ESLint by @formancy/code-style's rules (0225), type-aware ones included. Biome and
+  # Oxlint lint by rules of their own, and CodeRabbit's ESLint, by its documentation, runs
+  # without type information.
   tools:
     eslint:
       enabled: false

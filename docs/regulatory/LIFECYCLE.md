@@ -75,7 +75,8 @@ evidence:
 - neither the gates below nor the evidence table in the SOUP declaration counts it.
 
 `.coderabbit.yaml` turns off what its defaults would have it do beyond commenting: write a
-summary into a pull request's description, commit tests or fixes to the branch, or approve.
+summary into a pull request's description, commit tests or fixes to the branch unasked, or
+approve.
 `apps/docs/src/coderabbit.test.ts` fails when one of those comes back
 ([0276](../decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)). Its check
 is not required, because no check is.
