@@ -2,8 +2,8 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-21
-- **Narrows:** [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md), whose
-  *not screenshots* this keeps where it meant a picture compared with one kept from before, and
+- **Extends:** [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md), and narrows its
+  *not screenshots*, which this keeps where it meant a picture compared with one kept from before, and
   opens for pixels read against a number or against a picture of the same run
 - **Deciders:** Daniel Bacher
 - **Verified by:** the checks that read pixels, each by failing when what it reads is undone:
@@ -29,7 +29,7 @@ input's, so the check counts the dark pixels where it is drawn.
 The switch fixed in #402 needed the same. Its first check compared computed values, and it passed
 Paper's on toggle while that toggle showed neither disabled nor invalid. The values differed as
 text: the dotted edge in the accent on a fill of the accent, and an invalid edge in vermilion on
-the accent, 1.308:1. Dusk's invalid edge on its on fill was 1.58:1. Whether a difference can be
+the accent, 1.308:1. Dusk's invalid edge on its on fill was 1.576:1. Whether a difference can be
 *seen* is a contrast between what is drawn, and a stylesheet's values do not settle it: an edge
 drawn under a fill, a glow under an outline, a dotted style, and the colours forced colours put in
 place of a theme's all change it. And `@formancy/themes` is not demo CSS. It is a published
@@ -39,8 +39,8 @@ package, and what it draws is the product.
 
 **A browser check may read pixels, and compares them only with a number, such as a contrast, a
 count or a share, or with another picture taken in the same run. It never compares them with a
-picture kept from an earlier run.** Each number is measured or taken from a standard, and the
-check says which, beside it.
+picture kept from an earlier run.** Each number says beside it where it came from: a
+standard, a measurement, or the cases it was set between.
 
 ## Consequences
 

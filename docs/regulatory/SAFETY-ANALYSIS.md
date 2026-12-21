@@ -3697,7 +3697,7 @@ what they say wherever it sets the same property, so each such rule names an on 
 on. In Paper and Dusk an on switch keeps the edge it has off, drawn over the page rather than under
 the fill, because the edge is what their disabled and invalid rules redraw, and on their fills the
 change was not seen: Paper's dotted edge in its accent on the accent, its vermilion edge on the
-accent at 1.308:1, and Dusk's invalid edge on its signal at 1.58:1. In Blueprint and Dusk the
+accent at 1.308:1, and Dusk's invalid edge on its signal at 1.576:1. In Blueprint and Dusk the
 keyboard on a switch draws an outline in the signal, since their field's focus, an edge and a faint
 ring, changed it by less than 3:1, and Dusk's on switch, whose checkbox glow outweighs the ring, not
 at all. Blueprint's knob is its ink taken halfway to black, since the ink stood out from the on fill

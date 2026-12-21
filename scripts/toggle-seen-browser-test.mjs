@@ -39,8 +39,9 @@
  * Where a theme draws a state fainter than 2:1 on purpose, an off toggle changes no pixel by it and
  * there is nothing to compare an on one with. Each such cell is named in `FAINT`, with the reason,
  * and read as asserting the opposite: it fails once it is drawn plainly, so the list cannot keep a
- * cell nobody needs, and a cell missing from it is held to the rule above. What an on toggle keeps
- * there is the computed comparison's question.
+ * cell nobody needs, and a cell missing from it is held to the rule above. In a theme's colours,
+ * what an on toggle keeps there is the computed comparison's question; under forced colours such a
+ * state is drawn as at rest, and nothing reads it (D7b).
  *
  * Under forced colours the same, since the system's colours can make a knob or an edge vanish where
  * a theme's did not. Right to left is not drawn: it moves the knob and nothing else, which the
@@ -278,7 +279,7 @@ function knobProblems(reading, margins, where) {
       continue
     }
     const { knob, cover } = reading[value]
-    margins['knob contrast'].push({ value: knob / KNOB, where: `${where} ${value}` })
+    margins['knob centre, printed only'].push({ value: knob / KNOB, where: `${where} ${value}` })
     margins['knob cover'].push({ value: cover / KNOB_COVER, where: `${where} ${value}` })
     if (cover < KNOB_COVER) {
       found.push(
@@ -356,7 +357,7 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
 
   const found = new Map()
   const byKey = new Map(jobs.map((job) => [job.key, job]))
-  const margins = { 'knob contrast': [], 'knob cover': [], focus: [], seen: [], plainly: [] }
+  const margins = { 'knob centre, printed only': [], 'knob cover': [], focus: [], seen: [], plainly: [] }
   for (let at = 0; at < toggles; at++) {
     for (const theme of themes) {
       for (const state of states) {

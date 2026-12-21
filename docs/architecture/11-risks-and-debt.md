@@ -200,8 +200,10 @@ anchor that wraps the control; every element between a grid and its cells is
 `display: contents` — and those are proxies, honestly labelled as proxies.
 
 **This section said a browser gate was not configured, and one is.** `pnpm test:browser` loads
-the composed site in Chromium and asks for computed values and geometry rather than pixels
-([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)). It measures
+the composed site in Chromium and asks for computed values and geometry, and where it must, for
+pixels read against a number or a picture of the same run
+([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md),
+[0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)). It measures
 horizontal overflow, the pane row's columns, `touch-action`, the starter embedded and on its
 own, and, since [0174](../decisions/0174-the-builders-hosts-take-no-part-in-layout.md), every
 part of the Angular builder against the React builder in five views of the starter. That last

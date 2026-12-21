@@ -24,7 +24,7 @@ that is on also outweighs the field's disabled and invalid rules, so where one o
 the on toggle sets it names an on toggle as well. In Paper and Dusk an on switch keeps the edge it
 has off, drawn over the page, because that edge is what disabled and invalid redraw and on their
 fills the change was not seen: Paper's dotted edge in its accent on the accent, its vermilion on
-the accent at 1.308:1, Dusk's invalid colour on its signal at 1.58:1. In Blueprint and Dusk the
+the accent at 1.308:1, Dusk's invalid colour on its signal at 1.576:1. In Blueprint and Dusk the
 keyboard on a switch now draws an outline: their focus, an edge in the signal and a faint ring,
 changed it by less than 3:1, and Dusk's on switch not at all. Blueprint's knob is darker, since
 its ink stood out from the on fill by 2.715:1. A checked checkbox still loses the disabled and

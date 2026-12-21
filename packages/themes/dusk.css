@@ -1225,7 +1225,7 @@
 /* On, the fill is the signal and the edge stays the one it is off, drawn over the page
    rather than under the fill; the checkbox's rule would make it the signal too. The edge
    is what invalid redraws, and the invalid colour on the signal differs from it by
-   1.58:1, so it was not seen on a switch that was on (D7b). */
+   1.576:1, so it was not seen on a switch that was on (D7b). */
 [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
   border-color: color-mix(in srgb, var(--fm-text) 28%, transparent);
   background-clip: padding-box;
