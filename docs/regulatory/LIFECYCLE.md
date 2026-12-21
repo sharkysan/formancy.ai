@@ -349,7 +349,27 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   its tag in a comment, because a tag can be moved to other code that would then
   run with the workflow's secrets. `apps/docs/src/workflow-actions.test.ts` reads
   every workflow and fails on a third-party action named by tag; GitHub's own
-  `actions/*` and `github/*` are exempt.
+  `actions/*` and `github/*` are exempt. GitHub's own run at or above the first
+  major of each that runs on Node 24: Node 20 was removed from GitHub's runners
+  on 2026-09-23, and an action declaring it is run on Node 24
+  ([GitHub's notice](https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions/)).
+  The same test fails on one of GitHub's below that major, on one it states no
+  such major for, and on one named by a branch, which names no major; it failed
+  on every use of `actions/checkout@v4`, `actions/setup-node@v4` and
+  `actions/cache@v4` on `main` before they moved to v7, v7 and v6. It refuses a
+  workflow the YAML parser cannot read whole, or one using an alias, rather than
+  reading either as no steps. It does not read a third party's runtime:
+  `release.yml`'s `docker/setup-buildx-action`, `docker/login-action`,
+  `docker/build-push-action` and `softprops/action-gh-release` declare Node 20 at
+  the commits they are pinned to, read on 2026-12-21, which is recorded as debt
+  in [§11.2](../architecture/11-risks-and-debt.md).
+- **The checkout's token.** A checkout in a job whose token can write leaves no
+  credentials on disk, `persist-credentials: false`, unless the line says why it
+  keeps them. The release job's token can write the repository, and its later
+  steps run `pnpm install` and fetch cdxgen with `npx --yes`, where a
+  dependency's install script could read a kept token; nothing there needs git
+  to authenticate. The same test fails on a checkout that keeps them without a
+  reason, and failed on the release job before the change.
 - **A scheduled check, not a gate.** `product-pages.yml` runs once a day and on
   demand, never on a pull request, and fails when a paid module's product page,
   read from its file on `main`, names another release than the module's latest

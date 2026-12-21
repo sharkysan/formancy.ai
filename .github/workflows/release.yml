@@ -44,14 +44,29 @@ jobs:
       packages: write # push the server image to GHCR
       attestations: write # GitHub's build provenance for the image (0209)
     steps:
-      - uses: actions/checkout@v4
+      # No credentials left on disk. This job's token can write the repository, and the
+      # steps below run `pnpm install` and fetch cdxgen with `npx --yes`: a dependency's
+      # install script could read a token checkout kept for git, and nothing here asks git
+      # to authenticate: the GitHub release and the registry login are made by actions that
+      # take the token as an input. workflow-actions.test holds it.
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the tag's history, so the release notes can reference it
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      # setup-node 7 no longer exports a placeholder NODE_AUTH_TOKEN with the .npmrc it
+      # writes, so a step that does not name the token runs with it unset, where 4 ran
+      # with the placeholder. pnpm 12.4.2 and npm 10.9.4 install from the registry with it
+      # unset, tried with that .npmrc on 2026-12-21 and not on a runner; each step that
+      # uses the token sets it from the secret.
+      #
+      # Its cache is off: since v6 it caches by itself when `packageManager` names npm,
+      # and the job that publishes restores nothing another run wrote.
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: corepack enable pnpm
 
       - run: pnpm install --frozen-lockfile
