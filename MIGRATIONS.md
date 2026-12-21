@@ -510,6 +510,77 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## The audit log says what a change of a form's access left and what it found (Unreleased)
+
+**The database.** Nothing to run, and nothing already in `audit_log` changes: the table is
+append-only, so a `form.access.changed` entry written by `0.2.0` through `0.15.0` keeps the detail
+that release wrote — `submit`, and `allowedOrigins` as the request's list joined with spaces, `''`
+for an empty list, or `unchanged` for a request that sent none. An entry written by this release has
+`submitBefore` beside them, which is how to tell the two apart.
+
+**Reading an entry those releases wrote.** `allowedOrigins: 'unchanged'` never meant the list was
+kept. Those releases set a form to no allowlist whenever the request left the field out, so the
+entry says the form was left with **no allowlist**: where `submit` is `public`, it took an anonymous
+response from any site from then on, and from a caller that sends no `Origin`. Whether that widened
+it is in the form's entry before, by `at`: an `allowedOrigins` there other than `unchanged` was a
+list, which this change turned off. A form with no earlier entry had no allowlist, since a form is
+made without one and no release before `0.2.0` had one to give. `''` is an empty list, which takes
+an anonymous response from no site at all — the opposite of no allowlist.
+
+Neither reading is certain from the detail alone. Those releases took any string as an origin and
+joined the list with spaces, so a request that sent the list `["unchanged"]` was written exactly as
+one that sent none, and cleared nothing; and `''` is also what a list of one empty string wrote.
+And they appended the entry once the change had committed, so two changes of one form made close
+together can hold their entries in the opposite order from their writes: `at` orders the entries,
+not the changes, and between two such entries the history is undecided even where none is missing.
+Where the detail cannot settle it, the form's later state and the server's request log can.
+
+```sql
+SELECT at, actor_kind, actor_id, detail->>'submit' AS submit, detail->>'allowedOrigins' AS allowed_origins
+FROM audit_log WHERE action = 'form.access.changed' AND subject = 'contact-us' ORDER BY at;
+```
+
+The chain has a gap wherever nothing was recorded: a change whose entry could not be written, which
+those releases made and appended the entry after — from `0.5.0` the server's log names it
+`audit.unwritten`, with the action — and a write to `forms` made around the server. This release
+makes no change whose entry cannot be written. What a form's access is now is in the table itself:
+`SELECT path, access_submit, allowed_origins FROM forms;`. During a rolling upgrade, a replica of
+`0.15.0` or earlier still writes the old detail for a change it serves, after the change.
+
+**If you read the detail yourself**, from `GET /audit` or the table: `allowedOrigins`, and
+`allowedOriginsBefore` beside it, are `no allowlist: any origin, or none sent`,
+`empty allowlist: every anonymous response refused`, or `allowlist: ` followed by the list as JSON — `allowlist: ["https://example.ch"]` — and no longer the
+list joined with spaces. Parse the JSON after the prefix rather than splitting on spaces, which read
+a stored item holding a space as two.
+
+**If you implement `Storage` yourself**, rather than using `@formancy/server`'s PostgreSQL one,
+`updateFormAccess(formId, access, audit?)` has two things to do that it did not:
+
+- **Answer the access the form had before the write** — `{ accessSubmit, allowedOrigins }` — or
+  `null`, writing nothing, when no form has the id. Read it in the write itself, under the
+  row's lock: a `SELECT` before the `UPDATE` answers the access from before a change that lands
+  between them, and the log then records this change from an access the form no longer had.
+- **When `audit` is given, call it with that access, once, and insert the entry it answers in the
+  same transaction as the change**, as `publishVersion` inserts its row. Without it, make the change
+  alone: `setFormAccess` always gives one, and a caller of the port may not. If the insert fails, or `audit` throws, roll
+  the change back and reject. Call it only for a form you found: for an unknown id, answer `null`
+  without calling it.
+
+`@formancy/server`'s is one transaction: `UPDATE forms … FROM (SELECT … FOR NO KEY UPDATE) was …
+RETURNING was.*`, which answers the old row on PostgreSQL 17, then the `INSERT` into `audit_log`. On
+PostgreSQL 18 alone, `RETURNING old.*` does what the subquery does. Written in TypeScript, a method
+that still answers nothing fails to compile, an object literal's included. Written in JavaScript, it
+makes the change and keeps no entry, and the request answers `500`, whose line in the server's log
+names `StorageLostFormError`. One that never calls `audit` keeps no entry for any change, and nothing
+notices. `createMemoryStorage` in `@formancy/server-core` is a second implementation to
+read beside your own.
+
+**If you call `setFormAccess` yourself**, it now writes the `form.access.changed` entry, inside the
+change's commit: give it `actor` and `requestId`, which the entry names, and stop writing an entry
+of your own after it, or there will be two. It answers `{ ok: true }` and `{ ok: false }` as before;
+it rejects with an error named `StorageLostFormError` where the storage finds no form it had just
+found, rather than answering `{ ok: false }`.
+
 <a name="form-access-on-start"></a>
 
 ## A database first made by 0.1.0 checks a form's access on start (Unreleased)
@@ -539,8 +610,9 @@ before the upgrade, or after a start refused by it:
   you are upgrading from, as somebody allowed to publish, with `{ "submit": "authenticated" }` or
   `"public"`. **Send the form's `allowedOrigins` again** if it has any: the route sets what it is not
   sent to none, which turns the form's origin allowlist off. The change is written to the audit log
-  as `form.access.changed`, as any change of access is; its detail records the allowlist as
-  `unchanged` even when it was cleared, a defect of every release from `0.2.0`, not fixed yet.
+  as `form.access.changed`, as any change of access is; on the release you upgrade from, its detail
+  records the allowlist as `unchanged` even when it was cleared, a defect of every release from
+  `0.2.0` through `0.15.0` that the section above says how to read.
 - **In the database:** `UPDATE forms SET access_submit = 'authenticated' WHERE access_submit NOT IN
   ('authenticated', 'public');`, or one form at a time by `id`.
 

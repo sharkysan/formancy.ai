@@ -182,11 +182,12 @@ describe('a request', () => {
     expect(log.lines()[0]?.['reqId']).toBe(row?.requestId)
   })
 
-  test('has the id its audit row has for a publish, a change of examples and a submission too', async () => {
-    // Those three rows are written by server-core inside the transaction of what they record,
-    // not by the route, and they had no request id: the audit row of a publish or of a
-    // submission — the two an operator most needs to join to a line — named no request,
-    // while every row the route wrote did. Each is driven here beside rows the route writes.
+  test('has the id its audit row has for a publish, a change of examples or of access, and a submission too', async () => {
+    // Those rows are written by server-core inside the transaction of what they record, not by
+    // the route, and they had no request id: the audit row of a publish or of a submission —
+    // the two an operator most needs to join to a line — named no request, while every row the
+    // route wrote did. A change of access joined them in 0279, and would name none were the
+    // route to stop handing its id over. Each is driven here beside a row the route writes.
     const storage = createMemoryStorage()
     const { app, log } = await serve('info', storage, { bootstrapAdmin: { email: 'root@test.ch', password: 'root-password-1' } })
     const { token } = (await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'root@test.ch', password: 'root-password-1' } })).json<{

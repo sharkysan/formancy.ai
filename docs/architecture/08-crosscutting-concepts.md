@@ -430,9 +430,9 @@ code, or the message its expression returns, is the author's word and is said as
 line to standard output for every request — method, the route as the route table writes it,
 status, milliseconds and Fastify's request id — at `error` when the status is a 5xx, and one for
 every error that answered a request, naming what was thrown by its class and code. Every audit
-row a request writes carries the same id: the route passes `request.id` to the three use-cases
-that write their row inside their own transaction — a publish, a change of examples, a
-submission — as `audit-trail.ts` does for the rest. A route or a background worker adds a line
+row a request writes carries the same id: the route passes `request.id` to the use-cases
+that write their row inside their own transaction — a publish, a change of examples, a change
+of access, a submission — as `audit-trail.ts` does for the rest. A route or a background worker adds a line
 by naming an event from `LOG_EVENTS` in `server/server-log.ts`; `startBackgroundWork` hands the
 outbox, the collector and the sweeper the app's log (0268). The database's notices and the rate
 limits' counter come before the app, so `openDatabase` is given the settings `createApp` is and

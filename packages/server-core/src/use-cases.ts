@@ -1,9 +1,12 @@
 import { getAt } from '@formancy/core'
 import { diffSchemas } from '@formancy/spec'
 import type { Change, FormSchema } from '@formancy/spec'
+import { accessChangeDetail } from './access.js'
+import { auditedBy } from './audit.js'
+import type { Actor } from './auth.js'
 import { draftKey, sameToken, submissionToken } from './signing.js'
 import type { ServerDeps } from './deps.js'
-import type { DraftRecord } from './ports.js'
+import type { DraftRecord, FormAccess } from './ports.js'
 import { namedFileIds } from './uploads.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
@@ -44,19 +47,45 @@ export async function resolveForm(deps: ServerDeps, path: string): Promise<Resol
  * Separate from publishing on purpose: access is a property of the deployment,
  * and changing it must not mint a new immutable form version or invalidate the
  * schema hash every client is holding.
+ *
+ * Sets the whole of it: `allowedOrigins` left out is no allowlist, not the list
+ * kept. The audit row goes to the storage to commit with the change, as a
+ * publish's does, built from the access the write replaced, which only the
+ * write knows: a change whose row cannot be written is not made (0279).
  */
 export async function setFormAccess(
   deps: ServerDeps,
-  input: { path: string; submit: 'authenticated' | 'public'; allowedOrigins?: string[] },
+  /** `actor` and `requestId` are who asked and in which request, which the audit row names. */
+  input: { path: string; submit: 'authenticated' | 'public'; allowedOrigins?: string[]; actor?: Actor; requestId?: string },
 ): Promise<{ ok: boolean }> {
   const form = await deps.storage.getFormByPath(input.path)
   if (form === undefined) return { ok: false }
 
-  await deps.storage.updateFormAccess(form.id, {
-    accessSubmit: input.submit,
-    allowedOrigins: input.allowedOrigins ?? null,
-  })
+  const after: FormAccess = { accessSubmit: input.submit, allowedOrigins: input.allowedOrigins ?? null }
+  const before = await deps.storage.updateFormAccess(form.id, after, (replaced) => ({
+    id: deps.newId(),
+    at: deps.nowIso(),
+    ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
+    ...auditedBy(input.actor, { action: 'form.access.changed', subject: input.path, detail: accessChangeDetail(replaced, after) }),
+  }))
+  // The form was found a moment ago, so a storage that now finds none was built wrong, or the form
+  // was deleted around the server, and either may have made the change. A 404 would say nothing
+  // happened and leave no line in the log; thrown, it is a 500 the log names. `undefined` is what a
+  // storage written in JavaScript before the port answered anything answers, having made the change
+  // and kept no entry; taken for a change made, it would be a 204 for a change no entry records.
+  if (before === null || before === undefined)
+    throw new StorageLostFormError(`The storage found no form to change the access of, where it had just found "${input.path}".`)
   return { ok: true }
+}
+
+/**
+ * A storage that found no form to change the access of, where `setFormAccess` had just found it.
+ *
+ * A class of its own so the log's line names it: the log keeps a fault's kind, never its message
+ * (0168), and a plain `Error` would say nothing of what happened.
+ */
+export class StorageLostFormError extends Error {
+  override readonly name = 'StorageLostFormError'
 }
 
 export interface ListedSubmission {

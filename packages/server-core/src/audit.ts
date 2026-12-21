@@ -7,9 +7,10 @@ import type { Actor } from './auth.js'
  * `submission.exported` — which is what lets a self-hoster answer who downloaded four
  * thousand people's answers ([0057](../../../docs/decisions/0057-the-audit-log-records-reads.md)).
  *
- * **A row joins the mutation's transaction where there is one.** `insertSubmission` and
- * `publishVersion` both commit their audit row with the change it describes, so a
- * rollback leaves no trace saying it happened. A read has nothing to be atomic with, so
+ * **A row joins the mutation's transaction where there is one.** `insertSubmission`,
+ * `publishVersion`, `keepExamples` and `updateFormAccess` commit their audit row with the
+ * change it describes, so a rollback leaves no trace saying it happened, and a change
+ * whose row cannot be written is not made (0279). A read has nothing to be atomic with, so
  * its row is appended after the rows are handed over and a failure to write it is logged
  * loudly rather than swallowed.
  *

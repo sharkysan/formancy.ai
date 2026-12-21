@@ -850,6 +850,24 @@ answers themselves — identifiers and counts only, because a log read by more
 people and kept longer than the data it describes should not be a second copy
 of it.
 
+A change of who may submit a form, `PUT /f/:path/access`, is `form.access.changed`, with
+the access the change left and the access it found: `submit` and `allowedOrigins`,
+beside `submitBefore` and `allowedOriginsBefore`. The route sets the whole of a form's
+access, so a body without `allowedOrigins` turns the allowlist off, and the entry says
+so. The allowlist is in words, because its two empties mean opposite things:
+`no allowlist: any origin, or none sent` — a public form takes an anonymous response
+from any site, and from a caller that sends no `Origin` — and
+`empty allowlist: every anonymous response refused`; a list is `allowlist: ` and the
+list as JSON. It is what an anonymous response to a public form is checked against: a
+signed-in user or an API key is not checked against it, and a form whose `submit` is
+`authenticated` takes no anonymous response at all. The entry commits with the change,
+as a publish's does, so a change of access whose entry cannot be written is not made:
+the request answers `500`, and a database role that cannot insert into `audit_log`
+cannot change who may submit either. Through `0.15.0` the entry recorded a list left out as
+`unchanged`, though the route cleared it, and was written after the change;
+[`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) says how to read
+those.
+
 The table is append-only, enforced by a trigger. **Give the application's
 database role `INSERT` and `SELECT` on `audit_log` and nothing else**: the
 trigger is the belt, the grant is the braces, and the grant is the part only

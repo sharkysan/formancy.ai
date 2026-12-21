@@ -136,6 +136,14 @@ it. It does not correct what the audit log records when the access route clears 
 the remedy through that route meets: the entry says `unchanged`, in every release from `0.2.0` and
 on `main` as it is, a known anomaly the SOUP declaration lists.
 
+> **Corrected on 2026-12-21.** "On `main` as it is" held when this was written, and no longer: the
+> entry was fixed after `0.15.0`, so `unchanged` is written by `0.2.0` through `0.15.0` only. Since
+> then the entry names the access a change left and the access it found, and commits with the
+> change, held by `packages/server/src/access-route.test.ts` and, on PostgreSQL,
+> `packages/server/src/server.integration.test.ts`
+> ([0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)). An entry
+> already written keeps what it says; `MIGRATIONS.md` says how to read one.
+
 ## Alternatives considered
 
 **Add the check `NOT VALID`, then validate it by a statement of its own** — the shape this change
