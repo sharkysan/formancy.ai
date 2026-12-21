@@ -1,5 +1,5 @@
 import { least } from './control-pictures.mjs'
-import { FOCUS, PLAINLY, STATE, installReader, lineAlong } from './seen-in-pixels.mjs'
+import { FOCUS, PLAINLY, STATE, focusProblems, installReader, lineAlong, staleFaint } from './seen-in-pixels.mjs'
 
 /**
  * Whether what a toggle's state says can be seen, read from what Chromium draws rather than from the
@@ -263,26 +263,6 @@ function knobProblems(reading, margins, where) {
   return found
 }
 
-/** Whether the keyboard on it changes every side of the pill, off and on. */
-function focusProblems(reading, jobs, margins, where) {
-  const found = []
-  for (const value of ['off', 'on']) {
-    const job = jobs.get(`${where} ${value}`)
-    const sides = reading[value]?.sides
-    if (job === undefined || sides === undefined) continue
-    for (const side of Object.keys(job.line)) margins.focus.push({ value: sides[side] / job.line[side], where: `${where} ${value}, ${side}` })
-    const short = Object.keys(job.line).filter((side) => sides[side] < job.line[side])
-    if (short.length > 0) {
-      const each = short.map(
-        (side) =>
-          `${String(sides[side])} pixels at the ${side} change from rest by ${String(FOCUS)}:1, fewer than a line along it, ${job.line[side].toFixed(0)}`,
-      )
-      found.push(`${value}, ${each.join(', ')}: the keyboard on it is not seen all the way round`)
-    }
-  }
-  return found
-}
-
 /**
  * Whether disabled or invalid is seen off, and on at least half as plainly; or, where the theme
  * draws it fainter on purpose, that it still is.
@@ -338,8 +318,16 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
         const where = `${theme} ${String(at)} ${state}`
         const reading = { off: results[`${where} off`], on: results[`${where} on`] }
         const problems = [...(premises.has(where) ? [premises.get(where)] : []), ...knobProblems(reading, margins, where)]
-        if (state === 'with the keyboard on it') problems.push(...focusProblems(reading, byKey, margins, where))
-        else if (state !== states[0]) {
+        if (state === 'with the keyboard on it') {
+          // Each value pictured, against the line along each side of the pill its job measured.
+          const lines = Object.fromEntries(
+            ['off', 'on'].flatMap((value) => {
+              const job = byKey.get(`${where} ${value}`)
+              return job === undefined || reading[value]?.sides === undefined ? [] : [[value, job.line]]
+            }),
+          )
+          problems.push(...focusProblems(reading, lines, margins, where))
+        } else if (state !== states[0]) {
           const cell = `${theme} ${state}`
           problems.push(...stateProblems(reading, byKey, margins, { where, state, why: Object.hasOwn(faint, cell) ? faint[cell] : undefined }))
         }
@@ -352,6 +340,9 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
     return `${question} ${low === null ? 'not read' : `${low.value.toFixed(2)}× at ${low.where}`}`
   })
   // A cell named for a theme or a state nobody measures any more is a name kept for nothing.
-  const stale = Object.keys(faint).filter((cell) => !themes.some((theme) => states.some((state) => cell === `${theme} ${state}`)))
+  const stale = staleFaint(
+    faint,
+    themes.flatMap((theme) => states.map((state) => `${theme} ${state}`)),
+  )
   return { found, smallest, unread: Object.entries(faint).map(([cell, why]) => `${cell} (${why})`), stale }
 }

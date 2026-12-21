@@ -12,7 +12,7 @@ later.
 
 **Fixed: a rating step shows that it is disabled and that it is invalid, and both at once, in every
 theme, and which step is chosen still shows; Pop fills a chosen box in a chip with paper; and
-Paper draws an invalid box or circle in vermilion all the way round.** A rating step is a label
+Paper and Blueprint draw an invalid box or circle plainly.** A rating step is a label
 holding a radio nobody sees, laid over it, and the number. Every theme's disabled and invalid rules
 reach a field's radios, which on a rating are never seen, and none reached the step, so a disabled
 rating and an invalid one were drawn exactly as an enabled, valid one, chosen or not, in every theme
@@ -28,8 +28,11 @@ a state that hid which step is chosen would hide the answer: Pop's keeps a ring 
 edge when disabled, and its yellow lifted in pink when invalid; Blueprint's keeps an edge two pixels
 deep; Dusk's turns to a grey slab with its number in the text colour when disabled; Paper's foot and
 number turn to ink when disabled, and its foot is drawn twice as deep when invalid. A step both disabled
-and invalid shows both, as a box does: invalid takes the edge, Pop's shadow or Paper's foot, and
-disabled the fill or the number. Only in a theme's own colours: a fill there would take away the
+and invalid shows both: invalid takes the edge, Pop's shadow or Paper's foot, and disabled the fill
+or the number. A checkbox or radio both disabled and invalid does not yet: in Pop, chosen or not,
+and in Blueprint where it is not chosen, it is drawn as one only invalid, from `0.2.0`, the first
+to draw one, through `0.15.0` and after this change, since the field's rules for the two weigh the
+same and invalid's comes later; that is the next change (arc42 §11). Only in a theme's own colours: a fill there would take away the
 Highlight that says chosen under forced colours, and Paper's colours, which a fill does not set,
 would be replaced there, its chosen number's ink in place of the HighlightText; so under forced
 colours a step still draws neither state (arc42 §11).
@@ -38,7 +41,9 @@ colours a step still draws neither state (arc42 §11).
 rating in both renderers and asks Chromium that disabled, invalid and the two together paint the
 step otherwise than at rest, chosen and not; that the two together paint it otherwise than either
 alone, draw an edge invalid changes in invalid's colour, and keep each part either alone changes
-where the other does not; and that under the pointer an invalid step is painted otherwise than a valid one. It then
+where the other does not; and that under the pointer, read where the easing the pointer starts
+settles, an invalid step is painted otherwise than a valid one: read on the way, Dusk's step, which
+eases over 120 ms, was read as it was before the pointer came. It then
 draws each step alone, and fails unless each state changes, by 2:1, as many pixels as a line along
 one side of the step has, chosen and not, and chosen at least half as many as not; unless a step
 both disabled and invalid is told by the same measure from one only invalid and from one only
@@ -71,11 +76,21 @@ disabled, and weighed to win, it left a disabled box changing its fill alone, by
 same check failed as not seen (arc42 §11).
 
 In Paper an invalid checkbox or radio drew the foot of its hairline alone in vermilion, 2.40:1 from
-the ink, which changed a box by fewer pixels than a line along one side has and a circle by fewer
-still, so the same check named both as drawn fainter on purpose, a box 16 pixels of the 18 it is held
-to, on the edge of that answer. Its whole hairline turns now, with a pixel more of vermilion drawn
-round it, and the check reads it as seen; it failed with the rule taken out. Contrasts here are
-computed from the colours Chromium computes, on 2026-12-21.
+the ink, from `0.2.0`, the first to draw one, through `0.15.0`, which changed a box by fewer pixels
+than a line along one side has and a circle by fewer still, so the same check named both as drawn
+fainter on purpose, a box 16 pixels of the 18 it is held to, measured on 2026-12-21, on the edge of
+that answer. Its whole hairline turns now, with a pixel more of vermilion drawn round it, and the
+check reads it as seen; it failed with the rule taken out.
+
+In Blueprint an invalid checkbox or radio said so by a change of hue: the red edge of one not
+chosen is 1.95:1 from the edge at rest, and the red fill of a chosen one 1.24:1 from the signal, so
+the check named both as drawn fainter on purpose, the edge's strongest pixel within 3% of the 2:1
+that would count it whole, and the field said invalid by its bar and in words. A box or circle that
+is invalid is ringed in the red a pixel outside its edge now, chosen or not, 7.35:1 from the white
+around it, and the check reads both as seen; it failed both cells as drawn plainly until they were
+taken off its list. The check prints each faint cell's strongest change as a share of the 2:1 a pixel
+is counted at, so the next cell that near is seen. Contrasts here are computed from the colours
+Chromium computes, on 2026-12-21.
 
 **Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
 rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**
@@ -214,8 +229,8 @@ every disabled control has, its tick, dot and edge faded, and Dusk on its darker
 glow, its mark dim: in each the muted ink alone would differ from the signal it replaces by hue and
 hardly by lightness, 1.03:1 and 1.33:1, and the faded mark differs from it by 2.2:1, each computed
 from the hex values and the last read again from the pixels. Invalid, Blueprint draws its red where
-the signal was, a change of hue, 1.24:1 against the signal from the hex values, which the field's
-message says again in words; Dusk draws a ring in the invalid colour strong enough to be seen beside
+the signal was, a change of hue, 1.24:1 against the signal, which the field's message says again in
+words, and which a ring outside the edge now says as well (below); Dusk draws a ring in the invalid colour strong enough to be seen beside
 the signal, since the red edge that says it at rest differs from the signal by 1.58:1. In Blueprint
 and Dusk a checkbox or radio with the keyboard on it draws the outline the switch draws: their
 field's focus, an edge in the signal and a faint ring, changes one by less than 3:1, chosen or not,

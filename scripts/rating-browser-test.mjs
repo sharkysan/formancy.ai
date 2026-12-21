@@ -17,13 +17,14 @@ import { themeNames } from './shipped-themes.mjs'
  *
  * Computed values first. Disabled, invalid and the two together each paint the step, its fill, its
  * edges, its shadow or its number, otherwise than at rest, chosen and not; the two together are
- * painted otherwise than either alone, so a step that is both shows both, as a box does, and where
- * invalid draws an edge, the two together draw it in invalid's colour, as on a box, and keep every
- * other part either state alone draws where the other leaves it as at rest; and under the
- * pointer an invalid step is painted otherwise than a valid one, so no hover rule outweighs what
- * says invalid. The pointer is moved away and back for each reading, since a theme switched under a resting pointer
- * is not reliably hovered again, and is read in computed values only: what it changes is the fill of
- * a step that is not chosen, in Dusk, the one theme that draws a hover on a step at all.
+ * painted otherwise than either alone, so a step that is both shows both; where invalid draws an
+ * edge, the two together draw it in invalid's colour; and they keep every other part either state
+ * alone draws where the other leaves it as at rest. And under the pointer an invalid step is painted
+ * otherwise than a valid one, so no hover rule outweighs what says invalid. The pointer is moved away
+ * and back for each reading, since a theme switched under a resting pointer is not reliably hovered
+ * again, and the paint is read where the easing it starts settles; it is read in computed values
+ * only: what it changes is the fill of a step that is not chosen, in Dusk, the one theme that draws
+ * a hover on a step at all.
  *
  * Then what is drawn, since a computed value that differs is not a difference anybody sees (0277).
  * Each step is drawn alone, the steps beside it hidden, in each state chosen and not, and each picture
@@ -243,6 +244,11 @@ async function readOnce(page, { at, cell }) {
     ({ at, cell }) => {
       const { controlsOf, premisesOf, paintOf } = globalThis.ratingSteps
       const control = controlsOf()[at]['rating step']
+      // The pointer starts a theme's easing into the paint it asks for, Dusk's over 120 ms, after
+      // `set` has finished the cell's own: read where it settles. Read on the way, a step under the
+      // pointer was painted as it was before the pointer came, so its invalid paint was still there
+      // when a theme's rule for the pointer would take it away.
+      for (const animation of document.getAnimations()) animation.finish()
       return { paint: paintOf(control), premises: premisesOf(control, cell) }
     },
     { at, cell },
@@ -277,7 +283,7 @@ const colourOf = (edge) => edge.slice(0, edge.lastIndexOf(' '))
 
 /**
  * Whether a step both disabled and invalid draws its edges in the colour invalid alone draws them in,
- * wherever invalid changes an edge from rest, off and on: on a box both, invalid takes the edge, and
+ * wherever invalid changes an edge from rest, off and on: the edge is where a step says invalid, and
  * Blueprint's and Dusk's chosen step, disabled and invalid, drew the faded or grey edge disabled gives
  * it, because the rule for a chosen step disabled outweighed the one for invalid. Its style is
  * disabled's to keep: Paper dots the vermilion foot of a chosen step both.
@@ -492,7 +498,7 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   // A cell named for a theme, a question or a value nobody measures any more is a name kept for nothing.
   const stale = staleFaint(
     FAINT,
-    themes.flatMap((theme) => QUESTIONS.filter((each) => !keyboard(each)).map((each) => `${theme} ${asked(each)}`)),
+    themes.flatMap((theme) => QUESTIONS.filter((each) => !keyboard(each)).flatMap((each) => ['off', 'on'].map((value) => `${theme} ${asked(each)} ${value}`))),
   )
   check('every rating cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
   console.log(`  smallest margins: ${smallestMargins(margins)}`)

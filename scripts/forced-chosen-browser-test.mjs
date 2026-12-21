@@ -1,5 +1,5 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { FOCUS, PLAINLY, STATE, legibility, lineAlong } from './seen-in-pixels.mjs'
+import { STATE, focusProblems, legibility, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -413,59 +413,24 @@ function chosenProblems(reading, job, margins) {
   ]
 }
 
-/** Whether the keyboard on a chosen control changes every side of it by 3:1. */
-function focusProblems(reading, job, margins) {
-  for (const side of Object.keys(job.line)) margins.focus.push({ value: reading.sides[side] / job.line[side], where: `${job.key}, ${side}` })
-  const short = Object.keys(job.line).filter((side) => reading.sides[side] < job.line[side])
-  if (short.length === 0) return []
-  const each = short.map((side) => `${String(reading.sides[side])} at the ${side} by ${String(FOCUS)}:1, under a line along it, ${job.line[side].toFixed(0)}`)
-  return [`${each.join(', ')}: the keyboard on it is not seen all the way round`]
-}
-
-/**
- * Whether disabled or invalid is seen on a chosen control, or, where it is named as drawn fainter,
- * that it still is; and whether being chosen hides what it shows on one not chosen.
- */
-function stateProblems({ on, off }, job, margins, { state, faint }) {
-  const found = []
-  const line = job.line.top
-  if (faint !== undefined) {
-    if (on.changed >= line)
-      found.push(
-        `${String(on.changed)} pixels change by ${String(STATE)}:1, a line along a side, where it is named as fainter, ${faint}: take it off that list`,
-      )
-  } else {
-    margins.seen.push({ value: on.changed / line, where: job.key })
-    if (on.changed < line)
-      found.push(
-        `${String(on.changed)} pixels change from chosen at rest by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${state} is not seen`,
-      )
-  }
-  if (off.changed > 0) {
-    margins.plainly.push({ value: on.changed / (off.changed * PLAINLY), where: job.key })
-    if (on.changed < off.changed * PLAINLY)
-      found.push(`${String(on.changed)} pixels change on, ${String(off.changed)} off: being chosen hides that it is ${state}`)
-  }
-  return found
-}
-
 /** One control's states on a chosen control, in one theme, as drawn. */
 function stateChecks({ results, jobs, premises, margins, check }, { where, named, name, theme }) {
   for (const state of STATES) {
     const job = jobs.get(`${where} ${state} on`)
     const reading = { on: results[job.key], off: results[`${where} ${state} off`] }
     const problems = premiseProblems(premises, job, reading.on)
+    // Only chosen is asked here: not chosen, a state is the checkbox's and the radio's check's question.
     if (state === STATES[0]) {
-      if (problems.length === 0) problems.push(...focusProblems(reading.on, job, margins))
+      if (problems.length === 0) problems.push(...focusProblems(reading, { on: job.line }, margins, `${where} ${state}`))
       check(`${named} chosen, ${state}, is seen all the way round`, problems.join('; ') || null)
       continue
     }
     problems.push(...premiseProblems(premises, jobs.get(`${where} ${state} off`), reading.off))
-    const faint = UNDRAWN[`${name} ${state}`] ?? FAINT[`${theme} ${state}`]
-    if (faint !== undefined)
-      console.log(`  skip  ${named} chosen, ${state}: not read in pixels, ${faint}; its strongest change ${reading.on.strongest?.toFixed(2) ?? '–'}:1`)
-    if (problems.length === 0) problems.push(...stateProblems(reading, job, margins, { state, faint }))
-    check(`${named} chosen, ${state}, ${faint === undefined ? 'is seen' : 'is drawn no plainer than named'}`, problems.join('; ') || null)
+    const why = UNDRAWN[`${name} ${state}`] ?? FAINT[`${theme} ${state}`]
+    const faint = why === undefined ? {} : { on: why }
+    printFaint(`${named} chosen, ${state},`, faint, reading)
+    if (problems.length === 0) problems.push(...seenProblems(reading, { on: job.line.top }, margins, { where: `${where} ${state}`, shows: state, faint }))
+    check(`${named} chosen, ${state}, ${why === undefined ? 'is seen' : 'is drawn no plainer than named'}`, problems.join('; ') || null)
   }
 }
 
@@ -473,7 +438,7 @@ function stateChecks({ results, jobs, premises, margins, check }, { where, named
 async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs: [...jobs.values()] })
-  const margins = { chosen: [], legible: [], focus: [], seen: [], plainly: [] }
+  const margins = { chosen: [], legible: [], focus: [], seen: [], plainly: [], faint: [] }
   for (const [at, names] of found.entries()) {
     for (const name of names) {
       for (const theme of themes) {
@@ -495,8 +460,14 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   }
   // A name kept for a theme, a control or a state nobody measures any more is kept for nothing.
   const stale = [
-    ...Object.keys(FAINT).filter((cell) => !themes.some((theme) => STATES.some((state) => cell === `${theme} ${state}`))),
-    ...Object.keys(UNDRAWN).filter((cell) => !STATED.some((name) => STATES.some((state) => cell === `${name} ${state}`))),
+    ...staleFaint(
+      FAINT,
+      themes.flatMap((theme) => STATES.map((state) => `${theme} ${state}`)),
+    ),
+    ...staleFaint(
+      UNDRAWN,
+      STATED.flatMap((name) => STATES.map((state) => `${name} ${state}`)),
+    ),
   ]
   check('every cell named as drawn fainter under forced colours is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
   console.log(`  smallest margins: ${smallestMargins(margins)}`)

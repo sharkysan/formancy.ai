@@ -546,11 +546,15 @@ allow. Fixed after `0.15.0`, where each theme paints the state on a chosen contr
 Blueprint and Dusk draw the switch's outline on every checkbox and radio with the keyboard on it,
 and the typeahead's arrow rule names the field and the input and the arrow's side right to left.
 Blueprint's invalid on a chosen control is its red in place of the signal, a change of hue, 1.24:1
-against it, which the field's message says again in words; Paper's disabled is drawn on a hairline,
+against it, and on one not chosen its red edge, 1.95:1 from the edge at rest, both faint; after
+`0.15.0` it rings a box or circle in the red as well, outside its edge. Paper's disabled is drawn on a hairline,
 faintly whether a control is chosen or not, and so was its invalid through `0.15.0`, the hairline's
-foot alone in vermilion, which after it takes the whole hairline. `scripts/checked-browser-test.mjs` and
+foot alone in vermilion from `0.2.0`, which after it takes the whole hairline. `scripts/checked-browser-test.mjs` and
 `scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
-otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c).
+otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c). In Pop, and in Blueprint where it
+is not chosen, a checkbox or radio both disabled and invalid is drawn as one only invalid, in every
+release from `0.2.0` through `0.15.0` and after it; nothing checks that yet (SAFETY-ANALYSIS D7c;
+arc42 §11).
 
 **Every release from `0.4.0` through `0.15.0` draws a disabled or invalid rating step as an
 enabled, valid one, chosen or not, in every shipped theme; and every release from `0.2.0` through

@@ -2227,7 +2227,7 @@
 
 /* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
    not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
-   the step unseen, and no rule reached the step. So the step says both itself, as a box does.
+   the step unseen, and no rule reached the step. So the step says each itself.
    Disabled, every step sinks into the darker well, and the chosen one gives up the signal for a
    grey slab, its fill and its edge the muted ink taken 70% of the way from the inset, with its
    number kept in the text colour, 4.29:1 on it. The slab differs from the chosen fill it replaces
@@ -2238,10 +2238,10 @@
    against the signal. Two pixels, not a box's four: the steps stand closer than that, and the
    keyboard's outline, two pixels out, then lies clear of it.
 
-   Both, as on a box both: the red takes the edge and the ring, and the fill says disabled, the
-   slab on the chosen step and the well on the others, 1.14:1 from the fill at rest, as a box not
-   chosen says it, which `rating-browser-test.mjs` names as faint on purpose. Contrasts from the
-   computed colours, 2026-12-21.
+   A step both shows both: the red takes the edge and the ring, and the fill says disabled, the
+   slab on the chosen step and the well on the others, 1.14:1 from the fill at rest, which
+   `rating-browser-test.mjs` names as faint on purpose. Contrasts from the computed colours,
+   2026-12-21.
 
    Each weighs more than the chosen step's rule and the hover's, by its `:has()` or by naming the
    field, and the rule for both more than either. Not under forced colours, where a fill here would

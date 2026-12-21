@@ -2259,7 +2259,7 @@
 
 /* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
    not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
-   the step unseen, and no rule reached the step. So the step says both itself, as the rest of
+   the step unseen, and no rule reached the step. So the step says each itself, as the rest of
    the form does. Disabled, it lies flat on the disabled fill, its edge and its number in the
    muted ink, and the chosen one, without its yellow and its lift, keeps a ring of ink inside its
    edge and its number in ink. A step at rest casts no shadow to lose, as a disabled box does, so
@@ -2268,7 +2268,7 @@
    invalid box does, and the chosen one keeps its yellow and lifts in pink, so which step is
    chosen is still seen.
 
-   Both, as on a box both: invalid takes the fill and the shadow of a step not chosen, and its
+   A step both shows both: invalid takes the fill and the shadow of a step not chosen, and its
    muted edge and number say disabled. The chosen one lies flat on the disabled fill inside its
    ring, and casts the low pink shadow of a step not chosen: it shows disabled against a step only
    invalid by its fill, its ring and that lower shadow, and invalid against one only disabled by

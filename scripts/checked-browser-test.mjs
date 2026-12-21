@@ -81,10 +81,6 @@ const FAINT = {
   // inside a list's fieldset, whose own ground is darker, is all but the box's fill at rest.
   'blueprint disabled off': 'its chrome fill, 1.12:1',
   'dusk disabled off': 'its darker well, 1.14:1, and 1.01:1 inside a list',
-  // Blueprint's invalid is its red: on the edge of a box not chosen, and in place of the signal on a
-  // chosen one, a change of hue the field's message says again in words beneath it.
-  'blueprint invalid off': 'its red edge, 1.95:1, and a wash',
-  'blueprint invalid on': 'its red in place of the signal, 1.24:1',
   // Paper's boxes and circles are a hairline, and disabled dots its foot, which changes a few
   // pixels a great deal. The same chosen or not.
   'paper disabled off': 'its hairline dotted',
@@ -418,7 +414,7 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   // A cell named for a theme, a state or a value nobody measures any more is a name kept for nothing.
   const stale = staleFaint(
     FAINT,
-    themes.flatMap((theme) => STATES.slice(1, 3).map((state) => `${theme} ${state}`)),
+    themes.flatMap((theme) => STATES.slice(1, 3).flatMap((state) => ['off', 'on'].map((value) => `${theme} ${state} ${value}`))),
   )
   check('every cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
   console.log(`  smallest margins: ${smallestMargins(margins)}`)
