@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
+import { type Document, isMap, isScalar, isSeq, parseDocument, visit, type YAMLMap } from 'yaml'
 
 /**
  * Third-party actions run pinned to a commit, with the tag in a comment.
@@ -17,8 +17,9 @@ import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
  * GitHub's own actions (`actions/*`, `github/*`) are exempt, as CodeQL exempts them:
  * they are published by the platform the workflow already trusts with everything.
  */
-const here = dirname(fileURLToPath(import.meta.url))
-const workflows = join(here, '..', '..', '..', '.github', 'workflows')
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const workflows = join(root, '.github', 'workflows')
+const named = (path: string): string => relative(root, path).replaceAll('\\', '/')
 
 interface Step {
   readonly file: string
@@ -28,32 +29,120 @@ interface Step {
   readonly comment: string
 }
 
+interface Job {
+  readonly file: string
+  readonly name: string
+  /** By its own `permissions`, else its workflow's, else the repository's default, which can write. */
+  readonly canWrite: boolean
+  /** A job's own `uses:`, when it calls a reusable workflow. */
+  readonly uses: unknown
+  readonly steps: readonly YAMLMap[]
+}
+
 /**
- * Every `uses:` of every job and every step, read by a YAML parser rather than by a
- * pattern, so the key is found however it is spelled — quoted or not, in a flow mapping,
- * with its value folded onto the next line — and a line in a `run:` script that happens
- * to start with `uses:` is not taken for one.
+ * A workflow or an action, parsed, and refused when it cannot be read whole. A file the
+ * parser recovers from reads as whatever it recovered — a tab-indented step as nothing at
+ * all — and an alias puts a step's action somewhere other than the step, so either would let
+ * an action past every test below unread. No workflow here has a reason for an alias.
  */
-function steps(): Step[] {
-  const found: Step[] = []
+function parsed(path: string): Document.Parsed {
+  const document = parseDocument(readFileSync(path, 'utf8'))
+  if (document.errors.length > 0) {
+    throw new Error(`${named(path)} does not parse: ${document.errors.map((error) => error.message).join('; ')}`)
+  }
+  let alias = false
+  visit(document, {
+    Alias: () => {
+      alias = true
+      return visit.BREAK
+    },
+  })
+  if (alias) {
+    throw new Error(`${named(path)} uses a YAML alias, which this reader refuses rather than resolves: no workflow here has a reason for one`)
+  }
+  return document
+}
+
+/** A job's or a composite action's `steps`, each a mapping, or an error saying where they are not. */
+function stepsOf(where: string, node: unknown): YAMLMap[] {
+  if (!isSeq(node)) throw new Error(`${where}: its steps are not a list`)
+  return node.items.map((step) => {
+    if (!isMap(step)) throw new Error(`${where}: a step is not a mapping`)
+    return step
+  })
+}
+
+/** Whether a token given these permissions can write; none given is the repository's default, which can. */
+function canWrite(where: string, permissions: unknown): boolean {
+  if (permissions === undefined) return true
+  if (isScalar(permissions)) return permissions.value === 'write-all'
+  if (isMap(permissions)) return permissions.items.some(({ value }) => isScalar(value) && value.value === 'write')
+  throw new Error(`${where}: its permissions are neither a word nor a mapping`)
+}
+
+/** Every job of every workflow, read by a YAML parser rather than by a pattern. */
+function jobs(): Job[] {
+  const found: Job[] = []
   for (const file of readdirSync(workflows).filter((name) => /\.ya?ml$/.test(name))) {
-    const jobs = parseDocument(readFileSync(join(workflows, file), 'utf8')).get('jobs')
-    if (!isMap(jobs)) continue
-    for (const { value: job } of jobs.items) {
-      if (!isMap(job)) continue
-      const jobSteps = job.get('steps')
-      const uses = [job.get('uses', true), ...(isSeq(jobSteps) ? jobSteps.items.map((step) => (isMap(step) ? step.get('uses', true) : undefined)) : [])]
-      for (const node of uses) {
-        if (!isScalar(node) || typeof node.value !== 'string') continue
-        const [action = '', ref = ''] = node.value.split('@')
-        found.push({ file, action, ref, comment: node.comment ?? '' })
-      }
+    const workflow = parsed(join(workflows, file))
+    const all = workflow.get('jobs')
+    if (!isMap(all)) throw new Error(`${file}: its jobs are not a mapping`)
+    for (const { key, value: job } of all.items) {
+      const name = String(isScalar(key) ? key.value : key)
+      const where = `${file}: ${name}`
+      if (!isMap(job)) throw new Error(`${where} is not a mapping`)
+      found.push({
+        file,
+        name,
+        canWrite: canWrite(where, job.has('permissions') ? job.get('permissions', true) : workflow.get('permissions', true)),
+        uses: job.get('uses', true),
+        steps: job.has('steps') ? stepsOf(where, job.get('steps')) : [],
+      })
     }
   }
   return found
 }
 
-const firstParty = (action: string): boolean => action.startsWith('./') || action.startsWith('docker://') || /^(actions|github)\//.test(action)
+/**
+ * Every `uses:` of every job and every step, and of every step of a composite action of this
+ * repository that a step runs. Read by a YAML parser, so the key is found however it is
+ * spelled — quoted or not, in a flow mapping, its value folded onto the next line — and a
+ * line in a `run:` script that happens to start with `uses:` is not taken for one.
+ */
+function steps(): Step[] {
+  const found: Step[] = []
+  const local: string[] = []
+  const take = (file: string, node: unknown): void => {
+    if (node === undefined) return
+    if (!isScalar(node) || typeof node.value !== 'string') throw new Error(`${file}: a uses: that is not a string`)
+    const [action = '', ref = ''] = node.value.split('@')
+    found.push({ file, action, ref, comment: node.comment ?? '' })
+    // A step's `./dir` is an action of this repository; a job's `./….yml` is a workflow, read already.
+    if (action.startsWith('./') && !/\.ya?ml$/.test(action)) local.push(action)
+  }
+  for (const job of jobs()) {
+    take(job.file, job.uses)
+    for (const step of job.steps) take(job.file, step.get('uses', true))
+  }
+  const read = new Set<string>()
+  for (let directory = local.shift(); directory !== undefined; directory = local.shift()) {
+    if (read.has(directory)) continue
+    read.add(directory)
+    const path = ['action.yml', 'action.yaml'].map((name) => join(root, directory, name)).find((candidate) => existsSync(candidate))
+    if (path === undefined) throw new Error(`${directory} is run as an action and has no action.yml`)
+    const runs = parsed(path).get('runs')
+    // Only a composite action has steps; one that runs on Node or in a container is code, which this does not read.
+    if (!isMap(runs) || runs.get('using') !== 'composite') throw new Error(`${named(path)} is not a composite action, the only kind this reads`)
+    for (const step of stepsOf(named(path), runs.get('steps'))) take(named(path), step.get('uses', true))
+  }
+  return found
+}
+
+/** `github/codeql-action/init` is an action of the repository `github/codeql-action`, whose actions share one tag. */
+const repository = (action: string): string => action.split('/').slice(0, 2).join('/').toLowerCase()
+const publishedByGitHub = (action: string): boolean => /^(actions|github)\//i.test(action)
+const firstParty = (action: string): boolean => action.startsWith('./') || action.startsWith('docker://') || publishedByGitHub(action)
+const pinnedToCommit = (step: Step): boolean => /^[0-9a-f]{40}$/.test(step.ref)
 
 describe('the actions the workflows run', () => {
   test('are found at all, so the rule below cannot pass by reading nothing', () => {
@@ -65,7 +154,7 @@ describe('the actions the workflows run', () => {
   test('from a third party are pinned to a commit hash, with the tag they were in a comment', () => {
     const unpinned = steps()
       .filter((step) => !firstParty(step.action))
-      .filter((step) => !/^[0-9a-f]{40}$/.test(step.ref) || !/^\s*v\d/.test(step.comment))
+      .filter((step) => !pinnedToCommit(step) || !/^\s*v\d/.test(step.comment))
       .map((step) => `${step.file}: ${step.action}@${step.ref}`)
 
     expect(unpinned).toEqual([])
@@ -75,9 +164,11 @@ describe('the actions the workflows run', () => {
 /**
  * GitHub's own actions run at or above the first major of each that left Node 20.
  *
- * GitHub deprecated Node 20 for actions and runs one that asks for it on Node 24 regardless,
- * with a warning on the run naming it
- * (https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/).
+ * GitHub deprecated Node 20 for actions
+ * (https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/)
+ * and removed it from its runners on 2026-09-23, since when an action that declares it is run
+ * on Node 24, with a warning on the run naming it
+ * (https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions/).
  * `main`'s CI run on 2026-12-21 carried it on every job, for `actions/checkout@v4`, and on
  * most for `actions/setup-node@v4` and `actions/cache@v4` as well, and nothing here noticed:
  * a major is a line nobody re-reads once it works.
@@ -87,7 +178,14 @@ describe('the actions the workflows run', () => {
  * floor, not a pin: a workflow may run any major at or above it. An action of GitHub's that
  * is not in this table fails the test rather than passing it, so whoever adds one looks up
  * its runtime once, here, rather than nobody ever. A commit-pinned one, as `actions/attest`
- * is, is read by the tag in its comment.
+ * is, is read by the tag in its comment; a branch, as `releases/v4` is, names no major
+ * whatever its comment says.
+ *
+ * It reads the runtimes of GitHub's own actions only. The third-party actions in
+ * `release.yml` that still declare Node 20 each need a new major, in steps that run after
+ * the packages are published and that no pull request runs, so they are debt in §11.2 of the
+ * architecture rather than exceptions here, where a table of them would have to be kept by
+ * hand beside the hashes.
  */
 const firstMajorOffNode20: ReadonlyMap<string, number> = new Map([
   ['actions/attest', 3],
@@ -98,13 +196,9 @@ const firstMajorOffNode20: ReadonlyMap<string, number> = new Map([
   ['github/codeql-action', 4],
 ])
 
-/** `github/codeql-action/init` is an action of the repository `github/codeql-action`, whose actions share one tag. */
-const repository = (action: string): string => action.split('/').slice(0, 2).join('/')
-const publishedByGitHub = (step: Step): boolean => /^(actions|github)\//.test(step.action)
-
-/** The major the step runs: from its tag, or from the tag in its comment when it is pinned to a commit. */
+/** The major the step runs: from its tag, or from the tag in its comment when it is pinned to a commit and only then. */
 function major(step: Step): number | undefined {
-  const tag = /^v(\d+)(?:\.|$)/.exec(step.ref) ?? /^\s*v(\d+)(?:[.\s]|$)/.exec(step.comment)
+  const tag = /^v(\d+)(?:\.|$)/.exec(step.ref) ?? (pinnedToCommit(step) ? /^\s*v(\d+)(?:[.\s]|$)/.exec(step.comment) : null)
   return tag === null ? undefined : Number(tag[1])
 }
 
@@ -114,7 +208,7 @@ describe("GitHub's own actions the workflows run", () => {
     // report every workflow clean.
     expect(
       steps()
-        .filter(publishedByGitHub)
+        .filter((step) => publishedByGitHub(step.action))
         .map((step) => repository(step.action)),
     ).toEqual(expect.arrayContaining(['actions/checkout', 'actions/setup-node', 'actions/cache']))
   })
@@ -123,7 +217,7 @@ describe("GitHub's own actions the workflows run", () => {
     // An action this table does not know would otherwise pass on any major, Node 20's
     // included.
     const unknown = steps()
-      .filter(publishedByGitHub)
+      .filter((step) => publishedByGitHub(step.action))
       .filter((step) => !firstMajorOffNode20.has(repository(step.action)))
       .map((step) => `${step.file}: ${step.action}@${step.ref}`)
 
@@ -132,9 +226,9 @@ describe("GitHub's own actions the workflows run", () => {
 
   test('run at or above it, so none of them runs on Node 20', () => {
     // actions/checkout@v4, actions/setup-node@v4 and actions/cache@v4 declare node20, and
-    // GitHub forces each onto Node 24 with a deprecation warning on every run.
+    // so does actions/checkout@releases/v4, a branch, whatever a comment beside it says.
     const below = steps()
-      .filter(publishedByGitHub)
+      .filter((step) => publishedByGitHub(step.action))
       .flatMap((step) => {
         const floor = firstMajorOffNode20.get(repository(step.action))
         if (floor === undefined) return []
@@ -144,5 +238,48 @@ describe("GitHub's own actions the workflows run", () => {
       })
 
     expect(below).toEqual([])
+  })
+})
+
+/**
+ * A checkout in a job whose token can write leaves no credentials behind.
+ *
+ * Unless told `persist-credentials: false`, `actions/checkout` keeps the job's token on disk
+ * where git finds it, for every later step. `release.yml`'s token can write the repository,
+ * and its later steps run `pnpm install` and fetch `@cyclonedx/cdxgen` with `npx --yes`: a
+ * dependency's install script, or any code a later step runs, could read the token, and no
+ * step there needs git to authenticate. A job that does need it — one that pushes a tag, say —
+ * keeps it with `persist-credentials: true` and its reason in a comment on the same line.
+ */
+function leavesTokenUnexplained(step: YAMLMap): boolean {
+  const inputs = step.get('with')
+  const persist = isMap(inputs) ? inputs.get('persist-credentials', true) : undefined
+  if (!isScalar(persist)) return true
+  if (persist.value === false || persist.value === 'false') return false
+  return (persist.comment ?? '').trim() === ''
+}
+
+const checksOut = (step: YAMLMap): boolean => {
+  const uses = step.get('uses')
+  return typeof uses === 'string' && repository(uses.split('@')[0]!) === 'actions/checkout'
+}
+
+describe('a checkout in a job whose token can write', () => {
+  test('is found at all, so the rule below cannot pass by reading nothing', () => {
+    // The release job's token can write contents, packages and attestations.
+    expect(
+      jobs()
+        .filter((job) => job.canWrite && job.steps.some(checksOut))
+        .map((job) => `${job.file}: ${job.name}`),
+    ).toContain('release.yml: release')
+  })
+
+  test('leaves no credentials behind, or says on the line why it keeps them', () => {
+    const kept = jobs()
+      .filter((job) => job.canWrite)
+      .filter((job) => job.steps.some((step) => checksOut(step) && leavesTokenUnexplained(step)))
+      .map((job) => `${job.file}: ${job.name}`)
+
+    expect(kept).toEqual([])
   })
 })
