@@ -1226,8 +1226,13 @@
    away here too, so a browser that kept it would not draw two. `::after` is free on
    an input, and its margin is logical, so the box mirrors with the reading order.
 
-   On is Highlight in every state: this appearance's disabled and invalid rules
-   redraw an edge and give no fill that could stand above it. */
+   On is Highlight: this appearance's invalid rule redraws an edge and gives no fill
+   that could stand above it.
+
+   Disabled, the switch is drawn in the system's colour for disabled, GrayText, as a
+   disabled box or circle is (D7d): its edge and its knob off, and on its fill, with the
+   knob in Canvas, the colour it is cut from. Highlight on a disabled switch said it was on
+   and live. Named at the weight of the rules that paint an on switch, and after them. */
 @media (forced-colors: active) {
   [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     border-color: ButtonBorder;
@@ -1248,6 +1253,19 @@
   [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked::after {
     margin-inline-start: 1.15625rem;
     background-color: HighlightText;
+  }
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:disabled,
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+    border-color: GrayText;
+  }
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:disabled::after {
+    background-color: GrayText;
+  }
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+    background-color: GrayText;
+  }
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled::after {
+    background-color: Canvas;
   }
 }
 
@@ -1495,10 +1513,20 @@
   margin: 0;
 }
 
+/* Under forced colours the system's own pair carries the active row: a
+   background nobody renders is a row nobody can see. But the browser draws a plate of
+   Canvas behind every text it adjusts, so the row's text in HighlightText was white on
+   white, a block of Highlight with nothing in it to read, from 0.2.0 (D7d). So the row is
+   taken out of the adjustment and its text drawn on the Highlight it names; what else the
+   row paints in this appearance's colours, a bar at its start, is named off, since nothing
+   replaces it now. */
 @media (forced-colors: active) {
-  [data-formancy-theme='paper'] [data-formancy-part='typeahead-option'][data-active='true'] {
+  [data-formancy-theme='paper'] [data-formancy-part='typeahead-option'][data-active='true'],
+  [data-formancy-theme='paper'] [data-formancy-part='typeahead-option'][data-active='true']:dir(rtl) {
+    forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+    box-shadow: none;
   }
 }
 
@@ -2054,12 +2082,18 @@
 
 /* Under forced colours a chosen step was drawn as one not chosen: the system replaces its
    fill and gives its edge and its number the text colour every step has, from 0.4.0 (D7d).
-   The system's own pair says chosen here, as it says a chosen item in a list. */
+   The system's own pair says chosen here, as it says a chosen item in a list.
+
+   But the browser draws a plate of Canvas behind every text it adjusts, so the number in
+   HighlightText was white on white, and the step said chosen with no number anybody could
+   read in it. So the number alone is taken out of the adjustment, and drawn on the
+   Highlight it names: it paints nothing else, and the step keeps every other adjustment. */
 @media (forced-colors: active) {
   [data-formancy-theme='paper'] [data-formancy-part='rating-step'][data-chosen] {
     background-color: Highlight;
   }
   [data-formancy-theme='paper'] [data-formancy-part='rating-step'][data-chosen] [data-formancy-part='rating-label'] {
+    forced-color-adjust: none;
     color: HighlightText;
   }
 }

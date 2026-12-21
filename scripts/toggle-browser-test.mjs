@@ -37,7 +37,7 @@ import { themeNames } from './shipped-themes.mjs'
  * on it, which a rule for disabled as heavy as the invalid one and after it takes away. Then the
  * pill and the knob again under forced colours, where the system's colours replace a theme's and
  * take its gradient knob away, and each theme draws the knob as a box of its own, with on asked to
- * be Highlight; the state paint is not compared there, since the system replaces most of it, and
+ * be Highlight, or GrayText disabled; the state paint is not compared there, since the system replaces most of it, and
  * what survives is the drawn pass's question. And in a theme's colours the knob glides, by a transition of the property that
  * moves it, which a colour eased beside a jumping knob is not.
  *
@@ -402,11 +402,13 @@ export async function checkToggleSwitch(browser, url, check) {
 
     /*
      * Under forced colours the system chooses the colours, and each theme hands the switch to its
-     * pair by a rule of its own, the on state in Highlight in every state. A rule that lost to the
-     * toggle's own left the on state in an author colour the system replaces with its Canvas, the
-     * colour off is shown on. So on is asked to be the system's Highlight, as the browser resolves it,
-     * and off not to be: comparing the two fills alone passed Paper's lost rule, whose off is the
-     * Canvas made transparent and so differs from its on as text while looking the same.
+     * pair by a rule of its own, the on state in Highlight, and disabled in the system's GrayText, as
+     * a disabled box or circle is (D7d): Highlight on a disabled switch said it was on and live. A
+     * rule that lost to the toggle's own left the on state in an author colour the system replaces
+     * with its Canvas, the colour off is shown on. So on is asked to be the system's Highlight, or
+     * GrayText disabled, as the browser resolves each, and off not to be: comparing the two fills
+     * alone passed Paper's lost rule, whose off is the Canvas made transparent and so differs from
+     * its on as text while looking the same.
      *
      * Forced colours take a gradient out of `background-image`, as the colour-adjust specification
      * says they do for any image but a `url()`, so a theme's knob is not drawn there. Each theme draws
@@ -415,20 +417,23 @@ export async function checkToggleSwitch(browser, url, check) {
      */
     await page.emulateMedia({ forcedColors: 'active' })
     const forced = await page.evaluate(measure, { themes, states: STATES })
-    const highlight = await page.evaluate(() => {
-      const probe = document.createElement('i')
-      probe.style.backgroundColor = 'Highlight'
-      document.body.append(probe)
-      const resolved = getComputedStyle(probe).backgroundColor
-      probe.remove()
-      return resolved
-    })
+    const [highlight, grey] = await page.evaluate(() =>
+      ['Highlight', 'GrayText'].map((colour) => {
+        const probe = document.createElement('i')
+        probe.style.backgroundColor = colour
+        document.body.append(probe)
+        const resolved = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return resolved
+      }),
+    )
     drawn(await seen(browser, page, { themes, states: STATES, measured: forced.measured, toggles, forced: true }), ', under forced colours')
     await page.emulateMedia({ forcedColors: 'none' })
     for (const entry of forced.measured) {
       const found = problems(entry, { colour: false })
-      if (entry.on.fill !== highlight) found.push(`on is filled ${entry.on.fill}, not the system's Highlight, ${highlight}`)
-      if (entry.off.fill === highlight) found.push(`off is filled with the system's Highlight, ${highlight}, as on is`)
+      const [want, named] = entry.state === 'disabled' ? [grey, 'GrayText'] : [highlight, 'Highlight']
+      if (entry.on.fill !== want) found.push(`on is filled ${entry.on.fill}, not the system's ${named}, ${want}`)
+      if (entry.off.fill === want) found.push(`off is filled with the system's ${named}, ${want}, as on is`)
       check(`${where(entry)} ${entry.state}, under forced colours, is a switch`, found.length === 0 ? null : found.join('; '))
     }
 

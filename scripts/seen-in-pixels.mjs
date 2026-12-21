@@ -27,6 +27,16 @@ export const FOCUS = 3
 export const STATE = 2
 
 /**
+ * A pixel of a text counts as ink where it stands out by 3:1 from the commonest colour inside the
+ * text's box, the ground the glyphs are drawn on, whatever paints it: a fill, or the plate a browser
+ * draws behind text under forced colours. 3:1 is the least contrast WCAG asks of any text, large text
+ * under 1.4.3; under forced colours the palette chooses the colours, so this asks only that a glyph is
+ * drawn in something other than its ground. A text drawn in its ground's colour has no ink, however
+ * much the plate behind it changes the picture.
+ */
+export const INK = 3
+
+/**
  * A line a pixel wide along each side of a control, by its shape. A pill's sides are its straight
  * top and bottom and a half-circle at either end. A box's, or a circle's, are its four sides, each a
  * straight run and a quarter of the arc of each corner it meets.
@@ -47,7 +57,7 @@ export function lineAlong(shape, { width, height, radius = 0 }) {
  * to a page carries nothing it closes over, so they are put there once and called by name. Runs in
  * the page.
  */
-export function installReader({ FOCUS, STATE }) {
+export function installReader({ FOCUS, STATE, INK }) {
   /** A picture's pixels, from the PNG a screenshot returns. */
   async function picture(png) {
     const image = new Image()
@@ -110,5 +120,25 @@ export function installReader({ FOCUS, STATE }) {
     return { inBox, changed, sides, strongest }
   }
 
-  globalThis.seenInPixels = { picture, luminance, contrast, changes }
+  /**
+   * How many pixels inside a text's box stand out by INK from the box's commonest luminance, its
+   * ground; the box in whole pixels of the picture, inside the text so no edge of what holds it is
+   * counted as a stroke.
+   */
+  function ink(shown, { left, top, right, bottom }) {
+    const counts = new Map()
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const key = luminance(shown, x, y).toFixed(4)
+        counts.set(key, (counts.get(key) ?? 0) + 1)
+      }
+    }
+    if (counts.size === 0) return { ink: 0, box: 0 }
+    const ground = Number([...counts.entries()].reduce((most, entry) => (entry[1] > most[1] ? entry : most))[0])
+    let found = 0
+    for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) if (contrast(luminance(shown, x, y), ground) >= INK) found++
+    return { ink: found, box: (right - left) * (bottom - top) }
+  }
+
+  globalThis.seenInPixels = { picture, luminance, contrast, changes, ink }
 }
