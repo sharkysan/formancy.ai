@@ -348,7 +348,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
 
   // Who may submit a form, and what it is checked against: kept beside it rather than in
   // a version, each a route family of its own (0044, 0166).
-  await app.register(accessRoutes, { deps, requires, audit })
+  await app.register(accessRoutes, { deps, requires })
   await app.register(exampleRoutes, { deps, actorOf })
 
   /**

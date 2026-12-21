@@ -2662,19 +2662,30 @@ leaves it as it is, and so does a start on a database made by `0.2.0` through
 earlier shapes the `INSERT` of `'Public'` was accepted.
 
 A change of who may submit is recorded in the audit log as `form.access.changed`,
-with the access the change left — `submit`, and the allowlist in words that keep
-no allowlist, `no allowlist: any origin`, apart from an empty one, `empty
-allowlist: no origin` — and the access it found, which the storage's write
-answers from the row it locked, so that a review of the log sees a form opened to
-every site as the widening it was. Held by `access-route.test.ts`, through
-`GET /audit`, for a list left out of the request, a list and an empty one, the
-empty one held as well to the form then refusing the origin it had listed; by
+in the same commit as the change, with the access the change left — `submit`, and
+the allowlist in words that keep no allowlist, `no allowlist: any origin, or none
+sent`, apart from an empty one, `empty allowlist: every anonymous response
+refused` — and the access it found, which the storage's write answers from the
+row it locked, so that a review of the log sees a form opened to every site as
+the widening it was, and a change whose entry cannot be written is not made
+([0279](../decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+Held by `access-route.test.ts`, through `GET /audit`, for a list left out of the
+request, a list and an empty one, the empty one held as well to the form then
+refusing the origin it had listed, and by its case of a storage that cannot keep
+the entry, which answers `500` and leaves the access as it was; by
 `access.test.ts` in `server-core`, which holds the words to what `maySubmit`
-admits; and on PostgreSQL, in CI, by `server.integration.test.ts`, which reads
-two entries from `audit_log`, and `racing-writes.integration.test.ts`, where the
-access answered is the one a change committed while the write waited for it.
-Before, a list left out was recorded as `unchanged` while the route cleared it,
-and the three route cases failed on that.
+does under either `submit`; and on PostgreSQL, in CI, by
+`server.integration.test.ts`, which reads two entries from `audit_log` and holds
+a row the database refuses to taking the change with it, and
+`racing-writes.integration.test.ts`, where the access answered is the one a
+change committed while the write waited for it. Before, a list left out was
+recorded as `unchanged` while the route cleared it, and the three route cases
+failed on that; a change whose entry could not be kept was made, and answered
+`204`. The PostgreSQL cases were seen to fail on 2026-12-21, by hand, on
+PostgreSQL 17 under Docker Desktop on Windows: the refused row with the entry
+inserted after the change committed, which left the change made; the race at all
+three isolation levels with the subquery's lock taken out, and again with the
+new row returned for the old.
 
 *Residual:* **no release has multi-tenancy**. Authorisation is per-user and
 per-form, and there is no tenant boundary. A deployment serving more than one
@@ -2683,10 +2694,11 @@ through `0.15.0` left a database first made by `0.1.0` without the check**, so a
 value written there around the server was kept — read as private, so it opened
 no form (SOUP *Known anomalies*). A role that owns the table can drop the
 check, as it can any constraint. **Every release from `0.2.0` through `0.15.0`
-recorded a cleared allowlist as `unchanged`**, and the log keeps those entries as
-written; `MIGRATIONS.md` says how to read them. The entry for a change of access
-is written after the change rather than with it, so a change whose entry cannot
-be written stands, and the server's log says `audit.unwritten`.
+recorded a cleared allowlist as `unchanged`**, and wrote the entry after the
+change, so one whose entry could not be written stood; the log keeps those
+entries as written, and `MIGRATIONS.md` says how to read them. A `Storage`
+implemented outside formancy that never calls the entry's builder keeps no entry
+for any change of access, and nothing in the server notices.
 
 A form opened read-only to show a record
 ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)) decides
@@ -5022,7 +5034,8 @@ the route of the release being upgraded from, which is the same in every release
 through `0.15.0` — read from each tag's `setFormAccess`, which writes `allowedOrigins ?? null`, and
 its route, which passes the list only when sent — not run against them. What that route writes to
 the audit log for a cleared list says `unchanged` on each of those releases, a known anomaly in the
-SOUP declaration; this release's says what the access became and was (C2).
+SOUP declaration; this release's says what the access became and was, and commits with the change
+(C2).
 
 *Residual:* the upgrade of such a deployment needs a person, and one upgraded unattended stays on
 the release before, or down, until somebody acts. The error is thrown from `openDatabase`, which the

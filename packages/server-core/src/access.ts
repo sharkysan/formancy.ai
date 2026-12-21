@@ -27,15 +27,20 @@ export function maySubmit(form: FormRecord, actor: 'anonymous' | 'authenticated'
  * from where, as the change left it and as it found it.
  *
  * The allowlist goes in words, not as stored, because what is stored has two
- * empties meaning opposite things — no list, which `maySubmit` reads as any
- * origin, and a list of none, which it reads as no origin — and a log that
- * wrote either as nothing, or a list left out of the request as `unchanged`
- * while the request cleared it, recorded a form opened to every site as no
- * change at all. A list is written as JSON, so that it reads back as the list
- * stored whatever its items hold; the route takes any strings.
+ * empties meaning opposite things — no list, which `maySubmit` never asks about
+ * an origin, and a list of none, by which it refuses every anonymous response —
+ * and a log that wrote either as nothing, or a list left out of the request as
+ * `unchanged` while the request cleared it, recorded a form opened to every
+ * site as no change at all. The words are true whatever `submit` says beside
+ * them: the allowlist is asked only about an anonymous response to a public
+ * form, and "no origin" was not chosen, since it reads as a request that sends
+ * none.
  *
- * The allowlist is what an anonymous response to a public form is checked
- * against; `submit` beside it says whether there are any.
+ * A list is written as JSON, where a publish joins its sources' names with
+ * `, `: a source's name is held by the spec's pattern to letters, digits and
+ * hyphens, and an origin here is whatever string the route was sent, a comma
+ * or a space included, so only an encoding that escapes reads back as the list
+ * stored.
  */
 export function accessChangeDetail(
   before: FormAccess,
@@ -50,7 +55,7 @@ export function accessChangeDetail(
 }
 
 function originsInWords(allowed: readonly string[] | null): string {
-  if (allowed === null) return 'no allowlist: any origin'
-  if (allowed.length === 0) return 'empty allowlist: no origin'
+  if (allowed === null) return 'no allowlist: any origin, or none sent'
+  if (allowed.length === 0) return 'empty allowlist: every anonymous response refused'
   return `allowlist: ${JSON.stringify(allowed)}`
 }

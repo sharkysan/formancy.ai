@@ -46,8 +46,8 @@ const outcome = await createSubmission(deps, {
 // The same token again: { ok: false, kind: 'token_spent', id }, and nothing stored.
 ```
 
-`publishForm`, `keepExamples` and `createSubmission` write their audit row inside
-the transaction of what they record. Give them a `requestId` and the row names
+`publishForm`, `keepExamples`, `setFormAccess` and `createSubmission` write their audit
+row inside the transaction of what they record. Give them a `requestId` and the row names
 that request, so it can be read beside a request log — `@formancy/server` passes
 Fastify's request id. Without one, the row names none.
 

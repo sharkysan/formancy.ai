@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { accessChangeDetail, maySubmit } from './access.js'
+import type { AuditEntry } from './audit.js'
+import type { Actor } from './auth.js'
 import type { ServerDeps } from './deps.js'
 import type { FormAccess, FormRecord } from './ports.js'
 import { publishForm } from './publishing.js'
@@ -7,12 +9,14 @@ import { createMemoryStorage } from './testing/memory-storage.js'
 import { setFormAccess } from './use-cases.js'
 
 /**
- * What a change of a form's access leaves behind for whoever reviews it: the access the form was
- * left with and the access it had, and an origin allowlist written so that its two empties — no
- * list, and a list of none — cannot be read as each other.
+ * What a change of a form's access leaves behind for whoever reviews it: an audit entry, kept with
+ * the change, naming the access the form was left with and the access it had, and an origin
+ * allowlist written so that its two empties — no list, and a list of none — cannot be read as each
+ * other ([0279](../../../docs/decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
  */
 const CLINIC = 'https://clinic.example'
 const ELSEWHERE = 'https://elsewhere.example'
+const ADMIN: Actor = { kind: 'user', id: 'user-1', role: 'admin' }
 
 const SCHEMA = { specVersion: '2', id: 'contact', title: 'Contact', model: { fields: [{ key: 'email', type: 'text', label: 'Email' }] } }
 
@@ -27,28 +31,48 @@ const deps = (): ServerDeps => {
   }
 }
 
+/** Deps with the contact form published, private and with no allowlist. */
+async function published(): Promise<ServerDeps> {
+  const d = deps()
+  expect((await publishForm(d, { path: 'contact', schema: SCHEMA })).ok).toBe(true)
+  return d
+}
+
 const publicWith = (allowedOrigins: string[] | null): FormAccess => ({ accessSubmit: 'public', allowedOrigins })
 
-/** What the audit log says of a public form's allowlist. */
+/** What the audit log says of an allowlist. */
 const inWords = (allowedOrigins: string[] | null): string => accessChangeDetail(publicWith(null), publicWith(allowedOrigins)).allowedOrigins
 
+/** Whether `maySubmit` lets `actor` submit from each of the clinic, another site and no `Origin` at all. */
+const answers = (allowedOrigins: string[] | null, accessSubmit: FormAccess['accessSubmit'], actor: 'anonymous' | 'authenticated'): boolean[] =>
+  [CLINIC, ELSEWHERE, undefined].map((origin) => maySubmit({ id: 'f', path: 'contact', currentVersionId: null, accessSubmit, allowedOrigins }, actor, origin))
+
 describe("a form's origin allowlist, as the audit log words it", () => {
-  test.each([
-    { stored: null, origins: 'every' },
-    { stored: [], origins: 'none' },
-    { stored: [CLINIC], origins: 'the listed' },
-  ] as const)('says what `maySubmit` does with $stored: an anonymous response from $origins', ({ stored }) => {
-    // The words are a claim about enforcement, so they are held to it rather than to a spelling: were
-    // `maySubmit` to read an empty list as no list, or the words to swap the two, a log reviewed
-    // after a form was opened to every site would say it was closed to all of them.
-    const form: FormRecord = { id: 'f', path: 'contact', currentVersionId: null, ...publicWith(stored === null ? null : [...stored]) }
-    const admitted = [CLINIC, ELSEWHERE, undefined].filter((origin) => maySubmit(form, 'anonymous', origin))
+  // The words are a claim about enforcement, so each case holds the claim to `maySubmit` as well as
+  // the spelling, under both values of `submit`, since the entry writes the allowlist beside either.
+  // Were `maySubmit` to read an empty list as no list, or the words to swap the two, a log reviewed
+  // after a form was opened to every site would say it was closed to all of them.
 
-    const words = inWords(stored === null ? null : [...stored])
+  test('no list: no origin, and no Origin sent, decides who may submit', () => {
+    expect(inWords(null)).toBe('no allowlist: any origin, or none sent')
+    for (const submit of ['public', 'authenticated'] as const) {
+      for (const actor of ['anonymous', 'authenticated'] as const) {
+        expect(new Set(answers(null, submit, actor)).size, `${submit}, ${actor}`).toBe(1)
+      }
+    }
+  })
 
-    if (admitted.length === 3) expect(words).toBe('no allowlist: any origin')
-    else if (admitted.length === 0) expect(words).toBe('empty allowlist: no origin')
-    else expect(words).toBe(`allowlist: ${JSON.stringify(admitted)}`)
+  test('an empty list: every anonymous response is refused, whatever its origin', () => {
+    // Not "no origin", which reads as a request that sends none.
+    expect(inWords([])).toBe('empty allowlist: every anonymous response refused')
+    for (const submit of ['public', 'authenticated'] as const) {
+      expect(answers([], submit, 'anonymous'), submit).toEqual([false, false, false])
+    }
+  })
+
+  test('a list: an anonymous response to a public form is taken from the origins on it and no other', () => {
+    expect(inWords([CLINIC])).toBe(`allowlist: ${JSON.stringify([CLINIC])}`)
+    expect(answers([CLINIC], 'public', 'anonymous')).toEqual([true, false, false])
   })
 
   test('writes a list so that it reads back as the list stored, whatever its items hold', () => {
@@ -69,9 +93,7 @@ describe('setFormAccess', () => {
     // What the audit entry is built from. Without the access replaced, a list left out of the
     // request reads the same as a list that was never there, and a form opened to every site is
     // recorded as no change to where it may be submitted from.
-    const d = deps()
-    const published = await publishForm(d, { path: 'contact', schema: SCHEMA })
-    expect(published.ok).toBe(true)
+    const d = await published()
     await setFormAccess(d, { path: 'contact', submit: 'public', allowedOrigins: [CLINIC] })
 
     const changed = await setFormAccess(d, { path: 'contact', submit: 'public' })
@@ -79,18 +101,71 @@ describe('setFormAccess', () => {
     expect(changed).toEqual({ ok: true, before: publicWith([CLINIC]), after: publicWith(null) })
   })
 
-  test('answers an unknown form when the storage wrote nothing', async () => {
-    // A form gone between the read of its path and the write: an answer of `ok` would be a 204, and an
-    // audit entry for a change of access that was never made.
+  test('writes its audit entry with the change: who, in which request, and the access it left and found', async () => {
+    // The entry used to be appended by the route once the change was made, so one that failed to be
+    // written left a permission change in force and in no log. Handed to the storage, it is kept
+    // with the change, and names the actor and the request as a publish's entry does.
+    const d = await published()
+    await setFormAccess(d, { path: 'contact', submit: 'public', allowedOrigins: [CLINIC] })
+
+    await setFormAccess(d, { path: 'contact', submit: 'public', actor: ADMIN, requestId: 'req-7' })
+
+    const [entry] = (await d.storage.listAudit(10)).filter(({ action }) => action === 'form.access.changed')
+    expect(entry).toEqual({
+      id: expect.any(String),
+      at: '2026-12-21T10:00:00.000Z',
+      action: 'form.access.changed',
+      subject: 'contact',
+      actorKind: 'user',
+      actorId: 'user-1',
+      requestId: 'req-7',
+      detail: {
+        submit: 'public',
+        allowedOrigins: 'no allowlist: any origin, or none sent',
+        submitBefore: 'public',
+        allowedOriginsBefore: `allowlist: ["${CLINIC}"]`,
+      },
+    } satisfies AuditEntry)
+  })
+
+  test('makes no change whose audit entry cannot be made', async () => {
+    // The memory storage's half of the atomicity PostgreSQL's transaction gives: the entry is made
+    // before the form is touched, so an entry that cannot be made leaves the form as it was.
+    const d = await published()
+    await setFormAccess(d, { path: 'contact', submit: 'public', allowedOrigins: [CLINIC] })
+    const refusing: ServerDeps = {
+      ...d,
+      newId: () => {
+        throw new Error('no id to give the entry')
+      },
+    }
+
+    await expect(setFormAccess(refusing, { path: 'contact', submit: 'public' })).rejects.toThrow('no id to give the entry')
+
+    expect(await d.storage.getFormByPath('contact')).toMatchObject(publicWith([CLINIC]))
+  })
+
+  test('throws when the storage finds no form where it had just found one', async () => {
+    // A storage built wrong, or a form deleted around the server in between. Answered as an unknown
+    // form, it was a 404 with no entry and no line in the log, while the change may have been made;
+    // thrown, it is a 500 the log names.
     const d = deps()
     const gone: FormRecord = { id: 'gone', path: 'contact', currentVersionId: null, accessSubmit: 'authenticated', allowedOrigins: null }
     const storage = { ...d.storage, getFormByPath: () => Promise.resolve(gone) }
 
-    expect(await setFormAccess({ ...d, storage }, { path: 'contact', submit: 'public' })).toEqual({ ok: false })
+    await expect(setFormAccess({ ...d, storage }, { path: 'contact', submit: 'public' })).rejects.toThrow(Error)
   })
 })
 
 describe("the memory storage's updateFormAccess", () => {
+  const entry = (detail: Record<string, string>): AuditEntry => ({
+    id: 'a-1',
+    at: '2026-12-21T10:00:00.000Z',
+    action: 'form.access.changed',
+    subject: 'contact',
+    detail,
+  })
+
   test('answers the access the form had, and keeps the one it was given', async () => {
     // The second implementation of the port, which every unit test of the route runs on: one that
     // answered the new access, or nothing, would let the route record a widening as no change.
@@ -101,12 +176,48 @@ describe("the memory storage's updateFormAccess", () => {
     expect(await storage.getFormByPath('contact')).toMatchObject(publicWith([]))
   })
 
-  test('answers nothing for a form it does not have, and makes none', async () => {
-    // As the UPDATE matching no row: an access answered for a form that is not there would be
-    // recorded as a change.
+  test('keeps the entry it is handed the access it replaced to build, with the change', async () => {
+    // The entry's detail needs the access replaced, which only the write knows, so the storage
+    // builds it; one that dropped the builder would keep a permission change with no entry at all.
     const storage = createMemoryStorage()
+    await storage.createForm({ id: 'f', path: 'contact', currentVersionId: null, ...publicWith([CLINIC]) })
 
-    expect(await storage.updateFormAccess('ghost', publicWith(null))).toBeUndefined()
+    await storage.updateFormAccess('f', publicWith(null), (before) => entry({ was: JSON.stringify(before) }))
+
+    expect(await storage.listAudit(10)).toEqual([entry({ was: JSON.stringify(publicWith([CLINIC])) })])
+  })
+
+  test('keeps neither the change nor an entry when the entry cannot be built', async () => {
+    // What this double promises where PostgreSQL rolls the transaction back: the entry is built
+    // before the form is touched, and kept after it with no await between, so either both are kept
+    // or neither is. Its own list of entries cannot refuse one, so a builder that throws is the
+    // one failure it has to stand in for an insert PostgreSQL refuses.
+    const storage = createMemoryStorage()
+    await storage.createForm({ id: 'f', path: 'contact', currentVersionId: null, ...publicWith([CLINIC]) })
+
+    const changed = storage.updateFormAccess('f', publicWith(null), () => {
+      throw new Error('the entry could not be made')
+    })
+
+    await expect(changed).rejects.toThrow('the entry could not be made')
+    expect(await storage.getFormByPath('contact')).toMatchObject(publicWith([CLINIC]))
+    expect(await storage.listAudit(10)).toEqual([])
+  })
+
+  test('answers nothing for a form it does not have, makes none, and keeps no entry', async () => {
+    // As the UPDATE matching no row: an access answered for a form that is not there, or an entry
+    // kept for it, would be recorded as a change.
+    const storage = createMemoryStorage()
+    let built = 0
+
+    const changed = await storage.updateFormAccess('ghost', publicWith(null), () => {
+      built += 1
+      return entry({})
+    })
+
+    expect(changed).toBeUndefined()
+    expect(built).toBe(0)
     expect(await storage.listForms()).toEqual([])
+    expect(await storage.listAudit(10)).toEqual([])
   })
 })

@@ -2088,18 +2088,81 @@ describe('the audit log', () => {
     expect(rows).toHaveLength(2)
     expect(rows.map(({ detail }) => detail)).toEqual(
       expect.arrayContaining([
-        { submit: 'public', allowedOrigins: `allowlist: ["${clinic}"]`, submitBefore: 'authenticated', allowedOriginsBefore: 'no allowlist: any origin' },
-        { submit: 'public', allowedOrigins: 'no allowlist: any origin', submitBefore: 'public', allowedOriginsBefore: `allowlist: ["${clinic}"]` },
+        {
+          submit: 'public',
+          allowedOrigins: `allowlist: ["${clinic}"]`,
+          submitBefore: 'authenticated',
+          allowedOriginsBefore: 'no allowlist: any origin, or none sent',
+        },
+        {
+          submit: 'public',
+          allowedOrigins: 'no allowlist: any origin, or none sent',
+          submitBefore: 'public',
+          allowedOriginsBefore: `allowlist: ["${clinic}"]`,
+        },
       ]),
     )
   })
 
-  test('a change of access to a form that is not there answers nothing, and writes nothing', async () => {
-    // The storage's half of a 404: an access answered for no row would be recorded as a change.
-    const ghost = randomUUID()
+  test('a change of access and its audit row commit together, and a row the database refuses takes the change with it', async () => {
+    // Appended once the change had committed, as every release through 0.15.0 appended it, a row
+    // that could not be written left the form opened to every site and in no entry. Here the row is
+    // one PostgreSQL refuses, an id that is no uuid, inside the change's transaction
+    // ([0279](../../../docs/decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+    expect((await app.inject({ method: 'POST', url: '/forms', headers: asAdmin(), payload: { path: 'audited-atomic', schema: audited } })).statusCode).toBe(201)
+    const storage = createPostgresStorage(sql)
+    const form = await storage.getFormByPath('audited-atomic')
+    if (form === undefined) throw new Error('the form just published is not there')
+    const clinic = ['https://clinic.example']
+    await storage.updateFormAccess(form.id, { accessSubmit: 'public', allowedOrigins: clinic })
+    const entry = (id: string) => (before: { accessSubmit: string; allowedOrigins: string[] | null }) => ({
+      id,
+      at: new Date().toISOString(),
+      action: 'form.access.changed' as const,
+      subject: 'audited-atomic',
+      detail: { was: JSON.stringify(before) },
+    })
+    const access = async (): Promise<unknown> => sql`SELECT access_submit, allowed_origins FROM forms WHERE id = ${form.id}`
+    const entries = async (): Promise<unknown> => sql`SELECT detail FROM audit_log WHERE subject = 'audited-atomic' AND action = 'form.access.changed'`
 
-    expect(await createPostgresStorage(sql).updateFormAccess(ghost, { accessSubmit: 'public', allowedOrigins: null })).toBeUndefined()
+    await expect(storage.updateFormAccess(form.id, { accessSubmit: 'public', allowedOrigins: null }, entry('not-a-uuid'))).rejects.toThrow()
+
+    expect(await access()).toEqual([{ access_submit: 'public', allowed_origins: clinic }])
+    expect(await entries()).toEqual([])
+
+    await expect(storage.updateFormAccess(form.id, { accessSubmit: 'public', allowedOrigins: null }, entry(randomUUID()))).resolves.toEqual({
+      accessSubmit: 'public',
+      allowedOrigins: clinic,
+    })
+
+    expect(await access()).toEqual([{ access_submit: 'public', allowed_origins: null }])
+    expect(await entries()).toEqual([{ detail: { was: JSON.stringify({ accessSubmit: 'public', allowedOrigins: clinic }) } }])
+  })
+
+  test('a change of access answers the access replaced for a form that is there, and nothing, writing nothing, for one that is not', async () => {
+    // The storage's half of a 404. Held beside a form that is there, so that a storage answering
+    // nothing for every form, as the one before this answer did, fails it: an access answered for
+    // no row, or an entry kept for one, would be recorded as a change.
+    expect((await app.inject({ method: 'POST', url: '/forms', headers: asAdmin(), payload: { path: 'audited-there', schema: audited } })).statusCode).toBe(201)
+    const storage = createPostgresStorage(sql)
+    const there = await storage.getFormByPath('audited-there')
+    if (there === undefined) throw new Error('the form just published is not there')
+    const ghost = randomUUID()
+    let built = 0
+    const entry = () => {
+      built += 1
+      return { id: randomUUID(), at: new Date().toISOString(), action: 'form.access.changed' as const, subject: 'nowhere' }
+    }
+
+    expect(await storage.updateFormAccess(there.id, { accessSubmit: 'public', allowedOrigins: null })).toEqual({
+      accessSubmit: 'authenticated',
+      allowedOrigins: null,
+    })
+    expect(await storage.updateFormAccess(ghost, { accessSubmit: 'public', allowedOrigins: null }, entry)).toBeUndefined()
+
+    expect(built).toBe(0)
     expect(await sql`SELECT 1 FROM forms WHERE id = ${ghost}`).toHaveLength(0)
+    expect(await sql`SELECT 1 FROM audit_log WHERE subject = 'nowhere'`).toHaveLength(0)
   })
 
   test('a submission and its audit row commit together', async () => {

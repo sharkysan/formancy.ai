@@ -34,8 +34,7 @@ afterEach(async () => {
 })
 
 /** A server with the contact form published and open to the clinic's site alone, its storage, and a root session. */
-async function serve(): Promise<{ server: FastifyInstance; storage: Storage; asRoot: Record<string, string> }> {
-  const storage = createMemoryStorage()
+async function serve(storage: Storage = createMemoryStorage()): Promise<{ server: FastifyInstance; storage: Storage; asRoot: Record<string, string> }> {
   const server = await createApp(storage, { authSecret: 'a-test-secret-that-is-long-enough-to-sign', bootstrapAdmin: ROOT })
   app = server
   const { token } = (await server.inject({ method: 'POST', url: '/auth/login', payload: ROOT })).json<{ token: string }>()
@@ -128,7 +127,7 @@ describe('PUT /f/:path/access, as the audit log records it', () => {
 
     expect(await lastAccessChange(server, asRoot)).toEqual({
       submit: 'public',
-      allowedOrigins: 'no allowlist: any origin',
+      allowedOrigins: 'no allowlist: any origin, or none sent',
       submitBefore: 'public',
       allowedOriginsBefore: `allowlist: ["${CLINIC}"]`,
     })
@@ -147,7 +146,7 @@ describe('PUT /f/:path/access, as the audit log records it', () => {
       submit: 'public',
       allowedOrigins: `allowlist: ["${CLINIC}","${ELSEWHERE}"]`,
       submitBefore: 'authenticated',
-      allowedOriginsBefore: 'no allowlist: any origin',
+      allowedOriginsBefore: 'no allowlist: any origin, or none sent',
     })
   })
 
@@ -161,10 +160,65 @@ describe('PUT /f/:path/access, as the audit log records it', () => {
 
     expect(await lastAccessChange(server, asRoot)).toEqual({
       submit: 'public',
-      allowedOrigins: 'empty allowlist: no origin',
+      allowedOrigins: 'empty allowlist: every anonymous response refused',
       submitBefore: 'public',
       allowedOriginsBefore: `allowlist: ["${CLINIC}"]`,
     })
     expect(await submittedFrom(server, CLINIC)).toBe(403)
+  })
+})
+
+describe('PUT /f/:path/access, when its entry or its form cannot be had', () => {
+  test('whose audit entry cannot be written makes no change, and answers 500', async () => {
+    // Appended once the change was made, as every release through 0.15.0 appended it, an entry the
+    // log refused left the form opened to every site behind a 204 and in no log. Kept with the
+    // change, the refusal takes the change with it
+    // ([0279](../../../docs/decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+    // The row is refused wherever the server writes it: appended after the change, or built and
+    // kept with it, the memory storage's stand-in for an insert PostgreSQL refuses.
+    const base = createMemoryStorage()
+    const refused = new Error('audit_log refused the row')
+    let refusing = false
+    const storage: Storage = {
+      ...base,
+      recordAudit: (entry) => (refusing ? Promise.reject(refused) : base.recordAudit(entry)),
+      updateFormAccess: (formId, access, audit) =>
+        base.updateFormAccess(
+          formId,
+          access,
+          audit &&
+            ((before) => {
+              const made = audit(before)
+              if (refusing) throw refused
+              return made
+            }),
+        ),
+    }
+    const { server, asRoot } = await serve(storage)
+    refusing = true
+
+    const changed = await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'public' } })
+
+    expect(changed.statusCode).toBe(500)
+    expect(await storage.getFormByPath('contact')).toMatchObject({ accessSubmit: 'public', allowedOrigins: [CLINIC] })
+    expect(await submittedFrom(server, ELSEWHERE)).toBe(403)
+    expect((await base.listAudit(50)).filter(({ action }) => action === 'form.access.changed')).toHaveLength(1)
+  })
+
+  test('whose storage finds no form where it had just found one answers 500, not an unknown form', async () => {
+    // A storage built wrong, or a form deleted around the server in between, may have made the
+    // change. Answered 404, it was in no log and in no audit entry; a 500 is a line in the log.
+    const base = createMemoryStorage()
+    let lost = false
+    const storage: Storage = {
+      ...base,
+      updateFormAccess: (formId, access, audit) => (lost ? Promise.resolve(undefined) : base.updateFormAccess(formId, access, audit)),
+    }
+    const { server, asRoot } = await serve(storage)
+    lost = true
+
+    const changed = await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'public' } })
+
+    expect(changed.statusCode).toBe(500)
   })
 })

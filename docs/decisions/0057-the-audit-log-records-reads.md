@@ -1,6 +1,6 @@
 # 0057 — The audit log records reads, and never the data
 
-- **Status:** accepted
+- **Status:** accepted; amended by [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)
 - **Date:** 2026-09-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/audit.test.ts` (12 cases,
@@ -70,6 +70,13 @@ different reasons:
   when it is new, the version, the pointer that makes it current and the audit
   row, in one commit. The gap named here is closed, and the reason it is
   recorded rather than deleted is that naming it is what got it fixed.
+
+> **Amended by [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md).**
+> There was a third, and this list did not name it: a **change of a form's access**, which the
+> route appended after the change had committed, from `0.2.0` through `0.15.0`, though a
+> transaction could have held both. A row that could not be written left a permission change in
+> force and in no entry. Its row now commits with the change, built from the access the change
+> replaced, so it follows the rule above and no longer belongs in this list.
 
 **Reading the log is not itself audited.** A log that records its own reads
 grows without bound from any dashboard that polls it, and the entry would say

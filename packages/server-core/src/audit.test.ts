@@ -280,13 +280,13 @@ describe('publishing', () => {
 /**
  * The request a row happened in, for the rows a use-case writes inside its own transaction.
  *
- * A route writing its own row hands over its request's id; these three rows are built here,
+ * A route writing its own row hands over its request's id; these rows are built here,
  * where no request is in sight, so the id has to be given to the use-case. Without it a
  * publish's row and a submission's named no request, and a server's request log could not be
  * read beside them (0168).
  */
 describe('a row written inside its transaction', () => {
-  test('names the request it was given: a first publish, a next version, a change of examples, a submission', async () => {
+  test('names the request it was given: a first publish, a next version, a change of examples, a change of access, a submission', async () => {
     const { d } = await publishedForm()
     const next = await publishForm(d, {
       path: 'survey',
@@ -309,6 +309,8 @@ describe('a row written inside its transaction', () => {
       // An anonymous response carries the token its form was handed out with (0169).
       token: (await formToFill(d, 'survey'))!.submissionToken,
     })
+    // Written inside the change's transaction since 0279, rather than by the route.
+    await setFormAccess(d, { path: 'survey', submit: 'public', requestId: 'req-6' })
 
     const named = (await d.storage.listAudit(50)).map((row) => `${row.action} ${String(row.subject)} ${String(row.requestId)}`)
     expect(named.sort()).toEqual(
@@ -319,6 +321,9 @@ describe('a row written inside its transaction', () => {
         'form.published other req-3',
         'form.examples.changed survey req-4',
         'submission.created survey req-5',
+        // The fixture's own opening of the form, given no request.
+        'form.access.changed survey undefined',
+        'form.access.changed survey req-6',
       ].sort(),
     )
   })

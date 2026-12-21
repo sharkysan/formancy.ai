@@ -475,31 +475,40 @@ SAFETY-ANALYSIS C2, D23).
 
 **Every release of `@formancy/server` from `0.2.0` through `0.15.0` records a change of a form's
 access that clears its origin allowlist as leaving the allowlist `unchanged`, and an empty allowlist
-as an empty string.** `PUT /f/:path/access` sent without `allowedOrigins` sets the form's allowlist
-to none, so a public form then takes an anonymous response from any site; the `form.access.changed`
-entry it writes to the audit log has `allowedOrigins: 'unchanged'` in its detail. Somebody reading
-the audit log for when a form was opened to every site finds it recorded nowhere: the entry names the
-change of access, not the list it cleared. An empty list, which refuses every origin, is written
-`''`, which reads as nothing set, and a list as its items joined with spaces; no entry says what the
-access was before. Read from each tag's code — the route in `app.ts` through `0.4.0`, in
-`routes/access.ts` from `0.5.0` — not run against a release; on `main`'s code after `0.15.0`, whose
-route and `setFormAccess` were `0.15.0`'s, the three cases of `access-route.test.ts` named below
-failed, each on the detail those releases write. Fixed after
-`0.15.0`: the entry has `submit` and `allowedOrigins` as the change left them and `submitBefore` and
-`allowedOriginsBefore` as it found them, the allowlist in words — `no allowlist: any origin`,
-`empty allowlist: no origin`, or `allowlist: ` and the list as JSON — and the access found is the one
-the storage's write replaced, read by that write under the row's lock, so a change landing in between
-is the one recorded as replaced. `access-route.test.ts` reads the entry back through `GET /audit`
-for a list left out, a list and an empty one, and holds the empty one to the form refusing the origin
-it had listed; `access.test.ts` in `server-core` holds the words to what `maySubmit` admits; on
-PostgreSQL, in CI, `server.integration.test.ts` reads two entries from `audit_log` and
-`racing-writes.integration.test.ts` holds the access answered to a change committed while the write
-waited for it. What the route does is unchanged: a list left out is still no allowlist. The entry is
-still written by the route after the change, not committed with it as a publish's is, so a change
-whose entry cannot be written stands, and the server's log says `audit.unwritten`. Entries already
-stored are not rewritten; a replica of `0.15.0` or earlier writes the old detail during a rolling
-upgrade; and the upgrade past `0.15.0` of a database first made by `0.1.0` that holds a stray access
-sends an operator down the route of the release before
+as an empty string; and writes the entry after the change, so a change whose entry cannot be written
+stands.** `PUT /f/:path/access` sent without `allowedOrigins` sets the form's allowlist to none, so a
+public form then takes an anonymous response from any site; the `form.access.changed` entry it
+writes to the audit log has `allowedOrigins: 'unchanged'` in its detail. Somebody reading the audit
+log for when a form was opened to every site finds it recorded nowhere: the entry names the change
+of access, not the list it cleared. An empty list, which refuses every anonymous response, is
+written `''`, which reads as nothing set, and a list as its items joined with spaces; no entry says
+what the access was before. The route appends the entry once the change has committed, so where it
+cannot be written the change stands and, from `0.5.0`, the server's log says `audit.unwritten`. Read
+from each tag's code — the route in `app.ts` through `0.4.0`, in `routes/access.ts` from `0.5.0` —
+not run against a release; on `main`'s code after `0.15.0`, whose route and `setFormAccess` were
+`0.15.0`'s, the three cases of `access-route.test.ts` named below failed, each on the detail those
+releases write. Fixed after `0.15.0`
+([0279](../decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)):
+the entry has `submit` and `allowedOrigins` as the change left them and `submitBefore` and
+`allowedOriginsBefore` as it found them, the allowlist in words —
+`no allowlist: any origin, or none sent`, `empty allowlist: every anonymous response refused`, or
+`allowlist: ` and the list as JSON — and the access found is the one the storage's write replaced,
+read by that write under the row's lock, so a change landing in between is the one recorded as
+replaced; and the entry commits in the change's transaction, so a change whose entry cannot be
+written is not made, and the request answers `500`. `access-route.test.ts` reads the entry back
+through `GET /audit` for a list left out, a list and an empty one, holds the empty one to the form
+refusing the origin it had listed, and holds a change whose entry the storage cannot keep to leaving
+the access as it was; `access.test.ts` in `server-core` holds the words to what `maySubmit` does; on
+PostgreSQL, in CI, `server.integration.test.ts` reads two entries from `audit_log` and holds a row
+the database refuses to taking the change with it, and `racing-writes.integration.test.ts` holds
+the access answered to a change committed while the write waited for it. Those PostgreSQL cases were
+seen to fail on 2026-12-21, by hand, on PostgreSQL 17 under Docker Desktop on Windows: the refused
+row with the entry inserted after the change committed, the race with the subquery's lock taken out
+and again with the new row returned for the old. What the route does is unchanged: a list left out
+is still no allowlist. Entries already stored are not rewritten; a replica of `0.15.0` or earlier
+writes the old detail, after its change, during a rolling upgrade; and the upgrade past `0.15.0` of
+a database first made by `0.1.0` that holds a stray access sends an operator down the route of the
+release before
 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
 `MIGRATIONS.md` says how to read what those entries say.
 

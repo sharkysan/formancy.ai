@@ -532,32 +532,44 @@ SELECT at, actor_kind, actor_id, detail->>'submit' AS submit, detail->>'allowedO
 FROM audit_log WHERE action = 'form.access.changed' AND subject = 'contact-us' ORDER BY at;
 ```
 
-The chain has a gap wherever nothing was recorded: a change whose entry could not be written —
-which from `0.5.0` the server's log names `audit.unwritten`, with the action — and a write to
-`forms` made around the server. What a form's access is now is in the table itself:
+The chain has a gap wherever nothing was recorded: a change whose entry could not be written, which
+those releases made and appended the entry after — from `0.5.0` the server's log names it
+`audit.unwritten`, with the action — and a write to `forms` made around the server. This release
+makes no change whose entry cannot be written. What a form's access is now is in the table itself:
 `SELECT path, access_submit, allowed_origins FROM forms;`. During a rolling upgrade, a replica of
-`0.15.0` or earlier still writes the old detail for a change it serves.
+`0.15.0` or earlier still writes the old detail for a change it serves, after the change.
 
 **If you read the detail yourself**, from `GET /audit` or the table: `allowedOrigins`, and
-`allowedOriginsBefore` beside it, are `no allowlist: any origin`, `empty allowlist: no origin`, or
-`allowlist: ` followed by the list as JSON — `allowlist: ["https://example.ch"]` — and no longer the
+`allowedOriginsBefore` beside it, are `no allowlist: any origin, or none sent`,
+`empty allowlist: every anonymous response refused`, or `allowlist: ` followed by the list as JSON — `allowlist: ["https://example.ch"]` — and no longer the
 list joined with spaces. Parse the JSON after the prefix rather than splitting on spaces, which read
 a stored item holding a space as two.
 
 **If you implement `Storage` yourself**, rather than using `@formancy/server`'s PostgreSQL one,
-`updateFormAccess(formId, access)` answers the access the form had before the write —
-`{ accessSubmit, allowedOrigins }` — or `undefined`, writing nothing, when no form has the id. Read
-it in the write itself, under the row's lock: a `SELECT` before the `UPDATE` answers the access from
-before a change that lands between them, and the log then records this change from an access the
-form no longer had. `@formancy/server`'s is one `UPDATE … FROM (SELECT … FOR NO KEY UPDATE)` that
-returns the subquery's columns. A storage that answers nothing fails to compile; one written in
-JavaScript that still answers nothing makes the change, and the route answers `404` and records
-none. `createMemoryStorage` in `@formancy/server-core` is a second implementation to read beside
-your own.
+`updateFormAccess(formId, access, audit?)` has two things to do that it did not:
 
-**If you call `setFormAccess` yourself**, it answers `{ ok: true, before, after }` where it answered
-`{ ok: true }`, and `{ ok: false }` as before for a form that is not there; `accessChangeDetail(before,
-after)`, exported beside it, is the detail the route records.
+- **Answer the access the form had before the write** — `{ accessSubmit, allowedOrigins }` — or
+  `undefined`, writing nothing, when no form has the id. Read it in the write itself, under the
+  row's lock: a `SELECT` before the `UPDATE` answers the access from before a change that lands
+  between them, and the log then records this change from an access the form no longer had.
+- **Call `audit` with that access, once, and insert the entry it answers in the same transaction as
+  the change**, as `publishVersion` inserts its row. If the insert fails, or `audit` throws, roll
+  the change back and reject. Call it only for a form you found: for an unknown id, answer
+  `undefined` without calling it.
+
+`@formancy/server`'s is one transaction: `UPDATE forms … FROM (SELECT … FOR NO KEY UPDATE) was …
+RETURNING was.*`, which answers the old row on PostgreSQL 17, then the `INSERT` into `audit_log`. On
+PostgreSQL 18 alone, `RETURNING old.*` does what the subquery does. A storage that answers nothing
+fails to compile; one written in JavaScript that still answers nothing makes the change, keeps no
+entry, and the request answers `500`. One that never calls `audit` keeps no entry for any change,
+and nothing notices. `createMemoryStorage` in `@formancy/server-core` is a second implementation to
+read beside your own.
+
+**If you call `setFormAccess` yourself**, it now writes the `form.access.changed` entry, inside the
+change's commit: give it `actor` and `requestId`, which the entry names, and stop writing an entry
+of your own after it, or there will be two. It answers `{ ok: true, before, after }` where it
+answered `{ ok: true }`, and `{ ok: false }` as before for a form that is not there; it rejects
+where the storage finds no form it had just found, rather than answering `{ ok: false }`.
 
 <a name="form-access-on-start"></a>
 
