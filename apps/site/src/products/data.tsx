@@ -6,7 +6,8 @@ import { github } from './product.js'
 /**
  * `/products/data/` (0242), read from formancy.ai-data on 2026-11-25 at 0.5.0's `main`, and
  * again on 2026-12-20 at `main` after 0.6.0, for its release, a file of records and a lookup
- * narrowed by another field (0273):
+ * narrowed by another field (0273), and on 2026-12-21 at 0.7.0, the release that brought those
+ * two, for its release alone:
  * each capability names what its README, `docs/guide/capabilities.md` and the files under
  * `packages/data-core/src` and `packages/data-server/src` do today. Each is said as a buyer
  * would ask it; the guide that `further` links says it in full. What it does not do yet its
@@ -135,14 +136,14 @@ export const DATA: Product = {
     </>,
   ],
   release: {
-    version: '0.6.0',
-    date: '2026-12-12',
+    version: '0.7.0',
+    date: '2026-12-21',
     preview: false,
     said:
       'This page describes the repository’s main branch, which can hold work the next release will bring. The examples page and the live ' +
       'demo are deployed from it too.',
   },
-  readOn: '2026-12-20',
+  readOn: '2026-12-21',
   licence: {
     line: 'Formancy Data Source-Available Licence, Version 1.1, in force from 11 October 2026. Not reviewed by a lawyer.',
     rows: [

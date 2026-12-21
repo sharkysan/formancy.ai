@@ -10,6 +10,12 @@ later.
 
 ## Unreleased
 
+**Changed, on formancy.ai: Formancy Data's product page names 0.7.0, released on 2026-12-21.** That
+release brought records created from a CSV file and a lookup narrowed by another field, which the
+page already described from `main`; the check `product-pages.yml` runs each morning compares the
+page with that release. No `@formancy/*` package changes
+([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
+
 **Fixed: a field drawn with `widget: "toggle"` was drawn as a checkbox by every shipped theme, and
 by Pop as on while it was off, in every release from `0.2.0` through `0.15.0`.** Both renderers draw
 the toggle inside its field, where each theme's rules for a field's checkbox reach it, and they
