@@ -3960,8 +3960,11 @@ of pixels, at the edge of what the drawn half counts. And not what a rating step
 which lies unseen over its label: the dot is drawn there too, and a first draft of the check read
 it as chosen and passed every appearance's step with the fill taken back. For a checkbox, a radio
 and the switch it fails unless disabled paints every part it paints in GrayText, chosen and not, and
-an edge among them. And it fails unless the field of a radio option paints an edge invalid that it
-does not valid in Blueprint, and in no other appearance. Then it draws each
+an edge among them. It fails unless a chosen rating step's fill is the system's Highlight and its
+number's colour HighlightText, as Chromium resolves them, which `scripts/typeahead-browser-test.mjs`
+asks of the active row too: another pair drawn legibly passes everything else here. And it fails
+unless the field of a radio option paints an edge invalid that it does not valid in Blueprint, and
+in no other appearance. Then it draws each
 control alone and compares the pictures with numbers and with each other, never with a kept
 baseline
 ([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)),
@@ -3993,7 +3996,9 @@ back; so did the active row with it taken back; each did again with the ratio ta
 check, on the floor alone; each failed with the text not found, the number's selector renamed or
 the row's text box empty, where before the number's check went unasked and passed; a disabled switch failed every appearance's GrayText before its rules, its edge and knob in
 black and on in Highlight; and Blueprint taken off the list of appearances whose field says invalid
-with an edge failed Blueprint's field.
+with an edge failed Blueprint's field. Pop's chosen step, and its active row, given ButtonText behind
+ButtonFace, drawn legibly and seen chosen, failed on the pair alone; with only the text given
+CanvasText, on the text's colour too.
 
 *Residual:* invalid has no system colour, so under forced colours it is said by the field's message
 in words, and in Blueprint by the bar on the field's leading edge as well, which forced colours

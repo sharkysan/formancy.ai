@@ -36,8 +36,10 @@ dotted, its own sign for it. `scripts/forced-chosen-browser-test.mjs`, in `pnpm 
 emulates forced colours and puts each theme on a radio option, a checkbox option, a checkbox field,
 a matrix option, a rating step and the toggle, in both renderers. It asks Chromium that chosen
 paints a colour or an edge other than the ground's that not chosen does not; that a disabled
-checkbox, radio or switch paints every part in GrayText, chosen and not; and that a field says
-invalid with an edge of its own in Blueprint and in no other theme. Then it draws each, and fails
+checkbox, radio or switch paints every part in GrayText, chosen and not; that a chosen rating step
+is filled with the system's Highlight and its number is HighlightText, as the typeahead check asks
+of the active row, since another pair drawn legibly passes the rest; and that a field says invalid
+with an edge of its own in Blueprint and in no other theme. Then it draws each, and fails
 unless chosen changes, by 2:1, at least as many pixels as a line along one side has, against the
 same control not chosen; unless a chosen rating step's number has at least half the ink it has not
 chosen, the pixels of its box that stand out by 3:1 from the box's commonest colour, and at least

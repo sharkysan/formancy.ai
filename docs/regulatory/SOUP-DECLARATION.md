@@ -565,9 +565,12 @@ checked and the accessibility tree says so; a checkbox's tick is an edge, and th
 system's Highlight, which forced colours keep. Fixed after `0.15.0`, where each theme draws the dot
 as an edge in the text colour, a chosen step in Highlight and HighlightText, the number and the
 active row's text with no plate behind them, and a disabled checkbox, radio or switch in GrayText,
-Paper's box and circle dotted all round; `scripts/forced-chosen-browser-test.mjs` and
-`scripts/typeahead-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
-otherwise. Under forced colours invalid is said in words, and in Blueprint by the bar on the
+Paper's box and circle dotted all round. `scripts/forced-chosen-browser-test.mjs` and
+`scripts/typeahead-browser-test.mjs`, in `pnpm test:browser`, fail a theme in which a chosen
+radio, matrix option or rating step is not seen as chosen; a chosen step or the active row is not
+the system's Highlight with its text in HighlightText, as Chromium resolves them, or its text has
+too little ink to be read; or a disabled checkbox, radio or switch paints any part in another
+colour than GrayText. They do not ask how the dot is drawn, only that chosen is seen. Under forced colours invalid is said in words, and in Blueprint by the bar on the
 field's leading edge as well; and the GrayText of the palette Chromium emulates is about 1.5:1 from
 its text, so there disabled is told by hue in Pop, Blueprint and Dusk (SAFETY-ANALYSIS D7d; arc42
 §11).

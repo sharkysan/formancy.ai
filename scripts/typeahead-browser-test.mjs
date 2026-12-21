@@ -105,7 +105,8 @@ function secondRow(combobox, presses) {
   const range = document.createRange()
   range.selectNodeContents(row)
   const text = range.getBoundingClientRect()
-  return { box: box.toJSON(), text: text.width > 0 && text.height > 0 ? text.toJSON() : null, label: row.textContent }
+  const { backgroundColor: fill, color } = getComputedStyle(row)
+  return { box: box.toJSON(), text: text.width > 0 && text.height > 0 ? text.toJSON() : null, label: row.textContent, colours: { fill, text: color } }
 }
 
 /**
@@ -130,7 +131,8 @@ async function shootSecondRow(page, box) {
       if (row.problem !== undefined) return { problem: row.problem }
       await page.evaluate(() => document.fonts.ready)
       const clip = wholeClip(row.box)
-      pictured[value] = { shot: (await page.screenshot({ clip })).toString('base64'), text: row.text && innerBox(row.text, clip), label: row.label }
+      const shot = (await page.screenshot({ clip })).toString('base64')
+      pictured[value] = { shot, text: row.text && innerBox(row.text, clip), label: row.label, colours: row.colours }
     }
     return pictured
   } finally {
@@ -158,10 +160,26 @@ async function shootEveryTheme(page, boxes) {
   return read
 }
 
-/** Whether each second row arrowed to can still be read, as `legibility` asks, printing the smallest margin. */
-function legibleRowChecks(read, results, check) {
+/** What of the row arrowed to's fill and text is not the system's pair for a chosen item, or null. */
+function pairProblems({ fill, text }, { Highlight, HighlightText }) {
+  const found = []
+  if (fill !== Highlight) found.push(`its fill is ${fill}, not the system's Highlight, ${Highlight}`)
+  if (text !== HighlightText) found.push(`its text is ${text}, not the system's HighlightText, ${HighlightText}`)
+  return found.join('; ') || null
+}
+
+/**
+ * Whether each second row arrowed to is the system's pair for a chosen item, as each theme says it
+ * is, and can still be read, as `legibility` asks, printing the smallest margin. The pair by name:
+ * another pair drawn legibly passes the ink.
+ */
+function legibleRowChecks(read, results, system, check) {
   let smallest = null
   for (const { where, row } of read) {
+    check(
+      `${where}: under forced colours, the row arrowed to is the system's Highlight with its text in HighlightText`,
+      row.problem ?? pairProblems(row.on.colours, system),
+    )
     const { problems, margin } =
       row.problem === undefined ? legibility({ on: results[`${where} on`], off: results[`${where} off`] }) : { problems: [row.problem] }
     if (margin !== undefined && (smallest === null || margin < smallest.margin)) smallest = { margin, where }
@@ -194,6 +212,18 @@ export async function checkActiveOptionLegible(browser, url, check) {
     const boxes = page.getByRole('combobox', { name: NAME, exact: true })
     await boxes.nth(1).waitFor({ timeout: 30_000 })
     await page.emulateMedia({ forcedColors: 'active' })
+    const system = await page.evaluate(() =>
+      Object.fromEntries(
+        ['Highlight', 'HighlightText'].map((colour) => {
+          const probe = document.createElement('i')
+          probe.style.backgroundColor = colour
+          document.body.append(probe)
+          const resolved = getComputedStyle(probe).backgroundColor
+          probe.remove()
+          return [colour, resolved]
+        }),
+      ),
+    )
     const read = await shootEveryTheme(page, boxes)
     const pictures = read.flatMap(({ where, row }) =>
       row.problem === undefined ? ['on', 'off'].map((value) => ({ key: `${where} ${value}`, ...row[value] })) : [],
@@ -201,7 +231,7 @@ export async function checkActiveOptionLegible(browser, url, check) {
     const shots = Object.fromEntries(pictures.map(({ key, shot }) => [key, shot]))
     // A picture whose text has no box has no job, and `legibility` fails the reading it lacks.
     const jobs = pictures.flatMap(({ key, text }) => (text === null ? [] : [{ key, text }]))
-    legibleRowChecks(read, await readPictures(browser, { shots, jobs }), check)
+    legibleRowChecks(read, await readPictures(browser, { shots, jobs }), system, check)
   } finally {
     await page.close()
   }

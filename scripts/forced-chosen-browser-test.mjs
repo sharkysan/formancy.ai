@@ -64,7 +64,7 @@ const CONTROLS = ['radio option', 'checkbox option', 'checkbox', 'matrix option'
 const STATES = ['with the keyboard on it', 'disabled', 'invalid']
 const STATED = CONTROLS.filter((name) => name !== 'toggle')
 
-/** The controls whose text is read for its ink, chosen and not: a rating step's number. */
+/** The controls chosen in the system's pair, Highlight behind HighlightText, whose text is read for its ink. */
 const LEGIBLE = ['rating step']
 
 /** The controls a theme paints disabled in GrayText: all but a rating step, which draws no disabled. */
@@ -310,7 +310,7 @@ function installRating() {
 function measure({ themes, names }) {
   const { controlsOf, hold, set, premisesOf, paintOf, fieldEdgesOf } = globalThis.forcedChosen
   const system = Object.fromEntries(
-    ['Canvas', 'Field', 'GrayText'].map((colour) => {
+    ['Canvas', 'Field', 'GrayText', 'Highlight', 'HighlightText'].map((colour) => {
       const probe = document.createElement('i')
       probe.style.backgroundColor = colour
       document.body.append(probe)
@@ -503,6 +503,14 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   console.log(`  smallest margins: ${smallestMargins(margins)}`)
 }
 
+/** What of a chosen control's fill and text is not the system's pair, asked by name: another pair drawn legibly passes the rest. */
+function pairProblems({ fill, text }, { Highlight, HighlightText }) {
+  const found = []
+  if (fill !== Highlight) found.push(`its fill is ${fill ?? 'the ground’s'}, not the system's Highlight, ${Highlight}`)
+  if (text !== HighlightText) found.push(`its text is ${text ?? 'not found'}, not the system's HighlightText, ${HighlightText}`)
+  return found.join('; ') || null
+}
+
 /** The computed half's questions of one control in one theme. */
 function computedProblems({ readings, name }, system) {
   const lost = (state) => ['off', 'on'].flatMap((value) => readings[`${state} ${value}`].premises.map((premise) => `${state} ${value}, ${premise}`))
@@ -549,6 +557,8 @@ async function computedChecks(page, { themes, check, renderer }) {
     const { chosen, grey } = computedProblems(entry, system)
     check(`${named} is painted chosen`, chosen.join('; ') || null)
     if (grey !== null) check(`${named} is painted disabled in GrayText, chosen and not`, grey.join('; ') || null)
+    if (LEGIBLE.includes(name))
+      check(`${named} chosen, is the system's Highlight with its text in HighlightText`, pairProblems(readings['at rest on'].paint, system))
     // Once a sheet, by the field of its radio option: whether the field says invalid on its edge.
     if (name !== CONTROLS[0]) continue
     const [rest, invalid] = [readings['at rest off'].field, readings['invalid off'].field]
