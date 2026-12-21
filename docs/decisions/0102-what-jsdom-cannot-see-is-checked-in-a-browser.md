@@ -1,6 +1,9 @@
 # 0102 — What jsdom cannot represent is checked in a real browser, and not with screenshots
 
-- **Status:** accepted
+- **Status:** accepted; its *not screenshots* narrowed by
+  [0277](0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md):
+  a check may read pixels, against a number or a picture of the same run, and never against a kept
+  baseline
 - **Date:** 2026-10-06
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/browser-test.mjs`, run by the `browser` job in

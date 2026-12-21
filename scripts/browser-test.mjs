@@ -23,10 +23,13 @@
 // dev server, not a component in isolation -- serves it over HTTP, and asks
 // Chromium for computed values and geometry.
 //
-// **Deliberately not screenshots.** The renderers ship no styling, so a pixel
+// **Deliberately no pixel baseline.** The renderers ship no styling, so a pixel
 // baseline would be testing demo CSS, and a baseline is a file somebody updates
 // when it goes red. What is asserted here is what the two defects actually were:
-// a computed property, a column count and an overflow in pixels.
+// a computed property, a column count and an overflow in pixels. A check that
+// reads pixels, as the Material starter's date button's and the switch's do,
+// compares them with a number or with a picture of the same run, never with a
+// kept one (0277).
 //
 // `pnpm test:browser`, after `pnpm build:web`.
 
@@ -43,6 +46,7 @@ import { checkNoForeignRequests } from './request-browser-test.mjs'
 import { checkSuggestionsPlacement } from './suggestions-browser-test.mjs'
 import { checkActiveOptionInView } from './typeahead-browser-test.mjs'
 import { checkSelectArrow } from './select-arrow-browser-test.mjs'
+import { checkToggleSwitch } from './toggle-browser-test.mjs'
 import { checkTemporalEntry } from './temporal-entry-browser-test.mjs'
 import { checkNumberEntry } from './number-entry-browser-test.mjs'
 import { checkFieldBeside } from './field-beside-browser-test.mjs'
@@ -225,6 +229,7 @@ async function run() {
     await checkSuggestionsPlacement(browser, url, check)
     await checkActiveOptionInView(browser, url, check)
     await checkSelectArrow(browser, url, check)
+    await checkToggleSwitch(browser, url, check)
     await checkTemporalEntry(browser, url, check)
     await checkNumberEntry(browser, url, check)
     await checkPaneSwitchClear(browser, url, check)

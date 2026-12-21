@@ -3652,10 +3652,140 @@ positions resolved by the browser. It was observed failing before the change in 
 appearances: left to right first, and right to left once the room was restored. Unlike D7's
 numbers, these are measured again on every run.
 
-*Residual:* a disabled select still loses its arrow in the Blueprint and Dusk appearances,
-through their disabled rule's `background`. That is left as it is, since a disabled select
-cannot open. The check reads the selects on one demo schema in Chromium. A host's own
-stylesheet can still outweigh an appearance's rule, and nothing here can see that.
+*Residual:* a disabled select lost its arrow in the Blueprint and Dusk appearances, through
+their disabled rule's `background`, and that was left as it was, since a disabled select cannot
+open. The rule now says `background-color`, because the same shorthand took a disabled switch's
+knob (D7b), so a disabled select there keeps its arrow, as in Pop and Paper, and a disabled
+typeahead in Dusk keeps its own; both measured once in Chromium, and the check reads only enabled
+selects. Read from each release's stylesheets, Dusk's disabled select and typeahead have lacked
+their arrows since `0.2.0`, the first release to draw them, and Blueprint's disabled select since
+its select first drew one, in `0.14.0`. By reading the stylesheets and not measured, since Chromium never applies the rule, a
+disabled date or time input on iOS in those two keeps its calendar or clock icon too. The
+typeahead in the Blueprint appearance draws no arrow at all, enabled or disabled: the shared
+group's `background` outweighs its rule, as it outweighed the select's, so it looks like a box that
+takes typing. That is this hazard, open, and recorded in risks and debt rather than changed by the
+switch's fix. The check reads the selects on one demo schema in Chromium. A host's own stylesheet
+can still outweigh an appearance's rule, and nothing here can see that.
+
+### D7b. A switch is drawn as a checkbox, or as on while it is off
+
+*How it arises:* D7's mechanism, reaching `widget: "toggle"`. The toggle is a checkbox marked
+`data-formancy-part="toggle"`, and both renderers draw it inside its field, so every rule an
+appearance writes for a field's checkbox reaches it, as does the shared group, and those weigh
+(0,3,1) and (0,3,0). Each appearance's switch rule weighed (0,2,0) and lost every property the
+two also set: the switch was a square with the checkbox's tick. Where the checkbox's rules say
+`background`, the shorthand also cleared the knob, which is drawn in `background-image`. Measured in
+Chromium on the stylesheets of `0.2.0`, the first release with the widget, and of `0.15.0`: a
+square 28px in Pop, 20 in Blueprint and Paper and 22 in Dusk, with a tick in each. In Blueprint,
+Dusk and Paper no knob was drawn, so the toggle was an ordinary checkbox. In Pop the knob was a dot
+filling the box while the toggle was off, and moved almost wholly out of the box when it was
+turned on.
+
+*Severity:* in Blueprint, Dusk and Paper, low: the control is a checkbox, looks like one and
+behaves as one, so nothing is misread; the author's choice of a switch is simply not shown. In Pop,
+D7's: a filled dot in a box reads as chosen, so a toggle that was off looked on and one that was on
+looked empty but yellow. Where the toggle is a consent, as the playground's is, a person could
+leave believing they had agreed, or not, to the opposite of what is sent. As in D7, the element
+carries the right `checked` and the accessibility tree is correct, so the conformance drivers and
+the axe runs pass and only sighted use breaks.
+
+*Constraint:* each appearance names the toggle as the checkbox rules name it, a field and an input
+with one attribute, so it weighs what they weigh and wins by coming after them. At that weight a
+toggle that is on, (0,4,1), outweighs a field's disabled and invalid rules, (0,4,0), and would hide
+what they say wherever it sets the same property, so each such rule names an on toggle as well, at
+(0,5,1), and paints it as it paints an off one; the knob, which those rules leave alone, still says
+on. In Paper and Dusk an on switch keeps the edge it has off, drawn over the page rather than under
+the fill, because the edge is what their disabled and invalid rules redraw, and on their fills the
+change was not seen: Paper's dotted edge in its accent on the accent, its vermilion edge on the
+accent at 1.308:1, and Dusk's invalid edge on its signal at 1.576:1. In Blueprint and Dusk the
+keyboard on a switch draws an outline in the signal, since their field's focus, an edge and a faint
+ring, changed it by less than 3:1, and Dusk's on switch, whose checkbox glow outweighs the ring, not
+at all. Blueprint's knob is its ink taken halfway to black, since the ink stood out from the on fill
+by 2.715:1. Where a rule that reaches the toggle said `background` and meant a colour it says
+`background-color`: the checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on
+it in Paper and the disabled control in Blueprint and Dusk, each of which, once the toggle's own
+rules won, still cleared its knob. Under forced colours, which take a gradient out of
+`background-image` as the colour-adjust specification says for any image but a `url()`, the knob
+is an `::after` box in ButtonText, in HighlightText when on, placed by a logical margin; and on is
+the system's Highlight in every state, named at the weight of whichever of the disabled and invalid
+rules gives a fill, since that colour, which the system replaces with Canvas, would otherwise leave
+a HighlightText knob on it. Read right to left the knob's place is named again for `:dir(rtl)`, so
+the switch is mirrored, as a platform's is.
+
+`scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each appearance in turn on the
+playground's toggle in both renderers, and fails if the playground offers an appearance it did not
+measure. At rest, disabled, invalid and with the keyboard on it, off and on, in both reading
+orders, in an appearance's colours and again under forced colours, it fails unless the toggle is
+wider than it is tall with its ends rounded through half its height, its `::before` draws nothing,
+and its knob, found from the computed gradient and position or, under forced colours, the
+`::after` box, is at least half as wide as the pill is high inside its edges and lies inside it, at
+the start of the line when off and at the end when on; and unless only the keyboard state has the
+keyboard on it. In an appearance's colours it also fails unless the fill changes at rest and with
+the keyboard on it, and unless disabled and invalid are each painted otherwise than at rest, off
+against off and on against on, and paint on whatever they paint off; under forced colours, unless
+on is the system's Highlight and off is not. In an appearance's colours, at rest, it fails unless
+a transition with a duration moves the knob. Computed values that differ are not a difference
+anybody sees, so `scripts/toggle-seen-browser-test.mjs` then draws each toggle alone in its field,
+left to right, in every appearance, state and value, in an appearance's colours and under forced
+colours, and compares the pictures with numbers and with each other, never with a kept baseline
+([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)).
+It fails unless four in five of the pixels inside the knob's circle, its rim left out, stand out
+from the fill by 3:1, WCAG 1.4.11's figure for a part that says a state. It fails unless the
+keyboard on it changes, by 3:1, at least as many pixels on each side of the pill, the top, the
+bottom and either end, as a line a pixel wide along that side has: WCAG 2.4.13's contrast for a
+focus indicator, over half the area it asks for. And disabled and invalid must be seen: an off
+toggle changes at least as many pixels of its box by 2:1 as its straight edge is long, and an on one
+at least half as many as the off one. The 2:1 is measured, not taken from a standard: the on
+toggles that hid their state changed no pixel by more than 1.42:1 in Paper and 1.58:1 in Dusk, and
+the faintest change an appearance draws on purpose that it counts, Paper's invalid line from ink to
+vermilion, is 2.404:1. Where an appearance draws a state fainter than that on purpose, the check
+names the cell and fails if it is ever drawn plainly: Blueprint's disabled and invalid and Dusk's
+disabled in an appearance's colours, and under forced colours every appearance's invalid and the
+disabled of every appearance but Paper. It prints the smallest margin each question passed by.
+Contrasts from the stylesheets' hex values are given to three places and those read from pixels to
+two. Observed failing before the change in every appearance, renderer and state; and failing again
+with each part of the change taken back in turn: the forced-colours rules left at their old weight;
+the toggle made heavier than the field's rules; the three `background` rules; the on toggle taken
+out of the disabled and invalid rules, and out of the forced-colours on rule; the `::after` knob
+taken out, or left unmoved when on; the `:dir(rtl)` rules taken out; Paper's knob left out of its
+transition, with its colours still eased; Pop's on knob moved past the end of the pill; an
+appearance the pattern that finds them missed; Paper's and Dusk's on edge given back to the fill's
+colour, and Paper's drawn under the fill; the outline taken out; Blueprint's knob in its ink; the
+forced-colours on knob drawn in Highlight; Pop's on fill drawn in its knob's ink; a knob 3px
+across, a ring, or one a third hidden in the fill's colour; the keyboard drawn as a bar under the
+pill, as a crescent at one end, or as an outline one pixel wide in an appearance's colours; Paper's
+disabled edge drawn solid under forced colours; a cell named as faint drawn plainly; and a toggle
+left with the keyboard on it into the next state.
+
+*Residual:* the forced-colours knob is generated content on a form control with no native
+appearance, as the checkbox's tick is, and like the tick it is checked in Chromium alone. Under
+forced colours an invalid toggle is drawn as a valid one in every appearance, since the system
+replaces the colours that say invalid, and a disabled toggle as an enabled one in Pop, Blueprint
+and Dusk: no appearance names a colour for a disabled control there, GrayText or another. Paper's
+dotted edge is a style rather than a colour, so forced colours keep it, and a disabled toggle there
+is still seen as one; its field's message says invalid in words in every appearance. In their own
+colours Blueprint draws disabled and invalid, and Dusk disabled, fainter than 2:1, by design, so
+the drawn check reads nothing there and the computed comparison alone holds that an on toggle keeps
+them. The figures the drawn check holds are met with little to spare in places: the knob of an on
+switch stands out from its fill by 3.15:1 in Paper, 3.20:1 in Blueprint and 3.30:1 in Dusk, and
+Dusk's outline, drawn over the glow of an on switch, changes 207 of its pixels by 3:1, three fewer
+than the line two pixels wide that 2.4.13, a criterion at AAA, asks for; measured on 2026-12-21.
+An outline one pixel wide, antialiased round the ends, falls short of the check in an appearance's
+colours and meets it under forced colours.
+In Pop a toggle that is invalid and has the keyboard on it is drawn with the focus shadow when off
+and the invalid shadow when on, since the invalid rule names an on toggle above the focus rule; the
+outline is drawn either way, so the focus is seen, and the combination is not checked. Reduced
+motion is not checked here: every appearance stops every transition under it with a rule of its
+own, and the playground's stylesheet does too, so a toggle rule that lost there cannot be seen on
+that page. A checked checkbox outweighs the disabled and invalid rules as the toggle did, and in
+Pop, Blueprint and Dusk it still loses their fill, edge or shadow, measured in Chromium on
+`0.15.0`'s stylesheets; and in Dusk its glow outweighs the focus ring, so a checked checkbox with
+the keyboard on it is drawn as one without, its computed fill, edge, shadow and outline the same.
+That is D7's mechanism on another control, left as it is and recorded in risks and debt. The field's
+focus in Blueprint and Dusk, which every other control keeps, is measured only on the switch. The
+check reads one demo schema in Chromium, sets the disabled and invalid states, the value and the
+reading order itself, the way an appearance reads them, and does not look at a toggle under the
+pointer.
 
 ### D8. A field renders on a different step from the one it was authored on
 

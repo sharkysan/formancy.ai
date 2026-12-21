@@ -307,10 +307,14 @@ can see CSS. jsdom applies none, resolves no media queries and performs no
 layout — every box measures zero — so an inline style shadowing a media query and
 a `touch-action` that lived only in a theme both shipped through every other gate
 in one week. It loads the composed site after `pnpm build:web`, at four
-viewports, and asks Chromium for computed values and geometry. **Not
-screenshots**: the renderers ship no styling, so a pixel baseline would be
-testing demo CSS, and a baseline is a file somebody updates when it goes red
+viewports, and asks Chromium for computed values and geometry. **No pixel
+baseline**: the renderers ship no styling, so a baseline of them would be testing
+demo CSS, and a baseline is a file somebody updates when it goes red
 ([0102](docs/decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).
+Where a check reads pixels, as the switch's in the shipped themes does, it compares
+them with a number or with a picture taken in the same run, and the number says
+where it came from
+([0277](docs/decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)).
 It needs the Chromium download once: `pnpm exec playwright install chromium`.
 
 ## Conventions that live elsewhere

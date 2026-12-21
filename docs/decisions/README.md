@@ -213,7 +213,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0099](0099-coverage-is-reported-per-package-and-never-gated.md) | Coverage is reported per package, and gated nowhere | accepted |
 | [0100](0100-a-pane-boundary-is-dragged.md) | A pane boundary is dragged, and the row's template is a custom property | accepted |
 | [0101](0101-a-control-is-operable-without-a-theme.md) | A control owns what it needs in order to work; a theme owns how it looks | accepted |
-| [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md) | What jsdom cannot represent is checked in a real browser, and not with screenshots | accepted |
+| [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md) | What jsdom cannot represent is checked in a real browser, and not with screenshots | accepted; its *not screenshots* narrowed by 0277, which reads pixels against a number or a picture of the same run, and never against a kept baseline |
 | [0103](0103-a-theme-editor-edits-what-a-theme-declares.md) | A theme editor edits what a theme declares, discovered from its stylesheet | accepted |
 | [0104](0104-spec-4-opens-with-a-widget-not-a-type.md) | Spec 4 opens with two widgets and a property, not a type | accepted |
 | [0105](0105-templates-are-documents-with-examples.md) | Keep templates as documents with executable examples and an independent gallery | accepted |
@@ -377,3 +377,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0273](0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md) | A product page is dated by its own reading, and a daily check compares the release it names with its module's latest | accepted |
 | [0274](0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md) | An upgraded database checks a form's access as a new one does, and a start that cannot add the check is refused | accepted |
 | [0276](0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | accepted |
+| [0277](0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md) | Pixels are compared with a number or with a picture of the same run, never with a kept baseline | accepted |

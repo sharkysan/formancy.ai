@@ -10,6 +10,51 @@ later.
 
 ## Unreleased
 
+**Fixed: a field drawn with `widget: "toggle"` was drawn as a checkbox by every shipped theme, and
+by Pop as on while it was off, in every release from `0.2.0` through `0.15.0`.** Both renderers draw
+the toggle inside its field, where each theme's rules for a field's checkbox reach it, and they
+outweighed its own: they name the field and an attribute, (0,3,1), and the toggle's named its part
+alone, (0,2,0). So it was a square with the checkbox's tick, 28px in Pop, 20 in Blueprint and Paper
+and 22 in Dusk, measured in Chromium on `0.2.0`'s stylesheets and on `0.15.0`'s. In Blueprint, Dusk
+and Paper the checkbox's `background` also cleared the knob, which left an ordinary checkbox; in Pop
+the knob stayed, a dot filling the box while it was off, and slid almost wholly out of the box
+when it was turned on. `@formancy/themes` now names the toggle as the checkbox rules name it, a
+field and an input with one attribute, so it wins by coming after them. At that weight a toggle
+that is on also outweighs the field's disabled and invalid rules, so where one of them sets what
+the on toggle sets it names an on toggle as well. In Paper and Dusk an on switch keeps the edge it
+has off, drawn over the page, because that edge is what disabled and invalid redraw and on their
+fills the change was not seen: Paper's dotted edge in its accent on the accent, its vermilion on
+the accent at 1.308:1, Dusk's invalid colour on its signal at 1.576:1. In Blueprint and Dusk the
+keyboard on a switch now draws an outline: their focus, an edge in the signal and a faint ring,
+changed it by less than 3:1, and Dusk's on switch not at all. Blueprint's knob is darker, since
+its ink stood out from the on fill by 2.715:1. A checked checkbox still loses the disabled and
+invalid paint in Pop, Blueprint and Dusk, and in Dusk shows no focus, as before; that is recorded
+rather than changed here. Where a rule that reaches the toggle said `background` and meant a
+colour, it now says `background-color`, since the shorthand also clears the image the knob is drawn
+in: the checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on it in Paper, and
+the disabled control in Blueprint and Dusk. That last gives a disabled control back what it draws
+in its background: the arrow of a disabled select in Blueprint and Dusk and of a disabled typeahead
+in Dusk, measured in Chromium, which Dusk's have lacked since `0.2.0` and Blueprint's select since
+it first drew one, in `0.14.0`, read from each release's stylesheets; and the calendar and clock
+icons of a disabled date or time input on iOS in those two, found by reading, since Chromium never
+applies that rule. Under forced colours the knob is now a box of its own, an `::after` in the
+system's colours: forced colours take a gradient out of a background, so until now the fill alone
+said on or off there. And a form read right to left mirrors the switch, off at the right and on at
+the left. `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each theme on the
+playground's toggle in both renderers and asks Chromium, at rest, disabled, invalid and with the
+keyboard on it, off and on, in both reading orders and again under forced colours, for a pill with
+no tick whose knob is at least half its height across and lies inside it at the side that says
+which. In a theme's colours it also asks that disabled and invalid are painted the same off as on
+and that the knob glides; under forced colours, that on is the system's Highlight.
+`scripts/toggle-seen-browser-test.mjs` then draws each toggle and reads the pictures against
+numbers and against each other, never against a kept one (0277): four in five of the knob's pixels
+against its fill at 3:1, the keyboard on it changing every side of the pill by 3:1, and disabled
+and invalid seen on an off toggle and at least half as plainly on an on one, naming each cell a
+theme draws fainter than that on purpose. It prints the smallest margin each passed by. The first
+failed in every theme before the change, and the second with each part of the change taken back
+(hazard D7b). The README's themes picture is
+taken again, with the switch in it.
+
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
 default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before
 the merge. Its defaults also offer to commit tests and fixes to the branch. `.coderabbit.yaml` now

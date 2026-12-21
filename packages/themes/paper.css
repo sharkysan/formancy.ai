@@ -375,10 +375,13 @@
   scale: 1;
 }
 
+/* `background-color` and not `background`: a toggle is this checkbox too, and draws its
+   knob in `background-image`, which the shorthand clears. With the keyboard on it, it
+   lost its knob. */
 [data-formancy-theme='paper'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):focus-visible {
   outline: 2px solid var(--fm-accent);
   outline-offset: 3px;
-  background: transparent;
+  background-color: transparent;
 }
 
 /* Hover and press, as a register mark rather than a glow. The text controls'
@@ -1131,8 +1134,17 @@
 /* `widget: "toggle"` — the same checkbox, drawn as a switch.
    Still `input[type=checkbox]` and still role `checkbox`: ARIA's switch means a
    control that takes effect when you operate it, and a form field sets a value
-   submitted later. So this is paint, which is the only thing a widget may be. */
-[data-formancy-theme='paper'] [data-formancy-part='toggle'] {
+   submitted later. So this is paint, which is the only thing a widget may be.
+
+   Named as the field's checkbox rules name it, a field and an input with one
+   attribute, because both renderers draw the toggle inside its field, where each of
+   those rules reaches it and the rule every control shares does too. Named by its
+   part alone it weighed less than either, and was drawn as the checkbox it is, a
+   square with a tick, from 0.2.0 to 0.15.0 (D7b). At their weight it wins by coming
+   after them. Not more: a field's invalid and disabled rules weigh less than this
+   one's `:checked` already, so where one of them sets what `:checked` sets, it names
+   a toggle that is on itself. */
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
   appearance: none;
   flex: none;
   box-sizing: content-box;
@@ -1154,31 +1166,66 @@
   transition: background-color 120ms ease, background-position 120ms ease, border-color 120ms ease;
 }
 
-[data-formancy-theme='paper'] [data-formancy-part='toggle']::before {
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']::before {
   content: none;
 }
 
-[data-formancy-theme='paper'] [data-formancy-part='toggle']:checked {
-  border-color: var(--fm-accent);
+/* On, the fill is the accent and the edge stays the ink it is off, drawn over the page
+   rather than under the fill. The edge is what a state redraws, dotted when disabled
+   and vermilion when invalid, and in the accent on the accent, or in vermilion on it at
+   1.308:1, neither was seen on a switch that was on (D7b). */
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
+  background-clip: padding-box;
   background-color: var(--fm-accent);
   background-position: 1rem 0;
 }
 
+/* And the other reading order, where a switch is mirrored, off at the right and on at
+   the left, as a platform's is. CSS has no logical `background-position`, so the knob's
+   place is named again, each where the other was. */
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:dir(rtl) {
+  background-position: 1rem 0;
+}
+
+[data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:dir(rtl):checked {
+  background-position: 0 0;
+}
+
 /* On or off said by position as well as colour, because a switch that says it only
    in colour is one a person who cannot see the colour cannot read. Under
-   forced-colors the system's own pair carries it. */
+   forced-colors the system's own pair carries it, and the knob is a box of its own:
+   forced colours take a gradient out of `background-image`, so the knob drawn there
+   was not drawn at all, and the fill alone said on or off (D7b). The image is taken
+   away here too, so a browser that kept it would not draw two. `::after` is free on
+   an input, and its margin is logical, so the box mirrors with the reading order.
+
+   On is Highlight in every state: this appearance's disabled and invalid rules
+   redraw an edge and give no fill that could stand above it. */
 @media (forced-colors: active) {
-  [data-formancy-theme='paper'] [data-formancy-part='toggle'] {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     border-color: ButtonBorder;
-    background-image: radial-gradient(circle at 0.5625rem 50%, ButtonText 0.40625rem, transparent 0.40625rem);
+    background-image: none;
   }
-  [data-formancy-theme='paper'] [data-formancy-part='toggle']:checked {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']::after {
+    content: '';
+    display: block;
+    width: 0.8125rem;
+    height: 0.8125rem;
+    margin: 0.15625rem;
+    border-radius: 50%;
+    background-color: ButtonText;
+  }
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked {
     background-color: Highlight;
+  }
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked::after {
+    margin-inline-start: 1.15625rem;
+    background-color: HighlightText;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-formancy-theme='paper'] [data-formancy-part='toggle'] {
+  [data-formancy-theme='paper'] [data-formancy-part='field'] input[data-formancy-part='toggle'] {
     transition: none;
   }
 }
