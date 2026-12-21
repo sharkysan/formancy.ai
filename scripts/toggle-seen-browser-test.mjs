@@ -1,3 +1,5 @@
+import { FOCUS, STATE, installReader, lineAlong } from './seen-in-pixels.mjs'
+
 /**
  * Whether what a toggle's state says can be seen, read from what Chromium draws rather than from the
  * computed values `toggle-browser-test.mjs` compares. A computed value that differs is not a
@@ -55,8 +57,6 @@
 const AROUND = 8
 const KNOB = 3
 const KNOB_COVER = 0.8
-const FOCUS = 3
-const STATE = 2
 
 /**
  * The cells, a theme and a state, where a state is drawn fainter than 2:1 on purpose, so that an off
@@ -146,22 +146,8 @@ function putBack({ held, sheets, order }) {
  * its inside, and, against rest, how many pixels of the toggle's box change by 2:1 and how many
  * on each side of the pill change by 3:1.
  */
-async function analyse({ shots, jobs, KNOB, STATE, FOCUS }) {
-  const pixels = async (png) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${png}`
-    await image.decode()
-    const canvas = new OffscreenCanvas(image.width, image.height)
-    const context = canvas.getContext('2d')
-    context.drawImage(image, 0, 0)
-    return context.getImageData(0, 0, image.width, image.height)
-  }
-  const channel = (value) => ((value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-  const luminance = ({ data, width }, x, y) => {
-    const at = (Math.floor(y) * width + Math.floor(x)) * 4
-    return 0.2126 * channel(data[at]) + 0.7152 * channel(data[at + 1]) + 0.0722 * channel(data[at + 2])
-  }
-  const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+async function analyse({ shots, jobs, KNOB }) {
+  const { picture: pixels, luminance, contrast, changes } = globalThis.seenInPixels
   const results = {}
   for (const job of jobs) {
     const picture = await pixels(shots[job.key])
@@ -179,18 +165,9 @@ async function analyse({ shots, jobs, KNOB, STATE, FOCUS }) {
     }
     const result = { knob: contrast(luminance(picture, job.knob.x, job.knob.y), fill), cover: inside === 0 ? 0 : standing / inside }
     if (job.rest !== null) {
-      const rest = await pixels(shots[job.rest])
-      const { left, top, right, bottom } = job.box
-      const half = (bottom - top) / 2
-      let inBox = 0
-      const sides = { top: 0, bottom: 0, start: 0, end: 0 }
-      for (let y = 0; y < picture.height; y++) {
-        for (let x = 0; x < picture.width; x++) {
-          const step = contrast(luminance(picture, x, y), luminance(rest, x, y))
-          if (step >= FOCUS) sides[x + 0.5 < left + half ? 'start' : x + 0.5 > right - half ? 'end' : y + 0.5 < top + half ? 'top' : 'bottom']++
-          if (step >= STATE && x + 0.5 >= left && x + 0.5 < right && y + 0.5 >= top && y + 0.5 < bottom) inBox++
-        }
-      }
+      // The toggle's own box: a state here is drawn on the pill, and nothing a theme draws around it
+      // says disabled or invalid.
+      const { inBox, sides } = changes(picture, await pixels(shots[job.rest]), { shape: 'pill', box: job.box })
       Object.assign(result, { inBox, sides })
     }
     results[job.key] = result
@@ -255,9 +232,7 @@ async function draw(page, { themes, states, measured, toggles }) {
               knob: { x: origin.x + box.left + reading.knob.centre, y: middle, radius: reading.knob.radius },
               fill: { x: origin.x + box.left + (reading.room - reading.knob.centre), y: middle },
               box: { left: origin.x, top: origin.y, right: origin.x + box.width, bottom: origin.y + box.height },
-              // A line a pixel wide along each side: the straight top and bottom, and a half-circle
-              // at either end.
-              line: { top: box.width - box.height, bottom: box.width - box.height, start: (Math.PI * box.height) / 2, end: (Math.PI * box.height) / 2 },
+              line: lineAlong('pill', box),
               edge: box.width - box.height,
             })
           }
@@ -350,7 +325,8 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
   const reader = await browser.newPage()
   let results
   try {
-    results = await reader.evaluate(analyse, { shots, jobs, KNOB, STATE, FOCUS })
+    await reader.evaluate(installReader, { FOCUS, STATE })
+    results = await reader.evaluate(analyse, { shots, jobs, KNOB })
   } finally {
     await reader.close()
   }

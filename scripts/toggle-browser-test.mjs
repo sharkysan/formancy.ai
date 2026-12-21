@@ -1,8 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { seen } from './toggle-seen-browser-test.mjs'
+import { themeNames } from './shipped-themes.mjs'
 
 /**
  * A field drawn with `widget: "toggle"` is a switch, in every shipped theme, on both renderers'
@@ -55,16 +52,6 @@ import { seen } from './toggle-seen-browser-test.mjs'
  * and whether the switch *reads* as one, a judgement of the eye that a shape, a knob and a fill only
  * approach.
  */
-const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-/** The form themes, by the name each scopes itself to, as `select-arrow-browser-test.mjs` finds them. */
-function themeNames() {
-  const directory = join(repo, 'packages', 'themes')
-  return readdirSync(directory)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => /\[data-formancy-theme='([a-z-]+)'\]/.exec(readFileSync(join(directory, name), 'utf8'))?.[1])
-    .filter((name) => name !== undefined)
-}
 
 /** The states a theme paints a toggle in with rules of its own, in the order they are measured. */
 const STATES = ['at rest', 'disabled', 'invalid', 'with the keyboard on it']
@@ -321,6 +308,14 @@ export async function checkToggleSwitch(browser, url, check) {
           if (painted !== resting.off.look[part] && entry.on.look[part] !== painted) {
             found.push(`its ${part} is ${painted} off and ${entry.on.look[part]} on, so the ${entry.state} rule does not reach it on`)
           }
+        }
+        /*
+         * And an on toggle casts the shadow an off one does. A shadow is what says a control is lit or
+         * raised, and the state draws its own there, Dusk's ring and Pop's pink, or takes it away; the
+         * knob and the fill say on. Dusk's disabled switch kept the glow of a lit one.
+         */
+        if (entry.on.look.shadow !== entry.off.look.shadow) {
+          found.push(`on, it casts ${entry.on.look.shadow}, and off ${entry.off.look.shadow}: being on casts a shadow over being ${entry.state}`)
         }
       }
       check(`${where(entry)} ${entry.state}, is a switch`, found.length === 0 ? null : found.join('; '))

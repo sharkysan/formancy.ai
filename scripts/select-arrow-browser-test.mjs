@@ -1,6 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { themeNames } from './shipped-themes.mjs'
 
 /**
  * A select, and a typeahead, draws its arrow inside the room it keeps for it, in every shipped theme
@@ -28,20 +26,6 @@ import { fileURLToPath } from 'node:url'
  * image, and each of its layers lies inside the padding at the control's end. Where a layer lies is
  * resolved by the browser, not read from the stylesheet's wording.
  */
-const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-/**
- * The form themes, by the name each scopes itself to: a stylesheet that says
- * `[data-formancy-theme='…']` is one a host can choose, as `apps/docs/src/themes.test.ts` tells
- * them apart. A new theme is held here the moment it exists.
- */
-function themeNames() {
-  const directory = join(repo, 'packages', 'themes')
-  return readdirSync(directory)
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => /\[data-formancy-theme='([a-z-]+)'\]/.exec(readFileSync(join(directory, name), 'utf8'))?.[1])
-    .filter((name) => name !== undefined)
-}
 
 /**
  * The themes whose typeahead draws no arrow by design, each with the reason its stylesheet gives. A
@@ -129,12 +113,19 @@ export async function checkSelectArrow(browser, url, check) {
     await page.waitForSelector('[data-formancy-part="field"] select', { timeout: 30_000 })
     const { sheets, measured } = await page.evaluate(measure, themes)
     // One sheet per renderer, in the order the page draws them, as the signature case reads them.
-    check('both renderers draw a select on the playground', sheets === 2 ? null : `${String(sheets)} sheets hold a select, expected one per renderer`)
+    check(
+      'the playground’s selects and typeaheads lie on two sheets, one per renderer',
+      sheets === 2 ? null : `${String(sheets)} sheets hold one, expected one per renderer`,
+    )
+    // Each kind on each sheet: a sheet that holds only a typeahead holds two sheets up and asks a
+    // select nothing.
     for (const sheet of [0, 1]) {
-      check(
-        `${sheet === 0 ? 'React' : 'Angular'} draws a typeahead on the playground`,
-        measured.some((entry) => entry.kind === 'typeahead' && entry.sheet === sheet) ? null : 'no enabled typeahead in a field on its sheet',
-      )
+      for (const kind of ['select', 'typeahead']) {
+        check(
+          `${sheet === 0 ? 'React' : 'Angular'} draws a ${kind} on the playground`,
+          measured.some((entry) => entry.kind === kind && entry.sheet === sheet) ? null : `no enabled single ${kind} in a field on its sheet`,
+        )
+      }
     }
     const unknown = Object.keys(NO_TYPEAHEAD_ARROW).filter((theme) => !themes.includes(theme))
     check('every theme named as drawing no typeahead arrow is one measured', unknown.length === 0 ? null : `${unknown.join(', ')} named and not measured`)
