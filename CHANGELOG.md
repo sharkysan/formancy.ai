@@ -10,6 +10,18 @@ later.
 
 ## Unreleased
 
+**Changed, on formancy.ai: Formancy Health's product page names 0.2.0, released on 2026-12-21.**
+That release reads forms of spec version 1 to 7, where 0.1.0 read 1 to 4, so it reads the version
+7 that formancy 0.15.0's admin writes, and carries such properties as help texts, example answers
+and defaults into the Questionnaire. It attaches a PDF the host declares PDF/A-2b, naming Formancy
+Report 0.3.0's Node renderer as what drew it, when the PDF's own metadata says it is one, and
+refuses any other PDF declared PDF/A. That check reads what the PDF says of itself and does not
+prove it conforms; veraPDF judges the synthetic corpus's letter alone. The page, read from 0.1.0's
+`main`, said neither, and linked a heading of its README that 0.2.0 renamed; it now says both and
+links the new one. The check `product-pages.yml` runs each morning compares the page with that
+release. No `@formancy/*` package changes
+([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
+
 **Fixed, on formancy.ai: the daily product-page check reads each page's release from its file,
 and the served page only where the site lets it.** Its first run on GitHub's runners, on
 2026-12-21, said all three pages named no release, while each served the release its file
