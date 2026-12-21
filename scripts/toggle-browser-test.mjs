@@ -72,7 +72,7 @@ const BOTH = 'disabled and invalid'
  * as live beside a disabled box. A theme named here fails once the two are the same.
  */
 const OWN_EDGE = {
-  dusk: 'a switch keeps the edge it has off in every state, never the signal (D7b), so disabled it has a disabled control’s; a chosen box’s edge was the signal, and is drawn dim',
+  dusk: 'a switch keeps the edge it has off in every state, never the signal (D7b), so disabled it has a disabled control’s; a chosen box’s edge was the signal, and is drawn in the muted ink',
 }
 
 /**

@@ -1,4 +1,4 @@
-import { FOCUS, INK, STATE, installReader } from './seen-in-pixels.mjs'
+import { COUNTED, FOCUS, INK, STATE, installReader } from './seen-in-pixels.mjs'
 
 /**
  * Pictures of one control on the playground, each taken with the premises it was taken under, and
@@ -146,7 +146,7 @@ async function analyse({ shots, jobs }) {
 export async function readPictures(browser, { shots, jobs }) {
   const reader = await browser.newPage()
   try {
-    await reader.evaluate(installReader, { FOCUS, STATE, INK })
+    await reader.evaluate(installReader, { FOCUS, STATE, INK, COUNTED })
     return await reader.evaluate(analyse, { shots, jobs })
   } finally {
     await reader.close()

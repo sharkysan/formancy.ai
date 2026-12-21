@@ -1,5 +1,5 @@
 import { ATTEMPTS, readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { edgeProblems, keptProblems } from './disabled-and-invalid.mjs'
+import { FIELD_QUESTIONS, FIELD_STATES, asked, bothChecks } from './disabled-and-invalid.mjs'
 import { chosenProblems, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
@@ -56,27 +56,15 @@ import { themeNames } from './shipped-themes.mjs'
 /** The states a step is drawn in, in the order they are measured. */
 const STATES = ['at rest', 'disabled', 'invalid', 'disabled and invalid', 'with the keyboard on it', 'invalid, with the keyboard on it']
 
-/** The states that are the field's, not the keyboard's: each is asked whether it is seen and whether chosen still is. */
-const FIELD_STATES = ['disabled', 'invalid', 'disabled and invalid']
-
 /**
- * What is asked of a state: what it is read against, and what the difference between the two says. A
- * step both disabled and invalid is read against each alone, so it shows both, and against at rest,
- * so it does not pass by being drawn as at rest while each alone is seen. The keyboard's states are
- * read against the same state without it.
+ * What is asked of a state: the field's, as `disabled-and-invalid.mjs` asks them of every control both
+ * can be, and the keyboard's, each read against the same state without it.
  */
 const QUESTIONS = [
-  { state: 'disabled', against: 'at rest', shows: 'disabled' },
-  { state: 'invalid', against: 'at rest', shows: 'invalid' },
-  { state: 'disabled and invalid', against: 'at rest', shows: 'disabled and invalid' },
-  { state: 'disabled and invalid', against: 'invalid', shows: 'disabled' },
-  { state: 'disabled and invalid', against: 'disabled', shows: 'invalid' },
+  ...FIELD_QUESTIONS,
   { state: 'with the keyboard on it', against: 'at rest', shows: 'the keyboard' },
   { state: 'invalid, with the keyboard on it', against: 'invalid', shows: 'the keyboard' },
 ]
-
-/** A question's name, and its cell's on the faint list after the theme: the state, and what it is read against where that is not at rest. */
-const asked = ({ state, against }) => (against === 'at rest' ? state : `${state} against ${against}`)
 
 /** Whether a question is the keyboard's. */
 const keyboard = ({ state }) => state.endsWith('with the keyboard on it')
@@ -308,17 +296,7 @@ async function computedChecks(page, { themes, check, renderer }) {
           const problems = paintProblems(readings, { state, against, why })
           check(`${theme}, ${renderer(at)}’s rating step, ${asked(question)}, is painted so, off and on`, problems.length === 0 ? null : problems.join('; '))
         }
-        const paintOf = (state, value) => readings[`${state} ${value}`].paint
-        const edge = edgeProblems(paintOf)
-        check(
-          `${theme}, ${renderer(at)}’s rating step, disabled and invalid, takes the edge invalid draws, off and on`,
-          edge.length === 0 ? null : edge.join('; '),
-        )
-        const kept = keptProblems(paintOf)
-        check(
-          `${theme}, ${renderer(at)}’s rating step, disabled and invalid, keeps what each draws alone, off and on`,
-          kept.length === 0 ? null : kept.join('; '),
-        )
+        bothChecks((state, value) => readings[`${state} ${value}`].paint, `${theme}, ${renderer(at)}’s rating step`, check)
         const problems = paintProblems(readings, {
           state: 'invalid under the pointer',
           against: 'at rest under the pointer',
@@ -407,7 +385,7 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs })
   const byKey = new Map(jobs.map((job) => [job.key, job]))
-  const margins = { focus: [], seen: [], plainly: [], chosen: [], faint: [] }
+  const margins = { focus: [], seen: [], plainly: [], chosen: [], decisive: [], faint: [] }
   for (const [at, names] of found.entries()) {
     if (names.length === 0) continue
     for (const theme of themes) {

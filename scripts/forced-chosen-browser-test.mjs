@@ -25,14 +25,17 @@ import { themeNames } from './shipped-themes.mjs'
  * chosen control is asked to paint a part, in a colour other than the ground it stands on, that the
  * same control not chosen does not paint so: its own fill, edge and outline, its `::before` and
  * `::after` where they are drawn, and a rating step's number's colour. A disabled checkbox, radio or
- * switch is asked to paint every part it paints in the system's GrayText, chosen and not. And a
+ * switch is asked to paint every part it paints in the system's GrayText, chosen and not, and so is
+ * one invalid as well, whose theme's rule for the two together in its own colours must not reach
+ * forced colours: Pop's pink edge for a box both outweighs its GrayText, and is kept to Pop's
+ * colours by a media query nothing else would fail for losing. And a
  * field is asked to say invalid with an edge of its own where its theme is named in `EDGED` as
  * doing so, and not elsewhere. Then what is drawn, since a computed value that differs is not a
  * difference anybody sees (0277), by the thresholds `seen-in-pixels.mjs` holds for every check that
  * reads a control's pixels: chosen changes, by 2:1, at least as many pixels as a line a pixel wide
  * along one side of the control has, against the same control not chosen; the keyboard on a chosen
- * one changes every side by 3:1 over such a line; and disabled and invalid change a chosen one by
- * 2:1 over a line along a side, and at least half as many pixels as they change one not chosen.
+ * one changes every side by 3:1 over such a line; and disabled, invalid and both change a chosen one
+ * by 2:1 over a line along a side, and at least half as many pixels as they change one not chosen.
  *
  * A chosen rating step's number was drawn in HighlightText, white on the step's Highlight; but under
  * forced colours the browser draws a plate of Canvas behind every text it adjusts, so the number was
@@ -63,7 +66,10 @@ import { themeNames } from './shipped-themes.mjs'
 const CONTROLS = ['radio option', 'checkbox option', 'checkbox', 'matrix option', 'rating step', 'toggle']
 
 /** The states a chosen control is drawn in besides at rest. Not the switch's, which are D7b's. */
-const STATES = ['with the keyboard on it', 'disabled', 'invalid']
+const STATES = ['with the keyboard on it', 'disabled', 'invalid', 'disabled and invalid']
+
+/** The states a control is disabled in, each asked whether it is painted in GrayText. */
+const DISABLED = ['disabled', 'disabled and invalid']
 const STATED = CONTROLS.filter((name) => name !== 'toggle')
 
 /** The controls chosen in the system's pair, Highlight behind HighlightText, whose text is read for its ink. */
@@ -90,12 +96,17 @@ const FAINT = {
   'pop disabled': GREY,
   'blueprint disabled': GREY,
   'dusk disabled': GREY,
+  // Invalid as well, disabled's GrayText is all that is drawn, and invalid is said as it is alone.
+  'pop disabled and invalid': GREY,
+  'blueprint disabled and invalid': GREY,
+  'dusk disabled and invalid': GREY,
 }
 
 /** A state a control does not draw under forced colours, in any theme. Each fails once it is drawn plainly. */
 const UNDRAWN = {
   'rating step disabled': 'a rating step draws no disabled under forced colours, recorded in risks and debt',
   'rating step invalid': 'a rating step draws no invalid under forced colours, recorded in risks and debt',
+  'rating step disabled and invalid': 'a rating step draws neither under forced colours, recorded in risks and debt',
 }
 
 /** The themes whose field says invalid with an edge of its own, which forced colours keep. */
@@ -170,12 +181,16 @@ function installForm() {
 function installCells() {
   const { kinds, fieldOf } = globalThis.forcedChosen
 
+  /** Whether a state is disabled, and whether it is invalid: the two together are both. */
+  const disabledIn = (state) => state === 'disabled' || state === 'disabled and invalid'
+  const invalidIn = (state) => state === 'invalid' || state === 'disabled and invalid'
+
   /** One control in one theme, state and value, as a theme reads them, the keyboard on it only in the keyboard state. */
   function set(name, control, { theme, state, chosen }, all) {
     for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
     kinds[name].prepare?.(control)
-    control.disabled = state === 'disabled'
-    fieldOf(control).setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
+    control.disabled = disabledIn(state)
+    fieldOf(control).setAttribute('data-state', invalidIn(state) ? 'invalid' : 'valid')
     if (state === 'with the keyboard on it') control.focus()
     else if (all.includes(document.activeElement)) document.activeElement.blur()
     kinds[name].choose(control, chosen)
@@ -189,7 +204,7 @@ function installCells() {
     if (kinds[name].chosen(control) !== chosen) premises.push(`it is not ${chosen ? '' : 'un'}chosen alone, so it was not the value measured`)
     if (state === 'with the keyboard on it' && !control.matches(':focus-visible')) premises.push('the keyboard on it does not show as :focus-visible')
     if (state !== 'with the keyboard on it' && control.matches(':focus')) premises.push('it has the keyboard on it, so it was not the state measured')
-    if (control.disabled !== (state === 'disabled') || fieldOf(control).getAttribute('data-state') !== (state === 'invalid' ? 'invalid' : 'valid'))
+    if (control.disabled !== disabledIn(state) || fieldOf(control).getAttribute('data-state') !== (invalidIn(state) ? 'invalid' : 'valid'))
       premises.push('its disabled or its field’s data-state is not the state measured')
     return premises
   }
@@ -305,7 +320,7 @@ function installRating() {
   }
 }
 
-/** The computed half: each control's paint, and its field's edges, at rest, disabled and invalid, chosen and not, in each theme. Runs in the page. */
+/** The computed half: each control's paint, and its field's edges, at rest, disabled, invalid and both, chosen and not, in each theme. Runs in the page. */
 function measure({ themes, names }) {
   const { controlsOf, hold, set, premisesOf, paintOf, fieldEdgesOf } = globalThis.forcedChosen
   const system = Object.fromEntries(
@@ -330,7 +345,7 @@ function measure({ themes, names }) {
           const control = sheet[name]
           if (control === null) continue
           const readings = {}
-          for (const state of ['at rest', 'disabled', 'invalid']) {
+          for (const state of ['at rest', 'disabled', 'invalid', 'disabled and invalid']) {
             for (const chosen of [false, true]) {
               set(name, control, { theme, state, chosen }, all)
               readings[`${state} ${chosen ? 'on' : 'off'}`] = {
@@ -428,7 +443,7 @@ function stateChecks({ results, jobs, premises, margins, check }, { where, named
 async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs: [...jobs.values()] })
-  const margins = { chosen: [], legible: [], focus: [], seen: [], plainly: [], faint: [] }
+  const margins = { chosen: [], legible: [], focus: [], seen: [], plainly: [], decisive: [], faint: [] }
   for (const [at, names] of found.entries()) {
     for (const name of names) {
       for (const theme of themes) {
@@ -494,14 +509,18 @@ function computedProblems({ readings, name }, system) {
   /*
    * Disabled, a box, a circle or a switch is painted in the system's colour for it, GrayText,
    * every part of it, chosen and not: the fill and the muted text that say it in a theme's colours
-   * are replaced, and a switch that is on kept the Highlight that says on as if it were live.
+   * are replaced, and a switch that is on kept the Highlight that says on as if it were live. And so
+   * invalid as well, where a rule a theme writes for the two together in its own colours, Pop's pink
+   * edge, would outweigh the GrayText if it reached forced colours.
    */
-  const grey = GREYED.includes(name) ? lost('disabled') : null
-  for (const value of grey === null ? [] : ['off', 'on']) {
-    const paint = Object.entries(readings[`disabled ${value}`].paint)
-    if (!paint.some(([part]) => part.endsWith('edge'))) grey.push(`${value}, it paints no edge`)
-    for (const [part, colour] of paint.filter(([, colour]) => !colour.endsWith(system.GrayText)))
-      grey.push(`${value}, its ${part} is ${colour}, not the system's GrayText, ${system.GrayText}`)
+  const grey = GREYED.includes(name) ? Object.fromEntries(DISABLED.map((state) => [state, lost(state)])) : {}
+  for (const [state, found] of Object.entries(grey)) {
+    for (const value of ['off', 'on']) {
+      const paint = Object.entries(readings[`${state} ${value}`].paint)
+      if (!paint.some(([part]) => part.endsWith('edge'))) found.push(`${value}, it paints no edge`)
+      for (const [part, colour] of paint.filter(([, colour]) => !colour.endsWith(system.GrayText)))
+        found.push(`${value}, its ${part} is ${colour}, not the system's GrayText, ${system.GrayText}`)
+    }
   }
   return { chosen, grey }
 }
@@ -521,7 +540,8 @@ async function computedChecks(page, { themes, check, renderer }) {
     const named = `${theme}, ${renderer(sheet)}’s ${name}, under forced colours,`
     const { chosen, grey } = computedProblems(entry, system)
     check(`${named} is painted chosen`, chosen.join('; ') || null)
-    if (grey !== null) check(`${named} is painted disabled in GrayText, chosen and not`, grey.join('; ') || null)
+    for (const [state, found] of Object.entries(grey))
+      check(`${named} is painted disabled in GrayText${state === 'disabled' ? '' : ', invalid as well'}, chosen and not`, found.join('; ') || null)
     if (LEGIBLE.includes(name))
       check(`${named} chosen, is the system's Highlight with its text in HighlightText`, pairProblems(readings['at rest on'].paint, system))
     // Once a sheet, by the field of its radio option: whether the field says invalid on its edge.
@@ -542,7 +562,7 @@ async function computedChecks(page, { themes, check, renderer }) {
 }
 
 export async function checkForcedChosen(browser, url, check) {
-  console.log('\na chosen control under forced colours in every theme, its text, the keyboard on it and disabled — 1180×820')
+  console.log('\na chosen control under forced colours in every theme, its text, the keyboard on it, disabled and both — 1180×820')
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })

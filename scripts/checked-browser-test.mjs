@@ -1,5 +1,5 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { edgeProblems, keptProblems } from './disabled-and-invalid.mjs'
+import { FIELD_QUESTIONS, FIELD_STATES, asked, bothChecks } from './disabled-and-invalid.mjs'
 import { chosenProblems, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
@@ -74,28 +74,11 @@ import { themeNames } from './shipped-themes.mjs'
 /** The states a theme paints a control in with rules of its own, in the order they are measured. */
 const STATES = ['at rest', 'disabled', 'invalid', 'disabled and invalid', 'with the keyboard on it']
 
-/**
- * What is asked of a state: what it is read against, and what the difference between the two says. A
- * control both disabled and invalid is read against each alone, so it shows both, and against at
- * rest, so it does not pass by being drawn as at rest while each alone is seen.
- */
-const QUESTIONS = [
-  { state: 'disabled', against: 'at rest', shows: 'disabled' },
-  { state: 'invalid', against: 'at rest', shows: 'invalid' },
-  { state: 'disabled and invalid', against: 'at rest', shows: 'disabled and invalid' },
-  { state: 'disabled and invalid', against: 'invalid', shows: 'disabled' },
-  { state: 'disabled and invalid', against: 'disabled', shows: 'invalid' },
-  { state: 'with the keyboard on it', against: 'at rest', shows: 'the keyboard' },
-]
-
-/** A question's name, and its cell's on the faint list after the theme: the state, and what it is read against where that is not at rest. */
-const asked = ({ state, against }) => (against === 'at rest' ? state : `${state} against ${against}`)
+/** What is asked of a state: the field's, as `disabled-and-invalid.mjs` asks them of every control both can be, and the keyboard's. */
+const QUESTIONS = [...FIELD_QUESTIONS, { state: 'with the keyboard on it', against: 'at rest', shows: 'the keyboard' }]
 
 /** Whether a question is the keyboard's. */
 const keyboard = ({ state }) => state === 'with the keyboard on it'
-
-/** The states that are the field's, not the keyboard's: in each, a control chosen is told from it not chosen. */
-const FIELD_STATES = ['disabled', 'invalid', 'disabled and invalid']
 
 /** The controls read on each sheet, by name, in the order they are read. */
 const CONTROLS = ['checkbox', 'checkbox option', 'radio option']
@@ -436,7 +419,7 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs })
   const byKey = new Map(jobs.map((job) => [job.key, job]))
-  const margins = { focus: [], seen: [], plainly: [], chosen: [], faint: [] }
+  const margins = { focus: [], seen: [], plainly: [], chosen: [], decisive: [], faint: [] }
   for (const [at, names] of found.entries()) {
     for (const name of names) {
       for (const theme of themes) {
@@ -498,11 +481,7 @@ async function computedChecks(page, { themes, check, renderer }) {
       const found = paintProblems(readings, question)
       check(`${named}, ${asked(question)}, is painted so, off and on`, found.length === 0 ? null : found.join('; '))
     }
-    const paintOf = (state, value) => readings[`${state} ${value}`].look
-    const edge = edgeProblems(paintOf)
-    check(`${named}, disabled and invalid, takes the edge invalid draws, off and on`, edge.length === 0 ? null : edge.join('; '))
-    const kept = keptProblems(paintOf)
-    check(`${named}, disabled and invalid, keeps what each draws alone, off and on`, kept.length === 0 ? null : kept.join('; '))
+    bothChecks((state, value) => readings[`${state} ${value}`].look, named, check)
   }
   const matrix = await page.evaluate(matrixChips, { themes })
   // A matrix option is asked about only where the playground draws one: so it must, on both sheets.

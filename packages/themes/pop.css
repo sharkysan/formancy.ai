@@ -25,6 +25,8 @@
   --fm-mint: #2ee6a6;
   --fm-invalid: #d6003a;
   --fm-invalid-wash: #ffe4ec;
+  /* The fill every disabled control lies flat on. */
+  --fm-disabled-wash: #f1ede3;
 
   --fm-sans: 'Archivo', 'Archivo Variable', 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --fm-line: 2.5px solid var(--fm-ink);
@@ -322,7 +324,7 @@
    control has, and the tick, the dot or the knob still says chosen. */
 [data-formancy-theme='pop'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']):disabled,
 [data-formancy-theme='pop'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):checked:disabled {
-  background-color: #f1ede3;
+  background-color: var(--fm-disabled-wash);
   color: var(--fm-muted);
   box-shadow: none;
   cursor: not-allowed;
@@ -622,7 +624,7 @@
 @media (forced-colors: none) {
   [data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled {
     border-color: var(--fm-pink);
-    background-color: #f1ede3;
+    background-color: var(--fm-disabled-wash);
     box-shadow: none;
   }
 }
@@ -2297,7 +2299,7 @@
 @media (forced-colors: none) {
   [data-formancy-theme='pop'] [data-formancy-part='rating-step']:has(input:disabled) {
     border-color: var(--fm-muted);
-    background: #f1ede3;
+    background: var(--fm-disabled-wash);
     box-shadow: none;
     cursor: not-allowed;
   }
@@ -2325,7 +2327,7 @@
   }
 
   [data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
-    background: #f1ede3;
+    background: var(--fm-disabled-wash);
     box-shadow:
       inset 0 0 0 2px var(--fm-ink),
       2px 2px 0 var(--fm-pink);
