@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify'
-import { setFormAccess } from '@formancy/server-core'
+import { accessChangeDetail, setFormAccess } from '@formancy/server-core'
 import type { AuditDraft, ServerDeps } from '@formancy/server-core'
 
 /**
@@ -50,11 +50,12 @@ export async function accessRoutes(
       ...(allowed === undefined ? {} : { allowedOrigins: allowed }),
     })
     if (!outcome.ok) return reply.code(404).send({ error: 'unknown_form' })
-    // A permission change is the event a security review looks for first.
+    // A permission change is the event a security review looks for first, so the entry says what the
+    // access became and what it was: a list left out above is no allowlist, and is recorded as one.
     await audit(request, {
       action: 'form.access.changed',
       subject: path,
-      detail: { submit, allowedOrigins: allowed === undefined ? 'unchanged' : allowed.join(' ') },
+      detail: accessChangeDetail(outcome.before, outcome.after),
     })
     return reply.code(204).send()
   })

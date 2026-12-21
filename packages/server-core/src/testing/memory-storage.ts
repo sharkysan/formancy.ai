@@ -53,8 +53,12 @@ export function createMemoryStorage(): Storage {
     listForms: async () => [...forms.values()].map((form) => ({ ...form })),
 
     updateFormAccess: async (formId, access) => {
+      // The read and the write with no await between, as the real UPDATE answers from the row it
+      // locked: nothing else changes the form in the middle.
       const form = forms.get(formId)
-      if (form !== undefined) forms.set(formId, { ...form, ...access })
+      if (form === undefined) return undefined
+      forms.set(formId, { ...form, ...access })
+      return { accessSubmit: form.accessSubmit, allowedOrigins: form.allowedOrigins }
     },
 
     createForm: async (record) => {

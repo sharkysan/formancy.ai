@@ -10,6 +10,33 @@ later.
 
 ## Unreleased
 
+**Fixed: a change of a form's access that turned its origin allowlist off was recorded in the audit
+log as leaving the list `unchanged`, in every release from `0.2.0` through `0.15.0`.**
+`PUT /f/:path/access` sent without `allowedOrigins` sets the form to no allowlist, so a public form
+then takes an anonymous response from any site, and the `form.access.changed` entry it wrote said
+`allowedOrigins: 'unchanged'`: a review of the audit log for when a form was opened to every site
+found it recorded as no change to where it could be submitted from. An empty list, which refuses
+every origin, was recorded as `''`, which reads as nothing set, and no entry said what the access
+had been. The entry now says what the access became and what it was — `submit` and
+`allowedOrigins`, beside `submitBefore` and `allowedOriginsBefore` — with the allowlist in words:
+`no allowlist: any origin`, `empty allowlist: no origin`, or `allowlist: ` and the list as JSON,
+which reads back as the list stored whatever its items hold. The access it was is answered by the
+write itself, under the row's lock, so a change landing in between is the one recorded as replaced.
+What the route does is unchanged: a list left out is still no allowlist. Read from each tag's code;
+`access-route.test.ts` reads the entry back through `GET /audit` for a list left out, a list and an
+empty one, and failed on `main` in all three. Entries already stored are not rewritten, and a
+replica of `0.15.0` or earlier writes the old detail during a rolling upgrade; `MIGRATIONS.md` says
+how to read them.
+
+**Breaking, for anybody implementing `Storage` themselves: `updateFormAccess` answers the access it
+replaced.** It answers `{ accessSubmit, allowedOrigins }` as the form had them before the write,
+read by the write under the row's lock, or `undefined`, writing nothing, when no form has the id —
+the access the audit entry above records the change from. A storage that answers nothing fails to
+compile; one written in JavaScript that still answers nothing makes the change, and the route
+answers `404` and records none.
+`setFormAccess` answers `{ ok: true, before, after }`, and `accessChangeDetail` in
+`@formancy/server-core` is the detail the route records of the two.
+
 **Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
 rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**
 Forced colours draw a page in a palette its reader chose: the browser replaces every fill an author

@@ -30,6 +30,9 @@ export interface FormRecord {
   allowedOrigins: string[] | null
 }
 
+/** Who may submit a form, and from where: the part of its record `PUT /f/:path/access` sets. */
+export type FormAccess = Pick<FormRecord, 'accessSubmit' | 'allowedOrigins'>
+
 export interface FormVersionRecord {
   id: string
   formId: string
@@ -240,7 +243,15 @@ export interface Storage {
   getFormByPath(path: string): Promise<FormRecord | undefined>
   listForms(): Promise<FormRecord[]>
   createForm(record: FormRecord): Promise<void>
-  updateFormAccess(formId: string, access: Pick<FormRecord, 'accessSubmit' | 'allowedOrigins'>): Promise<void>
+  /**
+   * Set a form's access, and answer the access it replaced — or `undefined`, writing nothing, when
+   * no form has the id.
+   *
+   * The access replaced is what the audit log records the change from, so it is the one this write
+   * overwrote, read in the same atomic step: a read before the write would answer the access as it
+   * was before another change landed in between, and the log would skip that change.
+   */
+  updateFormAccess(formId: string, access: FormAccess): Promise<FormAccess | undefined>
   /**
    * These two write without a condition, and nothing in the server calls them. Anything that moves
    * a form or adds a version — a revert, an import — goes through `publishVersion`, whose condition

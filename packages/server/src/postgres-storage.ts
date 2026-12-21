@@ -66,7 +66,27 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
     },
 
     async updateFormAccess(formId, access) {
-      await db.update(forms).set({ accessSubmit: access.accessSubmit, allowedOrigins: access.allowedOrigins }).where(eq(forms.id, formId))
+      // ONE statement, answering the access as this write found it, which the audit log records the
+      // change from. PostgreSQL 17 has no `RETURNING old`, so the old row is the subquery's, which
+      // locks it as the UPDATE would: another change of access in flight is waited for, and at
+      // `read committed` the row it committed is the one read and replaced. A SELECT before the
+      // UPDATE, or a subquery that did not lock, would answer the row from before that change.
+      // `NO KEY UPDATE` is the lock the UPDATE itself takes, so a submission's foreign key check on
+      // the form and this write still do not wait for each other.
+      const was = db
+        .select({ id: forms.id, accessSubmit: forms.accessSubmit, allowedOrigins: forms.allowedOrigins })
+        .from(forms)
+        .where(eq(forms.id, formId))
+        .for('no key update')
+        .as('was')
+      const [row] = await db
+        .update(forms)
+        .set({ accessSubmit: access.accessSubmit, allowedOrigins: access.allowedOrigins })
+        .from(was)
+        .where(eq(forms.id, was.id))
+        .returning({ accessSubmit: was.accessSubmit, allowedOrigins: was.allowedOrigins })
+      if (row === undefined) return undefined
+      return { accessSubmit: row.accessSubmit === 'public' ? 'public' : 'authenticated', allowedOrigins: row.allowedOrigins }
     },
 
     async setCurrentVersion(formId, versionId) {

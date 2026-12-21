@@ -2070,6 +2070,38 @@ describe('the audit log', () => {
     expect(actions).toContain('form.access.changed')
   })
 
+  test('a change of access is recorded with the access it replaced, read from the row it wrote', async () => {
+    // On PostgreSQL the access replaced comes back from the UPDATE itself, through a subquery the
+    // memory storage has no counterpart of: an array read through it decoded wrong, or the new row
+    // answered for the old, would record a list the form never had. And the list left out is
+    // recorded as the form opened to any origin, where every release through 0.15.0 wrote
+    // `unchanged`. A form of its own: an allowlist on `audited` would refuse what the cases below
+    // send it, which carries no `Origin`.
+    expect((await app.inject({ method: 'POST', url: '/forms', headers: asAdmin(), payload: { path: 'audited-access', schema: audited } })).statusCode).toBe(201)
+    const clinic = 'https://clinic.example'
+
+    await app.inject({ method: 'PUT', url: '/f/audited-access/access', headers: asAdmin(), payload: { submit: 'public', allowedOrigins: [clinic] } })
+    await app.inject({ method: 'PUT', url: '/f/audited-access/access', headers: asAdmin(), payload: { submit: 'public' } })
+
+    const rows = await sql<{ detail: unknown }[]>`
+      SELECT detail FROM audit_log WHERE subject = 'audited-access' AND action = 'form.access.changed'`
+    expect(rows).toHaveLength(2)
+    expect(rows.map(({ detail }) => detail)).toEqual(
+      expect.arrayContaining([
+        { submit: 'public', allowedOrigins: `allowlist: ["${clinic}"]`, submitBefore: 'authenticated', allowedOriginsBefore: 'no allowlist: any origin' },
+        { submit: 'public', allowedOrigins: 'no allowlist: any origin', submitBefore: 'public', allowedOriginsBefore: `allowlist: ["${clinic}"]` },
+      ]),
+    )
+  })
+
+  test('a change of access to a form that is not there answers nothing, and writes nothing', async () => {
+    // The storage's half of a 404: an access answered for no row would be recorded as a change.
+    const ghost = randomUUID()
+
+    expect(await createPostgresStorage(sql).updateFormAccess(ghost, { accessSubmit: 'public', allowedOrigins: null })).toBeUndefined()
+    expect(await sql`SELECT 1 FROM forms WHERE id = ${ghost}`).toHaveLength(0)
+  })
+
   test('a submission and its audit row commit together', async () => {
     const submitted = await app.inject({
       method: 'POST',

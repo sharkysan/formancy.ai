@@ -3,7 +3,7 @@ import { diffSchemas } from '@formancy/spec'
 import type { Change, FormSchema } from '@formancy/spec'
 import { draftKey, sameToken, submissionToken } from './signing.js'
 import type { ServerDeps } from './deps.js'
-import type { DraftRecord } from './ports.js'
+import type { DraftRecord, FormAccess } from './ports.js'
 import { namedFileIds } from './uploads.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
@@ -44,19 +44,24 @@ export async function resolveForm(deps: ServerDeps, path: string): Promise<Resol
  * Separate from publishing on purpose: access is a property of the deployment,
  * and changing it must not mint a new immutable form version or invalidate the
  * schema hash every client is holding.
+ *
+ * Sets the whole of it: `allowedOrigins` left out is no allowlist, not the list
+ * kept. Answers the access the form had beside the one it was given, because a
+ * change is only legible as a change — `accessChangeDetail` is what the route
+ * records of the two.
  */
 export async function setFormAccess(
   deps: ServerDeps,
   input: { path: string; submit: 'authenticated' | 'public'; allowedOrigins?: string[] },
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: false } | { ok: true; before: FormAccess; after: FormAccess }> {
   const form = await deps.storage.getFormByPath(input.path)
   if (form === undefined) return { ok: false }
 
-  await deps.storage.updateFormAccess(form.id, {
-    accessSubmit: input.submit,
-    allowedOrigins: input.allowedOrigins ?? null,
-  })
-  return { ok: true }
+  const after: FormAccess = { accessSubmit: input.submit, allowedOrigins: input.allowedOrigins ?? null }
+  const before = await deps.storage.updateFormAccess(form.id, after)
+  // Gone between the read of its path and the write, which wrote nothing.
+  if (before === undefined) return { ok: false }
+  return { ok: true, before, after }
 }
 
 export interface ListedSubmission {

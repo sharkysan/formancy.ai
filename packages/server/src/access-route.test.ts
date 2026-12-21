@@ -15,8 +15,12 @@ import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js
  * to use this route on the release they upgrade from and to send the allowlist again, because the
  * route clears what it is not sent. There it is the same in every release from `0.2.0` through
  * `0.15.0` — `setFormAccess` writes `allowedOrigins ?? null` and the route passes the list only when
- * sent — read from each tag's code, not run against them. What the audit records of it is not held
- * here: it records a cleared list as `unchanged`, a known anomaly the SOUP declaration lists.
+ * sent — read from each tag's code, not run against them.
+ *
+ * And what the audit log records of each change, read back through `GET /audit` as a reviewer
+ * reads it: the access the form was left with and the access it had. Every release from `0.2.0`
+ * through `0.15.0` recorded a list left out as `unchanged` while the route cleared it, and an empty
+ * list as an empty string; the SOUP declaration lists that as a known anomaly of those releases.
  */
 const ROOT = { email: 'root@test.ch', password: 'root-password-1' }
 const CLINIC = 'https://clinic.example'
@@ -100,5 +104,67 @@ describe('PUT /f/:path/access, on a form with an origin allowlist', () => {
     expect(changed.statusCode).toBe(204)
     expect(await storage.getFormByPath('contact')).toMatchObject({ accessSubmit: 'public', allowedOrigins: null })
     expect(await submittedFrom(server, ELSEWHERE)).toBe(201)
+  })
+})
+
+/** The detail of the newest `form.access.changed` entry, as `GET /audit` hands it to an admin. */
+async function lastAccessChange(server: FastifyInstance, asRoot: Record<string, string>): Promise<unknown> {
+  const read = await server.inject({ method: 'GET', url: '/audit', headers: asRoot })
+  expect(read.statusCode).toBe(200)
+  const { entries } = read.json<{ entries: { action: string; subject?: string; detail?: unknown }[] }>()
+  const entry = entries.find(({ action }) => action === 'form.access.changed')
+  expect(entry?.subject).toBe('contact')
+  return entry?.detail
+}
+
+describe('PUT /f/:path/access, as the audit log records it', () => {
+  test('sent no allowlist, on a form that had one, says the form was opened to any origin and names the list it had', async () => {
+    // The defect. Every release from 0.2.0 through 0.15.0 cleared the list and wrote
+    // `allowedOrigins: 'unchanged'`, so a review of the log found a form opened to every site
+    // recorded as no change to where it could be submitted from.
+    const { server, asRoot } = await serve()
+
+    await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'public' } })
+
+    expect(await lastAccessChange(server, asRoot)).toEqual({
+      submit: 'public',
+      allowedOrigins: 'no allowlist: any origin',
+      submitBefore: 'public',
+      allowedOriginsBefore: `allowlist: ["${CLINIC}"]`,
+    })
+  })
+
+  test('sent a list, names it, and the list and access it replaced', async () => {
+    // A list swapped for another widens to the origins it adds while it narrows from the ones it
+    // drops. Recording only the new list left a reader to find the old one in an earlier entry,
+    // which a change made around the server, or an entry that could not be written, never left.
+    const { server, asRoot } = await serve()
+    await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'authenticated' } })
+
+    await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'public', allowedOrigins: [CLINIC, ELSEWHERE] } })
+
+    expect(await lastAccessChange(server, asRoot)).toEqual({
+      submit: 'public',
+      allowedOrigins: `allowlist: ["${CLINIC}","${ELSEWHERE}"]`,
+      submitBefore: 'authenticated',
+      allowedOriginsBefore: 'no allowlist: any origin',
+    })
+  })
+
+  test('sent an empty list, says no origin is allowed, which is what the form then does', async () => {
+    // An empty list refuses every origin; no list refuses none. The releases before wrote the empty
+    // one as an empty string, which reads as nothing set, the opposite of what it does. Held to the
+    // form's answer as well, so the words cannot say what the server does not do.
+    const { server, asRoot } = await serve()
+
+    await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'public', allowedOrigins: [] } })
+
+    expect(await lastAccessChange(server, asRoot)).toEqual({
+      submit: 'public',
+      allowedOrigins: 'empty allowlist: no origin',
+      submitBefore: 'public',
+      allowedOriginsBefore: `allowlist: ["${CLINIC}"]`,
+    })
+    expect(await submittedFrom(server, CLINIC)).toBe(403)
   })
 })

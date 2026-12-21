@@ -557,10 +557,30 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     await racing.waitingForALock('update "forms"')
     await ending('commit')
 
-    await expect(changed).resolves.toBeUndefined()
+    // The access it replaced, which the publish left as it was.
+    await expect(changed).resolves.toEqual({ accessSubmit: 'public', allowedOrigins: null })
     const [row] = await sql<{ current_version_id: string; access_submit: string; allowed_origins: string[] }[]>`
       SELECT current_version_id, access_submit, allowed_origins FROM forms WHERE id = ${formId}`
     expect(row).toEqual({ current_version_id: v2, access_submit: 'authenticated', allowed_origins: ['https://example.org'] })
+  })
+
+  test("a form's access changed while another change of it is in flight answers the access that change left, not the one before it", async () => {
+    // What the audit entry records as the access replaced. Read before the write, or by a subquery
+    // that does not lock the row, it is the access as this statement began — public, with no list —
+    // and the log would record this change as made from that, hiding that the other request had
+    // closed the form in between and that this one opened it again.
+    const { formId } = await aForm()
+    const ending = await racing.inFlight(
+      (tx) => tx`UPDATE forms SET access_submit = 'authenticated', allowed_origins = ${['https://theirs.example']} WHERE id = ${formId}`,
+    )
+
+    const changed = storage().updateFormAccess(formId, { accessSubmit: 'public', allowedOrigins: ['https://mine.example'] })
+    await racing.waitingForALock('update "forms"')
+    await ending('commit')
+
+    await expect(changed).resolves.toEqual({ accessSubmit: 'authenticated', allowedOrigins: ['https://theirs.example'] })
+    const [row] = await sql<{ access_submit: string; allowed_origins: string[] }[]>`SELECT access_submit, allowed_origins FROM forms WHERE id = ${formId}`
+    expect(row).toEqual({ access_submit: 'public', allowed_origins: ['https://mine.example'] })
   })
 
   test('a delivery two workers record at once is recorded, and neither pass fails', async () => {
