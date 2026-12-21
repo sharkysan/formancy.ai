@@ -72,7 +72,8 @@ const FAINT = {
     'dusk disabled': 'its darker fill, 1.141:1',
   },
   // The system replaces the colours that say invalid in every theme, and no theme names a colour for
-  // a disabled control there, GrayText or another. Paper's dotted edge is a style, which survives.
+  // a disabled switch there, GrayText or another; a box and a circle take GrayText (D7c), a switch
+  // not. Paper's dotted edge is a style, which survives.
   forced: {
     'pop disabled': 'no colour for disabled',
     'pop invalid': 'its colours replaced',

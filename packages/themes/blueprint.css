@@ -445,6 +445,41 @@
   scale: 0.9;
 }
 
+/* Under forced colours the system replaces every fill with its own Canvas and takes every
+   shadow away, and Blueprint draws the dot as the radio’s own fill inside an inset shadow:
+   so a chosen radio was drawn exactly as one not chosen, from 0.2.0 (D7d). An edge is
+   kept, painted in the control's text colour as the checkbox's tick is, so the dot is
+   drawn as an edge as thick as half the dot.
+
+   Disabled says itself here with a fill and a muted text colour, which the system replaces
+   as well, so a disabled box or circle was drawn as an enabled one. The system's own
+   colour for it, GrayText, takes the edge and the mark. Named chosen as well, at the
+   weight of the heaviest rule that paints a chosen control disabled, a checkbox's, and
+   after it. Not the switch, whose rules under forced colours are its own (D7b). */
+@media (forced-colors: active) {
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[type='radio']::before {
+    content: '';
+    box-sizing: border-box;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 0.25rem solid;
+    border-radius: 50%;
+    scale: 0;
+  }
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[type='radio']:checked::before {
+    scale: 1;
+  }
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled,
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled::before,
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked:disabled::before {
+    border-color: GrayText;
+  }
+}
+
 /* ------------------------------------------------------------------- state */
 
 /* The invalid marker is a bar on the leading edge, not a red glow: it survives
@@ -2169,6 +2204,19 @@
 [data-formancy-theme='blueprint'] [data-formancy-part='rating-step']:focus-within {
   outline: 2px solid var(--fm-signal);
   outline-offset: 1px;
+}
+
+/* Under forced colours a chosen step was told from one not chosen only by its bolder
+   number, about a line's worth of pixels: the system replaces its fill and gives its edge
+   and its number the text colour every step has, from 0.4.0 (D7d). The system's own pair
+   says chosen here, as it says the active row of a typeahead's list. */
+@media (forced-colors: active) {
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step'][data-chosen] {
+    background-color: Highlight;
+  }
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step'][data-chosen] [data-formancy-part='rating-label'] {
+    color: HighlightText;
+  }
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='slider'] {

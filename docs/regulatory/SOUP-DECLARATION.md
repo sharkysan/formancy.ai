@@ -551,13 +551,20 @@ a hairline, faintly whether a control is chosen or not. `scripts/checked-browser
 `scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
 otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c).
 
-**Under forced colours a chosen radio is drawn as one not chosen in every shipped theme, in every
-release from `0.2.0` through `0.15.0` and on `main` after it.** The system replaces the fill and
-takes away the box-shadow Blueprint and Dusk draw the dot with, and replaces the background Pop and
-Paper draw it in; a chosen radio changes no pixel by 2:1 against one not chosen. Measured in
-Chromium on each release's stylesheets on 2026-12-21, on the same radio each time. The element is
-checked and the accessibility tree says so; a checkbox's tick is a border, which forced colours
-keep. Not fixed (SAFETY-ANALYSIS D7c; arc42 §11).
+**Every release from `0.2.0` through `0.15.0` draws a chosen radio as one not chosen under forced
+colours, in every shipped theme; from `0.4.0`, a chosen rating step too, in Pop, Dusk and Paper,
+and in Blueprint by its bolder number alone; and a disabled checkbox or radio as an enabled one, in
+Paper but for a few dots.** The system replaces the fill and takes away the shadow each theme drew
+the dot, a chosen step and a disabled control with: a chosen radio, and the radio of a matrix,
+changes no pixel by 2:1 against one not chosen. Measured in Chromium's emulation on each release's
+stylesheets on 2026-12-21, on the same control each time. The element is checked and the
+accessibility tree says so; a checkbox's tick is an edge, and the switch's on the system's
+Highlight, which forced colours keep. Fixed after `0.15.0`, where each theme draws the dot as an
+edge in the text colour, a chosen step in Highlight and HighlightText, and a disabled checkbox or
+radio in GrayText, Paper's dotted all round; `scripts/forced-chosen-browser-test.mjs`, in `pnpm
+test:browser`, fails a theme that draws them otherwise. Invalid is said in words alone under forced
+colours, and the GrayText of the palette Chromium emulates is about 1.5:1 from its text, so there
+disabled is told by hue in Pop, Blueprint and Dusk (SAFETY-ANALYSIS D7d; arc42 §11).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
@@ -1782,7 +1789,7 @@ requiring an accessibility conformance statement must perform that work.
 **Appearance is largely reviewed, not verified.** jsdom implements no layout and resolves
 no media queries, so almost no test here can ask where a box is. Defects of both kinds —
 where a box sits, and what a control's state looks like — have shipped and been found by
-somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7, D7a, D7b and D7c have
+somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7, D7a, D7b, D7c and D7d have
 them by name.
 
 **The exception is `pnpm test:browser`**, which loads the composed site in Chromium at four
@@ -1796,7 +1803,9 @@ drawn in the landing page's shell, both builders laid out alike (D4a), a drop be
 on the preview, the Material starter's date button, where the relay's suggestions sit, a
 select's and a typeahead's arrow inside the room it keeps under every theme and in both reading
 orders (D7a), a chosen checkbox and radio showing that they are disabled, invalid and have the
-keyboard on them under every theme in both renderers (D7c), a
+keyboard on them under every theme in both renderers (D7c), a chosen radio, matrix option and
+rating step seen as chosen under forced colours, and a disabled checkbox or radio painted in the
+system's GrayText, under every theme in both renderers (D7d), a
 toggle drawn as a switch under every theme in both renderers, at rest, disabled, invalid and with
 the keyboard on it, in both reading orders and under forced colours (D7b), a host's button beside a
 select's or a typeahead's box joined to it under every theme, in both reading orders, at rest,

@@ -2,7 +2,8 @@
  * When a pixel of a picture of a control counts as changed, and which side of the control it lies
  * on: what the checks that read pictures of a control decide by, kept in one place so that two of
  * them cannot come to disagree about it unnoticed. `toggle-seen-browser-test.mjs` reads a switch
- * with it, and `checked-browser-test.mjs` a checkbox and a radio.
+ * with it, `checked-browser-test.mjs` a checkbox and a radio, and `forced-chosen-browser-test.mjs`
+ * every chosen control under forced colours.
  *
  * Every comparison is a contrast between the luminance of two pixels, as WCAG measures one, and a
  * picture is compared only with a number or with another picture taken in the same run, never with
@@ -17,10 +18,11 @@
 export const FOCUS = 3
 
 /**
- * For disabled and invalid, a pixel counts when it changes from rest by 2:1. Measured, not taken
- * from a standard, on 2026-12-21: the on toggles that hid their state changed no pixel by more than
- * 1.42:1 in Paper or 1.58:1 in Dusk's invalid, and the faintest change a theme draws on purpose that
- * this counts, Paper's invalid line on a switch from ink to vermilion, is 2.404:1.
+ * For disabled and invalid, a pixel counts when it changes from rest by 2:1, and so does one that
+ * chosen changes against not chosen under forced colours. Measured, not taken from a standard, on
+ * 2026-12-21: the on toggles that hid their state changed no pixel by more than 1.42:1 in Paper or
+ * 1.58:1 in Dusk's invalid, and the faintest change a theme draws on purpose that this counts,
+ * Paper's invalid line on a switch from ink to vermilion, is 2.404:1.
  */
 export const STATE = 2
 

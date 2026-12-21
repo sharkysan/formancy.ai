@@ -474,6 +474,30 @@
   box-shadow: 0 0 0 var(--fm-ink);
 }
 
+/* Under forced colours the system replaces every fill with its own Canvas and takes every
+   shadow away, and Pop draws the dot in `::before` with a fill: so a chosen radio was
+   drawn exactly as one not chosen, from 0.2.0 (D7d). An edge is kept, painted in the
+   control's text colour as the checkbox's tick is, so the dot is drawn as an edge as thick
+   as half the dot.
+
+   Disabled says itself here with a fill and a muted text colour, which the system replaces
+   as well, so a disabled box or circle was drawn as an enabled one. The system's own
+   colour for it, GrayText, takes the edge and the mark. Not the switch, whose rules under
+   forced colours are its own (D7b). */
+@media (forced-colors: active) {
+  [data-formancy-theme='pop'] [data-formancy-part='field'] input[type='radio']::before {
+    box-sizing: border-box;
+    border: 0.25rem solid;
+  }
+  [data-formancy-theme='pop'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  [data-formancy-theme='pop'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled::before {
+    border-color: GrayText;
+  }
+}
+
 /* A set of choices is a row of chips, not a column of dots: the whole chip is
    the target, and the chosen one turns yellow. */
 [data-formancy-theme='pop'] fieldset[data-formancy-part='field'] {
@@ -2193,6 +2217,18 @@
 [data-formancy-theme='pop'] [data-formancy-part='rating-step']:focus-within {
   outline: 3px solid var(--fm-blue);
   outline-offset: 2px;
+}
+
+/* Under forced colours a chosen step was drawn as one not chosen: the system replaces its
+   fill and gives its edge and its number the text colour every step has, from 0.4.0 (D7d).
+   The system's own pair says chosen here, as it says a chosen item in a list. */
+@media (forced-colors: active) {
+  [data-formancy-theme='pop'] [data-formancy-part='rating-step'][data-chosen] {
+    background-color: Highlight;
+  }
+  [data-formancy-theme='pop'] [data-formancy-part='rating-step'][data-chosen] [data-formancy-part='rating-label'] {
+    color: HighlightText;
+  }
 }
 
 [data-formancy-theme='pop'] [data-formancy-part='slider'] {

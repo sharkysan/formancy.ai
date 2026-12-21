@@ -10,6 +10,35 @@ later.
 
 ## Unreleased
 
+**Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
+rating step and a disabled checkbox or radio.** Forced colours draw a page in a palette its reader
+chose: the browser replaces every fill an author gives with the system's and takes away every
+shadow. Every theme drew a radio's dot with one or the other, so under forced colours a chosen
+radio, and the radio of a matrix, was drawn exactly as one not chosen in every theme, from `0.2.0`
+through `0.15.0`. A chosen rating step, a fill and a coloured edge, was drawn as one not chosen in
+Pop, Dusk and Paper, and in Blueprint only by its bolder number, from `0.4.0`, the first to draw
+one, through `0.15.0`; and a disabled checkbox or radio as an enabled one in Pop, Blueprint and
+Dusk, and in Paper by a few dots of its hairline, from `0.2.0` through `0.15.0`. Measured in
+Chromium's emulation on each release's stylesheets. The checkbox's tick is an edge and the switch
+says on in the system's Highlight, so both were seen. Under forced colours each theme now draws the
+dot as an edge in the control's text colour, which the system keeps as it keeps the tick; fills a
+chosen rating step with the system's Highlight and writes its number in HighlightText, the pair the
+system gives a chosen item; and paints a disabled checkbox or radio and its mark in GrayText, the
+system's colour for disabled, Paper's with its whole edge dotted, its own sign for it.
+`scripts/forced-chosen-browser-test.mjs`, in `pnpm test:browser`, emulates forced colours and puts
+each theme on a radio option, a checkbox option, a checkbox field, a matrix option, a rating step
+and the toggle, in both renderers. It asks Chromium that chosen paints a colour or an edge other
+than the ground's that not chosen does not, and that a disabled checkbox or radio is painted in
+GrayText, chosen and not; then draws each, and fails unless chosen changes, by 2:1, at least as
+many pixels as a line along one side has, against the same control not chosen, unless the keyboard
+on a chosen one changes every side by 3:1, and unless disabled is seen on a chosen one. Named in
+the check, each failing once it is drawn plainly: invalid, which no system colour says and the
+field's message says in words; disabled in Pop, Blueprint and Dusk, whose GrayText the emulated
+palette sets a dark red about 1.5:1 from its black text, so that no pixel changes by 2:1 and the
+computed half holds it; and a rating step's disabled and invalid, which no theme draws on the step
+in any colours. Failed on `main` in every theme and both renderers, and again with each fix taken
+back (hazard D7d).
+
 **Changed, on formancy.ai: Formancy Health's product page names 0.2.0, released on 2026-12-21.**
 That release reads forms of spec version 1 to 7, where 0.1.0 read 1 to 4, so it reads the version
 7 that formancy 0.15.0's admin writes, and carries such properties as help texts, example answers
@@ -128,9 +157,8 @@ hairline. `scripts/select-arrow-browser-test.mjs` now asks every enabled typeahe
 select, with Paper's named as drawing none, and asks each renderer's sheet for a select and a
 typeahead of its own. The thresholds and the reading of pixels both checks and the switch's share
 now live in `scripts/seen-in-pixels.mjs`. Each failed before the change in the themes above, and
-again with each part of it taken back (hazards D7a and D7c). Still open: under forced colours a
-chosen radio is drawn as one not chosen in every theme, from `0.2.0`, since the system replaces the
-fill and takes away the shadow its dot is drawn with; recorded in risks and debt.
+again with each part of it taken back (hazards D7a and D7c). Under forced colours a chosen radio
+was still drawn as one not chosen in every theme; that is fixed too, above.
 
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
 default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before
