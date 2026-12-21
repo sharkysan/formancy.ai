@@ -60,9 +60,11 @@ and it fails unless, disabled, invalid or both, a control chosen changes from it
 over as many pixels as a line along a side has, by one function in `scripts/seen-in-pixels.mjs`
 that the rating step's and the forced-colours checks now share. Every cell seen or seen chosen, in
 those checks and the switch's, is held as well to the pixel its count turns on, the line's-th
-strongest of those that change by 2:1, which must change by 1.05 × 2:1 at the least: a cell a hair
-over the threshold fails rather than passing on rounding, the mirror of a faint cell, and the least
-any passes by is printed. A question with nothing in it to ask, as Pop's for the edge invalid draws
+strongest of those that change by 2:1, which must change by 1.05 × 2:1 at the least; a switch that
+is on, whose count is half of what it changes off, at that half. A cell a hair over the threshold
+fails rather than passing on rounding, the mirror of a faint cell, and the least any passes by is
+printed. Watched failing for an on switch with its pixels taken 15% weaker, Dusk's and Paper's
+invalid in both renderers, which its count alone passed. A question with nothing in it to ask, as Pop's for the edge invalid draws
 where it draws none, is printed as not asked rather than passed. Named as drawn fainter on purpose,
 as disabled alone is there, each failing once drawn plainly: both against invalid alone on a box
 not chosen in Blueprint, its chrome 1.03:1 from the wash, and in Dusk, its well 1.01:1 inside a

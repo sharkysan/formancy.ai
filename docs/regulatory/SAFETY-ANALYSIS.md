@@ -3797,7 +3797,11 @@ keyboard on it changes, by 3:1, at least as many pixels on each side of the pill
 bottom and either end, as a line a pixel wide along that side has: WCAG 2.4.13's contrast for a
 focus indicator, over half the area it asks for. And disabled and invalid must be seen: an off
 toggle changes at least as many pixels of its box by 2:1 as its straight edge is long, and an on one
-at least half as many as the off one. The 2:1 is measured, not taken from a standard: the on toggles
+at least half as many as the off one; and the pixel each count turns on, the edge's-th strongest
+off and the half's-th on, changes by 1.05 × 2:1 at the least, as D7c's checks ask, so a cell a hair
+over 2:1 fails rather than passing on its count. That half was asked of an on switch's count alone
+at first; with its pixels taken 15% weaker, Dusk's and Paper's invalid on failed once the pixel was
+asked as well, in both renderers, on 2026-12-22. The 2:1 is measured, not taken from a standard: the on toggles
 that hid their state changed no pixel by more than 1.42:1 in Paper and 1.58:1 in Dusk, and the
 faintest change an appearance draws on purpose that it counts, Paper's invalid line from ink to
 vermilion, is 2.404:1. Where an appearance draws a state fainter than that on purpose, the check
@@ -3934,7 +3938,8 @@ one side has, off and on, which a state drawn on one edge reaches; and unless on
 half as many as off. The pixel such a count turns on, the line's-th strongest of those that change
 by 2:1, must change by 1.05 × 2:1 at the least, so a cell a hair over the threshold fails rather
 than passing on rounding; the same function holds the rating step's, the forced-colours and the
-switch's cells to it, and the least any passes by is printed, 1.07 × on Pop's rating step disabled
+switch's cells to it, a switch that is on at the half of what it changes off that it must reach,
+and the least any passes by is printed, 1.07 × on Pop's rating step disabled
 and not chosen, on 2026-12-21. A cell an appearance draws fainter than that on purpose is named in the check
 with its reason, printed on every run as not read in pixels with the strongest change it drew, and
 fails once it is drawn plainly: Blueprint's disabled on a box not chosen, its chrome fill, 1.12:1,

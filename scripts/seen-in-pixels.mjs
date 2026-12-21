@@ -107,7 +107,7 @@ export function decisiveProblems({ changed, counted }, line, margins, { where, w
   margins.decisive.push({ value: decisive / STATE, where })
   if (decisive >= STATE * CLEARLY) return []
   return [
-    `${what} is seen by ${String(needed)} pixels changed by ${String(STATE)}:1, the weakest of them by ${decisive.toFixed(2)}:1, ${(decisive / STATE).toFixed(2)}× the ${String(STATE)}:1 a pixel is counted at and under ${String(CLEARLY)}×: a little less contrast and it is not seen`,
+    `${what} is seen by ${String(needed)} pixels changed by ${String(STATE)}:1, the weakest of them by ${decisive.toFixed(2)}:1, ${(decisive / STATE).toFixed(3)}× the ${String(STATE)}:1 a pixel is counted at and under ${String(CLEARLY)}×: a little less contrast and it is not seen`,
   ]
 }
 

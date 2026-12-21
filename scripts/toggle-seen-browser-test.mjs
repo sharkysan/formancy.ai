@@ -264,8 +264,8 @@ function knobProblems(reading, margins, where) {
 }
 
 /**
- * Whether disabled or invalid is seen off, by pixels that change clearly, and on at least half as
- * plainly; or, where the theme draws it fainter on purpose, that it still is.
+ * Whether disabled or invalid is seen off, and on at least half as plainly, each by pixels that
+ * change clearly; or, where the theme draws it fainter on purpose, that it still is.
  */
 function stateProblems(reading, jobs, margins, { where, state, why }) {
   if (reading.off === undefined || reading.on === undefined) return []
@@ -288,9 +288,15 @@ function stateProblems(reading, jobs, margins, { where, state, why }) {
   if (on.inBox < off.inBox * PLAINLY) {
     return [`on, ${String(on.inBox)} pixels of the toggle change from rest by ${String(STATE)}:1, off ${String(off.inBox)}: being on hides that it is ${state}`]
   }
-  return decisiveProblems({ changed: off.inBox, counted: off.countedInBox }, edge, margins, { where: `${where} off`, what: `being ${state}` }).map(
-    (problem) => `off, ${problem}`,
-  )
+  // Each value by the count it must reach: off its straight edge, on half of what off changed.
+  return [
+    ...decisiveProblems({ changed: off.inBox, counted: off.countedInBox }, edge, margins, { where: `${where} off`, what: `being ${state}` }).map(
+      (problem) => `off, ${problem}`,
+    ),
+    ...decisiveProblems({ changed: on.inBox, counted: on.countedInBox }, off.inBox * PLAINLY, margins, { where: `${where} on`, what: `being ${state}` }).map(
+      (problem) => `on, ${problem}`,
+    ),
+  ]
 }
 
 /**
