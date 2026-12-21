@@ -405,23 +405,21 @@
    invalid rules, (0,4,1) to (0,4,0), so a chosen one stood above them and was painted
    exactly as an enabled, valid one, from 0.2.0 to 0.15.0 (D7c).
 
-   Disabled, the light goes out: a chosen box takes the darker well every disabled
-   control has, without the glow, and its tick and edge are drawn dim, the muted ink
-   taken 55% of the way to the inset, which differs from the signal it replaces by 2.2:1
-   and from the well by 2.1:1. The muted ink itself differs from the signal by 1.33:1, a
-   change of hue alone, which a person who does not see hue does not see. Each contrast
-   is computed from the hex values. Not the toggle,
+   Disabled, the light goes out: a chosen box is filled and edged dim, without the glow,
+   the muted ink taken 55% of the way to the inset, which differs from the signal it
+   replaces by 2.2:1 and from the darker well a box not chosen lies in by 2.1:1; its tick
+   keeps its own dark. The muted ink itself differs from the signal by 1.33:1, a change of
+   hue alone, which a person who does not see hue does not see. Each contrast is computed
+   from the hex values. A box in the well with a dim tick said chosen by the tick alone, a
+   stroke two pixels wide, which changed 9 pixels by 2:1 where a line along a side is 17,
+   measured on 2026-12-21. Not the toggle,
    which says on with its knob and its own rules, and which the disabled and invalid rules
    name for themselves (D7b); `:not()` adds the weight of what it names, and the radio's
    rules weigh what they need without it. */
 [data-formancy-theme='dusk'] [data-formancy-part='field'] input[type='checkbox']:not([data-formancy-part='toggle']):checked:disabled {
   border-color: color-mix(in srgb, var(--fm-muted) 45%, var(--fm-inset));
-  background-color: color-mix(in srgb, var(--fm-inset) 60%, var(--fm-raised));
+  background-color: color-mix(in srgb, var(--fm-muted) 45%, var(--fm-inset));
   box-shadow: none;
-}
-
-[data-formancy-theme='dusk'] [data-formancy-part='field'] input[type='checkbox']:not([data-formancy-part='toggle']):checked:disabled::before {
-  border-color: color-mix(in srgb, var(--fm-muted) 45%, var(--fm-inset));
 }
 
 /* A chosen circle's dot and edge are drawn dim alike, and the ring between them is the well. */

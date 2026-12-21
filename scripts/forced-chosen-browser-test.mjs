@@ -1,5 +1,5 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { STATE, focusProblems, legibility, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
+import { chosenProblems, focusProblems, legibility, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -403,16 +403,6 @@ function premiseProblems(premises, job, reading) {
   return found
 }
 
-/** Whether chosen is seen: as many pixels changed by 2:1 as a line along one side has. */
-function chosenProblems(reading, job, margins) {
-  const line = job.line.top
-  margins.chosen.push({ value: reading.changed / line, where: job.key })
-  if (reading.changed >= line) return []
-  return [
-    `${String(reading.changed)} pixels change from not chosen by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: chosen is not seen`,
-  ]
-}
-
 /** One control's states on a chosen control, in one theme, as drawn. */
 function stateChecks({ results, jobs, premises, margins, check }, { where, named, name, theme }) {
   for (const state of STATES) {
@@ -446,7 +436,12 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
         const named = `${theme}, ${renderer(at)}’s ${name}, under forced colours, as drawn,`
         const chosen = jobs.get(`${where} at rest on`)
         const lost = premiseProblems(premises, chosen, results[chosen.key])
-        check(`${named} is seen chosen`, (lost.length > 0 ? lost : chosenProblems(results[chosen.key], chosen, margins)).join('; ') || null)
+        check(
+          `${named} is seen chosen`,
+          (lost.length > 0 ? lost : chosenProblems(results[chosen.key], chosen.line.top, margins, { where: chosen.key, why: 'chosen is not seen' })).join(
+            '; ',
+          ) || null,
+        )
         if (LEGIBLE.includes(name)) {
           const [on, off] = ['on', 'off'].map((value) => jobs.get(`${where} at rest ${value} ink`))
           const lost = [on, off].flatMap((job) => (job === undefined ? [] : premiseProblems(premises, job)))

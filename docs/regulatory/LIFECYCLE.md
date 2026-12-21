@@ -322,8 +322,10 @@ Each gate exists for a reason that was paid for at least once:
   All but the first read a control's pixels by one module, `scripts/seen-in-pixels.mjs`, which
   holds their thresholds, the keyboard held to a line along every side, and for the checkbox's,
   the rating step's and the forced-colours checks what a state is held to, a line along a side,
-  half as much chosen, and a faint cell still under the line, so they cannot come to mean
-  different things by *seen*, or by *ink*;
+  half as much chosen, and a faint cell still under the line, and what tells a control chosen from
+  it not chosen, so they cannot come to mean different things by *seen*, or by *ink*; the
+  checkbox's and the rating step's ask a control both disabled and invalid the same computed
+  questions by `scripts/disabled-and-invalid.mjs`;
   and the chosen controls', the rating step's and the typeahead's take or read their pictures by one more,
   `scripts/control-pictures.mjs`, so they cannot come to differ in how a picture is taken.
 

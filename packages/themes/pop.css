@@ -611,6 +611,22 @@
   box-shadow: 4px 4px 0 var(--fm-pink);
 }
 
+/* A box or circle both disabled and invalid shows both. It was drawn as one only invalid,
+   chosen or not, from 0.2.0 to 0.15.0 (D7c): the field's rules for the two weigh the same, and
+   invalid's comes later. Disabled lies flat on its own fill, and invalid is the pink shadow a
+   box casts, which a flat one cannot; so the pink is drawn as the edge, 6.43:1 from the ink edge
+   each alone keeps. Invalid's wash is 1.02:1 from the disabled fill, too near to say anything, so
+   the fill is disabled's. Contrasts from the computed colours, 2026-12-21. Not the switch, whose
+   rules are its own; and not under forced colours, where this rule's edge would outweigh the
+   GrayText that says disabled there. */
+@media (forced-colors: none) {
+  [data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):disabled {
+    border-color: var(--fm-pink);
+    background-color: #f1ede3;
+    box-shadow: none;
+  }
+}
+
 [data-formancy-theme='pop'] [data-formancy-part='error'] {
   justify-self: start;
   display: inline-flex;

@@ -1,5 +1,6 @@
 import { ATTEMPTS, readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { STATE, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
+import { edgeProblems, keptProblems } from './disabled-and-invalid.mjs'
+import { chosenProblems, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -19,7 +20,8 @@ import { themeNames } from './shipped-themes.mjs'
  * edges, its shadow or its number, otherwise than at rest, chosen and not; the two together are
  * painted otherwise than either alone, so a step that is both shows both; where invalid draws an
  * edge, the two together draw it in invalid's colour; and they keep every other part either state
- * alone draws where the other leaves it as at rest. And under the pointer an invalid step is painted
+ * alone draws where the other leaves it as at rest, the two questions `disabled-and-invalid.mjs`
+ * asks of a checkbox and a radio as well. And under the pointer an invalid step is painted
  * otherwise than a valid one, so no hover rule outweighs what says invalid. The pointer is moved away
  * and back for each reading, since a theme switched under a resting pointer is not reliably hovered
  * again, and the paint is read where the easing it starts settles; it is read in computed values
@@ -278,51 +280,6 @@ function paintProblems(readings, { state, against, why }) {
   return found
 }
 
-/** An edge's colour, without the style `paintOf` reads with it. */
-const colourOf = (edge) => edge.slice(0, edge.lastIndexOf(' '))
-
-/**
- * Whether a step both disabled and invalid draws its edges in the colour invalid alone draws them in,
- * wherever invalid changes an edge from rest, off and on: the edge is where a step says invalid, and
- * Blueprint's and Dusk's chosen step, disabled and invalid, drew the faded or grey edge disabled gives
- * it, because the rule for a chosen step disabled outweighed the one for invalid. Its style is
- * disabled's to keep: Paper dots the vermilion foot of a chosen step both.
- */
-function edgeProblems(readings) {
-  const found = []
-  for (const value of ['off', 'on']) {
-    for (const part of ['top edge', 'bottom edge']) {
-      const [rest, invalid, both] = ['at rest', 'invalid', 'disabled and invalid'].map((state) => colourOf(readings[`${state} ${value}`].paint[part]))
-      if (invalid !== rest && both !== invalid) found.push(`${value}, its ${part} is ${both}, and invalid alone draws it ${invalid}`)
-    }
-  }
-  return found
-}
-
-/**
- * Whether a step both disabled and invalid keeps each part either state draws alone where the other
- * leaves that part as at rest, off and on: a step that is both shows both, so neither state's rules
- * may take away a part only the other paints. Pop's chosen step, both, was drawn as invalid alone,
- * its yellow and its lift kept, because invalid's rule outweighed disabled's. Where both paint a
- * part, the edge is invalid's, `edgeProblems` holds, and the rest is the theme's to choose.
- */
-function keptProblems(readings) {
-  const found = []
-  for (const value of ['off', 'on']) {
-    const [rest, disabled, invalid, both] = ['at rest', 'disabled', 'invalid', 'disabled and invalid'].map((state) => readings[`${state} ${value}`].paint)
-    for (const part of Object.keys(rest)) {
-      for (const [state, own, other] of [
-        ['disabled', disabled, invalid],
-        ['invalid', invalid, disabled],
-      ]) {
-        if (own[part] !== rest[part] && other[part] === rest[part] && both[part] !== own[part])
-          found.push(`${value}, its ${part} is ${both[part]}, where ${state} alone draws ${own[part]} and the other leaves it as at rest`)
-      }
-    }
-  }
-  return found
-}
-
 /** The computed half: each step's paint in each field state, and invalid under the pointer, against what it must differ from. */
 async function computedChecks(page, { themes, check, renderer }) {
   await page.evaluate(install)
@@ -351,12 +308,13 @@ async function computedChecks(page, { themes, check, renderer }) {
           const problems = paintProblems(readings, { state, against, why })
           check(`${theme}, ${renderer(at)}’s rating step, ${asked(question)}, is painted so, off and on`, problems.length === 0 ? null : problems.join('; '))
         }
-        const edge = edgeProblems(readings)
+        const paintOf = (state, value) => readings[`${state} ${value}`].paint
+        const edge = edgeProblems(paintOf)
         check(
           `${theme}, ${renderer(at)}’s rating step, disabled and invalid, takes the edge invalid draws, off and on`,
           edge.length === 0 ? null : edge.join('; '),
         )
-        const kept = keptProblems(readings)
+        const kept = keptProblems(paintOf)
         check(
           `${theme}, ${renderer(at)}’s rating step, disabled and invalid, keeps what each draws alone, off and on`,
           kept.length === 0 ? null : kept.join('; '),
@@ -437,15 +395,6 @@ function premiseProblems(premises, reading, shots) {
   return found
 }
 
-/** Whether a field state leaves which step is chosen seen: the step chosen against the same step not chosen. */
-function chosenProblems(reading, line, margins, { where, state }) {
-  margins.chosen.push({ value: reading.changed / line, where })
-  if (reading.changed >= line) return []
-  return [
-    `chosen against not, ${String(reading.changed)} pixels change by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${state} hides which step is chosen`,
-  ]
-}
-
 /** What a field question's pictures are asked, by what is named faint: the name it is checked under, and the values not read. */
 function question(theme, { state, against, shows }) {
   const faint = faintOf(FAINT, `${theme} ${asked({ state, against })}`)
@@ -489,7 +438,10 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
         const problems = premiseProblems(premises, { chosen: reading }, [where(state, 'on'), where(state, 'off')])
         if (problems.length === 0)
           problems.push(
-            ...chosenProblems(reading, byKey.get(`${where(state, 'on')} chosen`).line.top, margins, { where: `${theme} ${String(at)} ${state}`, state }),
+            ...chosenProblems(reading, byKey.get(`${where(state, 'on')} chosen`).line.top, margins, {
+              where: `${theme} ${String(at)} ${state}`,
+              why: `being ${state} hides which step is chosen`,
+            }),
           )
         check(`${named(state)} still shows which step is chosen`, problems.length === 0 ? null : problems.join('; '))
       }

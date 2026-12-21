@@ -10,8 +10,9 @@
  * keyboard to a line along every side by `focusProblems`, and a list of faint cells to the cells they
  * measure by `staleFaint`. The checkbox's, the rating step's and the forced-colours check's hold a
  * state to a line along a side, chosen to `PLAINLY` of not chosen, and a faint cell to under that
- * line, by `seenProblems`, and print what they do not read by `printFaint`; the first two look their
- * faint cells up by `faintOf`, since the forced-colours check names a theme's state for every control
+ * line, by `seenProblems`, and print what they do not read by `printFaint`, and hold a control chosen
+ * to a line along a side against it not chosen by `chosenProblems`; the first two look their faint
+ * cells up by `faintOf`, since the forced-colours check names a theme's state for every control
  * and a control's state for every theme. The switch's state is its own: it counts the pixels of the
  * whole pill against its straight edge, and names a faint cell as changing none, so it keeps
  * `stateProblems` and what it prints to itself, and `PLAINLY` alone is shared.
@@ -111,6 +112,17 @@ export function seenProblems(reading, lines, margins, { where, shows, faint }) {
     if (on < off * PLAINLY) found.push(`on, ${String(on)} pixels change by ${String(STATE)}:1, off ${String(off)}: being chosen hides that it is ${shows}`)
   }
   return found
+}
+
+/**
+ * Whether a control chosen is told from the same control not chosen, in one state: at least as many
+ * pixels change by STATE as a line a pixel wide along one side has, the margin in `margins.chosen`.
+ * `why` says what it means where they do not.
+ */
+export function chosenProblems(reading, line, margins, { where, why }) {
+  margins.chosen.push({ value: reading.changed / line, where })
+  if (reading.changed >= line) return []
+  return [`${String(reading.changed)} pixels change from not chosen by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: ${why}`]
 }
 
 /**

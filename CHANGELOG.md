@@ -10,6 +10,56 @@ later.
 
 ## Unreleased
 
+**Fixed: a checkbox or radio both disabled and invalid shows both, in every theme; and a disabled
+checkbox in Blueprint and Dusk is seen to be chosen.** In Pop, chosen or not, and in Blueprint where
+it was not chosen, a checkbox or radio both disabled and invalid was drawn pixel for pixel as one
+only invalid, from `0.2.0`, the first to draw one, through `0.15.0`: the field's rules for disabled
+and for invalid weigh the same, and invalid's comes later. It still could not be changed, and the
+field said what was wrong in words beneath it; what was lost was seeing that it was locked. Now, as
+on a rating step, invalid takes the edge, the ring or the shadow, and disabled the fill. Pop lays a
+box both flat on its disabled fill and draws invalid's pink as its edge, 6.43:1 from the ink edge
+either state alone keeps: a flat box casts no shadow to draw the pink in, and invalid's wash is
+1.02:1 from the disabled fill. Only in Pop's own colours, since under forced colours the pink edge
+would outweigh the GrayText that says disabled there. Blueprint keeps its red edge and ring and
+fills the box with its chrome, or, chosen, with the faded ink a disabled chosen one takes, 2.73:1
+from the red the change that painted invalid on a chosen box (below) filled it with, which left a
+chosen circle both saying disabled by its inner ring alone, 1.13:1 from the paper one. Dusk and
+Paper drew both already: Dusk its red edge and ring on its darker well, Paper its vermilion hairline
+with the foot dotted.
+
+Disabled, a chosen checkbox in Blueprint and Dusk was drawn, by the change that first painted the
+state on a chosen box (below), on the fill a disabled one not chosen has, the chrome or the darker
+well, with its tick faded, and said chosen by that tick alone: a stroke two pixels wide, it changed
+13 and 9 pixels by 2:1 where a line along a side is 17. No release drew it so. It is filled and
+edged with the faded ink now, as a chosen circle's dot already was, 2.39:1 from the chrome and
+2.08:1 from the well, its tick in the paper or its own dark. Contrasts are computed from the
+colours Chromium computes, on 2026-12-21.
+
+A switch both disabled and invalid is not changed here: it is drawn as one only invalid in
+Blueprint, on or off, and in Pop when off, from `0.2.0` through `0.15.0` and after this change,
+measured the same way; Dusk's when off differs from one only invalid by its darker well, 1.15:1, as
+disabled alone does, and Paper's by its dotted edge. Nothing checks a switch both yet (arc42 §11).
+
+`scripts/checked-browser-test.mjs` reads a checkbox or radio both disabled and invalid against one
+at rest, against one only invalid, which it must differ from as disabled, and against one only
+disabled, which it must differ from as invalid, in computed values and then drawn, chosen and not,
+by the thresholds it holds the other states to; it fails unless the two together draw an edge
+invalid changes in invalid's colour and keep each part either alone paints where the other leaves
+it as at rest, which `scripts/disabled-and-invalid.mjs` now asks of a rating step and a box alike;
+and it fails unless, disabled, invalid or both, a control chosen changes from it not chosen by 2:1
+over as many pixels as a line along a side has, by one function in `scripts/seen-in-pixels.mjs`
+that the rating step's and the forced-colours checks now share. Named as drawn fainter on purpose,
+as disabled alone is there, each failing once drawn plainly: both against invalid alone on a box
+not chosen in Blueprint, its chrome 1.03:1 from the wash, and in Dusk, its well 1.01:1 inside a
+list, and in Paper, chosen or not, its foot dotted. Failed on `main`, 28 checks in both renderers:
+in Pop, chosen and not; in Blueprint, its box not chosen painted as one only invalid and its chosen
+circle told from one by no pixel at 2:1; and on Blueprint's and Dusk's disabled chosen checkbox. And
+again with each rule taken out in turn: Pop's for both; Blueprint's
+chrome for a box both, which left it painted as one only invalid; Blueprint's faded ink for a chosen
+one both, which the comparisons with each state alone passed and the chosen comparison did not, the
+dot gone; and in Blueprint and Dusk a disabled chosen box put back on the chrome or the well with
+its tick faded.
+
 **Fixed: a rating step shows that it is disabled and that it is invalid, and both at once, in every
 theme, and which step is chosen still shows; Pop fills a chosen box in a chip with paper; and
 Paper and Blueprint draw an invalid box or circle plainly.** A rating step is a label
@@ -29,10 +79,7 @@ edge when disabled, and its yellow lifted in pink when invalid; Blueprint's keep
 deep; Dusk's turns to a grey slab with its number in the text colour when disabled; Paper's foot and
 number turn to ink when disabled, and its foot is drawn twice as deep when invalid. A step both disabled
 and invalid shows both: invalid takes the edge, Pop's shadow or Paper's foot, and disabled the fill
-or the number. A checkbox or radio both disabled and invalid does not yet: in Pop, chosen or not,
-and in Blueprint where it is not chosen, it is drawn as one only invalid, from `0.2.0`, the first
-to draw one, through `0.15.0` and after this change, since the field's rules for the two weigh the
-same and invalid's comes later; that is the next change (arc42 §11). Only in a theme's own colours: a fill there would take away the
+or the number, as a checkbox or radio now does too (above). Only in a theme's own colours: a fill there would take away the
 Highlight that says chosen under forced colours, and Paper's colours, which a fill does not set,
 would be replaced there, its chosen number's ink in place of the HighlightText; so under forced
 colours a step still draws neither state (arc42 §11).
@@ -266,11 +313,11 @@ place of the focus ring, so the keyboard on a chosen checkbox or radio changed n
 each state. Measured in Chromium on each release's stylesheets, on the markup the renderers draw
 today. `@formancy/themes` now paints the state on a chosen control in each theme's own terms. Pop
 names it in its disabled and invalid rules, as it names the toggle, so the box takes the state's
-fill and the tick or the dot still says chosen. Disabled, Blueprint draws a chosen box on the chrome
-every disabled control has, its tick, dot and edge faded, and Dusk on its darker well without the
-glow, its mark dim: in each the muted ink alone would differ from the signal it replaces by hue and
-hardly by lightness, 1.03:1 and 1.33:1, and the faded mark differs from it by 2.2:1, each computed
-from the hex values and the last read again from the pixels. Invalid, Blueprint draws its red where
+fill and the tick or the dot still says chosen. Disabled, Blueprint fills and edges a chosen box,
+and a chosen circle's dot, with its muted ink faded toward the chrome, and Dusk with its muted ink
+dimmed toward the inset, without the glow: in each the muted ink alone would differ from the signal
+it replaces by hue and hardly by lightness, 1.03:1 and 1.33:1, and the faded ink differs from it by
+2.2:1, each computed from the hex values and the last read again from the pixels. Invalid, Blueprint draws its red where
 the signal was, a change of hue, 1.24:1 against the signal, which the field's message says again in
 words, and which a ring outside the edge now says as well (below); Dusk draws a ring in the invalid colour strong enough to be seen beside
 the signal, since the red edge that says it at rest differs from the signal by 1.58:1. In Blueprint
