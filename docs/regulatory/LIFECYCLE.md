@@ -343,8 +343,11 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   `actions/*` and `github/*` are exempt.
 - **A scheduled check, not a gate.** `product-pages.yml` runs once a day and on
   demand, never on a pull request, and fails when a paid module's product page,
-  as formancy.ai serves it, names another release than the module's latest on
-  GitHub, or when either cannot be read. A module is released from another
+  read from its file on `main`, names another release than the module's latest
+  on GitHub, when the latest cannot be read, and when formancy.ai serves the page
+  with another release than its file; a served page it cannot read is a warning
+  naming the answer's status
+  ([0278](../decisions/0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md)). A module is released from another
   repository, so nothing in a pull request here can see the page fall behind;
   the run says so the morning after
   ([0273](../decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).

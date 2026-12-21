@@ -21,16 +21,34 @@ export interface PaidModule {
   readonly sitemaps: readonly string[]
 }
 
+/** What formancy.ai answered for a page: the release it names, or why it could not be read. */
+export type ServedAnswer = { readonly release: string; readonly unread?: undefined } | { readonly unread: string; readonly release?: undefined }
+
 /** The release `html`'s SoftwareApplication names as its `softwareVersion`, or undefined when no such node names one. */
-export function servedVersion(html: string): string | undefined
+export function namedRelease(html: string): string | undefined
+
+/** Where this repository keeps `module`'s product page, from its root: the file the site sends for it. */
+export function pageFile(module: PaidModule): string
 
 /**
- * What is wrong, one sentence each: `served` maps a module's `product` to the release its
- * page names, `latest` its `repository` to the tag of its latest release, either undefined
- * where it was not read.
+ * What formancy.ai's `response` to a page's request says: the release the page names, or why
+ * it could not be read -- a status other than success, a challenge, which Cloudflare marks with
+ * `cf-mitigated` whatever its status, or no release in what came back.
+ */
+export function servedAnswer(response: Response): Promise<ServedAnswer>
+
+/**
+ * What is wrong, one sentence each: `pages` maps a module's `product` to the release its file
+ * here names, `latest` its `repository` to the tag of its latest release, either undefined
+ * where it was not read, and `served` its `product` to formancy.ai's answer for the page. A
+ * page formancy.ai did not let be read is none of them; `unread` says it.
  */
 export function problems(
   modules: readonly PaidModule[],
-  served: Readonly<Record<string, string | undefined>>,
+  pages: Readonly<Record<string, string | undefined>>,
   latest: Readonly<Record<string, string | undefined>>,
+  served: Readonly<Record<string, ServedAnswer | undefined>>,
 ): string[]
+
+/** The pages formancy.ai did not let be read, one sentence each, which fail nothing. */
+export function unread(modules: readonly PaidModule[], served: Readonly<Record<string, ServedAnswer | undefined>>): string[]

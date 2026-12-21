@@ -442,7 +442,11 @@ wrong, and no gate fails. Since 2026-12-20 a scheduled run fails the morning aft
 release falls behind its module's; what the module does, and the release's date, are still
 read again by hand, and a page can name the latest release and miss what it brought
 ([0273](../decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)). Formancy Data's page said 0.5.0 from 12 to 20 December 2026, when
-0.6.0 had been released, which is what that run is for. The examples' values are the modules' own fixtures, copied, and go
+0.6.0 had been released, which is what that run is for. The run reads each page's file, and the
+page formancy.ai serves only where the site lets GitHub's runners read it, which it did not on
+2026-12-21; on a morning it does not, a deploy that never reached the site is seen in Workers
+Builds and not in that run, which warns
+([0278](../decisions/0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md)). The examples' values are the modules' own fixtures, copied, and go
 stale the same way. Report's draws its sample's Swiss QR Code from a payload read from Report on
 2026-11-26 and encoded with uqr pinned at Report's version: the tests hold the code and the slip's
 words to that payload, and the modules to a fingerprint of Report's published picture taken that
