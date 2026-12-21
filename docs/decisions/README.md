@@ -168,7 +168,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0054](0054-expressions-that-never-work.md) | Refuse an expression that compiles and then never works | accepted; its *the previous value stands until the inputs make sense* superseded in part by 0251 |
 | [0055](0055-files-are-claimed.md) | A file belongs to a submission, or it is rubbish | accepted; its *collector that removes the bytes of the files it read as unclaimed* and its *claim that throws when it matches fewer files than it names* superseded in part by 0270; its *collected after a day*, counted from the offer whatever a saved draft named, superseded in part by 0271 |
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
-| [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted |
+| [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted; extended by 0279, which made a change of access, appended after the fact and not named here, commit its row with it |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
 | [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
@@ -379,3 +379,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0276](0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | accepted |
 | [0277](0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md) | Pixels are compared with a number or with a picture of the same run, never with a kept baseline | accepted |
 | [0278](0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md) | A product page's release is read from its file here, and the page formancy.ai serves only where it can be read | accepted |
+| [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md) | A change of a form's access is audited with what it replaced, in the same commit | accepted |

@@ -52,6 +52,7 @@ export type {
   DraftRecord,
   ExamplesRecord,
   FileRecord,
+  FormAccess,
   FormRecord,
   FormVersionRecord,
   InsertOutcome,

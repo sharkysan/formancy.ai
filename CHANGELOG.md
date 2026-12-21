@@ -92,6 +92,48 @@ taken off its list. The check prints each faint cell's strongest change as a sha
 is counted at, so the next cell that near is seen. Contrasts here are computed from the colours
 Chromium computes, on 2026-12-21.
 
+**Fixed: a change of a form's access that turned its origin allowlist off was recorded in the audit
+log as leaving the list `unchanged`, in every release from `0.2.0` through `0.15.0`; and the entry
+was written after the change, so one that could not be written left the change in force and in no
+entry.** `PUT /f/:path/access` sent without `allowedOrigins` sets the form to no allowlist, so a
+public form then takes an anonymous response from any site, and the `form.access.changed` entry it
+wrote said `allowedOrigins: 'unchanged'`: a review of the audit log for when a form was opened to
+every site found it recorded as no change to where it could be submitted from. An empty list, which
+refuses every anonymous response, was recorded as `''`, which reads as nothing set, and no entry
+said what the access had been. The entry now says what the access became and what it was — `submit`
+and `allowedOrigins`, beside `submitBefore` and `allowedOriginsBefore` — with the allowlist in words
+true to what the server does with it: `no allowlist: any origin, or none sent`,
+`empty allowlist: every anonymous response refused`, or `allowlist: ` and the list as JSON, which
+reads back as the list stored whatever its items hold. The access it was is answered by the write
+itself, under the row's lock, so a change landing in between is the one recorded as replaced. And
+the entry now commits with the change, as a publish's does: a change whose entry cannot be written
+is not made, and the request answers `500`, where it was made and the server's log said only
+`audit.unwritten`. What the route does is otherwise unchanged: a list left out is still no
+allowlist. Read from each tag's code; `access-route.test.ts` reads the entry back through
+`GET /audit` for a list left out, a list and an empty one, and failed on `main` in all three, and
+the change committing with its entry is held there and against PostgreSQL. Entries already stored
+are not rewritten, and a replica of `0.15.0` or earlier writes the old detail, after its change,
+during a rolling upgrade; `MIGRATIONS.md` says how to read them
+([0279](docs/decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+
+**Breaking, for anybody implementing `Storage` themselves: `updateFormAccess(formId, access, audit?)`
+answers the access it replaced, and writes the audit row it is handed in the same commit as the
+change.** It answers `{ accessSubmit, allowedOrigins }` as the form had them before the write, read
+by the write under the row's lock, or `null`, writing nothing, when no form has the id. `audit`, when
+given, is a function from that access to the `form.access.changed` entry, called once, inside the change's
+transaction, so the row commits with the change or neither does: a function rather than a row,
+because the row records the access replaced, which only the write knows. A storage written in
+TypeScript whose method answers nothing — the shape every storage had through `0.15.0`, an object
+literal's method with no `return` included — fails to compile: `null`, not `undefined`, because
+TypeScript reads such a method as answering `undefined` wherever the type admits it. One written in
+JavaScript that still answers nothing makes the change and keeps no entry, and the request answers
+`500`, whose line in the server's log names `StorageLostFormError`. One that ignores `audit` keeps
+no entry for any change, and nothing in the server notices: no type can require that a function be
+called. **For a host calling `setFormAccess` itself**, it now writes that entry, given the `actor`
+and `requestId` to name, so an entry the host wrote itself after it is now a second one; it answers
+`{ ok: true }` and `{ ok: false }` as before, and rejects with `StorageLostFormError` where the
+storage finds no form it had just found.
+
 **Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
 rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**
 Forced colours draw a page in a palette its reader chose: the browser replaces every fill an author

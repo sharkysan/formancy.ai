@@ -30,6 +30,9 @@ export interface FormRecord {
   allowedOrigins: string[] | null
 }
 
+/** Who may submit a form, and from where: the part of its record `PUT /f/:path/access` sets. */
+export type FormAccess = Pick<FormRecord, 'accessSubmit' | 'allowedOrigins'>
+
 export interface FormVersionRecord {
   id: string
   formId: string
@@ -240,7 +243,22 @@ export interface Storage {
   getFormByPath(path: string): Promise<FormRecord | undefined>
   listForms(): Promise<FormRecord[]>
   createForm(record: FormRecord): Promise<void>
-  updateFormAccess(formId: string, access: Pick<FormRecord, 'accessSubmit' | 'allowedOrigins'>): Promise<void>
+  /**
+   * Set a form's access, with the audit row saying so, in ONE commit, and answer the access it
+   * replaced — or `null`, writing nothing and building no row, when no form has the id. `null`, not
+   * `undefined`: TypeScript reads an object literal's method with no `return` as answering
+   * `undefined` where the type admits it, so a storage written before this answered anything would
+   * still compile, and make every change with no entry.
+   *
+   * The access replaced is the one this write overwrote, read in the same atomic step: a read before
+   * the write would answer the access as it was before another change landed in between, and the
+   * log would skip that change. The row is handed in as a function of it rather than as a row, as a
+   * publish's is, because its detail names the access replaced, which only this step knows; it
+   * commits with the change for a publish's reason, so that a change whose row cannot be written is
+   * not made and a permission change is never in force and in no log
+   * ([0279](../../../docs/decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+   */
+  updateFormAccess(formId: string, access: FormAccess, audit?: (before: FormAccess) => AuditEntry): Promise<FormAccess | null>
   /**
    * These two write without a condition, and nothing in the server calls them. Anything that moves
    * a form or adds a version — a revert, an import — goes through `publishVersion`, whose condition

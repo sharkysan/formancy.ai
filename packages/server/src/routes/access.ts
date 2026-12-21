@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify'
 import { setFormAccess } from '@formancy/server-core'
-import type { AuditDraft, ServerDeps } from '@formancy/server-core'
+import type { Actor, ServerDeps } from '@formancy/server-core'
 
 /**
  * Who may submit a form, and from where: a property of the deployment, not of the document,
@@ -15,11 +15,9 @@ export async function accessRoutes(
   {
     deps,
     requires,
-    audit,
   }: {
     deps: ServerDeps
     requires: (action: 'form.publish') => preHandlerAsyncHookHandler
-    audit: (request: FastifyRequest, draft: AuditDraft) => Promise<void>
   },
 ): Promise<void> {
   app.put('/f/:path/access', { preHandler: requires('form.publish') }, async (request, reply) => {
@@ -48,14 +46,15 @@ export async function accessRoutes(
       path,
       submit,
       ...(allowed === undefined ? {} : { allowedOrigins: allowed }),
+      // A permission change is the event a security review looks for first, so its audit row is
+      // written INSIDE the change's transaction, as a publish's is, naming the access it left and the
+      // one it found — a list left out above is no allowlist, and is recorded as one. Appended here
+      // afterwards, a row that failed left the change in force and in no log (0279). The request's id
+      // goes with it, so the row names the request log's line for this request (0168).
+      actor: (request as FastifyRequest & { actor: Actor }).actor,
+      requestId: request.id,
     })
     if (!outcome.ok) return reply.code(404).send({ error: 'unknown_form' })
-    // A permission change is the event a security review looks for first.
-    await audit(request, {
-      action: 'form.access.changed',
-      subject: path,
-      detail: { submit, allowedOrigins: allowed === undefined ? 'unchanged' : allowed.join(' ') },
-    })
     return reply.code(204).send()
   })
 }

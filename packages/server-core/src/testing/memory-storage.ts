@@ -52,9 +52,18 @@ export function createMemoryStorage(): Storage {
 
     listForms: async () => [...forms.values()].map((form) => ({ ...form })),
 
-    updateFormAccess: async (formId, access) => {
+    updateFormAccess: async (formId, access, audit) => {
+      // One step, like the transaction it stands in for: the read, the row and the write with no
+      // await between, so nothing else changes the form in the middle. The row is built before the
+      // form is touched, so a builder that throws leaves it as it was; pushing the row cannot fail,
+      // so that is the one refusal this storage has to stand in for an insert PostgreSQL refuses.
       const form = forms.get(formId)
-      if (form !== undefined) forms.set(formId, { ...form, ...access })
+      if (form === undefined) return null
+      const before = { accessSubmit: form.accessSubmit, allowedOrigins: form.allowedOrigins }
+      const entry = audit?.(before)
+      forms.set(formId, { ...form, ...access })
+      if (entry !== undefined) audits.push({ ...entry })
+      return before
     },
 
     createForm: async (record) => {
