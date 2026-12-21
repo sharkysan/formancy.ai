@@ -103,37 +103,56 @@ function jobs(): Job[] {
   return found
 }
 
+/** A step a job runs, with the file it is written in: the job's workflow, or a composite action's. */
+interface Ran {
+  readonly file: string
+  readonly step: YAMLMap
+}
+
+/** The composite action of this repository at `directory`, with the file its steps are written in. */
+function composite(directory: string): { readonly file: string; readonly steps: readonly YAMLMap[] } {
+  const path = ['action.yml', 'action.yaml'].map((name) => join(root, directory, name)).find((candidate) => existsSync(candidate))
+  if (path === undefined) throw new Error(`${directory} is run as an action and has no action.yml`)
+  const runs = parsed(path).get('runs')
+  // Only a composite action has steps; one that runs on Node or in a container is code, which this does not read.
+  if (!isMap(runs) || runs.get('using') !== 'composite') throw new Error(`${named(path)} is not a composite action, the only kind this reads`)
+  return { file: named(path), steps: stepsOf(named(path), runs.get('steps')) }
+}
+
 /**
- * Every `uses:` of every job and every step, and of every step of a composite action of this
- * repository that a step runs. Read by a YAML parser, so the key is found however it is
- * spelled — quoted or not, in a flow mapping, its value folded onto the next line — and a
- * line in a `run:` script that happens to start with `uses:` is not taken for one.
+ * Every step a job runs: its own, and the steps of each composite action of this repository
+ * it runs, at any depth. A composite's steps run with the calling job's token, so they are
+ * read once for each job that calls it rather than once for the repository.
+ */
+function ran(job: Job): Ran[] {
+  const expand = (file: string, step: YAMLMap, through: readonly string[]): Ran[] => {
+    const uses = step.get('uses')
+    // A step's `./dir` is an action of this repository, run in the job's workspace with its token.
+    if (typeof uses !== 'string' || !uses.startsWith('./')) return [{ file, step }]
+    if (through.includes(uses)) throw new Error(`${uses} runs itself, through ${through.join(', ')}`)
+    const inner = composite(uses)
+    return [{ file, step }, ...inner.steps.flatMap((each) => expand(inner.file, each, [...through, uses]))]
+  }
+  return job.steps.flatMap((step) => expand(job.file, step, []))
+}
+
+/**
+ * Every `uses:` of every job and of every step it runs. Read by a YAML parser, so the key is
+ * found however it is spelled — quoted or not, in a flow mapping, its value folded onto the
+ * next line — and a line in a `run:` script that happens to start with `uses:` is not taken
+ * for one.
  */
 function steps(): Step[] {
   const found: Step[] = []
-  const local: string[] = []
   const take = (file: string, node: unknown): void => {
     if (node === undefined) return
     if (!isScalar(node) || typeof node.value !== 'string') throw new Error(`${file}: a uses: that is not a string`)
     const [action = '', ref = ''] = node.value.split('@')
     found.push({ file, action, ref, comment: node.comment ?? '' })
-    // A step's `./dir` is an action of this repository; a job's `./….yml` is a workflow, read already.
-    if (action.startsWith('./') && !/\.ya?ml$/.test(action)) local.push(action)
   }
   for (const job of jobs()) {
     take(job.file, job.uses)
-    for (const step of job.steps) take(job.file, step.get('uses', true))
-  }
-  const read = new Set<string>()
-  for (let directory = local.shift(); directory !== undefined; directory = local.shift()) {
-    if (read.has(directory)) continue
-    read.add(directory)
-    const path = ['action.yml', 'action.yaml'].map((name) => join(root, directory, name)).find((candidate) => existsSync(candidate))
-    if (path === undefined) throw new Error(`${directory} is run as an action and has no action.yml`)
-    const runs = parsed(path).get('runs')
-    // Only a composite action has steps; one that runs on Node or in a container is code, which this does not read.
-    if (!isMap(runs) || runs.get('using') !== 'composite') throw new Error(`${named(path)} is not a composite action, the only kind this reads`)
-    for (const step of stepsOf(named(path), runs.get('steps'))) take(named(path), step.get('uses', true))
+    for (const { file, step } of ran(job)) take(file, step.get('uses', true))
   }
   return found
 }
@@ -250,6 +269,8 @@ describe("GitHub's own actions the workflows run", () => {
  * dependency's install script, or any code a later step runs, could read the token, and no
  * step there needs git to authenticate. A job that does need it — one that pushes a tag, say —
  * keeps it with `persist-credentials: true` and its reason in a comment on the same line.
+ * A checkout inside a composite action of this repository runs with the token of the job that
+ * calls it, so it is judged once for each such job.
  */
 function leavesTokenUnexplained(step: YAMLMap): boolean {
   const inputs = step.get('with')
@@ -275,10 +296,15 @@ describe('a checkout in a job whose token can write', () => {
   })
 
   test('leaves no credentials behind, or says on the line why it keeps them', () => {
+    // Its own steps and a composite action's alike: one that kept the token would keep it for
+    // every later step of the job that called it.
     const kept = jobs()
       .filter((job) => job.canWrite)
-      .filter((job) => job.steps.some((step) => checksOut(step) && leavesTokenUnexplained(step)))
-      .map((job) => `${job.file}: ${job.name}`)
+      .flatMap((job) =>
+        ran(job)
+          .filter(({ step }) => checksOut(step) && leavesTokenUnexplained(step))
+          .map(({ file }) => (file === job.file ? `${job.file}: ${job.name}` : `${job.file}: ${job.name}, through ${file}`)),
+      )
 
     expect(kept).toEqual([])
   })
