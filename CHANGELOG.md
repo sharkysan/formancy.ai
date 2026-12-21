@@ -10,6 +10,91 @@ later.
 
 ## Unreleased
 
+## 0.16.0 — 2026-12-22
+
+**A minor release; the spec version stays 7.** `0.16.0` reads and writes what `0.15.0` does, so a
+document moves between the two either way and nothing stored converts; no spec version is open.
+Most of it is the server and the themes. The file collector takes a file before it removes
+its bytes, so a file a submission has just claimed is no longer deleted under it (0270); a saved
+draft holds the files it names, and a draft expires, thirty days after its last save unless the
+deployment says otherwise (0271); replicas starting at once on one database take turns rather than
+one failing (0272); every start replaces the version and audit triggers in place, so neither is
+ever missing; a database first made by `0.1.0` checks a form's access as a new one does, and a start
+that cannot add the check is refused (0274); and a change of a form's access is audited with what it
+left and what it found, in the change's own commit, so a cleared allowlist is no longer recorded as
+`unchanged` (0279). Every shipped theme draws a toggle as a switch rather than a checkbox (D7b);
+shows on a chosen checkbox or radio that it is disabled, invalid or has the keyboard on it, and on
+any checkbox or radio that it is both disabled and invalid, and draws every typeahead's arrow in its
+room (D7a, D7c); shows a rating step disabled and invalid
+(D7c); and under forced colours draws a chosen radio and rating step as chosen and a disabled
+checkbox, radio or switch in GrayText (D7d). `@formancy/angular` and `@formancy/builder-angular`
+declare `@angular/common`, which they import. On formancy.ai, a product page is dated by its own
+reading and checked each morning against its module's latest release (0273, 0278), and the README
+leads with what formancy does and the modules sold beside it (0275); neither changes a package. It
+is the first release cut by GitHub's own actions on Node 24. It is a minor release because it
+breaks a host, where a breaking change lands before 1.0 ([`MIGRATIONS.md`](MIGRATIONS.md)). **A
+host takes it by choosing it**: one on `^0.15.0` keeps `0.15.0` until it moves to `^0.16.0`, which
+is when the Breaking entries below apply, and a server run from `compose.published.yaml` runs the
+tag `FORMANCY_VERSION` pins.
+
+**Upgrade in this order.** The readers and the documents need nothing: `0.15.0` reads what
+`0.16.0` writes, and the reverse. A deployment implementing `Storage` itself changes its storage
+with the upgrade, since the port changes in three places and a storage on the old one does not
+compile against `0.16.0`. Before it upgrades, a
+deployment whose database was first made by `0.1.0`, and whose `forms.access_submit` was ever
+written other than through the server, runs the query in [`MIGRATIONS.md`](MIGRATIONS.md) and corrects
+what it finds, since `0.16.0` refuses to start on such a value. A deployment
+that must keep what respondents typed and did not send for longer than thirty days sets
+`FORMANCY_DRAFT_LIFETIME_DAYS` before it upgrades; the drafts already there are given thirty days
+from the upgrade whatever it says, and `MIGRATIONS.md` has the statement for another lifetime. Then
+the replicas, every one together, which from `0.16.0` all start: during a rolling upgrade a `0.15.0`
+replica's collector still races a claim and takes a file a draft holds a day after its offer, and
+its start takes no lock and drops the two triggers for a moment. `MIGRATIONS.md` says how to keep
+the old replicas from collecting instead. The first start reads every saved draft, measured at
+7.0–8.4 s for 100,000 drafts on 2026-12-18, and a start begun meanwhile waits for it.
+
+**What a host sees change.** [`MIGRATIONS.md`](MIGRATIONS.md) says what to do for the three
+Breaking entries on `Storage`, for a host calling `setFormAccess` itself, for a reader of the audit
+log's access entries, for a database first made by `0.1.0`, for starts that take turns and for
+drafts that expire; each is told in full below.
+
+- **Breaking, for anybody implementing `Storage`: `updateFormAccess` answers `FormAccess | null`
+  and takes an `audit` builder**, called once inside the change's transaction, so the entry
+  commits with the change or neither does; a storage whose method answers nothing fails to compile.
+  **`setFormAccess` writes the entry itself**, given `actor` and `requestId`, so one a host wrote
+  after it is now a second, and it rejects with an error named `StorageLostFormError` where the
+  storage finds no form it had just found (0279).
+- **Breaking, for anybody implementing `Storage`: `takeAbandonedFiles` replaces `abandonedFiles`,
+  `deleteFiles` deletes only a file that is `collecting`, and `insertSubmission` answers an
+  `InsertOutcome`**, where it answered a boolean and threw; a caller testing the boolean still
+  compiles and is never told it was refused (0270).
+- **Breaking, for anybody implementing `Storage`: `keepDraft(record, files)` replaces
+  `upsertDraft`, `deleteExpiredDrafts` is new, and `DraftRecord` has `expiresAt`** (0271).
+- **A draft expires**: one not saved for thirty days, or the deployment's lifetime, is answered
+  `404 unknown_draft` on resume and deleted within the hour with its answers, which deletes what
+  respondents typed and did not send (0271).
+- **A start can be refused, and can wait**: on a database first made by `0.1.0` whose forms hold an
+  access other than `authenticated` or `public`, with `UnknownFormAccessError` naming them (0274);
+  and while another start makes the schema (0272).
+- **A `form.access.changed` entry has a new detail**: `submit` and `allowedOrigins` as the change
+  left them, `submitBefore` and `allowedOriginsBefore` as it found them, the allowlist in words and
+  a list as JSON after `allowlist: `, where a list was joined with spaces; and a change whose entry
+  cannot be written is not made, and answered `500` (0279).
+- **A response naming a file that another response or the collector took after the server checked
+  it is refused `422 unknown_file`**, where it was a `500`, and a response naming one file twice is
+  stored (0270).
+- **Every shipped theme draws these controls otherwise**: a toggle, a chosen checkbox or radio
+  that is disabled, invalid or has the keyboard on it, a checkbox or radio both disabled and
+  invalid, a rating step, Pop's chosen box in a chip,
+  a typeahead's arrow, and each of them under forced colours (D7a to D7d).
+- **`@formancy/angular` and `@formancy/builder-angular` take `@angular/common` as a peer**, at
+  `^22.0.0`, which an Angular application has.
+- **New API**, each told below: `FormAccess`, `InsertOutcome`, `DRAFT_LIFETIME_DAYS` and
+  `namedFileIds` in `@formancy/server-core` (0279, 0270, 0271); `UnknownFormAccessError` in
+  `@formancy/server` (0274); `createApp`'s `draftLifetimeDays`, and the draft sweeper
+  `startBackgroundWork` starts beside the others (0271); and `unknownFiles` in a draft save's answer
+  (0271).
+
 **Fixed: a checkbox or radio both disabled and invalid shows both, in every theme; and a disabled
 chosen checkbox in Blueprint and Dusk is seen to be chosen.** In Pop, chosen or not, and in Blueprint where
 it was not chosen, a checkbox or radio both disabled and invalid was drawn pixel for pixel as one
@@ -80,6 +165,25 @@ invalid; Blueprint's faded ink for a chosen one both, which the comparisons with
 passed and the chosen comparison did not, the dot gone; in Blueprint and Dusk a disabled chosen box
 put back on the chrome or the well with its tick faded; and Dusk's muted edge, which left its
 disabled chosen box and circle told from one not chosen by their fill alone, 6 checks.
+
+**Changed, for contributors: GitHub's own actions run on Node 24, and the release's checkout leaves
+no token on disk.** Every CI job carried GitHub's warning that Node 20 is deprecated, for
+`actions/checkout@v4`, `actions/setup-node@v4` and `actions/cache@v4`, and `v0.15.0`'s release run
+for the first two and four more. Every workflow now runs checkout and setup-node at v7 and cache at
+v6. The release job's checkout sets `persist-credentials: false`: its token can write the
+repository, its later steps run `pnpm install` and fetch cdxgen with `npx --yes`, where a
+dependency's install script could read a token kept on disk, and nothing there needs git to
+authenticate. setup-node 7 exports no placeholder `NODE_AUTH_TOKEN` with the `.npmrc` it writes, so
+the release's steps that do not name the token install with it unset, which pnpm 12.4.2 and npm
+10.9.4 were seen to do with that `.npmrc` on 2026-12-21, locally and not on a runner. No pull
+request runs the release job, so `v0.16.0`'s run is the first of both on a runner: the checkout
+that keeps no token, and the installs with none set. `apps/docs/src/workflow-actions.test.ts` reads the workflows with a YAML parser and
+fails on one of GitHub's actions below the first major of it that runs on Node 24, one named by a
+branch, a workflow it cannot read whole, and a checkout in a job whose token can write that keeps
+its credentials without a reason; it failed on `main` naming every use of the three, and on the
+release job. The four third-party actions `release.yml` pins still declare Node 20, which GitHub
+runs on Node 24, as it ran them for `v0.15.0`'s release; moving one is a new major whose first run
+would be a release, recorded as debt (arc42 §11.2). No `@formancy/*` package changes.
 
 **Fixed: a rating step shows that it is disabled and that it is invalid, and both at once, in every
 theme, and which step is chosen still shows; Pop fills a chosen box in a chip with paper; and
@@ -580,6 +684,133 @@ and two ways to correct one. The first start on such a database holds back every
 write of `forms` — every request that opens, submits to or publishes a form — while the check reads
 the table, measured at 14–24 ms for 100,000 forms
 ([0274](docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+
+### What 0.16.0 knowingly does not have
+
+Everything 0.15.0 listed still holds, but the file collector's deletion of a file a submission has
+just claimed, which it now takes before it removes the bytes
+([0270](docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)), and the
+Angular packages' undeclared `@angular/common`, which both now take as a peer. Among what still
+holds:
+
+- **A default left alone is stored as the person's answer**, indistinguishable from one chosen
+  (0197; hazard A10).
+- **Nothing records that the person looked at the review** before sending (0204).
+- **A rule's message is said for its code wherever the field carries it**, and nothing checks a
+  message against its rule (0198; hazard D20).
+- **React's bundle is over its 4 kB budget**, and only core's budget is a gate (0208).
+- **A version stored with a field keyed `__proto__` cannot be opened**, and nothing finds such
+  versions for an operator (0185).
+- **Under Material, a field's description and its count sit outside the form field** (0211).
+- **The images published before `v0.9.0` keep only BuildKit's provenance** (0209).
+- **A listing asked for no page is every submission** (0222; arc42 §11.2).
+- **A summary read while responses arrive counts a list that moved** (0224).
+- **Nothing is announced when a row is removed** (0219).
+- **A version stored before 0.12.0 is not analysed again until it is republished**, and nothing
+  searches the stored documents for a pattern that backtracks (0226).
+- **A tag picker's list has no row arrowed to**: Enter adds its first match (0227).
+- **A program does not record that it was compiled reproducibly** (0228), and **`calls` and
+  `inexact` are read from the checked expression**, so a value typed `dyn` is named in neither
+  (0229).
+- **A document's groups and rows are declared as before**, their members `dyn`, so a rule reading
+  one is checked as it was (0231).
+- **That a field's addition takes a row of its own, and none when empty, is held by nothing** but
+  the rules themselves (0233).
+- **A comparison through a list rule's own variable is not seen** at publish, and compares as text,
+  wrongly if the two precisions differ (0238; hazard A12).
+- **`timestamp()` compares to the millisecond**, and **a rule computes an instant to the
+  millisecond**, so above precision 3 a computed answer's last digits are zeros added, not measured
+  (0238; hazards A12, B12).
+- **Two temporal fields a rule compares with each other cost a step to change** in a builder
+  (0238).
+- **Angular's typed control is not a `ControlValueAccessor`**, so a host using it in a Reactive
+  Forms form binds `value` and `valueChange` itself.
+- **A field without a precision keeps version 5's losses**: a date and time still resets supplied
+  seconds to `00` when edited (0238; arc42 §11).
+- **A rule an earlier builder wrote on a date and time is named only when its form is published
+  again** (0235, 0236; hazard A11).
+- **The typed control loses, at its edges**, has no clock picker, and its error cannot tell a
+  missing digit from a missing day (0238; hazard B12).
+- **Every rule still reads what a skipped page holds**, which is not stored (0246; hazard A3).
+- **A form whose rules reach what they change themselves stops at a bound**, and nothing refuses
+  one at publish (0247; hazard A2).
+- **A rule computing a whole group or list is held to its shape, not its members'** (arc42 §11.2).
+- **Inside a group, a row rule's whole read of what other row rules compute depends on the order
+  the document lists them in**, and a path computed as the rule runs is read whole (0240; hazard
+  A5).
+- **A suggested value is stored as an answer, and nothing records that it was suggested**; a
+  suggestion cannot be aimed at a field in a repeater's rows (0249, 0251).
+- **A pair of suggestions handed in with both values keeps both, agreeing or not** (0250; hazard
+  B13).
+- **A choice is cleared only by a person's write**, and a required list a rule disables is left
+  empty until the rule enables it (0253; hazard B14).
+- **An adapter that ignores the answers `members` is handed checks a value against its whole
+  list**, and a stored value's name is not asked again when the answers change (0252; hazard A7).
+- **A number field with `grouping` or `decimals` is a text box**, with no spinner or stepping, and
+  Angular Material draws it with the default control (0254; hazard A13).
+- **A rounding mode's spelling is checked when the rule runs**, and a version 6 document's `dec` of
+  a value the checker cannot type is published and fails when it runs (0255; hazards A14, E5).
+- **A rule asking who is filling the form in, and an option a rule withdraws, are not access
+  control** (0261, 0262; hazards A16, A17).
+- **The server believes the roles a deployment's `senderRoles` answers**, and a directory that is
+  down fails every read, resume and response of a form that asks with a `500` (0263; hazard A18).
+- **A form opened read-only is a view, not access control** (0258; hazard B15).
+- **A prepared form does not notice its document edited in place** (0260; hazard A15).
+- **`setCurrentVersion` and `insertVersion` on the storage port still move a form without the
+  condition a publish makes**; nothing in the server calls them (0266).
+- **MCP's tools can publish a document in their older spec version over a newer one**, given a
+  `basedOn` from `get_form` (0264).
+- **What checks or previews a document with nobody behind it says no role** (0261, 0265).
+- **ng-packagr stays at 22.1.1**, though every release of it is marked deprecated in favour of
+  `@angular/build`'s library builder.
+- **No connection pooler was run against the server** (0267).
+- **`createApp` still starts no worker**, so a host composing it that does not call
+  `startBackgroundWork` is not told; that function starts every worker, the draft sweeper now among
+  them, on every replica that calls it (0268, 0271).
+- **A newer Node in the image is still a change made by hand** (0259).
+
+New, or found while making this release:
+
+- **A switch both disabled and invalid is drawn as one only invalid** in Blueprint, on or off, and
+  in Pop when off; a check holds it to every part invalid paints, and nothing asks whether it shows
+  disabled (hazard D7b; arc42 §11).
+- **Under forced colours a rating step draws neither disabled nor invalid**; invalid is said in
+  words, and in Blueprint by the bar on the field's edge as well; and disabled, the system's
+  GrayText, is told by hue alone in Pop, Blueprint and Dusk in the palette Chromium emulates, about
+  1.5:1 from its text (hazard D7d; arc42 §11).
+- **Disabled is faint by design** on a checkbox, radio or rating step not chosen in Blueprint and
+  Dusk, a change of fill alone, and in Paper on a checkbox or radio's hairline, chosen or not, and
+  on a rating step not chosen; the browser checks name each such cell and fail once it is drawn
+  plainly (hazard D7c; arc42 §11).
+- **In Pop an option's box inside its chip is drawn 24 pixels across with a shadow of its own**, not
+  the 20 without one its rule asks for, since that shadow is all that says a box in a chip is
+  disabled; nothing measures it (arc42 §11).
+- **A draft expires, and nothing warns the respondent before it does**: the resume does not say
+  when, nothing keeps a copy of one deleted, and a leaked key saves a new draft under it after the
+  expiry, which the person's page resumes as theirs (0271; hazards B16, C5).
+- **An abandoned draft keeps its files for its lifetime**, thirty days and a day where they stayed
+  a day; a save and a claim of the same two files can deadlock, one answered `500`, which was not
+  raced; and what decides a take begun before a save committed is PostgreSQL's re-test of the
+  file's row, observed once by hand and run by no case (0271; hazard B10).
+- **A rolling upgrade keeps `0.15.0`'s defects until its last replica stops**: its collector still
+  races a claim and takes a file a draft holds a day after its offer, and its starts take no lock
+  and drop the two triggers for a moment (0270, 0271, 0272; hazards B3, B10, D22).
+- **A start waits for another's**, the first start of this release for as long as reading every
+  draft takes; behind a pooler handing out a server connection per transaction its lock can
+  outlive it, and a start cut off from the database holds it until TCP keepalive finds it gone,
+  about two hours by default, neither run (0272; hazard D22).
+- **A start on a database holding a form's access it does not know is refused until somebody
+  corrects the value**, so with one replica the upgrade does not come up; and nothing compares the
+  rest of an upgraded database with a new one (0274; hazard D23).
+- **`PUT /f/:path/access` sent without `allowedOrigins` still turns the form's allowlist off**, as
+  it always did; the entry now says so (0279).
+- **The audit log keeps the entries that recorded a cleared allowlist as `unchanged`**, and a
+  `Storage` implemented outside formancy that never calls `audit` keeps no entry for a change of
+  access, and nothing in the server notices (0279).
+- **Four third-party actions in `release.yml` still declare Node 20**, run by GitHub on Node 24; and
+  neither the release's checkout that keeps no token, which a test holds in the workflow's text,
+  nor its installs with no npm token set, tried locally, has run on a runner: this release's run is
+  the first of both (arc42 §11.2).
 
 ## 0.15.0 — 2026-12-18
 

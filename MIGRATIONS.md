@@ -510,7 +510,7 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
-## The audit log says what a change of a form's access left and what it found (Unreleased)
+## The audit log says what a change of a form's access left and what it found (0.16.0)
 
 **The database.** Nothing to run, and nothing already in `audit_log` changes: the table is
 append-only, so a `form.access.changed` entry written by `0.2.0` through `0.15.0` keeps the detail
@@ -583,7 +583,7 @@ found, rather than answering `{ ok: false }`.
 
 <a name="form-access-on-start"></a>
 
-## A database first made by 0.1.0 checks a form's access on start (Unreleased)
+## A database first made by 0.1.0 checks a form's access on start (0.16.0)
 
 **The database.** Nothing to run, unless a form's access was ever written other than through the
 server. A database first made by `0.1.0` has `forms.access_submit` without the check a newer one has,
@@ -636,7 +636,7 @@ that error, which `@formancy/server` exports for catching, so that a host can te
 that cannot be reached and print its `paths`. Only the start makes one: its constructor is not part
 of the API.
 
-## Replicas starting at once take turns (Unreleased)
+## Replicas starting at once take turns (0.16.0)
 
 **The database.** Nothing to run. Every start of this release takes an advisory lock for as long as
 it makes the schema, on a connection it reserves from its pool, and every other start of this
@@ -662,7 +662,7 @@ server's role, shortens it. Read from PostgreSQL's documentation, not run.
 **If you call `bootstrapSchema` yourself**, you call it as before. It reserves one connection of the
 pool you pass for as long as it runs, and runs every statement on it, so a pool of one is enough.
 
-## A saved draft holds the files it names, and a draft expires (Unreleased)
+## A saved draft holds the files it names, and a draft expires (0.16.0)
 
 **The database.** Nothing to run. The server's first start of this release makes three changes,
 each once:
@@ -728,7 +728,7 @@ compile. `createMemoryStorage` in `@formancy/server-core` models the same holds,
 **A client may see one new field.** `PUT /f/:path/drafts/:draftId` adds `unknownFiles` to its answer
 when the draft names a file it could not hold; a page reading only `version` is unaffected.
 
-## The collector takes a file before it removes its bytes, and a claim that finds it taken is refused (Unreleased)
+## The collector takes a file before it removes its bytes, and a claim that finds it taken is refused (0.16.0)
 
 **The database.** Nothing to run. A file has a fourth state, `collecting`, and the server's first
 start of this release replaces the check on `files.state` with one that admits it, once: it drops

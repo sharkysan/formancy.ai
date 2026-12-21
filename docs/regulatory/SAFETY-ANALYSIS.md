@@ -5192,7 +5192,7 @@ connection closed takes its lock with it at once. Read from PostgreSQL's documen
 
 *How it arises:* a database first made by `0.1.0` has `forms.access_submit` with no check, and every
 release from `0.2.0` through `0.15.0` kept whatever was written there around the server — by hand, by
-a migration, by a fixture — such as `'Public'` (C2). The first start of a release after `0.15.0`
+a migration, by a fixture — such as `'Public'` (C2). The first start of `0.16.0` or later
 gives the column the check a newer database has, which refuses that row, and the start is refused:
 its replica serves nobody.
 

@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.15.0`.** Everything below is true of that
+**This document describes version `0.16.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.15.0`, published to npm under the `@formancy` scope |
+| Package version | `0.16.0`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0 |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 reads and writes version 7 as 0.15.0 does, so the two read each other's documents |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -72,10 +72,11 @@ What it does **not** do, and must not be assumed to do:
 | Runtime (engine, spec, expressions, builder-core) | Any ECMAScript 2023 environment. **No DOM and no Node APIs are used** ([0008](../decisions/0008-layered-packages.md)). `builder-core` additionally uses the ECMA-402 `Intl.PluralRules` and `Intl.ListFormat` for the builder's own words ([0114](../decisions/0114-the-builder-speaks-the-authors-language.md)), and so does `core`'s second entry, `@formancy/core/words`, for the renderers' own words in the form's language ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)); the engine itself does not. `spec`'s `numberSeparators` asks `Intl.NumberFormat` for the separators a locale writes Latin digits with, once per form where the host gives none, and nothing else formats a number through `Intl` but a file's size in the words ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). Every current browser and the official Node builds carry the locale data; a runtime without data for the builder's or the form's language — Node built with `small-icu` — words counts and joins lists in English, writes numbers with English separators, and says nothing. The separators are the runtime's locale data, not this package's: `de-CH` groups with a straight apostrophe on Node 24.21 (ICU 78.3, CLDR 48.0), and an entry takes the typographic one, U+2019, as the same separator. A rule's `dec` of a number, in spec 7, reads the runtime's shortest text for the double: ECMA-262 requires the fewest digits that read back to it and only recommends the nearest where more than one last digit would do, so that a browser and the server read one double alike rests on that recommendation, which V8 on Node 24.21 follows — the smallest double, which every text from `3e-324` to `7e-324` reads back to, prints as `5e-324` — and which was measured on no other engine ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)) |
 | Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.0 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
-| Renderer (Angular) | `@angular/core` and `@angular/common` `^22.0.0` (peer dependencies of the renderer and of `@formancy/builder-angular`; `@angular/common` declared only after `0.15.0`, under *Known anomalies*), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
-| Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every connection the server writes on asks for `READ COMMITTED` as it starts, which PostgreSQL ranks above a `default_transaction_isolation` set on the server, the database or the role, before or after the server started — measured on 17.11, not on 18 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). The parameter must reach PostgreSQL and nothing may set the level after it: the server asks one connection, once, at start, whether it started at `read committed`, and refuses to start if not, which is what a connection pooler that drops startup parameters it does not know, or a login event trigger that sets the level, leaves. A pooler that refuses such a parameter refuses the server's connections. No pooler was run; the database's or the role's own default kept at `READ COMMITTED` holds whatever a pooler does. A `DATABASE_URL` whose query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one the server's connections ask for is refused before the server connects, by the parameter's name: postgres.js lays an address's parameters over the ones the server's connections set (D19). `0.14.0` asks for the level on none of its connections and starts on either, under *Known anomalies*. Every start replaces the schema's two triggers with `CREATE OR REPLACE TRIGGER`, which PostgreSQL has from 14: a start on a database already made was run on 17.11 and, once and not in CI, on 18.6. A start also refuses a database first made by `0.1.0` whose `forms.access_submit` holds a value other than `authenticated` or `public`, written around the server, naming the forms by path and changing nothing, since it cannot give that column the check a newer database has until the value is corrected — run on 17.11 and, once and not in CI, on 18.6 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md); SAFETY-ANALYSIS D23) |
+| Renderer (Angular) | `@angular/core` and `@angular/common` `^22.0.0` (peer dependencies of the renderer and of `@formancy/builder-angular`; `@angular/common` declared from `0.16.0`, under *Known anomalies*), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
+| Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every connection the server writes on asks for `READ COMMITTED` as it starts, which PostgreSQL ranks above a `default_transaction_isolation` set on the server, the database or the role, before or after the server started — measured on 17.11, not on 18 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). The parameter must reach PostgreSQL and nothing may set the level after it: the server asks one connection, once, at start, whether it started at `read committed`, and refuses to start if not, which is what a connection pooler that drops startup parameters it does not know, or a login event trigger that sets the level, leaves. A pooler that refuses such a parameter refuses the server's connections. No pooler was run; the database's or the role's own default kept at `READ COMMITTED` holds whatever a pooler does. A `DATABASE_URL` whose query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one the server's connections ask for is refused before the server connects, by the parameter's name: postgres.js lays an address's parameters over the ones the server's connections set (D19). `0.14.0` asks for the level on none of its connections and starts on either, under *Known anomalies*. Every start replaces the schema's two triggers with `CREATE OR REPLACE TRIGGER`, which PostgreSQL has from 14: a start on a database already made was run on 17.11 and, once and not in CI, on 18.6. A start also refuses a database first made by `0.1.0` whose `forms.access_submit` holds a value other than `authenticated` or `public`, written around the server, naming the forms by path and changing nothing, since it cannot give that column the check a newer database has until the value is corrected — run on 17.11 and, once and not in CI, on 18.6 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md); SAFETY-ANALYSIS D23). From `0.16.0` every start makes the schema behind one advisory lock, on a connection it reserves, and a start begun meanwhile waits for it, so a start needs a session of its own: behind a pooler that hands out a server connection per transaction the lock can be taken on one server connection and released on another, and every later start then waits until the pooler closes the first — not run ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md); SAFETY-ANALYSIS D22) |
 | Deployment (server only) | Two compose files are supplied: `compose.yaml` builds from a checkout, `compose.published.yaml` runs the signed published image and requires `FORMANCY_VERSION` to be pinned, because no `latest` tag is published. Every variable `.env.example` documents is passed through by both, and following its object-store block leaves the server one store — the object store — rather than two, both checked by `packages/server/src/compose.test.ts`. Switching to the object store through compose sets `FORMANCY_FILES_DIR=""`, which only a server from `0.5.0` on reads as unset |
 | Who is filling the form in (optional, from `0.15.0`) | A document whose rules call `hasRole`, in spec 7, needs the roles of whoever is viewing it wherever its engine is built, and is refused when the engine is built without them: a host's `capabilities.roles`, and on `@formancy/server` a `senderRoles` function given to `createApp`, asked once a request and only about a form that asks. An answer that is not a list of strings, a function that throws, or one that has not answered within five seconds fails the request with a `500`, never read as no role. Without the option the server refuses to publish such a document, and the image sets none ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md), [0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md); hazard A18) |
+| How long a draft is kept (server only, from `0.16.0`) | A saved draft is deleted, with its answers, a lifetime after its last save: thirty days unless `FORMANCY_DRAFT_LIFETIME_DAYS` in the image, or `draftLifetimeDays` for `createApp`, says otherwise — a whole number of days from 1 to 36500, or the server does not start. Both compose files pass it, at 30 unless `.env` says otherwise. It deletes what respondents typed and did not send, so a deployment that must keep that longer sets it before it upgrades; a database upgraded from `0.15.0` or earlier gives every draft already there thirty days from the upgrade, whatever the setting ([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md); SAFETY-ANALYSIS B16) |
 | Pictures on options | A host with a strict Content Security Policy needs `img-src` to allow `data:` for pictures a document carries, and the hosts it names for the others; without it the option still works and its picture does not load ([0126](../decisions/0126-an-option-may-carry-a-picture.md)) |
 | File uploads | A thumbnail needs `createImageBitmap` and a 2D canvas, which every browser in the stylesheet row has; without them no thumbnail is drawn and the file's name is shown alone. It needs no `img-src` permission, because it is drawn from the file's bytes and no URL is involved. A figure on the progress bar needs the host's uploader to report one, which `fetch` cannot do for an upload; a cancel stops the transfer only if the uploader passes the signal on ([0130](../decisions/0130-each-file-is-its-own-upload.md)) |
 | Virus scanning (server only, optional) | A ClamAV daemon reachable over TCP when `FORMANCY_CLAMD_HOST` is set, spoken to with its INSTREAM command and no client library. Run once against ClamAV 1.5.4 (`clamav/clamav:stable`, 2026-10-09); the adapter's tests use a protocol stand-in. **Set `AlertExceedsMax yes`**: ClamAV's shipped `clamd.conf` says content past `MaxFileSize` or `MaxScanSize` is not flagged otherwise, and is answered clean. Unreachable, every upload is refused ([0131](../decisions/0131-an-upload-is-scanned-before-it-is-kept.md)) |
@@ -277,8 +278,8 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.15.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.15.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.16.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.16.0` fix, so that one still running them knows what it is upgrading away from.
 
 **`0.14.0`'s published image runs Node 22.12.0, without the ten security releases of Node 22
 since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node published
@@ -398,7 +399,7 @@ and the delete is answered `201` and loses the file: its bytes first, then its r
 the whole pass, from `abandonedFiles()` to the commit of `deleteFiles`, open on each replica every
 fifteen minutes. Reproduced on PostgreSQL on 2026-12-18 through the submission route, on `0.15.0`'s
 code, after the row's deletion was reproduced at the storage the day before; each earlier release
-is read from its code. The level changes nothing here. Fixed after `0.15.0`, where a pass takes the
+is read from its code. The level changes nothing here. Fixed in `0.16.0`, where a pass takes the
 files it will collect before it removes any bytes, so that none can be claimed meanwhile, and a
 response naming one it has taken is refused `422` rather than accepted
 ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md); SAFETY-ANALYSIS
@@ -414,7 +415,7 @@ read from its code, which took files by their age alone from `0.2.0`, when files
 arrived. And **no release deletes a draft**: a draft and its answers are kept for ever, and its key,
 which has no expiry of its own, opens it for ever — where 0062 said a draft sweeper bounds it. A
 deployment on those releases keeps drafts as long as it keeps its database, unless it deletes them
-itself. Fixed after `0.15.0`: a saved draft holds the files it names, a file a re-save or the
+itself. Fixed in `0.16.0`: a saved draft holds the files it names, a file a re-save or the
 draft's expiry lets go of is collected a day after that release — one the draft's response left out,
 a day after the save that took hold of it — and a draft expires thirty days after its last save
 unless the deployment says otherwise, deleted by a sweeper — which is new behaviour that deletes
@@ -437,7 +438,7 @@ of their own, on a new database, one already made and one in `0.15.0`'s shape, w
 after `0.15.0` and 0271's statements; the failure on a database already made is at statements every
 release has unchanged. Each earlier release is read from its code: every tag from `0.1.0` makes its
 tables with `CREATE TABLE IF NOT EXISTS` and drops and makes that trigger again on each start. Fixed
-after `0.15.0`, where starts take turns behind one advisory lock
+in `0.16.0`, where starts take turns behind one advisory lock
 ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md); SAFETY-ANALYSIS D22).
 
 **`@formancy/server` from `0.1.0` through `0.15.0` leaves a published version unguarded for a moment
@@ -453,7 +454,7 @@ kept that role from rewriting it throughout; not any other role. How long the mo
 measured. Read from each tag's code, not run against a release: `0.1.0` makes the version's trigger
 so and has no audit log, and every tag from `0.2.0` has both pairs of statements unchanged.
 Reproduced on 2026-12-20, on PostgreSQL 17.11, on `main`'s code after `0.15.0`, whose statements are
-the same, by a probe at every statement of a start. Fixed after `0.15.0`, where a start replaces
+the same, by a probe at every statement of a start. Fixed in `0.16.0`, where a start replaces
 each trigger in place with `CREATE OR REPLACE TRIGGER`; a replica of `0.15.0` or earlier that starts
 during a rolling upgrade still drops them (SAFETY-ANALYSIS B3).
 
@@ -467,7 +468,7 @@ such value opened a form; what is missing is the database's half of *private unt
 manufacturer's own writes to that table may rely on. A database made by `0.2.0` or later is not
 affected. Read from each tag's code, not run against a release; reproduced on 2026-12-20 on
 PostgreSQL 17.11, on `main`'s code after `0.15.0`, with `forms` taken to the shapes those releases
-left by their own statements. Fixed after `0.15.0`, where every start gives such a database the
+left by their own statements. Fixed in `0.16.0`, where every start gives such a database the
 check, validated, in one statement; a start on one holding a value the check refuses is refused,
 naming the forms by path, and leaves the database as it found it until somebody corrects the value
 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md);
@@ -487,7 +488,7 @@ cannot be written the change stands and, from `0.5.0`, the server's log says `au
 from each tag's code — the route in `app.ts` through `0.4.0`, in `routes/access.ts` from `0.5.0` —
 not run against a release; on `main`'s code after `0.15.0`, whose route and `setFormAccess` were
 `0.15.0`'s, the three cases of `access-route.test.ts` named below failed, each on the detail those
-releases write. Fixed after `0.15.0`
+releases write. Fixed in `0.16.0`
 ([0279](../decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)):
 the entry has `submit` and `allowedOrigins` as the change left them and `submitBefore` and
 `allowedOriginsBefore` as it found them, the allowlist in words —
@@ -531,7 +532,7 @@ probe package declaring what these two declared, installed from its tarball besi
 through the project's own `node_modules`, which holds pnpm's virtual store, and under pnpm's global
 virtual store (`enableGlobalVirtualStore`), which keeps the package outside the project, it fails
 with `ERR_MODULE_NOT_FOUND`. An Angular application's build, whose bundler would meet the same
-import, was not tried, nor was Yarn Plug'n'Play. Fixed after `0.15.0`, where both take
+import, was not tried, nor was Yarn Plug'n'Play. Fixed in `0.16.0`, where both take
 `@angular/common` as a peer at `^22.0.0`, the range of their `@angular/core` — the same probe
 declaring it resolves under the global virtual store — and `apps/docs/src/shipped-imports.test.ts` fails a published package
 whose shipped source imports any package its manifest does not depend on at runtime or take as a
@@ -548,8 +549,8 @@ and Paper the checkbox's `background` also cleared the switch's knob, so the tog
 checkbox and nothing was misread. In Pop the knob stayed, a dot filling the box while the toggle was
 off, and moved almost wholly out of it when it was turned on, so off looked chosen; where the toggle
 is a consent, a person could leave believing they had agreed, or not, to the opposite of what is
-sent. The element's `checked` and the accessibility tree are right throughout. Fixed after
-`0.15.0`, where each theme names the toggle as the checkbox rules name it; an on switch shows
+sent. The element's `checked` and the accessibility tree are right throughout. Fixed in
+`0.16.0`, where each theme names the toggle as the checkbox rules name it; an on switch shows
 disabled and invalid as an off one does, and the keyboard on it, in every theme; its knob stands
 out from its fill by 3:1; and the knob is mirrored right to left and drawn as a box of its own
 under forced colours. The same change has Blueprint's and Dusk's disabled rule say
@@ -571,22 +572,23 @@ release's stylesheets, on the markup the renderers draw today; `0.2.0` is the fi
 checkbox, a radio or a typeahead of its own. A disabled control still cannot be changed, an invalid
 field still shows its message in words, and the typeahead still opens and is named a combobox; but
 in Dusk a keyboard user saw nothing move onto a chosen checkbox or radio, which WCAG 2.4.7 does not
-allow. Fixed after `0.15.0`, where each theme paints the state on a chosen control in its own terms,
+allow. Fixed in `0.16.0`, where each theme paints the state on a chosen control in its own terms,
 Blueprint and Dusk draw the switch's outline on every checkbox and radio with the keyboard on it,
 and the typeahead's arrow rule names the field and the input and the arrow's side right to left.
 Blueprint's invalid on a chosen control is its red in place of the signal, a change of hue, 1.24:1
-against it, and on one not chosen its red edge, 1.95:1 from the edge at rest, both faint; after
-`0.15.0` it rings a box or circle in the red as well, outside its edge. Paper's disabled is drawn on a hairline,
-faintly whether a control is chosen or not, and so was its invalid through `0.15.0`, the hairline's
-foot alone in vermilion from `0.2.0`, which after it takes the whole hairline. `scripts/checked-browser-test.mjs` and
-`scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
-otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c). In Pop, and in Blueprint where it
-is not chosen, a checkbox or radio both disabled and invalid is drawn as one only invalid, in every
-release from `0.2.0` through `0.15.0`; after it, each theme draws both, and the same check fails one
-that does not (SAFETY-ANALYSIS D7c). A switch both disabled and invalid is drawn as one only invalid
-in Pop and Blueprint, on or off, and in Dusk when on, in every release from `0.2.0` through
-`0.15.0`; after it, in Blueprint, on or off, and in Pop when off. A check holds it to invalid's paint
-in computed values, and nothing asks whether it shows disabled (SAFETY-ANALYSIS D7b; arc42 §11).
+against it, and on one not chosen its red edge, 1.95:1 from the edge at rest, both faint;
+`0.16.0` rings a box or circle in the red as well, outside its edge. Paper's disabled is drawn on a
+hairline, faintly whether a control is chosen or not, and so was its invalid through `0.15.0`, the
+hairline's foot alone in vermilion from `0.2.0`, which in `0.16.0` takes the whole hairline.
+`scripts/checked-browser-test.mjs` and `scripts/select-arrow-browser-test.mjs`, in
+`pnpm test:browser`, fail a theme that draws them otherwise, and name the faint cells
+(SAFETY-ANALYSIS D7a and D7c). In Pop, and in Blueprint where it is not chosen, a checkbox or radio
+both disabled and invalid is drawn as one only invalid, in every release from `0.2.0` through
+`0.15.0`. Fixed in `0.16.0`, where each theme draws both, and the same check fails one that does
+not (SAFETY-ANALYSIS D7c). A switch both disabled and invalid is drawn as one only invalid in Pop
+and Blueprint, on or off, and in Dusk when on, in every release from `0.2.0` through `0.15.0`; in
+`0.16.0`, in Blueprint, on or off, and in Pop when off. A check holds it to invalid's paint in
+computed values, and nothing asks whether it shows disabled (SAFETY-ANALYSIS D7b; arc42 §11).
 
 **Every release from `0.4.0` through `0.15.0` draws a disabled or invalid rating step as an
 enabled, valid one, chosen or not, in every shipped theme; and every release from `0.2.0` through
@@ -596,7 +598,7 @@ chosen box in a chip weighed less than the rule filling every chosen box yellow.
 Chromium on each release's stylesheets, on the markup the renderers draw today; `0.4.0` is the
 first to draw a rating, `0.2.0` the first with Pop. A disabled rating still cannot be changed and an
 invalid one says what is wrong in words; a chosen box in a chip keeps its tick or dot and its ink
-edge, which outlines it on the yellow. Fixed after `0.15.0`, where each theme draws both states on
+edge, which outlines it on the yellow. Fixed in `0.16.0`, where each theme draws both states on
 the step in its own terms, and both at once, invalid on the edge and disabled on the fill or the
 number, the chosen step still told from the rest; and Pop fills a chosen box in a chip with paper,
 as one not chosen. Disabled on a step not chosen is faint by design in Blueprint and Dusk, a change
@@ -616,7 +618,7 @@ plate of Canvas behind its text, so no pixel of the text stands out. Measured in
 emulation on each release's stylesheets on 2026-12-21, on today's markup, the same control each
 time; until `0.9.0` a disabled radio group disabled none of its radios (B6a). The element is
 checked and the accessibility tree says so; a checkbox's tick is an edge, and the switch's on the
-system's Highlight, which forced colours keep. Fixed after `0.15.0`, where each theme draws the dot
+system's Highlight, which forced colours keep. Fixed in `0.16.0`, where each theme draws the dot
 as an edge in the text colour, a chosen step in Highlight and HighlightText, the number and the
 active row's text with no plate behind them, and a disabled checkbox, radio or switch in GrayText,
 Paper's box and circle dotted all round. `scripts/forced-chosen-browser-test.mjs` and
@@ -1109,7 +1111,54 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
-**Found while making `0.15.0`, and not changed by it:**
+**Found while making `0.16.0`, and not changed by it:**
+
+- **A switch both disabled and invalid is drawn as one only invalid** in Blueprint, on or off, and
+  in Pop when off, as every release through `0.15.0` drew it in Pop and Blueprint, on or off, and in
+  Dusk when on. A check holds it to every part invalid paints, in computed values; nothing asks
+  whether it shows disabled. Hazard D7b, and arc42 §11.
+- **Under forced colours a rating step draws neither disabled nor invalid**; invalid is said in
+  words, and in Blueprint by the bar on the field's leading edge as well; and disabled, the system's
+  GrayText, is told in Pop, Blueprint and Dusk by hue alone in the palette Chromium emulates, about
+  1.5:1 from its text. `scripts/forced-chosen-browser-test.mjs` names those cells. Hazard D7d, and
+  arc42 §11.
+- **Disabled is faint by design** on a checkbox, radio or rating step not chosen in Blueprint and
+  Dusk, a change of fill alone — 1.12:1 and 1.14:1 on a rating step — and in Paper on a checkbox or
+  radio's hairline, chosen or not, and on a rating step not chosen, a dotted foot and a faded
+  number; the checks name those cells. Hazard D7c, and arc42 §11.
+- **In Pop an option's box inside its chip is drawn 24 pixels across with a shadow of its own**, not
+  the 20 without one its rule asks for, since that shadow is all that says a box in a chip is
+  disabled; nothing measures it (arc42 §11).
+- **A draft expires, and nothing warns the respondent before it does**: the resume does not say
+  when, nothing keeps a copy of one deleted, and a leaked key saves a new draft under it after the
+  expiry, which the person's page resumes as theirs. Hazards B16 and C5, and
+  [0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md).
+- **An abandoned draft keeps its files for its lifetime**, thirty days and a day where they stayed a
+  day. A save and a claim of the same two files lock them each in its own order and can deadlock,
+  one answered `500` — not raced; and what decides a take begun before a save committed is
+  PostgreSQL's re-test of the file's row, observed once by hand in review and run by no case.
+  Hazard B10, and [0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md).
+- **A rolling upgrade keeps `0.15.0`'s defects until its last replica stops**: its collector still
+  races a claim and takes a file a draft holds a day after its offer, its starts take no lock and
+  can fail beside a new one, and each drops the two triggers for a moment. Upgrading every replica
+  together avoids them; [`MIGRATIONS.md`](../../MIGRATIONS.md) has the alternatives. Hazards B3,
+  B10 and D22.
+- **A start waits for another's**: the first start of `0.16.0` reads every draft, measured at
+  7.0–8.4 s for 100,000 drafts on 2026-12-18, and a replica started meanwhile serves nobody; a
+  `statement_timeout` on the server's role ends the wait; and a start cut off from the database
+  holds the lock until TCP keepalive finds it gone, about two hours by the operating system's
+  default, read from PostgreSQL's documentation and not run. Hazard D22, and
+  [0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md).
+- **Nothing compares the rest of an upgraded database with a new one.** The missing check on a
+  form's access was a `CREATE`'s that never reached a database made before it, and another such
+  difference would be found only by reading. Hazard D23, and
+  [0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md).
+- **A `Storage` implemented outside formancy that never calls the `audit` builder keeps no entry for
+  a change of access, and nothing in the server notices**; one written in JavaScript that answers
+  nothing makes the change and answers `500`
+  ([0279](../decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+
+**Found while making `0.15.0`, and not changed by it or by `0.16.0`:**
 
 - **Every rule still reads what a skipped page holds**, which is no longer stored, so a stored
   response can hold a field shown because of, or a value computed from, an answer it does not hold,
@@ -1176,12 +1225,8 @@ stored documents for the key
 - **`setCurrentVersion` and `insertVersion` on the storage port still move a form without the
   condition a publish now makes**; nothing in the server calls them
   ([0266](../decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
-- **`@formancy/angular` and `@formancy/builder-angular` import `@angular/common` without declaring
-  it as a peer.** Found on 2026-12-16; where an install fails for it, measured, and its fix after
-  `0.15.0` are in the paragraph on these two packages above, which corrects what this line said of
-  pnpm.
 
-**Found while making `0.14.0`, and not changed by it or by `0.15.0`:**
+**Found while making `0.14.0`, and not changed by it or by a release since:**
 
 - **A comparison through a list rule's own variable is not seen at publish.**
   `steps.all(s, s.at >= startedAt)` publishes whatever the two fields' precisions are, and
@@ -1335,7 +1380,69 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.14.0
+### Characterised by this document, and new since 0.15.0
+
+`0.16.0` reads and writes `specVersion: "7"`, as `0.15.0` does, so a document moves between the
+two either way and nothing stored converts; no spec version is open. It adds no package and no
+route, and declares one dependency it did not: `@formancy/angular` and `@formancy/builder-angular`
+take `@angular/common` as a peer, at `^22.0.0`, which both imported all along and an Angular
+application has (*Required environment*). It adds one setting,
+`FORMANCY_DRAFT_LIFETIME_DAYS`, and to the database one table, `draft_files`, two columns,
+`drafts.expires_at` and `files.last_held_at`, a file state, `collecting`, and, on a database first
+made by `0.1.0`, the check on `forms.access_submit` a newer one has. **What the server refuses
+changes**: a start on such a database whose `forms.access_submit` holds a value other than
+`authenticated` or `public` is refused, naming the forms, until the value is corrected (0274); a
+response naming a file another response claimed, or the collector took, after the server checked it
+is refused `422 unknown_file`, where it was a `500`, or a `201` that then lost the file (0270); and
+a change of a form's access whose audit entry cannot be written is not made, and answered `500`
+(0279). **What is stored changes**: a saved draft holds the files it names, and a draft not saved
+for its lifetime is deleted with its answers, which is new behaviour that deletes data (0271;
+SAFETY-ANALYSIS B16); and a `form.access.changed` entry says what the access became and what it
+was, the allowlist in words (0279). **What a person sees changes**: every shipped theme draws the
+toggle as a switch, a chosen checkbox or radio that is disabled, invalid or has the keyboard on it,
+a checkbox or radio both disabled and invalid, a rating step that is disabled or invalid, a chosen
+control under forced colours, and a typeahead's arrow in its room (above; SAFETY-ANALYSIS D7a to
+D7d). What a *host* sees is below;
+[`MIGRATIONS.md`](../../MIGRATIONS.md) has what must move, for a host's own `Storage`, a host
+calling `setFormAccess`, a reader of the audit log and an operator upgrading a database first made
+by `0.1.0`.
+
+- **`Storage.updateFormAccess(formId, access, audit?)` answers the access it replaced**, or `null`
+  where no form has the id, and writes the entry `audit` builds from it in the change's commit; a
+  storage whose method answers nothing fails to compile. `setFormAccess` takes `actor` and
+  `requestId`, writes the `form.access.changed` entry itself, and rejects with an error named
+  `StorageLostFormError` where the storage finds no form it had just found; `@formancy/server-core`
+  exports `FormAccess`
+  ([0279](../decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+- **`Storage.takeAbandonedFiles(beforeIso)` replaces `abandonedFiles`**, one atomic conditional
+  write that waits for no row; `deleteFiles` deletes only files that are `collecting`;
+  `insertSubmission` answers an `InsertOutcome`, which server-core exports; and `FileRecord.state`
+  may be `collecting`. A storage keeping the old methods fails to compile
+  ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
+- **`Storage.keepDraft(record, files)` replaces `upsertDraft`**, saving the draft with the files it
+  holds; `deleteExpiredDrafts(nowIso)` is new; `DraftRecord.expiresAt` is required. `createApp`
+  takes `draftLifetimeDays`, `startBackgroundWork` starts a draft sweeper beside the others, and
+  server-core exports `DRAFT_LIFETIME_DAYS` and `namedFileIds`. `PUT /f/:path/drafts/:draftId`
+  answers `unknownFiles` beside `version` when the answers name a file it could not hold
+  ([0271](../decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)).
+- **Every start makes the schema behind one advisory lock**, so starts at once take turns
+  ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md)), and **replaces the
+  version and audit triggers in place**, with `CREATE OR REPLACE TRIGGER` (SAFETY-ANALYSIS B3).
+- **`bootstrapSchema` throws `UnknownFormAccessError`**, which `@formancy/server` exports, on a
+  database first made by `0.1.0` whose forms hold an access the check refuses; its `paths` names
+  them, and the start leaves the database as it found it
+  ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)).
+- **`@formancy/angular` and `@formancy/builder-angular` take `@angular/common` as a peer**, at
+  `^22.0.0`, and `apps/docs/src/shipped-imports.test.ts` holds every package a published package's
+  shipped source imports to its manifest (above).
+- **`@formancy/themes` draws the states above**: the toggle as a switch (D7b); a chosen checkbox or
+  radio disabled, invalid and with the keyboard on it, a checkbox or radio both disabled and invalid
+  as both, and the typeahead's arrow (D7a, D7c); a rating step disabled and invalid, and a chosen box
+  in Pop's chip filled with paper (D7c); and a chosen
+  radio, matrix option and rating step, a disabled control and a typeahead's active row under forced
+  colours (D7d). Each is held by a check in `pnpm test:browser`.
+
+### Characterised by an earlier version of this document, and new in 0.15.0
 
 `0.15.0` reads versions `"1"` to `"7"` and **writes `specVersion: "7"`**, so every form it writes
 is refused by a reader on `0.14.0` or earlier — loudly, as the format means it to be, whether or not

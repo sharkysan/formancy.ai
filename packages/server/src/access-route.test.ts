@@ -11,7 +11,7 @@ import type { LogSink } from './server-log.js'
  *
  * What these hold is what the route writes of a form's origin allowlist for a body that sends one
  * and for one that leaves it out, in this release. `MIGRATIONS.md` tells an operator correcting a
- * form's access, to let a start of a release after `0.15.0` through
+ * form's access, to let a start of `0.16.0` or later through
  * ([0274](../../../docs/decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md)),
  * to use this route on the release they upgrade from and to send the allowlist again, because the
  * route clears what it is not sent. There it is the same in every release from `0.2.0` through
