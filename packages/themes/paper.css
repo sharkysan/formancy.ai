@@ -482,6 +482,20 @@
   box-shadow: inset 0 -1.5px 0 var(--fm-invalid);
 }
 
+/* A box or a circle has no foot of its own: its hairline is its line, so all of it turns, with a
+   pixel more of vermilion drawn round it, as an invalid rating step's chosen foot is drawn deeper.
+   Its foot alone, in a vermilion 2.40:1 from the ink on a hairline the browser blends with the
+   paper, changed a box by fewer pixels than a line along one side has, and a circle by fewer
+   still, so `checked-browser-test.mjs` named both faint, a box on the edge of that answer: 16 of
+   18 pixels, measured 2026-12-21. Not under forced colours, where the system replaces the colour,
+   and where a box that is disabled as well keeps its GrayText. */
+@media (forced-colors: none) {
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']) {
+    border-color: var(--fm-invalid);
+    box-shadow: 0 0 0 1px var(--fm-invalid);
+  }
+}
+
 [data-formancy-theme='paper'] [data-formancy-part='error'] {
   margin: 0.25rem 0 0;
   font-size: 0.9375rem;
@@ -2078,6 +2092,68 @@
 [data-formancy-theme='paper'] [data-formancy-part='rating-step']:focus-within {
   outline: 2px solid var(--fm-accent);
   outline-offset: 2px;
+}
+
+/* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+   not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
+   the step unseen, and no rule reached the step. So the step's foot says both, as every line
+   here does: dotted when disabled, and in vermilion when invalid.
+
+   Dotted, a foot keeps half its pixels as they were, a line's worth, so more says disabled: every
+   number fades, as a disabled button's glyph does here, and the chosen step gives up the accent
+   for the ink, its foot and its number, 3.15:1, so it still says which step is chosen and says
+   disabled across the whole foot. On a step not chosen, whose foot is a hair 1.37:1 from the paper,
+   the dots and the faded number, 2.81:1 from the muted one, say disabled faintly, which
+   `rating-browser-test.mjs` names as faint on purpose. Invalid, the chosen one's foot is drawn
+   twice as deep as well: the accent it replaces is 1.31:1 from the vermilion, too near to be seen
+   replacing.
+
+   A step both shows both: the vermilion takes the foot, and disabled keeps the number. On a step not
+   chosen the foot stays whole, since there it is all that says invalid and dotted it would carry
+   half as much; on the chosen one it is dotted over its vermilion depth, and the number in ink.
+   Contrasts from the computed colours, 2026-12-21.
+
+   Each weighs more than the chosen step's rule, by its `:has()` or by naming the field, and the
+   rules for both more than either. Not under forced colours, though Paper paints no fill there to
+   outweigh the Highlight: the system replaces its feet's and its numbers' colours, and the chosen
+   number's ink would take the place of the HighlightText it is drawn in there; and its dotted foot,
+   the one thing a style keeps, changed a chosen step not at all, its gaps showing the Highlight,
+   1.39:1 from the text colour, and a step not chosen by 28 pixels, fewer than a line along a side.
+   Measured ungated on 2026-12-21; a step draws neither state under forced colours (recorded in
+   risks and debt). */
+@media (forced-colors: none) {
+  [data-formancy-theme='paper'] [data-formancy-part='rating-step']:has(input:disabled) {
+    border-block-end-style: dotted;
+    cursor: not-allowed;
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='rating-step']:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: color-mix(in srgb, var(--fm-muted) 45%, transparent);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
+    border-block-end-color: var(--fm-ink);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: var(--fm-ink);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'] {
+    border-block-end-color: var(--fm-invalid);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] {
+    box-shadow: 0 2px 0 var(--fm-invalid);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step']:has(input:disabled) {
+    border-block-end-color: var(--fm-invalid);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step']:not([data-chosen]):has(input:disabled) {
+    border-block-end-style: solid;
+  }
 }
 
 /* Under forced colours a chosen step was drawn as one not chosen: the system replaces its

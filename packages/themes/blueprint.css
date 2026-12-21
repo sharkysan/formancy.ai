@@ -409,12 +409,33 @@
 }
 
 /* Invalid, the red takes the signal's place, and the tick and the paper ring still say
-   chosen. A change of hue alone, the red against the signal 1.24:1, computed from the hex
-   values, which `checked-browser-test.mjs` names as faint on purpose: the field says what is
-   wrong in words beneath it. */
+   chosen. */
 [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked {
   border-color: var(--fm-invalid);
   background-color: var(--fm-invalid);
+}
+
+/* And a box or a circle that is invalid, chosen or not, is ringed in the red a pixel outside its
+   edge. Its edge alone said it too faintly: the red is 1.95:1 from the edge at rest and 1.24:1
+   from the signal a chosen one is filled with, a change of hue, which the field said again only by
+   its bar and in words beneath it. On the white outside the edge the red stands out by 7.35:1.
+   Contrasts from the colours Chromium computes, 2026-12-21. A chosen circle keeps its paper ring
+   inside, and one disabled as well its chrome one. A shadow, so no box moves; under forced colours
+   the system takes it away, and invalid is said in words. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']) {
+  box-shadow: 0 0 0 1px var(--fm-invalid);
+}
+
+[data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input[type='radio']:checked {
+  box-shadow:
+    inset 0 0 0 3px var(--fm-paper),
+    0 0 0 1px var(--fm-invalid);
+}
+
+[data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input[type='radio']:checked:disabled {
+  box-shadow:
+    inset 0 0 0 3px var(--fm-chrome),
+    0 0 0 1px var(--fm-invalid);
 }
 
 /* With the keyboard on it, an outline in the signal: the field's focus, the edge in the
@@ -2228,6 +2249,70 @@
 [data-formancy-theme='blueprint'] [data-formancy-part='rating-step']:focus-within {
   outline: 2px solid var(--fm-signal);
   outline-offset: 1px;
+}
+
+/* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+   not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
+   the step unseen, and no rule reached the step. So the step says each itself.
+   Disabled, every step takes the chrome, and the chosen one gives up the signal for the faded ink
+   a chosen box takes, on its number and on its edge drawn two pixels deep. Invalid, the red takes
+   the rule's place on every step and the wash fills it, and the chosen one is filled and numbered
+   in the red in place of the signal, its edge two pixels deep. Under either, the chosen one's
+   edge is drawn deeper because the faded ink and the red are each too near what the steps beside
+   it have to tell it from them. The field's bar on its leading edge says invalid as well.
+
+   A step both shows both: the red takes the edge and the chrome the fill, and on the chosen step
+   the edge's inner pixel and the number keep the faded ink, 2.73:1 from the red, so it shows
+   disabled against a step only invalid and invalid against one only disabled. A step not chosen
+   says disabled by its chrome alone, 1.03:1 from the wash and 1.12:1 from the paper, which
+   `rating-browser-test.mjs` names as faint on purpose. Contrasts from the computed colours,
+   2026-12-21.
+
+   Each weighs more than the chosen step's rule, by its `:has()` or by naming the field, and a rule
+   for both more than either. Not under forced colours, where a fill here would outweigh the
+   Highlight that says chosen there: a step draws neither state under them (recorded in risks and
+   debt). */
+@media (forced-colors: none) {
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step']:has(input:disabled) {
+    background: var(--fm-chrome);
+    cursor: not-allowed;
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
+    border-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'] {
+    border-color: var(--fm-invalid);
+    background: var(--fm-invalid-wash);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] {
+    background: color-mix(in srgb, var(--fm-invalid) 12%, var(--fm-paper));
+    box-shadow: inset 0 0 0 1px var(--fm-invalid);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] [data-formancy-part='rating-label'] {
+    color: var(--fm-invalid);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step']:has(input:disabled) {
+    background: var(--fm-chrome);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
+    border-color: var(--fm-invalid);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+  }
 }
 
 /* Under forced colours a chosen step was told from one not chosen only by its bolder
