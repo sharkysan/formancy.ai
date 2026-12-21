@@ -328,6 +328,12 @@
   cursor: not-allowed;
 }
 
+/* Disabled, a switch that is on takes the ink edge a chosen box keeps, not the yellow,
+   so it does not read as live beside one; its knob says on. */
+[data-formancy-theme='pop'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+  border-color: var(--fm-ink);
+}
+
 /* `:not([multiple])` is this rule's weight as well as its meaning. The rule
    every control shares weighs an attribute through `:is()`, which outweighed a
    bare `select`: its `padding` took back the room kept for the arrow (#345). A

@@ -301,6 +301,13 @@
   cursor: not-allowed;
 }
 
+/* Disabled, a switch that is on takes the faded edge a chosen box takes, not the signal,
+   so it does not read as live beside one; its knob says on. Before the invalid rule,
+   which weighs what this does and comes after it to keep its red edge. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+  border-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+}
+
 /* Checkboxes and radios are not full-width text boxes. */
 [data-formancy-theme='blueprint'] [data-formancy-part='field']:has(> input[type='checkbox']) {
   grid-template-columns: auto 1fr;

@@ -328,6 +328,15 @@
   cursor: not-allowed;
 }
 
+/* Disabled, the light goes out on a switch as on a chosen box: the glow the checkbox's
+   `:checked` rule gives a switch that is on is taken away, and its knob says on. Until
+   now a disabled switch that was on glowed as a live one does (D7b). Here, before the
+   invalid rule, which weighs what this does and so must come after it to keep its ring
+   on a switch that is disabled as well. */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+  box-shadow: none;
+}
+
 [data-formancy-theme='dusk'] [data-formancy-part='field']:has(> input[type='checkbox']) {
   grid-template-columns: auto 1fr;
   align-items: center;
@@ -1292,13 +1301,6 @@
 /* And the other reading order, where a switch is mirrored, off at the right and on at
    the left, as a platform's is. CSS has no logical `background-position`, so the knob's
    place is named again, each where the other was. */
-/* Disabled, the light goes out on a switch as on a chosen box: the glow the checkbox's
-   `:checked` rule gives a switch that is on is taken away, and its knob says on. Until
-   now a disabled switch that was on glowed as a live one does (D7b). */
-[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
-  box-shadow: none;
-}
-
 [data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:dir(rtl) {
   background-position: 1.125rem 0;
 }
