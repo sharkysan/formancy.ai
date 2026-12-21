@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit reviews a pull request here and decides nothing: it writes nothing into the
+# description, commits nothing to the branch and approves nothing, and nothing requires its
+# check (docs/decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md).
+# Every setting below is one whose default does otherwise or adds noise; the rest are its
+# defaults. apps/docs/src/coderabbit.test.ts fails when one of the first kind is undone.
+#
+# CodeRabbit reads this file from the pull request's own branch, so a change to it reviews
+# that pull request by the new settings. Read against schema.v2.json on 2026-12-21.
+
+# The documents are written in British English, and a review in American English corrects
+# "behaviour" and "licence" in every pull request.
+language: en-GB
+
+reviews:
+  # A description is its author's account of the change. The summary goes into CodeRabbit's
+  # own comment instead.
+  high_level_summary: false
+  high_level_summary_in_walkthrough: true
+
+  # Off by default; stated so that turning it on is an edit to this line.
+  auto_approvals:
+    enabled: false
+
+  # Each of these, on, commits to the branch something no person wrote.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  # A title here is a sentence saying what is true after the change, which a check for a
+  # concise title flags on every pull request.
+  pre_merge_checks:
+    title:
+      mode: 'off'
+
+  # Noise in a review comment.
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+
+  # Generated files: a suggestion there is undone by the next build.
+  path_filters:
+    - '!packages/spec/src/generated/**'
+    - '!apps/docs/src/content/docs/reference/spec.md'
+
+  # CI lints by @formancy/code-style's rules (0225). Biome and Oxlint lint by others, and
+  # ESLint without a build reports the type-aware rules' missing declarations.
+  tools:
+    eslint:
+      enabled: false
+    biome:
+      enabled: false
+    oxc:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - CLAUDE.md
+      - CONTRIBUTING.md

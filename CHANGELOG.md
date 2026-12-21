@@ -10,6 +10,15 @@ later.
 
 ## Unreleased
 
+**Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
+default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before
+the merge. Its defaults also offer to commit tests and fixes to the branch. `.coderabbit.yaml` now
+turns off the summary in the description (it goes into CodeRabbit's own comment), those commits,
+automatic approval, and its own linters, whose rules are not `@formancy/code-style`'s. A test fails
+when one of these comes back. Its check is not required, as no check here is. No `@formancy/*`
+package changes
+([0276](docs/decisions/0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
+
 **Changed: the README leads with what formancy does and what is sold beside it, and working on
 formancy moved to `CONTRIBUTING.md`.** The paid modules were named only in the licence section at
 the very end, and a long block of status and limitations stood between the four steps and what

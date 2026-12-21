@@ -376,3 +376,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0272](0272-starts-that-make-the-schema-at-once-take-turns.md) | Starts that make the schema at once take turns | accepted |
 | [0273](0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md) | A product page is dated by its own reading, and a daily check compares the release it names with its module's latest | accepted |
 | [0274](0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md) | An upgraded database checks a form's access as a new one does, and a start that cannot add the check is refused | accepted |
+| [0276](0276-coderabbit-reviews-a-pull-request-and-decides-nothing.md) | CodeRabbit reviews a pull request and decides nothing | accepted |
