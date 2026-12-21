@@ -58,7 +58,7 @@ export function createMemoryStorage(): Storage {
       // form is touched, so a builder that throws leaves it as it was; pushing the row cannot fail,
       // so that is the one refusal this storage has to stand in for an insert PostgreSQL refuses.
       const form = forms.get(formId)
-      if (form === undefined) return undefined
+      if (form === undefined) return null
       const before = { accessSubmit: form.accessSubmit, allowedOrigins: form.allowedOrigins }
       const entry = audit?.(before)
       forms.set(formId, { ...form, ...access })

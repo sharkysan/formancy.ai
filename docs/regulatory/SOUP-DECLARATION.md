@@ -501,10 +501,11 @@ refusing the origin it had listed, and holds a change whose entry the storage ca
 the access as it was; `access.test.ts` in `server-core` holds the words to what `maySubmit` does; on
 PostgreSQL, in CI, `server.integration.test.ts` reads two entries from `audit_log` and holds a row
 the database refuses to taking the change with it, and `racing-writes.integration.test.ts` holds
-the access answered to a change committed while the write waited for it. Those PostgreSQL cases were
-seen to fail on 2026-12-21, by hand, on PostgreSQL 17 under Docker Desktop on Windows: the refused
-row with the entry inserted after the change committed, the race with the subquery's lock taken out
-and again with the new row returned for the old. What the route does is unchanged: a list left out
+the entry a change writes while another is in flight to naming, as the access it replaced, the one
+that change committed. Those PostgreSQL cases were seen to fail on 2026-12-21, by hand, on
+PostgreSQL 17 under Docker Desktop on Windows: the refused row with the entry inserted after the
+change committed; the race with the subquery's lock taken out, with the new row returned for the
+old, and with the entry built from the use-case's own lookup of the form. What the route does is unchanged: a list left out
 is still no allowlist. Entries already stored are not rewritten; a replica of `0.15.0` or earlier
 writes the old detail, after its change, during a rolling upgrade; and the upgrade past `0.15.0` of
 a database first made by `0.1.0` that holds a stray access sends an operator down the route of the

@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import { createMemoryStorage } from '@formancy/server-core'
 import type { Storage } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
+import type { LogSink } from './server-log.js'
 
 /**
  * Who may submit a form, and from where, set over HTTP through `createApp` with the memory storage
@@ -34,8 +35,15 @@ afterEach(async () => {
 })
 
 /** A server with the contact form published and open to the clinic's site alone, its storage, and a root session. */
-async function serve(storage: Storage = createMemoryStorage()): Promise<{ server: FastifyInstance; storage: Storage; asRoot: Record<string, string> }> {
-  const server = await createApp(storage, { authSecret: 'a-test-secret-that-is-long-enough-to-sign', bootstrapAdmin: ROOT })
+async function serve(
+  storage: Storage = createMemoryStorage(),
+  sink?: LogSink,
+): Promise<{ server: FastifyInstance; storage: Storage; asRoot: Record<string, string> }> {
+  const server = await createApp(storage, {
+    authSecret: 'a-test-secret-that-is-long-enough-to-sign',
+    bootstrapAdmin: ROOT,
+    ...(sink === undefined ? {} : { log: { sink, level: 'info' as const } }),
+  })
   app = server
   const { token } = (await server.inject({ method: 'POST', url: '/auth/login', payload: ROOT })).json<{ token: string }>()
   const asRoot = { authorization: `Bearer ${token}` }
@@ -205,20 +213,24 @@ describe('PUT /f/:path/access, when its entry or its form cannot be had', () => 
     expect((await base.listAudit(50)).filter(({ action }) => action === 'form.access.changed')).toHaveLength(1)
   })
 
-  test('whose storage finds no form where it had just found one answers 500, not an unknown form', async () => {
+  test('whose storage finds no form where it had just found one answers 500, and the log says so', async () => {
     // A storage built wrong, or a form deleted around the server in between, may have made the
-    // change. Answered 404, it was in no log and in no audit entry; a 500 is a line in the log.
+    // change. Answered 404, it was in no log and in no audit entry; a 500 is a line in the log, and
+    // the line names what happened by the error's class, since it keeps no message (0168).
     const base = createMemoryStorage()
     let lost = false
     const storage: Storage = {
       ...base,
-      updateFormAccess: (formId, access, audit) => (lost ? Promise.resolve(undefined) : base.updateFormAccess(formId, access, audit)),
+      updateFormAccess: (formId, access, audit) => (lost ? Promise.resolve(null) : base.updateFormAccess(formId, access, audit)),
     }
-    const { server, asRoot } = await serve(storage)
+    const written: string[] = []
+    const { server, asRoot } = await serve(storage, { write: (line: string) => written.push(line) })
     lost = true
 
     const changed = await server.inject({ method: 'PUT', url: '/f/contact/access', headers: asRoot, payload: { submit: 'public' } })
 
     expect(changed.statusCode).toBe(500)
+    const failed = written.map((line) => JSON.parse(line) as Record<string, unknown>).filter(({ event }) => event === 'request.failed')
+    expect(failed).toEqual([expect.objectContaining({ route: '/f/:path/access', status: 500, kind: 'StorageLostFormError' })])
   })
 })

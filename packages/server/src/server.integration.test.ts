@@ -2139,7 +2139,7 @@ describe('the audit log', () => {
     expect(await entries()).toEqual([{ detail: { was: JSON.stringify({ accessSubmit: 'public', allowedOrigins: clinic }) } }])
   })
 
-  test('a change of access answers the access replaced for a form that is there, and nothing, writing nothing, for one that is not', async () => {
+  test('a change of access answers the access replaced for a form that is there, and null, writing nothing, for one that is not', async () => {
     // The storage's half of a 404. Held beside a form that is there, so that a storage answering
     // nothing for every form, as the one before this answer did, fails it: an access answered for
     // no row, or an entry kept for one, would be recorded as a change.
@@ -2158,7 +2158,7 @@ describe('the audit log', () => {
       accessSubmit: 'authenticated',
       allowedOrigins: null,
     })
-    expect(await storage.updateFormAccess(ghost, { accessSubmit: 'public', allowedOrigins: null }, entry)).toBeUndefined()
+    expect(await storage.updateFormAccess(ghost, { accessSubmit: 'public', allowedOrigins: null }, entry)).toBeNull()
 
     expect(built).toBe(0)
     expect(await sql`SELECT 1 FROM forms WHERE id = ${ghost}`).toHaveLength(0)

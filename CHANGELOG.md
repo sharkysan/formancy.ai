@@ -37,15 +37,20 @@ during a rolling upgrade; `MIGRATIONS.md` says how to read them
 **Breaking, for anybody implementing `Storage` themselves: `updateFormAccess(formId, access, audit?)`
 answers the access it replaced, and writes the audit row it is handed in the same commit as the
 change.** It answers `{ accessSubmit, allowedOrigins }` as the form had them before the write, read
-by the write under the row's lock, or `undefined`, writing nothing, when no form has the id. `audit`
-is a function from that access to the `form.access.changed` entry, called once, inside the change's
+by the write under the row's lock, or `null`, writing nothing, when no form has the id. `audit` is
+a function from that access to the `form.access.changed` entry, called once, inside the change's
 transaction, so the row commits with the change or neither does: a function rather than a row,
-because the row records the access replaced, which only the write knows. A storage that answers
-nothing fails to compile; one written in JavaScript that still answers nothing makes the change and
-keeps no entry, and the request answers `500`. One that ignores `audit` keeps no entry for any
-change, and nothing in the server notices: no type can require that a function be called. **For a host calling
-`setFormAccess` itself**, it now writes that entry, given the `actor` and `requestId` to name, and
-answers `{ ok: true, before, after }`; an entry the host wrote itself after it is now a second one.
+because the row records the access replaced, which only the write knows. A storage written in
+TypeScript whose method answers nothing — the shape every storage had through `0.15.0`, an object
+literal's method with no `return` included — fails to compile: `null`, not `undefined`, because
+TypeScript reads such a method as answering `undefined` wherever the type admits it. One written in
+JavaScript that still answers nothing makes the change and keeps no entry, and the request answers
+`500`, whose line in the server's log names `StorageLostFormError`. One that ignores `audit` keeps
+no entry for any change, and nothing in the server notices: no type can require that a function be
+called. **For a host calling `setFormAccess` itself**, it now writes that entry, given the `actor`
+and `requestId` to name, so an entry the host wrote itself after it is now a second one; it answers
+`{ ok: true }` and `{ ok: false }` as before, and rejects with `StorageLostFormError` where the
+storage finds no form it had just found.
 
 **Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
 rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**

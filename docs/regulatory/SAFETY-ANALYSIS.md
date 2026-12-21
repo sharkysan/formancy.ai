@@ -2677,15 +2677,18 @@ the entry, which answers `500` and leaves the access as it was; by
 does under either `submit`; and on PostgreSQL, in CI, by
 `server.integration.test.ts`, which reads two entries from `audit_log` and holds
 a row the database refuses to taking the change with it, and
-`racing-writes.integration.test.ts`, where the access answered is the one a
-change committed while the write waited for it. Before, a list left out was
+`racing-writes.integration.test.ts`, where the entry names, as the access
+replaced, the one a change committed while the write waited for it. Before, a list left out was
 recorded as `unchanged` while the route cleared it, and the three route cases
 failed on that; a change whose entry could not be kept was made, and answered
 `204`. The PostgreSQL cases were seen to fail on 2026-12-21, by hand, on
 PostgreSQL 17 under Docker Desktop on Windows: the refused row with the entry
 inserted after the change committed, which left the change made; the race at all
-three isolation levels with the subquery's lock taken out, and again with the
-new row returned for the old.
+three isolation levels with the subquery's lock taken out, with the new row
+returned for the old, and with the entry built from the use-case's own lookup of
+the form. A storage written in TypeScript whose method answers nothing, the shape
+of every one through `0.15.0`, fails to compile, held by a `@ts-expect-error`
+case in `access.test.ts`.
 
 *Residual:* **no release has multi-tenancy**. Authorisation is per-user and
 per-form, and there is no tenant boundary. A deployment serving more than one

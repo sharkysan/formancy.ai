@@ -1,6 +1,6 @@
 # 0057 — The audit log records reads, and never the data
 
-- **Status:** accepted; amended by [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)
+- **Status:** accepted; extended by [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)
 - **Date:** 2026-09-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/audit.test.ts` (12 cases,

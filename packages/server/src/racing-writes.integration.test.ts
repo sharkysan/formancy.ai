@@ -10,7 +10,8 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import type { FastifyRateLimitStore } from '@fastify/rate-limit'
 import { schemaHash } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
-import type { DeliveryRecord, Storage, WebhookRecord } from '@formancy/server-core'
+import { setFormAccess } from '@formancy/server-core'
+import type { DeliveryRecord, ServerDeps, Storage, WebhookRecord } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
 import { bootstrapSchema, widenFileStates } from './db.js'
 import { collectFiles } from './file-collector.js'
@@ -564,23 +565,44 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     expect(row).toEqual({ current_version_id: v2, access_submit: 'authenticated', allowed_origins: ['https://example.org'] })
   })
 
-  test("a form's access changed while another change of it is in flight answers the access that change left, not the one before it", async () => {
-    // What the audit entry records as the access replaced. Read before the write, or by a subquery
-    // that does not lock the row, it is the access as this statement began — public, with no list —
-    // and the log would record this change as made from that, hiding that the other request had
-    // closed the form in between and that this one opened it again.
-    const { formId } = await aForm()
+  test("a form's access changed while another change of it is in flight records the access that change left as the one it replaced", async () => {
+    // What the audit entry records as the access replaced. Read before the write — by the
+    // use-case's own lookup of the form by its path, or by a subquery that does not lock the row —
+    // it is the access as this request began, public with no list, and the log would record this
+    // change as made from that, hiding that the other request had closed the form in between and
+    // that this one opened it again. So the change is made as the route makes it, through
+    // `setFormAccess`, and its entry read back from `audit_log`
+    // ([0279](../../../docs/decisions/0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md)).
+    const { formId, path } = await aForm()
     const ending = await racing.inFlight(
       (tx) => tx`UPDATE forms SET access_submit = 'authenticated', allowed_origins = ${['https://theirs.example']} WHERE id = ${formId}`,
     )
+    const deps: ServerDeps = {
+      storage: storage(),
+      newId: randomUUID,
+      nowIso: () => new Date().toISOString(),
+      draftSecret: 'a-test-signing-key-of-adequate-length',
+      capabilities: { now: () => 0, today: () => '2026-12-21', random: () => 0.5 },
+    }
 
-    const changed = storage().updateFormAccess(formId, { accessSubmit: 'public', allowedOrigins: ['https://mine.example'] })
+    const changed = setFormAccess(deps, { path, submit: 'public', allowedOrigins: ['https://mine.example'] })
     await racing.waitingForALock('update "forms"')
     await ending('commit')
 
-    await expect(changed).resolves.toEqual({ accessSubmit: 'authenticated', allowedOrigins: ['https://theirs.example'] })
+    await expect(changed).resolves.toEqual({ ok: true })
     const [row] = await sql<{ access_submit: string; allowed_origins: string[] }[]>`SELECT access_submit, allowed_origins FROM forms WHERE id = ${formId}`
     expect(row).toEqual({ access_submit: 'public', allowed_origins: ['https://mine.example'] })
+    const entries = await sql<{ detail: unknown }[]>`SELECT detail FROM audit_log WHERE subject = ${path} AND action = 'form.access.changed'`
+    expect(entries).toEqual([
+      {
+        detail: {
+          submit: 'public',
+          allowedOrigins: 'allowlist: ["https://mine.example"]',
+          submitBefore: 'authenticated',
+          allowedOriginsBefore: 'allowlist: ["https://theirs.example"]',
+        },
+      },
+    ])
   })
 
   test('a delivery two workers record at once is recorded, and neither pass fails', async () => {

@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-21
-- **Amends:** [0057](0057-the-audit-log-records-reads.md), whose rule that an audit row joins the
+- **Extends:** [0057](0057-the-audit-log-records-reads.md), whose rule that an audit row joins the
   transaction wherever there is one a change of access never followed, and whose consequences, which
   name the rows appended after the fact, did not name it
 - **Deciders:** Daniel Bacher
@@ -11,22 +11,30 @@
     for a list left out of the request, for a list and for an empty one, each of which failed on the
     detail every release through `0.15.0` writes; a change whose entry the storage cannot keep is
     not made and answers `500`, where it answered `204` with the form opened to every site; a
-    storage that finds no form where it had just found one answers `500`, where it answered `404`.
+    storage that finds no form where it had just found one answers `500`, where it answered `404`,
+    and the log's line names `StorageLostFormError`, which failed with a plain `Error` thrown.
   - **`packages/server-core/src/access.test.ts`**: the allowlist's words held to what `maySubmit`
     does under both values of `submit`; `setFormAccess` keeps its entry with the change, naming the
-    actor and the request, makes no change whose entry cannot be made, and throws where the storage
-    finds no form it had just found; the memory storage builds the row from the access it replaced
-    before it touches the form, and builds none for a form it does not have. Each failed on this
-    change's first version, which appended the entry from the route; the words, on its first
-    wording.
+    actor and the request, makes no change whose entry cannot be made, and throws
+    `StorageLostFormError` where the storage finds no form it had just found, or a storage written
+    in JavaScript answers nothing at all; the memory storage builds the row from the access it
+    replaced before it touches the form, and builds none for a form it does not have. Each failed on
+    this change's first version, which appended the entry from the route; the words, on its first
+    wording. The entry built from the access the storage replaced, not from the use-case's own
+    lookup of the form, failed with the lookup's access given to the builder. A storage of the shape
+    every release through `0.15.0` had, an object literal whose method answers nothing, is a
+    compile error held by `@ts-expect-error`, which `tsc` reported unused while "no such form" was
+    `undefined`.
   - **On PostgreSQL 17, through Testcontainers.** `packages/server/src/server.integration.test.ts`:
     two entries read back from `audit_log`; a row PostgreSQL refuses — an id that is no uuid —
     takes the change with it, which failed, by hand on 2026-12-21, with the row inserted after the
-    transaction committed; an unknown id answers nothing beside a known one answering what it
-    replaced, which failed on `main`'s storage before this change, answering nothing for either. `packages/server/src/racing-writes.integration.test.ts`: at each of the three isolation
-    levels a session can default to, the access answered while another change of the form is in
-    flight is the one that change committed — failed at all three, by hand on 2026-12-21, with the
-    subquery's lock taken out, and again with the new row returned for the old.
+    transaction committed; an unknown id answers `null` beside a known one answering what it
+    replaced, which failed on `main`'s storage before this change, answering nothing for either.
+    `packages/server/src/racing-writes.integration.test.ts`: at each of the three isolation levels
+    a session can default to, a change made through `setFormAccess` while another change of the
+    form is in flight records, in `audit_log`, the access that change committed as the one it
+    replaced — failed at all three, by hand on 2026-12-21, with the subquery's lock taken out, with
+    the new row returned for the old, and with the entry built from the use-case's own lookup.
 
 ## Context
 
@@ -46,14 +54,15 @@ of access was a third, appended after a write that a transaction could have held
 
 ## Decision
 
-**`Storage.updateFormAccess(formId, access, audit?)` answers the access it replaced, and takes the
-audit row as a function of it**, `(before: FormAccess) => AuditEntry`, which it calls inside the
+**`Storage.updateFormAccess(formId, access, audit?)` answers the access it replaced, or `null` where
+no form has the id, and takes the audit row as a function of it**, `(before: FormAccess) => AuditEntry`, which it calls inside the
 step that makes the change and commits with it. A function and not a row, as a publish's is,
 because the row's detail names the access replaced, which only that step knows; and in that step,
 because a change whose row cannot be written must not be made. `setFormAccess` builds the row — a
 new id and time, the actor and request id the route hands it as the publish route does, and
 `accessChangeDetail(before, after)` from `server-core`, beside `maySubmit`, whose meaning its words
-state — and throws where the storage finds no form it had just found. The route appends nothing.
+state — and throws `StorageLostFormError`, a class the log's line names, where the storage finds
+no form it had just found. The route appends nothing.
 
 **The detail is the access the change left and the access it found**: `submit` and `allowedOrigins`,
 beside `submitBefore` and `allowedOriginsBefore`. The allowlist is written in words true to
@@ -77,9 +86,12 @@ waited.
 
 - **The port breaks.** A storage implemented outside formancy must answer the access it replaced,
   read in its write, and call the builder once, inside the commit of the change, after reading the
-  form and only for a form it has. Typed, one that answers nothing fails to compile. One in
-  JavaScript that still answers nothing makes the change, keeps no row, and the request is a `500`
-  the log names, since the use-case finds no form where it had just found one. Calling the builder
+  form and only for a form it has, or `null`. Written in TypeScript, one whose method still answers
+  nothing fails to compile, an object literal's included: `null` rather than `undefined`, because
+  TypeScript reads a method with no `return` as answering `undefined` wherever the type admits it,
+  which a type-level case in `access.test.ts` holds. Written in JavaScript, it makes the change,
+  keeps no row, and the request is a `500` whose log line names `StorageLostFormError`, since the
+  use-case finds no form where it had just found one. Calling the builder
   once, in the commit, is a contract in prose that two implementations and their tests hold;
   nothing in the type stops a storage calling it twice or after committing.
 - **A row the log refuses now refuses the change.** A deployment whose role lost `INSERT` on

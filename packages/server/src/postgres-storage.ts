@@ -88,7 +88,7 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
           .from(was)
           .where(eq(forms.id, was.id))
           .returning({ accessSubmit: was.accessSubmit, allowedOrigins: was.allowedOrigins })
-        if (row === undefined) return undefined
+        if (row === undefined) return null
         const before = { accessSubmit: row.accessSubmit === 'public' ? ('public' as const) : ('authenticated' as const), allowedOrigins: row.allowedOrigins }
         if (audit !== undefined) await tx.insert(auditLog).values(auditRow(audit(before)))
         return before

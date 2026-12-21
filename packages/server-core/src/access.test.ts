@@ -3,10 +3,10 @@ import { accessChangeDetail, maySubmit } from './access.js'
 import type { AuditEntry } from './audit.js'
 import type { Actor } from './auth.js'
 import type { ServerDeps } from './deps.js'
-import type { FormAccess, FormRecord } from './ports.js'
+import type { FormAccess, FormRecord, Storage } from './ports.js'
 import { publishForm } from './publishing.js'
 import { createMemoryStorage } from './testing/memory-storage.js'
-import { setFormAccess } from './use-cases.js'
+import { setFormAccess, StorageLostFormError } from './use-cases.js'
 
 /**
  * What a change of a form's access leaves behind for whoever reviews it: an audit entry, kept with
@@ -89,16 +89,31 @@ describe("a form's origin allowlist, as the audit log words it", () => {
 })
 
 describe('setFormAccess', () => {
-  test('answers the access it replaced beside the one it wrote', async () => {
-    // What the audit entry is built from. Without the access replaced, a list left out of the
-    // request reads the same as a list that was never there, and a form opened to every site is
-    // recorded as no change to where it may be submitted from.
+  test('records the access its write replaced, not the access its own lookup of the form found', async () => {
+    // The lookup by path is made before the write, so a change landing between the two is in the
+    // storage's answer and not in the lookup. Built from the lookup, the entry recorded this change
+    // from an access the form no longer had, and the change in between went unseen; here the lookup
+    // answers one the form never had, as it would after such a change.
     const d = await published()
     await setFormAccess(d, { path: 'contact', submit: 'public', allowedOrigins: [CLINIC] })
+    const stored = d.storage
+    const storage: Storage = {
+      ...stored,
+      getFormByPath: async (path) => {
+        const form = await stored.getFormByPath(path)
+        return form && { ...form, accessSubmit: 'authenticated', allowedOrigins: [ELSEWHERE] }
+      },
+    }
 
-    const changed = await setFormAccess(d, { path: 'contact', submit: 'public' })
+    expect(await setFormAccess({ ...d, storage }, { path: 'contact', submit: 'public' })).toEqual({ ok: true })
 
-    expect(changed).toEqual({ ok: true, before: publicWith([CLINIC]), after: publicWith(null) })
+    const [entry] = (await stored.listAudit(10)).filter(({ action }) => action === 'form.access.changed')
+    expect(entry?.detail).toEqual({
+      submit: 'public',
+      allowedOrigins: 'no allowlist: any origin, or none sent',
+      submitBefore: 'public',
+      allowedOriginsBefore: `allowlist: ["${CLINIC}"]`,
+    })
   })
 
   test('writes its audit entry with the change: who, in which request, and the access it left and found', async () => {
@@ -145,15 +160,31 @@ describe('setFormAccess', () => {
     expect(await d.storage.getFormByPath('contact')).toMatchObject(publicWith([CLINIC]))
   })
 
-  test('throws when the storage finds no form where it had just found one', async () => {
+  test('throws an error of its own when the storage finds no form where it had just found one', async () => {
     // A storage built wrong, or a form deleted around the server in between. Answered as an unknown
     // form, it was a 404 with no entry and no line in the log, while the change may have been made;
-    // thrown, it is a 500 the log names.
+    // thrown, it is a 500 whose line names it. By its class: the log keeps an error's kind and never
+    // its message (0168), and a plain `Error` names nothing.
     const d = deps()
     const gone: FormRecord = { id: 'gone', path: 'contact', currentVersionId: null, accessSubmit: 'authenticated', allowedOrigins: null }
     const storage = { ...d.storage, getFormByPath: () => Promise.resolve(gone) }
 
-    await expect(setFormAccess({ ...d, storage }, { path: 'contact', submit: 'public' })).rejects.toThrow(Error)
+    const changed = setFormAccess({ ...d, storage }, { path: 'contact', submit: 'public' })
+
+    await expect(changed).rejects.toBeInstanceOf(StorageLostFormError)
+    await expect(changed).rejects.toMatchObject({ name: 'StorageLostFormError' })
+  })
+
+  test('throws the same where a storage written in JavaScript answers nothing at all', async () => {
+    // The shape every storage had through 0.15.0, which TypeScript now refuses and JavaScript cannot:
+    // it makes the change and keeps no entry. Taken for a change made, that is a 204 and a change of
+    // access in no entry; thrown, it is the 500 above, and its line names it.
+    const d = await published()
+    const answersNothing = (() => Promise.resolve(undefined)) as unknown as Storage['updateFormAccess']
+
+    const changed = setFormAccess({ ...d, storage: { ...d.storage, updateFormAccess: answersNothing } }, { path: 'contact', submit: 'public' })
+
+    await expect(changed).rejects.toBeInstanceOf(StorageLostFormError)
   })
 })
 
@@ -215,9 +246,27 @@ describe("the memory storage's updateFormAccess", () => {
       return entry({})
     })
 
-    expect(changed).toBeUndefined()
+    expect(changed).toBeNull()
     expect(built).toBe(0)
     expect(await storage.listForms()).toEqual([])
     expect(await storage.listAudit(10)).toEqual([])
+  })
+})
+
+describe("Storage's updateFormAccess, as a type", () => {
+  test("refuses a storage that answers nothing, in the shape both of formancy's storages are written", () => {
+    // Through 0.15.0 the write answered nothing, and a storage written then is an object literal
+    // whose method has no `return`. Were "no such form" `undefined`, it would still compile:
+    // TypeScript reads such a body as answering `undefined` where the type admits it, and the
+    // server would make every change, keep no entry, and answer 500. `null` has to be written.
+    // A class is refused either way; an object literal only by this.
+    const written: Pick<Storage, 'updateFormAccess'> = {
+      // @ts-expect-error -- answers nothing, where the port asks for the access replaced or null
+      async updateFormAccess() {
+        await Promise.resolve()
+      },
+    }
+
+    expect(written.updateFormAccess).toBeTypeOf('function')
   })
 })
