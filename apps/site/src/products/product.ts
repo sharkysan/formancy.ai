@@ -7,8 +7,9 @@ import type { Page } from '../chrome.js'
  *
  * Nothing in a pull request here can read those modules' repositories, so nothing here checks
  * what the pages say about them: each was read from its module on its own `readOn`, and the
- * page says so (0273). The release a page names is read again once a day, from the page
- * formancy.ai serves, by `scripts/product-releases.mjs`.
+ * page says so (0273). The release a page names is read again once a day, from its
+ * `index.html` here and from the page formancy.ai serves where the site lets it be read, by
+ * `scripts/product-releases.mjs` (0278).
  * What is held here is the shape — every module link beside its terms, HL7's sentence on a
  * page that names HL7, the head each page's `index.html` carries — in `product-page.test.tsx`.
  *

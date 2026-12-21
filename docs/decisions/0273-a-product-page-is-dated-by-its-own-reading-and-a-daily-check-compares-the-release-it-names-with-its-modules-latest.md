@@ -4,7 +4,10 @@
   [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md):
   each product page carries the day it was read from its module's repository, where the three
   shared one, and the release it names is read again once a day, from the page formancy.ai
-  serves, against the module's latest release on GitHub
+  serves, against the module's latest release on GitHub; its *from the page formancy.ai serves*
+  narrowed by [0278](0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md),
+  which reads the release from the page's file here and compares the served page with it only
+  where it can be read
 - **Date:** 2026-12-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** each watched failing on 2026-12-20, its fault planted once and put back:

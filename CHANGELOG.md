@@ -10,6 +10,14 @@ later.
 
 ## Unreleased
 
+**Fixed, on formancy.ai: the daily product-page check reads each page's release from its file,
+and the served page only where the site lets it.** Its first run on GitHub's runners, on
+2026-12-21, said all three pages named no release, while each served the release its file
+names, and it would have failed every morning. A page the runner cannot read is now a warning
+with the answer's status; a served page naming another release than its file still fails. No
+`@formancy/*` package changes
+([0278](docs/decisions/0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md)).
+
 **Changed, on formancy.ai: Formancy Data's product page names 0.7.0, released on 2026-12-21.** That
 release brought records created from a CSV file and a lookup narrowed by another field, which the
 page already described from `main`; the check `product-pages.yml` runs each morning compares the
