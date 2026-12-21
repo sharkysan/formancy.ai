@@ -2225,6 +2225,43 @@
   outline-offset: 2px;
 }
 
+/* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+   not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
+   the step unseen, and no rule reached the step. So the step says both itself, as a box does.
+   Disabled, every step sinks into the darker well, and the chosen one gives up the signal for a
+   dim fill and the muted ink on its edge, so it is still told from the steps beside it. Invalid
+   is the ring, as on every control here, faint on a step not chosen and strong on the chosen
+   one, whose red edge is not seen against the signal. Two pixels, not a box's four: the steps
+   stand closer than that, and the keyboard's outline, two pixels out, then lies clear of it.
+
+   Each weighs more than the chosen step's rule and the hover's, by its `:has()` or by naming
+   the field. Not under forced colours, where a fill here would outweigh the Highlight that says
+   chosen there: a step draws neither state under them (recorded in risks and debt). */
+@media (forced-colors: none) {
+  [data-formancy-theme='dusk'] [data-formancy-part='rating-step']:has(input:disabled) {
+    background: color-mix(in srgb, var(--fm-inset) 60%, var(--fm-raised));
+    cursor: not-allowed;
+  }
+
+  [data-formancy-theme='dusk'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
+    border-color: var(--fm-muted);
+    background: color-mix(in srgb, var(--fm-muted) 18%, var(--fm-inset));
+  }
+
+  [data-formancy-theme='dusk'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: var(--fm-muted);
+  }
+
+  [data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'] {
+    border-color: var(--fm-invalid);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fm-invalid) 14%, transparent);
+  }
+
+  [data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fm-invalid) 60%, transparent);
+  }
+}
+
 /* Under forced colours a chosen step was drawn as one not chosen: the system replaces its
    fill and gives its edge and its number the text colour every step has, from 0.4.0 (D7d).
    The system's own pair says chosen here, as it says a chosen item in a list.

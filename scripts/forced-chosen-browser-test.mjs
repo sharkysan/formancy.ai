@@ -49,8 +49,10 @@ import { themeNames } from './shipped-themes.mjs'
  * outside the control's picture and is held by the computed half. Disabled has one, GrayText; but
  * the palette Chromium emulates sets it nearer its text colour than 2:1, a dark red beside black, so
  * no pixel changes by 2:1 however it is drawn, and the computed half holds it. Each theme is named in
- * `FAINT` for both, with the reason; a rating step draws neither disabled nor invalid in any colours,
- * which is named in `UNDRAWN` and recorded in risks and debt. Each fails once it is drawn plainly.
+ * `FAINT` for both, with the reason; a rating step draws neither disabled nor invalid under forced
+ * colours, its rules for both being written for a theme's own colours only
+ * (`rating-browser-test.mjs`), which is named in `UNDRAWN` and recorded in risks and debt. Each
+ * fails once it is drawn plainly.
  * The switch's states are drawn by `toggle-seen-browser-test.mjs`; here it is asked whether on is
  * seen, and whether disabled is GrayText. The checkbox is the playground's toggle with its part name
  * taken off, the markup both renderers draw for a checkbox field, as `checked-browser-test.mjs`
@@ -67,7 +69,7 @@ const STATED = CONTROLS.filter((name) => name !== 'toggle')
 /** The controls chosen in the system's pair, Highlight behind HighlightText, whose text is read for its ink. */
 const LEGIBLE = ['rating step']
 
-/** The controls a theme paints disabled in GrayText: all but a rating step, which draws no disabled. */
+/** The controls a theme paints disabled in GrayText: all but a rating step, which draws no disabled here. */
 const GREYED = CONTROLS.filter((name) => name !== 'rating step')
 
 /** The room around a control drawn with it: an outline and its offset. */
@@ -93,10 +95,10 @@ const FAINT = {
   'dusk disabled': GREY,
 }
 
-/** A state a control draws in no colours at all, in any theme. Each fails once it is drawn plainly. */
+/** A state a control does not draw under forced colours, in any theme. Each fails once it is drawn plainly. */
 const UNDRAWN = {
-  'rating step disabled': 'a rating step draws no disabled in any colours, recorded in risks and debt',
-  'rating step invalid': 'a rating step draws no invalid in any colours, recorded in risks and debt',
+  'rating step disabled': 'a rating step draws no disabled under forced colours, recorded in risks and debt',
+  'rating step invalid': 'a rating step draws no invalid under forced colours, recorded in risks and debt',
 }
 
 /** The themes whose field says invalid with an edge of its own, which forced colours keep. */

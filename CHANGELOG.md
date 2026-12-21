@@ -10,6 +10,48 @@ later.
 
 ## Unreleased
 
+**Fixed: a rating step shows that it is disabled and that it is invalid, in every theme, and which
+step is chosen still shows; and in Pop a chosen option's box is seen against its chip.** A rating
+step is a label holding a radio nobody sees, laid over it, and the number. Every theme's disabled
+and invalid rules reach a field's radios, which on a rating are never seen, and none reached the
+step, so a disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+not, in every theme and both renderers, from `0.4.0`, the first to draw a rating, through `0.15.0`.
+A disabled one still could not be changed, and an invalid one still said what was wrong in words
+beneath it. Each theme now draws both on the step in its own terms: Pop lays a disabled step flat
+on its disabled fill with the number muted, and gives an invalid one the wash and a pink shadow an
+invalid box has; Blueprint fills a disabled step with its chrome, and draws an invalid one's edge
+in its red over the wash; Dusk sinks a disabled step into its darker well, and rings an invalid one
+in the red; Paper dots a disabled step's foot, and draws an invalid one's in vermilion. Where a
+state takes the colour that said chosen, the chosen step says it otherwise, since a state that hid
+which step is chosen would hide the answer: Pop's with a heavier edge when disabled, and its yellow
+lifted in pink when invalid; Blueprint's with an edge two pixels deep; Dusk's with its edge in the
+muted ink and a dim fill; Paper's with its foot drawn twice as deep. Only in a theme's own colours:
+a fill there would take away the Highlight that says chosen under forced colours, where a step
+still draws neither state (arc42 §11). `scripts/rating-browser-test.mjs`, new in `pnpm
+test:browser`, puts each theme on the playground's rating in both renderers and asks Chromium that
+disabled, invalid and the two together paint the step otherwise than at rest, chosen and not, and
+that under the pointer an invalid step is painted otherwise than a valid one. It then draws each
+step alone, and fails unless each state changes, by 2:1, as many pixels as a line along one side of
+the step has, chosen and not, and chosen at least half as many as not; unless in each state the
+step chosen is told from it not chosen by the same measure; and unless the keyboard on a step,
+invalid as well, changes every side by 3:1. Named as drawn fainter on purpose, as on their
+checkboxes, each failing once it is drawn plainly: disabled on a step not chosen in Blueprint, Dusk
+and Pop, which changes its fill, and in Pop its number, by less than 2:1; and Paper's dotted foot,
+chosen or not. Failed on `main` in every theme and both renderers, and again with each theme's rules
+taken out, and with each mark that keeps the chosen step seen taken back.
+
+In Pop a set of choices is a row of chips, the chosen one yellow, and the box inside a chosen chip
+was to be paper; the rule saying so weighed less than the one filling every chosen box yellow, so a
+chosen option's box was yellow on its yellow chip, its tick or dot still drawn, from `0.2.0`, the
+first to draw Pop, through `0.15.0`. It names the field now, which gives it the weight it lacked and
+no more: a chosen box that is disabled or invalid is drawn so as before. `scripts/checked-browser-test.mjs`
+fails a theme whose options are chips with a fill of their own where a chosen box is filled with
+the chip's colour; failed on `main` in both renderers, and again with the field taken out of the
+rule. The rule that was to draw the box smaller and without its own shadow in a chip loses the same
+way, and is left so: in a chip that shadow is all that says a box is disabled, and weighed to win,
+it left a disabled box changing its fill alone, by 1.18:1, which the same check failed as not seen
+(arc42 §11).
+
 **Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
 rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**
 Forced colours draw a page in a palette its reader chose: the browser replaces every fill an author
@@ -51,7 +93,7 @@ invalid, which no system colour says, so the field's message says it in words, a
 field by the bar on its leading edge as well, which forced colours keep and the computed half
 holds; disabled in Pop, Blueprint and Dusk, whose GrayText the emulated palette sets a dark red
 about 1.5:1 from its black text, so that no pixel changes by 2:1 and the computed half holds it; and
-a rating step's disabled and invalid, which no theme draws on the step in any colours. Failed on
+a rating step's disabled and invalid, which no theme draws on the step under forced colours. Failed on
 `main` in every theme and both renderers, and again with each fix taken back (hazard D7d).
 
 **Changed, on formancy.ai: Formancy Health's product page names 0.2.0, released on 2026-12-21.**

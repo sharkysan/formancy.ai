@@ -4,8 +4,9 @@ import { FOCUS, INK, STATE, installReader } from './seen-in-pixels.mjs'
  * Pictures of one control on the playground, each taken with the premises it was taken under, and
  * read against another of the same run by `seen-in-pixels.mjs` (0277): how the checks that read a
  * control's pixels take them, kept in one place so that two of them cannot come to take them
- * differently. `checked-browser-test.mjs` and `forced-chosen-browser-test.mjs` take theirs here,
- * and `typeahead-browser-test.mjs` reads its own here.
+ * differently. `checked-browser-test.mjs`, `rating-browser-test.mjs` and
+ * `forced-chosen-browser-test.mjs` take theirs here, and `typeahead-browser-test.mjs` reads its own
+ * here.
  *
  * Each check puts what it knows about its controls on the page under a name of its own, `api`, and
  * these functions find it there: `controlsOf()`, each renderer's sheet's controls by name;

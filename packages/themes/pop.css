@@ -548,7 +548,11 @@
   background: var(--fm-yellow);
 }
 
-/* Inside a chip the box loses its own shadow: the chip carries it. */
+/* Inside a chip the box was to lose its own shadow, the chip carrying it, and be drawn smaller.
+   It never has: this weighs (0,2,1) and the field's rule for every box (0,3,1), so the box keeps
+   the field's size and shadow. Not weighed up to win, because in a chip the box's shadow is all
+   that says it is disabled: without it a disabled box changes its fill alone, by 1.18:1, which
+   `checked-browser-test.mjs` measures as not seen (recorded in risks and debt). */
 [data-formancy-theme='pop'] :is([data-formancy-part='radio-option'], [data-formancy-part='checkbox-option'], [data-formancy-part='matrix-option']) input {
   box-shadow: none;
   width: 1.25rem;
@@ -556,7 +560,11 @@
   border-width: 2px;
 }
 
-[data-formancy-theme='pop'] :is([data-formancy-part='radio-option'], [data-formancy-part='checkbox-option'], [data-formancy-part='matrix-option']) input:checked {
+/* Chosen, the box is paper inside the yellow chip, so it is seen against it. Named inside the
+   field for its weight, (0,4,1), as much as the rule that fills a chosen box yellow and after it:
+   weighing less, it lost, and a chosen option's box was yellow on the yellow chip from 0.2.0 to
+   0.15.0. The rules for a chosen box disabled and invalid weigh more and still draw it. */
+[data-formancy-theme='pop'] [data-formancy-part='field'] :is([data-formancy-part='radio-option'], [data-formancy-part='checkbox-option'], [data-formancy-part='matrix-option']) input:checked {
   background-color: var(--fm-paper);
 }
 
@@ -2244,6 +2252,48 @@
 [data-formancy-theme='pop'] [data-formancy-part='rating-step']:focus-within {
   outline: 3px solid var(--fm-blue);
   outline-offset: 2px;
+}
+
+/* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+   not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
+   the step unseen, and no rule reached the step. So the step says both itself, as the rest of
+   the form does. Disabled, it lies flat on the disabled fill with its number muted, and the
+   chosen one, without its yellow and its lift, keeps a heavier edge and its number in ink.
+   Invalid, every step takes the wash and a pink shadow, as an invalid box does, and the chosen
+   one keeps its yellow and lifts in pink, so which step is chosen is still seen.
+
+   Each weighs more than the chosen step's rule, by its `:has()` or by naming the field, and
+   invalid more than disabled, so a step both draws invalid with its number muted, as a box
+   both does. Not under forced colours, where a fill here would outweigh the Highlight that
+   says chosen there: a step draws neither state under them (recorded in risks and debt). */
+@media (forced-colors: none) {
+  [data-formancy-theme='pop'] [data-formancy-part='rating-step']:has(input:disabled) {
+    background: #f1ede3;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  [data-formancy-theme='pop'] [data-formancy-part='rating-step']:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: var(--fm-muted);
+  }
+
+  [data-formancy-theme='pop'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
+    box-shadow: inset 0 0 0 2px var(--fm-ink);
+  }
+
+  [data-formancy-theme='pop'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: var(--fm-ink);
+  }
+
+  [data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'] {
+    background: var(--fm-invalid-wash);
+    box-shadow: 2px 2px 0 var(--fm-pink);
+  }
+
+  [data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] {
+    background: var(--fm-yellow);
+    box-shadow: 4px 4px 0 var(--fm-pink);
+  }
 }
 
 /* Under forced colours a chosen step was drawn as one not chosen: the system replaces its

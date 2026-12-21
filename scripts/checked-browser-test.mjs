@@ -181,8 +181,11 @@ function install() {
     if (state !== 'with the keyboard on it' && control.matches(':focus')) premises.push('it has the keyboard on it, so it was not the state measured')
     if (control.disabled !== (state === 'disabled') || field.getAttribute('data-state') !== (state === 'invalid' ? 'invalid' : 'valid'))
       premises.push('its disabled or its field’s data-state is not the state measured')
+    // The chip an option is drawn as, where it is one, and what fills it.
+    const chip = control.closest('[data-formancy-part="checkbox-option"], [data-formancy-part="radio-option"]')
     return {
       premises,
+      chip: chip === null ? null : getComputedStyle(chip).backgroundColor,
       // What a state paints: the fill, the edges, the shadow and the outline. Not the pointer, which is
       // a cursor and not paint.
       look: {
@@ -248,6 +251,31 @@ function paintProblems(readings, state) {
     }
   }
   return found
+}
+
+/** Whether a colour paints nothing: no colour at all, or one with no alpha. */
+const unpainted = (colour) => colour === 'transparent' || /^rgba\(.*,\s*0\)$/.test(colour)
+
+/**
+ * Whether a chosen option's box is filled otherwise than the chip it is drawn in, where an option is
+ * a chip with a fill of its own: Pop's chosen box took the yellow its chosen chip takes, because the
+ * rule filling it with paper weighed less than the one filling every chosen box yellow, so it was
+ * yellow on yellow, from 0.2.0 to 0.15.0. A theme whose options have no fill has no chip to be lost
+ * in, and is not asked.
+ */
+function chipChecks(measured, { check, renderer }) {
+  let asked = 0
+  for (const { theme, sheet, name, readings } of measured) {
+    const { chip, look } = readings['at rest on']
+    if (chip === null || unpainted(chip)) continue
+    asked++
+    check(
+      `${theme}, ${renderer(sheet)}’s ${name}, chosen, is filled otherwise than its chip`,
+      look.fill === chip ? `its box is filled ${look.fill}, the chip’s own fill, so it is not seen against it` : null,
+    )
+  }
+  // Guards the check above against passing because no theme draws a chip any more.
+  check('some theme draws an option as a chip with a fill of its own, so a chosen box is asked about it', asked > 0 ? null : 'no option has a fill')
 }
 
 /**
@@ -438,6 +466,7 @@ async function computedChecks(page, { themes, check, renderer }) {
       check(`${theme}, ${renderer(sheet)}’s ${name}, ${state}, is painted so, off and on`, found.length === 0 ? null : found.join('; '))
     }
   }
+  chipChecks(measured, { check, renderer })
   return found
 }
 

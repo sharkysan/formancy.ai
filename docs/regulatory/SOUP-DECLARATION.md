@@ -551,6 +551,21 @@ a hairline, faintly whether a control is chosen or not. `scripts/checked-browser
 `scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
 otherwise, and name the faint cells (SAFETY-ANALYSIS D7a and D7c).
 
+**Every release from `0.4.0` through `0.15.0` draws a disabled or invalid rating step as an
+enabled, valid one, chosen or not, in every shipped theme; and every release from `0.2.0` through
+`0.15.0` draws a chosen option's box in Pop yellow on its yellow chip.** A step's radio lies unseen
+over its label, and a field's disabled and invalid rules reach only the radio; Pop's rule for a
+chosen box in a chip weighed less than the rule filling every chosen box yellow. Measured in
+Chromium on each release's stylesheets, on the markup the renderers draw today; `0.4.0` is the
+first to draw a rating, `0.2.0` the first with Pop. A disabled rating still cannot be changed and an
+invalid one says what is wrong in words; a chosen box in a chip still has its tick or dot. Fixed
+after `0.15.0`, where each theme draws both states on the step in its own terms, the chosen step
+still told from the rest, and Pop's chosen box in a chip is paper. Disabled on a step not chosen is
+faint by design in Blueprint, Dusk and Pop, a change of fill, and so is Paper's dotted foot, chosen
+or not; and under forced colours a step still draws neither state. `scripts/rating-browser-test.mjs`
+and `scripts/checked-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
+otherwise, and name the faint cells (SAFETY-ANALYSIS D7c and D7d; arc42 §11).
+
 **Every release from `0.2.0` through `0.15.0` draws a chosen radio as one not chosen under forced
 colours, in every shipped theme, and a typeahead's active row with its text white on white; from
 `0.4.0`, a chosen matrix radio too, and a chosen rating step in Pop, Dusk and Paper, and in
@@ -1812,7 +1827,9 @@ drawn in the landing page's shell, both builders laid out alike (D4a), a drop be
 on the preview, the Material starter's date button, where the relay's suggestions sit, a
 select's and a typeahead's arrow inside the room it keeps under every theme and in both reading
 orders (D7a), a chosen checkbox and radio showing that they are disabled, invalid and have the
-keyboard on them under every theme in both renderers (D7c), a chosen radio, matrix option and
+keyboard on them under every theme in both renderers, a rating step showing that it is disabled
+and invalid and which step is chosen, and a chosen box in Pop seen against its chip (D7c), a chosen
+radio, matrix option and
 rating step seen as chosen under forced colours, a chosen step's number and a typeahead's active
 row legible there, and a disabled checkbox, radio or switch painted in the system's GrayText, under
 every theme in both renderers (D7d), a

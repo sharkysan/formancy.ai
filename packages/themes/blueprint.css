@@ -2230,6 +2230,49 @@
   outline-offset: 1px;
 }
 
+/* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+   not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
+   the step unseen, and no rule reached the step. So the step says both itself, as a box does.
+   Disabled, every step takes the chrome, and the chosen one gives up the signal for the faded
+   edge a chosen box takes. Invalid, the red takes the rule's place on every step and the wash
+   fills it, and the chosen one is filled and numbered in the red in place of the signal. Under
+   either, the chosen one's edge is drawn two pixels deep: the faded edge and the red one are each
+   too near what the steps beside it have to tell it from them. The field's bar on its leading
+   edge says invalid as well.
+
+   Each weighs more than the chosen step's rule, by its `:has()` or by naming the field. Not
+   under forced colours, where a fill here would outweigh the Highlight that says chosen there:
+   a step draws neither state under them (recorded in risks and debt). */
+@media (forced-colors: none) {
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step']:has(input:disabled) {
+    background: var(--fm-chrome);
+    cursor: not-allowed;
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) {
+    border-color: color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fm-muted) 60%, var(--fm-chrome));
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='rating-step'][data-chosen]:has(input:disabled) [data-formancy-part='rating-label'] {
+    color: var(--fm-muted);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'] {
+    border-color: var(--fm-invalid);
+    background: var(--fm-invalid-wash);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] {
+    background: color-mix(in srgb, var(--fm-invalid) 12%, var(--fm-paper));
+    box-shadow: inset 0 0 0 1px var(--fm-invalid);
+  }
+
+  [data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] [data-formancy-part='rating-label'] {
+    color: var(--fm-invalid);
+  }
+}
+
 /* Under forced colours a chosen step was told from one not chosen only by its bolder
    number, about a line's worth of pixels: the system replaces its fill and gives its edge
    and its number the text colour every step has, from 0.4.0 (D7d). The system's own pair

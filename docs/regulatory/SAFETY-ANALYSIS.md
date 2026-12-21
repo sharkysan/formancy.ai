@@ -3816,7 +3816,7 @@ checkbox and radio, the switch among them. The check reads one demo schema in Ch
 disabled and invalid states, the value and the reading order itself, the way an appearance reads
 them, and does not look at a toggle under the pointer.
 
-### D7c. A chosen checkbox or radio hides that it is disabled, invalid or has the keyboard on it
+### D7c. A chosen checkbox or radio hides that it is disabled, invalid or has the keyboard on it, and a rating step shows neither state
 
 *How it arises:* D7's mechanism, reaching the chosen state. Pop, Blueprint and Dusk draw a checkbox
 and a radio themselves and say chosen on the box with a rule of their own, `[field]
@@ -3895,6 +3895,62 @@ Pop's disabled drawn as a fill one shade from white with the shadow at rest kept
 comparison passes and which, before the line along a side was asked for, went unread; and a cell
 drawn plainly named as faint.
 
+*The rating step:* a rating step is a label holding a radio nobody sees, laid over it at no
+opacity, and the number. A field's disabled and invalid rules reach every input in it, the step's
+radio among them, which is never seen, and no appearance had a rule of its own for either on the
+step. Measured in Chromium on the stylesheets of every release from `0.4.0`, the first to draw a
+rating, through `0.15.0`, on the markup the renderers draw today: a disabled or invalid step was
+painted exactly as an enabled, valid one, its fill, edges, shadow and number the same, chosen or
+not, in every appearance and both renderers; found while fixing D7d, and recorded then as its
+residual. The severity is this hazard's: a disabled rating still cannot be changed, and an invalid
+one says what is wrong in words beneath it. Each appearance now draws both on the step, found by
+its radio's `:has(input:disabled)` and by the field's `data-state`, each rule weighing more than the
+chosen step's: Pop flat on its disabled fill with the number muted, and invalid in the wash with a
+pink shadow; Blueprint on its chrome, and invalid with its red edge over the wash; Dusk in its
+darker well, and invalid with a ring in the red, two pixels deep where a box's is four, so that the
+keyboard's outline, two pixels out, lies clear of it; and Paper with its foot dotted, and invalid in
+vermilion. Where a state takes the colour that said chosen, the chosen step says it otherwise,
+since a state that hid which step is chosen would hide the answer: Pop's with an inset edge when
+disabled, and its yellow lifted in pink when invalid; Blueprint's with its edge two pixels deep,
+faded when disabled and red when invalid; Dusk's with its edge in the muted ink over a dim fill when
+disabled; and Paper's with its foot drawn twice as deep when invalid, since the vermilion is too
+near its accent to be seen replacing it. The rules apply outside forced colours only, `@media
+(forced-colors: none)`, since a fill there would outweigh the Highlight that says chosen (D7d).
+
+`scripts/rating-browser-test.mjs`, in `pnpm test:browser`, puts each appearance on the fourth step
+of the playground's rating, in both renderers. Disabled, invalid and the two together, chosen and
+not, it fails unless the step is painted otherwise than at rest, in its computed fill, edges,
+shadow, outline or number's colour; and unless, under the pointer, moved away and back for each
+reading, an invalid step is painted otherwise than a valid one. It then draws each step alone, the
+steps beside it hidden, and compares pictures of the same run (0277) by the thresholds of
+`scripts/seen-in-pixels.mjs`: it fails unless each state changes, by 2:1, at least as many pixels as
+a line a pixel wide along one side of the step has, off and on, and on at least half as many as off;
+unless in each state the step chosen differs from it not chosen by the same measure; and unless the
+keyboard on it, valid and invalid, changes each side by 3:1 over a line along it. Named as drawn
+fainter on purpose, printed on every run with the strongest change each drew, and failing once
+drawn plainly: disabled on a step not chosen in Blueprint, its chrome, 1.12:1, in Dusk, its darker
+well, 1.18:1, and in Pop, its fill, 1.18:1, and its number muted, 2.13:1, computed from the hex
+values; and Paper's disabled, chosen or not, its foot dotted, which leaves half of it as it was.
+Observed failing on `main` in every appearance and both renderers; and again with each appearance's
+rules taken out in turn, and with each mark that keeps the chosen step seen taken back: Blueprint's
+second pixel of edge, disabled and invalid, Dusk's muted edge given back the dim one its radio takes,
+Paper's deeper foot, and Pop's rules for a chosen step disabled and invalid. Dusk's ring drawn three
+pixels deep passed, with the keyboard's outline lying over it, by 1.01 of a line.
+
+*Pop's chip:* in Pop a set of choices is a row of chips, the chosen one yellow, and the box inside a
+chip was to be drawn smaller, without its own shadow, and in paper when chosen. Both rules named the
+option and an input, (0,2,1) and (0,3,1), and lost to the field's rule for every box, (0,3,1), and
+to the chosen box's, (0,4,1): from `0.2.0`, the first to draw Pop, through `0.15.0`, a chosen
+option's box was yellow on its yellow chip, its tick or dot still drawn. The chosen rule now names
+the field, (0,4,1), as much as the rule it lost to and after it; the rules for a chosen box disabled
+and invalid weigh more and still draw it. `scripts/checked-browser-test.mjs` fails an appearance
+whose options are chips with a fill of their own where a chosen box is filled with the chip's
+colour, and a run in which no appearance draws such a chip; observed failing on `main` for Pop's
+checkbox and radio options in both renderers, and again with the field taken out of the rule. The
+rule for the box at rest is left losing: in a chip, a box says disabled by losing its own shadow,
+and with that rule weighed to win, a disabled box changed its fill alone, 1.18:1, which the same
+check failed as not seen in both renderers.
+
 *Residual:* this check runs in an appearance's colours; under forced colours a chosen radio was
 drawn as one not chosen, which is D7d. Blueprint's invalid on a chosen control is a change of hue
 alone, 1.24:1, as above. Paper's disabled and invalid are drawn on a hairline, faintly on a box or
@@ -3902,7 +3958,9 @@ circle whether chosen or not; that is its design, and recorded in risks and debt
 a chosen control that is invalid keeps its invalid edge in Blueprint, its ring in Dusk and its
 shadow in Pop, and the pointer is shown by the halo outline and by the lift; read once in Chromium
 for a radio in each appearance, and not checked. The check reads one demo schema in Chromium, left
-to right, and sets the states and the value itself, the way an appearance reads them.
+to right, and sets the states and the value itself, the way an appearance reads them. A rating step
+draws neither state under forced colours, as D7d's residual says. Pop's box in a chip keeps the
+field's size and its own shadow, as above, and nothing checks that size.
 
 ### D7d. Under forced colours a chosen radio or rating step is drawn as one not chosen, a disabled checkbox or radio as an enabled one, and a typeahead's active row cannot be read
 
@@ -4009,9 +4067,9 @@ it meets a contrast a reader needs: the palette chooses both colours. GrayText i
 emulates sets it a dark red, about 1.5:1 from its black text, computed from the colours Chromium
 reports, so a disabled checkbox or radio in Pop, Blueprint and Dusk changes no pixel by 2:1 there
 and is told from an enabled one by hue; the check holds it by its computed colour and names those
-cells too. A rating step draws neither disabled nor invalid on itself, in any colours: its input
-lies unseen over its label, and no appearance's rule for either reaches the label; named in the
-check, and recorded in risks and debt. A disabled switch is GrayText as well, fainter than 2:1 in
+cells too. A rating step draws neither disabled nor invalid on itself under forced colours: its
+rules for both (D7c) apply only in an appearance's own colours, since a fill there would outweigh
+the Highlight that says chosen; named in the check, and recorded in risks and debt. A disabled switch is GrayText as well, fainter than 2:1 in
 Pop, Blueprint and Dusk by the same palette (D7b). Read in Chromium's emulation of one palette, a light one, and in no other browser.
 
 ### D8. A field renders on a different step from the one it was authored on

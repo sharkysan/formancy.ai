@@ -2080,6 +2080,30 @@
   outline-offset: 2px;
 }
 
+/* A disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
+   not, from 0.4.0 to 0.15.0 (D7c): the field's rules for both reach the radio, which lies over
+   the step unseen, and no rule reached the step. So the step's foot says both, as every line
+   here does: dotted when disabled, and in vermilion when invalid. The chosen one's foot turns
+   too, from an accent the vermilion is too near to be seen replacing, and is drawn twice as
+   deep: which says invalid on it, and keeps it told from the steps beside it.
+
+   Each weighs more than the chosen step's rule, by its `:has()` or by naming the field. Not
+   under forced colours, where a step draws neither state (recorded in risks and debt). */
+@media (forced-colors: none) {
+  [data-formancy-theme='paper'] [data-formancy-part='rating-step']:has(input:disabled) {
+    border-block-end-style: dotted;
+    cursor: not-allowed;
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'] {
+    border-block-end-color: var(--fm-invalid);
+  }
+
+  [data-formancy-theme='paper'] [data-formancy-part='field'][data-state='invalid'] [data-formancy-part='rating-step'][data-chosen] {
+    box-shadow: 0 2px 0 var(--fm-invalid);
+  }
+}
+
 /* Under forced colours a chosen step was drawn as one not chosen: the system replaces its
    fill and gives its edge and its number the text colour every step has, from 0.4.0 (D7d).
    The system's own pair says chosen here, as it says a chosen item in a list.

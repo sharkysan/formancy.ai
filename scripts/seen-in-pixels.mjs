@@ -2,8 +2,8 @@
  * When a pixel of a picture of a control counts as changed, and which side of the control it lies
  * on: what the checks that read pictures of a control decide by, kept in one place so that two of
  * them cannot come to disagree about it unnoticed. `toggle-seen-browser-test.mjs` reads a switch
- * with it, `checked-browser-test.mjs` a checkbox and a radio, and `forced-chosen-browser-test.mjs`
- * every chosen control under forced colours.
+ * with it, `checked-browser-test.mjs` a checkbox and a radio, `rating-browser-test.mjs` a rating
+ * step, and `forced-chosen-browser-test.mjs` every chosen control under forced colours.
  *
  * Every comparison is a contrast between the luminance of two pixels, as WCAG measures one, and a
  * picture is compared only with a number or with another picture taken in the same run, never with

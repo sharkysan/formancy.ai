@@ -12,7 +12,8 @@ browser locale: a date field is the platform's input and draws the browser's own
 German browser puts `04.05.2027` into an English page. The README's pictures were retaken for
 that at 0.5.0 and the social card at 0.6.0. The hero and the playground were taken
 again on 2026-12-20, after 0.15.0, and the themes on 2026-12-21, once each theme drew the toggle as a
-switch; the admin's is still the one taken for 0.6.0, on 2026-10-18.
+switch, and again that day once Pop drew a chosen option's box in paper on its chip; the admin's is
+still the one taken for 0.6.0, on 2026-10-18.
 
 ```bash
 pnpm build:web
