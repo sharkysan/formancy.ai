@@ -7,14 +7,15 @@ import './health.css'
  * Formancy Health's demo, drawn for formancy.ai (0242): its synthetic Swiss referral filled in
  * by formancy's renderer, beside the QuestionnaireResponse the packages make of the answers.
  *
- * Read from formancy.ai-health on 2026-11-25. The answers are the demo's starting ones,
- * `demoReferralAnswers` in `scripts/validator/demo-referral.mjs`, under the English labels the
- * demo's form shows (`docs/images/readme/captured.json`, its `demo-form` picture). The JSON is
- * the demo's own bytes for those answers, as the same file captures them for its
- * `demo-changed` picture with only the question's answer changed, cut with "…" and never
- * retyped from memory; the profiles are the ones `packages/health-ch/src/profiles.ts` and
- * `health-questionnaire`'s `SDC_QUESTIONNAIRE_RESPONSE` write. The refusal is the demo's
- * AHV number on purpose, in the words and the code the package states it with.
+ * Read from formancy.ai-health on 2026-11-25, and again on 2026-12-21 at 0.2.0, against which
+ * every label, answer, string of JSON and the refusal below still holds. The answers are the
+ * demo's starting ones, `demoReferralAnswers` in `scripts/validator/demo-referral.mjs`, under
+ * the English labels the demo's form shows (`docs/images/readme/captured.json`, its `demo-form`
+ * picture). The JSON is the demo's own bytes for those answers, as the same file captures them
+ * for its `demo-changed` picture with only the question's answer changed, cut with "…" and
+ * never retyped from memory; the profiles are the ones `packages/health-ch/src/profiles.ts` and
+ * `health-questionnaire`'s `SDC_QUESTIONNAIRE_RESPONSE` write. The refusal is the demo's AHV
+ * number on purpose, in the words and the code the package states it with.
  *
  * The data is synthetic and means nothing clinically, which the caption says, with what the
  * demo itself says: the page runs no validator, and CI's validator gate judges the corpus.
