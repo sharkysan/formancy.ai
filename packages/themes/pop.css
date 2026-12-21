@@ -316,10 +316,12 @@
   box-shadow: 6px 6px 0 var(--fm-blue);
 }
 
-/* A toggle that is on is named as well: its own `:checked` rule outweighs this
-   one, so on it stood above it and was drawn as at rest while disabled (D7b). */
+/* A chosen checkbox or radio is named as well, the toggle among them: its own
+   `:checked` rule outweighs this one, so chosen it stood above it and was drawn as at
+   rest while disabled, from 0.2.0 to 0.15.0 (D7b, D7c). Its fill is the one a disabled
+   control has, and the tick, the dot or the knob still says chosen. */
 [data-formancy-theme='pop'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']):disabled,
-[data-formancy-theme='pop'] [data-formancy-part='field'] input[data-formancy-part='toggle']:checked:disabled {
+[data-formancy-theme='pop'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):checked:disabled {
   background-color: #f1ede3;
   color: var(--fm-muted);
   box-shadow: none;
@@ -559,10 +561,11 @@
    its message is a sticker. Colour is never alone: the sticker carries a mark
    and the words.
 
-   A toggle that is on is named as well: its own `:checked` rule outweighs this
-   one, so on it stood above it and was drawn as valid while invalid (D7b). */
+   A chosen checkbox or radio is named as well, the toggle among them: its own
+   `:checked` rule outweighs this one, so chosen it stood above it and kept its fill
+   while invalid, from 0.2.0 to 0.15.0 (D7b, D7c). */
 [data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] :is(input, select, textarea, [data-formancy-part='richtext-surface']),
-[data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] input[data-formancy-part='toggle']:checked {
+[data-formancy-theme='pop'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):checked {
   background-color: var(--fm-invalid-wash);
   box-shadow: 4px 4px 0 var(--fm-pink);
 }
@@ -1523,8 +1526,14 @@
  * collision detection either: a list opened near the bottom of the window runs
  * past it and the page scrolls, rather than flipping above the box. */
 /* An object you could pick up, like everything else here: hard line, hard
-   shadow, no blur. */
-[data-formancy-theme='pop'] [data-formancy-part='typeahead'] {
+   shadow, no blur.
+
+   The field and `input` are this rule's weight as well as where it applies. The
+   rule every control in a field shares weighs a field and an attribute, (0,3,0),
+   and outweighed the typeahead's part alone, (0,2,0): its `padding` gave the text
+   back the room kept for the arrow, so a long choice ran under it, from 0.2.0 to
+   0.15.0 (D7a). Both renderers draw the typeahead inside its field. */
+[data-formancy-theme='pop'] [data-formancy-part='field'] input[data-formancy-part='typeahead'] {
   padding-inline-end: 2.25rem;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--fm-ink) 50%),
@@ -1534,6 +1543,14 @@
     calc(100% - 0.8125rem) 52%;
   background-size: 0.375rem 0.375rem;
   background-repeat: no-repeat;
+}
+
+/* And the other reading order, as the select's: CSS has no logical
+   `background-position`, so the arrow's side is named again. */
+[data-formancy-theme='pop'] [data-formancy-part='field'] input[data-formancy-part='typeahead']:dir(rtl) {
+  background-position:
+    left 0.8125rem top 52%,
+    left 1.125rem top 52%;
 }
 
 /* The popup is positioned against the CONTROL, never against the field.

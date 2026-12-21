@@ -531,19 +531,31 @@ without one since `0.2.0`, draws its own (D7a). `scripts/toggle-browser-test.mjs
 `scripts/toggle-seen-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws the switch
 otherwise (SAFETY-ANALYSIS D7b).
 
-**In `0.15.0`, and on `main` after it as it is, two controls in the shipped themes do not show
-what they are or the state they are in.** Blueprint's typeahead draws no arrow, enabled or
-disabled, so it looks like a box that takes typing: the rule every control in a field shares sets
-`background` and outweighs the typeahead's own rule, which draws the arrow in `background-image`.
-And a checked checkbox outweighs a field's disabled and invalid rules, so in Blueprint and Dusk one
-that is disabled or invalid is painted exactly as an enabled, valid one, and in Pop it keeps the
-state's shadow and loses its fill; Paper's is unaffected. An invalid checkbox's field still shows
-its message, and a disabled one cannot be changed. Measured in Chromium on `0.15.0`'s stylesheets
-on 2026-12-21, on markup the renderers draw; earlier releases were not measured. And in Dusk a
-checked checkbox's glow outweighs the focus ring, so with the keyboard on it it is drawn as without:
-its computed fill, edge, shadow and outline are the same, measured on 2026-12-21 on the stylesheets
-after `0.15.0`, whose checkbox rules differ from `0.15.0`'s only in naming a colour where they had
-said `background`. Not fixed (SAFETY-ANALYSIS D7a and D7b; arc42 §11).
+**Every release from `0.2.0` through `0.15.0` draws a chosen checkbox or radio that is disabled or
+invalid as an enabled, valid one in Blueprint and Dusk, and without the state's fill in Pop; in
+Dusk, one with the keyboard on it as one without; and a typeahead with no arrow in Blueprint, and
+with its arrow over the end of a long choice in Pop and Dusk.** Each theme says chosen with a
+`:checked` rule that outweighs a field's disabled, invalid and focus rules, and the rule every
+control in a field shares outweighs the typeahead's own. Measured in Chromium on each release's
+stylesheets, on the markup the renderers draw today; `0.2.0` is the first to draw a checkbox, a
+radio or a typeahead of its own, and Paper's showed each state. A disabled control still cannot be
+changed, an invalid field still shows its message in words, and the typeahead still opens and is
+named a combobox; but in Dusk a keyboard user saw nothing move onto a chosen checkbox or radio,
+which WCAG 2.4.7 does not allow. Fixed after `0.15.0`, where each theme paints the state on a
+chosen control in its own terms, Blueprint and Dusk draw the switch's outline on every checkbox and
+radio with the keyboard on it, and the typeahead's arrow rule names the field and the input and the
+arrow's side right to left. `scripts/checked-browser-test.mjs` and
+`scripts/select-arrow-browser-test.mjs`, in `pnpm test:browser`, fail a theme that draws them
+otherwise (SAFETY-ANALYSIS D7a and D7c).
+
+**Under forced colours a chosen radio is drawn as one not chosen in every shipped theme: in Pop,
+Blueprint and Dusk from `0.2.0`, and in Paper from `0.4.0`, through `0.15.0` and on `main` after
+it.** The
+system replaces the fill and takes away the box-shadow Blueprint and Dusk draw the dot with, and
+replaces the background Pop and Paper draw it in; a chosen radio changes no pixel by 2:1 against
+one not chosen. Measured in Chromium on each release's stylesheets on 2026-12-21. The element is
+checked and the accessibility tree says so; a checkbox's tick is a border, which forced colours
+keep. Not fixed (SAFETY-ANALYSIS D7c; arc42 §11).
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read

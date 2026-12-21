@@ -313,9 +313,9 @@ Each gate exists for a reason that was paid for at least once:
   this one redden, which is the only evidence that mattered. Deliberately no
   pixel baseline: the renderers ship no styling, so a baseline would be testing
   demo CSS, and a baseline is a file somebody updates when it goes red. A check
-  that reads pixels, as the Material starter's date button's and the switch's
-  (D7b) do, compares them with a number or with a picture taken in the same run,
-  never with a kept one
+  that reads pixels, as the Material starter's date button's, the switch's (D7b) and the
+  chosen checkbox's and radio's (D7c) do, compares them with a number or with a picture
+  taken in the same run, never with a kept one
   ([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)).
 
 **None of these gates is mechanically required.** A ruleset protects `main`

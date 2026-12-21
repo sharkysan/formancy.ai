@@ -392,6 +392,52 @@
     0 0 14px -2px color-mix(in srgb, var(--fm-signal) 70%, transparent);
 }
 
+/* Chosen, a box or a circle is lit, and `:checked` outweighs a field's disabled and
+   invalid rules, (0,4,1) to (0,4,0), so a chosen one stood above them and was painted
+   exactly as an enabled, valid one, from 0.2.0 to 0.15.0 (D7c).
+
+   Disabled, the light goes out: the muted ink takes the signal's place and the glow
+   is gone, and the tick and the dot still say chosen. Not the toggle, which says on with
+   its knob and is painted as an off one in these states (D7b); `:not()` adds the weight
+   of what it names, and the radio's rule weighs what it needs without it. */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[type='checkbox']:not([data-formancy-part='toggle']):checked:disabled {
+  border-color: var(--fm-muted);
+  background-color: var(--fm-muted);
+  box-shadow: none;
+}
+
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[type='radio']:checked:disabled {
+  border-color: var(--fm-muted);
+  background-color: var(--fm-muted);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--fm-inset) 60%, var(--fm-raised));
+}
+
+/* Invalid is the ring, as on every control here, in place of the glow. The red edge
+   that says it on a control at rest is not seen against the signal, 1.58:1, so on a
+   chosen one the ring is drawn strong enough to say it alone. */
+[data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] input[type='checkbox']:not([data-formancy-part='toggle']):checked {
+  border-color: var(--fm-invalid);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fm-invalid) 60%, transparent);
+}
+
+[data-formancy-theme='dusk'] [data-formancy-part='field'][data-state='invalid'] input[type='radio']:checked {
+  border-color: var(--fm-invalid);
+  box-shadow:
+    inset 0 0 0 4px var(--fm-control),
+    0 0 0 4px color-mix(in srgb, var(--fm-invalid) 60%, transparent);
+}
+
+/* With the keyboard on it, an outline in the signal. The field's focus is the edge in the
+   signal and a faint ring, which changes a box, a circle or a switch by less than 3:1 off,
+   and on, where the glow of the chosen state outweighs the ring, not at all: a chosen
+   checkbox or radio with the keyboard on it was drawn as one without, from 0.2.0 to
+   0.15.0. An outline is what no rule for the chosen state sets, so none can hide it, and
+   forced colours keep it (D7b, D7c). */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):focus-visible {
+  outline: 2px solid var(--fm-signal);
+  outline-offset: 2px;
+}
+
 /* Hover and press, which a choice control has to answer for itself.
    Reported from the running page as "the radio button and checkbox is still not
    visible when clicking or hovering": with no rule of their own the two fell to
@@ -1244,14 +1290,6 @@
   background-position: 0 0;
 }
 
-/* With the keyboard on it, an outline. The field's focus is the edge in the signal and a faint
-   ring, which changes the switch by less than 3:1 off, and on, where the checkbox's glow
-   outweighs the ring, not at all; forced colours take the ring away (D7b). */
-[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='toggle']:focus-visible {
-  outline: 2px solid var(--fm-signal);
-  outline-offset: 2px;
-}
-
 /* On or off said by position as well as colour, because a switch that says it only
    in colour is one a person who cannot see the colour cannot read. Under
    forced-colors the system's own pair carries it, and the knob is a box of its own:
@@ -1439,7 +1477,12 @@
  * rest of the form down. There is no positioning library, so there is no
  * collision detection either: a list opened near the bottom of the window runs
  * past it and the page scrolls, rather than flipping above the box. */
-[data-formancy-theme='dusk'] [data-formancy-part='typeahead'] {
+/* The field and `input` are this rule's weight as well as where it applies. The rule
+   every control in a field shares weighs a field and an attribute, (0,3,0), and
+   outweighed the typeahead's part alone, (0,2,0): its `padding` gave the text back the
+   room kept for the arrow, so a long choice ran under it, from 0.2.0 to 0.15.0 (D7a).
+   Both renderers draw the typeahead inside its field. */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='typeahead'] {
   padding-inline-end: 2.25rem;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--fm-muted) 50%),
@@ -1449,6 +1492,14 @@
     calc(100% - 0.8125rem) 52%;
   background-size: 0.3125rem 0.3125rem;
   background-repeat: no-repeat;
+}
+
+/* And the other reading order, as the select's: CSS has no logical
+   `background-position`, so the arrow's side is named again. */
+[data-formancy-theme='dusk'] [data-formancy-part='field'] input[data-formancy-part='typeahead']:dir(rtl) {
+  background-position:
+    left 0.8125rem top 52%,
+    left 1.125rem top 52%;
 }
 
 /* The popup is positioned against the CONTROL, never against the field.

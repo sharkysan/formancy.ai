@@ -373,6 +373,31 @@
     0 0 0 3px color-mix(in srgb, var(--fm-signal) 22%, transparent);
 }
 
+/* Chosen, a box or a circle is the signal, and `:checked` outweighs a field's disabled
+   and invalid rules, (0,4,1) to (0,4,0), so a chosen one stood above them and was
+   painted exactly as an enabled, valid one, from 0.2.0 to 0.15.0 (D7c). Here the state's
+   colour takes the signal's place, the muted ink or the red, and the tick and the paper
+   ring still say chosen. Not the toggle, which says on with its knob and is painted as
+   an off one in these states (D7b); `:not()` adds the weight of what it names. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked:disabled {
+  border-color: var(--fm-muted);
+  background-color: var(--fm-muted);
+}
+
+[data-formancy-theme='blueprint'] [data-formancy-part='field'][data-state='invalid'] input:is([type='checkbox'], [type='radio']):not([data-formancy-part='toggle']):checked {
+  border-color: var(--fm-invalid);
+  background-color: var(--fm-invalid);
+}
+
+/* With the keyboard on it, an outline in the signal: the field's focus, the edge in the
+   signal and a faint ring, changes a box, a circle or a switch by less than 3:1, chosen
+   or not, and forced colours take the ring away. An outline is also what no rule for
+   the chosen state sets, so none can hide it (D7b, D7c). */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input:is([type='checkbox'], [type='radio']):focus-visible {
+  outline: 2px solid var(--fm-signal);
+  outline-offset: 2px;
+}
+
 /* Hover and press. A choice control needs its own, because the one every input
    shares is a fill change — invisible on something 20px square, which is what
    "the radio button and checkbox is still not visible when clicking or hovering"
@@ -1248,14 +1273,6 @@
   background-position: 0 0;
 }
 
-/* With the keyboard on it, an outline. The field's focus is the edge in the signal and a faint
-   ring, which changes the switch by less than 3:1, off or on, and forced colours take
-   the ring away (D7b). */
-[data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='toggle']:focus-visible {
-  outline: 2px solid var(--fm-signal);
-  outline-offset: 2px;
-}
-
 /* On or off said by position as well as colour, because a switch that says it only
    in colour is one a person who cannot see the colour cannot read. Under
    forced-colors the system's own pair carries it, and the knob is a box of its own:
@@ -1448,8 +1465,14 @@
  * past it and the page scrolls, rather than flipping above the box. */
 /* The text box says there is a list, with the same drawn pair of triangles the
    select gets. A combobox that looked like a plain text input would hide its own
-   popup. */
-[data-formancy-theme='blueprint'] [data-formancy-part='typeahead'] {
+   popup.
+
+   The field and `input` are this rule's weight as well as where it applies. The
+   rule every control in a field shares weighs a field and an attribute, (0,3,0),
+   and outweighed the typeahead's part alone, (0,2,0): its `background` took the
+   arrow away and its `padding` the room kept for it, from 0.2.0 to 0.15.0 (D7a).
+   Both renderers draw the typeahead inside its field. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='typeahead'] {
   padding-inline-end: 2.25rem;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--fm-muted) 50%),
@@ -1459,6 +1482,14 @@
     calc(100% - 0.8125rem) 52%;
   background-size: 0.3125rem 0.3125rem;
   background-repeat: no-repeat;
+}
+
+/* And the other reading order, as the select's: CSS has no logical
+   `background-position`, so the arrow's side is named again. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input[data-formancy-part='typeahead']:dir(rtl) {
+  background-position:
+    left 0.8125rem top 52%,
+    left 1.125rem top 52%;
 }
 
 /* The popup is positioned against the CONTROL, never against the field.

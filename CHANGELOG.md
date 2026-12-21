@@ -33,33 +33,66 @@ fills the change was not seen: Paper's dotted edge in its accent on the accent, 
 the accent at 1.308:1, Dusk's invalid colour on its signal at 1.576:1. In Blueprint and Dusk the
 keyboard on a switch now draws an outline: their focus, an edge in the signal and a faint ring,
 changed it by less than 3:1, and Dusk's on switch not at all. Blueprint's knob is darker, since
-its ink stood out from the on fill by 2.715:1. A checked checkbox still loses the disabled and
-invalid paint in Pop, Blueprint and Dusk, and in Dusk shows no focus, as before; that is recorded
-rather than changed here. Where a rule that reaches the toggle said `background` and meant a
-colour, it now says `background-color`, since the shorthand also clears the image the knob is drawn
-in: the checked checkbox in Blueprint and Dusk, the checkbox with the keyboard on it in Paper, and
-the disabled control in Blueprint and Dusk. That last gives a disabled control back what it draws
-in its background: the arrow of a disabled select in Blueprint and Dusk and of a disabled typeahead
-in Dusk, measured in Chromium, which Dusk's have lacked since `0.2.0` and Blueprint's select since
-it first drew one, in `0.14.0`, read from each release's stylesheets; and the calendar and clock
-icons of a disabled date or time input on iOS in those two, found by reading, since Chromium never
-applies that rule. Under forced colours the knob is now a box of its own, an `::after` in the
-system's colours: forced colours take a gradient out of a background, so until now the fill alone
-said on or off there. And a form read right to left mirrors the switch, off at the right and on at
-the left. `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each theme on the
-playground's toggle in both renderers and asks Chromium, at rest, disabled, invalid and with the
-keyboard on it, off and on, in both reading orders and again under forced colours, for a pill with
-no tick whose knob is at least half its height across and lies inside it at the side that says
-which. In a theme's colours it also asks that disabled and invalid are painted the same off as on
-and that the knob glides; under forced colours, that on is the system's Highlight.
-`scripts/toggle-seen-browser-test.mjs` then draws each toggle and reads the pictures against
-numbers and against each other, never against a kept one (0277): four in five of the knob's pixels
-against its fill at 3:1, the keyboard on it changing every side of the pill by 3:1, and disabled
-and invalid seen on an off toggle and at least half as plainly on an on one, naming each cell a
-theme draws fainter than that on purpose. It prints the smallest margin each passed by. The first
-failed in every theme before the change, and the second with each part of the change taken back
-(hazard D7b). The README's themes picture is
-taken again, with the switch in it.
+its ink stood out from the on fill by 2.715:1. Where a rule that reaches the toggle said
+`background` and meant a colour, it now says `background-color`, since the shorthand also clears the
+image the knob is drawn in: the checked checkbox in Blueprint and Dusk, the checkbox with the
+keyboard on it in Paper, and the disabled control in Blueprint and Dusk. That last gives a disabled
+control back what it draws in its background: the arrow of a disabled select in Blueprint and Dusk
+and of a disabled typeahead in Dusk, measured in Chromium, which Dusk's have lacked since `0.2.0`
+and Blueprint's select since it first drew one, in `0.14.0`, read from each release's stylesheets;
+and the calendar and clock icons of a disabled date or time input on iOS in those two, found by
+reading, since Chromium never applies that rule. Under forced colours the knob is now a box of its
+own, an `::after` in the system's colours: forced colours take a gradient out of a background, so
+until now the fill alone said on or off there. And a form read right to left mirrors the switch, off
+at the right and on at the left. `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts
+each theme on the playground's toggle in both renderers and asks Chromium, at rest, disabled,
+invalid and with the keyboard on it, off and on, in both reading orders and again under forced
+colours, for a pill with no tick whose knob is at least half its height across and lies inside it at
+the side that says which. In a theme's colours it also asks that disabled and invalid are painted
+the same off as on and that the knob glides; under forced colours, that on is the system's
+Highlight. `scripts/toggle-seen-browser-test.mjs` then draws each toggle and reads the pictures
+against numbers and against each other, never against a kept one (0277): four in five of the knob's
+pixels against its fill at 3:1, the keyboard on it changing every side of the pill by 3:1, and
+disabled and invalid seen on an off toggle and at least half as plainly on an on one, naming each
+cell a theme draws fainter than that on purpose. It prints the smallest margin each passed by. The
+first failed in every theme before the change, and the second with each part of the change taken
+back (hazard D7b). The README's themes picture is taken again, with the switch in it.
+
+**Fixed: a chosen checkbox or radio did not show that it was disabled or invalid in Pop, Blueprint
+and Dusk, nor in Dusk that the keyboard was on it; and Blueprint's typeahead drew no arrow, while
+Pop's and Dusk's let a long choice run under theirs. Every release from `0.2.0`, the first to draw
+either, through `0.15.0`.** Each theme draws a checkbox and a radio itself and says chosen with a
+`:checked` rule weighing (0,4,1), above a field's disabled, invalid and focus rules at (0,4,0), so
+wherever both set a property the chosen state won. In Blueprint and Dusk a chosen control that was
+disabled or invalid was painted exactly as an enabled, valid one; in Pop it kept the state's shadow
+and lost its fill; and in Dusk the glow of the chosen state took the place of the focus ring, so the
+keyboard on a chosen checkbox or radio changed nothing, which WCAG 2.4.7 does not allow. Paper's
+showed each. Measured in Chromium on each release's stylesheets, on the markup the renderers draw
+today. `@formancy/themes` now paints the state on a chosen control in each theme's own terms: Pop
+names it in its disabled and invalid rules, as it names the toggle, so the box takes the state's
+fill and the tick or the dot still says chosen; Blueprint draws it in the muted ink or the red
+where the signal was; Dusk draws it in the muted ink without the glow when disabled, and with a
+ring in the invalid colour strong enough to be seen beside the signal when invalid, since the red
+edge that says it at rest differs from the signal by 1.58:1. In Blueprint and Dusk a checkbox or
+radio with the keyboard on it draws the outline the switch draws: their field's focus, an edge in
+the signal and a faint ring, changes one by less than 3:1, chosen or not, and no rule for the
+chosen state sets an outline. The typeahead's arrow rule named its part alone, (0,2,0), and lost to
+the rule every control in a field shares, (0,3,0): Blueprint's `background` took the arrow away,
+and the shared `padding` gave back the room kept for it, so in Pop and Dusk the arrow lay 13 to 24
+pixels from the end of a box that kept 13 or 14 for it. It now names the field and the input, as
+the select's rule does, and names the arrow's side again right to left. Paper's typeahead draws no
+arrow, on purpose. `scripts/checked-browser-test.mjs`, new in `pnpm test:browser`, puts each theme
+on a checkbox field, a checkbox option and a radio option in both renderers, at rest, disabled,
+invalid and with the keyboard on it, chosen and not, and asks Chromium that each state is painted
+otherwise than at rest and that what it changes on a control not chosen it changes on a chosen
+one; then draws each and compares the pictures with numbers and with each other (0277): the
+keyboard on it changes every side by 3:1, and disabled and invalid change a chosen control by 2:1
+at least half as much as one not chosen. `scripts/select-arrow-browser-test.mjs` now asks every
+enabled typeahead what it asks a select, with Paper's named as drawing none. Both failed before the
+change in the themes above, and again with each part of it taken back (hazards D7a and D7c). Still
+open: under forced colours a chosen radio is drawn as one not chosen in every theme, in Pop,
+Blueprint and Dusk from `0.2.0` and in Paper from `0.4.0`, since the system replaces the fill and
+takes away the shadow its dot is drawn with; recorded in risks and debt.
 
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
 default it added "Summary by CodeRabbit" to #400's description, which was taken out by hand before

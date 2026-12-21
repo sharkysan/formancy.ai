@@ -3652,6 +3652,21 @@ positions resolved by the browser. It was observed failing before the change in 
 appearances: left to right first, and right to left once the room was restored. Unlike D7's
 numbers, these are measured again on every run.
 
+A typeahead is a text box that opens a list, and says so with the same drawn arrow, by a rule that
+named its part alone, (0,2,0). The group outweighed it as it had the select: in Blueprint its
+`background` took the arrow away, enabled or disabled, so the typeahead looked like a box that
+takes typing; in Pop and Dusk its `padding` gave back the room kept for the arrow, so the arrow lay
+13 to 24 pixels from the end of a box that kept 13 or 14 for it and a long choice ran under it; and
+in none was the arrow's side named again right to left. Measured in Chromium on the stylesheets of
+every release from `0.2.0`, the first with a typeahead, through `0.15.0`, on the markup the
+renderers draw today. Its rule now names the field and the input, (0,3,1), as the select's names
+`select:not([multiple])`, and names the side again for `:dir(rtl)`. The same check reads every
+enabled typeahead as it reads a select, and holds Paper's, which draws no arrow on purpose, to
+drawing none, so a theme that starts to draw one there is taken off that list and held to the room.
+Observed failing before the change in Blueprint, with no arrow, and in Pop and Dusk, with the
+arrow outside the room, in both renderers and both reading orders; and again with the old weight
+put back in the three, and with the right-to-left rules taken out.
+
 *Residual:* a disabled select lost its arrow in the Blueprint and Dusk appearances, through
 their disabled rule's `background`, and that was left as it was, since a disabled select cannot
 open. The rule now says `background-color`, because the same shorthand took a disabled switch's
@@ -3659,13 +3674,12 @@ knob (D7b), so a disabled select there keeps its arrow, as in Pop and Paper, and
 typeahead in Dusk keeps its own; both measured once in Chromium, and the check reads only enabled
 selects. Read from each release's stylesheets, Dusk's disabled select and typeahead have lacked
 their arrows since `0.2.0`, the first release to draw them, and Blueprint's disabled select since
-its select first drew one, in `0.14.0`. By reading the stylesheets and not measured, since Chromium never applies the rule, a
-disabled date or time input on iOS in those two keeps its calendar or clock icon too. The
-typeahead in the Blueprint appearance draws no arrow at all, enabled or disabled: the shared
-group's `background` outweighs its rule, as it outweighed the select's, so it looks like a box that
-takes typing. That is this hazard, open, and recorded in risks and debt rather than changed by the
-switch's fix. The check reads the selects on one demo schema in Chromium. A host's own stylesheet
-can still outweigh an appearance's rule, and nothing here can see that.
+its select first drew one, in `0.14.0`. By reading the stylesheets and not measured, since Chromium
+never applies the rule, a disabled date or time input on iOS in those two keeps its calendar or
+clock icon too. A disabled typeahead keeps its arrow in Pop, Blueprint and Dusk, measured once in
+Chromium; the check reads only enabled ones. The check reads the selects and typeaheads on one demo
+schema in Chromium. A host's own stylesheet can still outweigh an appearance's rule, and nothing
+here can see that.
 
 ### D7b. A switch is drawn as a checkbox, or as on while it is off
 
@@ -3777,15 +3791,84 @@ and the invalid shadow when on, since the invalid rule names an on toggle above 
 outline is drawn either way, so the focus is seen, and the combination is not checked. Reduced
 motion is not checked here: every appearance stops every transition under it with a rule of its
 own, and the playground's stylesheet does too, so a toggle rule that lost there cannot be seen on
-that page. A checked checkbox outweighs the disabled and invalid rules as the toggle did, and in
-Pop, Blueprint and Dusk it still loses their fill, edge or shadow, measured in Chromium on
-`0.15.0`'s stylesheets; and in Dusk its glow outweighs the focus ring, so a checked checkbox with
-the keyboard on it is drawn as one without, its computed fill, edge, shadow and outline the same.
-That is D7's mechanism on another control, left as it is and recorded in risks and debt. The field's
-focus in Blueprint and Dusk, which every other control keeps, is measured only on the switch. The
-check reads one demo schema in Chromium, sets the disabled and invalid states, the value and the
-reading order itself, the way an appearance reads them, and does not look at a toggle under the
-pointer.
+that page. A checked checkbox outweighed the disabled and invalid rules as the toggle did, and hid
+the focus in Dusk; that is D7c. In Blueprint and Dusk the outline is now drawn by one rule for every
+checkbox and radio, the switch among them. The check reads one demo schema in Chromium, sets the
+disabled and invalid states, the value and the reading order itself, the way an appearance reads
+them, and does not look at a toggle under the pointer.
+
+### D7c. A chosen checkbox or radio hides that it is disabled, invalid or has the keyboard on it
+
+*How it arises:* D7's mechanism, reaching the chosen state. Each appearance draws a checkbox and a
+radio itself and says chosen with a rule of its own, `[field] input:is([type='checkbox'],
+[type='radio']):checked`, which weighs (0,4,1). A field's disabled, invalid and focus rules reach
+every control in it through the shared group and weigh (0,4,0), so wherever both set a property the
+chosen state won. Measured in Chromium on the stylesheets of every release from `0.2.0`, the first
+to draw the two, through `0.15.0`, on the markup the renderers draw today: in Blueprint and Dusk a
+chosen checkbox or radio that was disabled or invalid was painted exactly as an enabled, valid one,
+its fill, edges and shadow the same; in Pop it took the state's shadow and kept the chosen yellow
+where the state has a fill of its own; and in Dusk the glow of the chosen state, a box-shadow, took
+the place of the focus ring, and the outline is none, so the keyboard on a chosen one changed
+nothing that is computed. Paper's showed each state.
+
+*Severity:* a disabled control still cannot be changed, and an invalid field still says what is
+wrong in words under it, so nothing is sent that was not chosen; what is lost is seeing that an
+answer is locked, or that it is the one at fault. The focus in Dusk is worse: a keyboard user who
+moved onto a chosen checkbox or radio saw nothing move, which WCAG 2.4.7, at AA, does not allow,
+and a radio set is entered at its chosen radio. As in D7, the element carries the right state and
+the accessibility tree is correct, so the conformance drivers and the axe runs pass.
+
+*Constraint:* each appearance paints the state on a chosen control in its own terms, and the tick,
+the dot or the knob still says chosen. Pop names a chosen checkbox or radio in its disabled and
+invalid rules, as it named the on toggle (D7b), so the box takes the state's fill. Blueprint draws
+one that is disabled in its muted ink and one that is invalid in its red, where the signal was.
+Dusk draws one that is disabled in its muted ink without the glow, and one that is invalid with a
+ring in the invalid colour, at 60%, round the signal, since the red edge that says invalid at rest
+differs from the signal by 1.58:1 and is not seen on it. Blueprint's and Dusk's rules leave the
+toggle out by name, since its own rules paint it. In Blueprint and Dusk the keyboard on any
+checkbox or radio draws an outline in the signal, the property no rule for the chosen state sets:
+their field's focus, an edge in the signal and a faint ring, changed no pixel of a box by 3:1,
+chosen or not. That outline was the switch's, and is now one rule for all three.
+
+`scripts/checked-browser-test.mjs`, in `pnpm test:browser`, puts each appearance the themes package
+ships in turn on a checkbox field, a checkbox option and a radio option on the playground, in both
+renderers, and fails unless both draw all three. At rest, disabled, invalid and with the keyboard on
+it, chosen and not, it fails unless each state is painted otherwise than at rest, in the computed
+fill, edges, shadow or outline, off against off and on against on; and unless whatever part of the
+control disabled or invalid changes when it is not chosen, it changes when it is, though not
+necessarily to the same colour. It then draws each control alone, left to right, and compares the
+pictures with numbers and with each other, never with a kept baseline
+([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)):
+it fails unless the keyboard on it changes, by 3:1, at least as many pixels on each side of the
+control as a line a pixel wide along that side has, chosen or not, D7b's reading of WCAG 2.4.13; and
+unless disabled and invalid change at least half as many pixels by 2:1 on a chosen control as on one
+not chosen, D7b's 2:1. Where a state changes no pixel by 2:1 on a control not chosen, which
+Blueprint's disabled and invalid and Dusk's disabled do by design, the computed comparison alone
+holds it, and the check prints those cells on every run with the smallest margin each question
+passed by. It reads each picture's premises again once the picture is taken, and takes it again if
+they were lost: the renderer puts a controlled input's `checked` back whenever the form draws itself
+again, which an answer from a source or a check makes it do at a moment the page does not choose,
+and without that the check failed now and then for the page's reason, not a theme's. Observed
+failing before the change in Pop, Blueprint and Dusk, in both renderers and on every control, and in
+none of Paper's; and again with each part of the change taken back in turn: Pop's disabled or
+invalid rule naming the toggle alone; Blueprint's disabled or invalid rule for a chosen control
+taken out, or its outline left to the switch; Dusk's disabled or invalid rules taken out, its
+invalid ring at the 14% of its unchosen one, or its outline left to the switch.
+
+*Residual:* under forced colours a chosen radio is drawn as one not chosen in every appearance,
+since the system replaces the fill Pop and Paper draw the dot in and takes away the box-shadow
+Blueprint and Dusk draw it with: it changes no pixel by 2:1 against one not chosen, in Pop,
+Blueprint and Dusk from `0.2.0` and in Paper from `0.4.0`, through `0.15.0` and on `main` after it,
+measured in Chromium on each release's stylesheets on 2026-12-21. A checkbox's tick is a border,
+which forced colours keep. That is open, recorded in risks and debt, and not checked here, since the
+check does not run under forced colours. Under the pointer a chosen control that is invalid keeps
+its invalid edge in Blueprint, its ring in Dusk and its shadow in Pop, and the pointer is shown by
+the halo outline and by the lift; read once in Chromium for a radio in each appearance, and not
+checked. In Pop the rules that draw an option's box inside its chip lose to the field's in the same
+way, so a chosen option's box is yellow on the yellow chip; that is cosmetic, and recorded in risks
+and debt. Blueprint's and Dusk's field focus, which the text controls keep, is measured on none of
+them. The check reads one demo schema in Chromium, left to right, and sets the states and the value
+itself, the way an appearance reads them.
 
 ### D8. A field renders on a different step from the one it was authored on
 
