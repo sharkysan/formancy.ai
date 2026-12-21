@@ -26,9 +26,10 @@
 // **Deliberately no pixel baseline.** The renderers ship no styling, so a pixel
 // baseline would be testing demo CSS, and a baseline is a file somebody updates
 // when it goes red. What is asserted here is what the two defects actually were:
-// a computed property, a column count and an overflow in pixels. The two checks
-// that read pixels, the Material starter's date button and a switch's contrasts,
-// compare them with a number or with a picture of the same run, never a kept one.
+// a computed property, a column count and an overflow in pixels. A check that
+// reads pixels, as the Material starter's date button's and the switch's do,
+// compares them with a number or with a picture of the same run, never with a
+// kept one (0277).
 //
 // `pnpm test:browser`, after `pnpm build:web`.
 

@@ -27,16 +27,19 @@ import { seen } from './toggle-seen-browser-test.mjs'
  * the switch is judged in four states, since a theme paints each with rules of its own: at rest, with
  * the keyboard on it, disabled, and invalid; in each, off and on; and each left to right and right to
  * left. In every one it is a pill, wider than it is tall with its ends rounded through half its
- * height; its `::before` draws nothing, the tick being the checkbox's; and its knob lies inside it, at
- * the start of the line when it is off and at the end when it is on, the start being the right when
- * the form is read right to left, as a platform's switch mirrors. At rest and with the keyboard on it,
- * its fill also says which, as each theme's comment says it must. Disabled and invalid, it is painted
- * otherwise than at rest, off against off and on against on, and on with whatever the state paints
- * it with off, since a toggle standing above those rules would hide what they say; there the state's
- * paint may replace the on colour, and the knob still says which. Then all of it again under forced
- * colours, where the system's colours replace a theme's and take its gradient knob away, and each
- * theme draws the knob as a box of its own and the on state in Highlight; and the knob glides, by a
- * transition of the property that moves it, which a colour eased beside a jumping knob is not.
+ * height; its `::before` draws nothing, the tick being the checkbox's; and its knob, at least half as
+ * wide as the pill is high, lies inside it, at the start of the line when it is off and at the end
+ * when it is on, the start being the right when the form is read right to left, as a platform's
+ * switch mirrors. At rest and with the keyboard on it, its fill also says which, as each theme's
+ * comment says it must. Disabled and invalid, it is painted otherwise than at rest, off against off
+ * and on against on, and on with whatever the state paints it with off, since a toggle standing
+ * above those rules would hide what they say; there the state's paint may replace the on colour, and
+ * the knob still says which. Then the pill and the knob again
+ * under forced colours, where the system's colours replace a theme's and take its gradient knob
+ * away, and each theme draws the knob as a box of its own, with on asked to be Highlight; the state
+ * paint is not compared there, since the system replaces most of it, and what survives is the drawn
+ * pass's question. And in a theme's colours the knob glides, by a transition of the property that
+ * moves it, which a colour eased beside a jumping knob is not.
  *
  * The knob is found from the computed values, not from the stylesheet's wording: in a theme's own
  * colours it is the circle in `background-image`, placed by `background-position`, and under forced
@@ -65,6 +68,14 @@ function themeNames() {
 
 /** The states a theme paints a toggle in with rules of its own, in the order they are measured. */
 const STATES = ['at rest', 'disabled', 'invalid', 'with the keyboard on it']
+
+/**
+ * The knob's least width, as a share of the pill's height inside its edges. The shipped knobs span
+ * 0.70 to 0.75 of it, in a theme's colours and under forced colours alike, measured on 2026-12-21.
+ * Half leaves each room to be drawn smaller and refuses a speck: a knob 3px across, of the right
+ * colour, passed the contrast read at its centre, and is a sixth.
+ */
+const KNOB_SPAN = 0.5
 
 /**
  * Each theme put on every sheet in turn, and each toggle read in each reading order and state, off
@@ -138,6 +149,9 @@ function measure({ themes, states }) {
       tick: getComputedStyle(toggle, '::before').content,
       knob: knobOf(toggle, style),
       room: toggle.clientWidth,
+      inner: toggle.clientHeight,
+      // Whether it has the keyboard on it, which only the keyboard state may.
+      focused: toggle.matches(':focus'),
       fill: style.backgroundColor,
       // What a state paints: the fill, the edges and the shadow. Not the pointer, which is a cursor
       // and not paint, and which the disabled rule changes whatever else it fails to.
@@ -156,6 +170,8 @@ function measure({ themes, states }) {
   for (const direction of ['ltr', 'rtl']) {
     document.documentElement.setAttribute('dir', direction)
     for (const state of states) {
+      // The last toggle given the keyboard keeps it into the next state unless it is taken away.
+      if (state !== 'with the keyboard on it' && toggles.includes(document.activeElement)) document.activeElement.blur()
       toggles.forEach((toggle, at) => {
         toggle.disabled = state === 'disabled'
         fields[at].setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
@@ -220,6 +236,9 @@ function problems({ direction, off, on }, { colour }) {
       found.push(`${name} has no knob: no circle in background-image and no ::after box`)
       continue
     }
+    if (knob.radius * 2 < reading.inner * KNOB_SPAN) {
+      found.push(`${name}, its knob is ${(knob.radius * 2).toFixed(1)}px across, under half the ${String(reading.inner)}px inside the pill`)
+    }
     const span = `its knob spans ${(knob.centre - knob.radius).toFixed(1)}–${(knob.centre + knob.radius).toFixed(1)}px`
     // Half a pixel either way: a resolved length is fractional, and the comparison is not about rounding.
     if (knob.centre - knob.radius < -0.5 || knob.centre + knob.radius > reading.room + 0.5) {
@@ -283,6 +302,8 @@ export async function checkToggleSwitch(browser, url, check) {
       const shown = entry.state === 'at rest' || entry.state === 'with the keyboard on it'
       const found = problems(entry, { colour: shown })
       if (entry.keyboard === false) found.push('the keyboard on it does not show as :focus-visible, so it was not the state measured')
+      if (entry.state !== 'with the keyboard on it' && (entry.off.focused || entry.on.focused))
+        found.push('it has the keyboard on it, so it was not the state measured')
       /*
        * Disabled and invalid say something a toggle must not hide by standing above the rules that
        * say it. Each is painted otherwise than at rest, off against off and on against on. And what
@@ -305,14 +326,21 @@ export async function checkToggleSwitch(browser, url, check) {
       check(`${where(entry)} ${entry.state}, is a switch`, found.length === 0 ? null : found.join('; '))
     }
 
-    // What is drawn, as distinct from what is computed: `toggle-seen-browser-test.mjs` says why.
-    const drawn = (colours, mode) => {
+    /*
+     * What is drawn, as distinct from what is computed: `toggle-seen-browser-test.mjs` says why. The
+     * smallest margin each question passed by is printed whether it passes or not, so a drift shows
+     * before it fails, and so are the cells it does not read.
+     */
+    const drawn = ({ found: colours, smallest, unread, stale }, mode) => {
       for (const [where, found] of colours) {
         const [theme, sheet, ...state] = where.split(' ')
         check(`${theme}, ${renderer(Number(sheet))}’s toggle ${state.join(' ')}${mode}, as drawn, is seen`, found.length === 0 ? null : found.join('; '))
       }
+      check(`every cell named as drawn fainter${mode} is one measured`, stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
+      console.log(`  smallest margins${mode}: ${smallest.join('; ')}`)
+      console.log(`  not read in pixels${mode}, drawn fainter than 2:1 on purpose: ${unread.join(', ')}`)
     }
-    drawn(await seen(browser, page, { themes, states: STATES, measured, toggles }), '')
+    drawn(await seen(browser, page, { themes, states: STATES, measured, toggles, forced: false }), '')
 
     /*
      * Under forced colours the system chooses the colours, and each theme hands the switch to its
@@ -337,7 +365,7 @@ export async function checkToggleSwitch(browser, url, check) {
       probe.remove()
       return resolved
     })
-    drawn(await seen(browser, page, { themes, states: STATES, measured: forced.measured, toggles }), ', under forced colours')
+    drawn(await seen(browser, page, { themes, states: STATES, measured: forced.measured, toggles, forced: true }), ', under forced colours')
     await page.emulateMedia({ forcedColors: 'none' })
     for (const entry of forced.measured) {
       const found = problems(entry, { colour: false })

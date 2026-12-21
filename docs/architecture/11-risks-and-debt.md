@@ -212,8 +212,10 @@ taken out of layout.
 What it does not do is say what anything looks like. It asks the questions it was written to
 ask, at the viewports it opens, against one theme and one form, and keeps no picture to compare
 against, on purpose: where it reads pixels, it compares them with a number or with a picture of
-the same run. So the accurate statement is narrower than before and still the same in kind: what
-is measured is verified, and appearance beyond it is reviewed.
+the same run
+([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)).
+So the accurate statement is narrower than before and still the same in kind: what is measured
+is verified, and appearance beyond it is reviewed.
 
 ## 11.3 Accepted architectural risks
 

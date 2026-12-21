@@ -1221,7 +1221,7 @@
   /* The knob is a background gradient rather than a pseudo-element: the checkbox
      rules above already spend ::before on the tick, and a switch has no tick. It is
      the ink taken halfway to black: the ink itself stands out from the signal an on
-     switch is filled with by 2.72:1, under the 3:1 a part that says a state needs. */
+     switch is filled with by 2.715:1, under the 3:1 a part that says a state needs. */
   background-image: radial-gradient(circle at 0.5625rem 50%, color-mix(in srgb, var(--fm-ink), black) 0.40625rem, transparent 0.40625rem);
   background-repeat: no-repeat;
   transition: background-color 120ms ease, background-position 120ms ease, border-color 120ms ease;

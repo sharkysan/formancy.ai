@@ -24,10 +24,10 @@ that is on also outweighs the field's disabled and invalid rules, so where one o
 the on toggle sets it names an on toggle as well. In Paper and Dusk an on switch keeps the edge it
 has off, drawn over the page, because that edge is what disabled and invalid redraw and on their
 fills the change was not seen: Paper's dotted edge in its accent on the accent, its vermilion on
-the accent at 1.3:1, Dusk's invalid colour on its signal at 1.58:1. In Blueprint and Dusk the
+the accent at 1.308:1, Dusk's invalid colour on its signal at 1.58:1. In Blueprint and Dusk the
 keyboard on a switch now draws an outline: their focus, an edge in the signal and a faint ring,
 changed it by less than 3:1, and Dusk's on switch not at all. Blueprint's knob is darker, since
-its ink stood out from the on fill by 2.72:1. A checked checkbox still loses the disabled and
+its ink stood out from the on fill by 2.715:1. A checked checkbox still loses the disabled and
 invalid paint in Pop, Blueprint and Dusk, and in Dusk shows no focus, as before; that is recorded
 rather than changed here. Where a rule that reaches the toggle said `background` and meant a
 colour, it now says `background-color`, since the shorthand also clears the image the knob is drawn
@@ -43,12 +43,16 @@ said on or off there. And a form read right to left mirrors the switch, off at t
 the left. `scripts/toggle-browser-test.mjs`, in `pnpm test:browser`, puts each theme on the
 playground's toggle in both renderers and asks Chromium, at rest, disabled, invalid and with the
 keyboard on it, off and on, in both reading orders and again under forced colours, for a pill with
-no tick whose knob lies inside it at the side that says which, painted disabled and invalid the
-same off as on, and whose knob glides. `scripts/toggle-seen-browser-test.mjs` then draws each
-toggle and compares the pictures of the one run: the knob against its fill at 3:1, the keyboard on
-it changing at least a line round the pill by 3:1, and disabled and invalid shown on an on toggle
-at least half as plainly as on an off one. The first failed in every theme before the change, and
-the second with each part of the change taken back (hazard D7b). The README's themes picture is
+no tick whose knob is at least half its height across and lies inside it at the side that says
+which. In a theme's colours it also asks that disabled and invalid are painted the same off as on
+and that the knob glides; under forced colours, that on is the system's Highlight.
+`scripts/toggle-seen-browser-test.mjs` then draws each toggle and reads the pictures against
+numbers and against each other, never against a kept one (0277): four in five of the knob's pixels
+against its fill at 3:1, the keyboard on it changing every side of the pill by 3:1, and disabled
+and invalid seen on an off toggle and at least half as plainly on an on one, naming each cell a
+theme draws fainter than that on purpose. It prints the smallest margin each passed by. The first
+failed in every theme before the change, and the second with each part of the change taken back
+(hazard D7b). The README's themes picture is
 taken again, with the switch in it.
 
 **Changed, for contributors: CodeRabbit comments on a pull request and decides nothing.** By
