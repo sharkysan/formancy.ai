@@ -1,5 +1,5 @@
-import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { FOCUS, STATE, lineAlong } from './seen-in-pixels.mjs'
+import { ATTEMPTS, readPictures, shoot, smallestMargins } from './control-pictures.mjs'
+import { STATE, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -16,9 +16,12 @@ import { themeNames } from './shipped-themes.mjs'
  * question is asked here.
  *
  * Computed values first. Disabled, invalid and the two together each paint the step, its fill, its
- * edges, its shadow or its number, otherwise than at rest, chosen and not; and under the pointer an
- * invalid step is painted otherwise than a valid one, so no hover rule outweighs what says invalid.
- * The pointer is moved away and back for each reading, since a theme switched under a resting pointer
+ * edges, its shadow or its number, otherwise than at rest, chosen and not; the two together are
+ * painted otherwise than either alone, so a step that is both shows both, as a box does, and where
+ * invalid draws an edge, the two together draw it in invalid's colour, as on a box, and keep every
+ * other part either state alone draws where the other leaves it as at rest; and under the
+ * pointer an invalid step is painted otherwise than a valid one, so no hover rule outweighs what
+ * says invalid. The pointer is moved away and back for each reading, since a theme switched under a resting pointer
  * is not reliably hovered again, and is read in computed values only: what it changes is the fill of
  * a step that is not chosen, in Dusk, the one theme that draws a hover on a step at all.
  *
@@ -30,7 +33,9 @@ import { themeNames } from './shipped-themes.mjs'
  *
  * - Disabled, invalid and the two together are seen against the step at rest: at least as many
  *   pixels change by 2:1 as a line a pixel wide along one side has, off and on; and on, at least half
- *   as many as off, so being chosen does not hide them.
+ *   as many as off, so being chosen does not hide them. The two together are read as well against
+ *   invalid alone, where what changes says disabled, and against disabled alone, where it says
+ *   invalid: one state's rules outweighing the other's had a step that was both drawn as one.
  * - Which step is chosen is seen in each of those states, the step chosen against the same step not
  *   chosen, by the same measure: a state that recolours the mark of being chosen must leave a mark.
  * - With the keyboard on it, valid and invalid, every side of the step changes by 3:1 over a line
@@ -48,17 +53,30 @@ import { themeNames } from './shipped-themes.mjs'
 /** The states a step is drawn in, in the order they are measured. */
 const STATES = ['at rest', 'disabled', 'invalid', 'disabled and invalid', 'with the keyboard on it', 'invalid, with the keyboard on it']
 
-/** What each state is compared with to ask whether it is seen: the keyboard's, the same state without it. */
-const AGAINST = {
-  disabled: 'at rest',
-  invalid: 'at rest',
-  'disabled and invalid': 'at rest',
-  'with the keyboard on it': 'at rest',
-  'invalid, with the keyboard on it': 'invalid',
-}
-
 /** The states that are the field's, not the keyboard's: each is asked whether it is seen and whether chosen still is. */
 const FIELD_STATES = ['disabled', 'invalid', 'disabled and invalid']
+
+/**
+ * What is asked of a state: what it is read against, and what the difference between the two says. A
+ * step both disabled and invalid is read against each alone, so it shows both, and against at rest,
+ * so it does not pass by being drawn as at rest while each alone is seen. The keyboard's states are
+ * read against the same state without it.
+ */
+const QUESTIONS = [
+  { state: 'disabled', against: 'at rest', shows: 'disabled' },
+  { state: 'invalid', against: 'at rest', shows: 'invalid' },
+  { state: 'disabled and invalid', against: 'at rest', shows: 'disabled and invalid' },
+  { state: 'disabled and invalid', against: 'invalid', shows: 'disabled' },
+  { state: 'disabled and invalid', against: 'disabled', shows: 'invalid' },
+  { state: 'with the keyboard on it', against: 'at rest', shows: 'the keyboard' },
+  { state: 'invalid, with the keyboard on it', against: 'invalid', shows: 'the keyboard' },
+]
+
+/** A question's name, and its cell's on the faint list after the theme: the state, and what it is read against where that is not at rest. */
+const asked = ({ state, against }) => (against === 'at rest' ? state : `${state} against ${against}`)
+
+/** Whether a question is the keyboard's. */
+const keyboard = ({ state }) => state.endsWith('with the keyboard on it')
 
 /** What the computed half reads: each field state, and at rest and invalid with the pointer on the step. */
 const PAINTED = [
@@ -70,25 +88,25 @@ const PAINTED = [
 /** The room around a step drawn with it: Pop's shadow, Dusk's ring, an outline and its offset. */
 const AROUND = 8
 
-/** How much of what a state changes on a step not chosen it must change on a chosen one. */
-const PLAINLY = 0.5
-
 /**
- * The cells, a theme, a state and a value, where a state is drawn fainter on purpose than the line
+ * The cells, a theme, a question and a value, where a state is drawn fainter on purpose than the line
  * along a side the rest are held to, each for the reason its checkbox and radio are in
- * `checked-browser-test.mjs`. Each fails once it is drawn plainly. The contrasts are computed from the
- * colours, and the check prints the strongest change of any pixel beside each cell on every run.
+ * `checked-browser-test.mjs`. Each fails once it is drawn plainly, and how far below the line it lies
+ * is printed with the other margins. The contrasts are computed from the colours the check reads,
+ * on 2026-12-21, and the strongest change of any pixel beside each cell is printed on every run.
  */
 const FAINT = {
   // A step not chosen has no shadow to lose and no colour of its own to give up, so disabled changes
-  // its fill alone, to Blueprint's chrome, Dusk's darker well and Pop's disabled fill, and in Pop
-  // its number to the muted ink as well.
+  // its fill alone, to Blueprint's chrome and Dusk's darker well; and so it does on a step invalid
+  // as well, whose red edge stays.
   'blueprint disabled off': 'its chrome fill, 1.12:1',
-  'dusk disabled off': 'its darker well, 1.18:1',
-  'pop disabled off': 'its disabled fill, 1.18:1, and its number muted, 2.13:1',
-  // Paper's disabled dots its foot, which leaves half of it as it was, chosen or not.
-  'paper disabled off': 'its foot dotted',
-  'paper disabled on': 'its foot dotted',
+  'blueprint disabled and invalid against invalid off': 'its chrome in place of the wash, 1.03:1',
+  'dusk disabled off': 'its darker well, 1.14:1',
+  'dusk disabled and invalid against invalid off': 'its darker well, 1.14:1',
+  // Paper's disabled dots a foot drawn in a hair 1.37:1 from the paper and fades the number, which
+  // changes fewer pixels than a line along a side; on a step invalid as well, the foot stays whole.
+  'paper disabled off': 'its foot dotted and its number faded, 2.81:1',
+  'paper disabled and invalid against invalid off': 'its number faded, 2.81:1',
 }
 
 /**
@@ -201,8 +219,8 @@ function install() {
   globalThis.ratingSteps = { controlsOf, targetOf: stepOf, hold, set, premisesOf, paintOf, middleOf }
 }
 
-/** One step's paint in one cell, the pointer moved onto it where the cell asks: what it paints, and what was not as the cell says. */
-async function readPaint(page, { at, cell }) {
+/** One reading of a step's paint in one cell, the pointer moved onto it where the cell asks: what it paints, and what was not as the cell says. */
+async function readOnce(page, { at, cell }) {
   await page.mouse.move(0, 0)
   const middle = await page.evaluate(
     ({ at, cell }) => {
@@ -231,6 +249,17 @@ async function readPaint(page, { at, cell }) {
   )
 }
 
+/**
+ * One step's paint in one cell, read again while a premise is lost, as a picture is taken again: the
+ * pointer is moved between setting the cell and reading it, and the renderer puts the radio's
+ * `checked` back whenever it draws the form again, at a moment the page does not choose.
+ */
+async function readPaint(page, { at, cell }) {
+  let read
+  for (let attempt = 0; attempt < ATTEMPTS && (read === undefined || read.premises.length > 0); attempt++) read = await readOnce(page, { at, cell })
+  return read
+}
+
 /** What is wrong when a state paints a step as another does: the premises that were lost, or the two being the same. */
 function paintProblems(readings, { state, against, why }) {
   const found = []
@@ -239,6 +268,51 @@ function paintProblems(readings, { state, against, why }) {
     found.push(...[...look.premises, ...rest.premises].map((premise) => `${value}, ${premise}`))
     if (Object.keys(rest.paint).every((part) => look.paint[part] === rest.paint[part]))
       found.push(`${value} is painted as ${against}, ${Object.values(look.paint).join(' | ')}, so ${why}`)
+  }
+  return found
+}
+
+/** An edge's colour, without the style `paintOf` reads with it. */
+const colourOf = (edge) => edge.slice(0, edge.lastIndexOf(' '))
+
+/**
+ * Whether a step both disabled and invalid draws its edges in the colour invalid alone draws them in,
+ * wherever invalid changes an edge from rest, off and on: on a box both, invalid takes the edge, and
+ * Blueprint's and Dusk's chosen step, disabled and invalid, drew the faded or grey edge disabled gives
+ * it, because the rule for a chosen step disabled outweighed the one for invalid. Its style is
+ * disabled's to keep: Paper dots the vermilion foot of a chosen step both.
+ */
+function edgeProblems(readings) {
+  const found = []
+  for (const value of ['off', 'on']) {
+    for (const part of ['top edge', 'bottom edge']) {
+      const [rest, invalid, both] = ['at rest', 'invalid', 'disabled and invalid'].map((state) => colourOf(readings[`${state} ${value}`].paint[part]))
+      if (invalid !== rest && both !== invalid) found.push(`${value}, its ${part} is ${both}, and invalid alone draws it ${invalid}`)
+    }
+  }
+  return found
+}
+
+/**
+ * Whether a step both disabled and invalid keeps each part either state draws alone where the other
+ * leaves that part as at rest, off and on: a step that is both shows both, so neither state's rules
+ * may take away a part only the other paints. Pop's chosen step, both, was drawn as invalid alone,
+ * its yellow and its lift kept, because invalid's rule outweighed disabled's. Where both paint a
+ * part, the edge is invalid's, `edgeProblems` holds, and the rest is the theme's to choose.
+ */
+function keptProblems(readings) {
+  const found = []
+  for (const value of ['off', 'on']) {
+    const [rest, disabled, invalid, both] = ['at rest', 'disabled', 'invalid', 'disabled and invalid'].map((state) => readings[`${state} ${value}`].paint)
+    for (const part of Object.keys(rest)) {
+      for (const [state, own, other] of [
+        ['disabled', disabled, invalid],
+        ['invalid', invalid, disabled],
+      ]) {
+        if (own[part] !== rest[part] && other[part] === rest[part] && both[part] !== own[part])
+          found.push(`${value}, its ${part} is ${both[part]}, where ${state} alone draws ${own[part]} and the other leaves it as at rest`)
+      }
+    }
   }
   return found
 }
@@ -265,10 +339,22 @@ async function computedChecks(page, { themes, check, renderer }) {
             readings[name] = await readPaint(page, { at, cell: { theme, state, checked, pointer } })
           }
         }
-        for (const state of FIELD_STATES) {
-          const problems = paintProblems(readings, { state, against: 'at rest', why: `no rule for being ${state} reaches the step` })
-          check(`${theme}, ${renderer(at)}’s rating step, ${state}, is painted so, off and on`, problems.length === 0 ? null : problems.join('; '))
+        for (const question of QUESTIONS.filter((question) => !keyboard(question))) {
+          const { state, against, shows } = question
+          const why = against === 'at rest' ? `no rule for being ${state} reaches the step` : `being ${shows} is not painted on a step that is ${against}`
+          const problems = paintProblems(readings, { state, against, why })
+          check(`${theme}, ${renderer(at)}’s rating step, ${asked(question)}, is painted so, off and on`, problems.length === 0 ? null : problems.join('; '))
         }
+        const edge = edgeProblems(readings)
+        check(
+          `${theme}, ${renderer(at)}’s rating step, disabled and invalid, takes the edge invalid draws, off and on`,
+          edge.length === 0 ? null : edge.join('; '),
+        )
+        const kept = keptProblems(readings)
+        check(
+          `${theme}, ${renderer(at)}’s rating step, disabled and invalid, keeps what each draws alone, off and on`,
+          kept.length === 0 ? null : kept.join('; '),
+        )
         const problems = paintProblems(readings, {
           state: 'invalid under the pointer',
           against: 'at rest under the pointer',
@@ -289,9 +375,9 @@ async function computedChecks(page, { themes, check, renderer }) {
 }
 
 /**
- * Each step drawn in each theme, state and value, and the jobs that read the pictures: each state
- * against what `AGAINST` names, off and on, and each field state chosen against not chosen. Every
- * step is put back as it was.
+ * Each step drawn in each theme, state and value, and the jobs that read the pictures: each question's
+ * state against what it is read against, off and on, and each field state chosen against not chosen.
+ * Every step is put back as it was.
  */
 async function draw(page, { themes, found }) {
   const putBack = await page.evaluateHandle(() => globalThis.ratingSteps.hold(globalThis.ratingSteps.controlsOf(), ['rating step']))
@@ -303,6 +389,7 @@ async function draw(page, { themes, found }) {
       for (const name of names) {
         for (const theme of themes) {
           const where = (state, value) => `${theme} ${String(at)} ${state} ${value}`
+          const drawn = new Map()
           for (const state of STATES) {
             for (const checked of [false, true]) {
               const value = checked ? 'on' : 'off'
@@ -316,12 +403,17 @@ async function draw(page, { themes, found }) {
               })
               shots[where(state, value)] = shot
               if (lost.length > 0) premises.set(where(state, value), lost)
-              const line = lineAlong('box', size)
-              if (state !== 'at rest') jobs.push({ key: where(state, value), against: where(AGAINST[state], value), shape: 'box', box, line })
-              if (checked && state !== 'at rest' && !state.endsWith('with the keyboard on it'))
-                jobs.push({ key: `${where(state, 'on')} chosen`, shot: where(state, 'on'), against: where(state, 'off'), shape: 'box', box, line })
+              drawn.set(where(state, value), { shape: 'box', box, line: lineAlong('box', size) })
             }
           }
+          for (const question of QUESTIONS) {
+            for (const value of ['off', 'on']) {
+              const shot = where(question.state, value)
+              jobs.push({ key: `${shot} against ${question.against}`, shot, against: where(question.against, value), ...drawn.get(shot) })
+            }
+          }
+          for (const state of FIELD_STATES)
+            jobs.push({ key: `${where(state, 'on')} chosen`, shot: where(state, 'on'), against: where(state, 'off'), ...drawn.get(where(state, 'on')) })
         }
       }
     }
@@ -332,109 +424,75 @@ async function draw(page, { themes, found }) {
   return { shots, jobs, premises }
 }
 
-/** What was not as measured when a cell's pictures, or the ones they are read against, were taken. */
-function premiseProblems(premises, reading, keys) {
-  const found = keys.flatMap((key) => (premises.has(key) ? [`${key.split(' ').slice(2).join(' ')}: ${premises.get(key).join(', ')}`] : []))
+/** What was not as measured when the pictures a cell reads were taken, or that moved between the two it compares. */
+function premiseProblems(premises, reading, shots) {
+  const found = shots.flatMap((shot) => (premises.has(shot) ? [`${shot.split(' ').slice(2).join(' ')}: ${premises.get(shot).join(', ')}`] : []))
   for (const [value, read] of Object.entries(reading)) if (read?.moved === true) found.push(`${value} moved between its picture and the one it is read against`)
   return found
 }
 
-/** Whether the keyboard on it changes every side of the step, off and on. */
-function focusProblems(reading, byKey, margins, where) {
-  const found = []
-  for (const value of ['off', 'on']) {
-    const { line } = byKey.get(`${where} ${value}`)
-    const { sides } = reading[value]
-    for (const side of Object.keys(line)) margins.focus.push({ value: sides[side] / line[side], where: `${where} ${value}, ${side}` })
-    const short = Object.keys(line).filter((side) => sides[side] < line[side])
-    if (short.length > 0) {
-      const each = short.map(
-        (side) => `${String(sides[side])} pixels at the ${side} change by ${String(FOCUS)}:1, fewer than a line along it, ${line[side].toFixed(0)}`,
-      )
-      found.push(`${value}, ${each.join(', ')}: the keyboard on it is not seen all the way round`)
-    }
-  }
-  return found
+/** Whether a field state leaves which step is chosen seen: the step chosen against the same step not chosen. */
+function chosenProblems(reading, line, margins, { where, state }) {
+  margins.chosen.push({ value: reading.changed / line, where })
+  if (reading.changed >= line) return []
+  return [
+    `chosen against not, ${String(reading.changed)} pixels change by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${state} hides which step is chosen`,
+  ]
 }
 
-/**
- * Whether a field state is seen, off and on, or where the theme draws it fainter on purpose that it
- * still is; whether being chosen hides it; and whether it hides which step is chosen. `faint` names,
- * for each value, why it is not read, or nothing.
- */
-function stateProblems(reading, byKey, margins, { where, state, faint }) {
-  const found = []
-  for (const value of ['off', 'on']) {
-    const changed = reading[value].changed
-    const line = byKey.get(`${where} ${value}`).line.top
-    if (faint[value] !== undefined) {
-      if (changed >= line)
-        found.push(
-          `${value}, ${String(changed)} pixels change by ${String(STATE)}:1, a line along a side, ${line.toFixed(0)}, where it is named as drawn fainter, ${faint[value]}: take it off that list`,
-        )
-      continue
-    }
-    margins.seen.push({ value: changed / line, where: `${where} ${value}` })
-    if (changed < line)
-      found.push(
-        `${value}, ${String(changed)} pixels change by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${state} is not seen`,
-      )
-  }
-  const { off, on } = { off: reading.off.changed, on: reading.on.changed }
-  if (off > 0 && faint.on === undefined) {
-    margins.plainly.push({ value: on / (off * PLAINLY), where: `${where} on` })
-    if (on < off * PLAINLY) found.push(`on, ${String(on)} pixels change by ${String(STATE)}:1, off ${String(off)}: being chosen hides that it is ${state}`)
-  }
-  const chosen = reading.chosen.changed
-  const line = byKey.get(`${where} on chosen`).line.top
-  margins.chosen.push({ value: chosen / line, where })
-  if (chosen < line)
-    found.push(
-      `chosen against not, ${String(chosen)} pixels change by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${state} hides which step is chosen`,
-    )
-  return found
+/** What a field question's pictures are asked, by what is named faint: the name it is checked under, and the values not read. */
+function question(theme, { state, against, shows }) {
+  const faint = faintOf(FAINT, `${theme} ${asked({ state, against })}`)
+  const read = ['off', 'on'].filter((value) => faint[value] === undefined)
+  return { asks: read.length === 0 ? 'is drawn no plainer than named, off and on' : `is seen as ${shows}, ${read.join(' and ')}`, faint }
 }
 
-/** The values of a cell named as drawn fainter, each with its reason. */
-function faintOf(theme, state) {
-  return Object.fromEntries(
-    ['off', 'on'].flatMap((value) => (Object.hasOwn(FAINT, `${theme} ${state} ${value}`) ? [[value, FAINT[`${theme} ${state} ${value}`]]] : [])),
-  )
-}
-
-/** Draws every step in every theme, state and value, reads the pictures, and checks each cell. */
+/** Draws every step in every theme, state and value, reads the pictures, and checks each question and each field state's chosen step. */
 async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs })
   const byKey = new Map(jobs.map((job) => [job.key, job]))
-  const margins = { focus: [], seen: [], plainly: [], chosen: [] }
+  const margins = { focus: [], seen: [], plainly: [], chosen: [], faint: [] }
   for (const [at, names] of found.entries()) {
     if (names.length === 0) continue
     for (const theme of themes) {
-      for (const state of STATES.slice(1)) {
-        const where = `${theme} ${String(at)} ${state}`
-        const reading = { off: results[`${where} off`], on: results[`${where} on`], chosen: results[`${where} on chosen`] }
-        const keys = ['off', 'on'].flatMap((value) => [`${where} ${value}`, `${theme} ${String(at)} ${AGAINST[state]} ${value}`])
-        const problems = premiseProblems(premises, reading, keys)
-        const keyboard = state.endsWith('with the keyboard on it')
-        const faint = keyboard ? {} : faintOf(theme, state)
+      const where = (state, value) => `${theme} ${String(at)} ${state} ${value}`
+      const named = (what) => `${theme}, ${renderer(at)}’s rating step, ${what}, as drawn,`
+      for (const each of QUESTIONS) {
+        const key = (value) => `${where(each.state, value)} against ${each.against}`
+        const reading = { off: results[key('off')], on: results[key('on')] }
+        const problems = premiseProblems(
+          premises,
+          reading,
+          ['off', 'on'].flatMap((value) => [where(each.state, value), where(each.against, value)]),
+        )
+        const line = (value) => byKey.get(key(value)).line
+        const { asks, faint } = keyboard(each) ? { asks: 'is seen all the way round, off and on', faint: {} } : question(theme, each)
+        const margin = `${theme} ${String(at)} ${asked(each)}`
         if (problems.length === 0)
-          problems.push(...(keyboard ? focusProblems(reading, byKey, margins, where) : stateProblems(reading, byKey, margins, { where, state, faint })))
-        const named = `${theme}, ${renderer(at)}’s rating step, ${state}, as drawn,`
-        for (const [value, why] of Object.entries(faint)) {
-          const strongest = reading[value]?.strongest
-          console.log(
-            `  skip  ${named} ${value}: not read in pixels, ${why}${strongest === undefined ? '' : `; its strongest change ${strongest.toFixed(2)}:1`}`,
+          problems.push(
+            ...(keyboard(each)
+              ? focusProblems(reading, { off: line('off'), on: line('on') }, margins, margin)
+              : seenProblems(reading, { off: line('off').top, on: line('on').top }, margins, { where: margin, shows: each.shows, faint })),
           )
-        }
-        const asks = keyboard ? 'is seen all the way round, off and on' : 'is seen, and so is which step is chosen'
-        check(`${named} ${asks}`, problems.length === 0 ? null : problems.join('; '))
+        printFaint(named(asked(each)), faint, reading)
+        check(`${named(asked(each))} ${asks}`, problems.length === 0 ? null : problems.join('; '))
+      }
+      for (const state of FIELD_STATES) {
+        const reading = results[`${where(state, 'on')} chosen`]
+        const problems = premiseProblems(premises, { chosen: reading }, [where(state, 'on'), where(state, 'off')])
+        if (problems.length === 0)
+          problems.push(
+            ...chosenProblems(reading, byKey.get(`${where(state, 'on')} chosen`).line.top, margins, { where: `${theme} ${String(at)} ${state}`, state }),
+          )
+        check(`${named(state)} still shows which step is chosen`, problems.length === 0 ? null : problems.join('; '))
       }
     }
   }
-  // A cell named for a theme, a state or a value nobody measures any more is a name kept for nothing.
-  const stale = Object.keys(FAINT).filter(
-    (cell) => !themes.some((theme) => FIELD_STATES.some((state) => ['off', 'on'].some((value) => cell === `${theme} ${state} ${value}`))),
+  // A cell named for a theme, a question or a value nobody measures any more is a name kept for nothing.
+  const stale = staleFaint(
+    FAINT,
+    themes.flatMap((theme) => QUESTIONS.filter((each) => !keyboard(each)).map((each) => `${theme} ${asked(each)}`)),
   )
   check('every rating cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
   console.log(`  smallest margins: ${smallestMargins(margins)}`)

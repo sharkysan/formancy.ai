@@ -1,9 +1,10 @@
 /**
- * When a pixel of a picture of a control counts as changed, and which side of the control it lies
- * on: what the checks that read pictures of a control decide by, kept in one place so that two of
- * them cannot come to disagree about it unnoticed. `toggle-seen-browser-test.mjs` reads a switch
- * with it, `checked-browser-test.mjs` a checkbox and a radio, `rating-browser-test.mjs` a rating
- * step, and `forced-chosen-browser-test.mjs` every chosen control under forced colours.
+ * When a pixel of a picture of a control counts as changed, which side of the control it lies on, and
+ * how many must change for a state to be seen: what the checks that read pictures of a control decide
+ * by, kept in one place so that two of them cannot come to disagree about it unnoticed.
+ * `toggle-seen-browser-test.mjs` reads a switch with it, `checked-browser-test.mjs` a checkbox and a
+ * radio, `rating-browser-test.mjs` a rating step, and `forced-chosen-browser-test.mjs` every chosen
+ * control under forced colours.
  *
  * Every comparison is a contrast between the luminance of two pixels, as WCAG measures one, and a
  * picture is compared only with a number or with another picture taken in the same run, never with
@@ -35,6 +36,94 @@ export const STATE = 2
  * much the plate behind it changes the picture.
  */
 export const INK = 3
+
+/**
+ * A state a control shows when not chosen, it still shows when chosen, by at least half as many
+ * pixels changed by STATE: being chosen does not hide what being disabled or invalid shows. A chosen
+ * control has its own colour to give up, so the change on it is not the same change, only no fainter
+ * than half of it.
+ */
+export const PLAINLY = 0.5
+
+/**
+ * With the keyboard on a control, whether each side changes by FOCUS over a line along it, off and
+ * on, each picture against the same control without the keyboard: the problems, with every side's
+ * margin put in `margins.focus`. `lines` holds the line along each side, off and on.
+ */
+export function focusProblems(reading, lines, margins, where) {
+  const found = []
+  for (const value of ['off', 'on']) {
+    const line = lines[value]
+    const { sides } = reading[value]
+    for (const side of Object.keys(line)) margins.focus.push({ value: sides[side] / line[side], where: `${where} ${value}, ${side}` })
+    const short = Object.keys(line).filter((side) => sides[side] < line[side])
+    if (short.length > 0) {
+      const each = short.map(
+        (side) => `${String(sides[side])} pixels at the ${side} change by ${String(FOCUS)}:1, fewer than a line along it, ${line[side].toFixed(0)}`,
+      )
+      found.push(`${value}, ${each.join(', ')}: the keyboard on it is not seen all the way round`)
+    }
+  }
+  return found
+}
+
+/**
+ * Whether a state is seen against what it is read against, off and on: at least as many pixels change
+ * by STATE as a line a pixel wide along one side has, which a state drawn on one edge reaches. Where
+ * a theme draws a value fainter on purpose, `faint` names it with the reason, and it must still be
+ * fewer: a faint cell drawn plainly fails, so a list of them cannot keep one nobody needs. And on, at
+ * least PLAINLY as many as off. Every margin goes in `margins`, a faint cell's as how far below the
+ * line it lies, so a cell on the edge of either answer is printed. `lines` holds the line along one
+ * side, off and on; `shows` is what the change says.
+ */
+export function seenProblems(reading, lines, margins, { where, shows, faint }) {
+  const found = []
+  for (const value of ['off', 'on']) {
+    const changed = reading[value].changed
+    const line = lines[value]
+    if (faint[value] !== undefined) {
+      margins.faint.push({ value: line / Math.max(changed, 1), where: `${where} ${value}` })
+      if (changed >= line)
+        found.push(
+          `${value}, ${String(changed)} pixels change by ${String(STATE)}:1, a line along a side, ${line.toFixed(0)}, where it is named as drawn fainter, ${faint[value]}: take it off that list`,
+        )
+      continue
+    }
+    margins.seen.push({ value: changed / line, where: `${where} ${value}` })
+    if (changed < line)
+      found.push(
+        `${value}, ${String(changed)} pixels change by ${String(STATE)}:1, fewer than a line along a side, ${line.toFixed(0)}: being ${shows} is not seen`,
+      )
+  }
+  const { off, on } = { off: reading.off.changed, on: reading.on.changed }
+  if (off > 0) {
+    margins.plainly.push({ value: on / (off * PLAINLY), where: `${where} on` })
+    if (on < off * PLAINLY) found.push(`on, ${String(on)} pixels change by ${String(STATE)}:1, off ${String(off)}: being chosen hides that it is ${shows}`)
+  }
+  return found
+}
+
+/**
+ * The values of one cell a list names as drawn fainter on purpose, each name `<cell> <value>`: for
+ * off and on, the reason it is not read, or nothing.
+ */
+export function faintOf(list, cell) {
+  return Object.fromEntries(['off', 'on'].flatMap((value) => (Object.hasOwn(list, `${cell} ${value}`) ? [[value, list[`${cell} ${value}`]]] : [])))
+}
+
+/** The names on a list of faint cells that are no cell measured, off or on: each is a name kept for nothing. */
+export function staleFaint(list, cells) {
+  const measured = new Set(cells.flatMap((cell) => ['off', 'on'].map((value) => `${cell} ${value}`)))
+  return Object.keys(list).filter((name) => !measured.has(name))
+}
+
+/** Prints each value of a cell not read in pixels, with its reason and the strongest change of any pixel read beside it. */
+export function printFaint(named, faint, reading) {
+  for (const [value, why] of Object.entries(faint)) {
+    const strongest = reading[value]?.strongest
+    console.log(`  skip  ${named} ${value}: not read in pixels, ${why}${strongest === undefined ? '' : `; its strongest change ${strongest.toFixed(2)}:1`}`)
+  }
+}
 
 /**
  * A text marked, a step chosen or a row arrowed to, keeps at least half the ink it has unmarked, and

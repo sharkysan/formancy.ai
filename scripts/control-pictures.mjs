@@ -17,8 +17,8 @@ import { FOCUS, INK, STATE, installReader } from './seen-in-pixels.mjs'
  * carries nothing it closes over, which is why the check's knowledge is looked up there by name.
  */
 
-/** How many times a picture is taken before the premises it lost are reported. */
-const ATTEMPTS = 3
+/** How many times a picture, or a reading the pointer is moved for, is taken before the premises it lost are reported. */
+export const ATTEMPTS = 3
 
 /**
  * One control alone in its field, the rest of what holds it hidden so a label that changes with the

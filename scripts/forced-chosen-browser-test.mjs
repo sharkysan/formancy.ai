@@ -1,5 +1,5 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
-import { FOCUS, STATE, legibility, lineAlong } from './seen-in-pixels.mjs'
+import { FOCUS, PLAINLY, STATE, legibility, lineAlong } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -74,9 +74,6 @@ const GREYED = CONTROLS.filter((name) => name !== 'rating step')
 
 /** The room around a control drawn with it: an outline and its offset. */
 const AROUND = 8
-
-/** How much of what a state changes on a control not chosen it must change on a chosen one. */
-const PLAINLY = 0.5
 
 /**
  * A state each theme draws fainter than the rest are held to under forced colours, with the reason.

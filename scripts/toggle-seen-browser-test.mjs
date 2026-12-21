@@ -1,5 +1,5 @@
 import { least } from './control-pictures.mjs'
-import { FOCUS, STATE, installReader, lineAlong } from './seen-in-pixels.mjs'
+import { FOCUS, PLAINLY, STATE, installReader, lineAlong } from './seen-in-pixels.mjs'
 
 /**
  * Whether what a toggle's state says can be seen, read from what Chromium draws rather than from the
@@ -299,13 +299,13 @@ function stateProblems(reading, jobs, margins, { where, state, why }) {
   }
   const edge = jobs.get(`${where} off`)?.edge ?? 0
   margins.seen.push({ value: off.inBox / edge, where: `${where} off` })
-  if (off.inBox > 0) margins.plainly.push({ value: on.inBox / (off.inBox / 2), where: `${where} on` })
+  if (off.inBox > 0) margins.plainly.push({ value: on.inBox / (off.inBox * PLAINLY), where: `${where} on` })
   if (off.inBox < edge) {
     return [
       `off, ${String(off.inBox)} pixels of the toggle change from rest by ${String(STATE)}:1, fewer than its straight edge, ${edge.toFixed(0)}: being ${state} is not seen`,
     ]
   }
-  if (on.inBox < off.inBox / 2) {
+  if (on.inBox < off.inBox * PLAINLY) {
     return [`on, ${String(on.inBox)} pixels of the toggle change from rest by ${String(STATE)}:1, off ${String(off.inBox)}: being on hides that it is ${state}`]
   }
   return []

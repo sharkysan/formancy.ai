@@ -320,7 +320,9 @@ Each gate exists for a reason that was paid for at least once:
   taken in the same run, never with a kept one
   ([0277](../decisions/0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md)).
   All but the first read a control's pixels by one module, `scripts/seen-in-pixels.mjs`, which
-  holds their thresholds, so they cannot come to mean different things by *seen*, or by *ink*;
+  holds their thresholds, and for the chosen checkbox's and the rating step's checks what a state
+  is held to, a line along a side, half as much chosen, and a faint cell still under the line, so
+  they cannot come to mean different things by *seen*, or by *ink*;
   and the chosen controls', the rating step's and the typeahead's take or read their pictures by one more,
   `scripts/control-pictures.mjs`, so they cannot come to differ in how a picture is taken.
 

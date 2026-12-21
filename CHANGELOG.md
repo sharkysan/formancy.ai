@@ -10,47 +10,72 @@ later.
 
 ## Unreleased
 
-**Fixed: a rating step shows that it is disabled and that it is invalid, in every theme, and which
-step is chosen still shows; and in Pop a chosen option's box is seen against its chip.** A rating
-step is a label holding a radio nobody sees, laid over it, and the number. Every theme's disabled
-and invalid rules reach a field's radios, which on a rating are never seen, and none reached the
-step, so a disabled rating and an invalid one were drawn exactly as an enabled, valid one, chosen or
-not, in every theme and both renderers, from `0.4.0`, the first to draw a rating, through `0.15.0`.
-A disabled one still could not be changed, and an invalid one still said what was wrong in words
-beneath it. Each theme now draws both on the step in its own terms: Pop lays a disabled step flat
-on its disabled fill with the number muted, and gives an invalid one the wash and a pink shadow an
-invalid box has; Blueprint fills a disabled step with its chrome, and draws an invalid one's edge
-in its red over the wash; Dusk sinks a disabled step into its darker well, and rings an invalid one
-in the red; Paper dots a disabled step's foot, and draws an invalid one's in vermilion. Where a
-state takes the colour that said chosen, the chosen step says it otherwise, since a state that hid
-which step is chosen would hide the answer: Pop's with a heavier edge when disabled, and its yellow
-lifted in pink when invalid; Blueprint's with an edge two pixels deep; Dusk's with its edge in the
-muted ink and a dim fill; Paper's with its foot drawn twice as deep. Only in a theme's own colours:
-a fill there would take away the Highlight that says chosen under forced colours, where a step
-still draws neither state (arc42 §11). `scripts/rating-browser-test.mjs`, new in `pnpm
-test:browser`, puts each theme on the playground's rating in both renderers and asks Chromium that
-disabled, invalid and the two together paint the step otherwise than at rest, chosen and not, and
-that under the pointer an invalid step is painted otherwise than a valid one. It then draws each
-step alone, and fails unless each state changes, by 2:1, as many pixels as a line along one side of
-the step has, chosen and not, and chosen at least half as many as not; unless in each state the
-step chosen is told from it not chosen by the same measure; and unless the keyboard on a step,
-invalid as well, changes every side by 3:1. Named as drawn fainter on purpose, as on their
-checkboxes, each failing once it is drawn plainly: disabled on a step not chosen in Blueprint, Dusk
-and Pop, which changes its fill, and in Pop its number, by less than 2:1; and Paper's dotted foot,
-chosen or not. Failed on `main` in every theme and both renderers, and again with each theme's rules
-taken out, and with each mark that keeps the chosen step seen taken back.
+**Fixed: a rating step shows that it is disabled and that it is invalid, and both at once, in every
+theme, and which step is chosen still shows; Pop fills a chosen box in a chip with paper; and
+Paper draws an invalid box or circle in vermilion all the way round.** A rating step is a label
+holding a radio nobody sees, laid over it, and the number. Every theme's disabled and invalid rules
+reach a field's radios, which on a rating are never seen, and none reached the step, so a disabled
+rating and an invalid one were drawn exactly as an enabled, valid one, chosen or not, in every theme
+and both renderers, from `0.4.0`, the first to draw a rating, through `0.15.0`. A disabled one still
+could not be changed, and an invalid one still said what was wrong in words beneath it. Each theme
+now draws both on the step in its own terms: Pop lays a disabled step flat on its disabled fill with
+its edge and number in the muted ink, and gives an invalid one the wash and a pink shadow an invalid
+box has; Blueprint fills a disabled step with its chrome, and draws an invalid one's edge in its red
+over the wash; Dusk sinks a disabled step into its darker well, and rings an invalid one in the red;
+Paper dots a disabled step's foot and fades its number, and draws an invalid one's foot in
+vermilion. Where a state takes the colour that said chosen, the chosen step says it otherwise, since
+a state that hid which step is chosen would hide the answer: Pop's keeps a ring of ink inside its
+edge when disabled, and its yellow lifted in pink when invalid; Blueprint's keeps an edge two pixels
+deep; Dusk's turns to a grey slab with its number in the text colour when disabled; Paper's foot and
+number turn to ink when disabled, and its foot is drawn twice as deep when invalid. A step both disabled
+and invalid shows both, as a box does: invalid takes the edge, Pop's shadow or Paper's foot, and
+disabled the fill or the number. Only in a theme's own colours: a fill there would take away the
+Highlight that says chosen under forced colours, and Paper's colours, which a fill does not set,
+would be replaced there, its chosen number's ink in place of the HighlightText; so under forced
+colours a step still draws neither state (arc42 §11).
+
+`scripts/rating-browser-test.mjs`, new in `pnpm test:browser`, puts each theme on the playground's
+rating in both renderers and asks Chromium that disabled, invalid and the two together paint the
+step otherwise than at rest, chosen and not; that the two together paint it otherwise than either
+alone, draw an edge invalid changes in invalid's colour, and keep each part either alone changes
+where the other does not; and that under the pointer an invalid step is painted otherwise than a valid one. It then
+draws each step alone, and fails unless each state changes, by 2:1, as many pixels as a line along
+one side of the step has, chosen and not, and chosen at least half as many as not; unless a step
+both disabled and invalid is told by the same measure from one only invalid and from one only
+disabled; unless in each state the step chosen is told from it not chosen; and unless the keyboard
+on a step, invalid as well, changes every side by 3:1. Named as drawn fainter on purpose, as on
+their checkboxes, each failing once it is drawn plainly: disabled on a step not chosen in Blueprint
+and Dusk, which changes its fill alone by less than 2:1, and in Paper, whose foot is a hair and
+whose number fades, invalid as well or not. Every margin is printed, how far a faint cell lies below
+its line among them, and each mark is drawn to stand clear of its threshold rather than on it: in the
+first version of this change Dusk's disabled chosen step said disabled by its number alone, its
+muted edge 1.3:1 from the signal it replaced, and Chromium on Linux counted one pixel fewer of it
+than the line. Failed on `main` in every theme and both renderers; on a step both disabled and
+invalid drawn as one alone, as Blueprint's was where it was not chosen and Pop's where it was; and
+again with each theme's rules taken out and with each mark that keeps a state or the chosen step
+seen taken back.
 
 In Pop a set of choices is a row of chips, the chosen one yellow, and the box inside a chosen chip
-was to be paper; the rule saying so weighed less than the one filling every chosen box yellow, so a
-chosen option's box was yellow on its yellow chip, its tick or dot still drawn, from `0.2.0`, the
-first to draw Pop, through `0.15.0`. It names the field now, which gives it the weight it lacked and
-no more: a chosen box that is disabled or invalid is drawn so as before. `scripts/checked-browser-test.mjs`
-fails a theme whose options are chips with a fill of their own where a chosen box is filled with
-the chip's colour; failed on `main` in both renderers, and again with the field taken out of the
-rule. The rule that was to draw the box smaller and without its own shadow in a chip loses the same
-way, and is left so: in a chip that shadow is all that says a box is disabled, and weighed to win,
-it left a disabled box changing its fill alone, by 1.18:1, which the same check failed as not seen
-(arc42 §11).
+was to be filled with paper, as one not chosen is; the rule saying so weighed less than the one
+filling every chosen box yellow, so from `0.2.0`, the first to draw Pop, through `0.15.0` a chosen
+option's box was filled in its chip's own yellow, its tick or dot still drawn. Its ink edge, 13.08:1
+from the yellow, always outlined it, and paper is 1.44:1 from the yellow, so this changes the fill
+the box was meant to have, not whether it is seen. The rule names the field now, which gives it the
+weight it lacked and no more: a chosen box that is disabled or invalid is drawn so as before.
+`scripts/checked-browser-test.mjs` fails a theme whose options are chips with a fill of their own
+where a chosen box's computed fill is the chip's, for a checkbox, a radio and a matrix option, and
+fails if the playground draws no matrix to ask; failed on `main` in both renderers, and again with
+the field taken out of the rule. The rule that was to draw the box smaller and without its own
+shadow in a chip loses the same way, and is left so: in a chip that shadow is all that says a box is
+disabled, and weighed to win, it left a disabled box changing its fill alone, by 1.17:1, which the
+same check failed as not seen (arc42 §11).
+
+In Paper an invalid checkbox or radio drew the foot of its hairline alone in vermilion, 2.40:1 from
+the ink, which changed a box by fewer pixels than a line along one side has and a circle by fewer
+still, so the same check named both as drawn fainter on purpose, a box 16 pixels of the 18 it is held
+to, on the edge of that answer. Its whole hairline turns now, with a pixel more of vermilion drawn
+round it, and the check reads it as seen; it failed with the rule taken out. Contrasts here are
+computed from the colours Chromium computes, on 2026-12-21.
 
 **Fixed: under forced colours a chosen radio is drawn as chosen in every theme, and so are a chosen
 rating step and a disabled checkbox, radio or switch; and a typeahead's active row can be read.**
