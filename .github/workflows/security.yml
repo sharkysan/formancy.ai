@@ -63,4 +63,9 @@ jobs:
         with:
           fail-on-severity: high
           fail-on-scopes: runtime, development, unknown
+          # DOMPurify's SAFE_FOR_TEMPLATES can be got round below 3.5.0. monaco-editor 0.58.0, the
+          # newest, carries 3.4.17 and never sets that option, and without this line the update
+          # that clears eight other advisories in it could not be merged. To go with the first
+          # monaco-editor that carries 3.5.0 (0284).
+          allow-ghsas: GHSA-hrxw-jjj6-2g2j
           comment-summary-in-pr: never

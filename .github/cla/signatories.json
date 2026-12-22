@@ -16,6 +16,11 @@
       "name": "copilot-swe-agent[bot]",
       "emails": ["198982749+copilot@users.noreply.github.com"],
       "reason": "A coding agent that has authored six commits here, every one of them on the maintainer's instruction, in his account, and merged by him. It cannot hold copyright and cannot agree to anything, so there is nothing for it to sign; what it produced is the maintainer's contribution and is covered by his entry above. Recorded as an exemption rather than given a signature, because inventing one would be the dishonest way to make this file green."
+    },
+    {
+      "name": "dependabot[bot]",
+      "emails": ["49699333+dependabot[bot]@users.noreply.github.com"],
+      "reason": "GitHub's own bot, which changes the version of a dependency in a manifest, a lockfile, a workflow or the Dockerfile, on the maintainer's instruction in .github/dependabot.yml and the repository's settings (0284). A version number is nothing anybody holds copyright in, and the bot can agree to nothing. What a person adds to one of its pull requests under their own address is checked as anybody's is."
     }
   ]
 }

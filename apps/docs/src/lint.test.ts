@@ -11,6 +11,7 @@ import * as prettier from 'prettier'
 import ts from 'typescript'
 import tseslint from 'typescript-eslint'
 import { describe, expect, test } from 'vitest'
+import { parse } from 'yaml'
 
 /**
  * The linter's and the formatter's wiring, as a gate: that every
@@ -304,6 +305,23 @@ describe('the linter', TYPED, () => {
     )
     expect(own).toEqual([])
     expect(scripts['typecheck']).toContain('tsc --noEmit -p tsconfig.tools.json')
+  })
+})
+
+describe('the versions of the tools', () => {
+  // The lower bound of a range @formancy/code-style publishes is the version its own suite runs
+  // (0134), which the catalog pins. Moved in the catalog alone, as Dependabot moves it, the package
+  // would go on promising a version nothing here has run since.
+  test('are the lower bounds of what the published rules ask for', () => {
+    const { catalog } = parse(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')) as { catalog: Record<string, string> }
+    const { peerDependencies } = JSON.parse(readFileSync(join(root, 'packages', 'code-style', 'package.json'), 'utf8')) as {
+      peerDependencies: Record<string, string>
+    }
+
+    expect({ eslint: peerDependencies['eslint'], prettier: peerDependencies['prettier'] }).toEqual({
+      eslint: `^${catalog['eslint']!}`,
+      prettier: `^${catalog['prettier']!}`,
+    })
   })
 })
 

@@ -211,7 +211,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0095](0095-one-schema-two-renderers.md) | One schema, two renderers, on one page — and an engine may be told its id namespace | accepted |
 | [0096](0096-two-builders-one-session.md) | Two builders over one session, and a package that could not be imported | accepted |
 | [0097](0097-a-publish-may-warn.md) | A publish may warn, because refusing would break the reader contract | accepted; extended by 0236 |
-| [0098](0098-the-cla-is-checked-in-the-repository.md) | The CLA is checked in the repository, not by a bot with a token | accepted |
+| [0098](0098-the-cla-is-checked-in-the-repository.md) | The CLA is checked in the repository, not by a bot with a token | accepted; extended by 0284, which adds Dependabot to the machines |
 | [0099](0099-coverage-is-reported-per-package-and-never-gated.md) | Coverage is reported per package, and gated nowhere | accepted |
 | [0100](0100-a-pane-boundary-is-dragged.md) | A pane boundary is dragged, and the row's template is a custom property | accepted |
 | [0101](0101-a-control-is-operable-without-a-theme.md) | A control owns what it needs in order to work; a theme owns how it looks | accepted |
@@ -362,7 +362,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0256](0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md) | The lowest Node is one every package the engine and the server install declares | accepted; the image at the floor superseded by 0257, which runs it on an exact 22 at its digest |
 | [0257](0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | The image runs an exact Node 22 at its digest, the newest when it was pinned | accepted; the line and its tie to `verify` superseded by 0259 |
 | [0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md) | A form can be opened read-only, and viewing it writes nothing | accepted |
-| [0259](0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md) | The image runs an exact Node 26, the active LTS, and the node job runs the server on it | accepted |
+| [0259](0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md) | The image runs an exact Node 26, the active LTS, and the node job runs the server on it | accepted; extended by 0284, under which a pull request offers the image's next Node 26 on the same Alpine |
 | [0260](0260-a-documents-rules-are-compiled-once-and-shared-by-every-engine.md) | A document's rules are compiled once and shared by every engine | accepted |
 | [0261](0261-a-rule-can-ask-who-is-filling-the-form-in.md) | A rule can ask who is filling the form in, and a host that cannot say is refused | accepted; `@formancy/server` composing no roles and so refusing every document that calls `hasRole`, superseded in part by 0263; the playground's starter not demonstrating it, superseded in part by 0265 |
 | [0262](0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md) | A rule can withdraw an option, and a value already chosen stays | accepted; `@formancy/server` refusing such a document for want of roles, and the admin's fill pane building its engine with none, superseded in part by 0263 |
@@ -384,3 +384,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md) | A change of a form's access is audited with what it replaced, in the same commit | accepted |
 | [0281](0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md) | The site's pages share one shell, one content edge and one spacing scale | accepted |
 | [0283](0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md) | The documentation takes the site's accent and faces, and a wide table scrolls in a named box | accepted |
+| [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted |

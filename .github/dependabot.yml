@@ -1,0 +1,96 @@
+# What Dependabot opens pull requests for, and how often (0284).
+#
+# Two different things. A SECURITY update comes as soon as GitHub has an alert, by
+# the repository's setting and not by this file, and nothing here delays one: not
+# `cooldown`, not the schedule, not an `ignore` by `update-types`. What follows is
+# the other kind, VERSION updates, which are ordinary upkeep: once a week, in few
+# pull requests, and only of releases that have been out a week, so that one taken
+# back within days of publishing never reaches a pull request here.
+#
+# Nothing is merged by it. A pull request of Dependabot's passes the gates every
+# other one does, and is merged by a person or on a person's standing order.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Zurich
+    cooldown:
+      default-days: 7
+    # A published range that already admits the new release stays as it is, and only
+    # the lockfile moves. The default raises the lower bound, and the lower bound of
+    # a published range is a promise about what a host may keep (0134).
+    versioning-strategy: increase-if-necessary
+    groups:
+      # The versions of ESLint and Prettier are the lower bounds of what
+      # @formancy/code-style publishes, so one of these moves the four repositories'
+      # rules (0225) and needs a person to finish it. First, because a package joins the
+      # first group it matches, and in with the rest it would hold the rest up.
+      lint:
+        patterns:
+          - eslint
+          - '@eslint/*'
+          - eslint-plugin-*
+          - '@eslint-community/*'
+          - typescript-eslint
+          - '@typescript-eslint/*'
+          - prettier
+      # Angular's packages ask for each other at one version, so one alone is a
+      # pull request that cannot install.
+      angular:
+        patterns:
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - ng-packagr
+      # Everything else that is not a major. A major comes on its own, because it is
+      # read on its own.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Angular's compiler asks for TypeScript >=6.0 <6.1 (0039).
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      # The types of the lowest Node a package may run on, so that using a newer
+      # Node's API is a compile error (0256).
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Zurich
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # The server's image, pinned to an exact Node at its digest. A new major is a
+  # change of the runtime under every self-hoster's server, decided by hand (0259).
+  - package-ecosystem: docker
+    directory: /packages/server
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Zurich
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
