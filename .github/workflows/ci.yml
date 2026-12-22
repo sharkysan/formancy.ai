@@ -86,7 +86,12 @@ jobs:
       - run: pnpm test:coverage
       # Pinned to a commit like every third-party action, for release.yml's reason: it
       # is handed CODECOV_TOKEN, and a tag can be moved. workflow-actions.test holds it.
+      #
+      # Not for Dependabot, whose runs GitHub gives no secret, as it gives a fork's none:
+      # the upload fails without the token, and every pull request of the bot's would be
+      # red for it (0284). The coverage run itself is above, and is asked of everybody.
       - name: Upload coverage to Codecov
+        if: github.actor != 'dependabot[bot]'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

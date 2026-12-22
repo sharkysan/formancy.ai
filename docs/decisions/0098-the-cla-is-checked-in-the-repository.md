@@ -1,6 +1,6 @@
 # 0098 — The CLA is checked in the repository, not by a bot with a token
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md), which adds Dependabot to the machines
 - **Date:** 2026-10-04
 - **Deciders:** Daniel Bacher
 - **Verified by:** `.github/workflows/cla.yml` runs `scripts/check-cla.mjs` on every

@@ -372,6 +372,14 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
 - **Dependencies.** Pinned through a pnpm lockfile and a workspace catalog, so
   a version such as the TypeScript pin exists in exactly one place with the
   reason written beside it ([0039](../decisions/0039-pin-typescript.md)).
+- **Updates of dependencies.** GitHub lists a published advisory on anything the
+  lockfile holds, and Dependabot opens a pull request for it where it can; once a
+  week it offers ordinary updates that have been out a week
+  ([0284](../decisions/0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
+  It merges nothing: its pull request passes the gates every other does, but for
+  the upload of the coverage, which needs a secret the bot is not given. Where no
+  release of a package asks for a fixed version, the workspace overrides it, and
+  `apps/docs/src/overrides.test.ts` fails once the override is no longer needed.
 - **CI actions.** A third-party GitHub Action runs pinned to a commit hash, with
   its tag in a comment, because a tag can be moved to other code that would then
   run with the workflow's secrets. `apps/docs/src/workflow-actions.test.ts` reads

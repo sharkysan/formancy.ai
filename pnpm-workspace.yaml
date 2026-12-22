@@ -42,6 +42,23 @@ catalog:
   eslint: 10.13.0
   prettier: 3.9.10
 
+# A version a package's own dependency asks for that has an advisory, where no
+# release of the package asks for a fixed one. Each names the package it is under,
+# so nothing else is moved, and goes when that package's own range admits the fix:
+# `apps/docs/src/overrides.test.ts` fails on one that is no longer needed (0284).
+overrides:
+  # monaco-editor pins dompurify exactly, at 3.4.8 in 0.56.0 and 3.4.17 in 0.58.0,
+  # the newest; the advisories are fixed in 3.4.18 and 3.5.0. In the admin's and the
+  # playground's schema editor, which sanitises the hover text it draws with it.
+  monaco-editor>dompurify: ^3.5.2
+  # svgo 4.1.0, the newest, and its css-select ask for css-what 7, whose fixes are
+  # in 8.1.0. Astro runs svgo over a page's SVG while the documentation is built.
+  svgo>css-what: ^8.1.0
+  css-select@6>css-what: ^8.1.0
+  # eslint 10.13.0, exact above, and typescript-eslint 8.72.1 ask for minimatch 10;
+  # eslint 10.17.0 and typescript-eslint 8.77.0 ask for 11 themselves.
+  minimatch@10: ^11.0.8
+
 minimumReleaseAgeExclude:
   - '@turbo/darwin-64@2.11.2'
   - '@turbo/darwin-arm64@2.11.2'
