@@ -30,20 +30,23 @@
       the table is wider, with a shadow at the edge its columns run past and at that edge alone:
       failed with no group anywhere, on this change's first shadow over a table 11 pixels too wide,
       and with the covers over the shadows taken out;
-    - on the self-hosting page, the contrast of links, the current page, a selection and the ring in
-      both themes: failed on the browser's own ring, and with the site's `#8b7bff` as the light
-      theme's accent, at 3.29:1;
+    - on the self-hosting page, the contrast of links, on paper too, the current page, a selection,
+      over every colour of its code too, and the ring in both themes, and of a link in a note on the
+      spec reference: failed on the browser's own ring, with the site's `#8b7bff` as the light
+      theme's accent, at 3.29:1, and on this change's first version, whose links printed from the
+      dark theme at 3.29:1 and whose selection left code at 2.79:1;
     - no block of code scrolls sideways at 1280 but those marked: failed with 10, 18 and 15 blocks
       scrolling on the schema, self-hosting and logic pages;
     - a group's caret turned at once under reduced motion, and the playground in a phone's menu:
       each failed.
   - **`apps/docs/src/markdown-plugins.test.ts`**, by the processor the pages are rendered with:
     the box and its name, a name counted where a heading has two tables, the page's title where no
-    heading comes first, no role or tabindex on the `<table>`, and no link to the rest of the site
-    prefetched. Failed with the plugins empty.
+    heading comes first or the heading has no text, no role or tabindex on the `<table>`, and no
+    link to the rest of the site prefetched. Failed with the plugins empty.
   - **`apps/docs/src/chrome.test.ts`**: every link a component draws has
-    `data-astro-prefetch="false"`, and the playground is drawn before Starlight's icons. Failed
-    before either.
+    `data-astro-prefetch="false"`, the playground is drawn before Starlight's icons, and the accent
+    is the violet of the site's own stylesheet. Failed before the first two, and with the site's
+    violet changed.
   - **`apps/playground/src/app.test.tsx`**: the playground links the documentation. Failed.
   - **`scripts/playground-chrome-browser-test.mjs`**, in `pnpm test:browser`: the playground's header
     is two rows at 1025 and 1180 pixels. Failed at both with the new link after the selects, and at
@@ -80,9 +83,9 @@ is laid out. On 2026-12-22 it was measured.
 
 - **The accent is the site's violet**, through Starlight's own three properties per theme: `#8b7bff`
   itself in the dark theme, with `#c3b9ff` for links, and `#5843d6` in the light one, because
-  `#8b7bff` on white is 3.3:1. Light and dark still follow the reader's machine. The ring is one
-  ring in that accent, and a selection is the site's, fainter in the light theme so that a selected
-  link keeps 4.5:1.
+  `#8b7bff` on white is 3.3:1. Paper takes the light one, whichever theme it is printed from. Light
+  and dark still follow the reader's machine. The ring is one ring in that accent, and a selection
+  is the site's 45% of it, with one colour for every word in it, code's too.
 - **The faces are IBM Plex Sans and Plex Mono**, from the packages the site takes them from, in the
   weights the pages use. Arial and Consolas stand in for them until they arrive, drawn to their
   width.
@@ -104,15 +107,15 @@ is laid out. On 2026-12-22 it was measured.
   `min(18.75rem, max(25vw, 300px))`, which is Starlight's 300 pixels at the browser's text size at
   every width a sidebar is shown at. The header, as a container, gives up the search's word and
   shortcut where it is too narrow for its text.
-- **Code wraps**, its wrapped lines indented as their first, and a block whose columns only line up
-  unwrapped says `wrap=false` in its fence.
+- **Code wraps**, its wrapped lines two columns in from their first, and a block whose columns only
+  line up unwrapped says `wrap=false` in its fence.
 
 ## Consequences
 
 **What it buys.** With large text the text is 437, 457 and 544 pixels wide at 801, 1153 and 1280,
 and at the browser's text size no column changed. The contrast of what the accent sets, light and
-dark: a link on the page 6.59 and 9.89, the current page in the sidebar 6.59 and 8.05, a selected
-link 4.77 and 4.78, and the ring 5.56 and 5.63 at the least, on a caution.
+dark: a link on the page 6.59 and 9.89, the current page in the sidebar 6.59 and 8.05,
+anything selected on the page 8.46 and 8.64, and the ring 5.56 and 5.63 at the least, on a caution.
 
 **What it costs.** A page of the documentation loads three to five faces, 60 to 99 KiB, where it
 loaded none. Until they arrive the text is in the stand-ins: with the faces held back 600ms the
@@ -153,8 +156,10 @@ are then read as one run of text.
 it runs only on the unified processor, which Astro no longer installs, and every page would be
 rendered by that one for the sake of two small steps.
 
-**Turn prefetching off.** Rejected. Inside the documentation it works and makes a page arrive at
-once; what fails is a handful of links out.
+**Turn prefetching off.** Rejected. In Chromium it works inside the documentation and makes a page
+arrive at once; what fails there is a handful of links out. Firefox and WebKit prefetch another way,
+which the same policy refuses on every link, as it did before this change
+([§11](../architecture/11-risks-and-debt.md)).
 
 **Admit the rest of the site in the documentation's policy.** Rejected. It is the policy's point that
 a page admits only what it needs, and a prefetch is not a need.

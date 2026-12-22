@@ -403,15 +403,29 @@ function contrastOf(element, what) {
     return painted.reduce(over, 'rgb(255 255 255)')
   }
   const style = getComputedStyle(element)
+  const selection = getComputedStyle(element, '::selection')
   // A ring is drawn outside its element, on what the element stands on.
   let ground = under(what === 'ring' ? element.parentElement : element)
-  if (what === 'selected') ground = over(ground, getComputedStyle(element, '::selection').backgroundColor)
-  const mark = over(ground, what === 'ring' ? style.outlineColor : style.color)
+  const plain = ground
+  if (what === 'selected') ground = over(ground, selection.backgroundColor)
+  // The colour a selection gives the words, which is their own where it gives none.
+  const mark = over(ground, what === 'ring' ? style.outlineColor : what === 'selected' ? selection.color : style.color)
   const [one, other] = [luminance(mark), luminance(ground)]
-  return { ratio: (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05), mark, ground, outline: style.outlineStyle }
+  return {
+    ratio: (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05),
+    mark,
+    ground,
+    outline: style.outlineStyle,
+    // With no colour of its own a selection is the browser's, which is not in the computed style:
+    // the words were then read as if nothing were selected, and passed.
+    unseen: what === 'selected' && ground === plain,
+  }
 }
 
-/** Links, the current page, the ring and a selection, read in both themes, each theme the one the reader's machine asks for. */
+/**
+ * Links, the current page, the ring and a selection, read in both themes, each theme the one the
+ * reader's machine asks for; and a link on paper, which is white whichever theme it is printed from.
+ */
 async function checkColours(browser, origin, check) {
   for (const colorScheme of ['light', 'dark']) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme })
@@ -427,6 +441,7 @@ async function checkColours(browser, origin, check) {
         ['a link in the text, selected', link, 'selected'],
         ['the text, selected', page.locator('.sl-markdown-content > p').first(), 'selected'],
         ['the current page in the sidebar', current, 'text'],
+        ['the current page in the sidebar, selected', current, 'selected'],
         ['the current heading beside the text', page.locator('.right-sidebar [aria-current="true"]').first(), 'text'],
         ['another page in the sidebar', page.locator('.sidebar-pane a:not([aria-current])').first(), 'text'],
         ['the wordmark', page.locator('.site-home .name'), 'text'],
@@ -448,12 +463,22 @@ async function checkColours(browser, origin, check) {
           low.push(`${name}: not on the page`)
           return
         }
-        const { ratio, mark, ground, outline } = await locator.evaluate(contrastOf, what)
+        const { ratio, mark, ground, outline, unseen } = await locator.evaluate(contrastOf, what)
         all.push(`${name} ${ratio.toFixed(2)}`)
         if (what === 'ring' && outline !== 'solid') low.push(`${name} has the browser's own ring, ${outline}`)
+        else if (unseen) low.push(`${name} has the browser's own selection`)
         else if (ratio < least) low.push(`${name}: ${mark} on ${ground} is ${ratio.toFixed(2)}:1`)
       }
       for (const [name, locator, what] of read) await ask(name, locator, what, TEXT)
+      // Every colour the page's code is in, since one of them alone was the one that could not be read.
+      const tokens = await page.locator('.sl-markdown-content pre code span[style]').all()
+      const inCode = new Map()
+      for (const token of tokens) {
+        const colour = await token.evaluate((element) => getComputedStyle(element).color)
+        if (!inCode.has(colour)) inCode.set(colour, token)
+      }
+      if (inCode.size < 3) low.push(`only ${String(inCode.size)} colours in the page's code, so this asked too little`)
+      for (const [colour, token] of inCode) await ask(`code in ${colour}, selected`, token, 'selected', TEXT)
       for (const [name, locator] of rings) {
         if ((await locator.count()) > 0) {
           // By Tab from the control before it, so that the ring is the keyboard's.
@@ -463,10 +488,13 @@ async function checkColours(browser, origin, check) {
         }
         await ask(`the ring on ${name}`, locator, 'ring', NOT_TEXT)
       }
+      await page.emulateMedia({ media: 'print' })
+      await ask('a link in the text, printed', link, 'text', TEXT)
+      await page.emulateMedia({ media: 'screen' })
       await open(page, `${origin}${SPEC}`)
       await ask('a link in a note', page.locator('.starlight-aside--note a').first(), 'text', TEXT)
       check(
-        `${colorScheme}: every link, the current page and a selection read at ${String(TEXT)}:1, and the ring at ${String(NOT_TEXT)}:1`,
+        `${colorScheme}: every link, on paper too, the current page and a selection, in code too, read at ${String(TEXT)}:1, and the ring at ${String(NOT_TEXT)}:1`,
         low.length === 0 ? null : low.join('\n          '),
       )
       console.log(`        ${all.join(', ')}`)

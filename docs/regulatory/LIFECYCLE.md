@@ -346,9 +346,10 @@ Each gate exists for a reason that was paid for at least once:
   twice the size, at the three widths of those with a sidebar beside the text, a column wide enough
   to read. On the self-hosting and schema pages, at a phone's width: each table exposed as a table,
   in a named group the keyboard moves, with a shadow where its columns run on. On the self-hosting
-  page: the contrast of links, the current page, a selection and the focus ring in both themes. On
-  those two and the logic page: code that does not scroll sideways at 1280 unless its source says
-  so. And on the home, logic and templates pages: no link out refused by the page's own policy when
+  page: the contrast of links, on paper too, the current page, a selection, in code too, and the
+  focus ring in both themes; and on the spec reference that of a link in a note. On the
+  self-hosting, schema and logic pages: code that does not scroll sideways at 1280 unless its source
+  says so. And on the home, logic and templates pages: no link out refused by the page's own policy when
   the pointer passes over it, with the site answered from the build at formancy.ai's address. Each
   failed on the build before the change or with the fault put back
   ([0283](../decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).

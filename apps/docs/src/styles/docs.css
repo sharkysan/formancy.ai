@@ -105,12 +105,13 @@
   --sl-font-mono: 'IBM Plex Mono', 'IBM Plex Mono fallback';
 
   /*
-   * The site's violet, #8b7bff, with a dark and a light of the same hue. A link is
-   * `accent-high`, and so is the ground of the current page in the sidebar, under `accent-low`.
+   * The site's violet, darkened until it can be read on white: #8b7bff is 3.3:1 there. A link is
+   * `accent`, and so is the ground of the current page in the sidebar, under white. On `:root` and
+   * not on the light theme alone, because paper is white whichever theme it is printed from.
    */
-  --sl-color-accent-low: #2a2350;
-  --sl-color-accent: #8b7bff;
-  --sl-color-accent-high: #c3b9ff;
+  --sl-color-accent-low: #e4dfff;
+  --sl-color-accent: #5843d6;
+  --sl-color-accent-high: #33278a;
 
   /*
    * 18.75rem is Starlight's, and at the browser's text size it is what this comes to at every
@@ -122,13 +123,15 @@
 }
 
 /*
- * The same violet, darkened until it can be read on white: #8b7bff is 3.3:1 there. A link is
- * `accent` in this theme, and so is the ground of the current page, under white.
+ * The site's violet itself, with a dark and a light of the same hue. A link is `accent-high` in this
+ * theme, and so is the ground of the current page, under `accent-low`.
  */
-:root[data-theme='light'] {
-  --sl-color-accent-low: #e4dfff;
-  --sl-color-accent: #5843d6;
-  --sl-color-accent-high: #33278a;
+@media screen {
+  :root[data-theme='dark'] {
+    --sl-color-accent-low: #2a2350;
+    --sl-color-accent: #8b7bff;
+    --sl-color-accent-high: #c3b9ff;
+  }
 }
 
 /*
@@ -163,18 +166,19 @@
   }
 }
 
-/* The site's selection. Fainter in the light theme, where a link under 45% of it is 4.0:1. */
+/*
+ * The site's selection, 45% of the accent over the page, with a colour for the words and a ground of
+ * its own. Left in their own colours, code's were 2.79:1 on it; and laid over what is there, it was
+ * a light violet under white words on the current page of a dark sidebar.
+ */
 ::selection {
-  background: rgb(139 123 255 / 45%);
-}
-
-:root[data-theme='light'] ::selection {
-  background: rgb(139 123 255 / 30%);
+  color: var(--sl-color-white);
+  background: color-mix(in srgb, var(--sl-color-accent) 45%, var(--sl-color-bg));
 }
 
 /*
  * One ring, in the accent, where each browser drew its own. In Starlight's own layer, so that the
- * places it moves a ring inside its box, the sidebar and the search among them, still do.
+ * places it moves a ring inside its box, a phone's contents list and the tabs, still do.
  */
 @layer starlight.base {
   :focus-visible {

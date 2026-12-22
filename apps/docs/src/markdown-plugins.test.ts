@@ -55,6 +55,12 @@ describe('a table in the documentation', () => {
     expect(labels(await rendered(TABLE, { title: 'Compatibility' }))).toEqual(['Compatibility'])
   })
 
+  test('is not named by a heading that says nothing', async () => {
+    // A heading of an image alone, or an empty one, has no text: the box was named "", which a
+    // screen reader treats as no name at all.
+    expect(labels(await rendered(`##\n\n${TABLE}`, { title: 'Compatibility' }))).toEqual(['Compatibility'])
+  })
+
   test('is refused where the page has neither, rather than drawn in a box with no name', async () => {
     await expect(rendered(TABLE)).rejects.toThrow(/no heading before it and the page no title/)
   })

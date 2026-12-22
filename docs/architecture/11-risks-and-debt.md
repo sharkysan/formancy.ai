@@ -249,7 +249,11 @@ measured like the site's and not gated: 0.04 of layout shift at most in seven ru
 2026-12-22 and 0.11 in the eighth, on a machine with Arial and Consolas to stand in for them; one
 with neither, as an Android phone, shifts by more, which nobody has measured there. And "On this
 page" comes before the article in the tab order on a wide screen, as Starlight has it, since the same
-component is the bar at the top of a phone
+component is the bar at the top of a phone. And in Firefox and WebKit a link inside the documentation
+that the pointer rests on still logs an error and fetches nothing: Astro prefetches there by a way
+the documentation's policy refuses, by `default-src` in the one and `connect-src` in the other, tried
+by hand on 2026-12-22, before this change and after it. The gate has Chromium alone, where it works.
+The page opens as it would without
 ([0283](../decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).
 
 ## 11.3 Accepted architectural risks

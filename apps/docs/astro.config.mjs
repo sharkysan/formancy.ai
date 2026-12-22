@@ -14,7 +14,9 @@ export default defineConfig({
   // root, and without `site` the sitemap is silently skipped.
   site,
   base,
-  // Every table in a box that scrolls, and no link out of these pages prefetched (0283).
+  // Every table in a box that scrolls, and no link out of these pages prefetched (0283). The build
+  // is run with `--force`: Astro keeps the pages it rendered in `node_modules/.astro`, and a change to
+  // `expressiveCode` below left them as they were, so a check read the pages from before it.
   markdown: { processor: satteri({ hastPlugins: [scrollingTables, linksOutOf({ site, base })] }) },
   integrations: [
     starlight({
@@ -29,9 +31,10 @@ export default defineConfig({
       components: { SiteTitle: './src/components/SiteTitle.astro', SocialIcons: './src/components/SocialIcons.astro' },
       // The site's accent and faces, and what a table and twice the text size need (0283).
       customCss: ['./src/styles/docs.css'],
-      // An example is read whole rather than scrolled line by line, its wrapped lines indented as
-      // their first. One whose columns only line up unwrapped says `wrap=false` in its fence.
-      expressiveCode: { defaultProps: { wrap: true, preserveIndent: true } },
+      // An example is read whole rather than scrolled line by line, its wrapped lines two columns in
+      // from their first, so that a command broken in two is not read as two commands. One whose
+      // columns only line up unwrapped says `wrap=false` in its fence.
+      expressiveCode: { defaultProps: { wrap: true, preserveIndent: true, hangingIndent: 2 } },
       social: [
         {
           icon: 'github',

@@ -98,6 +98,18 @@ describe('the documentation has a way out of itself', () => {
     expect(config()).toContain('SiteTitle')
   })
 
+  test('and it is in the site’s violet, which is typed once for each', () => {
+    // The documentation takes the site's accent (0283), and a stylesheet of one app cannot import
+    // the other's: a site that changed its violet would leave the documentation in the old one,
+    // with every check of contrast still passing.
+    const violet = (file: string, property: string): string[] =>
+      [...readFileSync(join(repo, 'apps', ...file.split('/')), 'utf8').matchAll(new RegExp(`${property}:\\s*(#[0-9a-f]{6});`, 'g'))].map((match) => match[1]!)
+    const [client, ...others] = violet('site/src/shell.css', '--client')
+
+    expect(others).toEqual([])
+    expect(violet('docs/src/styles/docs.css', '--sl-color-accent')).toContain(client)
+  })
+
   test('the mark travels with it, from the file the favicon already uses', () => {
     // One drawing, not two: the header logo and the tab icon are the same four
     // rectangles, and a second copy is one that gets updated alone.

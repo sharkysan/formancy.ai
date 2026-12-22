@@ -19,7 +19,8 @@ type HastPlugin = NonNullable<SatteriProcessorOptions['hastPlugins']>[number]
  * six asides, a landmark each, and a table under each heading would add as many again to the list a
  * screen reader moves by, every one repeating the heading it already moves by.
  *
- * A function, so each page starts with nothing of the last one's.
+ * Of tables written in Markdown: one written as HTML never reaches a plugin as an element, and no
+ * page has one. A function, so each page starts with nothing of the last one's.
  */
 export const scrollingTables: HastPlugin = () => {
   let heading: string | undefined
@@ -36,8 +37,9 @@ export const scrollingTables: HastPlugin = () => {
           return
         }
         const title: unknown = ctx.data.astro?.frontmatter['title']
-        const over = heading ?? (typeof title === 'string' ? title : undefined)
-        if (over === undefined) {
+        // A heading with no text names nothing, and the page still does.
+        const over = heading || (typeof title === 'string' ? title : '')
+        if (over === '') {
           throw new Error(
             `${ctx.fileURL?.pathname ?? 'a page'} has a table with no heading before it and the page no title, so nothing names the box it scrolls in`,
           )
@@ -68,7 +70,8 @@ export const scrollingTables: HastPlugin = () => {
  * such pass was a refusal in the console. `site` and `base` are Astro's own settings.
  *
  * Whole addresses only, since those are how a page here leads out: `build-web.mjs` refuses a link that
- * begins with `/` and leaves `/docs/`.
+ * begins with `/` and leaves `/docs/`. An `<a>` written as HTML in a page would pass both, and no page
+ * has one.
  */
 export const linksOutOf = ({ site, base }: { site: string; base: string }): HastPlugin => ({
   name: 'formancy-links-out',
