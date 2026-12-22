@@ -10,6 +10,17 @@ later.
 
 ## Unreleased
 
+- **Security: the server's image runs Node 26.15.1, for a critical flaw in the Node of the images of
+  `0.15.0` and `0.16.0`. Replace a container of either now.** Those run Node 26.15.0, whose
+  `JSON.parse` corrupts the process's memory on malformed, deeply nested input: by the Node.js
+  project, somebody who can send the server JSON, and the public routes take it without a login, can
+  crash it and run code of their own in it
+  ([CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability),
+  CVSS 9.8). Neither the limit on a request's size nor catching the error helps. **A host running
+  `@formancy/server` from npm on Node 26 moves it to 26.15.1 or newer**, since the flaw is Node's
+  and not the package's. Node 22 and 24 do not have it, and nor does an image up to `0.14.0`, which
+  runs Node 22. Node published the fix on 2026-12-17 as an ordinary release, and `0.16.0` was
+  released five days later without it.
 - **`workbench.css` dresses every button the builder draws, wherever a host mounts it, and gives
   way to any rule of the host's.** It dressed them through `.wb-pane button`, the admin's pane, so
   a builder in a host's own pane drew the browser's button wherever no other rule reached: "Add a

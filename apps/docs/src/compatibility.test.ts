@@ -193,6 +193,9 @@ describe('the versions formancy says it supports', () => {
 
     const node = pinned![1]!
     expect(semver.satisfies(node, declared().node), `Node ${node} is outside ${declared().node}`).toBe(true)
+    // Every 26 before it corrupts the server's memory on JSON a request without a login can send
+    // (CVE-2026-143945), and the images of 0.15.0 and 0.16.0 shipped one.
+    expect(semver.satisfies(node, '>=26.0.0 <26.15.1'), `Node ${node} has CVE-2026-143945`).toBe(false)
     const majors = tested.node.map((version) => semver.minVersion(version)!.major)
     expect(majors, `the node job runs no Node ${semver.major(node)}`).toContain(semver.major(node))
   })

@@ -39,7 +39,11 @@ highest any package they install declares it needs: undici's, which the server s
 through. A test reads every such package from the lockfile and fails when one declares a Node
 the lowest here does not reach
 ([0256](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
-The server's image runs 26.15.0, the newest 26 when it was pinned, at its digest, and the run on
+**On Node 26, run 26.15.1 or newer.** Every 26 before it has
+[a critical flaw in `JSON.parse`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability)
+that a request to the server reaches. The images of `0.15.0` and `0.16.0` have it too.
+
+The server's image runs 26.15.1, the newest 26 when it was pinned, at its digest, and the run on
 26, as setup-node resolves it, is the server's suites on that line
 ([0259](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 

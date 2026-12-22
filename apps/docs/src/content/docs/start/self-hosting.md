@@ -44,6 +44,14 @@ cp .env.example .env          # then follow what it says
 FORMANCY_VERSION=v0.16.0 docker compose -f compose.published.yaml up -d
 ```
 
+:::danger[Do not expose v0.15.0 or v0.16.0]
+Their images run Node 26.15.0, which has
+[a critical flaw in `JSON.parse`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability):
+a request without a login can crash the server and run code in it. The next release runs Node
+26.15.1. Until it is out, [build the image from a checkout](#from-a-checkout), which has it already,
+and replace a container that runs either.
+:::
+
 `v0.16.0` is an example: `v0.2.0` is the oldest release with an image, and several sections
 below need `v0.5.0` or newer. Pin the one you want. `FORMANCY_VERSION` has no
 default and compose stops without it, because there is no `latest` tag to fall
