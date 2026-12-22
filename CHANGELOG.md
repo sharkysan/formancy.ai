@@ -10,6 +10,15 @@ later.
 
 ## Unreleased
 
+- **Changed: `@formancy/code-style` asks for ESLint `^10.17.0`, Prettier `^3.10.3` and typescript-eslint
+  `^8.76.0`,** the versions its suite runs. `no-unnecessary-type-assertion` finds more in 8.76, seven
+  assertions here, so a repository that takes it may have to remove some.
+- **Changed: fifty packages formancy is built, tested and drawn with are at their latest minor or
+  patch, and pnpm at 12.30.1.** pnpm before 12.10.0 can be made to write outside its store, by a
+  setting this repository does not use. Two more advisories are fixed, on `domutils` and `hono`, by
+  an override and in the lockfile: `domutils` is under what draws the documentation, and `hono` comes
+  with the MCP SDK, whose HTTP and AWS Lambda parts `@formancy/mcp` does not load. In the server's
+  image Fastify is 5.12.10, jose 6.3.1 and drizzle-orm 0.45.4, all within the ranges published.
 - **Changed: formancy is built, tested and released on Node 26, as the server's image runs.** CI and
   the release ran 22, which ends on 2027-04-30. What a host needs does not move: Node 22.19 or newer,
   and on 26 26.15.1 or newer, tested on 22.19.0, 24 and 26. The image's next Node is offered by

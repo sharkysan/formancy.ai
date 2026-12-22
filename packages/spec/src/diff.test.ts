@@ -35,7 +35,7 @@ describe('diffSchemas', () => {
 
   test('reports no changes when only key order differs', () => {
     const reordered = { title: base.title, model: base.model, id: base.id, specVersion: base.specVersion }
-    expect(diffSchemas(base, reordered as FormSchema)).toEqual([])
+    expect(diffSchemas(base, reordered)).toEqual([])
   })
 })
 

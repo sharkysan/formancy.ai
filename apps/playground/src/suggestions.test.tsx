@@ -140,7 +140,7 @@ describe('what each suggestion says about the starter is true of it', () => {
   test('the translation suggested is one the starter is missing', () => {
     // "Half-finished on purpose": a French catalogue finished would leave the request asking for nothing.
     expect(Object.keys(STARTER_SCHEMA.i18n.messages)).toContain(FRENCH.locale)
-    expect(missingMessages(STARTER_SCHEMA as unknown as FormSchema, FRENCH.locale)).not.toEqual([])
+    expect(missingMessages(STARTER_SCHEMA, FRENCH.locale)).not.toEqual([])
   })
 })
 
@@ -162,7 +162,7 @@ describe('a suggestion pressed when it cannot be', () => {
       JSON.stringify({
         locale: FRENCH.locale,
         defaultLocale: 'en',
-        messages: missingMessages(STARTER_SCHEMA as unknown as FormSchema, FRENCH.locale).map((id) => ({
+        messages: missingMessages(STARTER_SCHEMA, FRENCH.locale).map((id) => ({
           id,
           source: english[id],
           target: `${english[id] ?? id} (fr)`,
@@ -354,7 +354,7 @@ describe('something to try, on the starter', () => {
         JSON.stringify({
           locale: 'fr',
           defaultLocale: 'en',
-          messages: missingMessages(STARTER_SCHEMA as unknown as FormSchema, 'fr').map((id) => ({
+          messages: missingMessages(STARTER_SCHEMA, 'fr').map((id) => ({
             id,
             source: english[id],
             target: `${english[id] ?? id} (fr)`,

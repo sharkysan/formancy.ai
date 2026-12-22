@@ -48,8 +48,21 @@ updates:
           - '@angular-devkit/*'
           - ng-packagr
       # Everything else that is not a major. A major comes on its own, because it is
-      # read on its own.
+      # read on its own. What the two groups above hold is named again, to keep it out:
+      # the documentation says a package joins the first group it matches, and when
+      # Dependabot renewed its first pull requests it put them all in here.
       minor-and-patch:
+        exclude-patterns:
+          - eslint
+          - '@eslint/*'
+          - eslint-plugin-*
+          - '@eslint-community/*'
+          - typescript-eslint
+          - '@typescript-eslint/*'
+          - prettier
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - ng-packagr
         update-types:
           - minor
           - patch

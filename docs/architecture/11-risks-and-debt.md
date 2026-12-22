@@ -599,8 +599,8 @@ Whether Dependabot opens a pull request for an advisory is a setting too, "Depen
 security updates", and `.github/dependabot.yml` says nothing of it
 ([0284](../decisions/0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
 Nothing here reads that it is on. Nor is everything it is told of something it can fix:
-GitHub does not document what it does under pnpm with a package only the lockfile names,
-so an alert can stay open with no pull request, and is then found by opening the page.
+under pnpm it opened no pull request for the first two packages only the lockfile names,
+`hono` and `domutils` on 2026-12-22, so such an alert is found by opening the page.
 
 Two are open on 2026-12-22, one of them high: GHSA-hrxw-jjj6-2g2j and GHSA-qm7q-q8h9-jg8q, on
 the DOMPurify 3.4.17 inside monaco-editor 0.58.0, the newest, which the admin and the playground

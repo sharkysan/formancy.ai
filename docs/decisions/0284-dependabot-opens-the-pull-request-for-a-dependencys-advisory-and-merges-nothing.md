@@ -100,6 +100,14 @@ that Dependabot updates a transitive dependency for npm, does not name pnpm, and
 does where a parent pins the vulnerable version. Two packages needed an override here, which it is not
 documented to write. An alert it opens nothing for is still a page somebody has to open.
 
+*Measured since, the same day.* Its first two security updates, for `hono` and `domutils`, opened
+nothing. For `hono`, inside the ranges asked for, pnpm resolved 4.13.28 where the bot had asked for
+4.13.27, and it gave up; for `domutils`, under svgo, it found that "the latest possible version of
+domutils that can be installed is 3.2.2". So under pnpm a transitive advisory is this repository's to
+fix, by `pnpm update` or an override. And it put the lint tools and `ng-packagr`, each in a group of
+their own, into the largest one when it renewed its pull requests, so that group now names what it
+leaves out.
+
 **The image keeps its Alpine.** Dependabot offers a tag that ends as the one here does, `-alpine3.25`,
 so Alpine 3.26 is never offered, and once Node publishes nothing on 3.25 the offers end without a word.
 

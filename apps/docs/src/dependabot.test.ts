@@ -28,7 +28,7 @@ interface Update {
   schedule: { interval: string }
   cooldown?: { 'default-days'?: number }
   'versioning-strategy'?: string
-  groups?: Record<string, { patterns?: string[]; 'update-types'?: string[] }>
+  groups?: Record<string, { patterns?: string[]; 'exclude-patterns'?: string[]; 'update-types'?: string[] }>
   ignore?: { 'dependency-name': string; 'update-types'?: string[]; versions?: string[] }[]
 }
 const updates = (): Update[] => (parse(read('.github', 'dependabot.yml')) as { updates: Update[] }).updates
@@ -108,6 +108,15 @@ describe('what Dependabot is asked to keep up', () => {
     )
 
     expect(together).toEqual(['npm: lint', 'npm: angular'])
+  })
+
+  test('names in the largest group what the others hold, since the first match did not keep it out', () => {
+    // Dependabot documents that a package joins the first group it matches. When it renewed its pull
+    // requests it put ESLint, Prettier and ng-packagr in with fifty others, which their lint findings
+    // then held up (0284).
+    const { 'minor-and-patch': rest, ...others } = updatesOf('npm').groups ?? {}
+
+    expect(rest?.['exclude-patterns']).toEqual(Object.values(others).flatMap(({ patterns = [] }) => patterns))
   })
 
   test('raises no published range that already admits the release', () => {

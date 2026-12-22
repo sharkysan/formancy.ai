@@ -167,6 +167,15 @@
 }
 
 /*
+ * An aside's title stands beside its icon in a flex row, which grows to its longest word: on a phone
+ * 320 pixels wide at twice the text size "deployment" pushed the page 16px sideways, in Chromium on
+ * Linux with Starlight 0.43. A word breaks where there is no room for it.
+ */
+.starlight-aside__title {
+  overflow-wrap: anywhere;
+}
+
+/*
  * The site's selection, 45% of the accent over the page, with a colour for the words and a ground of
  * its own. Left in their own colours, code's were 2.79:1 on it; and laid over what is there, it was
  * a light violet under white words on the current page of a dark sidebar.

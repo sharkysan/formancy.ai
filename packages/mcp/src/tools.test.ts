@@ -441,7 +441,7 @@ describe('proposing an edit to a published form', () => {
     // document's vocabulary.
     expect(data.changes.map((change) => change.kind)).toContain('field.optionRemoved')
     expect(data.severity).toBe('lossy')
-    expect(data.basedOn).toBe(schemaHash(published as never))
+    expect(data.basedOn).toBe(schemaHash(published))
     // One call: the GET. Nothing was published.
     expect((access.fetch as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(1)
   })
