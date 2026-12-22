@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.16.0`.** Everything below is true of that
+**This document describes version `0.16.1`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,7 +17,7 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.16.0`, published to npm under the `@formancy` scope |
+| Package version | `0.16.1`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
 | Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 reads and writes version 7 as 0.15.0 does, so the two read each other's documents |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
@@ -70,7 +70,7 @@ What it does **not** do, and must not be assumed to do:
 | Layer | Requirement |
 |---|---|
 | Runtime (engine, spec, expressions, builder-core) | Any ECMAScript 2023 environment. **No DOM and no Node APIs are used** ([0008](../decisions/0008-layered-packages.md)). `builder-core` additionally uses the ECMA-402 `Intl.PluralRules` and `Intl.ListFormat` for the builder's own words ([0114](../decisions/0114-the-builder-speaks-the-authors-language.md)), and so does `core`'s second entry, `@formancy/core/words`, for the renderers' own words in the form's language ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)); the engine itself does not. `spec`'s `numberSeparators` asks `Intl.NumberFormat` for the separators a locale writes Latin digits with, once per form where the host gives none, and nothing else formats a number through `Intl` but a file's size in the words ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)). Every current browser and the official Node builds carry the locale data; a runtime without data for the builder's or the form's language — Node built with `small-icu` — words counts and joins lists in English, writes numbers with English separators, and says nothing. The separators are the runtime's locale data, not this package's: `de-CH` groups with a straight apostrophe on Node 24.21 (ICU 78.3, CLDR 48.0), and an entry takes the typographic one, U+2019, as the same separator. A rule's `dec` of a number, in spec 7, reads the runtime's shortest text for the double: ECMA-262 requires the fewest digits that read back to it and only recommends the nearest where more than one last digit would do, so that a browser and the server read one double alike rests on that recommendation, which V8 on Node 24.21 follows — the smallest double, which every text from `3e-324` to `7e-324` reads back to, prints as `5e-324` — and which was measured on no other engine ([0255](../decisions/0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md)) |
-| Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). **On Node 26, 26.15.1 or newer**: every 26 before it has CVE-2026-143945, under *Known anomalies*. 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.0 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
+| Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). **On Node 26, 26.15.1 or newer**: every 26 before it has CVE-2026-143945, under *Known anomalies*. 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.1 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
 | Renderer (Angular) | `@angular/core` and `@angular/common` `^22.0.0` (peer dependencies of the renderer and of `@formancy/builder-angular`; `@angular/common` declared from `0.16.0`, under *Known anomalies*), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
 | Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every connection the server writes on asks for `READ COMMITTED` as it starts, which PostgreSQL ranks above a `default_transaction_isolation` set on the server, the database or the role, before or after the server started — measured on 17.11, not on 18 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). The parameter must reach PostgreSQL and nothing may set the level after it: the server asks one connection, once, at start, whether it started at `read committed`, and refuses to start if not, which is what a connection pooler that drops startup parameters it does not know, or a login event trigger that sets the level, leaves. A pooler that refuses such a parameter refuses the server's connections. No pooler was run; the database's or the role's own default kept at `READ COMMITTED` holds whatever a pooler does. A `DATABASE_URL` whose query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one the server's connections ask for is refused before the server connects, by the parameter's name: postgres.js lays an address's parameters over the ones the server's connections set (D19). `0.14.0` asks for the level on none of its connections and starts on either, under *Known anomalies*. Every start replaces the schema's two triggers with `CREATE OR REPLACE TRIGGER`, which PostgreSQL has from 14: a start on a database already made was run on 17.11 and, once and not in CI, on 18.6. A start also refuses a database first made by `0.1.0` whose `forms.access_submit` holds a value other than `authenticated` or `public`, written around the server, naming the forms by path and changing nothing, since it cannot give that column the check a newer database has until the value is corrected — run on 17.11 and, once and not in CI, on 18.6 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md); SAFETY-ANALYSIS D23). From `0.16.0` every start makes the schema behind one advisory lock, on a connection it reserves, and a start begun meanwhile waits for it, so a start needs a session of its own: behind a pooler that hands out a server connection per transaction the lock can be taken on one server connection and released on another, and every later start then waits until the pooler closes the first — not run ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md); SAFETY-ANALYSIS D22) |
@@ -278,8 +278,8 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.16.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.16.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.16.1` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.16.1` fix, so that one still running them knows what it is upgrading away from.
 
 **The published images of `0.15.0` and `0.16.0` run Node 26.15.0, in which JSON somebody sends the
 server can corrupt its memory.** CVE-2026-143945, CVSS 9.8, in every Node 26 before 26.15.1:
@@ -289,9 +289,8 @@ run code in it. The server parses the body of a request with it, on the public r
 is known, so it is reached; a request's size limit does not prevent it, and neither does catching the
 error. What such an attacker could read, change or destroy is whatever the server's process can: every
 stored answer and file, and the credentials in its environment. No formancy code is at fault and none
-works around it. **Replace the container by the next release's, which runs Node 26.15.1**, or build the
-image from a checkout with that base. A host that runs `@formancy/server` from npm on Node 26 moves to
-26.15.1 or newer. Node 22 and 24 are not affected, by the same notice, so an image up to `0.14.0` is
+works around it. Fixed in `0.16.1`, whose image runs Node 26.15.1: **replace a container of either
+release by it.** A host that runs `@formancy/server` from npm on Node 26 moves to 26.15.1 or newer. Node 22 and 24 are not affected, by the same notice, so an image up to `0.14.0` is
 not, and has what the next paragraph says. The server's log does not show whether one was attacked: a
 body it cannot parse is a 400 like any other.
 
@@ -299,8 +298,8 @@ body it cannot parse is a 400 like any other.
 since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node published
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
-assessed. Fixed in `0.15.0`, whose image runs Node 26.15.0 at the digest of its tag's index; a
-host on an earlier image takes it, or builds the image from its checkout with the newer base
+assessed. `0.15.0`'s image has them, on Node 26.15.0, and has the flaw above in their place; a
+host on an earlier image takes `0.16.1`, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -657,7 +656,7 @@ padding. `0.2.0` is the first release to ship `workbench.css`,
 and by its stylesheet dressed a builder button only under `.wb-pane`, its logic panel drawing "Add
 a rule" where no other rule reached; which other buttons each release left bare was not measured
 release by release. Each button keeps its name and does what it says, and nothing a respondent
-sees is affected: the builder is the authoring tool. Fixed in the next release, where the property
+sees is affected: the builder is the authoring tool. Fixed in `0.16.1`, where the property
 panel, the logic panel, the arrangement pane and the dialogs join the rule that dresses the
 builder's later panes, with its hover, disabled state and ring, and that rule weighs nothing, so
 a host's rule about the same button that weighs anything wins over it; one that weighs nothing
@@ -683,7 +682,7 @@ length: 635 ms for 16,000 characters, measured on 2026-12-22 on Node 24 on Windo
 Fastify, which gives it the range a plugin says it needs of Fastify
 (`lib/plugin-utils.js`, read in 5.12.9), so the ranges come from the packages an image is built from
 and none from a request. Fastify asks for `^7.6.0`, so a host installing `@formancy/server` afresh
-from npm resolves the fixed 7.8.6 already. Fixed in the next release, whose lockfile carries it.
+from npm resolves the fixed 7.8.6 already. Fixed in `0.16.1`, whose lockfile carries it.
 
 **Every release through `0.14.0` lets the browser and the server's replay judge one set of answers
 differently, by roads found between 2026-11-22 and 2026-12-12.** Where the two disagree, the
@@ -1427,7 +1426,19 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.15.0
+### Characterised by this document, and new since 0.16.0
+
+`0.16.1` is `0.16.0` on another Node, for a manufacturer: no package, route, setting, table or spec
+version is added or changed, no published range moves, and nothing stored converts.
+
+- **The server's image runs Node 26.15.1 on Alpine 3.25.1**, where `0.16.0`'s runs 26.15.0, which has
+  CVE-2026-143945 (*Known anomalies*). This is the reason for the release.
+- **The image's lockfile carries semver 7.8.6** where it carried 7.8.5 (*Known anomalies*).
+- **`@formancy/themes`' `workbench.css`** dresses every button the builder draws, wherever a host
+  mounts it (*Known anomalies*; SAFETY-ANALYSIS D4a). It is the authoring tool's stylesheet and no
+  respondent sees it.
+
+### Characterised by an earlier version of this document, and new in 0.16.0
 
 `0.16.0` reads and writes `specVersion: "7"`, as `0.15.0` does, so a document moves between the
 two either way and nothing stored converts; no spec version is open. It adds no package and no

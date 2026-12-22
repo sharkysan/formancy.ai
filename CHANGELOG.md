@@ -10,6 +10,19 @@ later.
 
 ## Unreleased
 
+## 0.16.1 — 2026-12-22
+
+**A security release of the server's image, and every deployment of `0.15.0` or `0.16.0` should take it
+now.** Those images run a Node in which a request without a login can take over the server
+(CVE-2026-143945, the first entry below); `0.16.1`'s runs Node 26.15.1. Set
+`FORMANCY_VERSION=v0.16.1` and replace the container: nothing in the database converts, no setting
+changes, and the spec version stays 7. A host that runs `@formancy/server` from npm on its own Node 26
+has to move that Node to 26.15.1 or newer, whatever version of the package it is on.
+
+Of the npm packages, one changes beside its number: `@formancy/themes`, whose `workbench.css` now
+dresses every button the builder draws. The rest of the entries are formancy.ai's site, playground and
+documentation, and how the project is built.
+
 - **Security: the server's image runs Node 26.15.1, for a critical flaw in the Node of the images of
   `0.15.0` and `0.16.0`. Replace a container of either now.** Those run Node 26.15.0, whose
   `JSON.parse` corrupts the process's memory on malformed, deeply nested input: by the Node.js
