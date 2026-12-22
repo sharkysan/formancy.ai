@@ -39,8 +39,8 @@ catalog:
   # peer ranges start at them, so the bound of each range is the version that
   # runs (0134); and Prettier's output can change in any release, which its
   # own documentation gives as the reason to pin one exactly.
-  eslint: 10.13.0
-  prettier: 3.9.10
+  eslint: 10.17.0
+  prettier: 3.10.3
 
 # A version a package's own dependency asks for that has an advisory, where no
 # release of the package asks for a fixed one, or not at the version pinned here.
