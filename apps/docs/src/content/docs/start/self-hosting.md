@@ -41,10 +41,10 @@ curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/compose.pub
 curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/.env.example
 cp .env.example .env          # then follow what it says
 
-FORMANCY_VERSION=v0.15.0 docker compose -f compose.published.yaml up -d
+FORMANCY_VERSION=v0.16.0 docker compose -f compose.published.yaml up -d
 ```
 
-`v0.15.0` is an example: `v0.2.0` is the oldest release with an image, and several sections
+`v0.16.0` is an example: `v0.2.0` is the oldest release with an image, and several sections
 below need `v0.5.0` or newer. Pin the one you want. `FORMANCY_VERSION` has no
 default and compose stops without it, because there is no `latest` tag to fall
 back on. That is deliberate: the
@@ -153,7 +153,7 @@ start making the schema, so two replicas started together take turns rather than
 
 ### Upgrading a database first made by 0.1.0
 
-Its first start of a release after `0.15.0` gives it the check on a form's access that a newer
+Its first start of `0.16.0` or later gives it the check on a form's access that a newer
 database has: every release from `0.2.0` through `0.15.0` let it keep any value written to
 `forms.access_submit` around the server, where a newer database refuses anything but
 `authenticated` and `public`. If a row there holds another value, the start is refused — it throws

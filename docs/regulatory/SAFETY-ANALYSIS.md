@@ -3857,7 +3857,7 @@ in computed values alone, to every part invalid paints on it; nothing asks wheth
 disabled, and in places it does not. In every release from `0.2.0` through `0.15.0` it was drawn
 pixel for pixel as one only invalid in Pop and Blueprint, on or off, and in Dusk when on; Dusk's
 when off differed from one only invalid by its darker well alone, 1.15:1, as disabled alone does,
-and Paper's by its dotted edge, 9 pixels by 2:1. After `0.15.0`, with this hazard's change, Pop's
+and Paper's by its dotted edge, 9 pixels by 2:1. In `0.16.0`, with this hazard's change, Pop's
 and Dusk's show disabled when on, by 262 and 499 pixels by 2:1, and Blueprint's, on or off, and
 Pop's when off are still drawn as one only invalid. Measured in Chromium on the playground's switch
 against each release's stylesheets and against those of the change that made a checkbox or radio
@@ -5192,7 +5192,7 @@ connection closed takes its lock with it at once. Read from PostgreSQL's documen
 
 *How it arises:* a database first made by `0.1.0` has `forms.access_submit` with no check, and every
 release from `0.2.0` through `0.15.0` kept whatever was written there around the server — by hand, by
-a migration, by a fixture — such as `'Public'` (C2). The first start of a release after `0.15.0`
+a migration, by a fixture — such as `'Public'` (C2). The first start of `0.16.0` or later
 gives the column the check a newer database has, which refuses that row, and the start is refused:
 its replica serves nobody.
 

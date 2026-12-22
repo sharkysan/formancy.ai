@@ -120,7 +120,7 @@ is refused `422`, `unknown_file`, until it is uploaded again
 ([files](/docs/concepts/files/#four-states-and-one-rule)). The refusal is under `_files`, which
 is no field's path, so the renderers show it beside no field.
 
-Until 0.15.0 a draft held nothing: an uploaded file was collected a day after it was offered,
+Through 0.15.0 a draft held nothing: an uploaded file was collected a day after it was offered,
 saved draft or not, and a draft resumed after that showed the file and was refused on sending.
 
 So a page holds two tokens once a draft starts, and **sends the draft's**:
