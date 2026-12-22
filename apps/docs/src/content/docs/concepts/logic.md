@@ -7,7 +7,7 @@ Behaviour lives in the `logic` section as a flat list of rules. Each names the
 field it applies to; order does not matter, because evaluation order comes from
 what depends on what.
 
-```jsonc
+```jsonc wrap=false
 {
   "logic": {
     "rules": [

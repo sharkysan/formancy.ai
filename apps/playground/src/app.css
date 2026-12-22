@@ -311,8 +311,14 @@ body {
   color: var(--text);
 }
 
-/* The way out, into the source. */
-.repo {
+/* The ways out, to the documentation and into the source. */
+.ways-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.way-out {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text);
@@ -324,7 +330,7 @@ body {
   background: rgb(255 255 255 / 4%);
 }
 
-.repo:hover {
+.way-out:hover {
   border-color: var(--client);
 }
 
@@ -1051,9 +1057,9 @@ formancy-playground-suggestions {
     display: none;
   }
 
-  /* Two rows: the way back, the title and the way out on the first; the
+  /* Two rows: the way back, the title and the ways out on the first; the
      switchers below them. */
-  .repo {
+  .ways-out {
     margin-inline-start: auto;
   }
 
@@ -1210,7 +1216,7 @@ formancy-playground-suggestions {
 /* Phone width: "GitHub" is enough to see; the whole name is still what a
    screen reader says, because the words are clipped rather than removed. */
 @media (max-width: 30rem) {
-  .repo .long {
+  .way-out .long {
     position: absolute;
     width: 1px;
     height: 1px;

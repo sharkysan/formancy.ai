@@ -378,9 +378,18 @@ importers:
 
   apps/docs:
     dependencies:
+      '@astrojs/markdown-satteri':
+        specifier: ^0.4.1
+        version: 0.4.1
       '@astrojs/starlight':
         specifier: ^0.42.2
         version: 0.42.2(astro@7.3.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(@types/node@22.20.3)(less@4.9.1(supports-color@7.2.0))(sass-embedded@1.108.2)(sass@1.104.1)(yaml@2.9.1))(supports-color@7.2.0)(typescript@6.0.3)
+      '@fontsource/ibm-plex-mono':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/ibm-plex-sans':
+        specifier: ^5.3.0
+        version: 5.3.0
       astro:
         specifier: ^7.3.3
         version: 7.3.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(@types/node@22.20.3)(less@4.9.1(supports-color@7.2.0))(sass-embedded@1.108.2)(sass@1.104.1)(yaml@2.9.1)

@@ -102,6 +102,31 @@ later.
   the 80ms fade, and the frame or two it takes to start, can pass a line under it while it fades.
   It is on screen for a fifth to a half of the page where it was on nearly all of it
   ([0282](docs/decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)).
+- **Changed, on formancy.ai: the documentation looks like the site it belongs to, and reads on a
+  phone and at twice the text size.** It was in its framework's own blue and the reader's own
+  sans-serif, one click from a site and a playground that share a shell. It takes the site's violet,
+  darkened in the light theme so that a link is 6.59:1 on white, and IBM Plex Sans and Mono, served
+  from its own origin; light and dark still follow the reader's machine. And, measured on
+  2026-12-22 against the build before it:
+  - a table wider than the screen scrolls in a box with a shadow at the edge it runs past, a name
+    from its heading and a place in the tab order, and is still a table to a screen reader; the
+    self-hosting page's environment table was 573 pixels in a phone's 343 with nothing to say so;
+  - with the text at twice its size the column keeps 437 pixels or more beside a sidebar, where it
+    was 137 wide at 801 pixels and nothing at all at 1153 and 1280, and the header's controls stay
+    in the window;
+  - the home page says what formancy is on its first screen, where that began 2,155 pixels down a
+    phone: its status is one paragraph, and the release each spec version needs and what the server
+    has follow the introduction, every fact kept;
+  - code wraps instead of scrolling sideways, but for two blocks whose columns only line up unwrapped;
+  - the documentation links the playground, in its header and in a phone's menu, and the playground
+    the documentation, for which its header is a row taller on a phone from 375 pixels;
+  - passing the pointer over a link to the rest of the site no longer logs an error: the page
+    behind it was prefetched, which the documentation's own policy refuses. And on a phone the
+    header's link home has its name, where a screen reader found an empty link.
+
+  `scripts/docs-browser-test.mjs`, new in `pnpm test:browser`, reads each of these in Chromium. A page
+  loads 60 to 99 KiB of faces where it loaded none
+  ([0283](docs/decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).
 - **Fixed: the browser gate's sideways checks read the page before it had moved.** They scrolled
   with `scrollLeft` under the site's `scroll-behavior: smooth` and read the position back at once,
   so the landing page that slid 188 to 209 pixels at 1280 read 0. They scroll instantly now, and

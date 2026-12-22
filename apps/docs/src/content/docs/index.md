@@ -5,22 +5,41 @@ description: A visual form builder for Angular and React. Conditional fields, va
 
 :::caution[Status: beta, version 0.16.0]
 formancy is beta software: **every spec version is frozen; the package APIs are not.**
+:::
 
-`specVersion: "7"` — the newest, with the `suggest` and `offered` rule kinds, a sourced list's
-`optionsReads`, a `number` field's `grouping` and `decimals`, and in a rule `dec` of a number,
-rounding modes, `roundSignificant` and `hasRole` — needs `0.15.0` or newer.
-`specVersion: "6"` — with a `time` or `datetime` field's `precision` — needs
-`0.14.0` or newer.
-`specVersion: "5"` — with a field's `description`, `autocomplete`, `placeholder`
-and `default`, a choice's `shuffle`, an option's `exclusive` and `keepPlace` and a rule's
-`message` — needs `0.8.0` or newer.
-`specVersion: "4"` — with the `ranking` and `matrix` field types, the `rating`
-and `slider` widgets and the `step` and `mask` properties — needs `0.4.0` or newer.
-`specVersion: "3"` — the first with `signature`, the tag picker and the `check` and
-`skip` rules — needs `0.3.0` or newer.
-`specVersion: "2"` needs `0.2.0` or newer. `0.1.0` predates spec versioning entirely: its schema pins `"specVersion"` to
-`{ "const": "1" }`, so it does not merely ignore a newer document, it refuses it. Write
-the version your installed packages actually speak, which is what the
+formancy is a modern, self-hostable form platform for React and Angular. It is
+three things that are usually sold separately:
+
+- **A headless form engine** (`@formancy/core`) that compiles a form document —
+  fields, conditional logic, computed values, validation — into one reactive
+  evaluation graph.
+- **Native renderers** for React (`@formancy/react`) and Angular
+  (`@formancy/angular`), which are thin bindings over the same engine: hooks and
+  `useSyncExternalStore` on one side, signals on the other, identical behaviour
+  on both.
+- **A self-hostable backend** (`@formancy/server`), a Fastify + Postgres service
+  that publishes form versions, replays every submission through the same
+  engine, and exports the results.
+
+## What beta means here
+
+The release each spec version needs:
+
+- `specVersion: "7"` — the newest, with the `suggest` and `offered` rule kinds, a sourced list's
+  `optionsReads`, a `number` field's `grouping` and `decimals`, and in a rule `dec` of a number,
+  rounding modes, `roundSignificant` and `hasRole` — needs `0.15.0` or newer.
+- `specVersion: "6"` — with a `time` or `datetime` field's `precision` — needs `0.14.0` or newer.
+- `specVersion: "5"` — with a field's `description`, `autocomplete`, `placeholder`
+  and `default`, a choice's `shuffle`, an option's `exclusive` and `keepPlace` and a rule's
+  `message` — needs `0.8.0` or newer.
+- `specVersion: "4"` — with the `ranking` and `matrix` field types, the `rating`
+  and `slider` widgets and the `step` and `mask` properties — needs `0.4.0` or newer.
+- `specVersion: "3"` — the first with `signature`, the tag picker and the `check` and
+  `skip` rules — needs `0.3.0` or newer.
+- `specVersion: "2"` needs `0.2.0` or newer. `0.1.0` predates spec versioning entirely: its schema pins `"specVersion"` to
+  `{ "const": "1" }`, so it does not merely ignore a newer document, it refuses it.
+
+Write the version your installed packages actually speak, which is what the
 [React](/docs/start/react/) and [Angular](/docs/start/angular/) quickstarts say.
 
 **Every version only adds**, so an older document still validates, save one that keys a field
@@ -38,22 +57,7 @@ origin allowlist, audit logging, drafts that carry their own key, and an opt-in
 proof-of-work challenge for anonymous submissions, and it scans every upload before keeping it
 when the deployment runs ClamAV. Every form is handed out with a token, so that a response sent
 twice is stored once. Its request log says which route answered what and what was thrown, and
-has no field for an answer or a credential. Do not deploy it anywhere public yet.
-:::
-
-formancy is a modern, self-hostable form platform for React and Angular. It is
-three things that are usually sold separately:
-
-- **A headless form engine** (`@formancy/core`) that compiles a form document —
-  fields, conditional logic, computed values, validation — into one reactive
-  evaluation graph.
-- **Native renderers** for React (`@formancy/react`) and Angular
-  (`@formancy/angular`), which are thin bindings over the same engine: hooks and
-  `useSyncExternalStore` on one side, signals on the other, identical behaviour
-  on both.
-- **A self-hostable backend** (`@formancy/server`), a Fastify + Postgres service
-  that publishes form versions, replays every submission through the same
-  engine, and exports the results.
+has no field for an answer or a credential. **Do not deploy it anywhere public yet.**
 
 ## The three commitments
 

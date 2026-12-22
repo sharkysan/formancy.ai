@@ -241,6 +241,17 @@ until the focus leaves, since stepping aside would drop the focus to the body. A
 is on screen less**: a fifth to a half of the steps of the gate's reading, measured on
 2026-12-22, where it was on nearly every step; it is not drawn below 62rem at all.
 
+**The documentation leans on Starlight's class names, and shifts where a font is missing.** Its
+stylesheet names Starlight's header, search button, content and sidebar, which are not an interface
+Starlight promises, so an update can leave a rule matching nothing; `scripts/docs-browser-test.mjs`
+reads what each rule is for, at the widths and on the pages it opens and no others. Its faces are
+measured like the site's and not gated: 0.04 of layout shift at most in seven runs of eight on
+2026-12-22 and 0.11 in the eighth, on a machine with Arial and Consolas to stand in for them; one
+with neither, as an Android phone, shifts by more, which nobody has measured there. And "On this
+page" comes before the article in the tab order on a wide screen, as Starlight has it, since the same
+component is the bar at the top of a phone
+([0283](../decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).
+
 ## 11.3 Accepted architectural risks
 
 These are not debt. They are consequences of decisions that were made with the

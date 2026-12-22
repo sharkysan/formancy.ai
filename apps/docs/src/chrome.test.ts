@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
@@ -30,6 +30,12 @@ const repo = join(here, '..', '..', '..')
 
 const config = (): string => readFileSync(join(repo, 'apps', 'docs', 'astro.config.mjs'), 'utf8')
 
+/** What a component renders: everything after its frontmatter fence, so that prose about the markup is not read as the markup. */
+const template = (name: string): string => {
+  const component = readFileSync(join(here, 'components', name), 'utf8')
+  return component.slice(component.indexOf('---', 3) + 3)
+}
+
 describe('the documentation has a way out of itself', () => {
   test('links to the repository the manifests name, rather than to a URL typed twice', () => {
     // Derived: the address comes from a published manifest, so a repository that
@@ -47,19 +53,42 @@ describe('the documentation has a way out of itself', () => {
     // The whole defect in one assertion. Starlight points its own title at the
     // docs root, so a header link is not the same thing as a way out: this fails
     // if the home link ever becomes another path under `/docs`.
-    const component = readFileSync(join(repo, 'apps', 'docs', 'src', 'components', 'SiteTitle.astro'), 'utf8')
     // The TEMPLATE, which is everything after the frontmatter fence. Written
     // against the whole file this read the doc comment above it — which quotes
     // the markup being replaced, `<a href="/docs/">`, and so failed on prose
     // describing the defect rather than on the defect.
-    const template = component.slice(component.indexOf('---', 3) + 3)
+    const title = template('SiteTitle.astro')
 
     // Two plain facts about the template rather than a parse of it. The home link
     // is an expression — one origin in production, two servers in development —
     // so there is no literal to compare; what there is, is that nothing in the
     // markup points back inside the documentation.
-    expect(template).toMatch(/href=/)
-    expect(template).not.toContain('/docs')
+    expect(title).toMatch(/href=/)
+    expect(title).not.toContain('/docs')
+  })
+
+  test('and no link a component draws is prefetched, because the policy refuses what is outside', () => {
+    // Every override here exists to lead out of `/docs/`, and Astro fetches a page of the same
+    // origin once the pointer rests on its link, which the documentation's policy refuses: passing
+    // over the way home logged an error each time (0283). Of every component, so that the next link
+    // out cannot be added without it; the ones in the text are `markdown-plugins.test.ts`'s.
+    const links = readdirSync(join(here, 'components'))
+      .filter((name) => name.endsWith('.astro'))
+      .flatMap((name) => (template(name).match(/<a\s[^>]*>/g) ?? []).map((tag) => ({ name, tag })))
+
+    expect(links.map(({ name }) => name)).toEqual(expect.arrayContaining(['SiteTitle.astro', 'SocialIcons.astro']))
+    expect(links.filter(({ tag }) => !tag.includes('data-astro-prefetch="false"'))).toEqual([])
+  })
+
+  test('and the playground is one of them, drawn before the icons Starlight still draws', () => {
+    // The documentation described a builder it had no link to: the playground was reached by going
+    // home first. `SocialIcons` is the one place Starlight renders both in the header and in a
+    // phone's menu, and the icons stay its own, from `social` in the config, so an icon added
+    // there still appears.
+    const icons = template('SocialIcons.astro')
+
+    expect(icons).toMatch(/Playground\s*<\/a>[\s\S]*<Default\s*\/>/)
+    expect(config()).toMatch(/SocialIcons: '\.\/src\/components\/SocialIcons\.astro'/)
   })
 
   test('and it is wired in, because a component nothing renders is a file', () => {

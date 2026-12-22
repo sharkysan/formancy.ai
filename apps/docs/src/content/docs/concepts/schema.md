@@ -453,7 +453,7 @@ leaves out each field, group and list on the page unless it says `false`
 
 Beyond `required`, the model carries the checks that need no expression:
 
-```jsonc
+```jsonc wrap=false
 { "key": "qty",   "type": "number", "min": 1, "max": 100 }
 { "key": "name",  "type": "text",   "minLength": 2, "maxLength": 50 }
 { "key": "code",  "type": "text",   "pattern": "[A-Z]{3}" }

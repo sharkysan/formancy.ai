@@ -558,6 +558,14 @@ host decides in a file of its own ([0133](../decisions/0133-the-angular-starter-
 and the rest of the page dressed in Material's tokens by its own stylesheet
 ([0142](../decisions/0142-the-angular-starter-is-dressed-in-materials-tokens.md)).
 
+The documentation is Starlight's structure in the site's accent and faces. `src/styles/docs.css`
+is everything it changes of the look; `src/components` overrides two of Starlight's components, the
+title, which leads to the site, and the icons beside it, which gain the playground; and
+`src/markdown-plugins.ts` is what the build does to the Markdown, every table put in a named box
+that scrolls and every link to the rest of the site kept from being prefetched, which the
+documentation's policy would refuse. The playground's header links the documentation back
+([0283](../decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).
+
 The playground carries **two** demo documents and the pair is the unit that is
 held to covering the format. One is flat — every field type minus the two that
 nest, so every control is visible at once — and a flat form cannot show a

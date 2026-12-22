@@ -163,6 +163,17 @@ describe('the page', () => {
     expect(link.getAttribute('href')).toBe('http://localhost:4384/')
   })
 
+  test('has a way to the documentation, for whoever wants to know what a property does', () => {
+    render(<App />)
+
+    // The documentation and the playground each led only home, so the page that
+    // explains a property and the one that shows it were two links apart (0283).
+    // Absolute in development for the same reason: Astro serves it on a port of
+    // its own, under the base it has in production.
+    const link = screen.getByRole('link', { name: 'Documentation' })
+    expect(link.getAttribute('href')).toBe('http://localhost:4321/docs/')
+  })
+
   test('on a narrow screen, one pane is shown at a time, and the form first', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
