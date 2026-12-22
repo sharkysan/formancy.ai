@@ -1,0 +1,33 @@
+---
+/**
+ * The way to the playground, before the icons Starlight draws from `social` in the config.
+ *
+ * Starlight renders `SocialIcons` in two places, the header on a wide screen and the foot of the
+ * menu on a phone, so one override puts the link in both. The icons are still its own component:
+ * nothing about them is repeated here.
+ *
+ * Two servers in development and one origin in production, as `SiteTitle.astro` says.
+ */
+import Default from '@astrojs/starlight/components/SocialIcons.astro'
+
+const playground = import.meta.env.DEV ? 'http://localhost:4381/' : 'https://formancy.ai/playground/'
+---
+
+<a class="playground" href={playground} data-astro-prefetch="false">Playground</a>
+<Default />
+
+<style>
+  .playground {
+    /* The icons' own padding and pull, so the ring and the spacing beside them are theirs. */
+    padding: 0.5em;
+    margin: -0.5em;
+    color: var(--sl-color-gray-1);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+  }
+
+  .playground:hover {
+    color: var(--sl-color-white);
+    text-decoration: underline;
+  }
+</style>

@@ -1,14 +1,23 @@
 // @ts-check
+import { satteri } from '@astrojs/markdown-satteri'
 import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
+import { linksOutOf, scrollingTables } from './src/markdown-plugins.ts'
+
+const site = 'https://formancy.ai'
+const base = '/docs'
 
 export default defineConfig({
   // Where these pages actually live. formancy.ai is one static deployment: the
   // landing page at `/`, the playground at `/playground/`, these at `/docs/`.
   // Without `base` every link Starlight generates points at the landing page's
   // root, and without `site` the sitemap is silently skipped.
-  site: 'https://formancy.ai',
-  base: '/docs',
+  site,
+  base,
+  // Every table in a box that scrolls, and no link out of these pages prefetched (0283). The build
+  // is run with `--force`: Astro keeps the pages it rendered in `node_modules/.astro`, and a change to
+  // `expressiveCode` below left them as they were, so a check read the pages from before it.
+  markdown: { processor: satteri({ hastPlugins: [scrollingTables, linksOutOf({ site, base })] }) },
   integrations: [
     starlight({
       title: 'formancy.ai',
@@ -18,7 +27,14 @@ export default defineConfig({
       // were already on. These pages are a third of formancy.ai and had no way
       // back to the other two, or to the repository, on exactly the pages where
       // somebody is still deciding whether to use any of it.
-      components: { SiteTitle: './src/components/SiteTitle.astro' },
+      // `SocialIcons` adds the playground, before the icons below.
+      components: { SiteTitle: './src/components/SiteTitle.astro', SocialIcons: './src/components/SocialIcons.astro' },
+      // The site's accent and faces, and what a table and twice the text size need (0283).
+      customCss: ['./src/styles/docs.css'],
+      // An example is read whole rather than scrolled line by line, its wrapped lines two columns in
+      // from their first, so that a command broken in two is not read as two commands. One whose
+      // columns only line up unwrapped says `wrap=false` in its fence.
+      expressiveCode: { defaultProps: { wrap: true, preserveIndent: true, hangingIndent: 2 } },
       social: [
         {
           icon: 'github',

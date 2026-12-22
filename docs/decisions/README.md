@@ -215,7 +215,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0099](0099-coverage-is-reported-per-package-and-never-gated.md) | Coverage is reported per package, and gated nowhere | accepted |
 | [0100](0100-a-pane-boundary-is-dragged.md) | A pane boundary is dragged, and the row's template is a custom property | accepted |
 | [0101](0101-a-control-is-operable-without-a-theme.md) | A control owns what it needs in order to work; a theme owns how it looks | accepted |
-| [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md) | What jsdom cannot represent is checked in a real browser, and not with screenshots | accepted; its *not screenshots* narrowed by 0277, which reads pixels against a number or a picture of the same run, and never against a kept baseline; extended by 0281, whose module reads the site's layout |
+| [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md) | What jsdom cannot represent is checked in a real browser, and not with screenshots | accepted; its *not screenshots* narrowed by 0277, which reads pixels against a number or a picture of the same run, and never against a kept baseline; extended by 0281, whose module reads the site's layout, and by 0283, whose module reads the documentation's |
 | [0103](0103-a-theme-editor-edits-what-a-theme-declares.md) | A theme editor edits what a theme declares, discovered from its stylesheet | accepted |
 | [0104](0104-spec-4-opens-with-a-widget-not-a-type.md) | Spec 4 opens with two widgets and a property, not a type | accepted |
 | [0105](0105-templates-are-documents-with-examples.md) | Keep templates as documents with executable examples and an independent gallery | accepted |
@@ -267,7 +267,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0151](0151-a-group-placed-whole-is-drawn-as-its-fields.md) | A group placed whole is drawn as its fields | accepted |
 | [0152](0152-a-merged-branch-is-deleted.md) | A merged branch is deleted | accepted |
 | [0153](0153-a-file-is-received-by-one-request-at-a-time.md) | A file is received by one request at a time | accepted |
-| [0154](0154-the-website-makes-no-request-to-any-other-site.md) | The website makes no request to any other site, and a browser gate says so | accepted; extended by 0234 |
+| [0154](0154-the-website-makes-no-request-to-any-other-site.md) | The website makes no request to any other site, and a browser gate says so | accepted; extended by 0234, and by 0283, which gives the documentation faces of its own |
 | [0155](0155-the-object-store-is-timed-on-its-silence.md) | The object store is timed on its silence, not on the whole request | accepted |
 | [0156](0156-a-proxy-is-trusted-by-its-address.md) | A proxy is trusted by its address, and by nothing else | accepted |
 | [0157](0157-a-models-turn-can-be-stopped.md) | A model's turn can be stopped, and an unreachable model is not a document that failed | accepted; the playground’s stand-in dialog superseded by 0160; a pane going away stopping a run the host holds superseded in part by 0163 |
@@ -383,3 +383,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0278](0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md) | A product page's release is read from its file here, and the page formancy.ai serves only where it can be read | accepted |
 | [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md) | A change of a form's access is audited with what it replaced, in the same commit | accepted |
 | [0281](0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md) | The site's pages share one shell, one content edge and one spacing scale | accepted |
+| [0283](0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md) | The documentation takes the site's accent and faces, and a wide table scrolls in a named box | accepted |

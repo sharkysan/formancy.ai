@@ -311,8 +311,16 @@ body {
   color: var(--text);
 }
 
-/* The way out, into the source. */
-.repo {
+/* The ways out, to the documentation and into the source. On the header's first row, with the way
+   back: after the selects they took a third row from every window under 1,204 pixels. */
+.ways-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.way-out {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text);
@@ -324,7 +332,7 @@ body {
   background: rgb(255 255 255 / 4%);
 }
 
-.repo:hover {
+.way-out:hover {
   border-color: var(--client);
 }
 
@@ -1051,12 +1059,6 @@ formancy-playground-suggestions {
     display: none;
   }
 
-  /* Two rows: the way back, the title and the way out on the first; the
-     switchers below them. */
-  .repo {
-    margin-inline-start: auto;
-  }
-
   /*
    * As many columns as fit, rather than a number.
    *
@@ -1081,7 +1083,6 @@ formancy-playground-suggestions {
    * below it then share whatever is left, however many of them there are.
    */
   .controls {
-    order: 1;
     display: flex;
     flex-wrap: wrap;
     width: 100%;
@@ -1210,7 +1211,7 @@ formancy-playground-suggestions {
 /* Phone width: "GitHub" is enough to see; the whole name is still what a
    screen reader says, because the words are clipped rather than removed. */
 @media (max-width: 30rem) {
-  .repo .long {
+  .way-out .long {
     position: absolute;
     width: 1px;
     height: 1px;

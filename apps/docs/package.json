@@ -7,13 +7,16 @@
     "predev": "node scripts/generate-spec-reference.mjs",
     "dev": "astro dev",
     "prebuild": "node scripts/generate-spec-reference.mjs",
-    "build": "astro build",
+    "build": "astro build --force",
     "test": "vitest run",
     "typecheck": "astro sync && tsc --noEmit",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.1",
     "@astrojs/starlight": "^0.42.2",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
     "astro": "^7.3.3"
   },
   "devDependencies": {

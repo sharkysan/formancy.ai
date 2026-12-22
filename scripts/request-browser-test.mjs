@@ -94,7 +94,7 @@ const PAGES = [
     clipboard: true,
   },
   // A page with code on it, which is where a documentation theme reaches for a highlighter.
-  { path: '/docs/start/react/', settle: scrollThrough, ownFaces: false },
+  { path: '/docs/start/react/', settle: scrollThrough, ownFaces: true },
 ]
 
 /** Down the page and back, so whatever loads lazily near the viewport has been asked for. */

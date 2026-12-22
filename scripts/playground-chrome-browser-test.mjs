@@ -266,6 +266,28 @@ export async function checkPlaygroundChrome(browser, url, check) {
   )
 
   /*
+   * The header is two rows beside the panes, its links on the first: they are drawn in what the
+   * window has left, so a third row is taken from every pane at once, 39px of a laptop's window.
+   * After the selects, the one link took it in every window under 1,075 pixels, and a second would
+   * have in every one under 1,204 (0283).
+   */
+  for (const width of [1025, 1180]) {
+    const headed = await browser.newPage({ viewport: { width, height: 800 } })
+    try {
+      await headed.goto(url, { waitUntil: 'load' })
+      await headed.evaluate(() => document.fonts.ready)
+      // A row by its middle, since what stands on one is centred on it and differs in height.
+      const tall = await headed.locator('.bar > *').evaluateAll((all) => {
+        const middles = all.filter((part) => part.checkVisibility()).map((part) => part.getBoundingClientRect())
+        return new Set(middles.map(({ top, bottom }) => Math.round((top + bottom) / 8))).size
+      })
+      check(`the playground's header is two rows at ${String(width)}px`, tall === 2 ? null : `it is ${String(tall)}`)
+    } finally {
+      await headed.close()
+    }
+  }
+
+  /*
    * The three panes side by side, from the narrowest window they are drawn in. The breakpoint is in
    * the browser's rem, which a root font of 200% — how a reader's larger text reaches the page —
    * does not move, and the panes' minimums were in the page's rem, which it doubles: at 1280px they

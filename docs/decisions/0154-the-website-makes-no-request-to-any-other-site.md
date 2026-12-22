@@ -1,6 +1,8 @@
 # 0154 — The website makes no request to any other site, and a browser gate says so
 
-- **Status:** accepted; extended by [0234](0234-the-website-is-served-under-a-policy-for-each-section.md)
+- **Status:** accepted; extended by [0234](0234-the-website-is-served-under-a-policy-for-each-section.md),
+  and by [0283](0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md),
+  which gives the documentation faces of its own
 - **Date:** 2026-10-09
 - **Extends:** [0142](0142-the-angular-starter-is-dressed-in-materials-tokens.md), which had the
   starter load Roboto itself for this reason and left the rest of the site as it was;

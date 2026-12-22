@@ -90,6 +90,9 @@ const REPO = 'https://github.com/sharkysan/formancy.ai'
  */
 const SITE = import.meta.env.DEV ? 'http://localhost:4384/' : '/'
 
+/** The documentation, for the same reason: `/docs/` in production, Astro's own server in development. */
+const DOCS = import.meta.env.DEV ? 'http://localhost:4321/docs/' : '/docs/'
+
 export function App() {
   const [demo, setDemo] = useState(() => initialDemo(window.location.search).id)
   const [source, setSource] = useState(() => JSON.stringify(initialDemo(window.location.search).schema, null, 2))
@@ -246,6 +249,19 @@ export function App() {
         <h1>Playground</h1>
         <span className="note">Edit the schema; the form and the engine follow.</span>
 
+        <div className="ways-out">
+          <a className="way-out" href={DOCS}>
+            Documentation
+          </a>
+          <a className="way-out" href={REPO} rel="noreferrer noopener">
+            {/* Named, not an unlabelled icon: "GitHub" alone says which site,
+                not which repository, and this page is the first thing anyone
+                evaluating the project sees. On a phone the first two words are
+                hidden visually and still read out. */}
+            <span className="long">formancy.ai on </span>GitHub
+          </a>
+        </div>
+
         <div className="controls">
           <label className="switcher">
             Demo
@@ -294,14 +310,6 @@ export function App() {
             </select>
           </label>
         </div>
-
-        <a className="repo" href={REPO} rel="noreferrer noopener">
-          {/* Named, not an unlabelled icon: "GitHub" alone says which site,
-              not which repository, and this page is the first thing anyone
-              evaluating the project sees. On a phone the first two words are
-              hidden visually and still read out. */}
-          <span className="long">formancy.ai on </span>GitHub
-        </a>
       </header>
 
       <nav className="show" aria-label="Pane">
