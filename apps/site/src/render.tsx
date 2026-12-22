@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { AngularBuilderPage } from './angular-builder-page.js'
 import { App } from './app.js'
+import { LegalNotice, PrivacyNotice } from './notices.js'
 import { ProductPage } from './product-page.js'
 import { PRODUCTS, productOf } from './products/all.js'
 import { TemplateGallery } from './template-gallery.js'
@@ -31,12 +32,13 @@ export interface StaticPage {
   /**
    * The page, as its entry hands it to `mount` too. Written twice, here and in the entry, by
    * convention: a prop given in one and not the other renders another tree, which the browser
-   * gate finds in the page's text and elements and nothing finds in an attribute alone.
+   * gate finds in the page's text and elements and nothing finds in an attribute alone. The two
+   * notices have no entry and no script: what is rendered here is the whole page.
    */
   readonly element: () => ReactElement
 }
 
-/** Every page `prerender.mjs` renders, the landing page first and the product pages in the order the footer links the modules. */
+/** Every page `prerender.mjs` renders, the landing page first, the product pages in the order the footer links the modules, and the two notices last. */
 export const STATIC_PAGES: readonly StaticPage[] = [
   { page: '', root: '<div id="root"></div>', element: () => <App /> },
   { page: 'templates', root: '<div id="root"></div>', element: () => <TemplateGallery /> },
@@ -46,6 +48,9 @@ export const STATIC_PAGES: readonly StaticPage[] = [
     root: `<div id="root" data-product="${id}"></div>`,
     element: () => <ProductPage product={productOf(id)} />,
   })),
+  // Static, with no script to take them over, so a root of their own (`notices.tsx`).
+  { page: 'legal', root: '<div id="notice"></div>', element: () => <LegalNotice /> },
+  { page: 'privacy', root: '<div id="notice"></div>', element: () => <PrivacyNotice /> },
 ]
 
 /** A page's markup, for inside its root: the tree `mount` hydrates, `<StrictMode>` and all. */

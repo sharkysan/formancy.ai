@@ -71,13 +71,15 @@ record whose only enforcement is "we remember" says so plainly.
 | [0001](0001-purpose-built-spec.md) | Write a new schema spec rather than adopt form.io's | accepted |
 | [0002](0002-apache-2-0.md) | Apache-2.0 for everything, no dual licensing | accepted |
 | [0003](0003-open-core-line.md) | Give away the engine, sell operating the platform | accepted; its sold list as only operating the platform, and its "nothing to buy", superseded in part by 0179 |
-| [0179](0179-the-paid-modules-are-named-as-not-free.md) | Two modules built on formancy are sold, and the landing page names them as not free | accepted; extended by 0241, which links them from every page's footer as well, and by 0242, which gives each a product page and a card on the landing page, and by 0275, which names them right after the README's pitch and links only their product pages from there |
+| [0179](0179-the-paid-modules-are-named-as-not-free.md) | Two modules built on formancy are sold, and the landing page names them as not free | accepted; extended by 0241, which links them from every page's footer as well, and by 0242, which gives each a product page and a card on the landing page, and by 0275, which names them right after the README's pitch and links only their product pages from there; its licence section's list of the modules superseded in part by 0280, which keeps the section's paragraph and shows the modules once, as the cards |
 | [0180](0180-formancy-health-is-named-before-its-first-release.md) | Formancy Health is named beside the other paid modules, before its first release | accepted |
-| [0241](0241-the-sitemaps-name-the-paid-modules-pages-and-every-pages-footer-links-them.md) | The sitemaps name the paid modules' pages, and every page's footer links them, from one list | accepted; extended by 0242, whose footer links each module to its product page, and whose bar has one link to the modules that names none of them |
-| [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md) | Each paid module has a product page on formancy.ai, sent as static HTML, and the landing page shows what each makes | accepted; extended by 0243, which sends the landing page, the templates gallery and the Angular page as static HTML by the same step; Report's example with its QR-bill's code undrawn superseded in part by 0244; the product pages' *What it does not do yet* superseded in part by 0245; each page dated by its own reading, and the release it names checked daily, by 0273 |
+| [0241](0241-the-sitemaps-name-the-paid-modules-pages-and-every-pages-footer-links-them.md) | The sitemaps name the paid modules' pages, and every page's footer links them, from one list | accepted; extended by 0242, whose footer links each module to its product page, and whose bar has one link to the modules that names none of them; amended by 0280, after which the footer's and the cards' are the landing page's only links to a module |
+| [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md) | Each paid module has a product page on formancy.ai, sent as static HTML, and the landing page shows what each makes | accepted; extended by 0243, which sends the landing page, the templates gallery and the Angular page as static HTML by the same step; Report's example with its QR-bill's code undrawn superseded in part by 0244; the product pages' *What it does not do yet* superseded in part by 0245; each page dated by its own reading, and the release it names checked daily, by 0273; its product page's *What it makes* and *Status* as parts of their own superseded in part by 0280, which puts the example beside the words in the hero and the status in its offer |
 | [0244](0244-reports-example-draws-its-samples-own-swiss-qr-code-encoded-as-report-encodes-it.md) | Formancy Report's example draws its sample's own Swiss QR Code, encoded as Report encodes it | accepted |
-| [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md) | A product page says what its module makes and does, and leaves what it does not do yet to the module's own pages | accepted |
+| [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md) | A product page says what its module makes and does, and leaves what it does not do yet to the module's own pages | accepted; its *Status* across the page amended by 0280, which puts it in the hero's offer |
 | [0275](0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md) | The README names the paid modules right after its pitch, and sends a buyer only to their product pages | accepted |
+| [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
+| [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | accepted |
 
 ### Architecture
 
@@ -143,7 +145,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0050](0050-arrange-in-two-places.md) | Edit the arrangement in two places, over one document | accepted |
 | [0051](0051-spec-2-adds-types.md) | Spec 2 adds field types; spec 1 documents keep working | accepted |
 | [0052](0052-richtext-is-not-html.md) | A formatted-text answer is not HTML | accepted |
-| [0053](0053-the-page-is-the-product.md) | The landing page renders a real form, and no effect is load-bearing | accepted |
+| [0053](0053-the-page-is-the-product.md) | The landing page renders a real form, and no effect is load-bearing | accepted; extended by 0282, which takes the last lane off and has the running submission step aside instead |
 
 ### Verification
 
@@ -213,7 +215,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0099](0099-coverage-is-reported-per-package-and-never-gated.md) | Coverage is reported per package, and gated nowhere | accepted |
 | [0100](0100-a-pane-boundary-is-dragged.md) | A pane boundary is dragged, and the row's template is a custom property | accepted |
 | [0101](0101-a-control-is-operable-without-a-theme.md) | A control owns what it needs in order to work; a theme owns how it looks | accepted |
-| [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md) | What jsdom cannot represent is checked in a real browser, and not with screenshots | accepted; its *not screenshots* narrowed by 0277, which reads pixels against a number or a picture of the same run, and never against a kept baseline |
+| [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md) | What jsdom cannot represent is checked in a real browser, and not with screenshots | accepted; its *not screenshots* narrowed by 0277, which reads pixels against a number or a picture of the same run, and never against a kept baseline; extended by 0281, whose module reads the site's layout |
 | [0103](0103-a-theme-editor-edits-what-a-theme-declares.md) | A theme editor edits what a theme declares, discovered from its stylesheet | accepted |
 | [0104](0104-spec-4-opens-with-a-widget-not-a-type.md) | Spec 4 opens with two widgets and a property, not a type | accepted |
 | [0105](0105-templates-are-documents-with-examples.md) | Keep templates as documents with executable examples and an independent gallery | accepted |
@@ -346,7 +348,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0238](0238-a-time-or-an-instant-declares-its-precision.md) | A time or an instant declares its precision, and every answer to it has that width | accepted |
 | [0239](0239-spec-6-freezes-with-the-property-it-opened-for.md) | Spec 6 freezes with the property it was opened for, and nothing opens version 7 yet | accepted; version 7 opened by 0249 |
 | [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md) | A computed rule depends on the fields it reads, not on their top-level names | accepted; extended by 0250, which allows one loop, two suggestions reading each other |
-| [0243](0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md) | Every page of the site's own build is sent as static HTML, and the browser takes it over as it was sent | accepted |
+| [0243](0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md) | Every page of the site's own build is sent as static HTML, and the browser takes it over as it was sent | accepted; extended by 0281, whose two notices the same step writes and no script takes over |
 | [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md) | A skipped page's answers are left out of what is stored, not out of what is judged | accepted |
 | [0247](0247-a-pass-runs-again-over-an-answer-a-hiding-cleared.md) | A pass runs again over an answer a hiding cleared, at most once more for each place a rule runs | accepted |
 | [0248](0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md) | A list a rule hides as the form opens is given its first rows when it is shown | accepted |
@@ -380,3 +382,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0277](0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md) | Pixels are compared with a number or with a picture of the same run, never with a kept baseline | accepted |
 | [0278](0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md) | A product page's release is read from its file here, and the page formancy.ai serves only where it can be read | accepted |
 | [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md) | A change of a form's access is audited with what it replaced, in the same commit | accepted |
+| [0281](0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md) | The site's pages share one shell, one content edge and one spacing scale | accepted |

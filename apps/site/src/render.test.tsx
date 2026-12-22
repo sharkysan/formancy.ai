@@ -101,6 +101,27 @@ function renderedAsInNode(page: (typeof STATIC_PAGES)[number]): string {
 }
 
 describe.each(STATIC_PAGES.map((page) => [page.page === '' ? 'the landing page' : `/${page.page}/`, page] as const))('%s', (_, page) => {
+  test('opens each part with its heading, with no label set above it', () => {
+    /*
+     * Every band and page opened on a small uppercase label above its heading — "From editor to
+     * your application" over "Your next form starts in an editor" — so each part said its point
+     * twice, in two voices, and a page of ten of them read as a template. They were taken off
+     * (0280). Asked of the structure rather than of a class: a heading that is the first
+     * heading in its box is the first thing in it, so a label put back above one fails whatever
+     * it is called. A card is its own furniture, and a heading after prose in the same box is
+     * the next part of a text, not a label's.
+     */
+    const body = new DOMParser().parseFromString(renderPage(page), 'text/html').body
+    const labelled = [...body.querySelectorAll('h1, h2')]
+      .filter((heading) => heading.closest('article, li') === null)
+      .filter((heading) => heading.parentElement?.querySelector(':scope > h1, :scope > h2, :scope > h3') === heading)
+      .filter((heading) => heading.previousElementSibling !== null)
+      .map((heading) => `${heading.previousElementSibling?.textContent ?? ''} over ${heading.textContent ?? ''}`)
+
+    expect(body.querySelectorAll('h1, h2').length, 'the page rendered no headings').toBeGreaterThan(1)
+    expect(labelled).toEqual([])
+  })
+
   test('is taken over as it was sent: every element the server sent stays, and React says nothing', async () => {
     /*
      * React keeps the server's elements when its first render agrees with them, and when it

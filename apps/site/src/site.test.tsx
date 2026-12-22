@@ -42,6 +42,20 @@ beforeEach(() => {
   }
   callbacks = []
   vi.stubGlobal('IntersectionObserver', FakeObserver)
+  // Nor a ResizeObserver, which the running submission measures the bands under it with. jsdom
+  // lays nothing out, so there is nothing to measure: the panel stays stepped aside here, and
+  // `pnpm test:browser` asks where it is drawn (0282).
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
+  // Nor `document.fonts`, whose `ready` it measures them again on. jsdom loads no faces, so they
+  // never arrive.
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => undefined) } })
 })
 
 afterEach(() => {
@@ -141,16 +155,13 @@ describe('the page is a document first', () => {
     // every page (0241), so its three links are on this page and held the same way.
     // And the modules' own section links each module's product page on this site and
     // its demonstration (0242), so a link to `/products/<module>/` is a link to a module
-    // too, however it is spelled, and is held beside its terms like the rest.
+    // too, however it is spelled, and is held beside its terms like the rest. The licence
+    // section no longer lists the three again under the cards (0280): its paragraph says
+    // they are not free and where to ask, and links none of them, so the cards' and the
+    // footer's are all the links there are, and a list brought back fails here.
     render(<App />)
 
     const offered = [
-      'https://formancy.ai/data/examples/',
-      'https://github.com/sharkysan/formancy.ai-data',
-      'https://formancy.ai/report/',
-      'https://github.com/sharkysan/formancy.ai-report',
-      'https://formancy.ai/health/',
-      'https://github.com/sharkysan/formancy.ai-health',
       // The modules' section's.
       '/products/data/',
       'https://formancy.ai/data/demo/',
@@ -352,6 +363,20 @@ describe('the examples', () => {
   })
 })
 
+/**
+ * The running submission, found by its role, and stepped aside. Role queries see through `inert`:
+ * @testing-library/dom does not implement it, so a panel no reader can reach is found by role
+ * all the same, and finding it says nothing about whether it can be reached. jsdom lays nothing
+ * out, so the panel never learns that nothing is under it and stays aside here, which it has to
+ * say with `inert`: without it, a panel faded to nothing would keep its landmark, its pointer
+ * and its focus (0282).
+ */
+const steppedAside = (): HTMLElement => {
+  const panel = screen.getByRole('complementary', { name: 'What you have told us by reading this far' })
+  expect(panel.hasAttribute('inert'), 'the panel, stepped aside, is inert').toBe(true)
+  return panel
+}
+
 describe('the running submission', () => {
   test('is absent until something has been read', () => {
     render(<App />)
@@ -364,9 +389,7 @@ describe('the running submission', () => {
 
     read('hero', 'engine')
 
-    const panel = screen.getByRole('complementary', {
-      name: 'What you have told us by reading this far',
-    })
+    const panel = steppedAside()
     expect(within(panel).getByText(/"interested": true/)).toBeTruthy()
     expect(within(panel).getByText(/"runsIn"/)).toBeTruthy()
   })
@@ -379,7 +402,7 @@ describe('the running submission', () => {
 
     // The panel is a submission being filled in. Scrolling past a section is
     // not withdrawing what it said.
-    const panel = screen.getByRole('complementary')
+    const panel = steppedAside()
     expect(within(panel).getByText(/"interested": true/)).toBeTruthy()
   })
 
@@ -594,7 +617,7 @@ describe('the stack', () => {
 
     read('stack')
 
-    expect(within(screen.getByRole('complementary')).getByText(/"layers"/)).toBeTruthy()
+    expect(within(steppedAside()).getByText(/"layers"/)).toBeTruthy()
   })
 })
 
@@ -609,7 +632,9 @@ describe('the paid modules’ section', () => {
   test('comes after the engine’s story and just before the licence draws the free and paid line', () => {
     // The order is the argument (0242): self-hosting is the engine's last chapter, and the
     // licence section that follows says what is free right after a visitor has read what
-    // is not. Moved above the engine, the modules would read as the product.
+    // is not. Moved above the engine, the modules would read as the product. The licence
+    // section opens with the paragraph that bridges the two and no longer repeats the cards
+    // (0280), so it has to come right after them for that paragraph to read as a bridge.
     render(<App />)
 
     const order = [...document.querySelectorAll('main > section, main > .duo > section')].map((each) => each.id)
@@ -787,7 +812,7 @@ describe('the paid modules’ section', () => {
 
     read('modules')
 
-    expect(within(screen.getByRole('complementary')).getByText(/"paidModules": "optional"/)).toBeTruthy()
+    expect(within(steppedAside()).getByText(/"paidModules": "optional"/)).toBeTruthy()
   })
 })
 

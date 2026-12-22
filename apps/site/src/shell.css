@@ -42,6 +42,30 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 
+/*
+ * Georgia's italic, drawn to Fraunces' width, for the moment before Fraunces has arrived.
+ * The serif half of a headline was set in Georgia for that moment, and Georgia's italic runs
+ * 21 per cent wider than Fraunces' at an optical size of 96: in a product page's hero column
+ * that is a line more, and Formancy Health's lede and offer moved up 56 pixels when the face
+ * arrived, a layout shift of 0.034 in four runs of six at 1280 (measured 2026-12-22, 0281).
+ * 82.5% is Fraunces' width over Georgia's, 0.821 to 0.834 on the five headlines that have one.
+ * Its height is Fraunces' too: with the width alone the breaks held and the headline was still
+ * 4 pixels taller in Georgia, and the lede under it moved by that, up to 0.0103 in six runs on
+ * Formancy Health's page. The overrides are Fraunces' ascent and descent, 0.98 and 0.26 of its
+ * size as the browser reports them, over the 82.5% this face is drawn at; set so, the headline
+ * is as tall in either on all five pages.
+ */
+@font-face {
+  font-family: 'Fraunces fallback';
+  src: local('Georgia Italic'), local('Georgia-Italic');
+  font-style: italic;
+  font-weight: 100 900;
+  size-adjust: 82.5%;
+  ascent-override: 118.8%;
+  descent-override: 31.5%;
+  line-gap-override: 0%;
+}
+
 :root {
   --ground: #080a12;
   --raised: #141a29;
@@ -80,9 +104,47 @@
      upper bound is what keeps this from trading one complaint for the opposite
      one — paragraphs keep their own `--measure`, so only the demos and the card
      grids take the extra room, which is what the cap existed for. */
-  --shell: clamp(110rem, 88vw, 132rem);
+  /* It is the width every page's content is laid out in, the landing page's bands and every
+     other page's `<main>` alike, so a page's edge is where the last page's was. The product
+     pages were 76rem and the Angular page 64rem, so the wordmark, the bar and the content
+     moved sideways from page to page; a page that needs a narrower measure keeps it inside.
+     It was `--shell`, read by the landing page alone, until every page took it (0281). */
+  --content: clamp(110rem, 88vw, 132rem);
+  /* Where that content starts, from a full-width element's own edge: the bar's and the
+     footer's, so their words line up with the content's rather than with the band's box. */
+  --content-edge: calc(max(0px, (100% - var(--content)) / 2) + var(--gutter));
   --measure: 36rem;
   --radius: 16px;
+  --radius-pill: 999px;
+
+  /* One spacing scale, on a 4px step, and two band paddings (0281). The stylesheets wrote 50
+     distinct lengths into their paddings, margins and gaps, and every band padded
+     `clamp(4.5rem, 11vh, 8rem)`: by the viewport's height, so a phone held upright got more air
+     than a laptop. The bands are paced by width now: a minor band inside a chapter, and a major
+     one where a chapter starts, so the page is tight within a group and generous between them. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --band-minor: clamp(2.5rem, 1.5rem + 2.5vw, 4rem);
+  --band-major: clamp(4rem, 2rem + 5vw, 7rem);
+
+  /* One underline offset for every link. */
+  --underline: 0.22em;
+
+  /* What the gradient controls are drawn in: the browser's violet into the server's teal,
+     through a violet light enough that the dark ink on it keeps 4.5:1 (1.4.3). The middle
+     stop was #6e5cf0, where #06050d is 4.30:1; at #7564f2 it is 4.70:1. */
+  --signal: linear-gradient(100deg, var(--client), #7564f2 45%, var(--server));
+  --on-signal: #06050d;
+  /* The glass a window is drawn in: a code window, a terminal, a module's stage. */
+  --window: linear-gradient(180deg, rgb(28 35 54 / 72%), rgb(14 18 30 / 82%));
 
   /* One depth scale, so 3D reads as a place rather than as a pile of
      arbitrary translations. */
@@ -102,6 +164,11 @@
 
 html {
   scroll-behavior: smooth;
+  /* The sticky bar is drawn over the top of the viewport, so a control scrolled into view
+     there by the keyboard, or a section by its anchor, landed under it: measured on
+     2026-12-22, 25 stops tabbing back up the templates page (2.4.11). The bar is about
+     4rem tall; this keeps what is scrolled to clear of it. */
+  scroll-padding-block-start: 5rem;
 }
 
 body {
@@ -121,29 +188,20 @@ body {
 
 a {
   color: inherit;
+  text-underline-offset: var(--underline);
+}
+
+/* Every text link answers the pointer: its underline takes its own colour and thickens. Links
+   drawn as buttons or tiles have no underline to change and answer in their own rules. */
+a[href]:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 0.125em;
 }
 
 :focus-visible {
   outline: 2px solid var(--server);
   outline-offset: 3px;
   border-radius: 4px;
-}
-
-/* Skipping to the content, for a page this long. */
-.skip {
-  position: absolute;
-  inset-inline-start: -100vw;
-  top: 0.75rem;
-  z-index: 100;
-  padding: 0.625rem 1rem;
-  background: var(--raised);
-  border: 1px solid var(--client);
-  border-radius: 8px;
-  text-decoration: none;
-}
-
-.skip:focus {
-  inset-inline-start: 0.75rem;
 }
 
 /* Read by assistive technology and not drawn: a table's caption, or what a style alone says
@@ -158,198 +216,6 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-.bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding-block: 0.75rem;
-  /* Background across the whole width, contents on the measure. A padding rather
-     than an inner wrapper, so the blur and the border do not need a second
-     element to survive — and `max()` keeps the gutter whenever the viewport is
-     narrower than the shell, which is every screen below 2000px. */
-  padding-inline: max(var(--gutter), calc((100% - var(--shell)) / 2));
-  background: color-mix(in srgb, var(--ground) 62%, transparent);
-  backdrop-filter: blur(18px) saturate(1.4);
-  border-block-end: 1px solid var(--edge);
-}
-
-.bar strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* The wordmark goes home. It was plain text on the landing page, where home is
-   where you already are, and a link on the templates page — so now it is a link
-   on both, because two spellings of the same thing is what this file ends. */
-.bar strong a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  text-decoration: none;
-}
-
-/* The mark, which is the favicon: violet stem, teal arms — the browser and
-   the server, the same pair the whole page is about. */
-.mark {
-  display: block;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 7px;
-  flex: none;
-  filter: drop-shadow(0 0 10px rgb(139 123 255 / 45%));
-}
-
-.mark .stem {
-  fill: var(--client);
-}
-
-.mark .arm {
-  fill: var(--server);
-}
-
-.bar nav {
-  margin-inline-start: auto;
-  display: flex;
-  align-items: center;
-  gap: 1.375rem;
-  font-size: 0.9375rem;
-}
-
-.bar nav a {
-  color: var(--muted);
-  text-decoration: none;
-  transition: color 160ms ease;
-}
-
-.bar nav a:hover {
-  color: var(--text);
-}
-
-/* The page you are on. An underline rather than a colour alone, because colour
-   alone is not a distinction for everybody reading this (WCAG 1.4.1), and the
-   bar is where somebody checks whether the link they clicked did anything. A
-   product page marks the section it belongs to, "Paid modules", the same way
-   (0242). */
-.bar nav a[aria-current='page'],
-.bar nav a[aria-current='true'] {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--client);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-
-.bar nav .bar-cta {
-  padding: 0.375rem 0.875rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: 999px;
-  color: var(--text);
-  background: rgb(255 255 255 / 4%);
-}
-
-.bar nav .bar-cta:hover {
-  border-color: var(--client);
-}
-
-/* Six optional links and the two that stay are wider than the bar below 64rem, so
-   the sixth, "Paid modules", goes first, and the gaps close up a little before the
-   rest go at 50rem. The footer links every module on every page, so nothing is out
-   of reach when it is hidden (0242). */
-@media (max-width: 64rem) {
-  .bar nav {
-    gap: 1rem;
-  }
-
-  .bar nav a.roomy {
-    display: none;
-  }
-}
-
-@media (max-width: 50rem) {
-  .bar nav a.optional {
-    display: none;
-  }
-}
-
-/* 320 CSS pixels still has to fit the wordmark and both links. */
-@media (max-width: 24rem) {
-  .bar nav {
-    gap: 0.75rem;
-  }
-
-  .bar nav .bar-cta {
-    padding-inline: 0.625rem;
-  }
-}
-
-/* The read-so-far rail. Scroll-driven, so the browser animates it without a
-   single scroll event reaching JavaScript. */
-.rail {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 2px;
-  transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--client), var(--meet), var(--server));
-  scale: 0 1;
-  animation: rail linear;
-  animation-timeline: scroll(root block);
-}
-
-@keyframes rail {
-  to {
-    scale: 1 1;
-  }
-}
-
-footer {
-  position: relative;
-  z-index: 1;
-  padding: 3rem var(--gutter) 4rem;
-  border-block-start: 1px solid var(--edge);
-  color: var(--muted);
-  font-size: 0.875rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-}
-
-/* The running submission overlays the corner, and the footer's last item -- the spec
-   and package version -- sat underneath it, half readable. The same clearance the
-   bands above use. */
-@media (min-width: 62rem) {
-  footer {
-    padding-inline-end: calc(var(--gutter) + 15rem);
-  }
-}
-
-footer a {
-  color: var(--muted);
-}
-
-footer .spacer {
-  margin-inline-start: auto;
-}
-
-/* The paid modules, on a line of their own under the links that check the claims, each
-   with its terms beside it (0241). */
-footer .footer-modules {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* ------------------------------------------------------------------ type */
@@ -378,8 +244,10 @@ h1 {
   line-height: 0.98;
 }
 
+/* One size for a section's heading on every page: it was 53 pixels on the landing page, 42 on
+   a product page and 36 on the templates page's last band, at 1280. */
 h2 {
-  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+  font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
   max-width: 22ch;
   background: linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 62%, var(--ground)));
   background-clip: text;
@@ -388,8 +256,22 @@ h2 {
 }
 
 h3 {
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+/* The half of a page's headline in the site's serif, set in the two channels' light: the
+   templates page's, the Angular page's and each product page's, which were three copies. */
+h1 em {
+  font-family: 'Fraunces Variable', 'Fraunces fallback', Georgia, serif;
+  font-variation-settings: 'opsz' 96;
+  font-style: italic;
+  font-weight: 500;
+  background: linear-gradient(100deg, var(--client), var(--meet) 60%, var(--server));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 /* The two channels, meeting in the headline. The gradient slides slowly so
@@ -421,34 +303,14 @@ p {
 }
 
 .lede {
-  margin-block-start: 1.25rem;
+  margin-block-start: var(--space-5);
   font-size: clamp(1.0625rem, 1rem + 0.45vw, 1.3125rem);
   line-height: 1.55;
   color: var(--muted);
 }
 
-.eyebrow {
-  margin-block-end: 1rem;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--server);
-}
-
-.eyebrow::before {
-  content: '';
-  display: inline-block;
-  vertical-align: middle;
-  width: 1.5rem;
-  height: 1px;
-  margin-inline-end: 0.625rem;
-  background: linear-gradient(90deg, var(--client), var(--server));
-}
-
 .note {
-  margin-block-start: 2rem;
+  margin-block-start: var(--space-8);
   font-size: 0.9375rem;
   color: var(--muted);
 }
@@ -456,7 +318,21 @@ p {
 .note a {
   color: var(--text);
   text-decoration-color: var(--client);
-  text-underline-offset: 3px;
+}
+
+/* A paid module's terms, said beside a link to it, as a pill: on the landing page's cards and
+   throughout a product page, which were two copies of the same rule, and three with the
+   licence section's list (0280). */
+.terms-pill {
+  display: inline-block;
+  justify-self: start;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
 }
 
 code {
@@ -465,10 +341,10 @@ code {
 }
 
 .actions {
-  margin-block-start: 2.5rem;
+  margin-block-start: var(--space-10);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .action {
@@ -479,7 +355,7 @@ code {
   min-height: 3rem;
   padding: 0 1.5rem;
   border: 1px solid var(--edge-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(255 255 255 / 4%);
   color: var(--text);
   font: inherit;
@@ -499,10 +375,15 @@ code {
   transform: translateY(-1px);
 }
 
+/* Pressed: the button goes down to the page, where hovering lifted it. */
+.action:active {
+  transform: translateY(1px);
+}
+
 .action.primary {
   border-color: transparent;
-  background: linear-gradient(100deg, var(--client), #6e5cf0 45%, var(--server));
-  color: #06050d;
+  background: var(--signal);
+  color: var(--on-signal);
   font-weight: 600;
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 12%) inset,
@@ -515,87 +396,34 @@ code {
     0 14px 50px -8px rgb(63 224 213 / 60%);
 }
 
-/* ------------------------------------------------------------ backdrop
+/* ------------------------------------------------- the reduced-motion cut
  *
- * Three washes of light drifting behind everything, a grid that fades out
- * below the fold, and a grain so the gradients do not band. Gradients rather
- * than `filter: blur()`, which would repaint a full-screen layer every frame;
- * these only ever move by `transform`.
+ * Not "smaller movements": none. Here, in the stylesheet every page imports, because it was
+ * in the landing page's alone: the backdrop's three drifts and the read-so-far rail kept
+ * moving on the templates page and the Angular page under a request for less motion. Each
+ * sheet cuts its own animations: this one what every page's type and actions do, `chrome.css`
+ * the backdrop's and the rail's, and a page's own sheet the page's.
  */
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.backdrop i {
-  position: absolute;
-  display: block;
-}
-
-.aurora {
-  width: 70vmax;
-  height: 70vmax;
-  border-radius: 50%;
-  opacity: 0.55;
-  will-change: transform;
-}
-
-.a1 {
-  inset-block-start: -35vmax;
-  inset-inline-start: -15vmax;
-  background: radial-gradient(closest-side, rgb(139 123 255 / 55%), transparent);
-  animation: drift-a 26s ease-in-out infinite alternate;
-}
-
-.a2 {
-  inset-block-start: -20vmax;
-  inset-inline-end: -30vmax;
-  background: radial-gradient(closest-side, rgb(63 224 213 / 38%), transparent);
-  animation: drift-b 32s ease-in-out infinite alternate;
-}
-
-.a3 {
-  inset-block-start: 40vh;
-  inset-inline-start: 20vw;
-  width: 55vmax;
-  height: 55vmax;
-  background: radial-gradient(closest-side, rgb(240 123 216 / 20%), transparent);
-  animation: drift-c 38s ease-in-out infinite alternate;
-}
-
-@keyframes drift-a {
-  to {
-    transform: translate3d(18vw, 14vh, 0) scale(1.15);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-}
 
-@keyframes drift-b {
-  to {
-    transform: translate3d(-22vw, 22vh, 0) scale(0.9);
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
-}
 
-@keyframes drift-c {
-  to {
-    transform: translate3d(-30vw, -26vh, 0) scale(1.2);
+  .glow {
+    animation: none !important;
   }
-}
 
-.grid {
-  inset: 0;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 4.5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 4.5%) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%);
-}
-
-.grain {
-  inset: -50%;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  .action:hover,
+  .action:active {
+    transform: none;
+  }
 }

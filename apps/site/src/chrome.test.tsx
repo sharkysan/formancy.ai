@@ -197,6 +197,27 @@ describe('the footer', () => {
     expect(text).not.toContain(`version ${__FROZEN_SPEC_VERSION__} · packages`)
   })
 
+  test('links every page the bar hides on a phone, so a phone can reach it', () => {
+    /*
+     * The bar hides its optional links below 50rem so that the wordmark and the playground fit
+     * at 320 pixels, and on a phone or a tablet in portrait the templates gallery and the Angular
+     * page were then linked from nowhere on the landing page: the footer, which every page
+     * shows at every width, did not name them. Read from the bar rather than listed here, so a
+     * page the bar gains, and hides, has to be in the footer too. A section of the landing page
+     * is not a page, and the landing page links it from its own body.
+     */
+    render(<SiteBar current="home" />)
+    const hidden = [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a.optional')]
+      .map((link) => [(link.textContent ?? '').trim(), link.getAttribute('href') ?? ''] as const)
+      .filter(([, href]) => !href.startsWith('#'))
+    cleanup()
+    expect(hidden.length, 'the bar hides no page, so this measures nothing').toBeGreaterThan(1)
+
+    render(<SiteFooter />)
+    const footer = within(screen.getByRole('contentinfo'))
+    for (const [name, href] of hidden) expect(footer.getByRole('link', { name }).getAttribute('href'), name).toBe(href)
+  })
+
   test('links each paid module by its name from every page, with its terms beside the link', () => {
     /*
      * The failure this prevents: the licence section of the landing page was the one

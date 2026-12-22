@@ -1,6 +1,8 @@
 # 0245 — A product page says what its module makes and does, and leaves what it does not do yet to the module's own pages
 
-- **Status:** accepted
+- **Status:** accepted; its *Status* running across the page as a part with no pair amended by
+  [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md), which puts the module's status in the hero's offer, beside the terms, so no part is
+  left alone in half a row with it gone either
 - **Date:** 2026-11-26
 - **Deciders:** Daniel Bacher
 - **Supersedes in part:** [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md),

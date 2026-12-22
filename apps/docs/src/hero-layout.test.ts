@@ -31,7 +31,22 @@ const repo = join(here, '..', '..', '..')
  * `--shell` that was no longer where they looked, which is the right failure —
  * a guard that follows a moved fact silently would be a guard reading nothing.
  */
-const stylesheets = ['shell.css', 'site.css', 'hero-studio.css'].map((name) => ({
+/*
+ * `chrome.css` joined when the bar, the footer and the backdrop left `shell.css` for a sheet of
+ * their own (0281), and the other pages' sheets when every page's content took the landing
+ * page's measure: each sets its own `main` to it, and a page left out of this list could take
+ * a literal again with nothing to say so.
+ */
+const stylesheets = [
+  'shell.css',
+  'chrome.css',
+  'site.css',
+  'hero-studio.css',
+  'product-page.css',
+  'angular-builder-page.css',
+  'template-gallery.css',
+  'notice.css',
+].map((name) => ({
   name,
   css: readFileSync(join(repo, 'apps', 'site', 'src', name), 'utf8'),
 }))
@@ -101,7 +116,7 @@ describe('the hero holds still while the demo changes', () => {
  * which is the shape of the defect rather than its size.
  */
 describe('the page uses a wide screen', () => {
-  const shell = (): string | undefined => settles(':root', '--shell')
+  const shell = (): string | undefined => settles(':root', '--content')
 
   test('has one measure, declared once', () => {
     expect(shell()).toBeDefined()
@@ -122,9 +137,22 @@ describe('the page uses a wide screen', () => {
 
   test('the bands that hold the content use that measure and not a literal', () => {
     // Two bands, one measure. They carried the same literal twice, which is how
-    // one of them gets widened alone.
+    // one of them gets widened alone. The measure is `--content`, which every page's
+    // content is laid out in: it was `--shell`, read by the landing page alone, until
+    // the other pages' `<main>` took it too, and the two names then meant one thing (0281).
+    expect(settles(':root', '--shell')).toBeUndefined()
     for (const band of ['.wide', '.duo']) {
-      expect(settles(band, 'max-width'), band).toBe('var(--shell)')
+      expect(settles(band, 'max-width'), band).toBe('var(--content)')
+    }
+  })
+
+  test('and so does every other page, so going from page to page does not move the content', () => {
+    // A product page's content was 76rem wide and the Angular page's 64rem, so the content
+    // moved sideways under a bar that did not, and the templates page's last band sat a gutter
+    // inside every band above it (0281). A page that needs a narrower measure keeps it inside.
+    for (const main of ['.product-page main', '.ng-page main', '.template-page main', '.notice-page main']) {
+      expect(settles(main, 'max-width'), main).toBe('var(--content)')
+      expect(settles(main, 'margin-inline'), main).toBe('auto')
     }
   })
 
@@ -132,9 +160,12 @@ describe('the page uses a wide screen', () => {
     // Full-bleed background, content on the measure: the bar keeps its blur across
     // the whole width while its logo and its links sit where the headline below
     // them starts. Expressed as a padding rather than an inner wrapper, so the
-    // background does not need a second element to survive.
-    const padding = settles('.bar', 'padding-inline')
-    expect(padding).toBeDefined()
-    expect(padding).toMatch(/--shell/)
+    // background does not need a second element to survive. It padded to the
+    // shell's box and not to the content in it, a gutter further in, so the
+    // wordmark sat a gutter to the left of every heading under it (0281).
+    expect(settles('.bar', 'padding-inline')).toBe('var(--content-edge)')
+    const edge = settles(':root', '--content-edge')
+    expect(edge).toMatch(/var\(--content\)/)
+    expect(edge).toMatch(/var\(--gutter\)/)
   })
 })

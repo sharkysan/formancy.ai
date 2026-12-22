@@ -22,8 +22,9 @@
 // report collected, and every page of the site was opened under it.
 //
 // - **The site's pages** need nothing more, and require Trusted Types with no
-//   policy at all. The legal notice and the privacy notice each carry a `<style>`,
-//   admitted by its hash.
+//   policy at all. The legal notice and the privacy notice carried a `<style>` each
+//   until 2026-12-22 and link the site's stylesheet now (0281); a page that carries
+//   one is admitted by its hash, which is what the hashes below are for.
 // - **The starter** is Angular Material, which writes every component's styles
 //   into a `<style>` as the component first renders, and its stylesheet carries
 //   faces as `data:` addresses. So `'unsafe-inline'` for styles, and `data:` faces.

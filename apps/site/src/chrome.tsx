@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import PAID_MODULES from './paid-modules.json'
 import './shell.css'
+import './chrome.css'
 
 /**
  * The chrome both pages of formancy.ai are hung in.
@@ -14,7 +15,7 @@ import './shell.css'
  * Copying the markup across would have made them agree once. This makes them
  * unable to disagree, which is the question CLAUDE.md asks of any duplication:
  * if these two ever diverge, would anybody find out? The matching half is
- * `shell.css`.
+ * `chrome.css`, over the tokens in `shell.css`.
  *
  * The navigation is one list, and a page names itself rather than restating the
  * list — so adding a page to the site adds it to every page's navigation, and
@@ -32,8 +33,8 @@ export const REPO = 'https://github.com/sharkysan/formancy.ai'
  */
 export const PLAYGROUND = import.meta.env.DEV ? 'http://localhost:4381/' : '/playground/'
 
-/** Where a page can be, for the entry that marks itself as current. The last three are the paid modules' product pages (0242). */
-export type Page = 'home' | 'templates' | 'angular' | 'data' | 'report' | 'health'
+/** Where a page can be, for the entry that marks itself as current: the paid modules' product pages (0242), then the two notices. */
+export type Page = 'home' | 'templates' | 'angular' | 'data' | 'report' | 'health' | 'legal' | 'privacy'
 
 /**
  * The light behind every page.
@@ -159,7 +160,7 @@ export function SiteBar({ current }: { current: Page }): ReactElement {
  * first thing an integrator compares against what they have installed. The spec
  * version was typed, and said 2 for two versions after the spec reached 4.
  *
- * Under them, the paid modules, so that every page of the site links them and not the
+ * Beside them, the site's own pages that the bar does not show on a phone. Under them, the paid modules, so that every page of the site links them and not the
  * landing page alone (0241). Each is linked by its name to its product page, which this
  * site builds and which links the pages the module's own repository serves under
  * formancy.ai (0242), read from `paid-modules.json`, the list `scripts/build-web.mjs`
@@ -176,6 +177,14 @@ export function SiteFooter(): ReactElement {
         Source
       </a>
       <a href="/docs">Documentation</a>
+      {/* The site's other pages, which the bar hides below 50rem to keep its two links on a
+          phone: from here a phone reaches them too. Read from the bar's list, so a page it
+          gains is linked here as well. */}
+      {LINKS.filter((link) => link.page !== undefined).map((link) => (
+        <a key={link.href} href={link.href}>
+          {link.label}
+        </a>
+      ))}
       <a href="/legal/">Legal notice</a>
       <a href="/privacy/">Privacy</a>
       <span className="spacer">{`packages ${__PACKAGE_VERSION__}, beta · spec version ${__FROZEN_SPEC_VERSION__} is the newest frozen`}</span>

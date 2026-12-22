@@ -1,0 +1,63 @@
+/**
+ * The two notices (`notices.tsx`): the site's shell, and a column of text.
+ *
+ * Linked by each notice's page rather than imported by a script, since neither has one, so it
+ * brings `shell.css` and `chrome.css`, and with them the site's ground, faces, links, bar and
+ * footer, itself.
+ */
+@import './shell.css';
+@import './chrome.css';
+
+.notice-page {
+  position: relative;
+  z-index: 1;
+}
+
+/* The content's edge, as every page's, and the notice's words at their reading measure in it. */
+.notice-page main {
+  position: relative;
+  z-index: 1;
+  max-width: var(--content);
+  margin-inline: auto;
+  padding: var(--band-major) var(--gutter) var(--band-minor);
+}
+
+.notice-page main:focus {
+  outline: none;
+}
+
+.notice-page main > * {
+  max-width: 44rem;
+}
+
+.notice-page h1 {
+  margin-block-end: var(--space-8);
+}
+
+.notice-page h2 {
+  margin-block: var(--space-10) var(--space-4);
+}
+
+.notice-page main p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.notice-page main p + p {
+  margin-block-start: var(--space-4);
+}
+
+.notice-page main a {
+  color: var(--server);
+  overflow-wrap: anywhere;
+}
+
+.notice-page main a:hover {
+  color: var(--text);
+}
+
+.notice-page code {
+  font-family: var(--mono);
+  font-size: 0.875em;
+  color: var(--text);
+}

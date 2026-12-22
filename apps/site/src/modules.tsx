@@ -15,17 +15,20 @@ import './modules.css'
  * section was; the section wrapper stays in the page, which owns the journey. It sits after
  * the self-hosting section and just before the licence, so the engine has told its whole
  * story first. The lede is one line, because the licence section right below it says the
- * terms in full and where to ask; said twice in a row, the paragraph read as a repeat.
+ * terms in full and where to ask; said twice in a row, the paragraph read as a repeat. This is
+ * the one place the landing page shows the modules (0280): the licence section's own list of
+ * them is gone.
  *
- * **Each card is one item, and its terms are in it**, beside both of its links, as the
- * licence section's items are (0179, 0241): a link is often reached alone, by tab or from
- * a list of links, and the eyebrow and the lede above the cards do not count as its terms.
+ * **Each card is one item, and its terms are in it**, beside both of its links, as every
+ * link to a module is (0179, 0241), the footer's too: a link is often reached alone, by tab
+ * or from a list of links, and the lede above the cards does not count as its terms.
  * `site.test.tsx` holds every link to a module on the page to that. Formancy Health's card
  * names HL7's marks, so it carries HL7's sentence in its own item.
  *
- * **The words come before the sketch in each card**, and the stylesheet draws the sketch on
- * top: somebody moving by headings lands on a module's name and then reads its sketch, rather
- * than reading one module's sketch under the previous module's heading.
+ * **The words come before the sketch in each card, and are drawn before it too**: somebody
+ * moving by headings lands on a module's name and then reads its sketch, rather than reading
+ * one module's sketch under the previous module's heading; and somebody looking reads the name
+ * first, where the sketch drawn on top had them read sketch, caption, then name (0280).
  *
  * What each card says is in `module-cards.ts`, read from the module's repository on
  * `READ_ON`; nothing here checks it again, so it is dated on the page.
@@ -42,7 +45,6 @@ export function Modules(): ReactElement {
   return (
     <>
       <div className="modules-head">
-        <p className="eyebrow">Modules built on formancy · not free</p>
         <h2>Forms over your database. Documents from your data. Records for healthcare.</h2>
         <p className="lede">
           Built on formancy and sold beside it, each under a source-available licence of its own: free to try and build with, paid in production.
@@ -58,7 +60,7 @@ export function Modules(): ReactElement {
               <div className="module-card-body">
                 <h3>{card.name}</h3>
                 <p className="module-card-sub">{card.subheading}</p>
-                <p className="module-card-terms">{TERMS}</p>
+                <p className="terms-pill">{TERMS}</p>
                 <p className="module-card-promise">{card.promise}</p>
                 <ul className="module-chips" aria-label={`What ${card.name} covers`}>
                   {card.chips.map((chip) => (

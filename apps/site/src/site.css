@@ -23,7 +23,7 @@
  * they read the part about accessibility.
  *
  * The tokens, the type, the bar and the footer are not here — they are in
- * `shell.css`, which the templates page imports too. What is left in this file
+ * `shell.css` and `chrome.css`, which every page imports. What is left in this file
  * is the landing page itself.
  */
 
@@ -33,33 +33,43 @@
   initial-value: 0%;
 }
 
-@property --spin {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
 /* --------------------------------------------------------------- shell */
 
 .page {
   position: relative;
   z-index: 1;
+  /* The hero's orbit is drawn past the studio's edge on purpose, and past the screen's: the
+     page could be scrolled 253 to 267 pixels sideways on a phone and 109 to 118 at 1920, as
+     the orbit turned (2026-12-22), which the body's `overflow-x: hidden` did not stop, since
+     a script, a focus or a finger can still scroll what is hidden. Clipped here rather than on the hero, at the screen's edge, so the ring
+     is cut where it always appeared to be cut and nowhere inside the screen. */
+  overflow-x: clip;
 }
 
+/* The page's rhythm (0281): headline, then what it does, then the proof, the modules, the
+   licence and the finale. A band inside a chapter pads the minor interval, and a band that
+   opens a chapter, `.chapter`, the major one above it, so the page is tight within a group
+   and generous between groups. No band keeps a lane for the running submission: the panel
+   steps aside over a band it would cover instead (0053, 0282). */
 section {
-  padding-block: clamp(4.5rem, 11vh, 8rem);
+  padding-block: var(--band-minor);
   padding-inline: var(--gutter);
+}
+
+.chapter {
+  padding-block-start: var(--band-major);
 }
 
 .wide {
   /* Give demos and card grids room on large displays. Paragraphs retain
      their own reading measure instead of stretching with the whole page. */
-  max-width: var(--shell);
+  max-width: var(--content);
   margin-inline: auto;
 }
 
 /* Sections rise into place as they arrive. Scroll-driven, so it costs
-   nothing, and a browser without timelines shows them where they are. */
+   nothing, and a browser without timelines shows them where they are. The
+   reduced-motion cut below names the same two selectors. */
 @supports (animation-timeline: view()) {
   .page > section:not(.hero) > *,
   .page > .duo > section > * {
@@ -76,61 +86,42 @@ section {
   }
 }
 
-/* Two supporting arguments side by side, from the width where a column of text
-   would otherwise be half a screen of empty margin. One column below that: the
-   sections keep their own headings and their own place in the journey either way,
-   so nothing about the page's structure depends on which one a visitor gets. */
+/* Two minor bands, side by side from the width where each column still holds a heading
+   and a paragraph at a reading measure: from 62rem they were two columns of 424 pixels at
+   1280, and "infrastructure." stood alone on a line. One column
+   below that: the sections keep their own headings and their own place in the journey
+   either way, so nothing about the page's structure depends on which one a visitor gets. */
 .duo {
-  max-width: var(--shell);
+  max-width: var(--content);
   margin-inline: auto;
 }
 
-@media (min-width: 62rem) {
+@media (min-width: 90rem) {
   .duo {
     display: grid;
-    /* The running submission is fixed to the bottom-right corner, and a two-column
-       band puts a column of prose exactly where it sits. The band keeps out of that
-       lane rather than letting the panel cover a sentence a visitor is reading. */
-    padding-inline-end: 15rem;
+    padding-inline: var(--gutter);
     /* `minmax(0, 1fr)` rather than `1fr`, for the reason the hero gives: a grid
        item's default minimum is its content, and the terminal block inside one of
        these would push the page wider than the viewport. */
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(2.5rem, 5vw, 5rem);
+    column-gap: var(--space-16);
     align-items: start;
   }
 
   /* The band owns the outer width now, so its children stop centring themselves
-     inside it and stop paying the full section rhythm twice. */
+     inside it and stop paying the gutter twice. */
   .duo > section {
     max-width: none;
     margin-inline: 0;
     padding-inline: 0;
   }
 
-  .duo > section:first-child {
-    padding-inline-start: var(--gutter);
-  }
-
-  .duo > section:last-child {
-    padding-inline-end: var(--gutter);
-  }
-
   /* `auto 1fr` leaves a key and its sentence at opposite edges once the column is
      half a page wide, which reads as two lists rather than as pairs. */
   .duo .keys {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.875rem 1rem;
+    gap: 0.875rem var(--space-4);
     justify-content: start;
-  }
-}
-
-/* The running submission is fixed to the bottom-right corner and overlays
-   the page; only the last section can collide with it, so only that one
-   makes room. */
-@media (min-width: 62rem) {
-  .finale {
-    padding-inline-end: calc(var(--gutter) + 15rem);
   }
 }
 
@@ -185,64 +176,6 @@ section {
   max-width: 40ch;
 }
 
-/* The announcement above the headline. A pill with a moving edge of light:
-   a conic gradient in a mask, turned by a registered custom property. */
-.pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin-block-end: 1.75rem;
-  padding: 0.375rem 0.875rem 0.375rem 0.375rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 5%);
-  font-size: 0.875rem;
-  color: var(--text);
-  text-decoration: none;
-  isolation: isolate;
-}
-
-.pill::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  padding: 1px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--spin),
-    var(--edge-strong) 0deg,
-    var(--client) 60deg,
-    var(--server) 120deg,
-    var(--edge-strong) 180deg,
-    var(--edge-strong) 360deg
-  );
-  mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  mask-composite: exclude;
-  animation: spin 4s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    --spin: 360deg;
-  }
-}
-
-.pill-tag {
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--client), var(--server));
-  color: #07060f;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.pill:hover {
-  background: rgb(255 255 255 / 8%);
-}
-
 /* ------------------------------------------------------- the two planes
  *
  * The page's one loud moment, and the product's claim made literal: the
@@ -263,7 +196,7 @@ section {
   min-width: 0;
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, rgb(28 35 54 / 72%), rgb(14 18 30 / 82%));
+  background: var(--window);
   box-shadow:
     0 1px 0 rgb(255 255 255 / 6%) inset,
     0 40px 90px -40px rgb(0 0 0 / 90%);
@@ -443,7 +376,7 @@ pre {
   position: absolute;
   z-index: 3;
   padding: 0.4375rem 0.875rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
@@ -549,20 +482,54 @@ pre {
   position: relative;
   z-index: 1;
   padding-inline: var(--gutter);
-  padding-block-start: clamp(3rem, 7vh, 4.5rem);
+  padding-block-start: var(--band-minor);
+  container-type: inline-size;
 }
 
+/* Five readings, in rows that five fills: one row of five where each still holds its two
+   lines, three over two in a grid of six where it does not, and two to a row with the last
+   across both on a phone. As many as fit 9rem put four over one at 1024 and two, two and
+   one at 768, and broke each reading's two lines into four. */
 .readings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
   margin: 0;
+}
+
+.reading:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 32rem) {
+  .readings {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .reading {
+    grid-column: span 2;
+  }
+
+  .reading:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@container (min-width: 56rem) {
+  .readings {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .reading,
+  .reading:nth-child(n + 4) {
+    grid-column: auto;
+  }
 }
 
 .reading {
   display: grid;
   gap: 0.375rem;
-  padding: 1.25rem 1.25rem 1.125rem;
+  padding: var(--space-5) var(--space-5) var(--space-4);
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--glass);
@@ -636,11 +603,11 @@ pre {
     var(--glass);
 }
 
+/* A heading, set as the page's other third-level headings are, in its side's colour. It
+   was 13 pixels of monospace: a sentence-long heading drawn as a label, smaller than the
+   paragraph under it. */
 .side h3 {
   color: var(--client);
-  font-family: var(--mono);
-  font-weight: 500;
-  font-size: 0.8125rem;
 }
 
 .side.server h3 {
@@ -731,7 +698,7 @@ pre {
   gap: 0.25rem;
   padding: 0.3125rem;
   border: 1px solid var(--edge);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--glass);
   backdrop-filter: blur(12px);
 }
@@ -740,7 +707,7 @@ pre {
   min-height: 2.5rem;
   padding: 0 1.125rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -756,49 +723,37 @@ pre {
   color: var(--text);
 }
 
+.picker button:active {
+  background: rgb(255 255 255 / 8%);
+}
+
 .picker button[aria-selected='true'] {
   background: linear-gradient(100deg, rgb(139 123 255 / 85%), rgb(63 224 213 / 70%));
-  color: #06050d;
+  color: var(--on-signal);
   box-shadow: 0 8px 30px -10px rgb(139 123 255 / 80%);
 }
 
 .demo {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-5);
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  margin-block-start: 1.5rem;
+  margin-block-start: var(--space-6);
   align-items: start;
 }
 
-/* The same clearance the footer takes, for the same reason and one worse: the
-   running submission is `position: fixed` in the corner of a full-bleed page,
-   and measured at 1600px it sat on top of the live form and the JSON beside it
-   — 232x212 pixels of panel over the one place on the page somebody is
-   actually clicking, describing what they clicked.
-
-   Reserved on the band rather than on the page: a gutter on the page would
-   move the hero sideways the moment the panel appeared. */
-@media (min-width: 62rem) {
-  .demo {
-    padding-inline-end: calc(var(--gutter) + 15rem);
-  }
-}
-
+/* One column: the form first, as it is in the document and as it is on the left of two.
+   It is the thing to touch, and the document behind it reads better once somebody has seen
+   what it does. It was second in the document and drawn first by `order`, so the keyboard
+   went through the code before the form a visitor was looking at (2.4.3). */
 @media (max-width: 58rem) {
   .demo {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* One column: the form first. It is the thing to touch, and the document
-     behind it reads better once somebody has seen what it does. */
-  .form-window {
-    order: -1;
   }
 }
 
 .demo-code {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-5);
   min-width: 0;
 }
 
@@ -884,7 +839,7 @@ pre {
   gap: 0.25rem;
   padding: 0.1875rem;
   border: 1px solid var(--edge);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(255 255 255 / 3%);
 }
 
@@ -892,7 +847,7 @@ pre {
   min-height: 1.75rem;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -907,9 +862,14 @@ pre {
   color: var(--text);
 }
 
+.themes button:active {
+  background: rgb(255 255 255 / 8%);
+}
+
+/* The chosen theme, drawn as the hero's switch draws its own, in the same order. */
 .themes button[aria-pressed='true'] {
-  background: linear-gradient(100deg, rgb(139 123 255 / 85%), rgb(63 224 213 / 70%));
-  color: #06050d;
+  background: var(--signal);
+  color: var(--on-signal);
   font-weight: 600;
 }
 
@@ -997,10 +957,13 @@ pre {
 
 /* ------------------------------------------------------------ features */
 
+/* Six cards, in three columns or two or one: each a count six divides, so no row is short.
+   Two of them spanned two columns, which left a wide card and a narrow one sharing rows
+   at 1280 and the grid reading as a layout rather than as six equal claims. */
 .bento {
-  margin-block-start: 3rem;
+  margin-block-start: var(--space-12);
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -1028,9 +991,7 @@ pre {
   backdrop-filter: blur(12px);
   overflow: hidden;
   isolation: isolate;
-  transition:
-    transform 240ms ease,
-    border-color 240ms ease;
+  transition: border-color 240ms ease;
 }
 
 /* A light that follows the pointer across the card. */
@@ -1049,19 +1010,14 @@ pre {
   transition: opacity 300ms ease;
 }
 
+/* The light answers the pointer; the card does not move. A card here is not a link and does
+   nothing when clicked, and one that lifted under the pointer said it would. */
 .card:hover {
   border-color: var(--edge-strong);
-  transform: translateY(-3px);
 }
 
 .card:hover::before {
   opacity: 1;
-}
-
-@media (min-width: 62rem) {
-  .wide-card {
-    grid-column: span 2;
-  }
 }
 
 .card-icon {
@@ -1075,10 +1031,6 @@ pre {
   background: linear-gradient(135deg, rgb(139 123 255 / 22%), rgb(63 224 213 / 12%));
   color: #d9d3ff;
   box-shadow: 0 8px 24px -10px rgb(139 123 255 / 70%);
-}
-
-.card h3 {
-  font-size: 1.1875rem;
 }
 
 .card p {
@@ -1458,19 +1410,17 @@ kbd {
    of things to say rather than as its closing argument. */
 .licence {
   display: grid;
-  gap: clamp(2rem, 4vw, 3.5rem);
-  /* Less than a full section's rhythm, and less again at the bottom: the finale
-     brings its own top padding, and two of them stacked is the empty band a visitor
+  gap: var(--space-12);
+  /* A minor band, in the modules' chapter, and less again at the bottom: the finale
+     opens a chapter of its own, and two paddings stacked is the empty band a visitor
      scrolls past rather than reads. */
-  padding-block: clamp(3rem, 7vh, 5rem) clamp(1rem, 2vh, 1.75rem);
+  padding-block: var(--band-minor) var(--space-6);
 }
 
 @media (min-width: 62rem) {
   .licence {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
     align-items: start;
-    /* Out of the running submission's lane, as the band above is. */
-    padding-inline-end: calc(var(--gutter) + 15rem);
   }
 }
 
@@ -1523,94 +1473,26 @@ kbd {
   line-height: 1.55;
 }
 
-/* The paid modules, under both columns and above the regulatory note. Bordered
-   like the terms rather than lit like the feature cards: they are what the claim
-   above does not cover, and a glowing card would sell them louder than the free
-   thing the section is about. */
+/* The paragraph on the paid modules, under both columns and above the regulatory note: what
+   the claim above does not cover, said once and linked nowhere but to where to ask (0280). */
 .licence-modules {
   grid-column: 1 / -1;
-  display: grid;
-  gap: 1.25rem;
-  padding-block-start: clamp(1.25rem, 3vh, 2rem);
-  border-block-start: 1px solid var(--edge);
-}
-
-.licence-modules-lede {
   margin: 0;
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--edge);
   max-width: 78ch;
   color: var(--muted);
   font-size: 0.9375rem;
   line-height: 1.6;
 }
 
-.licence-modules-lede strong {
+.licence-modules strong {
   color: #fff;
   font-weight: 500;
 }
 
-/* As many across as fit at the width an item needs to keep its terms on one line
-   and its repository address unbroken: a breakpoint on the viewport put three in
-   1100px, where the section is narrower than the window and both broke. */
-.licence-modules ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.licence-modules li {
-  display: grid;
-  gap: 0.6rem;
-  align-content: start;
-  padding: 1.25rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: var(--radius);
-  background: var(--glass);
-}
-
-.licence-modules h3 {
-  margin: 0;
-  font-size: 1.0625rem;
-}
-
-.licence-modules li p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-
-/* The terms, said on the item itself so a link reached alone still carries them. */
-.licence-modules .licence-module-terms {
-  justify-self: start;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: 999px;
+.licence-modules a {
   color: var(--text);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-}
-
-.licence-modules .licence-module-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-}
-
-/* Somebody else's trademark line: owed, and small print, so it sits last. */
-.licence-modules .licence-module-mark {
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.licence-module-links a,
-.licence-modules-lede a {
-  color: var(--text);
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------ the panel
@@ -1620,12 +1502,18 @@ kbd {
  * a form in, which the ending pays off.
  */
 
+:root {
+  /* Its box, named once: the width it is drawn at and its distance from the screen's edges. */
+  --panel-width: 14.5rem;
+  --panel-inset: 1rem;
+}
+
 .panel {
   position: fixed;
   z-index: 15;
-  inset-block-end: 1rem;
-  inset-inline-end: 1rem;
-  width: 14.5rem;
+  inset-block-end: var(--panel-inset);
+  inset-inline-end: var(--panel-inset);
+  width: var(--panel-width);
   border: 1px solid var(--edge-strong);
   border-radius: 14px;
   background: rgb(10 13 22 / 78%);
@@ -1637,6 +1525,18 @@ kbd {
   font-size: 0.75rem;
   overflow: hidden;
   animation: panel-in 420ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  transition: opacity 240ms ease;
+}
+
+/* Stepped aside: a band under it has something there it would cover, the hero's studio, a grid
+   of cards, a transcript or a code window (0282). Faded rather than moved, and inert while it
+   is, so it takes no pointer and no focus; at once with reduced motion, by the shell's cut.
+   Out in 80ms and back in over the panel's 240: the rows it watches reach 3rem ahead of its
+   box, and words scrolled 48px in under 80ms, 600 pixels a second at the default text size,
+   reach the box before the fade-out is over. 0282 has the arithmetic and what it leaves out. */
+.panel.aside {
+  opacity: 0;
+  transition-duration: 80ms;
 }
 
 @keyframes panel-in {
@@ -1660,7 +1560,7 @@ kbd {
   margin-inline-start: auto;
   width: 4rem;
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--edge-strong);
   overflow: hidden;
 }
@@ -1687,7 +1587,12 @@ kbd {
   color: var(--server);
 }
 
-@media (max-width: 46rem) {
+/* Drawn from 62rem. Below it the panel's box and its inset, 15.5rem, are 25 per cent of the
+   screen at 991 pixels and 32 at 768, and stepping aside would leave it hidden nearly the
+   whole way down: the page reads as it does on a phone, and the finale's receipt still pays
+   the conceit off. From 46rem it was drawn over 78 lines of text scrolling the page at 768
+   (2026-12-22). */
+@media (width < 62rem) {
   .panel {
     display: none;
   }
@@ -1704,7 +1609,7 @@ kbd {
   /* Sized by what it holds, not by the viewport. A full screen with the close
      centred in it put a band of nothing between the last argument and the payoff,
      and a visitor scrolls past an empty screen rather than reading what follows it. */
-  padding-block: clamp(4rem, 10vh, 7rem);
+  padding-block: var(--band-major);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
@@ -1745,8 +1650,6 @@ kbd {
     column-gap: clamp(2.5rem, 5vw, 4.5rem);
     text-align: start;
     justify-items: stretch;
-    /* Out of the running submission's lane, like the two bands above it. */
-    padding-inline-end: calc(var(--gutter) + 15rem);
   }
 
   .finale-words {
@@ -1865,29 +1768,19 @@ kbd {
  * Not "smaller movements": none. Every plane sits flat and square, every
  * section is where it belongs, and the light behind the page is a still.
  */
+/* The landing page's own part of the reduced-motion cut; what every page has is in
+   `shell.css`, and the backdrop and the rail in `chrome.css`. The duo's two bands rise as
+   the other bands do and were missing here, so under a request for less motion they waited
+   for a scroll that never animated them and stayed transparent: the accessibility band was
+   blank. */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-
-  .aurora,
-  .glow,
   .chip,
   .marquee ul,
-  .pill::before,
   .dot.live,
   .rule-reading,
   .transcript li,
-  .page > section > * {
+  .page > section > *,
+  .page > .duo > section > * {
     animation: none !important;
     opacity: 1;
     transform: none;
@@ -1923,10 +1816,6 @@ kbd {
     display: none;
   }
 
-  .rail {
-    scale: 1 1;
-  }
-
   .stamp {
     opacity: 1;
     scale: 1;
@@ -1949,9 +1838,5 @@ kbd {
 
   .planes {
     perspective: none;
-  }
-
-  .rail {
-    scale: 1 1;
   }
 }

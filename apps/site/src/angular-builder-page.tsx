@@ -37,7 +37,6 @@ export function AngularBuilderPage(): ReactElement {
       <SiteBar current="angular" />
       <main>
         <section className="ng-hero" aria-labelledby="ng-title">
-          <p className="eyebrow">Angular form builder</p>
           <h1 id="ng-title">
             A form builder for Angular, <em>open source all the way down.</em>
           </h1>

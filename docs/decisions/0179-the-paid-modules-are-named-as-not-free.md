@@ -8,7 +8,9 @@
   [0275](0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md),
   which names them in the README right after its pitch, each beside its terms. The licence
   section stays where this record put it, and its rejection of a page of its own for deciding
-  what is free stands
+  what is free stands; its licence section's list of the modules, each with its description,
+  terms and links, superseded in part by [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md), which shows the modules once on the landing page,
+  as the cards, and keeps the section's paragraph saying they are not free and where to ask
 - **Date:** 2026-10-16
 - **Supersedes in part:** [0003](0003-open-core-line.md) — its sold list as only operating the
   platform, and its "nothing to buy". Its free list, and the reason for it, stand.

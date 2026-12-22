@@ -578,12 +578,14 @@ Its effects are CSS scroll-driven animations with no scroll listener anywhere,
 and `prefers-reduced-motion` removes them in the stylesheet rather than in
 script.
 
-Its licence section, `src/licence.tsx`, names the modules built on formancy that are
-sold rather than given away: Formancy Data, Formancy Report and Formancy Health. Each
-module's item says it is not free beside its own links
-([0179](../decisions/0179-the-paid-modules-are-named-as-not-free.md)), and Formancy
-Health's carries HL7's trademark sentence, because its description names FHIR
-([0180](../decisions/0180-formancy-health-is-named-before-its-first-release.md)). Every
+Its licence section, `src/licence.tsx`, says that the modules built on formancy are
+sold rather than given away, each under a licence of its own, and where to ask
+([0179](../decisions/0179-the-paid-modules-are-named-as-not-free.md)). It said it module by
+module, each item with its own links, right under the cards that show the same three; it is a
+paragraph now, linking none of them, and the cards are where the landing page shows the
+modules, Formancy Health's with HL7's trademark sentence, because it names FHIR
+([0180](../decisions/0180-formancy-health-is-named-before-its-first-release.md),
+[0280](../decisions/0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md)). Every
 page's footer links the three as well, each by its name and beside the same terms, from
 `src/paid-modules.json`, and `scripts/build-web.mjs` holds the sitemaps to that list, which
 names the pages each module's repository serves under formancy.ai for a search engine to find
@@ -627,10 +629,18 @@ Every link on them to a module sits in a group named by the terms of the module 
 ends on the demonstration and a question about a production licence. The bar's one link to
 the modules, "Paid modules", names none of them and goes to the landing page's section.
 
-Its pages — the landing page, the templates gallery, the Angular form builder and the paid
-modules' product pages — are drawn in one shell: `src/shell.css` holds the tokens, the type scale and the backdrop, and
-`src/chrome.tsx` holds the bar, the footer and the mark that every page renders
-([0106](../decisions/0106-one-shell-for-every-page-of-the-site.md)). The second
+Its pages — the landing page, the templates gallery, the Angular form builder, the paid
+modules' product pages and the legal and privacy notices — are drawn in one shell:
+`src/shell.css` holds the tokens, the type scale and the actions, and `src/chrome.tsx` holds the
+bar, the footer, the mark and the backdrop that every page renders, drawn by `src/chrome.css`
+([0106](../decisions/0106-one-shell-for-every-page-of-the-site.md)). The tokens include the
+content's width and edge, which every page's content and the bar and footer share, and a spacing
+scale with a minor and a major band padding; each sheet holds the reduced-motion cut for what it
+draws. The notices are rendered by the build from `src/notices.tsx` and load no script
+([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)). The landing page's running submission,
+`src/panel.tsx`, keeps no lane in any band: `src/use-steps-aside.ts` fades it out where a part of
+the page under it reaches its column, from the geometry of the part's words and what it draws,
+unless focus is in it, and it is drawn from 62rem only ([0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)). The second
 page — the templates gallery — shipped with its own palette, its own font stack
 (naming a family nothing loads), its own navigation and its own footer, which is
 two design systems inside a product whose argument is that a consumer's design

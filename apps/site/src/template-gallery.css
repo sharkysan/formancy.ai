@@ -9,9 +9,12 @@
  * brand mark, navigation and footer too. Reported as "the templates page does
  * not fit the style at all".
  *
- * There are no colours in this file. Every one is a token, so the page cannot
- * drift from the site by a shade, and a product whose argument is that your
- * design system owns the markup cannot ship two design systems of its own.
+ * Every colour of the site's in this file is a token, so the page cannot drift
+ * from the site by a shade, and a product whose argument is that your design
+ * system owns the markup cannot ship two design systems of its own. What is
+ * written here in numbers is a shade, not a colour: two shadows in black and
+ * the dialog's scrim in the page's ground, at an opacity. This said once that
+ * there were no colours here at all, above a violet and an ink of its own.
  *
  * The one thing that survives from the old sheet is the *shape*: a hero, a
  * toolbar, a card grid, a dialog. That was never the complaint.
@@ -22,9 +25,10 @@
   z-index: 1;
 }
 
-.template-page main,
-.template-next {
-  max-width: var(--shell);
+/* As wide as every page's content, so its edge is the bar's. The last band is in `<main>`,
+   and padded its own gutter as well, so it sat a gutter inside every band above it. */
+.template-page main {
+  max-width: var(--content);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -36,27 +40,13 @@
   grid-template-columns: minmax(0, 1fr) 20rem;
   gap: clamp(2rem, 5vw, 4.5rem);
   align-items: center;
-  padding-block: clamp(3.5rem, 9vh, 6rem) clamp(2.5rem, 6vh, 4rem);
+  padding-block: var(--band-major) var(--band-minor);
 }
 
 .template-hero h1 {
   /* Shorter than the landing page's measure: this headline is three words and
      a payoff, and `13ch` would break it after "head". */
   max-width: 16ch;
-}
-
-/* The editorial half of the headline. Fraunces is the site's serif and is
-   already loaded for the marks elsewhere; Georgia was the old sheet reaching
-   for a face nobody had chosen. */
-.template-hero h1 em {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: 'opsz' 96;
-  font-style: italic;
-  font-weight: 500;
-  background: linear-gradient(100deg, var(--client), var(--meet) 60%, var(--server));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
 }
 
 .template-badges {
@@ -69,7 +59,7 @@
 .template-badges span {
   padding: 0.4375rem 0.75rem;
   border: 1px solid var(--edge);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--glass);
   color: var(--muted);
   font-family: var(--mono);
@@ -92,6 +82,7 @@
   font-family: var(--display);
   font-size: 1.125rem;
   letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
 }
 
 .template-hero-note p {
@@ -147,15 +138,11 @@
   border: 5px solid var(--raised);
   border-radius: 50%;
   background: var(--server);
-  color: #06050d;
+  color: var(--on-signal);
   font-size: 1.1875rem;
 }
 
 /* --------------------------------------------------------------- browsing */
-
-.template-browser {
-  scroll-margin-top: 5rem;
-}
 
 .template-toolbar {
   display: flex;
@@ -218,7 +205,7 @@
   min-height: 2.5rem;
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--edge);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -234,10 +221,15 @@
   color: var(--text);
 }
 
+.template-filters button:active {
+  border-color: var(--client);
+}
+
+/* The chosen filter, in the gradient every chosen control on the site is drawn in. */
 .template-filters button[aria-pressed='true'] {
   border-color: transparent;
-  background: linear-gradient(100deg, var(--client), #6e5cf0 45%, var(--server));
-  color: #06050d;
+  background: var(--signal);
+  color: var(--on-signal);
   font-weight: 600;
 }
 
@@ -246,6 +238,7 @@
   max-width: none;
   font-family: var(--mono);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
@@ -264,14 +257,13 @@
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--raised);
-  transition:
-    border-color 160ms ease,
-    transform 160ms ease;
+  transition: border-color 160ms ease;
 }
 
+/* The card answers the pointer with its edge and stays where it is: it is not itself a link,
+   and one that lifted said it was. Its preview button and its download are. */
 .template-card:hover {
   border-color: var(--client);
-  transform: translateY(-2px);
 }
 
 .template-card-top {
@@ -285,28 +277,8 @@
   color: var(--muted);
 }
 
-/*
- * The area's number.
- *
- * One treatment for all six rather than a colour per area. The old sheet gave
- * three of the six their own background and left the other three on the
- * default, so the marks read as a classification that does not exist — and the
- * page already names the area in words beside it.
- */
-.template-category-mark {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--edge);
-  border-radius: 9px;
-  background: var(--inset);
-  color: var(--client);
-  font-size: 0.75rem;
-}
-
 .template-card h2 {
-  margin-block: 1.25rem 0.625rem;
+  margin-block: var(--space-4) var(--space-3);
   /* The site's `h2` is a 3.5rem gradient headline. A card is not a band. */
   max-width: none;
   background: none;
@@ -357,7 +329,6 @@
   color: var(--muted);
   font-size: 0.75rem;
   text-decoration-color: var(--edge-strong);
-  text-underline-offset: 4px;
 }
 
 .template-download:hover {
@@ -388,14 +359,10 @@
 .template-next {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: clamp(1.5rem, 4vw, 3.75rem);
-  margin-block: 4rem;
-  padding-block: 2.25rem;
+  gap: var(--space-12);
+  margin-block: var(--band-major);
+  padding-block: var(--band-minor);
   border-block: 1px solid var(--edge);
-}
-
-.template-next h2 {
-  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
 }
 
 .template-next > p {
@@ -409,7 +376,6 @@
   margin-block-start: 1rem;
   color: var(--text);
   text-decoration-color: var(--client);
-  text-underline-offset: 4px;
 }
 
 /* ---------------------------------------------------------------- preview */
@@ -435,10 +401,6 @@
   justify-content: space-between;
   align-items: start;
   gap: 1.25rem;
-}
-
-.template-preview-header .eyebrow {
-  margin-block-end: 0.5rem;
 }
 
 .template-preview-header h2 {
@@ -497,7 +459,6 @@
   color: var(--muted);
   font-size: 0.8125rem;
   text-decoration-color: var(--edge-strong);
-  text-underline-offset: 4px;
 }
 
 .template-preview-controls a:hover {
@@ -555,10 +516,6 @@
   .template-card,
   .template-filters button {
     transition: none;
-  }
-
-  .template-card:hover {
-    transform: none;
   }
 
   .template-sheet-art {

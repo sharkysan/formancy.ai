@@ -20,6 +20,7 @@ import { Backdrop, PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
 import { Licence } from './licence.js'
 import { Modules } from './modules.js'
 import { Finale } from './finale.js'
+import { Panel } from './panel.js'
 
 /**
  * formancy.ai.
@@ -51,7 +52,6 @@ export function App(): ReactElement {
       <main className="page" id="start">
         <Section id="hero" className="hero wide" journey={journey} section="hero">
           <div className="hero-copy">
-            <p className="eyebrow">Visual form builder for Angular and React</p>
             <h1>
               <span className="glow">Build the form.</span> <span className="hero-payoff">Ship your product.</span>
             </h1>
@@ -97,8 +97,7 @@ export function App(): ReactElement {
           <Readings />
         </div>
 
-        <Section id="engine" className="wide" journey={journey} section="engine">
-          <p className="eyebrow">From editor to your application</p>
+        <Section id="engine" className="wide chapter" journey={journey} section="engine">
           <h2>Your next form starts in an editor.</h2>
           <p className="lede">
             Build a registration form, an application or an internal workflow. Choose the fields, arrange them into sections and pages, and decide when a
@@ -140,7 +139,6 @@ export function App(): ReactElement {
         </Section>
 
         <Section id="build" className="wide" journey={journey} section="builder">
-          <p className="eyebrow">Try the forms your users will see</p>
           <h2>Click an answer. Watch the form adapt.</h2>
           <p className="lede">
             Try these three interactive examples. Change an answer to reveal follow-up questions or update a total. Switch themes to see how the same form can
@@ -156,8 +154,7 @@ export function App(): ReactElement {
           </p>
         </Section>
 
-        <Section id="features" className="wide" journey={journey} section="features">
-          <p className="eyebrow">More than fields on a page</p>
+        <Section id="features" className="wide chapter" journey={journey} section="features">
           <h2>The hard parts of forms, already connected.</h2>
           <Features />
         </Section>
@@ -165,7 +162,6 @@ export function App(): ReactElement {
         <Section id="agents" className="wide" journey={journey} section="agents">
           <div className="agents">
             <div>
-              <p className="eyebrow">For coding agents</p>
               <h2>Your agent writes the form. formancy checks it before anyone sees it.</h2>
               <p className="lede">
                 One line gives Claude Code — or any MCP client — seven tools. Four of them work with no server and no account. The agent writes a form, is told
@@ -181,7 +177,6 @@ export function App(): ReactElement {
         </Section>
 
         <Section id="stack" className="wide" journey={journey} section="stack">
-          <p className="eyebrow">Architecture</p>
           <h2>
             Native Angular and React components. Your design system.
             <span className="depth" aria-hidden="true">
@@ -232,12 +227,11 @@ export function App(): ReactElement {
           </p>
         </Section>
 
-        {/* Side by side from 62rem. Both are supporting arguments rather than the
-            page's claims, and stacked full width they read as two more chapters of
-            equal weight to the engine and the builder above them. */}
+        {/* Two minor bands, side by side where each column keeps a reading measure. Both
+            are supporting arguments rather than the page's claims, and at a chapter's
+            spacing they read as two more chapters of equal weight to the ones above. */}
         <div className="duo">
           <Section id="access" className="wide" journey={journey} section="access">
-            <p className="eyebrow">Accessibility</p>
             <h2>Edit forms with a mouse or a keyboard.</h2>
             <p className="lede">
               Add, move and arrange fields without dragging. The editor offers keyboard controls and undo, while the rendered forms connect labels, descriptions
@@ -257,7 +251,6 @@ export function App(): ReactElement {
           </Section>
 
           <Section id="run" className="wide" journey={journey} section="host">
-            <p className="eyebrow">Self-hosted</p>
             <h2>Keep forms and submissions on your infrastructure.</h2>
             <p className="lede">
               Add the optional formancy backend when you need to store submissions, let people resume drafts, export answers to CSV or notify other systems
@@ -294,7 +287,7 @@ export function App(): ReactElement {
 
         {/* The modules sold beside formancy, after the engine has told its whole story and
             just before the licence draws the free and paid line (0242). */}
-        <Section id="modules" className="wide modules" journey={journey} section="modules">
+        <Section id="modules" className="wide chapter modules" journey={journey} section="modules">
           <Modules />
         </Section>
 
@@ -429,27 +422,6 @@ function Examples(): ReactElement {
 
       <div className="demo" role="tabpanel" id={`example-${example.id}`} aria-labelledby={`example-tab-${example.id}`}>
         <FormancyProvider engine={engine} key={example.id}>
-          <div className="demo-code">
-            <div className="window">
-              <header>
-                <span className="lights" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {example.file}
-              </header>
-              <pre className="code">{highlight(sourceOf(example.schema))}</pre>
-            </div>
-            <div className="window rules-window">
-              <header>
-                <span className="dot live" aria-hidden="true" />
-                rules, evaluated live
-              </header>
-              <LiveRules rules={example.schema.logic?.rules ?? []} />
-            </div>
-          </div>
-
           <div className="window form-window">
             <header>
               <span className="dot" aria-hidden="true" />
@@ -478,6 +450,26 @@ function Examples(): ReactElement {
               </UploaderProvider>
             </div>
           </div>
+          <div className="demo-code">
+            <div className="window">
+              <header>
+                <span className="lights" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                {example.file}
+              </header>
+              <pre className="code">{highlight(sourceOf(example.schema))}</pre>
+            </div>
+            <div className="window rules-window">
+              <header>
+                <span className="dot live" aria-hidden="true" />
+                rules, evaluated live
+              </header>
+              <LiveRules rules={example.schema.logic?.rules ?? []} />
+            </div>
+          </div>
         </FormancyProvider>
       </div>
     </div>
@@ -500,12 +492,11 @@ function Features(): ReactElement {
     card.style.setProperty('--y', `${String(event.clientY - box.top)}px`)
   }
 
-  const cards: ReadonlyArray<{ title: string; body: string; icon: ReactNode; wide?: boolean }> = [
+  const cards: ReadonlyArray<{ title: string; body: string; icon: ReactNode }> = [
     {
       title: 'The builder is open source, too.',
       body: 'The visual editor, Angular and React renderers, and optional backend are all Apache-2.0. Build on the whole stack, with source code you can inspect, adapt and host yourself.',
       icon: <IconFile />,
-      wide: true,
     },
     {
       title: 'Your forms evolve. Answers keep their context.',
@@ -531,14 +522,13 @@ function Features(): ReactElement {
       title: 'Accessibility built in. Continuously checked.',
       body: 'Designed with WCAG 2.2 in mind: keyboard editing, connected labels, help text and error messages. Both renderers undergo automated accessibility checks. Your finished form still needs review with its own components, colours and content.',
       icon: <IconEye />,
-      wide: true,
     },
   ]
 
   return (
     <div className="bento" onPointerMove={follow}>
       {cards.map((card) => (
-        <article key={card.title} className={card.wide === true ? 'card wide-card' : 'card'}>
+        <article key={card.title} className="card">
           <span className="card-icon" aria-hidden="true">
             {card.icon}
           </span>
@@ -653,32 +643,6 @@ function Section({
     <section id={id} className={className} data-section={section} ref={journey.register(section)}>
       {children}
     </section>
-  )
-}
-
-/**
- * The running submission.
- *
- * The page's conceit: reading it fills a form in. The panel is a real
- * submission shape rather than something shaped like one, which is what makes
- * the ending land instead of feeling like a trick.
- */
-function Panel({ journey }: { journey: ReturnType<typeof useJourney> }): ReactElement | null {
-  const count = Object.keys(journey.data).length
-  if (count === 0 || (journey.seen.size === 1 && journey.seen.has('hero'))) return null
-
-  return (
-    <aside className="panel" aria-label="What you have told us by reading this far">
-      <header>
-        <span className="dot" />
-        submission
-        <span className="meter">
-          <i style={{ width: `${String(Math.round(journey.progress * 100))}%` }} />
-        </span>
-      </header>
-      <pre>{JSON.stringify(journey.data, null, 2)}</pre>
-      {journey.seen.has('finale') ? <p className="sent">sent</p> : journey.complete ? <p className="sent">ready to send</p> : null}
-    </aside>
   )
 }
 
