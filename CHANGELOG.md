@@ -10,6 +10,10 @@ later.
 
 ## Unreleased
 
+- **Changed: the release runs its five third-party actions at their newest major**, on Node 24 rather
+  than the Node 20 GitHub removed, and names the Cosign that signs, 2.6.6, where a new installer would
+  have brought Cosign 3. What a reader runs to verify a release stays the same
+  ([0286](docs/decisions/0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md)).
 - **Changed: `@formancy/code-style` asks for ESLint `^10.17.0`, Prettier `^3.10.3` and typescript-eslint
   `^8.76.0`,** the versions its suite runs. `no-unnecessary-type-assertion` finds more in 8.76, seven
   assertions here, so a repository that takes it may have to remove some.

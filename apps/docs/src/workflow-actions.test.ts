@@ -309,3 +309,20 @@ describe('a checkout in a job whose token can write', () => {
     expect(kept).toEqual([])
   })
 })
+
+describe('what signs a release', () => {
+  test('is a Cosign named by its version, and not whichever the installer takes by default', () => {
+    // The installer's fourth major moved its default from Cosign 2 to 3. Signing runs after the
+    // packages are on npm and nothing before a release runs it, so a new major would have been tried
+    // first where a failure leaves half a release (0286).
+    const versions = jobs()
+      .flatMap((job) => ran(job).map(({ step }) => ({ job: `${job.file}: ${job.name}`, step })))
+      .filter(({ step }) => String(step.get('uses')).startsWith('sigstore/cosign-installer@'))
+      .map(({ job, step }) => {
+        const inputs = step.get('with')
+        return [job, isMap(inputs) ? inputs.get('cosign-release') : undefined]
+      })
+
+    expect(versions).toEqual([['release.yml: release', expect.stringMatching(/^v2\.\d+\.\d+$/)]])
+  })
+})
