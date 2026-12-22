@@ -1,6 +1,6 @@
 # 0053 — The landing page renders a real form, and no effect is load-bearing
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md), which keeps this record's filled frame, takes the last section's lane off too, and has the running submission step aside where it would cover something
 - **Date:** 2026-09-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/site/src/site.test.tsx` (38 cases: every example is

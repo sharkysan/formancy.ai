@@ -79,10 +79,11 @@ twice.
 screen reader's list of headings and the page read the same. The landing page goes from cards to the
 free claim to the finale without a second pass over the modules. A product page's first screen at
 1280×800 holds what the module makes, what it costs and its release. Together with
-[0281](0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md),
-the landing page is 704 pixels shorter at 1280 and 1,971 at 375 (11,704 to 11,000, and 20,573 to
-18,602, measured on 2026-12-22 under reduced motion); this record's share is the licence list and
-the labels.
+[0281](0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md) and
+[0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md),
+the landing page is 1,155 pixels shorter at 1280 and 2,035 at 375 (11,704 to 10,549, and 20,573
+to 18,538, measured on 2026-12-22 under reduced motion); this record's share is the licence list
+and the labels.
 
 **What it costs.** The licence section no longer says what each module does. A visitor who
 scrolled past the cards reads that the modules are not free and has to scroll back a screen to

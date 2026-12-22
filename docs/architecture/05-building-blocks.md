@@ -630,14 +630,17 @@ ends on the demonstration and a question about a production licence. The bar's o
 the modules, "Paid modules", names none of them and goes to the landing page's section.
 
 Its pages — the landing page, the templates gallery, the Angular form builder, the paid
-modules' product pages and the legal and privacy notices — are drawn in one shell: `src/shell.css` holds the tokens, the type scale and the backdrop, and
-`src/chrome.tsx` holds the bar, the footer and the mark that every page renders
+modules' product pages and the legal and privacy notices — are drawn in one shell:
+`src/shell.css` holds the tokens, the type scale and the actions, and `src/chrome.tsx` holds the
+bar, the footer, the mark and the backdrop that every page renders, drawn by `src/chrome.css`
 ([0106](../decisions/0106-one-shell-for-every-page-of-the-site.md)). The tokens include the
-content's width and edge, which every page's content and the bar and footer share, a spacing
-scale with a minor and a major band padding, and the running submission's lane, which the
-landing page sets where it draws the panel; the shell also holds the reduced-motion cut for what
-every page has. The notices are rendered by the build from `src/notices.tsx` and load no script
-([0281](../decisions/0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md)). The second
+content's width and edge, which every page's content and the bar and footer share, and a spacing
+scale with a minor and a major band padding; each sheet holds the reduced-motion cut for what it
+draws. The notices are rendered by the build from `src/notices.tsx` and load no script
+([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)). The landing page's running submission,
+`src/panel.tsx`, keeps no lane in any band: `src/use-steps-aside.ts` fades it out where a part of
+the page under it reaches its column, from the geometry of the part's words and what it draws, and
+it is drawn from 62rem only ([0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)). The second
 page — the templates gallery — shipped with its own palette, its own font stack
 (naming a family nothing loads), its own navigation and its own footer, which is
 two design systems inside a product whose argument is that a consumer's design

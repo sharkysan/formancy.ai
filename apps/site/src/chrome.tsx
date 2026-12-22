@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import PAID_MODULES from './paid-modules.json'
 import './shell.css'
+import './chrome.css'
 
 /**
  * The chrome both pages of formancy.ai are hung in.
@@ -14,7 +15,7 @@ import './shell.css'
  * Copying the markup across would have made them agree once. This makes them
  * unable to disagree, which is the question CLAUDE.md asks of any duplication:
  * if these two ever diverge, would anybody find out? The matching half is
- * `shell.css`.
+ * `chrome.css`, over the tokens in `shell.css`.
  *
  * The navigation is one list, and a page names itself rather than restating the
  * list — so adding a page to the site adds it to every page's navigation, and

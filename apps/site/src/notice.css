@@ -2,9 +2,11 @@
  * The two notices (`notices.tsx`): the site's shell, and a column of text.
  *
  * Linked by each notice's page rather than imported by a script, since neither has one, so it
- * brings `shell.css`, and with it the site's ground, faces and links, itself.
+ * brings `shell.css` and `chrome.css`, and with them the site's ground, faces, links, bar and
+ * footer, itself.
  */
 @import './shell.css';
+@import './chrome.css';
 
 .notice-page {
   position: relative;

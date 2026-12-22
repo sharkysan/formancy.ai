@@ -222,16 +222,20 @@ So the accurate statement is narrower than before and still the same in kind: wh
 is verified, and appearance beyond it is reviewed.
 
 **The site's layout is held where it can be read and measured where it cannot.** Since
-[0281](../decisions/0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md)
-the gate reads that no text on the landing page passes under the running submission, that no
-focused control is drawn under the sticky bar and that nothing moves under reduced motion. Two
-things it does not hold, accepted rather than fixed. **Layout shift** was measured on 2026-12-22,
-0.0006 or less on every page with each first screen's faces preloaded and the headlines' serif
-falling back to a Georgia drawn to its width, and is not gated: it
-depends on how fast the faces arrive, and a gate on it would fail a slow runner for nothing the
-change did. And **the panel's lane is laid out for its worst case**: every band under the hero
-gives up 16.5rem at its inline end from 46rem, a third of the screen at 768, whether or not the
-panel is over it at that moment.
+[0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)
+and [0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)
+the gate reads that no text on the landing page passes under the running submission, read
+either way, that no focused control is drawn under the sticky bar and that nothing moves under
+reduced motion. Three things it does not hold, accepted rather than fixed. **Layout shift** was
+measured on 2026-12-22, 0.0001 or less on every page but Formancy Health's, which was 0.0006 or
+less in 25 runs of 26 and 0.011 once, with each first screen's faces preloaded and the headlines'
+serif falling back to a Georgia drawn to its width and height. It is not gated: it depends on how
+fast the faces arrive, and a gate on it would fail a slow runner for nothing the change did.
+**The panel's fade** starts 3rem before a part reaches it and lasts 240ms, and the gate reads the
+panel where it comes to rest, so a page scrolled faster than that passes a line under a panel
+still fading, which nothing checks. And **the panel is on screen less**: a fifth to a half of the
+steps of the gate's reading, measured on 2026-12-22, where it was on nearly every step; it is not
+drawn below 62rem at all.
 
 ## 11.3 Accepted architectural risks
 

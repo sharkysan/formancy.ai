@@ -2,8 +2,6 @@
 .hero {
   min-height: min(58rem, calc(100svh - 3.5rem));
   overflow: visible;
-  /* No lane: the running submission is drawn only once the hero has been read past. */
-  padding-inline: var(--gutter);
 }
 .hero-copy { position: relative; z-index: 2; min-width: 0; }
 /* Each half of the headline on a line of its own, at every width: sized by the column it is
@@ -114,8 +112,7 @@
 .studio-caption { margin-block-start: 1.5rem; text-align: center; color: #c2b9ff; font-size: 0.8rem; }
 .studio-caption > span { margin-inline-end: 0.5rem; }
 
-/* Out of the running submission's lane, as every band under the hero is. */
-.product-path { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 0 var(--space-12); padding-inline: var(--gutter) max(var(--gutter), var(--lane)); }
+.product-path { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 0 var(--space-12); padding-inline: var(--gutter); }
 .product-path a { display: grid; grid-template-columns: 1fr auto; padding: 1.4rem 1.5rem; border-block: 1px solid var(--edge-strong); border-inline-start: 1px solid var(--edge-strong); text-decoration: none; background: rgb(17 23 37 / 65%); transition: background 180ms; }
 .product-path a:last-child { border-inline-end: 1px solid var(--edge-strong); }
 .product-path a:hover { background: #23233d; }

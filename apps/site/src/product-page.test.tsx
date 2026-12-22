@@ -115,10 +115,10 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
      * An absence written into the words the module's file gives one of these is review's.
      *
      * What it makes and its status are in the hero, not parts of their own (0280): the page
-     * opened on words alone and the example began below the first screen, 839 pixels down on
-     * an 800-pixel one, and *Status* was a band of three short lines across the page. So the
-     * example stands beside the words from 64rem, as the landing page's hero does, and the
-     * status sits with the terms in the hero's offer, where a buyer reads both at once.
+     * opened on words alone and the example began below the first screen, 951 to 984 pixels
+     * down on an 800-pixel one, and *Status* was a band of three short lines across the page.
+     * So the example stands beside the words from 64rem, as the landing page's hero does, and
+     * the status sits with the terms in the hero's offer, where a buyer reads both at once.
      */
     render(<ProductPage product={product} />)
 

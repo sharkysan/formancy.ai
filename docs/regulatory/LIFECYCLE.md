@@ -330,12 +330,15 @@ Each gate exists for a reason that was paid for at least once:
   and the chosen controls', the rating step's and the typeahead's take or read their pictures by one more,
   `scripts/control-pictures.mjs`, so they cannot come to differ in how a picture is taken.
   Since 2026-12-22 it also reads the site's own pages laid out, by
-  `scripts/site-layout-browser-test.mjs`: the landing page read top to bottom at five widths with
-  no line of text under the running submission, tabbing backwards up three pages with no focused
-  control under the sticky bar, and every page the build makes still under reduced motion. Each
-  failed on `0.16.0`'s build before the fix. And its sideways checks scroll instantly, where a
-  smooth scroll read back at once had read 0 on a landing page that slid 188 pixels
-  ([0281](../decisions/0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md)).
+  `scripts/site-layout-browser-test.mjs`: the landing page read top to bottom and bottom to top
+  at four widths with no line of text under the running submission where it is drawn, and the
+  panel not drawn at 768; tabbing backwards up three pages to the bar with no focused control
+  under it; and every page the build makes, and every frame on one, still under reduced motion.
+  Each failed on `0.16.0`'s build before the fix, or with the fault put back. And its sideways
+  checks scroll instantly, where a smooth scroll read back at once had read 0 on a landing page
+  that slid 188 to 209 pixels at 1280
+  ([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md),
+  [0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)).
 
 **None of these gates is mechanically required.** A ruleset protects `main`
 against deletion and force-pushes, read from GitHub's API on 2026-10-18 and again

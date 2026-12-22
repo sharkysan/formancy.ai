@@ -19,9 +19,9 @@ import './modules.css'
  * the one place the landing page shows the modules (0280): the licence section's own list of
  * them is gone.
  *
- * **Each card is one item, and its terms are in it**, beside both of its links, as the
- * licence section's items are (0179, 0241): a link is often reached alone, by tab or from
- * a list of links, and the lede above the cards does not count as its terms.
+ * **Each card is one item, and its terms are in it**, beside both of its links, as every
+ * link to a module is (0179, 0241), the footer's too: a link is often reached alone, by tab
+ * or from a list of links, and the lede above the cards does not count as its terms.
  * `site.test.tsx` holds every link to a module on the page to that. Formancy Health's card
  * names HL7's marks, so it carries HL7's sentence in its own item.
  *

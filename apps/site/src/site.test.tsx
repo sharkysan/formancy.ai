@@ -42,6 +42,17 @@ beforeEach(() => {
   }
   callbacks = []
   vi.stubGlobal('IntersectionObserver', FakeObserver)
+  // Nor a ResizeObserver, which the running submission measures the bands under it with. jsdom
+  // lays nothing out, so there is nothing to measure: the panel stays stepped aside here, and
+  // `pnpm test:browser` asks where it is drawn (0282).
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
 })
 
 afterEach(() => {

@@ -23,7 +23,7 @@
  * they read the part about accessibility.
  *
  * The tokens, the type, the bar and the footer are not here — they are in
- * `shell.css`, which the templates page imports too. What is left in this file
+ * `shell.css` and `chrome.css`, which every page imports. What is left in this file
  * is the landing page itself.
  */
 
@@ -33,21 +33,15 @@
   initial-value: 0%;
 }
 
-@property --spin {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
 /* --------------------------------------------------------------- shell */
 
 .page {
   position: relative;
   z-index: 1;
   /* The hero's orbit is drawn past the studio's edge on purpose, and past the screen's: the
-     page could be scrolled 253 pixels sideways on a phone and 109 at 1920, which the body's
-     `overflow-x: hidden` did not stop, since a script, a focus or a finger can still scroll
-     what is hidden. Clipped here rather than on the hero, at the screen's edge, so the ring
+     page could be scrolled 253 to 267 pixels sideways on a phone and 109 to 118 at 1920, as
+     the orbit turned (2026-12-22), which the body's `overflow-x: hidden` did not stop, since
+     a script, a focus or a finger can still scroll what is hidden. Clipped here rather than on the hero, at the screen's edge, so the ring
      is cut where it always appeared to be cut and nowhere inside the screen. */
   overflow-x: clip;
 }
@@ -55,11 +49,11 @@
 /* The page's rhythm (0281): headline, then what it does, then the proof, the modules, the
    licence and the finale. A band inside a chapter pads the minor interval, and a band that
    opens a chapter, `.chapter`, the major one above it, so the page is tight within a group
-   and generous between groups. Every band but the hero keeps out of the running
-   submission's lane, so the panel in the corner covers no words a visitor is reading. */
+   and generous between groups. No band keeps a lane for the running submission: the panel
+   steps aside over a band it would cover instead (0053, 0282). */
 section {
   padding-block: var(--band-minor);
-  padding-inline: var(--gutter) max(var(--gutter), var(--lane));
+  padding-inline: var(--gutter);
 }
 
 .chapter {
@@ -94,7 +88,7 @@ section {
 
 /* Two minor bands, side by side from the width where each column still holds a heading
    and a paragraph at a reading measure: from 62rem they were two columns of 424 pixels at
-   1280 beside the panel's lane, and "infrastructure." stood alone on a line. One column
+   1280, and "infrastructure." stood alone on a line. One column
    below that: the sections keep their own headings and their own place in the journey
    either way, so nothing about the page's structure depends on which one a visitor gets. */
 .duo {
@@ -105,7 +99,7 @@ section {
 @media (min-width: 90rem) {
   .duo {
     display: grid;
-    padding-inline: var(--gutter) max(var(--gutter), var(--lane));
+    padding-inline: var(--gutter);
     /* `minmax(0, 1fr)` rather than `1fr`, for the reason the hero gives: a grid
        item's default minimum is its content, and the terminal block inside one of
        these would push the page wider than the viewport. */
@@ -115,7 +109,7 @@ section {
   }
 
   /* The band owns the outer width now, so its children stop centring themselves
-     inside it and stop paying the gutter and the lane twice. */
+     inside it and stop paying the gutter twice. */
   .duo > section {
     max-width: none;
     margin-inline: 0;
@@ -180,64 +174,6 @@ section {
 .hero .lede {
   margin-block-start: 1.75rem;
   max-width: 40ch;
-}
-
-/* The announcement above the headline. A pill with a moving edge of light:
-   a conic gradient in a mask, turned by a registered custom property. */
-.pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin-block-end: 1.75rem;
-  padding: 0.375rem 0.875rem 0.375rem 0.375rem;
-  border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 5%);
-  font-size: 0.875rem;
-  color: var(--text);
-  text-decoration: none;
-  isolation: isolate;
-}
-
-.pill::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  padding: 1px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--spin),
-    var(--edge-strong) 0deg,
-    var(--client) 60deg,
-    var(--server) 120deg,
-    var(--edge-strong) 180deg,
-    var(--edge-strong) 360deg
-  );
-  mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  mask-composite: exclude;
-  animation: spin 4s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    --spin: 360deg;
-  }
-}
-
-.pill-tag {
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--client), var(--server));
-  color: #07060f;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.pill:hover {
-  background: rgb(255 255 255 / 8%);
 }
 
 /* ------------------------------------------------------- the two planes
@@ -545,7 +481,7 @@ pre {
 .readings-wrap {
   position: relative;
   z-index: 1;
-  padding-inline: var(--gutter) max(var(--gutter), var(--lane));
+  padding-inline: var(--gutter);
   padding-block-start: var(--band-minor);
   container-type: inline-size;
 }
@@ -1566,12 +1502,18 @@ kbd {
  * a form in, which the ending pays off.
  */
 
+:root {
+  /* Its box, named once: the width it is drawn at and its distance from the screen's edges. */
+  --panel-width: 14.5rem;
+  --panel-inset: 1rem;
+}
+
 .panel {
   position: fixed;
   z-index: 15;
-  inset-block-end: 1rem;
-  inset-inline-end: 1rem;
-  width: 14.5rem;
+  inset-block-end: var(--panel-inset);
+  inset-inline-end: var(--panel-inset);
+  width: var(--panel-width);
   border: 1px solid var(--edge-strong);
   border-radius: 14px;
   background: rgb(10 13 22 / 78%);
@@ -1583,6 +1525,14 @@ kbd {
   font-size: 0.75rem;
   overflow: hidden;
   animation: panel-in 420ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  transition: opacity 240ms ease;
+}
+
+/* Stepped aside: a band under it has something there it would cover, the hero's studio, a grid
+   of cards, a transcript or a code window (0282). Faded rather than moved, and inert while it
+   is, so it takes no pointer and no focus; at once with reduced motion, by the shell's cut. */
+.panel.aside {
+  opacity: 0;
 }
 
 @keyframes panel-in {
@@ -1633,20 +1583,11 @@ kbd {
   color: var(--server);
 }
 
-/* The panel's lane: its width, the inset it is drawn at and a gap, kept clear at the inline
-   end of every band and of the footer, on every width the panel is drawn at. Seven bands
-   each kept a lane of their own, from 62rem, 15rem wide: so from 46rem to 62rem nothing did,
-   and 80 lines of text passed under the panel scrolling the page at 768 (2026-12-22). One
-   number, set where the panel is, so the two cannot disagree. */
-:root {
-  --lane: 16.5rem;
-}
-
-@media (max-width: 46rem) {
-  :root {
-    --lane: 0rem;
-  }
-
+/* Drawn from 62rem. Below it the panel's box is a third of the screen or more, and stepping
+   aside would leave it hidden nearly the whole way down: the page reads as it does on a
+   phone, and the finale's receipt still pays the conceit off. From 46rem it was drawn over
+   78 lines of text scrolling the page at 768 (2026-12-22). */
+@media (width < 62rem) {
   .panel {
     display: none;
   }
@@ -1822,14 +1763,14 @@ kbd {
  * Not "smaller movements": none. Every plane sits flat and square, every
  * section is where it belongs, and the light behind the page is a still.
  */
-/* The landing page's own part of the reduced-motion cut; what every page has, the backdrop
-   and the rail among it, is in `shell.css`. The duo's two bands rise as the other bands do
-   and were missing here, so under a request for less motion they waited for a scroll that
-   never animated them and stayed transparent: the accessibility band was blank. */
+/* The landing page's own part of the reduced-motion cut; what every page has is in
+   `shell.css`, and the backdrop and the rail in `chrome.css`. The duo's two bands rise as
+   the other bands do and were missing here, so under a request for less motion they waited
+   for a scroll that never animated them and stayed transparent: the accessibility band was
+   blank. */
 @media (prefers-reduced-motion: reduce) {
   .chip,
   .marquee ul,
-  .pill::before,
   .dot.live,
   .rule-reading,
   .transcript li,
@@ -1892,9 +1833,5 @@ kbd {
 
   .planes {
     perspective: none;
-  }
-
-  .rail {
-    scale: 1 1;
   }
 }

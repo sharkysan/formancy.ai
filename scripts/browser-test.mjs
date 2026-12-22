@@ -931,6 +931,9 @@ async function run() {
 
         const panel = document.querySelector('.panel')
         if (panel === null) return { error: 'the panel never appeared, so this measures nothing' }
+        // A panel stepped aside is not drawn, and covers nothing where its box is (0282).
+        for (const animation of panel.getAnimations()) animation.finish()
+        if (Number(getComputedStyle(panel).opacity) === 0) return { covered: [] }
         const box = panel.getBoundingClientRect()
         const covered = new Set()
         for (const element of demo.querySelectorAll('.window, .sheet')) {
@@ -970,7 +973,7 @@ async function run() {
         const reach = await page.evaluate(() => {
           // Instant, as the page's `scroll-behavior: smooth` would otherwise make it: a smooth
           // scroll has not moved yet when it is read back, and read 0 on a landing page that slid
-          // 188px at 1280 (measured 2026-12-22).
+          // 188 to 209 pixels at 1280 (measured 2026-12-22).
           window.scrollTo({ left: 9999, behavior: 'instant' })
           const slid = window.scrollX
           window.scrollTo({ left: 0, behavior: 'instant' })

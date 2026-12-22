@@ -73,6 +73,14 @@ const PRODUCT_PAGES = PAGES.filter((page) => page.startsWith('products/'))
  */
 const PRERENDERED = ['', ...PAGES]
 
+/**
+ * The legal notice and the privacy notice, written by the same step into a root of their own,
+ * `#notice`, and sent with no script: nothing on them needs one, no script takes them over, and
+ * the privacy notice would have one more thing to answer for (0281). Not in the sitemap: they
+ * ask not to be indexed.
+ */
+const NOTICES = ['legal', 'privacy']
+
 /** A page's `index.html` in the site's build. */
 const indexOf = (page) => join(siteDist, ...page.split('/').filter((part) => part !== ''), 'index.html')
 
@@ -107,9 +115,9 @@ for (const page of PAGES) {
  * markup holds the page's `<main>` and its one heading. The module that rendered them is
  * gone, so nothing but the pages ships.
  */
-for (const page of PRERENDERED) {
+for (const [page, root] of [...PRERENDERED.map((page) => [page, 'root']), ...NOTICES.map((page) => [page, 'notice'])]) {
   const html = readFileSync(indexOf(page), 'utf8')
-  const opened = html.indexOf('<div id="root"')
+  const opened = html.indexOf(`<div id="${root}"`)
   const body = opened === -1 ? '' : html.slice(opened, html.lastIndexOf('</body>'))
   if (!/<main\b/.test(body) || (body.match(/<h1\b/g) ?? []).length !== 1) {
     throw new Error(
@@ -132,6 +140,12 @@ for (const page of PRERENDERED) {
     throw new Error(
       `${page === '' ? '' : `${page}/`}index.html was built with a style attribute on ${[...new Set(styled)].join(', ')}: the site's policy refuses it, ` +
         `and React does not write it again when it takes the markup over. Give the element a class, or set the style once the page is taken over (0243).`,
+    )
+  }
+  if (root === 'notice' && /<script\b/i.test(html)) {
+    throw new Error(
+      `${page}/index.html was built with a script: the notices are sent as the build writes them and load none (0281). ` +
+        `Whatever it does belongs on a page with a root React takes over, or nowhere.`,
     )
   }
 }

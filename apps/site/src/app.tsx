@@ -20,6 +20,7 @@ import { Backdrop, PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
 import { Licence } from './licence.js'
 import { Modules } from './modules.js'
 import { Finale } from './finale.js'
+import { Panel } from './panel.js'
 
 /**
  * formancy.ai.
@@ -642,32 +643,6 @@ function Section({
     <section id={id} className={className} data-section={section} ref={journey.register(section)}>
       {children}
     </section>
-  )
-}
-
-/**
- * The running submission.
- *
- * The page's conceit: reading it fills a form in. The panel is a real
- * submission shape rather than something shaped like one, which is what makes
- * the ending land instead of feeling like a trick.
- */
-function Panel({ journey }: { journey: ReturnType<typeof useJourney> }): ReactElement | null {
-  const count = Object.keys(journey.data).length
-  if (count === 0 || (journey.seen.size === 1 && journey.seen.has('hero'))) return null
-
-  return (
-    <aside className="panel" aria-label="What you have told us by reading this far">
-      <header>
-        <span className="dot" />
-        submission
-        <span className="meter">
-          <i style={{ width: `${String(Math.round(journey.progress * 100))}%` }} />
-        </span>
-      </header>
-      <pre>{JSON.stringify(journey.data, null, 2)}</pre>
-      {journey.seen.has('finale') ? <p className="sent">sent</p> : journey.complete ? <p className="sent">ready to send</p> : null}
-    </aside>
   )
 }
 

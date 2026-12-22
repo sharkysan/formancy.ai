@@ -77,8 +77,9 @@ record whose only enforcement is "we remember" says so plainly.
 | [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md) | Each paid module has a product page on formancy.ai, sent as static HTML, and the landing page shows what each makes | accepted; extended by 0243, which sends the landing page, the templates gallery and the Angular page as static HTML by the same step; Report's example with its QR-bill's code undrawn superseded in part by 0244; the product pages' *What it does not do yet* superseded in part by 0245; each page dated by its own reading, and the release it names checked daily, by 0273; its product page's *What it makes* and *Status* as parts of their own superseded in part by 0280, which puts the example beside the words in the hero and the status in its offer |
 | [0244](0244-reports-example-draws-its-samples-own-swiss-qr-code-encoded-as-report-encodes-it.md) | Formancy Report's example draws its sample's own Swiss QR Code, encoded as Report encodes it | accepted |
 | [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md) | A product page says what its module makes and does, and leaves what it does not do yet to the module's own pages | accepted; its *Status* across the page amended by 0280, which puts it in the hero's offer |
-| [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
 | [0275](0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md) | The README names the paid modules right after its pitch, and sends a buyer only to their product pages | accepted |
+| [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
+| [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | accepted |
 
 ### Architecture
 
@@ -144,7 +145,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0050](0050-arrange-in-two-places.md) | Edit the arrangement in two places, over one document | accepted |
 | [0051](0051-spec-2-adds-types.md) | Spec 2 adds field types; spec 1 documents keep working | accepted |
 | [0052](0052-richtext-is-not-html.md) | A formatted-text answer is not HTML | accepted |
-| [0053](0053-the-page-is-the-product.md) | The landing page renders a real form, and no effect is load-bearing | accepted |
+| [0053](0053-the-page-is-the-product.md) | The landing page renders a real form, and no effect is load-bearing | accepted; extended by 0282, which takes the last lane off and has the running submission step aside instead |
 
 ### Verification
 
@@ -381,4 +382,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0277](0277-pixels-are-compared-with-a-number-or-a-picture-of-the-same-run-never-a-kept-baseline.md) | Pixels are compared with a number or with a picture of the same run, never with a kept baseline | accepted |
 | [0278](0278-a-product-pages-release-is-read-from-its-file-and-the-served-page-only-where-it-can-be-read.md) | A product page's release is read from its file here, and the page formancy.ai serves only where it can be read | accepted |
 | [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md) | A change of a form's access is audited with what it replaced, in the same commit | accepted |
-| [0281](0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md) | The site's pages share one content edge, one spacing scale and one lane for the running submission | accepted |
+| [0281](0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md) | The site's pages share one shell, one content edge and one spacing scale | accepted |

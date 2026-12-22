@@ -47,7 +47,7 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
       <main id="start" tabIndex={-1}>
         {/* The example beside the words from 64rem, as the landing page's hero has its studio,
             so the page opens on what the module makes rather than on a screen of words: the
-            figure began 839 pixels down on an 800-pixel screen. Its status sits in the offer,
+            figure began 951 to 984 pixels down on an 800-pixel screen. Its status sits in the offer,
             beside the terms, where a band of its own across the page held three short lines
             (0280). `#makes` is where the example was, and still is. */}
         <section className="product-hero" aria-labelledby="product-title">

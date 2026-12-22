@@ -165,6 +165,12 @@ refuses a page whose root holds no page
 In the browser each page's script takes that markup over rather than drawing it
 again, and `pnpm test:browser` fails a page it had to draw again
 ([0243](./docs/decisions/0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md)).
+The legal notice and the privacy notice are written by the same step, into a root of
+their own, `#notice`, and load no script at all: their words are in
+`apps/site/src/notices.tsx`, not in HTML files, so changing either is a change to that
+component and a build, and in development their root is empty. `scripts/build-web.mjs`
+reads them back like the other pages and refuses one with a script
+([0281](./docs/decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)).
 The playground is a build of its own and is still drawn by its script; the
 documentation is Astro's, which writes its pages as HTML.
 
