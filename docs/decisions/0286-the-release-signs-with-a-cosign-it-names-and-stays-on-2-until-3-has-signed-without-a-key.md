@@ -12,7 +12,7 @@
 
 Five actions of `release.yml` were a major behind: the four of Docker's and GitHub's release, whose new
 majors run on Node 24 where the old ones declare Node 20, which GitHub's runners no longer have, and
-sigstore's `cosign-installer`. The last is not like the others. Its v3.9.1 installed Cosign 2.5.2 unless
+sigstore's `cosign-installer`, which is a shell script before and after. The last is not like the others. Its v3.9.1 installed Cosign 2.5.2 unless
 told otherwise, and its v4.1.4 installs 3.1.5. Dependabot offered it as one more green pull request, and
 green says nothing here: no pull request runs the release.
 
@@ -37,8 +37,9 @@ without a key by it, somewhere that is not a release.
 - **The next release is the first run of all five**, and they run after the packages are published. What
   could be read beforehand was, on 2026-12-22: each still takes every input and gives the one output
   `release.yml` uses, by its `action.yml` at the commit pinned, and each commit is the one its tag names.
-  If one fails, the packages are out, and the image, its signature or the GitHub release is made by
-  running the workflow's remaining steps again or by hand.
+  If one fails, the packages are out and the way on is the next patch release: running the job again
+  runs the same commits, and signing by hand would sign as a person, where `RELEASING.md` tells a reader
+  to accept this repository's workflow alone.
 - **What a reader runs to verify does not change**, and `RELEASING.md`'s commands stay as they are.
 - **Dependabot does not see this version.** It moves the installer and not what the installer is told to
   fetch, so a Cosign 2.6.7 is somebody's to notice. The installer's own page discourages naming one, for
@@ -50,7 +51,8 @@ without a key by it, somewhere that is not a release.
 **Take Cosign 3 now.** Its signatures verify with both majors, by the trial above. Rejected: the one part
 not tried is the one the release uses, at the point where a failure costs the most.
 
-**Leave the installer at v3.** Rejected: it would keep Cosign 2.5.2, two minors behind.
+**Leave the installer at v3.9.1.** Rejected: it keeps Cosign 2.5.2, a minor and seventeen months behind
+2.6.6.
 
 **Sign before publishing.** It would make a failure cheap for the bill of materials, which exists by
 then. The image could be built and signed first as well. Left for its own change: the order of the

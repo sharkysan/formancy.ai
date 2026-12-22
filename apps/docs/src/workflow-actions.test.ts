@@ -200,11 +200,9 @@ describe('the actions the workflows run', () => {
  * is, is read by the tag in its comment; a branch, as `releases/v4` is, names no major
  * whatever its comment says.
  *
- * It reads the runtimes of GitHub's own actions only. The third-party actions in
- * `release.yml` that still declare Node 20 each need a new major, in steps that run after
- * the packages are published and that no pull request runs, so they are debt in §11.2 of the
- * architecture rather than exceptions here, where a table of them would have to be kept by
- * hand beside the hashes.
+ * It reads the runtimes of GitHub's own actions only. A table of the third-party ones in
+ * `release.yml` would have to be kept by hand beside the hashes; none declared Node 20 at the
+ * commits pinned on 2026-12-22 (0286).
  */
 const firstMajorOffNode20: ReadonlyMap<string, number> = new Map([
   ['actions/attest', 3],

@@ -395,8 +395,8 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   on every use of `actions/checkout@v4`, `actions/setup-node@v4` and
   `actions/cache@v4` on `main` before they moved to v7, v7 and v6. It refuses a
   workflow the YAML parser cannot read whole, or one using an alias, rather than
-  reading either as no steps. It does not read a third party's runtime; those of
-  `release.yml` run on Node 24 at the commits they are pinned to, read on
+  reading either as no steps. It does not read a third party's runtime; none of
+  those in `release.yml` declares Node 20 at the commit it is pinned to, read on
   2026-12-22. And it fails where the Cosign that signs a release is not named by its
   version, since the installer's own default moved to a new major
   ([0286](../decisions/0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md)).
