@@ -26,6 +26,19 @@ updates:
     # a published range is a promise about what a host may keep (0134).
     versioning-strategy: increase-if-necessary
     groups:
+      # The versions of ESLint and Prettier are the lower bounds of what
+      # @formancy/code-style publishes, so one of these moves the four repositories'
+      # rules (0225) and needs a person to finish it. First, because a package joins the
+      # first group it matches, and in with the rest it would hold the rest up.
+      lint:
+        patterns:
+          - eslint
+          - '@eslint/*'
+          - eslint-plugin-*
+          - '@eslint-community/*'
+          - typescript-eslint
+          - '@typescript-eslint/*'
+          - prettier
       # Angular's packages ask for each other at one version, so one alone is a
       # pull request that cannot install.
       angular:

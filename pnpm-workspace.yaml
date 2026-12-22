@@ -43,14 +43,15 @@ catalog:
   prettier: 3.9.10
 
 # A version a package's own dependency asks for that has an advisory, where no
-# release of the package asks for a fixed one. Each names the package it is under,
-# so nothing else is moved, and goes when that package's own range admits the fix:
+# release of the package asks for a fixed one, or not at the version pinned here.
+# Each names the package it is under or the versions it replaces, so nothing else is
+# moved, and goes when what asks admits the fix by itself:
 # `apps/docs/src/overrides.test.ts` fails on one that is no longer needed (0284).
+#
+# None for monaco-editor's dompurify, which has advisories too: the editor is served
+# from a bundle with its own copy inside, so an override would close the alert and
+# change nothing that runs.
 overrides:
-  # monaco-editor pins dompurify exactly, at 3.4.8 in 0.56.0 and 3.4.17 in 0.58.0,
-  # the newest; the advisories are fixed in 3.4.18 and 3.5.0. In the admin's and the
-  # playground's schema editor, which sanitises the hover text it draws with it.
-  monaco-editor>dompurify: ^3.5.2
   # svgo 4.1.0, the newest, and its css-select ask for css-what 7, whose fixes are
   # in 8.1.0. Astro runs svgo over a page's SVG while the documentation is built.
   svgo>css-what: ^8.1.0

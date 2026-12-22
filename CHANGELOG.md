@@ -128,18 +128,18 @@ later.
   `scripts/docs-browser-test.mjs`, new in `pnpm test:browser`, reads each of these in Chromium. A page
   loads 60 to 99 KiB of faces where it loaded none
   ([0283](docs/decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).
-- **Fixed: 23 published advisories on what formancy is built, tested and shipped with, one of them in
-  the server's image.** The image carried semver 7.8.5, which takes 635 ms over a version range of
-  16,000 characters and four times that over twice the length; Fastify gives it the ranges its
-  plugins declare and nothing of a request, and a fresh install from npm had the fix already. The
-  admin's and the playground's schema editor carried DOMPurify 3.4.8, which monaco-editor pins and
-  no release of it moves past the advisories, so the workspace overrides it with 3.5.2. The rest is
-  what builds the documentation and runs the tests. `pnpm audit` found nothing on 2026-12-22.
+- **Fixed: 21 of the 23 published advisories on what formancy is built, tested and shipped with, one
+  of them in the server's image.** The image carried semver 7.8.5, which takes 635 ms over a version
+  range of 16,000 characters and four times that over twice the length; Fastify gives it the ranges
+  its plugins declare and nothing of a request, and a fresh install from npm had the fix already. The
+  admin's and the playground's schema editor goes to monaco-editor 0.58.0, whose own DOMPurify is
+  3.4.17 where it was 3.4.8. Two advisories on that one stay open until a Monaco carries 3.5.0: both
+  are ways round an option the editor does not use. The rest is what builds the documentation and
+  runs the tests.
 - **Changed: Dependabot opens a pull request for an advisory, and once a week for ordinary updates a
   week old.** GitHub listed the advisories and nothing followed from the list. It merges nothing,
   raises no published range that already admits a release, and holds TypeScript where Angular needs
-  it. For a contributor: the CLA record exempts the bot by its own address, and nobody whose commit
-  lies beside its own
+  it. For a contributor: the CLA record exempts the bot by its own address
   ([0284](docs/decisions/0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
 - **Fixed: the browser gate's sideways checks read the page before it had moved.** They scrolled
   with `scrollLeft` under the site's `scroll-behavior: smooth` and read the position back at once,

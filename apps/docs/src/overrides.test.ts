@@ -51,16 +51,25 @@ interface Manifest {
   readonly optionalDependencies?: Record<string, string>
 }
 
-/** The manifest of every package installed, each read once from the directory pnpm keeps it in. */
+/**
+ * The manifest of every package installed, each read once from the directory pnpm keeps it in. Which
+ * package an entry of the store is for is read from what lies in it and not from its name, which pnpm
+ * shortens where a path would be too long: the package itself is a directory there, and everything
+ * it depends on a link.
+ */
 function installed(): Manifest[] {
   const store = join(root, 'node_modules', '.pnpm')
-  return readdirSync(store).flatMap((entry) => {
-    // `@scope+name@version_peers`, or `name@version`: the package itself is under its own name.
-    const at = entry.indexOf('@', 1)
-    if (at < 0) return []
-    const file = join(store, entry, 'node_modules', ...entry.slice(0, at).split('+'), 'package.json')
-    return existsSync(file) ? [JSON.parse(readFileSync(file, 'utf8')) as Manifest] : []
-  })
+  const own = (directory: string): string[] =>
+    readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .flatMap((entry) => (entry.name.startsWith('@') ? own(join(directory, entry.name)) : [join(directory, entry.name)]))
+  return readdirSync(store)
+    .map((entry) => join(store, entry, 'node_modules'))
+    .filter((directory) => directory !== join(store, 'node_modules', 'node_modules') && existsSync(directory))
+    .flatMap(own)
+    .map((directory) => join(directory, 'package.json'))
+    .filter(existsSync)
+    .map((file) => JSON.parse(readFileSync(file, 'utf8')) as Manifest)
 }
 
 /** What each package the override reaches asks for, where the override admits nothing of it. */

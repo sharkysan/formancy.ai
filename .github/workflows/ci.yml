@@ -232,7 +232,10 @@ jobs:
           restore-keys: pnpm-${{ runner.os }}-node${{ matrix.node }}-
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # What is tested here and what it is built from, and no more. The lowest Node is a promise
+      # about what a host runs, and the tools of the rest ask for a newer one: Astro, which
+      # builds the documentation, refuses to start below 22.23.4 (0284).
+      - run: pnpm turbo run build --filter=@formancy/spec... --filter=@formancy/expressions... --filter=@formancy/core... --filter=@formancy/server-core... --filter=@formancy/server... --filter=@formancy/mcp... --filter=@formancy/cli...
       - run: pnpm turbo run test --filter=@formancy/spec --filter=@formancy/expressions --filter=@formancy/core --filter=@formancy/server-core --filter=@formancy/server --filter=@formancy/mcp --filter=@formancy/cli
 
   # What jsdom structurally cannot see. jsdom applies no CSS, resolves no media

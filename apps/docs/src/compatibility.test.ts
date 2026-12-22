@@ -66,11 +66,19 @@ interface Lockfile {
 /**
  * The packages CI's `node` job runs on each Node of the list: the ones the Node range is a
  * promise about. Read from the job's own filters, so a package added to the run is held here.
+ *
+ * And from the step that builds, which names the same ones with what they are built from: a package
+ * tested and not built there would be tested as whatever its `dist` last was, or not found.
  */
 function runOnNode(): string[] {
   const workflow = parse(read('.github/workflows/ci.yml')) as { jobs: Record<string, { steps: { run?: string }[] }> }
-  const names = workflow.jobs.node!.steps.flatMap((step) => [...(step.run ?? '').matchAll(/--filter=(\S+)/g)].map((match) => match[1]!))
+  const filters = (task: string): string[] =>
+    workflow.jobs
+      .node!.steps.filter((step) => step.run?.startsWith(`pnpm turbo run ${task} `))
+      .flatMap((step) => [...step.run!.matchAll(/--filter=(\S+)/g)].map((match) => match[1]!))
+  const names = filters('test')
   expect(names, 'the node job runs no package').not.toHaveLength(0)
+  expect(filters('build'), 'the node job builds other packages than it tests').toEqual(names.map((name) => `${name}...`))
   return names
 }
 

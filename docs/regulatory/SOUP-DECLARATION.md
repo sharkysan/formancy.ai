@@ -663,9 +663,8 @@ so a host installing `@formancy/server` afresh from npm resolves it already. Fix
 whose lockfile carries Fastify 5.12.9, find-my-way 9.10.2, ip-address 10.7.7, fast-uri 3.1.9 and
 4.2.4, and zod 4.6.7.
 
-**The published images of `0.13.0` to `0.16.0` carry semver 7.8.5, a release with a published
-advisory**, GHSA-rfgr-cjwv-66j6 of 2026-12-15, read from the lockfiles they are built from; earlier
-images were not read. The time it takes to parse a version range grows with the square of its
+**Every published image through `0.16.0` carries semver 7.8.5, a release with a published
+advisory**, GHSA-rfgr-cjwv-66j6 of 2026-12-15, read from the lockfiles they are built from. The time it takes to parse a version range grows with the square of its
 length: 635 ms for 16,000 characters, measured on 2026-12-22 on Node 24 on Windows. It is there for
 Fastify, which gives it the range a plugin says it needs of Fastify
 (`lib/plugin-utils.js`, read in 5.12.9), so the ranges come from the packages an image is built from

@@ -47,24 +47,35 @@ describe('a pull request of Dependabot’s', () => {
     expect(unsigned({ authors: [BOT, 'stranger@example.com'], record, hash })).toEqual([{ email: 'stranger@example.com', reason: 'unsigned' }])
   })
 
-  test('meets no step that needs a secret, since GitHub gives the bot’s runs none', () => {
-    // Of every workflow a pull request starts, so that a step added to any of them is held to it.
+  test('meets nothing that needs a secret, since GitHub gives the bot’s runs none', () => {
+    // Of every workflow a pull request starts, so that a step added to any of them is held to it;
+    // and of a job's and a workflow's own settings, where an `env` reaches every step under it.
+    interface Job {
+      if?: string
+      steps?: { name?: string; if?: string }[]
+    }
     const workflows = join(root, '.github', 'workflows')
-    const steps = readdirSync(workflows)
+    const parts = readdirSync(workflows)
       .filter((name) => /\.ya?ml$/.test(name))
       .flatMap((file) => {
-        const workflow = parse(read('.github', 'workflows', file)) as { on: unknown; jobs: Record<string, { steps?: { name?: string; if?: string }[] }> }
+        const { jobs, ...workflow } = parse(read('.github', 'workflows', file)) as { on: unknown; jobs: Record<string, Job> }
         const events = typeof workflow.on === 'string' ? [workflow.on] : Array.isArray(workflow.on) ? workflow.on : Object.keys(workflow.on as object)
         if (!events.includes('pull_request')) return []
-        return Object.entries(workflow.jobs).flatMap(([job, { steps: all = [] }]) =>
-          all.map((step) => ({ where: `${file}: ${job}: ${step.name ?? ''}`, step })),
-        )
+        return [
+          { where: file, runsIf: undefined as string | undefined, part: workflow },
+          ...Object.entries(jobs).flatMap(([name, { steps = [], ...job }]) => [
+            { where: `${file}: ${name}`, runsIf: job.if, part: job },
+            ...steps.map((step) => ({ where: `${file}: ${name}: ${step.name ?? ''}`, runsIf: step.if ?? job.if, part: step })),
+          ]),
+        ]
       })
-    const secret = steps.filter(({ step }) => /\bsecrets\.(?!GITHUB_TOKEN\b)/.test(JSON.stringify(step)))
+    // `secrets.X`, `secrets['X']` and a called workflow's `secrets:`. GITHUB_TOKEN is not one the
+    // repository keeps: the bot's runs have it, and it only reads.
+    const secret = parts.filter(({ part }) => /\bsecrets\s*(?:\.\s*(?!GITHUB_TOKEN\b)|\[(?!'GITHUB_TOKEN'\]))|"secrets":/.test(JSON.stringify(part)))
 
     // The upload is one, so the search finds what it is for.
     expect(secret.map(({ where }) => where)).toContain('ci.yml: verify: Upload coverage to Codecov')
-    expect(secret.filter(({ step }) => step.if !== "github.actor != 'dependabot[bot]'").map(({ where }) => where)).toEqual([])
+    expect(secret.filter(({ runsIf }) => runsIf !== "github.actor != 'dependabot[bot]'").map(({ where }) => where)).toEqual([])
   })
 })
 
