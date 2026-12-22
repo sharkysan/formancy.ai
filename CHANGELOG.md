@@ -179,7 +179,7 @@ documentation, and how the project is built.
 - **Changed: formancy is built, tested and released on Node 26, and the server's image runs 26.15.1.**
   CI and the release ran 22, which ends on 2027-04-30, beside an image on 26. What a host needs does
   not move: Node 22.19 or newer, tested on 22.19.0, 24 and 26. For a contributor: Node 26, and pnpm
-  by `npm install --global pnpm`, since Node 26 ships no corepack
+  by `npm install --global --allow-scripts=pnpm pnpm`, since Node 26 ships no corepack
   ([0285](docs/decisions/0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md)).
 - **Fixed: the browser gate's sideways checks read the page before it had moved.** They scrolled
   with `scrollLeft` under the site's `scroll-behavior: smooth` and read the position back at once,

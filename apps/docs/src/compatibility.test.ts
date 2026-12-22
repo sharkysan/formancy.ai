@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import semver from 'semver'
 import { describe, expect, test } from 'vitest'
 import { parse, parseAllDocuments } from 'yaml'
@@ -200,24 +201,40 @@ describe('the versions formancy says it supports', () => {
     expect(majors, `the node job runs no Node ${semver.major(node)}`).toContain(semver.major(node))
   })
 
-  test('and every job of every workflow runs the image’s major, but the one that runs each of the list', () => {
-    // CI built and tested on 22 what the image ran on 26, and each of eight steps named its Node
-    // itself, so one left behind when the line moves is a release built on a Node past its end.
-    // The file is the one place, and the image is what it follows (0285).
+  test('and every job that runs Node or pnpm runs the image’s major and the pnpm pinned, but the one that runs each of the list', () => {
+    // CI built and tested on 22 what the image ran on 26, and each step named its Node itself, so one
+    // left behind when the line moves is a release built on a Node past its end. The file is the one
+    // place, and the image is what it follows (0285). Asked of the jobs and not of the steps that set
+    // Node up: a job with no such step runs the runner's own, whatever that is that month.
     const image = /^FROM node:(\d+)\./m.exec(read('packages/server/Dockerfile'))?.[1]
-    const steps = readdirSync(join(repo, '.github', 'workflows')).flatMap((file) => {
-      const { jobs } = parse(read(`.github/workflows/${file}`)) as { jobs: Record<string, { steps?: { uses?: string; with?: Record<string, unknown> }[] }> }
-      return Object.entries(jobs).flatMap(([job, { steps: all = [] }]) =>
-        all
-          .filter((step) => step.uses?.startsWith('actions/setup-node@'))
-          .map((step) => ({ job: `${file}: ${job}`, version: step.with?.['node-version'], file: step.with?.['node-version-file'] })),
-      )
-    })
+    const setUp = { 'node-version-file': '.github/node-version' }
+    const install = 'npm install --global --allow-scripts=pnpm "$(node -p "require(\'./package.json\').packageManager")"'
+    interface Job {
+      steps?: { uses?: string; run?: string; with?: Record<string, unknown> }[]
+    }
+    const jobs = readdirSync(join(repo, '.github', 'workflows')).flatMap((file) =>
+      Object.entries((parse(read(`.github/workflows/${file}`)) as { jobs: Record<string, Job> }).jobs).map(([name, { steps = [] }]) => ({
+        job: `${file}: ${name}`,
+        runs: steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()])),
+        node: steps.flatMap((step) => {
+          if (step.uses?.startsWith('actions/setup-node@') !== true) return []
+          const { 'node-version': version, 'node-version-file': from } = step.with ?? {}
+          return [version === undefined ? { 'node-version-file': from } : { 'node-version': version }]
+        }),
+      })),
+    )
+    const needs = (pattern: RegExp): typeof jobs => jobs.filter(({ runs }) => runs.some((run) => pattern.test(run)))
+    const onNode = needs(/\b(?:node|npm|npx|pnpm)\b/)
+    const onPnpm = needs(/^pnpm\b/m)
 
-    expect(read('.node-version').trim()).toBe(image)
-    expect(steps.filter(({ version }) => version !== undefined)).toEqual([{ job: 'ci.yml: node', version: '${{ matrix.node }}', file: undefined }])
-    expect(steps.filter(({ version, file }) => version === undefined && file !== '.node-version')).toEqual([])
-    expect(steps.length).toBeGreaterThan(1)
+    expect(read('.github/node-version').trim()).toBe(image)
+    expect(onPnpm.map(({ job }) => job)).toEqual(expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: release']))
+    expect(Object.fromEntries(onNode.filter(({ node }) => !isDeepStrictEqual(node, [setUp])).map(({ job, node }) => [job, node]))).toEqual({
+      // Reads compatibility.json for the others, on the runner's own Node.
+      'ci.yml: matrix': [],
+      'ci.yml: node': [{ 'node-version': '${{ matrix.node }}' }],
+    })
+    expect(onPnpm.filter(({ runs }) => runs.filter((run) => run === install).length !== 1).map(({ job }) => job)).toEqual([])
   })
 
   test('and the image installs the pnpm the root package.json pins', () => {

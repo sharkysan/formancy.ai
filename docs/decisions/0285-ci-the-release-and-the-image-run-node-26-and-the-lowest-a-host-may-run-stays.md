@@ -6,12 +6,14 @@
 - **Supersedes in part:** [0259](0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md),
   which left `verify`, the install, Angular and browser jobs and the release on 22. Its image, and
   the `node` job on each Node of the list, stand.
-- **Verified by:** `apps/docs/src/compatibility.test.ts`, "and every job of every workflow runs the
-  image's major, but the one that runs each of the list": `.node-version` names the major of the
-  image in the Dockerfile, and every `setup-node` of every workflow reads that file but the `node`
-  job's, which takes its matrix. Watched failing on 2026-12-22 with the file on 24, and with the
-  release left on 22. That each job then passes is the jobs' own run, on every pull request; the
-  release's is not (below).
+- **Verified by:** `apps/docs/src/compatibility.test.ts`, "and every job that runs Node or pnpm runs
+  the image's major and the pnpm pinned, but the one that runs each of the list":
+  `.github/node-version` names the major of the image in the Dockerfile; every job with a command of
+  Node's, npm's or pnpm's sets Node up from that file, but `node`, which takes its matrix, and
+  `matrix`, which reads one JSON file on the runner's own; and every job with a command of pnpm's
+  installs it by the one line. Watched failing on 2026-12-22 with the file on 24, and with the release
+  on 22, without its `setup-node`, without its install of pnpm, and with `pnpm@latest`. That each job
+  then passes is the jobs' own run, on every pull request; the release's is not (below).
 
 ## Context
 
@@ -30,11 +32,16 @@ which nothing here installs; read on 2026-12-22.
 
 ## Decision
 
-- **`.node-version` holds 26, and every job of every workflow reads it**, but for the `node` job,
-  which runs what `compatibility.json` lists. Eight steps named their Node each for itself.
+- **`.github/node-version` holds 26, and every job that runs Node reads it**, but for the `node` job,
+  which runs what `compatibility.json` lists, and `matrix`, which reads that list. Seven steps named
+  their Node each for itself. Under `.github` and not at the root, because a hosting service reads a
+  `.node-version` there: formancy.ai is built by one after each merge, no pull request shows it, and by
+  its documentation it starts pnpm through corepack, which 26 has not.
 - **pnpm is installed by npm, at the version the root `package.json` pins**, read from there by each
-  job, with no install script. Node 25 and later ship no corepack, and 22.19's cannot start pnpm 12,
-  so one line serves every Node here.
+  job. Node 25 and later ship no corepack, and 22.19's cannot start pnpm 12, so one line serves every
+  Node here. Its install script is let run, by name: it puts pnpm's program where npm put a script
+  without a first line saying what runs it, and Turborepo cannot start that.
+- **`@formancy/code-style` is tested on each Node of the list** beside the engine and the server.
 - **The image runs Node 26.15.1 on Alpine 3.25**, at the digest of the tag's index,
   `node:26.15.1-alpine3.25@sha256:5f34ae84…`, read from the registry on 2026-12-22. It is not a
   security release.
@@ -42,9 +49,15 @@ which nothing here installs; read on 2026-12-22.
 
 ## Consequences
 
-**The documentation, the site and both builders are built and tested on 26 alone.** Nothing here says
-any longer that they build on 22 or 24. A contributor on 24 can, by what the tools declare, and is
-told to use 26.
+**What only `verify` tested is tested on 26 alone.** The renderers, both builders, `tiptap`, the
+conformance suite, the themes, the apps and the install of the packed packages ran on 22 until now.
+The packages among them run in a browser or in a host's build, and TypeScript holds them to ES2023, so
+what 26 has and 22 has not is a compile error there. `code-style` was the exception, a module nothing
+compiles, and is why it joins the `node` job. A contributor on 24 can build the rest, by what the tools
+declare, and is told to use 26.
+
+**formancy.ai itself is built on another Node**, whichever its host takes by default. That was so
+before and is not changed here.
 
 **The first release on 26 is the first time all of its job runs there.** No pull request runs
 `release.yml`. Of what only it does, these were run by hand in the image's Node on 2026-12-22: npm
@@ -63,6 +76,10 @@ major is `.node-version`, the Dockerfile and `compatibility.json`, and the tests
 have it.
 
 ## Alternatives considered
+
+**No install script for pnpm**, as the server's image installs it. This change's first version, and
+every job that starts Turborepo failed on it, with *Exec format error*. The image can, because it
+starts nothing but pnpm.
 
 **Node 24 for CI.** It ships corepack, so nothing about pnpm would have changed, and it is what the
 maintainer's machine ran. Rejected: in maintenance already, a year shorter, and still not what the

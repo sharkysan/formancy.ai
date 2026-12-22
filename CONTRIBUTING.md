@@ -96,11 +96,11 @@ reviews are against. The short version:
 
 ## Development
 
-Requires Node 26, which CI builds and tests on and `.node-version` names; a current 24
-should do, by what the development tools declare, but nothing here runs them on it. The
-22.19 the packages run on is not enough for the tools. Then pnpm, by
-`npm install --global pnpm`, which runs the version `package.json` pins; and Docker (for
-the server's integration tests and the dev database).
+Requires Node 26, which CI builds and tests on and `.github/node-version` names. A current
+24 should do, by what the development tools declare, but no job builds the site, the
+documentation or the builders on it, and the 22.19 the packages run on is not enough for
+them. Then pnpm, by `npm install --global --allow-scripts=pnpm pnpm`, which runs the version
+`package.json` pins; and Docker (for the server's integration tests and the dev database).
 
 ```bash
 pnpm install

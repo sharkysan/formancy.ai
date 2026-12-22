@@ -45,14 +45,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The Node every job here runs but `node`: the major the server's image is, so the
-      # suites run on what is shipped (0285). It ships no corepack, so npm installs pnpm, at
-      # the exact version the repository pins rather than whatever the runner image has, and
-      # with no install script of its own.
+      # The Node every job here runs but `node` and `matrix`: the major the server's image is,
+      # so the suites run on what is shipped (0285). It ships no corepack, so npm installs
+      # pnpm, at the exact version the repository pins rather than whatever the runner image
+      # has. pnpm's install script is let run, by name because npm 12 runs none unasked: it
+      # puts the program where npm put a script, which Turborepo cannot start.
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .node-version
-      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -140,8 +141,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .node-version
-      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -178,8 +179,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .node-version
-      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -217,7 +218,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -234,6 +235,10 @@ jobs:
       # builds the documentation, refuses to start below 22.23.4 (0284).
       - run: pnpm turbo run build --filter=@formancy/spec... --filter=@formancy/expressions... --filter=@formancy/core... --filter=@formancy/server-core... --filter=@formancy/server... --filter=@formancy/mcp... --filter=@formancy/cli...
       - run: pnpm turbo run test --filter=@formancy/spec --filter=@formancy/expressions --filter=@formancy/core --filter=@formancy/server-core --filter=@formancy/server --filter=@formancy/mcp --filter=@formancy/cli
+      # Apart from those, because its promise is ESLint's and not the server's: 22.13 and newer,
+      # and no 23. One module of JavaScript nothing compiles, so what 26 has and the lowest here
+      # has not would pass every other job (0285).
+      - run: pnpm --filter @formancy/code-style test
 
   # What jsdom structurally cannot see. jsdom applies no CSS, resolves no media
   # queries and performs no layout -- every box measures zero and every cascade
@@ -254,8 +259,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .node-version
-      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store

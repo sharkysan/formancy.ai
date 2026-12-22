@@ -64,10 +64,10 @@ jobs:
       # and the job that publishes restores nothing another run wrote.
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .node-version
+          node-version-file: .github/node-version
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
       - run: pnpm install --frozen-lockfile
 
@@ -79,7 +79,9 @@ jobs:
             echo "::error::NPM_TOKEN is not set on the npm environment (REPO-METADATA.md)"
             exit 1
           fi
-          WHO=$(npm whoami 2>&1) || {
+          # Errors alone: npm 11 warns of three keys in the .npmrc setup-node writes, and the
+          # annotation of a rejected token would begin with those.
+          WHO=$(npm whoami --loglevel=error 2>&1) || {
             echo "::error::npm rejected the token: ${WHO}"
             exit 1
           }

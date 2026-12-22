@@ -25,12 +25,13 @@ checking against the version a document declares — `MIGRATIONS.md` lists both.
 
 The playground app is the fastest place to poke at a live form, and the whole
 builder is in it. `@formancy/builder-react` is published, so embedding it in
-your own application needs no clone — this is the faster way to try it.
+your own application needs no clone — this is the faster way to try it. Build it with
+Node 26, as CI does; the packages themselves need 22.19.
 
 ```bash
 git clone https://github.com/sharkysan/formancy.ai.git
 cd formancy.ai
-npm install --global pnpm
+npm install --global --allow-scripts=pnpm pnpm
 pnpm install
 pnpm build
 pnpm --filter @formancy/playground dev
