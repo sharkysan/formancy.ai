@@ -25,6 +25,7 @@ const BOT = '49699333+dependabot[bot]@users.noreply.github.com'
 interface Update {
   'package-ecosystem': string
   directory: string
+  schedule: { interval: string }
   cooldown?: { 'default-days'?: number }
   'versioning-strategy'?: string
   groups?: Record<string, { patterns?: string[]; 'update-types'?: string[] }>
@@ -88,10 +89,13 @@ describe('what Dependabot is asked to keep up', () => {
     expect(updatesOf('github-actions').directory).toBe('/')
   })
 
-  test('waits for a release to have been out a week, everywhere', () => {
-    for (const update of updates()) {
-      expect(update.cooldown?.['default-days'], update['package-ecosystem']).toBeGreaterThanOrEqual(7)
-    }
+  test('waits for a release to have been out a week, but for the image’s Node, which is offered the day after', () => {
+    // GitHub's security updates do not reach an image. Node 26.15.1 went out as an ordinary release and
+    // was called the fix for a request that crashes the server, or runs code in it, only then: a week's
+    // wait and the Monday after it would have been eleven days on the Node it fixes (0285).
+    const waits = Object.fromEntries(updates().map((update) => [update['package-ecosystem'], [update.schedule.interval, update.cooldown?.['default-days']]]))
+
+    expect(waits).toEqual({ npm: ['weekly', 7], 'github-actions': ['weekly', 7], docker: ['daily', 1] })
   })
 
   test('puts a major in with others only where they have to move together', () => {

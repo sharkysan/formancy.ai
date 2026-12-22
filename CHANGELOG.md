@@ -10,6 +10,13 @@ later.
 
 ## Unreleased
 
+- **Changed: formancy is built, tested and released on Node 26, as the server's image runs.** CI and
+  the release ran 22, which ends on 2027-04-30. What a host needs does not move: Node 22.19 or newer,
+  and on 26 26.15.1 or newer, tested on 22.19.0, 24 and 26. The image's next Node is offered by
+  Dependabot the day after it is out rather than after a week. For a contributor: Node 26, and pnpm by
+  `npm install --global --allow-scripts=pnpm pnpm`, since Node 26 ships no corepack
+  ([0285](docs/decisions/0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md)).
+
 ## 0.16.1 — 2026-12-22
 
 **A security release of the server's image, and every deployment of `0.15.0` or `0.16.0` should take it

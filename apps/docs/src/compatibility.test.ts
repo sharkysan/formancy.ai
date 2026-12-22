@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import semver from 'semver'
 import { describe, expect, test } from 'vitest'
 import { parse, parseAllDocuments } from 'yaml'
@@ -198,6 +199,43 @@ describe('the versions formancy says it supports', () => {
     expect(semver.satisfies(node, '>=26.0.0 <26.15.1'), `Node ${node} has CVE-2026-143945`).toBe(false)
     const majors = tested.node.map((version) => semver.minVersion(version)!.major)
     expect(majors, `the node job runs no Node ${semver.major(node)}`).toContain(semver.major(node))
+  })
+
+  test('and every job that runs Node or pnpm runs the image’s major and the pnpm pinned, but the one that runs each of the list', () => {
+    // CI built and tested on 22 what the image ran on 26, and each step named its Node itself, so one
+    // left behind when the line moves is a release built on a Node past its end. The file is the one
+    // place, and the image is what it follows (0285). Asked of the jobs and not of the steps that set
+    // Node up: a job with no such step runs the runner's own, whatever that is that month.
+    const image = /^FROM node:(\d+)\./m.exec(read('packages/server/Dockerfile'))?.[1]
+    const setUp = { 'node-version-file': '.github/node-version' }
+    const install = 'npm install --global --allow-scripts=pnpm "$(node -p "require(\'./package.json\').packageManager")"'
+    interface Job {
+      steps?: { uses?: string; run?: string; with?: Record<string, unknown> }[]
+    }
+    const jobs = readdirSync(join(repo, '.github', 'workflows')).flatMap((file) =>
+      Object.entries((parse(read(`.github/workflows/${file}`)) as { jobs: Record<string, Job> }).jobs).map(([name, { steps = [] }]) => ({
+        job: `${file}: ${name}`,
+        runs: steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()])),
+        node: steps.flatMap((step) => {
+          if (step.uses?.startsWith('actions/setup-node@') !== true) return []
+          const { 'node-version': version, 'node-version-file': from } = step.with ?? {}
+          return [version === undefined ? { 'node-version-file': from } : { 'node-version': version }]
+        }),
+      })),
+    )
+    const needs = (pattern: RegExp): typeof jobs => jobs.filter(({ runs }) => runs.some((run) => pattern.test(run)))
+    const onNode = needs(/\b(?:node|npm|npx|pnpm)\b/)
+    // Wherever in a command pnpm is named, `npx pnpm` too, which would run one nothing pins.
+    const onPnpm = jobs.filter(({ runs }) => runs.some((run) => run !== install && /\bpnpm\b/.test(run)))
+
+    expect(read('.github/node-version').trim()).toBe(image)
+    expect(onPnpm.map(({ job }) => job)).toEqual(expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: release']))
+    expect(Object.fromEntries(onNode.filter(({ node }) => !isDeepStrictEqual(node, [setUp])).map(({ job, node }) => [job, node]))).toEqual({
+      // Reads compatibility.json for the others, on the runner's own Node.
+      'ci.yml: matrix': [],
+      'ci.yml: node': [{ 'node-version': '${{ matrix.node }}' }],
+    })
+    expect(onPnpm.filter(({ runs }) => runs.filter((run) => run === install).length !== 1).map(({ job }) => job)).toEqual([])
   })
 
   test('and the image installs the pnpm the root package.json pins', () => {
