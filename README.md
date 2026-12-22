@@ -4,6 +4,7 @@
   <a href="https://formancy.ai"><img src="https://img.shields.io/badge/website-formancy.ai-8b7bff?style=flat&amp;labelColor=102b29" alt="Website: formancy.ai" /></a>
   <a href="https://github.com/sharkysan/formancy.ai/actions/workflows/ci.yml"><img src="https://github.com/sharkysan/formancy.ai/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="https://codecov.io/gh/sharkysan/formancy.ai"><img src="https://codecov.io/gh/sharkysan/formancy.ai/branch/main/graph/badge.svg" alt="Codecov coverage" /></a>
+  <a href="https://github.com/sharkysan/formancy.ai/pulls?q=is%3Apr+reviewed-by%3Acoderabbitai%5Bbot%5D"><img src="https://img.shields.io/coderabbit/prs/github/sharkysan/formancy.ai?style=flat&amp;label=CodeRabbit+reviews&amp;color=a8f5ca&amp;labelColor=102b29" alt="Pull requests reviewed by CodeRabbit" /></a>
   <a href="https://www.npmjs.com/package/@formancy/core"><img src="https://img.shields.io/npm/v/%40formancy%2Fcore?style=flat&amp;label=npm&amp;color=a8f5ca&amp;labelColor=102b29" alt="npm version: @formancy/core" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-a8f5ca?style=flat&amp;labelColor=102b29" alt="License: Apache-2.0" /></a>
   <a href="#integrate-a-form-into-your-app"><img src="https://img.shields.io/badge/node-%3E%3D22.19.0-a8f5ca?style=flat&amp;labelColor=102b29" alt="Node.js: >=22.19.0" /></a>
