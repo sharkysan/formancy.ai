@@ -200,6 +200,26 @@ describe('the versions formancy says it supports', () => {
     expect(majors, `the node job runs no Node ${semver.major(node)}`).toContain(semver.major(node))
   })
 
+  test('and every job of every workflow runs the image’s major, but the one that runs each of the list', () => {
+    // CI built and tested on 22 what the image ran on 26, and each of eight steps named its Node
+    // itself, so one left behind when the line moves is a release built on a Node past its end.
+    // The file is the one place, and the image is what it follows (0285).
+    const image = /^FROM node:(\d+)\./m.exec(read('packages/server/Dockerfile'))?.[1]
+    const steps = readdirSync(join(repo, '.github', 'workflows')).flatMap((file) => {
+      const { jobs } = parse(read(`.github/workflows/${file}`)) as { jobs: Record<string, { steps?: { uses?: string; with?: Record<string, unknown> }[] }> }
+      return Object.entries(jobs).flatMap(([job, { steps: all = [] }]) =>
+        all
+          .filter((step) => step.uses?.startsWith('actions/setup-node@'))
+          .map((step) => ({ job: `${file}: ${job}`, version: step.with?.['node-version'], file: step.with?.['node-version-file'] })),
+      )
+    })
+
+    expect(read('.node-version').trim()).toBe(image)
+    expect(steps.filter(({ version }) => version !== undefined)).toEqual([{ job: 'ci.yml: node', version: '${{ matrix.node }}', file: undefined }])
+    expect(steps.filter(({ version, file }) => version === undefined && file !== '.node-version')).toEqual([])
+    expect(steps.length).toBeGreaterThan(1)
+  })
+
   test('and the image installs the pnpm the root package.json pins', () => {
     // Node 25 and later ship no corepack, which read the pin from package.json itself; so the
     // image names pnpm's version, and a pin moved in one place alone would build the image with

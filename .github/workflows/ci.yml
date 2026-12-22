@@ -45,12 +45,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # corepack reads the packageManager field, so CI runs the exact pnpm
-      # version the repo pins rather than whatever the runner image ships.
+      # The Node every job here runs but `node`: the major the server's image is, so the
+      # suites run on what is shipped (0285). It ships no corepack, so npm installs pnpm, at
+      # the exact version the repository pins rather than whatever the runner image has, and
+      # with no install script of its own.
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .node-version
+      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -138,8 +140,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .node-version
+      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -176,8 +178,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .node-version
+      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -215,12 +217,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      # The corepack Node 22.19.0 ships, 0.34.0, cannot start pnpm 12 -- it looks for a
-      # bin/pnpm.cjs pnpm 12 does not ship, as 22.12.0's failed on npm's signing keys -- and
-      # Node 26 ships none, so a current corepack is installed first. The runtime under test is
-      # still that Node.
-      - run: npm install --global corepack@latest
-      - run: corepack enable pnpm
+      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store
@@ -257,8 +254,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: corepack enable pnpm
+          node-version-file: .node-version
+      - run: npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 
       - name: Get pnpm store directory
         id: pnpm-store

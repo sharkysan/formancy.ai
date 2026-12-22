@@ -96,10 +96,11 @@ reviews are against. The short version:
 
 ## Development
 
-Requires a current Node 22 or 24, since the development tools, Angular 22's build
-among them, declare more than the 22.19 the packages run on; pnpm (via
-`corepack enable pnpm`); and Docker (for the server's integration tests and the
-dev database).
+Requires Node 26, which CI builds and tests on and `.node-version` names; a current 24
+should do, by what the development tools declare, but nothing here runs them on it. The
+22.19 the packages run on is not enough for the tools. Then pnpm, by
+`npm install --global pnpm`, which runs the version `package.json` pins; and Docker (for
+the server's integration tests and the dev database).
 
 ```bash
 pnpm install

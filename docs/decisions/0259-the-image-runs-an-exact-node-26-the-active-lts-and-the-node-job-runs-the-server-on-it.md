@@ -1,6 +1,6 @@
 # 0259 — The image runs an exact Node 26, the active LTS, and the node job runs the server on it
 
-- **Status:** accepted; extended by [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md), under which a pull request offers the image's next Node 26 on the same Alpine
+- **Status:** accepted; *`verify`, the install, Angular and browser jobs and the release stay on 22* superseded by [0285](0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md), which runs them on 26 too; extended by [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md), under which a pull request offers the image's next Node 26 on the same Alpine
 - **Date:** 2026-12-14
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/docs/src/compatibility.test.ts`, "and the image runs one exact Node at

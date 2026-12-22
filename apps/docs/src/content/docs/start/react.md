@@ -30,7 +30,7 @@ your own application needs no clone — this is the faster way to try it.
 ```bash
 git clone https://github.com/sharkysan/formancy.ai.git
 cd formancy.ai
-corepack enable pnpm
+npm install --global pnpm
 pnpm install
 pnpm build
 pnpm --filter @formancy/playground dev
