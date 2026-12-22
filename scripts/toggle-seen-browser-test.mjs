@@ -106,10 +106,19 @@ function put({ at, theme, state, checked, AROUND }) {
   toggle.checked = checked
   void getComputedStyle(toggle).backgroundPosition
   for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish()
-  // Scrolled only when it and the room around it do not fit, so a state that thickens one edge
-  // does not move the toggle between its picture and the one at rest it is compared with.
-  const fits = ({ top, left, bottom, right }) => top >= AROUND && left >= AROUND && bottom <= innerHeight - AROUND && right <= innerWidth - AROUND
-  if (!fits(toggle.getBoundingClientRect())) toggle.scrollIntoView({ block: 'center' })
+  /*
+   * Scrolled only when it and the room around it do not fit in the window, or something else is what
+   * the window shows at its middle, so a state that thickens one edge does not move the toggle
+   * between its picture and the one at rest it is compared with. In the window is not enough, as
+   * `control-pictures.mjs` already asks: a toggle inside it can lie below the scrolled edge of its
+   * pane, and was pictured as the pane's foot, a knob of 1.00:1 against a fill that was not there.
+   */
+  const shown = () => {
+    const { top, left, bottom, right } = toggle.getBoundingClientRect()
+    const fits = top >= AROUND && left >= AROUND && bottom <= innerHeight - AROUND && right <= innerWidth - AROUND
+    return fits && document.elementFromPoint((left + right) / 2, (top + bottom) / 2) === toggle
+  }
+  if (!shown()) toggle.scrollIntoView({ block: 'center', behavior: 'instant' })
   const { x, y, width, height } = toggle.getBoundingClientRect()
   const style = getComputedStyle(toggle)
   return {

@@ -121,7 +121,7 @@ describe('moving a handle by keyboard', () => {
     handle('Editor and Form').focus()
     await user.keyboard('{ArrowLeft}')
 
-    expect(template()).toContain('minmax(16rem, 0.8fr)')
+    expect(template()).toContain('minmax(min(16rem, 22vw), 0.8fr)')
   })
 
   test('and Home and End go to the ends of the travel, not of the row', async () => {
@@ -202,7 +202,7 @@ describe('moving a handle by pointer', () => {
     press(handle('Editor and Form'), 'pointerDown', 500)
     press(window, 'pointerMove', 610)
 
-    expect(template()).toContain('minmax(19rem, 1.249fr)')
+    expect(template()).toContain('minmax(min(19rem, 26vw), 1.249fr)')
   })
 
   test('and a move to the left gives it away again', () => {
@@ -212,7 +212,7 @@ describe('moving a handle by pointer', () => {
     press(handle('Editor and Form'), 'pointerDown', 500)
     press(window, 'pointerMove', 390)
 
-    expect(template()).toContain('minmax(19rem, 0.751fr)')
+    expect(template()).toContain('minmax(min(19rem, 26vw), 0.751fr)')
   })
 
   test('and every move measures from the press, so a drag cannot drift', () => {
@@ -229,7 +229,7 @@ describe('moving a handle by pointer', () => {
     for (const x of [520, 560, 601, 580, 610]) press(window, 'pointerMove', x)
 
     // The same place one move of +110 reaches, not the sum of five.
-    expect(template()).toContain('minmax(19rem, 1.249fr)')
+    expect(template()).toContain('minmax(min(19rem, 26vw), 1.249fr)')
   })
 
   test('and releasing stops it, rather than leaving a listener on the window', () => {

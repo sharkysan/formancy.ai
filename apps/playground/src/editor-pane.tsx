@@ -177,7 +177,9 @@ export function defineNightTheme(monaco: ThemeHost): void {
     colors: {
       'editor.background': '#0b0f18',
       'editor.lineHighlightBackground': '#141a29',
-      'editorLineNumber.foreground': '#3a445a',
+      // 4.86:1 on the background, from 1.97:1: readable (1.4.3), and still below the line
+      // the cursor is on and every colour code is drawn in, which `editor-pane.test.tsx` holds.
+      'editorLineNumber.foreground': '#76809a',
       'editorLineNumber.activeForeground': '#95a0b4',
       'editorIndentGuide.background1': '#1b2233',
       'editor.selectionBackground': '#3b3470',

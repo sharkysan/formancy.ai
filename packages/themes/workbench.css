@@ -1210,6 +1210,14 @@ kbd {
  * default size, in its default monospace, pale grey on a dark bench. `apps/docs/src/
  * workbench.test.ts` now fails for any part either builder draws that no rule here
  * selects.
+ *
+ * And the panes that came first, outside the admin. Their buttons were dressed by
+ * `.wb-pane button`, the admin's pane, so a host that mounts the builder in a pane of its
+ * own drew the browser's button for every one no other rule reached: "Add a rule", a
+ * choice's Remove, "Add a choice", every button of a rule being written, the tree's and
+ * the arrangement's dialogs, "Add an arrangement". A rule naming a part is not a rule reaching
+ * its buttons, so `scripts/builder-buttons-browser-test.mjs` reads them in Chromium. In
+ * the admin `.wb-pane button` still says more and keeps the last word.
  */
 
 /* Their buttons and fields, as the inspector's own. Under :where(), so a part below
@@ -1223,7 +1231,17 @@ kbd {
     [data-formancy-part='translations'],
     [data-formancy-part='save-block'],
     [data-formancy-part='layout-wrap'],
-    [data-formancy-part='layout-add-which']
+    [data-formancy-part='layout-add-which'],
+    [data-formancy-part='property-panel'],
+    [data-formancy-part='layout-property-panel'],
+    [data-formancy-part='logic-panel'],
+    [data-formancy-part='layout-pane'],
+    [data-formancy-part='add-palette'],
+    [data-formancy-part='add-where'],
+    [data-formancy-part='move-palette'],
+    [data-formancy-part='layout-add'],
+    [data-formancy-part='layout-add-where'],
+    [data-formancy-part='layout-move']
   )
   button {
   font: inherit;
@@ -1243,7 +1261,19 @@ kbd {
     [data-formancy-part='columns-editor'],
     [data-formancy-part='logic-group'],
     [data-formancy-part='translations'],
-    [data-formancy-part='save-block']
+    [data-formancy-part='save-block'],
+    [data-formancy-part='property-panel'],
+    [data-formancy-part='layout-property-panel'],
+    [data-formancy-part='logic-panel'],
+    [data-formancy-part='layout-pane'],
+    [data-formancy-part='add-palette'],
+    [data-formancy-part='add-where'],
+    [data-formancy-part='move-palette'],
+    [data-formancy-part='layout-add'],
+    [data-formancy-part='layout-add-where'],
+    [data-formancy-part='layout-add-which'],
+    [data-formancy-part='layout-wrap'],
+    [data-formancy-part='layout-move']
   )
   button:hover:not(:disabled) {
   border-color: var(--wb-signal);
@@ -1257,7 +1287,19 @@ kbd {
     [data-formancy-part='columns-editor'],
     [data-formancy-part='logic-group'],
     [data-formancy-part='translations'],
-    [data-formancy-part='save-block']
+    [data-formancy-part='save-block'],
+    [data-formancy-part='property-panel'],
+    [data-formancy-part='layout-property-panel'],
+    [data-formancy-part='logic-panel'],
+    [data-formancy-part='layout-pane'],
+    [data-formancy-part='add-palette'],
+    [data-formancy-part='add-where'],
+    [data-formancy-part='move-palette'],
+    [data-formancy-part='layout-add'],
+    [data-formancy-part='layout-add-where'],
+    [data-formancy-part='layout-add-which'],
+    [data-formancy-part='layout-wrap'],
+    [data-formancy-part='layout-move']
   )
   button:disabled {
   color: var(--wb-muted);
@@ -1290,7 +1332,19 @@ kbd {
     [data-formancy-part='columns-editor'],
     [data-formancy-part='logic-group'],
     [data-formancy-part='translations'],
-    [data-formancy-part='save-block']
+    [data-formancy-part='save-block'],
+    [data-formancy-part='property-panel'],
+    [data-formancy-part='layout-property-panel'],
+    [data-formancy-part='logic-panel'],
+    [data-formancy-part='layout-pane'],
+    [data-formancy-part='add-palette'],
+    [data-formancy-part='add-where'],
+    [data-formancy-part='move-palette'],
+    [data-formancy-part='layout-add'],
+    [data-formancy-part='layout-add-where'],
+    [data-formancy-part='layout-add-which'],
+    [data-formancy-part='layout-wrap'],
+    [data-formancy-part='layout-move']
   )
   :is(button, input, select, textarea):focus-visible {
   outline: 2px solid var(--wb-signal);

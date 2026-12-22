@@ -74,7 +74,41 @@ describe('the Monaco theme the Schema view asks for', () => {
     expect(captured?.inherit).toBe(true)
     expect((captured?.rules ?? []).length, 'the palette names no tokens').toBeGreaterThan(0)
   })
+
+  test('and its line numbers can be read, and are still quieter than the code beside them', () => {
+    /*
+     * They were #3a445a on #0b0f18, 1.97:1, measured in Chromium on the deployed page: a gutter
+     * somebody finding line 140 of an error could not read. 1.4.3 asks 4.5:1 of text. They are
+     * also the quietest thing in the editor on purpose, so each is held below the line the
+     * cursor is on and below every colour the palette gives code.
+     */
+    let captured: { rules?: Array<{ foreground?: string }>; colors?: Record<string, string> } | undefined
+    defineNightTheme({
+      editor: { defineTheme: (_name: string, theme: typeof captured) => void (captured = theme) },
+    })
+    const colors = captured?.colors ?? {}
+    const ground = colors['editor.background']!
+    const number = contrast(colors['editorLineNumber.foreground']!, ground)
+
+    expect(number, 'a line number cannot be read on the editor’s ground').toBeGreaterThanOrEqual(4.5)
+    expect(number, 'a line number is as loud as the line the cursor is on').toBeLessThan(contrast(colors['editorLineNumber.activeForeground']!, ground))
+    for (const { foreground } of captured?.rules ?? []) {
+      expect(number, `a line number is as loud as code in #${String(foreground)}`).toBeLessThan(contrast(`#${String(foreground)}`, ground))
+    }
+  })
 })
+
+/** WCAG 2's contrast ratio of two `#rrggbb` colours. */
+function contrast(one: string, other: string): number {
+  const luminance = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5]
+      .map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a)
+  return (light! + 0.05) / (dark! + 0.05)
+}
 
 describe('editing the schema by hand', () => {
   test('reaches the document, which is what the Build pane then reads', async () => {

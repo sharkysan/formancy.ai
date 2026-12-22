@@ -56,6 +56,8 @@ import { checkFieldBeside } from './field-beside-browser-test.mjs'
 import { checkPaneSwitchClear } from './pane-switch-browser-test.mjs'
 import { checkViewerSwitch } from './viewer-browser-test.mjs'
 import { checkBuildersLayAlike } from './builders-layout-browser-test.mjs'
+import { checkBuilderButtonsDressed } from './builder-buttons-browser-test.mjs'
+import { checkPlaygroundChrome } from './playground-chrome-browser-test.mjs'
 import { REFUSALS, checkServedUnderItsPolicies, servedUnder } from './policy-browser-test.mjs'
 import { PRODUCT_PAGES, checkProductPages } from './product-pages-browser-test.mjs'
 import { checkStaticPages } from './static-pages-browser-test.mjs'
@@ -127,6 +129,11 @@ function serve(directory) {
 
 /** Widths worth asking about, and why each one is in the list. */
 const WIDTHS = [
+  // The narrowest phone, and the width WCAG 1.4.10 asks a page to reflow to. The two renderers'
+  // column minimum, 22rem, was wider than the form pane's body below 390px, so the document was
+  // 381px wide at 320 and at 375; and the builder's tabs, which did not wrap, held the Editor pane
+  // at 343px. Both passed at 390, which was the narrowest width here.
+  { label: 'narrowest phone', width: 320, height: 800 },
   // A phone. The pane row demanded 992px here, which is 602px of sideways scroll.
   { label: 'phone', width: 390, height: 844 },
   // The narrowest tablet in portrait, and just below the 64rem breakpoint.
@@ -243,6 +250,8 @@ async function run() {
     await checkViewerSwitch(browser, url, check)
     await checkFieldBeside(browser, url, check)
     await checkBuildersLayAlike(browser, url, check)
+    await checkBuilderButtonsDressed(browser, url, check)
+    await checkPlaygroundChrome(browser, url, check)
     for (const { label, width, height } of WIDTHS) {
       const page = await browser.newPage({ viewport: { width, height } })
       await page.goto(url, { waitUntil: 'load' })
@@ -258,8 +267,56 @@ async function run() {
        * a phone is not a layout preference; it is a page whose columns do not fit
        * and whose content is cut off at the edge.
        */
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      const overflow = await sideways()
       check('the page does not scroll sideways', overflow > 0 ? `${String(overflow)}px of horizontal overflow` : null)
+
+      /*
+       * Nor with any other pane on screen.
+       *
+       * Below the breakpoint the switch shows one pane at a time and the page opens on the form,
+       * so the line above measured the form and nothing else. At 320 the Editor pane was 343px
+       * wide, held open by the builder's tabs, and only a visitor who switched to it saw that.
+       */
+      if (width < ONE_PANE_BELOW) {
+        const wide = []
+        for (const pane of ['Editor', 'Engine', 'Form']) {
+          await page.getByRole('navigation', { name: 'Pane' }).getByRole('button', { name: pane, exact: true }).click()
+          await page.waitForTimeout(300)
+          const slid = await sideways()
+          if (slid > 0) wide.push(`${pane} ${String(slid)}px`)
+        }
+        check('and none of the other panes the switch shows does either', wide.length === 0 ? null : `horizontal overflow with ${wide.join(', ')}`)
+      }
+
+      /*
+       * Every select in the header shows its whole choice.
+       *
+       * The header's selects shared a line and shrank to it, so at 320 the three read "Everything —
+       * one form, every fie", "Englis" and "Blueprin". Measured as the chosen option's label in the
+       * select's own font against the room inside its padding, which is what the browser draws the
+       * label into: a select clips its label and scrolls nothing, so no overflow shows it. The
+       * measure `viewer-browser-test.mjs` takes of the *Viewing as* switch, asked of the header's.
+       */
+      const clipped = await page.evaluate(() =>
+        [...document.querySelectorAll('.bar select')]
+          .map((select) => {
+            const style = getComputedStyle(select)
+            const words = document.createElement('span')
+            words.style.font = style.font
+            words.style.position = 'absolute'
+            words.style.whiteSpace = 'pre'
+            words.textContent = select.selectedOptions[0]?.textContent ?? ''
+            document.body.append(words)
+            const needed = words.getBoundingClientRect().width
+            words.remove()
+            const room = select.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+            return { name: select.closest('label')?.firstChild?.textContent?.trim() ?? '?', short: needed - room }
+          })
+          .filter(({ short }) => short > 0.5)
+          .map(({ name, short }) => `${name} by ${String(Math.round(short))}px`),
+      )
+      check('every select in the header shows its whole choice', clipped.length === 0 ? null : `cut short: ${clipped.join(', ')}`)
 
       /*
        * One column below the breakpoint, and the handles gone with it.

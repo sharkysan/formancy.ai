@@ -156,7 +156,7 @@ export function AngularBuilderPane({
   return (
     <div className="angular-builder-pane">
       {problem === undefined ? null : (
-        <p role="alert" className="problem">
+        <p role="alert" className="problem" lang="en">
           The Angular builder did not start: {problem}
         </p>
       )}

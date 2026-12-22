@@ -51,10 +51,12 @@ export function FormSwitches({
   viewer: Viewer
   onViewer: (next: Viewer) => void
 }) {
-  const words = WORDS[locale] ?? ENGLISH
+  // Marked with the language the words are in, which is English for one it has none in (WCAG 3.1.2).
+  const spoken = Object.hasOwn(WORDS, locale) ? locale : 'en'
+  const words = WORDS[spoken] ?? ENGLISH
   const hint = useId()
   return (
-    <div className="form-switches">
+    <div className="form-switches" lang={spoken}>
       <label className="read-only-switch">
         <input type="checkbox" checked={readOnly} onChange={(event) => onReadOnly(event.target.checked)} />
         {words.readOnly}

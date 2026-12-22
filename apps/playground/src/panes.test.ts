@@ -16,6 +16,17 @@ import { fileURLToPath } from 'node:url'
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const css = (): string => readFileSync(join(here, 'app.css'), 'utf8')
+
+/** A custom property as the stylesheet declares it, followed through `var()` to a value. */
+const declared = (name: string): string => {
+  const value = new RegExp(`${name}:\\s*([^;]+);`).exec(css())?.[1]?.trim() ?? ''
+  const through = /^var\((--[\w-]+)\)$/.exec(value)?.[1]
+  return through === undefined ? value : declared(through)
+}
+
+/** The number before `unit` in a length, or in either side of a `min()`. */
+const part = (length: string, unit: 'rem' | 'vw'): number => Number(new RegExp(`(\\d+(?:\\.\\d+)?)${unit}`).exec(length)?.[1] ?? Number.NaN)
+
 const open = new Set<PaneId>()
 
 describe('where the handles are', () => {
@@ -67,7 +78,7 @@ describe('where the handles are', () => {
   test('and a folded pane is a strip, not a column with a width in it', () => {
     // How narrow belongs to the stylesheet; this only says which panes get it.
     expect(paneLayout(new Set<PaneId>(['editor']), DEFAULT_WIDTHS).template).toBe(
-      'var(--pane-folded) minmax(24rem, 1.25fr) var(--pane-split) minmax(16rem, 0.8fr)',
+      'var(--pane-folded) minmax(min(24rem, 33vw), 1.25fr) var(--pane-split) minmax(min(16rem, 22vw), 0.8fr)',
     )
   })
 })
@@ -175,9 +186,36 @@ describe('the minimums the grid will not go below', () => {
     const breakpoint = /@media \(max-width: (\d+)rem\)/.exec(css())?.[1]
     expect(breakpoint, 'the stylesheet has no max-width breakpoint').toBeDefined()
 
-    const minimums = PANE_COLUMNS.reduce((sum, { minimum }) => sum + Number.parseFloat(minimum), 0)
+    const minimums = PANE_COLUMNS.reduce((sum, { minimum }) => sum + part(minimum, 'rem'), 0)
 
     expect(minimums, `${String(minimums)}rem of minimums against a ${String(breakpoint)}rem breakpoint`).toBeLessThan(Number(breakpoint))
+  })
+
+  test('and give way to the window when the text is larger than the breakpoint assumed', () => {
+    /*
+     * The breakpoint is in the browser's rem, which a root font of 200% does not move, and the
+     * minimums were in the page's rem, which it doubles: 59rem became 1,888px, the row stayed
+     * three panes wide at 1280px and the page scrolled 800px sideways. So each minimum is the
+     * lesser of its rem and a share of the window, and the shares together leave the rest of
+     * the row — its handles, the gaps between every track and its padding, all in the page's
+     * rem — room at twice the size, at the narrowest window the row appears in. Their sum is
+     * held here; that nothing scrolls is measured by `playground-chrome-browser-test.mjs`.
+     */
+    // The browser's rem, in which the breakpoint is written, and the page's at twice it.
+    const browserRem = 16
+    const doubled = 2 * browserRem
+    const breakpoint = Number(/@media \(max-width: (\d+)rem\)/.exec(css())?.[1]) * browserRem
+    const shares = PANE_COLUMNS.reduce((sum, { minimum }) => sum + part(minimum, 'vw'), 0)
+    const row = (property: string): number =>
+      part(declared(new RegExp(`\\.panes \\{[^}]*?${property}: (?:0 )?var\\((--[\\w-]+)\\)`).exec(css())?.[1] ?? '--unread'), 'rem')
+    const { splitters } = paneLayout(open, DEFAULT_WIDTHS)
+    const tracks = PANE_COLUMNS.length + splitters.length
+    const around = splitters.length * part(declared('--pane-split'), 'rem') + (tracks - 1) * row('gap') + 2 * row('padding')
+
+    expect(
+      (shares / 100) * breakpoint + around * doubled,
+      `${String(shares)}vw of shares and ${String(around)}rem of handles, gaps and padding, at ${String(breakpoint)}px`,
+    ).toBeLessThanOrEqual(breakpoint)
   })
 
   test('and are stated separately from the fraction, which is the part that moves', () => {
@@ -185,7 +223,7 @@ describe('the minimums the grid will not go below', () => {
     // merging them back would make the template unbuildable and the error would
     // be a type error somewhere else entirely.
     for (const { minimum, fraction } of PANE_COLUMNS) {
-      expect(minimum).toMatch(/^\d+(\.\d+)?rem$/)
+      expect(minimum).toMatch(/^min\(\d+(\.\d+)?rem, \d+(\.\d+)?vw\)$/)
       expect(fraction).toBeGreaterThan(0)
     }
   })

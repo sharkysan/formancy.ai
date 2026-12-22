@@ -48,14 +48,20 @@ export type PaneId = (typeof PANES)[number]['id']
  */
 export const PANE_COLUMNS: ReadonlyArray<{
   readonly pane: PaneId
-  /** Below this the pane stops being usable, so the grid refuses to go there. */
+  /**
+   * Below this the pane stops being usable, so the grid refuses to go there — or below a
+   * share of the window, whichever is less. In rem alone the three summed to 59rem, which a
+   * root font of twice the browser's makes 1,888px: the breakpoint is in the browser's rem
+   * and does not move, so at 1280px the row stayed three panes wide and the page scrolled
+   * 800px sideways. The shares leave the row's gaps room at the width it appears.
+   */
   readonly minimum: string
   /** Its share of what is left over, which is what a splitter changes. */
   readonly fraction: number
 }> = [
-  { pane: 'editor', minimum: '19rem', fraction: 1 },
-  { pane: 'form', minimum: '24rem', fraction: 1.25 },
-  { pane: 'engine', minimum: '16rem', fraction: 0.8 },
+  { pane: 'editor', minimum: 'min(19rem, 26vw)', fraction: 1 },
+  { pane: 'form', minimum: 'min(24rem, 33vw)', fraction: 1.25 },
+  { pane: 'engine', minimum: 'min(16rem, 22vw)', fraction: 0.8 },
 ]
 
 /** The fractions a row starts at, and the ones a reset returns to. */

@@ -417,13 +417,13 @@ describe('something to try, on the starter', () => {
   )
 
   test.each(BUILDERS)('in the %s builder, they are reached from the keyboard and pressed with it', async (which) => {
-    // Real buttons in the tab order, after the builder's own chooser and before the box they
+    // Real buttons in the tab order, after the toolbar's last tab and before the box they
     // fill: a suggestion only a pointer could press would leave a keyboard with an empty box.
     const user = userEvent.setup()
     render(<App />)
     await builtWith(which)
     await suggestion(BACKWARDS_EDIT.words)
-    screen.getByRole('combobox', { name: 'Builder' }).focus()
+    screen.getByRole('button', { name: 'Translations' }).focus()
     await user.tab()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: BACKWARDS_EDIT.words }))
     await user.keyboard('{Enter}')

@@ -631,6 +631,25 @@ field's leading edge as well; and the GrayText of the palette Chromium emulates 
 its text, so there disabled is told by hue in Pop, Blueprint and Dusk (SAFETY-ANALYSIS D7d; arc42
 §11).
 
+**Every release from `0.2.0` through `0.16.0` draws some of the builder's buttons as the browser's
+own when a host mounts the builder outside the admin's pane.** `workbench.css` dressed a builder
+button through `.wb-pane button`, the class of the pane the admin draws the builder in, and a host
+drawing it in a pane of its own got the browser's button wherever no other rule reached. In
+`0.16.0`, measured in Chromium in the playground in both builders, "Add a rule" is 77×21px in
+13.33px Arial, unchanged under the pointer and ringed in the page's colour rather than the
+workbench's; and a choice's Remove, "Add a choice", "Add “Other, please specify”", every button of
+a rule being written and the tree's and the arrangement's dialogs keep the browser's face, size or
+padding. `0.2.0` is the first release to ship `workbench.css`,
+and by its stylesheet dressed a builder button only under `.wb-pane`, its logic panel drawing "Add
+a rule" where no other rule reached; which other buttons each release left bare was not measured
+release by release. Each button keeps its name and does what it says, and nothing a respondent
+sees is affected: the builder is the authoring tool. Fixed in the next release, where the property
+panel, the logic panel, the arrangement pane and the dialogs join the rule that dresses the
+builder's later panes, with its hover, disabled state and ring. `scripts/builder-buttons-browser-test.mjs`,
+in `pnpm test:browser`, fails a builder button in either builder that keeps the browser's font,
+size or padding, in the views it opens; it does not open "Add an arrangement", which the same rule
+dresses and the playground never draws.
+
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read
 from its lockfile, which the image is built from. Each fix is within the ranges already declared,
@@ -1963,8 +1982,9 @@ where a box sits, and what a control's state looks like — have shipped and bee
 somebody opening a page rather than by a gate; hazards D4a, D4b, D4c, D7, D7a, D7b, D7c and D7d have
 them by name.
 
-**The exception is `pnpm test:browser`**, which loads the composed site in Chromium at four
-viewports and asserts that nothing scrolls sideways, how many columns the pane row computes,
+**The exception is `pnpm test:browser`**, which loads the composed site in Chromium at viewports
+from 320 pixels, the narrowest phone, to a laptop, and asserts that nothing scrolls sideways, with
+any pane the playground's switch shows, how many columns the pane row computes,
 and the computed `touch-action` of both renderers' signature surfaces with and without a
 theme — and, since 2026-10-09, that a picked image is decoded and drawn as its thumbnail in
 both renderers, at its own shape and within the theme's size. It covers the two mechanisms
@@ -1987,8 +2007,10 @@ select's or a typeahead's box joined to it under every theme, in both reading or
 invalid and with the keyboard in the row (0237), a time with a precision typed key by key in both
 renderers (0238), a grouped number keeping the selection a person made as
 it takes focus in both renderers (0254), the playground's *Viewing as* switch worked from the
-keyboard at 320 pixels, both previews drawing what a role shows (0261, 0265), and that no page asks
-another host for anything (C6). Nothing else of appearance: no pixel baselines by
+keyboard at 320 pixels, both previews drawing what a role shows (0261, 0265), the buttons either
+builder draws on the starter dressed by the workbench outside the admin's pane, the playground's own chrome drawn
+one way where it repeats and its page not scrolling sideways with the text at twice its size, and
+that no page asks another host for anything (C6). Nothing else of appearance: no pixel baselines by
 choice, one engine rather than Safari, and one demo schema rather than the conformance suite. A manufacturer relying on visual correctness must still
 verify it in the browsers it ships to.
 
@@ -2002,7 +2024,7 @@ verify it in the browsers it ships to.
 | Property-based invariants over hide/unhide, repeater identity and evaluation order | `packages/core` |
 | The official CEL corpus, with results pinned | `packages/expressions/CEL-CONFORMANCE.md` |
 | Performance budgets, measured: keystroke ≈0.54 ms against a <1 ms budget, re-measured 2026-10-19; graph compile 2.1–3.1 ms against a <30 ms budget, re-measured 2026-11-22 ([§9.3](../architecture/09-quality-requirements.md)) | `packages/core/bench/perf.mjs` |
-| Layout and gesture facts jsdom cannot represent — horizontal overflow, computed grid columns and computed `touch-action` for both renderers — at four viewports in Chromium against the composed site, and a picked image drawn as its thumbnail | `pnpm test:browser` |
+| Layout and gesture facts jsdom cannot represent — horizontal overflow, computed grid columns and computed `touch-action` for both renderers — at viewports from 320 pixels to a laptop in Chromium against the composed site, and a picked image drawn as its thumbnail | `pnpm test:browser` |
 | Package-publication gates: `publint`, `@arethetypeswrong/cli` | `pnpm check:pkg` |
 | Every TypeScript and JavaScript file linted by `@eslint/js`'s recommended rules and typescript-eslint's type-aware ones, every rule at error, and as Prettier formats it — static checks of the source, which say nothing of what a form does ([0225](../decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)) | `pnpm lint`, `pnpm format:check` |
 | Bundle sizes, measured by hand and dated rather than gated — `size-limit` is **not** wired up, and this table named it as a gate until 2026-09-27 | [§9.3](../architecture/09-quality-requirements.md) |

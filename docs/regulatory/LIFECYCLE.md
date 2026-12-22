@@ -216,9 +216,9 @@ Each gate exists for a reason that was paid for at least once:
   case meant to catch it — among them a fail-open on a commit range the check
   cannot read, which is the one that looks like success.
 
-- **`test:browser`** — the composed site loaded in Chromium at four viewports,
-  asserting what jsdom cannot represent: that nothing scrolls sideways, how many
-  columns the pane row computes, and the computed `touch-action` of both
+- **`test:browser`** — the composed site loaded in Chromium at viewports from 320
+  pixels to a laptop, asserting what jsdom cannot represent: that nothing scrolls
+  sideways, how many columns the pane row computes, and the computed `touch-action` of both
   renderers' signature surfaces with and without a theme
   ([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).
   It also reads the stylesheets the composed site serves, before opening a page, and
