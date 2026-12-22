@@ -7,7 +7,6 @@ import { computeAccessibleName } from 'dom-accessibility-api'
 import { ACCESSIBILITY_EXCLUSIONS, ACCESSIBILITY_TAGS, ACCESSIBILITY_UNMEASURABLE_IN_JSDOM } from '@formancy/conformance'
 
 import { missingMessages } from '@formancy/builder-core'
-import type { FormSchema } from '@formancy/spec'
 import { App } from './app.js'
 import { STARTER_SCHEMA } from './starter.js'
 import { STARTER_SUGGESTIONS } from './starter-suggestions.js'
@@ -174,7 +173,7 @@ async function showing(pane: (typeof PANES)[number]): Promise<void> {
     const answer = JSON.stringify({
       locale: 'fr',
       defaultLocale: 'en',
-      messages: missingMessages(STARTER_SCHEMA as unknown as FormSchema, 'fr').map((id) => ({
+      messages: missingMessages(STARTER_SCHEMA, 'fr').map((id) => ({
         id,
         source: english[id],
         target: `${english[id] ?? id} (fr)`,

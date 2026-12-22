@@ -161,7 +161,7 @@ describe('what it does when it cannot tell', () => {
     // The record names the file it is a record of. If that stops being the file
     // the gate hashes, every signature is being compared against the wrong text
     // and the staleness check becomes noise.
-    expect(() => readRecord(repo, oneSignatory({}) as object, 'OTHER.md')).toThrow(/OTHER\.md/)
+    expect(() => readRecord(repo, oneSignatory({}), 'OTHER.md')).toThrow(/OTHER\.md/)
   })
 })
 

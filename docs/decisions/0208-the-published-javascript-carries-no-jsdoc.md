@@ -51,7 +51,8 @@ explanations that said otherwise are corrected.
 and the choice — make room, or raise the budget in §9.3 with a reason — is made on purpose.
 
 **The Angular packages are unchanged.** They are built by ng-packagr, not tsdown, and none has a
-budget in §9.3.
+budget in §9.3. (Since ng-packagr 22.3, on 2026-12-22, their JavaScript has no JSDoc either: it
+bundles with Rolldown, which leaves it out. The declarations keep it.)
 
 ## Alternatives considered
 

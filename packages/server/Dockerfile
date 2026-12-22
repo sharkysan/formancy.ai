@@ -21,7 +21,7 @@ WORKDIR /repo
 # Node 25 and later ship no corepack, so pnpm is installed by npm, at the
 # version the root package.json pins, which the same test holds this line to,
 # and with no install script of its own.
-RUN npm install --global --ignore-scripts pnpm@12.4.2
+RUN npm install --global --ignore-scripts pnpm@12.30.1
 
 # The manifests and the lockfile first, so that a change to source code does not
 # invalidate the dependency layer. This is most of the build time.
