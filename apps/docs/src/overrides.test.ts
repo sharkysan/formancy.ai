@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 import { describe, expect, test } from 'vitest'
-import { parse } from 'yaml'
+import { parse, parseAllDocuments } from 'yaml'
 
 /**
  * Every override in `pnpm-workspace.yaml` is one something still needs (0284).
@@ -55,10 +55,17 @@ interface Manifest {
  * The manifest of every package installed, each read once from the directory pnpm keeps it in. Which
  * package an entry of the store is for is read from what lies in it and not from its name, which pnpm
  * shortens where a path would be too long: the package itself is a directory there, and everything
- * it depends on a link.
+ * it depends on a link. Only what the lockfile holds, because pnpm keeps a package for days after
+ * the last thing that asked for it moved on, and the old one would go on needing its override here
+ * and nowhere else.
  */
 function installed(): Manifest[] {
   const store = join(root, 'node_modules', '.pnpm')
+  // pnpm writes its own installation as a document before the project's.
+  const lock = parseAllDocuments(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'))
+    .at(-1)
+    ?.toJS() as { packages: Record<string, unknown> }
+  const held = new Set(Object.keys(lock.packages))
   const own = (directory: string): string[] =>
     readdirSync(directory, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -70,6 +77,7 @@ function installed(): Manifest[] {
     .map((directory) => join(directory, 'package.json'))
     .filter(existsSync)
     .map((file) => JSON.parse(readFileSync(file, 'utf8')) as Manifest)
+    .filter(({ name, version }) => held.has(`${name}@${version}`))
 }
 
 /** What each package the override reaches asks for, where the override admits nothing of it. */

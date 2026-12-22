@@ -74,9 +74,10 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      actions:
-        patterns:
-          - '*'
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
 
   # The server's image, pinned to an exact Node at its digest. A new major is a
   # change of the runtime under every self-hoster's server, decided by hand (0259).

@@ -11,7 +11,8 @@
   - **`apps/docs/src/dependabot.test.ts`**: the bot's commits pass the CLA check, and a stranger's
     beside them do not; nothing in a workflow a pull request starts needs a secret without leaving
     the bot's runs out; the directories the configuration names hold a lockfile and a Dockerfile;
-    a release waits a week everywhere; a range that admits a release is not raised; nothing is
+    a release waits a week everywhere; a major comes with others only for Angular and the lint
+    tools; a range that admits a release is not raised; nothing is
     ignored whole; and TypeScript is held where the catalog holds it.
   - **`apps/docs/src/overrides.test.ts`**: every override in the workspace is needed by a package it
     reaches, asked of the manifests installed, and names the package or the versions it is about.
@@ -87,8 +88,8 @@ hand.
 **Its pull requests can be right and red.** One that moves a range in a published manifest fails
 `soup.test.ts` until the SOUP table says so; one that moves the image's Node fails
 `compatibility.test.ts` if only one of its two stages moved; and one that moves ESLint fails
-`lint.test.ts` until the published bound moves with it, and `overrides.test.ts` once ESLint asks for
-minimatch 11 itself. That is the intent: the document is part of the change.
+`lint.test.ts` until the published bound moves with it, and `overrides.test.ts` once ESLint and
+typescript-eslint both ask for minimatch 11 themselves. That is the intent: the document is part of the change.
 
 **A security fix is red on the day it is published.** pnpm refuses a lockfile that holds a release less
 than 24 hours old, and Dependabot offers a fix without waiting for that. The gates pass when they are

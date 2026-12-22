@@ -27,6 +27,7 @@ interface Update {
   directory: string
   cooldown?: { 'default-days'?: number }
   'versioning-strategy'?: string
+  groups?: Record<string, { patterns?: string[]; 'update-types'?: string[] }>
   ignore?: { 'dependency-name': string; 'update-types'?: string[]; versions?: string[] }[]
 }
 const updates = (): Update[] => (parse(read('.github', 'dependabot.yml')) as { updates: Update[] }).updates
@@ -91,6 +92,18 @@ describe('what Dependabot is asked to keep up', () => {
     for (const update of updates()) {
       expect(update.cooldown?.['default-days'], update['package-ecosystem']).toBeGreaterThanOrEqual(7)
     }
+  })
+
+  test('puts a major in with others only where they have to move together', () => {
+    // A group without `update-types` takes every major with it, so the actions' majors came as one
+    // pull request where each is to be read on its own.
+    const together = updates().flatMap(({ 'package-ecosystem': ecosystem, groups = {} }) =>
+      Object.entries(groups)
+        .filter(([, group]) => group['update-types'] === undefined || group['update-types'].includes('major'))
+        .map(([name]) => `${ecosystem}: ${name}`),
+    )
+
+    expect(together).toEqual(['npm: lint', 'npm: angular'])
   })
 
   test('raises no published range that already admits the release', () => {
