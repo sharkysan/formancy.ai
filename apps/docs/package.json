@@ -32,7 +32,7 @@
     "prettier": "catalog:",
     "semver": "^7.8.6",
     "typescript": "catalog:",
-    "typescript-eslint": "8.72.1",
+    "typescript-eslint": "8.76.0",
     "vite": "^8.3.0",
     "vitest": "catalog:",
     "yaml": "^2.9.1"
