@@ -340,14 +340,17 @@ Each gate exists for a reason that was paid for at least once:
   that slid 188 to 209 pixels at 1280
   ([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md),
   [0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)).
-  From the same day it reads the documentation laid out too, by `scripts/docs-browser-test.mjs`, on
-  four of its pages: nothing to scroll sideways, the header whole and a column wide enough to read
-  at six widths, at the browser's text size and at twice it; each table exposed as a table, in a
-  named group the keyboard moves, with a shadow where its columns run on; the contrast of links, the
-  current page, a selection and the focus ring in both themes; code that does not scroll sideways at
-  1280 unless its source says so; and no link refused by the page's own policy when the pointer
-  passes over it, with the site answered from the build at formancy.ai's address. Each failed on the
-  build before the change or with the fault put back
+  From the same day it reads the documentation laid out too, by `scripts/docs-browser-test.mjs`. On
+  its home page, the self-hosting page, the schema page and the spec reference, at six widths and at
+  the browser's text size and twice it: nothing to scroll sideways and the header whole; and at
+  twice the size, at the three widths of those with a sidebar beside the text, a column wide enough
+  to read. On the self-hosting and schema pages, at a phone's width: each table exposed as a table,
+  in a named group the keyboard moves, with a shadow where its columns run on. On the self-hosting
+  page: the contrast of links, the current page, a selection and the focus ring in both themes. On
+  those two and the logic page: code that does not scroll sideways at 1280 unless its source says
+  so. And on the home, logic and templates pages: no link out refused by the page's own policy when
+  the pointer passes over it, with the site answered from the build at formancy.ai's address. Each
+  failed on the build before the change or with the fault put back
   ([0283](../decisions/0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md)).
 
 **None of these gates is mechanically required.** A ruleset protects `main`

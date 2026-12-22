@@ -119,7 +119,8 @@ later.
     has follow the introduction, every fact kept;
   - code wraps instead of scrolling sideways, but for two blocks whose columns only line up unwrapped;
   - the documentation links the playground, in its header and in a phone's menu, and the playground
-    the documentation, for which its header is a row taller on a phone from 375 pixels;
+    the documentation, both its links now on its header's first row: a row taller on a phone from
+    375 pixels, and a row shorter from 1,025 to 1,074;
   - passing the pointer over a link to the rest of the site no longer logs an error: the page
     behind it was prefetched, which the documentation's own policy refuses. And on a phone the
     header's link home has its name, where a screen reader found an empty link.

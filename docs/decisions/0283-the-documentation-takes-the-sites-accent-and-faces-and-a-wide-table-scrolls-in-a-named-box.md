@@ -10,27 +10,31 @@
   faces it serves.
 - **Verified by:** each watched failing on 2026-12-22, against the build before this change unless
   another fault is named, and passing on this change:
-  - **`scripts/docs-browser-test.mjs`**, in `pnpm test:browser`, on the home page, the
-    self-hosting page, the schema page and the spec reference:
+  - **`scripts/docs-browser-test.mjs`**, in `pnpm test:browser`. The first three on the home page,
+    the self-hosting page, the schema page and the spec reference, the rest each on the pages named:
     - no page scrolls sideways at 320, 375, 768, 801, 1153 and 1280 pixels with the text at 100%
       and 200%: failed on three pages at 801 with large text, by 5 to 84 pixels;
     - every control in the header is whole, inside the window and clear of the next: failed at 801
       and at 1153 with large text, the theme's select ending 416 and 96 pixels past the window, and
       at 801 by 297 with this change's container rule taken out;
-    - with large text the text beside a sidebar keeps 400 pixels: failed at 137, 0 and 0;
+    - with large text the text beside a sidebar, at 801, 1153 and 1280, keeps 400 pixels: failed at
+      137, 0 and 0;
     - the header's way back to the site has its name at every width: failed at 320 and 375;
     - the home page's first paragraph outside the aside ends on the first screen: failed at 2,155
       pixels down on a phone and 1,283 on a desktop;
-    - passing over the links out of the documentation is refused nothing: failed on the way home,
-      the playground and the templates; and over one inside it fetches the page, a premise;
-    - each table is a table in Chromium's accessibility tree, in a named group the keyboard
-      reaches, which moves by the arrow keys where the table is wider, with a shadow at the edge
-      its columns run past and at that edge alone: failed with no group anywhere, on this change's
-      first shadow over a table 11 pixels too wide, and with the covers over the shadows taken out;
-    - links, the current page, a selection and the ring in both themes: failed on the browser's own
-      ring, and with the site's `#8b7bff` as the light theme's accent, at 3.29:1;
+    - passing over the links out of the home, logic and templates pages is refused nothing: failed on
+      the way home, the playground and the templates; and over one inside it fetches the page, a
+      premise;
+    - on the self-hosting and schema pages on a phone, each table is a table in Chromium's
+      accessibility tree, in a named group the keyboard reaches, which moves by the arrow keys where
+      the table is wider, with a shadow at the edge its columns run past and at that edge alone:
+      failed with no group anywhere, on this change's first shadow over a table 11 pixels too wide,
+      and with the covers over the shadows taken out;
+    - on the self-hosting page, the contrast of links, the current page, a selection and the ring in
+      both themes: failed on the browser's own ring, and with the site's `#8b7bff` as the light
+      theme's accent, at 3.29:1;
     - no block of code scrolls sideways at 1280 but those marked: failed with 10, 18 and 15 blocks
-      scrolling on three pages;
+      scrolling on the schema, self-hosting and logic pages;
     - a group's caret turned at once under reduced motion, and the playground in a phone's menu:
       each failed.
   - **`apps/docs/src/markdown-plugins.test.ts`**, by the processor the pages are rendered with:
@@ -41,8 +45,11 @@
     `data-astro-prefetch="false"`, and the playground is drawn before Starlight's icons. Failed
     before either.
   - **`apps/playground/src/app.test.tsx`**: the playground links the documentation. Failed.
-  - **`scripts/request-browser-test.mjs`** asks the documentation for faces of its own, where it
-    asked nothing before.
+  - **`scripts/playground-chrome-browser-test.mjs`**, in `pnpm test:browser`: the playground's header
+    is two rows at 1025 and 1180 pixels. Failed at both with the new link after the selects, and at
+    1025 before this change, with the one link there.
+  - **`scripts/request-browser-test.mjs`**: the documentation's text is drawn in a face the page
+    loaded. Failed on `-apple-system`, the first of the reader's own fonts, which no page loads.
 
 ## Context
 
@@ -87,8 +94,12 @@ is laid out. On 2026-12-22 it was measured.
   Markdown table, the generated reference's included when it has one, in a `div` with `role="group"`,
   `tabindex="0"` and the name of the heading over it, and the stylesheet gives the table
   `display: table` back.
+- **The playground's links stand on its header's first row**, before the selects. After them the
+  second would have taken a third row from every window under 1,204 pixels, and the panes are drawn
+  in what the header leaves.
 - **A link out of the documentation is not prefetched**, the header's by an attribute and the text's
-  by the same build step, from Astro's own `site` and `base`.
+  by the same build step, from Astro's own `site` and `base`. It reads whole addresses, since a link
+  that begins with `/` and leaves `/docs/` already fails `pnpm build:web`.
 - **The sidebar is a share of the window where the text is large**:
   `min(18.75rem, max(25vw, 300px))`, which is Starlight's 300 pixels at the browser's text size at
   every width a sidebar is shown at. The header, as a container, gives up the search's word and
@@ -121,7 +132,8 @@ sidebar's caret; a release that renames one leaves that rule matching nothing, a
 is what says so.
 
 The playground's header is a row taller on a phone from 375 pixels, 233 from 194, since the two
-links do not fit beside its name.
+links do not fit beside its name; at 320 the one link was on a row of its own already. From 1,025
+to 1,074 pixels it is a row shorter, 95 from 134.
 
 **Not changed: "On this page" still comes before the article in the tab order.** On a wide screen it
 stands to the right of the text and is reached before it. The component that draws it also draws the

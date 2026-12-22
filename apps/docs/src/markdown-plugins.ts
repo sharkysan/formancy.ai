@@ -66,6 +66,9 @@ export const scrollingTables: HastPlugin = () => {
  * Astro fetches a page on the same origin once the pointer rests on its link, and the
  * documentation is served under a policy that admits files under its own path alone (0234), so each
  * such pass was a refusal in the console. `site` and `base` are Astro's own settings.
+ *
+ * Whole addresses only, since those are how a page here leads out: `build-web.mjs` refuses a link that
+ * begins with `/` and leaves `/docs/`.
  */
 export const linksOutOf = ({ site, base }: { site: string; base: string }): HastPlugin => ({
   name: 'formancy-links-out',

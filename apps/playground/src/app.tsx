@@ -249,6 +249,19 @@ export function App() {
         <h1>Playground</h1>
         <span className="note">Edit the schema; the form and the engine follow.</span>
 
+        <div className="ways-out">
+          <a className="way-out" href={DOCS}>
+            Documentation
+          </a>
+          <a className="way-out" href={REPO} rel="noreferrer noopener">
+            {/* Named, not an unlabelled icon: "GitHub" alone says which site,
+                not which repository, and this page is the first thing anyone
+                evaluating the project sees. On a phone the first two words are
+                hidden visually and still read out. */}
+            <span className="long">formancy.ai on </span>GitHub
+          </a>
+        </div>
+
         <div className="controls">
           <label className="switcher">
             Demo
@@ -296,19 +309,6 @@ export function App() {
               ))}
             </select>
           </label>
-        </div>
-
-        <div className="ways-out">
-          <a className="way-out" href={DOCS}>
-            Documentation
-          </a>
-          <a className="way-out" href={REPO} rel="noreferrer noopener">
-            {/* Named, not an unlabelled icon: "GitHub" alone says which site,
-                not which repository, and this page is the first thing anyone
-                evaluating the project sees. On a phone the first two words are
-                hidden visually and still read out. */}
-            <span className="long">formancy.ai on </span>GitHub
-          </a>
         </div>
       </header>
 
