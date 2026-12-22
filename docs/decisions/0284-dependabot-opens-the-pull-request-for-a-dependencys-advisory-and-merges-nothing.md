@@ -100,8 +100,8 @@ that Dependabot updates a transitive dependency for npm, does not name pnpm, and
 does where a parent pins the vulnerable version. Two packages needed an override here, which it is not
 documented to write. An alert it opens nothing for is still a page somebody has to open.
 
-*Measured since, the same day.* Its first two security updates, for `hono` and `domutils`, opened
-nothing. For `hono`, inside the ranges asked for, pnpm resolved 4.13.28 where the bot had asked for
+*Measured since, the same day.* Its first security updates, for `hono`, `domutils` and `dompurify`,
+opened nothing. For `hono`, inside the ranges asked for, pnpm resolved 4.13.28 where the bot had asked for
 4.13.27, and it gave up; for `domutils`, under svgo, it found that "the latest possible version of
 domutils that can be installed is 3.2.2". So under pnpm a transitive advisory is this repository's to
 fix, by `pnpm update` or an override. And it put the lint tools and `ng-packagr`, each in a group of
@@ -116,9 +116,10 @@ makes the commit writes, so one made in the bot's name passes. That was so for t
 address before, and for the maintainer's own. It keeps an honest contributor from being merged without
 an agreement, and no more; what is merged is still read by a person.
 
-**An override is a version its parent was never tested with.** svgo's css-what and ESLint's minimatch
-are each replaced across a major. The documentation's build and the linter are run here on them, by
-`pnpm build` and `pnpm lint`; a use of theirs no gate makes is not.
+**An override is a version its parent was never tested with.** svgo's css-select and css-what are each
+replaced across a major. No build here runs svgo, since Astro's SVG optimizer is off; by hand, on four
+SVGs full of selectors, it wrote the same with css-select 6 and 7. ESLint's minimatch had an override
+for a day, until ESLint and typescript-eslint moved.
 
 ## Alternatives considered
 

@@ -118,3 +118,24 @@ describe('an override in the workspace', () => {
     ).toEqual([])
   })
 })
+
+describe('a library that must be one', () => {
+  test('is in the lockfile once, since two copies do not know each other’s objects', () => {
+    // ProseMirror tells its own steps and decorations by `instanceof`. An update moved
+    // `@tiptap/pm` to a newer view and transform and left the rest of ProseMirror on the old ones: both
+    // editors were bundled with two, every suite passed, and a plugin's decoration mapped through the
+    // other copy's steps threw. React and Angular keep their state in a module the same way.
+    const lock = parseAllDocuments(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'))
+      .at(-1)
+      ?.toJS() as { packages: Record<string, unknown> }
+    const versions = new Map<string, string[]>()
+    for (const key of Object.keys(lock.packages)) {
+      const { name, range: version } = named(key)
+      if (!/^(?:prosemirror-|@tiptap\/|react$|react-dom$|@angular\/(?:core|common|forms|cdk)$)/.test(name)) continue
+      versions.set(name, [...(versions.get(name) ?? []), version])
+    }
+
+    expect([...versions.keys()]).toEqual(expect.arrayContaining(['prosemirror-view', 'prosemirror-transform', '@tiptap/pm', 'react', '@angular/core']))
+    expect([...versions].filter(([, found]) => found.length > 1)).toEqual([])
+  })
+})
