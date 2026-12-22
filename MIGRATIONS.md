@@ -629,7 +629,9 @@ database's address, `unread` holds it as it was thrown, and the `cause` is still
 refusal; the query above finds the forms. The start leaves the database as it found it — no check
 added, no value changed — so replicas of the release before go on serving, and going back to it is
 unaffected. **With one replica, the upgrade does not come up** until the value is corrected: correct
-it in the database, or start the release before again and use the route, then start this one.
+it in the database, or start the release before again and use the route, then start this one. Not
+`0.15.0`'s or `0.16.0`'s published image where strangers reach it: a request without a login can crash
+a server on their Node, and may run code in it (CVE-2026-143945, under `0.16.1` in the changelog).
 
 **If you call `bootstrapSchema` yourself**, you call it as before; on such a database it now throws
 that error, which `@formancy/server` exports for catching, so that a host can tell it from a database

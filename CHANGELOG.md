@@ -13,11 +13,21 @@ later.
 ## 0.16.1 — 2026-12-22
 
 **A security release of the server's image, and every deployment of `0.15.0` or `0.16.0` should take it
-now.** Those images run a Node in which a request without a login can take over the server
-(CVE-2026-143945, the first entry below); `0.16.1`'s runs Node 26.15.1. Set
-`FORMANCY_VERSION=v0.16.1` and replace the container: nothing in the database converts, no setting
-changes, and the spec version stays 7. A host that runs `@formancy/server` from npm on its own Node 26
-has to move that Node to 26.15.1 or newer, whatever version of the package it is on.
+now.** Those images run a Node in which a request without a login can crash the server, and by the
+Node.js project's account run code in it (CVE-2026-143945, the first entry below); `0.16.1`'s runs Node
+26.15.1.
+
+- **From `0.16.0`:** set `FORMANCY_VERSION=v0.16.1` and replace the container. Nothing in the database
+  converts, no setting changes, and the spec version stays 7.
+- **From `0.15.0`:** this is `0.16.0`'s upgrade too, so read its *Upgrade in this order* below and
+  [`MIGRATIONS.md`](MIGRATIONS.md) first. **A saved draft expires from then on**: those already there
+  are deleted with their answers thirty days after the upgrade unless they are saved again. Whoever
+  cannot take that now builds `v0.15.0` from its checkout with `node:26.15.1-alpine3.25` in both `FROM`
+  lines of `packages/server/Dockerfile`.
+- **An image built from a checkout** of either has the same Node. Update the checkout, then
+  `docker compose up -d --build`: without `--build` compose starts the image it has.
+- **A host that runs `@formancy/server` from npm** on its own Node 26 moves that Node to 26.15.1 or
+  newer, whatever version of the package it is on.
 
 Of the npm packages, one changes beside its number: `@formancy/themes`, whose `workbench.css` now
 dresses every button the builder draws. The rest of the entries are formancy.ai's site, playground and
@@ -29,10 +39,11 @@ documentation, and how the project is built.
   project, somebody who can send the server JSON, and the public routes take it without a login, can
   crash it and run code of their own in it
   ([CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability),
-  CVSS 9.8). Neither the limit on a request's size nor catching the error helps. **A host running
-  `@formancy/server` from npm on Node 26 moves it to 26.15.1 or newer**, since the flaw is Node's
-  and not the package's. Node 22 and 24 do not have it, and nor does an image up to `0.14.0`, which
-  runs Node 22. Node published the fix on 2026-12-17 as an ordinary release, and `0.16.0` was
+  CVSS 9.8). The exploit that project was shown ran code only where no HTTP reverse proxy stood in
+  front of Node and the application sent the JSON back; it says that is no guarantee, and that a crash
+  needs neither. Neither the limit on a request's size nor catching the error helps. The flaw is Node's
+  and not the package's. Node 22 and 24 do not have it, and nor does an image up to `0.14.0`, whose Node
+  22.12.0 lacks ten security releases of its own. Node published the fix on 2026-12-17 as an ordinary release, and `0.16.0` was
   released five days later without it.
 - **`workbench.css` dresses every button the builder draws, wherever a host mounts it, and gives
   way to any rule of the host's.** It dressed them through `.wb-pane button`, the admin's pane, so

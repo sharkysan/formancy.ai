@@ -283,16 +283,21 @@ that `0.5.0` to `0.16.1` fix, so that one still running them knows what it is up
 
 **The published images of `0.15.0` and `0.16.0` run Node 26.15.0, in which JSON somebody sends the
 server can corrupt its memory.** CVE-2026-143945, CVSS 9.8, in every Node 26 before 26.15.1:
-`JSON.parse`, rejecting certain malformed and deeply nested input, goes on with memory it has given
-back, and the Node.js project says that a remote attacker without a login can crash the process and
-run code in it. The server parses the body of a request with it, on the public routes before anybody
-is known, so it is reached; a request's size limit does not prevent it, and neither does catching the
-error. What such an attacker could read, change or destroy is whatever the server's process can: every
-stored answer and file, and the credentials in its environment. No formancy code is at fault and none
-works around it. Fixed in `0.16.1`, whose image runs Node 26.15.1: **replace a container of either
-release by it.** A host that runs `@formancy/server` from npm on Node 26 moves to 26.15.1 or newer. Node 22 and 24 are not affected, by the same notice, so an image up to `0.14.0` is
-not, and has what the next paragraph says. The server's log does not show whether one was attacked: a
-body it cannot parse is a 400 like any other.
+`JSON.parse`, rejecting certain malformed and deeply nested input, goes on with memory it has
+given back, and the Node.js project says that a remote attacker without a login can crash the
+process and run code in it. The exploit it was shown ran code only with no HTTP reverse proxy in
+front of Node and an endpoint that sends the JSON back, which it calls no guarantee; a crash needs
+neither. The server parses the body of a request with it, on the public routes before anybody is
+known, so it is reached; a request's size limit does not prevent it, and neither does catching the
+error. What such an attacker could read, change or destroy is whatever the server's process can:
+every stored answer and file, and the credentials in its environment. No formancy code is at fault
+and none works around it. Fixed in `0.16.1`, whose image runs Node 26.15.1: **replace a container
+of either release by it**, and an image built from a checkout of either by one of a newer
+checkout. A host that runs `@formancy/server` from npm on Node 26 moves to 26.15.1 or newer. From
+`0.15.0` it is `0.16.0`'s upgrade as well, from which saved drafts expire
+([`MIGRATIONS.md`](../../MIGRATIONS.md)). Node 22 and 24 are not affected, by the same notice, so
+an image up to `0.14.0` is not, and has what the next paragraph says. The server's log does not
+show whether one was attacked: a body it cannot parse is a 400 like any other.
 
 **`0.14.0`'s published image runs Node 22.12.0, without the ten security releases of Node 22
 since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node published

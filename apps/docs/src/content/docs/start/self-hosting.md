@@ -47,8 +47,11 @@ FORMANCY_VERSION=v0.16.1 docker compose -f compose.published.yaml up -d
 :::danger[Do not expose v0.15.0 or v0.16.0]
 Their images run Node 26.15.0, which has
 [a critical flaw in `JSON.parse`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability):
-a request without a login can crash the server and run code in it. `v0.16.1` runs Node 26.15.1.
-Replace a container that runs either of the two.
+a request without a login can crash the server, and may run code in it. `v0.16.1` runs Node 26.15.1.
+Replace a container that runs either of the two. If you built it from a checkout, update the
+checkout and run `docker compose up -d --build`. From `v0.15.0`, read
+[what `0.16.0` changed](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) first:
+saved drafts expire from then on.
 :::
 
 `v0.16.1` is an example: `v0.2.0` is the oldest release with an image, and several sections

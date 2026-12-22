@@ -10,7 +10,7 @@
 # tag's manifest, the request `docker manifest inspect` makes: v0.2.0 to v0.16.0
 # are in the registry, v0.1.0 and `latest` are not. Pin the release you want;
 # the version below is an example. Not v0.15.0 or v0.16.0: a request without a login
-# can take over a server on their Node (CVE-2026-143945).
+# can crash a server on their Node, and may run code in it (CVE-2026-143945).
 #
 #   curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/compose.published.yaml
 #   curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/.env.example

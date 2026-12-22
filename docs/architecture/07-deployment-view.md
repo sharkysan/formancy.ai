@@ -12,7 +12,7 @@ compose.yaml                         compose.published.yaml
 │    healthcheck: pg_isready        │    healthcheck: pg_isready
 │    volume: formancy-pg            │    volume: formancy-pg
 └─ server, build: context .          └─ ghcr.io/…/formancy-server:$FORMANCY_VERSION
-     Fastify on Node 22                    signed by digest, no latest tag
+     Fastify on Node 26                    signed by digest, no latest tag
                                            volume: formancy-files
 ```
 
