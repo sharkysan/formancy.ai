@@ -5,6 +5,7 @@ import type { Scenario } from '@formancy/core/authoring'
 import { validateSchema } from '@formancy/spec/validate'
 import formancySchemaJson from '@formancy/spec/schema.json'
 import type { FormSchema } from '@formancy/spec'
+import { resolvedLocale } from '@formancy/spec'
 import {
   ErrorSummary,
   FormancyForm,
@@ -406,12 +407,20 @@ export function App() {
                           The themed sheet is per pane rather than around both:
                           the theme styles a FORM, and each renderer renders its
                           own. One sheet around the pair also capped the two at
-                          the width written for one. */}
+                          the width written for one.
+
+                          And marked with the language the form is drawn in, which
+                          is the one chosen unless the document has no catalogue for
+                          it: then its default, as the renderer's own words fall back
+                          (WCAG 3.1.2). Named by the pane's heading, which is outside
+                          the mark and so read in the page's English: a name written
+                          on the sheet would be read in the form's language. */}
                             <section className="react-pane" aria-labelledby="renderer-react">
                               <h3 id="renderer-react">React</h3>
                               <form
                                 className="sheet"
-                                aria-label="React form preview"
+                                aria-labelledby="renderer-react"
+                                lang={resolvedLocale(built.engine.schema(), built.engine.locale())}
                                 onSubmit={(event) => event.preventDefault()}
                                 noValidate
                                 data-formancy-theme={theme}

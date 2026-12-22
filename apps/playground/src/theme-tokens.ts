@@ -95,6 +95,22 @@ export function classify(value: string): TokenKind {
 }
 
 /**
+ * What the colour picker beside a value is given: the value as `#rrggbb`, or black.
+ *
+ * `<input type="color">` takes six-digit hex and nothing else, and reports `#000000` for any
+ * value it refuses. `classify` sends every hex CSS writes to the picker, so `#fff` drew a black
+ * swatch beside the word for white. Three and four digits are expanded, and an alpha is left
+ * out, since the picker has none; the text field beside it keeps what was written.
+ */
+export function pickerHex(value: string): string {
+  const hex = /^#([0-9a-f]{3,8})$/i.exec(value.trim())?.[1]?.toLowerCase()
+  if (hex === undefined) return '#000000'
+  if (hex.length === 3 || hex.length === 4) return `#${[...hex.slice(0, 3)].map((digit) => digit + digit).join('')}`
+  if (hex.length === 6 || hex.length === 8) return `#${hex.slice(0, 6)}`
+  return '#000000'
+}
+
+/**
  * The typed values that are actually an override — for the patch and the count.
  *
  * **A blank is kept in the editor's map and counts for nothing here**, which is

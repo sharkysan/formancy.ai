@@ -3422,8 +3422,9 @@ a box is; the measurements quoted in the records above were taken by hand in a
 browser.
 
 **A narrow part of it is now verified rather than reviewed.** `pnpm test:browser`
-loads the composed site in Chromium at four viewports — a phone, a tablet in both
-orientations and a laptop — and asserts that nothing scrolls sideways, how many
+loads the composed site in Chromium at viewports from the narrowest phone, 320 pixels
+wide, through a phone, a tablet in both orientations and a laptop, and asserts that
+nothing scrolls sideways, with any of the playground's panes on screen, how many
 columns the pane row computes, and the computed `touch-action` of **both**
 renderers' signature surfaces with and without a theme
 ([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).
@@ -3433,13 +3434,21 @@ the playground renders the Angular bindings in a browser, and the gate loads it,
 so that renderer is no longer seen by review alone. Since
 [0174](../decisions/0174-the-builders-hosts-take-no-part-in-layout.md) the gate also opens five
 views of the starter in both builders and finds every builder part in the same place in each,
-and it was watched failing against the builders as deployed before that change.
+and it was watched failing against the builders as deployed before that change. The narrowest
+width came later, when the playground scrolled sideways again where the gate did not look: at 320
+pixels the two renderers' columns kept a minimum of 22rem, wider than the pane, so the page was
+61px too wide, and the builder's tabs, which did not wrap, held the Editor pane 23px past the
+window, while 390 pixels, then the narrowest the gate loaded, passed (375 was measured by hand and
+is in no gate); at 1,025 pixels, just past the breakpoint, the panes' minimums and the gaps between
+them were 15px wider than the window; and at 1280 with the text at twice its size, the minimums
+being in the page's rem and the breakpoint in the browser's, 800px. Each fails the gate on
+`0.16.0`'s build, measured in Chromium, and passes after the fix.
 
 What stays reviewed is everything else: there are **no pixel baselines**, by
 choice — the renderers ship no styling, so a baseline would be testing demo CSS,
 and a baseline is a file somebody updates when it goes red. One engine, Chromium,
 and not Safari; the defect behind D4c was reported on an iPad, which nothing here
-can drive. And four viewports of one demo schema is not the conformance suite. A
+can drive. And a handful of viewports of one demo schema is not the conformance suite. A
 manufacturer relying on visual correctness must still verify it in the browsers it
 ships to. Listed as debt in [§11](../architecture/11-risks-and-debt.md).
 

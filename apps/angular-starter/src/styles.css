@@ -104,8 +104,10 @@ header p {
   border-block-start: 2px solid var(--wb-rule);
 }
 
-/* The panels' own buttons, which the workbench dresses only inside its own panes. Under
-   :where(), so every button the workbench does draw keeps its rule. */
+/* The panels' own buttons, as Material draws one. The workbench dresses them too, at no weight,
+   so these win at rest and under the pointer, and what these do not say still shows: its ring
+   with the keyboard on one, and the fading of one disabled. Under :where() itself, so a button
+   the workbench draws more particularly than this keeps its rule. */
 :where([data-formancy-part='property-panel'], [data-formancy-part='logic-panel']) button {
   min-block-size: 2rem;
   padding: 0 1rem;

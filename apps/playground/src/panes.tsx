@@ -48,14 +48,24 @@ export type PaneId = (typeof PANES)[number]['id']
  */
 export const PANE_COLUMNS: ReadonlyArray<{
   readonly pane: PaneId
-  /** Below this the pane stops being usable, so the grid refuses to go there. */
+  /**
+   * Below this the pane stops being usable, so the grid refuses to go there — or below its share
+   * of the row, whichever is less. The share is its rem over the three's sum, of the row less its
+   * handles and gaps (`--pane-gutters`), so the three shares fill the row exactly and the rem
+   * governs wherever the row can hold all three.
+   *
+   * In rem alone they did not fit. The three sum to 59rem; with the row's handles, gaps and
+   * padding that is 1,040px at the browser's size, so from the breakpoint at 1,025px to there the
+   * page scrolled sideways, and a root font of twice the browser's makes it 2,080px, where the
+   * breakpoint, in the browser's rem, does not move: at 1280px the page scrolled 800px.
+   */
   readonly minimum: string
   /** Its share of what is left over, which is what a splitter changes. */
   readonly fraction: number
 }> = [
-  { pane: 'editor', minimum: '19rem', fraction: 1 },
-  { pane: 'form', minimum: '24rem', fraction: 1.25 },
-  { pane: 'engine', minimum: '16rem', fraction: 0.8 },
+  { pane: 'editor', minimum: 'min(19rem, (100% - var(--pane-gutters)) * 19 / 59)', fraction: 1 },
+  { pane: 'form', minimum: 'min(24rem, (100% - var(--pane-gutters)) * 24 / 59)', fraction: 1.25 },
+  { pane: 'engine', minimum: 'min(16rem, (100% - var(--pane-gutters)) * 16 / 59)', fraction: 0.8 },
 ]
 
 /** The fractions a row starts at, and the ones a reset returns to. */

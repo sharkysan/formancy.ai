@@ -171,6 +171,13 @@ export function BuilderBody({
 
   const editing = selected ?? view.nodes[0]?.keyPath ?? null
 
+  /*
+   * Not marked with a language, though the builder's own words are in the one chosen: its parts
+   * hold the document's words beside them — a field's name, a choice's label, in the document's
+   * default — and the relay's request, in English, and only the builder knows which is which. A
+   * mark here would have every field name in an English form read as German. Each part marking
+   * its own is the builders' to do, and is in arc42 §11 until it is done.
+   */
   return (
     <div className="builder-pane">
       <div className="builder-tools">
@@ -180,16 +187,10 @@ export function BuilderBody({
         <button onClick={() => session.redo()} disabled={!view.canRedo}>
           Redo
         </button>
-        <span className="builder-tabs">
-          {(['fields', 'arrangement', 'rules', 'translations'] as const).map((candidate) => (
-            <button key={candidate} aria-pressed={tab === candidate} onClick={() => onTab(candidate)}>
-              {TAB_NAMES[candidate]}
-            </button>
-          ))}
-        </span>
         {/* A labelled chooser rather than a second row of pressed buttons: this
             picks which PRODUCT you are looking at, where the tabs pick which
-            part of one. */}
+            part of one. Before the tabs, which take the row below it: read and
+            reached in the order it is drawn. */}
         <label className="built-with">
           Builder
           <select value={builtWith} onChange={(event) => setBuiltWith(event.target.value as 'react' | 'angular')}>
@@ -197,6 +198,13 @@ export function BuilderBody({
             <option value="angular">Angular</option>
           </select>
         </label>
+        <span className="builder-tabs">
+          {(['fields', 'arrangement', 'rules', 'translations'] as const).map((candidate) => (
+            <button key={candidate} aria-pressed={tab === candidate} onClick={() => onTab(candidate)}>
+              {TAB_NAMES[candidate]}
+            </button>
+          ))}
+        </span>
       </div>
 
       {builtWith === 'angular' ? (

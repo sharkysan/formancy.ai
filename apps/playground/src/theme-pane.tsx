@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { applied, classify, declarationsOf, describePreset, exportCss, readPreset, resolve, rulesOfText, themeTokens } from './theme-tokens.js'
+import { applied, classify, declarationsOf, describePreset, exportCss, pickerHex, readPreset, resolve, rulesOfText, themeTokens } from './theme-tokens.js'
 
 /**
  * Editing the theme that is on screen, token by token.
@@ -114,16 +114,11 @@ export function ThemePane({
               <span className="theme-token-name">{label}</span>
               {kind === 'colour' ? (
                 <span className="theme-token-colour">
-                  {/* A picker needs a hex; a theme may legitimately write
+                  {/* A picker needs six-digit hex; a theme may legitimately write
                       `oklch()`, which it cannot show. The text field beside it is
                       the one that can express the value either way, so the picker
                       is an assist rather than the control. */}
-                  <input
-                    type="color"
-                    aria-label={`${label} colour`}
-                    value={/^#[0-9a-f]{6}$/i.test(current) ? current : '#000000'}
-                    onChange={(event) => set(token, event.target.value)}
-                  />
+                  <input type="color" aria-label={`${label} colour`} value={pickerHex(current)} onChange={(event) => set(token, event.target.value)} />
                   <input type="text" aria-label={label} value={current} onChange={(event) => set(token, event.target.value)} />
                 </span>
               ) : (

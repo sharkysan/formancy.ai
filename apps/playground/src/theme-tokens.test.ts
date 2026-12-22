@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { classify, declarationsOf, describePreset, exportCss, readPreset, rulesOfText, themeTokens } from './theme-tokens.js'
+import { classify, declarationsOf, describePreset, exportCss, pickerHex, readPreset, rulesOfText, themeTokens } from './theme-tokens.js'
 
 /**
  * Finding out what a theme can be asked to change.
@@ -140,6 +140,30 @@ describe('what control a value asks for', () => {
     // that silently computes nothing.
     expect(classify('6')).toBe('number')
     expect(classify('1.5')).toBe('number')
+  })
+
+  test('and the picker beside a colour shows it in every hex CSS writes, not black', () => {
+    /*
+     * `<input type="color">` takes `#rrggbb` and nothing else: handed `#fff`, it reports
+     * `#000000`. So a token written in three digits, or with an alpha, was drawn black in its
+     * swatch while the field beside it said white — and the classification above sends every
+     * one of these shapes to the picker. Expanded, and the alpha left out, since the picker has
+     * none: the swatch is an assist and the field still holds what was written.
+     */
+    expect(pickerHex('#fff')).toBe('#ffffff')
+    expect(pickerHex('#F0a')).toBe('#ff00aa')
+    expect(pickerHex('#0f08')).toBe('#00ff00')
+    expect(pickerHex('#17222e')).toBe('#17222e')
+    expect(pickerHex('#17222E80')).toBe('#17222e')
+    expect(pickerHex('  #fff  ')).toBe('#ffffff')
+  })
+
+  test('and black for what it cannot say, as the picker itself would', () => {
+    // A function or a malformed hex has no six digits to give. Black is what the control reports
+    // for any value it refuses, so saying so here changes nothing a person sees.
+    for (const value of ['oklch(55% 0.1 250)', 'rgb(23 34 46)', '#12345', '#ggg', '']) {
+      expect(pickerHex(value), value).toBe('#000000')
+    }
   })
 
   test('and anything else is text, rather than guessed at', () => {

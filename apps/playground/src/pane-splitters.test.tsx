@@ -43,6 +43,19 @@ const handle = (between: string): HTMLElement => screen.getByRole('separator', {
 /** The template the row is actually carrying. */
 const template = (): string => (document.querySelector('.panes') as HTMLElement).style.getPropertyValue('--pane-template')
 
+/** A template's columns: split at the spaces outside every bracket, since a minimum holds brackets of its own. */
+function columnsOf(template: string): string[] {
+  const columns = ['']
+  let depth = 0
+  for (const character of template) {
+    if (character === '(') depth += 1
+    if (character === ')') depth -= 1
+    if (character === ' ' && depth === 0) columns.push('')
+    else columns[columns.length - 1] += character
+  }
+  return columns
+}
+
 describe('the handles on the page', () => {
   test('there is one between each adjacent pair, named for both panes', () => {
     render(<App />)
@@ -74,7 +87,7 @@ describe('the handles on the page', () => {
      * while the template stayed right.
      */
     render(<App />)
-    const columns = template().split(/ (?![^(]*\))/)
+    const columns = columnsOf(template())
 
     expect(columns).toHaveLength(3 + screen.getAllByRole('separator').length)
   })
@@ -121,7 +134,7 @@ describe('moving a handle by keyboard', () => {
     handle('Editor and Form').focus()
     await user.keyboard('{ArrowLeft}')
 
-    expect(template()).toContain('minmax(16rem, 0.8fr)')
+    expect(template()).toContain('minmax(min(16rem, (100% - var(--pane-gutters)) * 16 / 59), 0.8fr)')
   })
 
   test('and Home and End go to the ends of the travel, not of the row', async () => {
@@ -202,7 +215,7 @@ describe('moving a handle by pointer', () => {
     press(handle('Editor and Form'), 'pointerDown', 500)
     press(window, 'pointerMove', 610)
 
-    expect(template()).toContain('minmax(19rem, 1.249fr)')
+    expect(template()).toContain('minmax(min(19rem, (100% - var(--pane-gutters)) * 19 / 59), 1.249fr)')
   })
 
   test('and a move to the left gives it away again', () => {
@@ -212,7 +225,7 @@ describe('moving a handle by pointer', () => {
     press(handle('Editor and Form'), 'pointerDown', 500)
     press(window, 'pointerMove', 390)
 
-    expect(template()).toContain('minmax(19rem, 0.751fr)')
+    expect(template()).toContain('minmax(min(19rem, (100% - var(--pane-gutters)) * 19 / 59), 0.751fr)')
   })
 
   test('and every move measures from the press, so a drag cannot drift', () => {
@@ -229,7 +242,7 @@ describe('moving a handle by pointer', () => {
     for (const x of [520, 560, 601, 580, 610]) press(window, 'pointerMove', x)
 
     // The same place one move of +110 reaches, not the sum of five.
-    expect(template()).toContain('minmax(19rem, 1.249fr)')
+    expect(template()).toContain('minmax(min(19rem, (100% - var(--pane-gutters)) * 19 / 59), 1.249fr)')
   })
 
   test('and releasing stops it, rather than leaving a listener on the window', () => {

@@ -402,14 +402,29 @@ describe('the two ways a value gets in', () => {
     expect(pane.getByLabelText('Theme CSS').textContent).toContain('#00ff00')
   })
 
+  test('and shows a three-digit hex as the colour it is, not black', async () => {
+    /*
+     * The picker takes `#rrggbb` alone and reports `#000000` for anything else, so `#fff`
+     * typed into the field drew a black swatch beside the word for white. No shipped theme
+     * declares a token that way, and a theme somebody else wrote, a preset or a person typing
+     * does; the field is handed on expanded.
+     */
+    const { pane } = await openEditor()
+
+    fireEvent.change(pane.getByRole('textbox', { name: 'ink' }), { target: { value: '#fff' } })
+
+    expect(swatchFor('ink').value).toBe('#ffffff')
+    expect(pane.getByLabelText('Theme CSS').textContent, 'the field’s own spelling is what the patch carries').toContain('--fm-ink: #fff;')
+  })
+
   test('and the picker shows black for a value it cannot express', async () => {
     /*
      * `<input type="color">` speaks six-digit hex and nothing else. A theme may
-     * legitimately write `oklch()` or a three-digit hex, and an invalid `value`
-     * makes the control report `#000000` anyway — so the swatch is wrong rather
-     * than empty, which is why the text field beside it is the control and this
-     * is the assist. Asserted so that nobody later "fixes" the fallback into
-     * something that throws.
+     * legitimately write `oklch()`, and an invalid `value` makes the control
+     * report `#000000` anyway — so the swatch is wrong rather than empty, which
+     * is why the text field beside it is the control and this is the assist.
+     * Asserted so that nobody later "fixes" the fallback into something that
+     * throws.
      */
     const { pane } = await openEditor()
 

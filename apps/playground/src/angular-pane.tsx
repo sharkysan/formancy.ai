@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { FormEngine } from '@formancy/core'
+import { resolvedLocale } from '@formancy/spec'
 import { mountAngularPreview } from './angular-bootstrap.js'
 
 /**
@@ -74,10 +75,13 @@ export function AngularPane({
         </p>
       )}
       {/* Radios are grouped by their native form owner as well as their name.
-          Separate owners prevent the two renderers from sharing a radio group. */}
+          Separate owners prevent the two renderers from sharing a radio group.
+          Marked, as the React sheet is, with the language the form is drawn in, and named,
+          as it is, by the heading outside the mark. */}
       <form
         className="sheet"
-        aria-label="Angular form preview"
+        aria-labelledby="renderer-angular"
+        lang={engine === undefined ? undefined : resolvedLocale(engine.schema(), engine.locale())}
         noValidate
         onSubmit={(event) => event.preventDefault()}
         data-formancy-theme={theme}

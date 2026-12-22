@@ -15,8 +15,33 @@ import { fileURLToPath } from 'node:url'
  * much; the component's cases can only state what ends up in the markup.
  */
 const here = dirname(fileURLToPath(import.meta.url))
-const css = (): string => readFileSync(join(here, 'app.css'), 'utf8')
+const stylesheet = readFileSync(join(here, 'app.css'), 'utf8')
+const css = (): string => stylesheet
+
+/** A custom property as the stylesheet declares it, followed through `var()` to a value. */
+const declared = (name: string): string => {
+  const value = new RegExp(`${name}:\\s*([^;]+);`).exec(css())?.[1]?.trim() ?? ''
+  const through = /^var\((--[\w-]+)\)$/.exec(value)?.[1]
+  return through === undefined ? value : declared(through)
+}
+
+/** The number before `unit` in a length, or in either side of a `min()`. */
+const part = (length: string, unit: 'rem' | 'vw'): number => Number(new RegExp(`(\\d+(?:\\.\\d+)?)${unit}`).exec(length)?.[1] ?? Number.NaN)
+
 const open = new Set<PaneId>()
+
+/** A template's columns: split at the spaces outside every bracket, since a minimum holds brackets of its own. */
+function columnsOf(template: string): string[] {
+  const columns = ['']
+  let depth = 0
+  for (const character of template) {
+    if (character === '(') depth += 1
+    if (character === ')') depth -= 1
+    if (character === ' ' && depth === 0) columns.push('')
+    else columns[columns.length - 1] += character
+  }
+  return columns
+}
 
 describe('where the handles are', () => {
   test('one between each adjacent pair, when both are open', () => {
@@ -58,8 +83,8 @@ describe('where the handles are', () => {
     ] as PaneId[][]) {
       const { template, splitters } = paneLayout(new Set(folded), DEFAULT_WIDTHS)
 
-      // Columns are space-separated, and a `minmax(a, b)` has a space in it.
-      const columns = template.split(/ (?![^(]*\))/)
+      // Columns are space-separated, and a `minmax(a, b)` has spaces in it.
+      const columns = columnsOf(template)
       expect(columns.length, folded.join('+') || 'none folded').toBe(PANES.length + splitters.length)
     }
   })
@@ -67,7 +92,7 @@ describe('where the handles are', () => {
   test('and a folded pane is a strip, not a column with a width in it', () => {
     // How narrow belongs to the stylesheet; this only says which panes get it.
     expect(paneLayout(new Set<PaneId>(['editor']), DEFAULT_WIDTHS).template).toBe(
-      'var(--pane-folded) minmax(24rem, 1.25fr) var(--pane-split) minmax(16rem, 0.8fr)',
+      'var(--pane-folded) minmax(min(24rem, (100% - var(--pane-gutters)) * 24 / 59), 1.25fr) var(--pane-split) minmax(min(16rem, (100% - var(--pane-gutters)) * 16 / 59), 0.8fr)',
     )
   })
 })
@@ -175,9 +200,74 @@ describe('the minimums the grid will not go below', () => {
     const breakpoint = /@media \(max-width: (\d+)rem\)/.exec(css())?.[1]
     expect(breakpoint, 'the stylesheet has no max-width breakpoint').toBeDefined()
 
-    const minimums = PANE_COLUMNS.reduce((sum, { minimum }) => sum + Number.parseFloat(minimum), 0)
+    const minimums = PANE_COLUMNS.reduce((sum, { minimum }) => sum + part(minimum, 'rem'), 0)
 
     expect(minimums, `${String(minimums)}rem of minimums against a ${String(breakpoint)}rem breakpoint`).toBeLessThan(Number(breakpoint))
+  })
+
+  /*
+   * The breakpoint is in the browser's rem, which a root font of 200% does not move, and the
+   * minimums were in the page's rem, which it doubles: 59rem became 1,888px, the row stayed three
+   * panes wide at 1280px and the page scrolled 800px sideways. Nor did they fit at the browser's own
+   * size just past the breakpoint: with the row's handles, gaps and padding they need 1,040px, and
+   * from 1,025px up to that the page scrolled sideways by the difference. So each minimum is its
+   * rem or its share of what the row has once its handles and gaps are taken out, whichever is
+   * less. These cases resolve the minimums as the browser does, at every window the row is drawn
+   * in; that nothing scrolls is measured in Chromium by `playground-chrome-browser-test.mjs`.
+   */
+  const ROOT = 16
+  const breakpoint = (): number => Number(/@media \(max-width: (\d+)rem\)/.exec(css())?.[1]) * ROOT
+  /** A length the `.panes` rule declares through a custom property, in rem. */
+  const row = (property: string): number =>
+    part(declared(new RegExp(`\\.panes \\{[^}]*?${property}: (?:0 )?var\\((--[\\w-]+)\\)`).exec(css())?.[1] ?? '--unread'), 'rem')
+  /** What the row's handles and the gaps either side of every track take, in rem, all panes open. */
+  const gutters = (): number => {
+    const { splitters } = paneLayout(open, DEFAULT_WIDTHS)
+    return splitters.length * part(declared('--pane-split'), 'rem') + (PANE_COLUMNS.length + splitters.length - 1) * row('gap')
+  }
+  /** `--pane-gutters` as the stylesheet declares it, in rem. */
+  const declaredGutters = (): number => {
+    const [, splits, gaps] = /^calc\((\d+) \* var\(--pane-split\) \+ (\d+) \* var\(--pane-gap\)\)$/.exec(declared('--pane-gutters')) ?? []
+    return Number(splits) * part(declared('--pane-split'), 'rem') + Number(gaps) * part(declared('--pane-gap'), 'rem')
+  }
+  /** A minimum resolved at a root font and a window: the lesser of its rem and its other arm. */
+  const resolve = (minimum: string, root: number, window: number): number => {
+    const [, rem, other] = /^min\((\d+(?:\.\d+)?)rem, (.+)\)$/.exec(minimum) ?? []
+    const content = window - 2 * row('padding') * root
+    const vw = /^(\d+(?:\.\d+)?)vw$/.exec(other ?? '')
+    const share = /^\(100% - var\(--pane-gutters\)\) \* (\d+) \/ (\d+)$/.exec(other ?? '')
+    if (vw !== null) return Math.min(Number(rem) * root, (Number(vw[1]) / 100) * window)
+    if (share !== null) return Math.min(Number(rem) * root, ((content - declaredGutters() * root) * Number(share[1])) / Number(share[2]))
+    throw new Error(`a minimum this cannot resolve: ${minimum}`)
+  }
+
+  test('and fit the row at every window it is drawn in, at the browser’s text size and at twice it', () => {
+    for (const root of [ROOT, 2 * ROOT]) {
+      for (let window = breakpoint() + 1; window <= 2560; window++) {
+        const content = window - 2 * row('padding') * root
+        const taken = PANE_COLUMNS.reduce((sum, { minimum }) => sum + resolve(minimum, root, window), 0) + gutters() * root
+        if (taken > content + 0.01) {
+          expect.fail(`at ${String(window)}px with a ${String(root)}px root the minimums and gutters take ${taken.toFixed(1)}px of ${String(content)}px`)
+        }
+      }
+    }
+  })
+
+  test('but are each their rem wherever the row can hold them all, at the browser’s text size', () => {
+    // A share of the window that governs where the rem would fit narrows a pane nobody asked to narrow.
+    const holds = PANE_COLUMNS.reduce((sum, { minimum }) => sum + part(minimum, 'rem'), 0) * ROOT + gutters() * ROOT + 2 * row('padding') * ROOT
+    for (let window = Math.max(holds, breakpoint() + 1); window <= 2560; window++) {
+      for (const { pane, minimum } of PANE_COLUMNS) {
+        const resolved = resolve(minimum, ROOT, window)
+        if (Math.abs(resolved - part(minimum, 'rem') * ROOT) > 0.01) {
+          expect.fail(`at ${String(window)}px, where the row holds every minimum whole, ${pane}'s is ${resolved.toFixed(1)}px`)
+        }
+      }
+    }
+  })
+
+  test('and the room they leave is the row’s handles and gaps, as the stylesheet draws them', () => {
+    expect(declaredGutters(), declared('--pane-gutters') || '--pane-gutters is not declared').toBe(gutters())
   })
 
   test('and are stated separately from the fraction, which is the part that moves', () => {
@@ -185,7 +275,8 @@ describe('the minimums the grid will not go below', () => {
     // merging them back would make the template unbuildable and the error would
     // be a type error somewhere else entirely.
     for (const { minimum, fraction } of PANE_COLUMNS) {
-      expect(minimum).toMatch(/^\d+(\.\d+)?rem$/)
+      expect(minimum).toMatch(/^min\(\d+(\.\d+)?rem, [^,]+\)$/)
+      expect(minimum).not.toMatch(/fr\b/)
       expect(fraction).toBeGreaterThan(0)
     }
   })
