@@ -331,8 +331,9 @@ Each gate exists for a reason that was paid for at least once:
   `scripts/control-pictures.mjs`, so they cannot come to differ in how a picture is taken.
   Since 2026-12-22 it also reads the site's own pages laid out, by
   `scripts/site-layout-browser-test.mjs`: the landing page read top to bottom and bottom to top
-  at four widths with no line of text under the running submission where it is drawn, and the
-  panel not drawn at 768; tabbing backwards up three pages to the bar with no focused control
+  at four widths with no line of text under the running submission where it is drawn, the
+  panel inert wherever it is faded out and drawn on at least a tenth of the steps, focus in it
+  keeping it, and the panel not drawn at 768; tabbing backwards up three pages to the bar with no focused control
   under it; and every page the build makes, and every frame on one, still under reduced motion.
   Each failed on `0.16.0`'s build before the fix, or with the fault put back. And its sideways
   checks scroll instantly, where a smooth scroll read back at once had read 0 on a landing page

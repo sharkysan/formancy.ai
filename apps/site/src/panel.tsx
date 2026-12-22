@@ -12,6 +12,7 @@ import { useStepsAside } from './use-steps-aside.js'
  *
  * It steps aside wherever a band under it has something it would cover, and is
  * inert while it does, so a hidden panel takes no pointer and no focus (0282).
+ * It stays while focus is in it, which inert would otherwise drop to the body.
  * The element is held in state rather than a ref because it comes and goes: the
  * panel is absent until something has been read, and the hook has to start once
  * it is there.

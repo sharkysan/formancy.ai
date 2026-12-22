@@ -639,8 +639,8 @@ scale with a minor and a major band padding; each sheet holds the reduced-motion
 draws. The notices are rendered by the build from `src/notices.tsx` and load no script
 ([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)). The landing page's running submission,
 `src/panel.tsx`, keeps no lane in any band: `src/use-steps-aside.ts` fades it out where a part of
-the page under it reaches its column, from the geometry of the part's words and what it draws, and
-it is drawn from 62rem only ([0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)). The second
+the page under it reaches its column, from the geometry of the part's words and what it draws,
+unless focus is in it, and it is drawn from 62rem only ([0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)). The second
 page — the templates gallery — shipped with its own palette, its own font stack
 (naming a family nothing loads), its own navigation and its own footer, which is
 two design systems inside a product whose argument is that a consumer's design

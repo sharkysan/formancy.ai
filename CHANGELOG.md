@@ -95,10 +95,12 @@ later.
   screen empty at 768, put the module cards and the readings in their phone layouts there, and still
   let the panel cover the hero's form on the way back up; it was the lane
   [0053](docs/decisions/0053-the-page-is-the-product.md) had taken off for leaving the frame empty.
-  Now no band keeps one; the panel is drawn from 62rem, and from there fades out, and takes no
-  focus, wherever a heading, a paragraph, a grid or a window under it reaches its column. It covers
-  no line at 1000, 1280, 1440 or 1920 read either way, and is on screen for a fifth to a half of the
-  page where it was on nearly all of it
+  Now no band keeps one; the panel is drawn from 62rem, and from there fades out in 80ms, and takes
+  no pointer and no focus, wherever a heading, a paragraph, a grid or a window under it reaches its
+  column, unless focus is already in it, which stepping aside would drop. Where it comes to rest it
+  covers no line at 1000, 1280, 1440 or 1920 read either way; a page scrolled 48 pixels in less than
+  the 80ms fade, and the frame or two it takes to start, can pass a line under it while it fades.
+  It is on screen for a fifth to a half of the page where it was on nearly all of it
   ([0282](docs/decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)).
 - **Fixed: the browser gate's sideways checks read the page before it had moved.** They scrolled
   with `scrollLeft` under the site's `scroll-behavior: smooth` and read the position back at once,

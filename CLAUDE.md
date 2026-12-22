@@ -306,8 +306,9 @@ once.
 can see CSS. jsdom applies none, resolves no media queries and performs no
 layout — every box measures zero — so an inline style shadowing a media query and
 a `touch-action` that lived only in a theme both shipped through every other gate
-in one week. It loads the composed site after `pnpm build:web`, at four
-viewports, and asks Chromium for computed values and geometry. **No pixel
+in one week. It loads the composed site after `pnpm build:web`, at several
+viewports from a phone's to a desktop's, and asks Chromium for computed values
+and geometry. **No pixel
 baseline**: the renderers ship no styling, so a baseline of them would be testing
 demo CSS, and a baseline is a file somebody updates when it goes red
 ([0102](docs/decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).

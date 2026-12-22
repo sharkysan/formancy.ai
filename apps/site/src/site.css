@@ -1530,9 +1530,13 @@ kbd {
 
 /* Stepped aside: a band under it has something there it would cover, the hero's studio, a grid
    of cards, a transcript or a code window (0282). Faded rather than moved, and inert while it
-   is, so it takes no pointer and no focus; at once with reduced motion, by the shell's cut. */
+   is, so it takes no pointer and no focus; at once with reduced motion, by the shell's cut.
+   Out in 80ms and back in over the panel's 240: the rows it watches reach 3rem ahead of its
+   box, and words scrolled 48px in under 80ms, 600 pixels a second at the default text size,
+   reach the box before the fade-out is over. 0282 has the arithmetic and what it leaves out. */
 .panel.aside {
   opacity: 0;
+  transition-duration: 80ms;
 }
 
 @keyframes panel-in {
@@ -1583,10 +1587,11 @@ kbd {
   color: var(--server);
 }
 
-/* Drawn from 62rem. Below it the panel's box is a third of the screen or more, and stepping
-   aside would leave it hidden nearly the whole way down: the page reads as it does on a
-   phone, and the finale's receipt still pays the conceit off. From 46rem it was drawn over
-   78 lines of text scrolling the page at 768 (2026-12-22). */
+/* Drawn from 62rem. Below it the panel's box and its inset, 15.5rem, are 25 per cent of the
+   screen at 991 pixels and 32 at 768, and stepping aside would leave it hidden nearly the
+   whole way down: the page reads as it does on a phone, and the finale's receipt still pays
+   the conceit off. From 46rem it was drawn over 78 lines of text scrolling the page at 768
+   (2026-12-22). */
 @media (width < 62rem) {
   .panel {
     display: none;

@@ -53,6 +53,9 @@ beforeEach(() => {
       disconnect(): void {}
     },
   )
+  // Nor `document.fonts`, whose `ready` it measures them again on. jsdom loads no faces, so they
+  // never arrive.
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => undefined) } })
 })
 
 afterEach(() => {
@@ -360,6 +363,20 @@ describe('the examples', () => {
   })
 })
 
+/**
+ * The running submission, found by its role, and stepped aside. Role queries see through `inert`:
+ * @testing-library/dom does not implement it, so a panel no reader can reach is found by role
+ * all the same, and finding it says nothing about whether it can be reached. jsdom lays nothing
+ * out, so the panel never learns that nothing is under it and stays aside here, which it has to
+ * say with `inert`: without it, a panel faded to nothing would keep its landmark, its pointer
+ * and its focus (0282).
+ */
+const steppedAside = (): HTMLElement => {
+  const panel = screen.getByRole('complementary', { name: 'What you have told us by reading this far' })
+  expect(panel.hasAttribute('inert'), 'the panel, stepped aside, is inert').toBe(true)
+  return panel
+}
+
 describe('the running submission', () => {
   test('is absent until something has been read', () => {
     render(<App />)
@@ -372,9 +389,7 @@ describe('the running submission', () => {
 
     read('hero', 'engine')
 
-    const panel = screen.getByRole('complementary', {
-      name: 'What you have told us by reading this far',
-    })
+    const panel = steppedAside()
     expect(within(panel).getByText(/"interested": true/)).toBeTruthy()
     expect(within(panel).getByText(/"runsIn"/)).toBeTruthy()
   })
@@ -387,7 +402,7 @@ describe('the running submission', () => {
 
     // The panel is a submission being filled in. Scrolling past a section is
     // not withdrawing what it said.
-    const panel = screen.getByRole('complementary')
+    const panel = steppedAside()
     expect(within(panel).getByText(/"interested": true/)).toBeTruthy()
   })
 
@@ -602,7 +617,7 @@ describe('the stack', () => {
 
     read('stack')
 
-    expect(within(screen.getByRole('complementary')).getByText(/"layers"/)).toBeTruthy()
+    expect(within(steppedAside()).getByText(/"layers"/)).toBeTruthy()
   })
 })
 
@@ -797,7 +812,7 @@ describe('the paid modules’ section', () => {
 
     read('modules')
 
-    expect(within(screen.getByRole('complementary')).getByText(/"paidModules": "optional"/)).toBeTruthy()
+    expect(within(steppedAside()).getByText(/"paidModules": "optional"/)).toBeTruthy()
   })
 })
 
