@@ -6,15 +6,16 @@
 #   docker build -f packages/server/Dockerfile -t formancy/server .
 
 # ---------------------------------------------------------------- build stage
-# Node 26.15.0, the newest 26, the active LTS line, and a security release, on
-# Alpine 3.25, at the digest of the tag's multi-platform index, read from the
-# registry's Docker-Content-Digest on 2026-12-16: the tag's build of that day,
-# on Alpine 3.25.1. One exact release in both stages, so the image a release
-# builds is the one CI built, and a newer Node or a rebuild of its tag is a
-# change of two lines here; apps/docs/src/compatibility.test.ts holds it to the
-# range formancy declares and to a Node the node job runs the server's suites on
-# (0257, 0259).
-FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
+# Node 26.15.1, the newest 26, the active LTS line, and the first 26 without
+# CVE-2026-143945, by which JSON anybody sends corrupts the server's memory, so
+# never an older 26 than this. On Alpine 3.25, at the digest of the tag's
+# multi-platform index, read from the registry's Docker-Content-Digest on
+# 2026-12-22: the tag's build of that day, on Alpine 3.25.1. One exact release in
+# both stages, so the image a release builds is the one CI built, and a newer Node
+# or a rebuild of its tag is a change of two lines here;
+# apps/docs/src/compatibility.test.ts holds it to the range formancy declares, to a
+# Node the node job runs the server's suites on, and past that flaw (0257, 0259).
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /repo
 
 # Node 25 and later ship no corepack, so pnpm is installed by npm, at the
@@ -58,7 +59,7 @@ RUN pnpm --filter @formancy/server --prod deploy /app
 
 # -------------------------------------------------------------- runtime stage
 # The build stage's Node, at the same digest.
-FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS runtime
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
 WORKDIR /app
 
 # Nothing here needs to write to its own filesystem, and nothing needs root.
