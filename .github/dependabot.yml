@@ -5,7 +5,8 @@
 # `cooldown`, not the schedule, not an `ignore` by `update-types`. What follows is
 # the other kind, VERSION updates, which are ordinary upkeep: once a week, in few
 # pull requests, and only of releases that have been out a week, so that one taken
-# back within days of publishing never reaches a pull request here.
+# back within days of publishing never reaches a pull request here. The image's Node
+# is the exception, below.
 #
 # Nothing is merged by it. A pull request of Dependabot's passes the gates every
 # other one does, and is merged by a person or on a person's standing order.
@@ -81,15 +82,18 @@ updates:
 
   # The server's image, pinned to an exact Node at its digest. A new major is a
   # change of the runtime under every self-hoster's server, decided by hand (0259).
+  #
+  # Each day, and after one, unlike the rest: GitHub's security updates do not reach
+  # an image, and a Node release can turn out to be a security fix after it is out,
+  # as 26.15.1 did (0285).
   - package-ecosystem: docker
     directory: /packages/server
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
       time: '06:00'
       timezone: Europe/Zurich
     cooldown:
-      default-days: 7
+      default-days: 1
     ignore:
       - dependency-name: node
         update-types:

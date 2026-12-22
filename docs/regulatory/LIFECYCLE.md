@@ -375,7 +375,8 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   reason written beside it ([0039](../decisions/0039-pin-typescript.md)).
 - **Updates of dependencies.** GitHub lists a published advisory on anything the
   lockfile holds, and Dependabot opens a pull request for it where it can; once a
-  week it offers ordinary updates that have been out a week
+  week it offers ordinary updates that have been out a week, and the next Node of
+  the server's image, which no advisory reaches, the day after it is out
   ([0284](../decisions/0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
   It merges nothing: its pull request passes the gates every other does, but for
   the upload of the coverage, which needs a secret the bot is not given. Where no

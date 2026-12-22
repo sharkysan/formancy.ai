@@ -42,9 +42,12 @@ which nothing here installs; read on 2026-12-22.
   Node here. Its install script is let run, by name: it puts pnpm's program where npm put a script
   without a first line saying what runs it, and Turborepo cannot start that.
 - **`@formancy/code-style` is tested on each Node of the list** beside the engine and the server.
-- **The image runs Node 26.15.1 on Alpine 3.25**, at the digest of the tag's index,
-  `node:26.15.1-alpine3.25@sha256:5f34ae84…`, read from the registry on 2026-12-22. It is not a
-  security release.
+- **The image's next Node 26 is offered the day after it is published**, by Dependabot, where
+  [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) had it
+  wait a week and a Monday. Dependabot's security updates do not reach an image, and Node 26.15.1 is
+  why that matters: it went out on 2026-12-17 as an ordinary release, was called critical afterwards
+  (CVE-2026-143945), and `0.16.0` was released five days later without it. This record's first version
+  called it "not a security release", from Node's release index, which still says so.
 - **The range formancy declares stays `>=22.19.0`**, tested on 22.19.0, 24 and 26.
 
 ## Consequences
@@ -70,10 +73,8 @@ carries, and failed when npm changed them, as 22.12's did. npm compares the arch
 the registry states. A registry that lied about both would be believed.
 
 **What CI runs moves by itself within 26**, as it did within 22: `setup-node` takes a recent 26, and the
-image an exact one, which Dependabot offers the next of
-([0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)). A new
-major is `.node-version`, the Dockerfile and `compatibility.json`, and the tests fail until all three
-have it.
+image an exact one, which Dependabot offers the next of. A new major is `.github/node-version`, the
+Dockerfile and `compatibility.json`, and the tests fail until all three have it.
 
 ## Alternatives considered
 

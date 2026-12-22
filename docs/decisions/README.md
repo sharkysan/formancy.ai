@@ -384,5 +384,5 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0279](0279-a-change-of-access-is-audited-with-what-it-replaced-in-the-same-commit.md) | A change of a form's access is audited with what it replaced, in the same commit | accepted |
 | [0281](0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md) | The site's pages share one shell, one content edge and one spacing scale | accepted |
 | [0283](0283-the-documentation-takes-the-sites-accent-and-faces-and-a-wide-table-scrolls-in-a-named-box.md) | The documentation takes the site's accent and faces, and a wide table scrolls in a named box | accepted |
-| [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted |
+| [0284](0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md) | Dependabot opens the pull request for a dependency's advisory, and merges nothing | accepted; its week's wait superseded for the image's Node by 0285 |
 | [0285](0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md) | CI, the release and the image run Node 26, and the lowest a host may run stays | accepted |

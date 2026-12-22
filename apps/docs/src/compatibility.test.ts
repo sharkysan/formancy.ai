@@ -225,7 +225,8 @@ describe('the versions formancy says it supports', () => {
     )
     const needs = (pattern: RegExp): typeof jobs => jobs.filter(({ runs }) => runs.some((run) => pattern.test(run)))
     const onNode = needs(/\b(?:node|npm|npx|pnpm)\b/)
-    const onPnpm = needs(/^pnpm\b/m)
+    // Wherever in a command pnpm is named, `npx pnpm` too, which would run one nothing pins.
+    const onPnpm = jobs.filter(({ runs }) => runs.some((run) => run !== install && /\bpnpm\b/.test(run)))
 
     expect(read('.github/node-version').trim()).toBe(image)
     expect(onPnpm.map(({ job }) => job)).toEqual(expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: release']))

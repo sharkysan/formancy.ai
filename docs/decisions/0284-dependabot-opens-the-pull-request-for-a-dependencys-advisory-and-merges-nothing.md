@@ -1,6 +1,6 @@
 # 0284 — Dependabot opens the pull request for a dependency's advisory, and merges nothing
 
-- **Status:** accepted
+- **Status:** accepted; *a release waits a week* superseded for the image's Node by [0285](0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md), which has it offered after a day
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Extends:** [0098](0098-the-cla-is-checked-in-the-repository.md), whose record of machines gains
