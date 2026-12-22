@@ -30,7 +30,7 @@ test('an imported template reaches both renderers, including its translated cond
   expect(react.getByRole<HTMLInputElement>('radio', { name: 'Telefon' }).checked).toBe(true)
   expect(angular.getByRole<HTMLInputElement>('radio', { name: 'E-Mail' }).checked).toBe(true)
   // Previewing must not turn Enter or an implicit submit into a page navigation.
-  for (const name of ['React form preview', 'Angular form preview']) {
+  for (const name of ['React', 'Angular']) {
     const event = new Event('submit', { bubbles: true, cancelable: true })
     screen.getByRole('form', { name }).dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)

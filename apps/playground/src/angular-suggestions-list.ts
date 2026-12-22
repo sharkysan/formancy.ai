@@ -19,7 +19,7 @@ import type { Feature, Suggesting, Suggestion } from './suggestions.js'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (offered().length > 0) {
-      <div class="suggestions" lang="en">
+      <div class="suggestions">
         <p [id]="leadId">{{ lead() }}</p>
         <ul [attr.aria-labelledby]="leadId">
           @for (suggestion of offered(); track suggestion.words; let index = $index) {

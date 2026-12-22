@@ -412,12 +412,14 @@ export function App() {
                           And marked with the language the form is drawn in, which
                           is the one chosen unless the document has no catalogue for
                           it: then its default, as the renderer's own words fall back
-                          (WCAG 3.1.2). */}
+                          (WCAG 3.1.2). Named by the pane's heading, which is outside
+                          the mark and so read in the page's English: a name written
+                          on the sheet would be read in the form's language. */}
                             <section className="react-pane" aria-labelledby="renderer-react">
                               <h3 id="renderer-react">React</h3>
                               <form
                                 className="sheet"
-                                aria-label="React form preview"
+                                aria-labelledby="renderer-react"
                                 lang={resolvedLocale(built.engine.schema(), built.engine.locale())}
                                 onSubmit={(event) => event.preventDefault()}
                                 noValidate

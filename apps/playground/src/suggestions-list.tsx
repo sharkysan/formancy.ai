@@ -29,8 +29,7 @@ export function SuggestionsList({
   if (offered.length === 0) return null
 
   return (
-    // The page's words, English in a builder speaking another language.
-    <div className="suggestions" lang="en">
+    <div className="suggestions">
       <p id={lead}>{LEADS[feature]}</p>
       <ul aria-labelledby={lead}>
         {offered.map((suggestion, index) => (

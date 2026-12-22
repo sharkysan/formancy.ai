@@ -76,10 +76,11 @@ export function AngularPane({
       )}
       {/* Radios are grouped by their native form owner as well as their name.
           Separate owners prevent the two renderers from sharing a radio group.
-          Marked, as the React sheet is, with the language the form is drawn in. */}
+          Marked, as the React sheet is, with the language the form is drawn in, and named,
+          as it is, by the heading outside the mark. */}
       <form
         className="sheet"
-        aria-label="Angular form preview"
+        aria-labelledby="renderer-angular"
         lang={engine === undefined ? undefined : resolvedLocale(engine.schema(), engine.locale())}
         noValidate
         onSubmit={(event) => event.preventDefault()}

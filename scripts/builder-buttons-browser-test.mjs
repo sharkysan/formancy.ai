@@ -17,14 +17,18 @@
  * Not "Add an arrangement", which the same rule dresses: the playground names its arrangement,
  * so the pane never offers to add one there. And "Add a rule" changes its edge under the
  * pointer and draws the workbench's ring with the keyboard on it, in `--wb-signal` as the page
- * resolves it: the playground's own ring is another colour, so a button the workbench left
- * alone shows the page's ring and not this one.
+ * resolves it: the playground's own ring is another colour, and the page leaves the builder's
+ * parts to the workbench, so a button the workbench left alone shows the browser's ring.
+ *
+ * The dress outside the admin weighs nothing, so that it is what a host that says nothing gets
+ * and never what one that says something does. The last case holds that.
  */
 
 /** The views that draw the builder's buttons, each opened from the one before where it can be. */
 const VIEWS = [
   {
     view: 'a choice field selected',
+    known: 'Add a choice',
     open: async (pane) => {
       await pane.getByRole('button', { name: 'Fields', exact: true }).click()
       await pane
@@ -35,6 +39,7 @@ const VIEWS = [
   },
   {
     view: 'the tree’s add dialog',
+    known: 'Cancel',
     open: async (pane, page) => {
       await pane
         .getByRole('treeitem', { name: /^Country/ })
@@ -47,6 +52,7 @@ const VIEWS = [
   },
   {
     view: 'a rule being written, with a group in it',
+    known: 'Add a comparison',
     open: async (pane) => {
       await pane.getByRole('button', { name: 'Add a rule', exact: true }).click()
       await pane.getByRole('button', { name: 'Add a group', exact: true }).click()
@@ -54,6 +60,7 @@ const VIEWS = [
   },
   {
     view: 'the arrangement’s add dialog',
+    known: 'Cancel',
     open: async (pane, page) => {
       await pane.getByRole('button', { name: 'Arrangement', exact: true }).click()
       const row = pane.getByRole('treeitem', { name: /Row with First name/ }).first()
@@ -65,7 +72,11 @@ const VIEWS = [
   },
 ]
 
-/** The buttons inside the builder's parts that are drawn as a button nothing styles. */
+/**
+ * The buttons inside the builder's parts that are drawn as a button nothing styles, and the names
+ * of every one it read: a button not drawn has no box and is not read, so the view says which
+ * button it is there for, and a view that drew none of it is not a view with nothing bare.
+ */
 function bareButtons(page) {
   return page.locator('.builder-pane').evaluate((pane) => {
     const plain = document.createElement('button')
@@ -74,19 +85,19 @@ function bareButtons(page) {
     const browser = { family: ua.fontFamily, size: ua.fontSize, padding: ua.padding }
     plain.remove()
 
-    return [...pane.querySelectorAll('[data-formancy-part] button')]
-      .filter((button) => button.getBoundingClientRect().width > 0)
-      .flatMap((button) => {
-        const style = getComputedStyle(button)
-        const kept = [
-          style.fontFamily === browser.family ? `the browser’s ${browser.family}` : null,
-          style.fontSize === browser.size ? `its ${browser.size}` : null,
-          style.padding === browser.padding ? `its padding of ${browser.padding}` : null,
-        ].filter((said) => said !== null)
-        if (kept.length === 0) return []
-        const part = button.closest('[data-formancy-part]')?.getAttribute('data-formancy-part')
-        return [`“${(button.textContent ?? '').trim().slice(0, 32)}” in ${String(part)} keeps ${kept.join(', ')}`]
-      })
+    const drawn = [...pane.querySelectorAll('[data-formancy-part] button')].filter((button) => button.getBoundingClientRect().width > 0)
+    const bare = drawn.flatMap((button) => {
+      const style = getComputedStyle(button)
+      const kept = [
+        style.fontFamily === browser.family ? `the browser’s ${browser.family}` : null,
+        style.fontSize === browser.size ? `its ${browser.size}` : null,
+        style.padding === browser.padding ? `its padding of ${browser.padding}` : null,
+      ].filter((said) => said !== null)
+      if (kept.length === 0) return []
+      const part = button.closest('[data-formancy-part]')?.getAttribute('data-formancy-part')
+      return [`“${(button.textContent ?? '').trim().slice(0, 32)}” in ${String(part)} keeps ${kept.join(', ')}`]
+    })
+    return { bare, read: drawn.map((button) => (button.textContent ?? '').trim()) }
   })
 }
 
@@ -117,10 +128,11 @@ export async function checkBuilderButtonsDressed(browser, url, check) {
       }
       const pane = page.locator('.builder-pane')
 
-      for (const { view, open, close } of VIEWS) {
+      for (const { view, known, open, close } of VIEWS) {
         await open(pane, page)
         await page.waitForTimeout(200)
-        const bare = await bareButtons(page)
+        const { bare, read } = await bareButtons(page)
+        check(`${builder}, ${view}: “${known}” is among the buttons read`, read.includes(known) ? null : `read ${String(read.length)}: ${read.join(', ')}`)
         check(
           `${builder}, ${view}: no button of the builder is the browser’s own`,
           bare.length === 0 ? null : `${bare.slice(0, 4).join('; ')}${bare.length > 4 ? `; and ${String(bare.length - 4)} more` : ''}`,
@@ -162,6 +174,53 @@ export async function checkBuilderButtonsDressed(browser, url, check) {
           )
         }
       }
+    } finally {
+      await page.close()
+    }
+  }
+
+  /*
+   * And the dress gives way to any rule of the host's, however little it weighs. A host that says
+   * nothing about a builder's button gets the workbench's; one that says anything keeps it. Put
+   * before every other rule on the page, at the head of its first stylesheet, and in the fewest
+   * words a rule can have — the element alone, or one pseudo-class — so it loses every tie on order
+   * and wins only where the dress weighs nothing. Through the stylesheet's object model rather than
+   * a `<style>`, which is an inline style the playground's second policy reports (`policy-browser-
+   * test.mjs`): the page itself writes none but Monaco's. It weighed more than these: the admin's own ring, `:focus-visible`, lost to it on the
+   * logic panel's fields, and the Angular starter's Material buttons took its hover and ring.
+   */
+  const AUTHOR = ['button { padding: 7px 9px }', 'button:hover { border-top-color: rgb(1, 2, 3) }', ':focus-visible { outline: 3px dotted rgb(1, 2, 3) }']
+  for (const builder of ['React', 'Angular']) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    try {
+      await page.goto(url, { waitUntil: 'load' })
+      await page.getByRole('button', { name: 'Build', exact: true }).click()
+      await page.getByRole('combobox', { name: 'Demo' }).selectOption('starter')
+      if (builder === 'Angular') {
+        await page.getByRole('combobox', { name: 'Builder' }).selectOption('angular')
+        await page.locator('formancy-playground-angular-builder [data-formancy-part]').first().waitFor({ timeout: 15_000 })
+      }
+      const pane = page.locator('.builder-pane')
+      await VIEWS[0].open(pane, page)
+      await page.evaluate((rules) => {
+        const first = document.styleSheets[0]
+        for (const rule of [...rules].reverse()) first.insertRule(rule, 0)
+      }, AUTHOR)
+      const add = pane.getByRole('button', { name: 'Add a rule', exact: true })
+      const yielded = []
+      const padding = await add.evaluate((button) => getComputedStyle(button).padding)
+      if (padding !== '7px 9px') yielded.push(`its padding is ${padding}`)
+      await add.hover()
+      await page.waitForTimeout(200)
+      const edge = await add.evaluate((button) => getComputedStyle(button).borderTopColor)
+      if (edge !== 'rgb(1, 2, 3)') yielded.push(`its edge under the pointer is ${edge}`)
+      await page.mouse.move(0, 0)
+      await add.focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      const ring = await add.evaluate((button) => `${getComputedStyle(button).outlineStyle} ${getComputedStyle(button).outlineColor}`)
+      if (ring !== 'dotted rgb(1, 2, 3)') yielded.push(`its ring is ${ring}`)
+      check(`${builder}: a host’s rule of the least weight still decides how “Add a rule” is drawn`, yielded.length === 0 ? null : yielded.join('; '))
     } finally {
       await page.close()
     }

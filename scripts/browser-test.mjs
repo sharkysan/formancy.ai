@@ -57,7 +57,7 @@ import { checkPaneSwitchClear } from './pane-switch-browser-test.mjs'
 import { checkViewerSwitch } from './viewer-browser-test.mjs'
 import { checkBuildersLayAlike } from './builders-layout-browser-test.mjs'
 import { checkBuilderButtonsDressed } from './builder-buttons-browser-test.mjs'
-import { checkPlaygroundChrome } from './playground-chrome-browser-test.mjs'
+import { checkPlaygroundChrome, headerSelects } from './playground-chrome-browser-test.mjs'
 import { REFUSALS, checkServedUnderItsPolicies, servedUnder } from './policy-browser-test.mjs'
 import { PRODUCT_PAGES, checkProductPages } from './product-pages-browser-test.mjs'
 import { checkStaticPages } from './static-pages-browser-test.mjs'
@@ -290,33 +290,23 @@ async function run() {
       }
 
       /*
-       * Every select in the header shows its whole choice.
+       * Every select in the header shows its longest choice whole, or has the whole line.
        *
        * The header's selects shared a line and shrank to it, so at 320 the three read "Everything —
-       * one form, every fie", "Englis" and "Blueprin". Measured as the chosen option's label in the
-       * select's own font against the room inside its padding, which is what the browser draws the
-       * label into: a select clips its label and scrolls nothing, so no overflow shows it. The
-       * measure `viewer-browser-test.mjs` takes of the *Viewing as* switch, asked of the header's.
+       * one form, every fie", "Englis" and "Blueprin". `headerSelects` says how it is measured, and
+       * why the longest choice rather than the chosen one.
        */
-      const clipped = await page.evaluate(() =>
-        [...document.querySelectorAll('.bar select')]
-          .map((select) => {
-            const style = getComputedStyle(select)
-            const words = document.createElement('span')
-            words.style.font = style.font
-            words.style.position = 'absolute'
-            words.style.whiteSpace = 'pre'
-            words.textContent = select.selectedOptions[0]?.textContent ?? ''
-            document.body.append(words)
-            const needed = words.getBoundingClientRect().width
-            words.remove()
-            const room = select.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
-            return { name: select.closest('label')?.firstChild?.textContent?.trim() ?? '?', short: needed - room }
-          })
-          .filter(({ short }) => short > 0.5)
-          .map(({ name, short }) => `${name} by ${String(Math.round(short))}px`),
+      const selects = await headerSelects(page)
+      check(
+        'the header’s selects are the ones the banner offers',
+        selects.read > 0 && selects.read === selects.offered
+          ? null
+          : `${String(selects.read)} selects read, the banner offers ${String(selects.offered)} comboboxes`,
       )
-      check('every select in the header shows its whole choice', clipped.length === 0 ? null : `cut short: ${clipped.join(', ')}`)
+      check(
+        'every select in the header shows its longest choice, or is as wide as its line',
+        selects.cut.length === 0 ? null : `cut short: ${selects.cut.join(', ')}`,
+      )
 
       /*
        * One column below the breakpoint, and the handles gone with it.

@@ -61,7 +61,9 @@ spelling of the face, whichever way a page loads it.
 panel, the prompt pane and the relay beside it, the scenarios, blocks, a datagrid's columns
 and the translations — through the `data-formancy-part` hooks they emit, and every part
 they emit has a rule here. It needs no pane of its own around them: the admin's, `.wb-pane`,
-only says more, so a host's page dresses them as the admin's does.
+only says more. What dresses the buttons of the panes outside it weighs nothing, every selector
+under `:where()`, so a page that says nothing about a builder's button gets the workbench's and a
+page with any rule of its own about it — `button { … }`, `:focus-visible { … }` — keeps its own.
 It is not a form theme and nothing depends on it. Change how it looks through its tokens
 rather than with rules of your own:
 

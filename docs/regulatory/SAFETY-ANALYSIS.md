@@ -3436,11 +3436,13 @@ so that renderer is no longer seen by review alone. Since
 views of the starter in both builders and finds every builder part in the same place in each,
 and it was watched failing against the builders as deployed before that change. The narrowest
 width came later, when the playground scrolled sideways again where the gate did not look: at 320
-and 375 pixels the two renderers' columns kept a minimum of 22rem, wider than the pane, so the page
-was 61px too wide at 320, and the builder's tabs, which did not wrap, held the Editor pane 23px past
-the window, while 390 pixels, then the narrowest the gate loaded, passed; and at 1280 with the text
-at twice its size, the panes' minimums being in the page's rem and the breakpoint in the browser's,
-800px. Each fails the gate on `0.16.0`'s build, measured in Chromium, and passes after the fix.
+pixels the two renderers' columns kept a minimum of 22rem, wider than the pane, so the page was
+61px too wide, and the builder's tabs, which did not wrap, held the Editor pane 23px past the
+window, while 390 pixels, then the narrowest the gate loaded, passed (375 was measured by hand and
+is in no gate); at 1,025 pixels, just past the breakpoint, the panes' minimums and the gaps between
+them were 15px wider than the window; and at 1280 with the text at twice its size, the minimums
+being in the page's rem and the breakpoint in the browser's, 800px. Each fails the gate on
+`0.16.0`'s build, measured in Chromium, and passes after the fix.
 
 What stays reviewed is everything else: there are **no pixel baselines**, by
 choice — the renderers ship no styling, so a baseline would be testing demo CSS,

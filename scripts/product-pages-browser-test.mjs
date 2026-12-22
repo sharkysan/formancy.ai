@@ -2,8 +2,8 @@
  * The paid modules' product pages and the landing page's section on them, in a real browser
  * (0242): what jsdom cannot see.
  *
- * Each page is opened at a phone's width and at the four widths the playground is measured
- * at, down to 320 CSS pixels, which WCAG's reflow criterion names:
+ * Each page is opened at every width in `WIDTHS` below, from 320 CSS pixels, which WCAG's
+ * reflow criterion names, to a laptop's:
  *
  * - **It cannot be scrolled sideways, and every control is inside the viewport.** Measured by
  *   trying to scroll, not by `scrollWidth`: the site hides overflow on the body so its

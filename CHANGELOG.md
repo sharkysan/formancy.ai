@@ -10,26 +10,45 @@ later.
 
 ## Unreleased
 
-- **`workbench.css` dresses every button the builder draws, wherever a host mounts it.** It
-  dressed them through `.wb-pane button`, the admin's pane, so a builder in a host's own pane drew
-  the browser's button wherever no other rule reached: "Add a rule", a choice's Remove, "Add a
-  choice", "Add “Other, please specify”", every button of a rule being written and the tree's and
-  the arrangement's dialogs, in both builders; the playground's "Add a rule" was 77×21px in
-  13.33px Arial. The property panel, the logic panel, the arrangement pane and the dialogs now join
-  the rule that dresses the panes added later, with its hover, disabled state and ring; in the
-  admin `.wb-pane` still says more. `scripts/builder-buttons-browser-test.mjs`, new in
-  `pnpm test:browser`, reads each in Chromium. "Add an arrangement" is in the arrangement pane and
-  dressed by the same rule, but the playground never draws it, so nothing reads it.
+- **`workbench.css` dresses every button the builder draws, wherever a host mounts it, and gives
+  way to any rule of the host's.** It dressed them through `.wb-pane button`, the admin's pane, so
+  a builder in a host's own pane drew the browser's button wherever no other rule reached: "Add a
+  rule", a choice's Remove, "Add a choice", "Add “Other, please specify”", every button of a rule
+  being written and the tree's and the arrangement's dialogs, in both builders; the playground's
+  "Add a rule" was 77×21px in 13.33px Arial. The property panel, the logic panel, the arrangement
+  pane and the dialogs now join the rule that dresses the panes added later, with its hover,
+  disabled state and ring, and that rule now weighs nothing — every selector of it under
+  `:where()`, the button's state included — so a host that says nothing about a builder's button
+  gets it and a host that says anything wins. So, by the stylesheets and not measured, the
+  admin's fields in the panes added later — the prompt, the relay, the scenarios, a datagrid's
+  columns, a group inside a condition, the translations and the save block — now draw the admin's
+  own ring, as its other fields do, rather than the workbench's; `.wb-pane` still says more there.
+  Measured in Chromium on its demo page, the Angular starter's Material buttons in its panels are
+  drawn as in `0.16.0` at rest and under the pointer, and take the workbench's ring, in the
+  starter's colours, where they drew the browser's, and its fading when disabled, which the
+  starter does not say.
+  `scripts/builder-buttons-browser-test.mjs`, new in `pnpm test:browser`, reads each button in
+  Chromium, and that the lightest rule a host can write still wins. "Add an arrangement" is in the
+  arrangement pane and dressed by the same rule, but the playground never draws it, so nothing
+  reads it.
 - **The playground** (it is the site's, and no package ships it):
-  - no longer scrolls sideways at 320 or 375 pixels, where the renderers' 22rem column held the
-    page at 381px and the builder's tabs held the Editor pane at 343px; nor at 1280 with the text
-    at twice its size, where the panes' minimums were 1,888px; `pnpm test:browser` now loads it at
-    320 and asks every pane the switch shows (WCAG 1.4.10);
-  - marks the previews, the switches over them and the builder with the language they are drawn
-    in, so German is no longer read as English (WCAG 3.1.2);
-  - shows each header select's whole choice at 320 and 375 pixels, where they read "Englis" and
-    "Blueprin", by giving a switcher its own line where two do not fit; the header is taller there
-    as a result, 233px at 320 from 175;
+  - no longer scrolls sideways at 320 pixels, where the renderers' 22rem column held the page at
+    381px and the builder's tabs held the Editor pane at 343px (and at 375, measured by hand);
+    nor from the breakpoint at 1,025 pixels to 1,040, where the panes' minimums and the gaps
+    between them did not fit; nor at 1280 with the text at twice its size, where the minimums
+    alone were 1,888px. Each pane's minimum is its rem or its share of the row, whichever is
+    less, and the rem wherever the row holds all three. `pnpm test:browser` now loads it at 320,
+    asks every pane the switch shows, and the row at 1,025 pixels at both text sizes (WCAG 1.4.10);
+  - marks the previews and the switches over them with the language they are drawn in, so German
+    is no longer read as English, and the schema's problems with the builder's language
+    (WCAG 3.1.2), and names each preview by its pane's heading, outside the mark. Not the
+    builder, whose own words and the document's are in two languages until its parts mark their
+    own; and a message the starter's French leaves untranslated, on purpose, is drawn in English
+    inside a preview marked French;
+  - shows each header select's longest choice whole wherever the header's line can hold it, and
+    gives a select the whole line where it cannot: at 320 pixels the header read "Englis" and
+    "Blueprin", and at 390 the theme's choice was 69px short. A switcher takes its own line where
+    two do not fit, so the header is taller at 320, 233px from 175;
   - draws `#fff` in the theme editor's swatch as white, where any hex but six digits was black;
   - draws the Schema view's line numbers at 4.86:1, from 1.97:1 (WCAG 1.4.3);
   - lays the builder's toolbar out in its two rows from the first frame, where it broke into a
@@ -37,7 +56,7 @@ later.
     pixels is 0.002, from 0.073;
   - draws its own chrome one way where it repeats — one small uppercase label in the page's face,
     one heading height, one select, one focus ring, a pressed state on its buttons — on one scale
-    of room and corners.
+    of room and corners, and leaves the builder's parts to the workbench's ring.
 
 ## 0.16.0 — 2026-12-22
 

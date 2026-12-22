@@ -645,10 +645,14 @@ a rule" where no other rule reached; which other buttons each release left bare 
 release by release. Each button keeps its name and does what it says, and nothing a respondent
 sees is affected: the builder is the authoring tool. Fixed in the next release, where the property
 panel, the logic panel, the arrangement pane and the dialogs join the rule that dresses the
-builder's later panes, with its hover, disabled state and ring. `scripts/builder-buttons-browser-test.mjs`,
+builder's later panes, with its hover, disabled state and ring, and that rule weighs nothing, so
+any rule of a host's about the same button wins over it. `scripts/builder-buttons-browser-test.mjs`,
 in `pnpm test:browser`, fails a builder button in either builder that keeps the browser's font,
-size or padding, in the views it opens; it does not open "Add an arrangement", which the same rule
-dresses and the playground never draws.
+size or padding, in the views it opens, and fails if a host's rule of the least weight does not set
+"Add a rule"'s padding, its edge under the pointer and its ring; it does not open "Add an
+arrangement", which the same rule dresses and the playground never draws. In the admin, by the
+stylesheets and not measured, the same change gives the fields of the panes added later the
+admin's own ring in place of the workbench's.
 
 **`0.14.0`'s published image carries five dependencies at a release with a published advisory**:
 Fastify 5.12.5, find-my-way 9.9.0, ip-address 10.7.2, fast-uri 3.1.8 and 4.2.1, and zod 4.6.5, read

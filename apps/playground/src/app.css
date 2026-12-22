@@ -121,10 +121,12 @@ body {
   background: color-mix(in srgb, var(--client) 45%, transparent);
 }
 
-/* One ring for everything of the playground's own. The builder's parts draw the workbench's
-   own (workbench.css), and the theme import's label draws this one for the input it hides,
-   further down. */
-:focus-visible {
+/* One ring for everything of the playground's own, and only that: the builder's parts draw the
+   workbench's (workbench.css), whose dress outside the admin weighs nothing so that a host's rule
+   wins over it, and so this one, which would, leaves them out. The exception is in :where(), so
+   the ring weighs what `:focus-visible` alone does and the forms' themes still win over it. The
+   theme import's label draws this one for the input it hides, further down. */
+:focus-visible:where(:not(.builder-pane [data-formancy-part], .builder-pane [data-formancy-part] *)) {
   outline: 2px solid var(--server);
   outline-offset: 2px;
 }
@@ -309,13 +311,6 @@ body {
   color: var(--text);
 }
 
-/* As wide as its longest choice, up to a point: the demo chooser's longest is a whole
-   sentence, and at its own width it pushed the header onto a second row it did not need. A
-   choice longer than this is cut at the select's edge, and the list it opens shows it whole. */
-.switcher select {
-  max-inline-size: 18rem;
-}
-
 /* The way out, into the source. */
 .repo {
   font-size: 0.8125rem;
@@ -359,10 +354,12 @@ body {
    */
   grid-template-columns: var(
     --pane-template,
-    minmax(min(19rem, 26vw), 1fr) minmax(min(24rem, 33vw), 1.25fr) minmax(min(16rem, 22vw), 0.8fr)
+    minmax(min(19rem, (100% - var(--pane-gutters)) * 19 / 59), 1fr)
+      minmax(min(24rem, (100% - var(--pane-gutters)) * 24 / 59), 1.25fr)
+      minmax(min(16rem, (100% - var(--pane-gutters)) * 16 / 59), 0.8fr)
   );
-  gap: var(--space-3);
-  padding: 0 var(--space-3) var(--space-3);
+  gap: var(--pane-gap);
+  padding: 0 var(--pane-gap) var(--pane-gap);
   min-height: 0;
 }
 
@@ -377,6 +374,10 @@ body {
 .panes {
   --pane-folded: 2.75rem;
   --pane-split: var(--space-3);
+  --pane-gap: var(--space-3);
+  /* What the row's two handles and the gaps either side of its five tracks take, which a pane's
+     minimum leaves out of its share of the row (`PANE_COLUMNS` in `panes.tsx`). */
+  --pane-gutters: calc(2 * var(--pane-split) + 4 * var(--pane-gap));
 }
 
 /*
@@ -1106,9 +1107,10 @@ formancy-playground-suggestions {
    * chooser share a line where both fit whole and take a line each where they do not.
    *
    * They shared one line at every width, and shrank to it: at 320px the header read
-   * "Englis" and "Blueprin", and at 375px the theme's "Blueprint — light, technical" kept
-   * 79px of the 156px it needs. A switcher that still does not fit its line alone — the demo
-   * chooser, at 320px — puts its label above its select rather than cutting the select.
+   * "Englis" and "Blueprin", the theme's choice 104px short, and at 390px still 69px short.
+   * A switcher that does not fit its line alone — the demo chooser, whose longest template
+   * names are wider than a phone — puts its label above its select and gives the select the
+   * whole line, which cuts only a choice wider than the window; the list it opens shows it whole.
    */
   .switcher {
     flex: 1 1 auto;

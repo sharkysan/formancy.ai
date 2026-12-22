@@ -19,7 +19,9 @@ export function SchemaProblems({ errors, text }: { errors: SchemaError[]; text: 
   return (
     <div className="problem">
       <h3>{errors.length === 1 ? 'One thing to fix' : `${errors.length} things to fix`}</h3>
-      <ul>
+      {/* The heading is the page's English; the sentences are the builder's catalogue's, in the
+          language chosen, which says every one the validator says (WCAG 3.1.2). */}
+      <ul lang={text.locale}>
         {errors.map((error, index) => (
           <li key={index}>
             <code>{error.path}</code> {text.error(error)}

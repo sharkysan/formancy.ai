@@ -172,13 +172,15 @@ export function BuilderBody({
   const editing = selected ?? view.nodes[0]?.keyPath ?? null
 
   /*
-   * The builder speaks the language chosen, every word of it (each catalogue says everything
-   * English says), and is marked so (WCAG 3.1.2). The playground's own words among its parts —
-   * the toolbar here, the suggestions — are English in every language, and marked back.
+   * Not marked with a language, though the builder's own words are in the one chosen: its parts
+   * hold the document's words beside them — a field's name, a choice's label, in the document's
+   * default — and the relay's request, in English, and only the builder knows which is which. A
+   * mark here would have every field name in an English form read as German. Each part marking
+   * its own is the builders' to do, and is in arc42 §11 until it is done.
    */
   return (
-    <div className="builder-pane" lang={session.text.locale}>
-      <div className="builder-tools" lang="en">
+    <div className="builder-pane">
+      <div className="builder-tools">
         <button onClick={() => session.undo()} disabled={!view.canUndo}>
           Undo
         </button>

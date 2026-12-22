@@ -1217,11 +1217,16 @@ kbd {
  * choice's Remove, "Add a choice", every button of a rule being written, the tree's and
  * the arrangement's dialogs, "Add an arrangement". A rule naming a part is not a rule reaching
  * its buttons, so `scripts/builder-buttons-browser-test.mjs` reads them in Chromium. In
- * the admin `.wb-pane button` still says more and keeps the last word.
+ * the admin `.wb-pane button` still says more and keeps the last word, and so does any rule
+ * of a host's: the same check writes the lightest rule there is and reads that it wins.
  */
 
-/* Their buttons and fields, as the inspector's own. Under :where(), so a part below
-   that says more about one of its buttons keeps the last word. */
+/* Their buttons as the inspector's own, at rest, under the pointer and disabled, and the ring on
+   anything in them with the keyboard on it. Wholly under :where(), the button and its state as
+   well as the part, so these weigh nothing: any other rule that reaches one of these buttons or
+   fields keeps the last word on it, in every state — a part's own below, the admin's
+   `.wb-pane`, a host's page — and a host that says nothing gets these. The same parts in each of the four, held equal by
+   `apps/docs/src/workbench.test.ts`. */
 :where(
     [data-formancy-part='prompt-pane'],
     [data-formancy-part='relay-pane'],
@@ -1243,7 +1248,7 @@ kbd {
     [data-formancy-part='layout-add-where'],
     [data-formancy-part='layout-move']
   )
-  button {
+  :where(button) {
   font: inherit;
   font-size: 0.75rem;
   color: var(--wb-ink);
@@ -1275,7 +1280,7 @@ kbd {
     [data-formancy-part='layout-wrap'],
     [data-formancy-part='layout-move']
   )
-  button:hover:not(:disabled) {
+  :where(button:hover:not(:disabled)) {
   border-color: var(--wb-signal);
   color: var(--wb-signal);
 }
@@ -1301,7 +1306,7 @@ kbd {
     [data-formancy-part='layout-wrap'],
     [data-formancy-part='layout-move']
   )
-  button:disabled {
+  :where(button:disabled) {
   color: var(--wb-muted);
   cursor: not-allowed;
   opacity: 0.6;
@@ -1346,7 +1351,7 @@ kbd {
     [data-formancy-part='layout-wrap'],
     [data-formancy-part='layout-move']
   )
-  :is(button, input, select, textarea):focus-visible {
+  :where(:is(button, input, select, textarea):focus-visible) {
   outline: 2px solid var(--wb-signal);
   outline-offset: 1px;
 }
