@@ -141,16 +141,13 @@ describe('the page is a document first', () => {
     // every page (0241), so its three links are on this page and held the same way.
     // And the modules' own section links each module's product page on this site and
     // its demonstration (0242), so a link to `/products/<module>/` is a link to a module
-    // too, however it is spelled, and is held beside its terms like the rest.
+    // too, however it is spelled, and is held beside its terms like the rest. The licence
+    // section no longer lists the three again under the cards (0280): its paragraph says
+    // they are not free and where to ask, and links none of them, so the cards' and the
+    // footer's are all the links there are, and a list brought back fails here.
     render(<App />)
 
     const offered = [
-      'https://formancy.ai/data/examples/',
-      'https://github.com/sharkysan/formancy.ai-data',
-      'https://formancy.ai/report/',
-      'https://github.com/sharkysan/formancy.ai-report',
-      'https://formancy.ai/health/',
-      'https://github.com/sharkysan/formancy.ai-health',
       // The modules' section's.
       '/products/data/',
       'https://formancy.ai/data/demo/',
@@ -609,7 +606,9 @@ describe('the paid modules’ section', () => {
   test('comes after the engine’s story and just before the licence draws the free and paid line', () => {
     // The order is the argument (0242): self-hosting is the engine's last chapter, and the
     // licence section that follows says what is free right after a visitor has read what
-    // is not. Moved above the engine, the modules would read as the product.
+    // is not. Moved above the engine, the modules would read as the product. The licence
+    // section opens with the paragraph that bridges the two and no longer repeats the cards
+    // (0280), so it has to come right after them for that paragraph to read as a bridge.
     render(<App />)
 
     const order = [...document.querySelectorAll('main > section, main > .duo > section')].map((each) => each.id)

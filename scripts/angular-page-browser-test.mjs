@@ -20,10 +20,10 @@ export async function checkAngularPage(browser, origin, check) {
       // body so its backdrop can be wider than the screen, and `scrollWidth` then reports
       // overflow on a page that cannot move.
       const slid = await page.evaluate(() => {
-        const root = document.scrollingElement ?? document.documentElement
-        root.scrollLeft = 9999
-        const moved = root.scrollLeft
-        root.scrollLeft = 0
+        // Instant: a smooth scroll, which the page asks for, has not moved yet when it is read back.
+        window.scrollTo({ left: 9999, behavior: 'instant' })
+        const moved = window.scrollX
+        window.scrollTo({ left: 0, behavior: 'instant' })
         return moved
       })
       check(`/angular-form-builder/ at ${width}px cannot be scrolled sideways`, slid === 0 ? null : `it slid ${String(slid)}px`)

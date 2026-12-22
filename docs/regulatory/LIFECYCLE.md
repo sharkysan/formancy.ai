@@ -329,6 +329,13 @@ Each gate exists for a reason that was paid for at least once:
   states, by `scripts/disabled-and-invalid.mjs`;
   and the chosen controls', the rating step's and the typeahead's take or read their pictures by one more,
   `scripts/control-pictures.mjs`, so they cannot come to differ in how a picture is taken.
+  Since 2026-12-22 it also reads the site's own pages laid out, by
+  `scripts/site-layout-browser-test.mjs`: the landing page read top to bottom at five widths with
+  no line of text under the running submission, tabbing backwards up three pages with no focused
+  control under the sticky bar, and every page the build makes still under reduced motion. Each
+  failed on `0.16.0`'s build before the fix. And its sideways checks scroll instantly, where a
+  smooth scroll read back at once had read 0 on a landing page that slid 188 pixels
+  ([0281](../decisions/0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md)).
 
 **None of these gates is mechanically required.** A ruleset protects `main`
 against deletion and force-pushes, read from GitHub's API on 2026-10-18 and again

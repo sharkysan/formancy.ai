@@ -15,10 +15,12 @@ import { FormancyForm, FormancyProvider } from '@formancy/react'
  * `app.tsx` imports all four stylesheets, so switching is one attribute.
  */
 const APPEARANCES = [
-  { theme: 'paper', label: 'Paper', tone: 'light' },
-  { theme: 'blueprint', label: 'Blueprint', tone: 'light' },
+  // In the order the examples' switch offers them, the page's own first: two switches on one
+  // page that list the same four differently read as two controls for different things.
   { theme: 'dusk', label: 'Dusk', tone: 'dark' },
+  { theme: 'blueprint', label: 'Blueprint', tone: 'light' },
   { theme: 'pop', label: 'Pop', tone: 'bright' },
+  { theme: 'paper', label: 'Paper', tone: 'light' },
 ] as const
 
 type Appearance = (typeof APPEARANCES)[number]['theme']
@@ -205,7 +207,6 @@ export function HeroStudio({ playground }: { playground: string }): ReactElement
             </a>
           </div>
           <div className="studio-canvas" data-formancy-theme={appearance}>
-            <span className="studio-event-tag">THE NEXT CHAPTER / 2027</span>
             <h2>
               Make it your next
               <br />

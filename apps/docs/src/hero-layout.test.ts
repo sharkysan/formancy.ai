@@ -122,9 +122,11 @@ describe('the page uses a wide screen', () => {
 
   test('the bands that hold the content use that measure and not a literal', () => {
     // Two bands, one measure. They carried the same literal twice, which is how
-    // one of them gets widened alone.
+    // one of them gets widened alone. The measure is `--content`, the shell, which
+    // every page's content is laid out in, the other pages' `<main>` too (0281).
+    expect(settles(':root', '--content')).toBe('var(--shell)')
     for (const band of ['.wide', '.duo']) {
-      expect(settles(band, 'max-width'), band).toBe('var(--shell)')
+      expect(settles(band, 'max-width'), band).toBe('var(--content)')
     }
   })
 
@@ -132,9 +134,12 @@ describe('the page uses a wide screen', () => {
     // Full-bleed background, content on the measure: the bar keeps its blur across
     // the whole width while its logo and its links sit where the headline below
     // them starts. Expressed as a padding rather than an inner wrapper, so the
-    // background does not need a second element to survive.
-    const padding = settles('.bar', 'padding-inline')
-    expect(padding).toBeDefined()
-    expect(padding).toMatch(/--shell/)
+    // background does not need a second element to survive. It padded to the
+    // shell's box and not to the content in it, a gutter further in, so the
+    // wordmark sat a gutter to the left of every heading under it (0281).
+    expect(settles('.bar', 'padding-inline')).toBe('var(--content-edge)')
+    const edge = settles(':root', '--content-edge')
+    expect(edge).toMatch(/var\(--content\)/)
+    expect(edge).toMatch(/var\(--gutter\)/)
   })
 })

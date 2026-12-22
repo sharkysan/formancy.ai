@@ -25,8 +25,11 @@ import './product-page.css'
  * licence, the two together under the terms, rather than on the licence's table.
  *
  * **It has no part on what the module does not do yet** (0245): the module's own pages say
- * that, and the page links them. Its status stands alone, across the page as the parts
- * around it do, rather than as half of a row whose other half is gone.
+ * that, and the page links them.
+ *
+ * **It opens on what the module makes** (0280): the example beside the words in the hero,
+ * and the module's status in the hero's offer, with the terms, rather than in parts of their
+ * own further down.
  */
 
 export function ProductPage({ product }: { product: Product }): ReactElement {
@@ -42,43 +45,58 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
       <SiteBar current={product.page} />
 
       <main id="start" tabIndex={-1}>
+        {/* The example beside the words from 64rem, as the landing page's hero has its studio,
+            so the page opens on what the module makes rather than on a screen of words: the
+            figure began 839 pixels down on an 800-pixel screen. Its status sits in the offer,
+            beside the terms, where a band of its own across the page held three short lines
+            (0280). `#makes` is where the example was, and still is. */}
         <section className="product-hero" aria-labelledby="product-title">
-          <p className="eyebrow">{product.name} · built on formancy</p>
-          <h1 id="product-title">{product.h1}</h1>
-          <p className="lede">{product.lede}</p>
-          <Offer name={product.name} className="product-offer-hero">
-            <p className="product-actions">
-              {buttons.map((link, index) => (
-                <a key={link.href} className={index === 0 ? 'action primary' : 'action'} href={link.href}>
-                  {link.label}
-                </a>
-              ))}
-            </p>
-            {more.length > 0 && (
-              <ul className="product-links" aria-label="More about it">
-                {more.map((link) => (
-                  <li key={link.href}>
-                    <a href={link.href}>{link.label}</a>
-                  </li>
+          <div className="product-hero-words">
+            <h1 id="product-title">{product.h1}</h1>
+            <p className="lede">{product.lede}</p>
+            <Offer name={product.name} className="product-offer-hero">
+              <p className="product-actions">
+                {buttons.map((link, index) => (
+                  <a key={link.href} className={index === 0 ? 'action primary' : 'action'} href={link.href}>
+                    {link.label}
+                  </a>
                 ))}
-              </ul>
-            )}
-            <p className="product-terms">
-              <strong>{TERMS}.</strong> Reading the source, evaluating, developing and testing are free, in a company too. No published price yet: ask at{' '}
-              <a href={askAbout(product.name)}>info@formancy.ai</a>.
-            </p>
-          </Offer>
+              </p>
+              {more.length > 0 && (
+                <ul className="product-links" aria-label="More about it">
+                  {more.map((link) => (
+                    <li key={link.href}>
+                      <a href={link.href}>{link.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="product-terms">
+                <p>
+                  <strong>{TERMS}.</strong> Reading the source, evaluating, developing and testing are free, in a company too. No published price yet: ask at{' '}
+                  <a href={askAbout(product.name)}>info@formancy.ai</a>.
+                </p>
+                <div className="product-status">
+                  <p className="product-release">
+                    <span>Release</span> <strong>{product.release.version}</strong> <span>of {longDate(product.release.date)}</span>
+                    {product.release.preview && <span className="product-preview">developer preview</span>}
+                  </p>
+                  <p>{product.release.said}</p>
+                  <Dated readOn={product.readOn} />
+                </div>
+              </div>
+            </Offer>
+          </div>
+          <div id="makes" className="product-example">
+            {product.example.figure}
+            <Offer name={product.name} className="product-real">
+              <p>
+                <a href={product.example.real.href}>{product.example.real.label}</a>
+                <span className="terms-pill">{TERMS}</span>
+              </p>
+            </Offer>
+          </div>
         </section>
-
-        <Part id="makes" title="What it makes" className="product-example">
-          {product.example.figure}
-          <Offer name={product.name} className="product-real">
-            <p>
-              <a href={product.example.real.href}>{product.example.real.label}</a>
-              <span className="product-terms-inline">{TERMS}</span>
-            </p>
-          </Offer>
-        </Part>
 
         <Part id="does" title="What it does">
           <ul className="product-cards">
@@ -98,7 +116,7 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
                 </li>
               ))}
             </ul>
-            <p className="product-terms-inline">{TERMS}</p>
+            <p className="terms-pill">{TERMS}</p>
           </Offer>
         </Part>
 
@@ -123,21 +141,12 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
               <Offer name={product.related.name} className="product-real">
                 <p>
                   <a href={product.related.link.href}>{product.related.link.label}</a>
-                  <span className="product-terms-inline">{TERMS}</span>
+                  <span className="terms-pill">{TERMS}</span>
                 </p>
               </Offer>
             )}
           </Part>
         </div>
-
-        <Part id="status" title="Status">
-          <p className="product-release">
-            <span>Release</span> <strong>{product.release.version}</strong> <span>of {longDate(product.release.date)}</span>
-            {product.release.preview && <span className="product-preview">developer preview</span>}
-          </p>
-          <p>{product.release.said}</p>
-          <Dated readOn={product.readOn} />
-        </Part>
 
         <Part id="terms" title="Terms">
           <p>
@@ -164,7 +173,7 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
           <Offer name={product.name} className="product-licence">
             <p>
               <a href={github(product.repository, 'LICENSE.md')}>The licence in full, on GitHub</a>
-              <span className="product-terms-inline">{TERMS}</span>
+              <span className="terms-pill">{TERMS}</span>
               <a href={askAbout(product.name)}>info@formancy.ai</a>
             </p>
           </Offer>
@@ -184,7 +193,7 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
                 Ask about a production licence
               </a>
             </p>
-            <p className="product-terms-inline">{TERMS}</p>
+            <p className="terms-pill">{TERMS}</p>
           </Offer>
         </Part>
       </main>

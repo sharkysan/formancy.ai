@@ -3,7 +3,9 @@
 - **Status:** accepted; extended by [0242](0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md),
   whose footer links each module to its product page on this site, which links the module's own
   pages, and whose bar has one link to the modules, "Paid modules", that names none of them; the
-  sitemaps' entries for the modules' own pages stay as decided here
+  sitemaps' entries for the modules' own pages stay as decided here; amended by [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md), which
+  takes the licence section's list of the modules off the landing page, so the footer's links
+  and the cards' are the only ones to a module there, each still beside its terms
 - **Date:** 2026-11-22
 - **Extends:** [0179](0179-the-paid-modules-are-named-as-not-free.md), whose licence section
   stays where a visitor decides what is free, and which rejected a footer link *in place of* it

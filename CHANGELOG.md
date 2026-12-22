@@ -63,6 +63,37 @@ later.
     one heading height, one select, one focus ring, a pressed state on its buttons — on one scale
     of room and corners, and leaves the builder's parts to the workbench's ring.
 
+**Changed, on formancy.ai: a part opens on its heading, the landing page shows the paid modules
+once, and a product page opens on what its module makes.** Every band and page opened on a small
+uppercase label above its heading, so each said its point twice, and the landing page listed the
+three paid modules again in its licence section right under their cards. The labels and the
+gallery's area numbers are gone; the licence section keeps its paragraph saying the modules are not
+free and where to ask, and links none; a module's card names it before its sketch. A product
+page's example stands beside its words from 64rem, 159 pixels down at 1280×800 where it began 951
+to 984 pixels down, below the first screen, and its release sits in the offer beside the terms
+([0280](docs/decisions/0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md)).
+
+**Changed, on formancy.ai: the site's pages share one content edge, one spacing scale and one lane
+for the running submission**, decided once in `shell.css` and checked in a browser. Measured on
+2026-12-22 against `0.16.0`'s build: the running submission covered 78 lines of text scrolling the
+landing page at 768 pixels and 3 at 1920, and covers none; tabbing backwards left 25 controls under
+the sticky bar on the templates page, and leaves none; with reduced motion asked for, six of eight
+pages still moved, and none does; the landing page could be scrolled 253 pixels sideways on a phone,
+and cannot; and the layout shift on Formancy Data's page and the Angular page, 0.07 to 0.14 across
+runs, is 0.0006 or less, with the faces of each first screen preloaded and the headlines' serif
+falling back to a Georgia drawn to its width. The landing page is 731 pixels shorter at 1280 and
+2,035 at 375. The bar lines up with the content on every page, the footer links the templates
+and the Angular page the bar hides on a phone, a German or French template is marked as such on its card and in its preview, the gradient a chosen control is drawn
+in keeps 4.70:1 for its ink where it was 4.30:1, and no word in the hero's studio is under 12
+pixels. The legal notice and the privacy notice are drawn in the site's shell, its bar, footer and
+faces, rendered by the build and still loading no script
+([0281](docs/decisions/0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md)).
+
+**Fixed: the browser gate's sideways checks read the page before it had moved.** They scrolled with
+`scrollLeft` under the site's `scroll-behavior: smooth` and read the position back at once, so the
+landing page that slid 188 pixels at 1280 read 0. They scroll instantly now, and failed on the
+landing page at every width before the fix above. No `@formancy/*` package changes.
+
 ## 0.16.0 — 2026-12-22
 
 **A minor release; the spec version stays 7.** `0.16.0` reads and writes what `0.15.0` does, so a

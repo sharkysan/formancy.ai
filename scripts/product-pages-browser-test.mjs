@@ -86,10 +86,11 @@ export async function checkProductPages(browser, origin, check) {
         await page.goto(`${origin}${path}`, { waitUntil: 'load' })
         await page.waitForSelector(path === '/' ? '#modules figure' : 'main h1', { timeout: 30_000 })
         const found = await page.evaluate((roomyFrom) => {
-          const root = document.scrollingElement ?? document.documentElement
-          root.scrollLeft = 9999
-          const slid = root.scrollLeft
-          root.scrollLeft = 0
+          // Instant: under the page's `scroll-behavior: smooth`, a smooth scroll has not moved yet
+          // when it is read back, so this read 0 on a landing page that slid 188px (2026-12-22).
+          window.scrollTo({ left: 9999, behavior: 'instant' })
+          const slid = window.scrollX
+          window.scrollTo({ left: 0, behavior: 'instant' })
 
           const edge = document.documentElement.clientWidth
           const past = []

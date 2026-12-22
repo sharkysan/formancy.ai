@@ -61,6 +61,7 @@ import { checkPlaygroundChrome, headerSelects } from './playground-chrome-browse
 import { REFUSALS, checkServedUnderItsPolicies, servedUnder } from './policy-browser-test.mjs'
 import { PRODUCT_PAGES, checkProductPages } from './product-pages-browser-test.mjs'
 import { checkStaticPages } from './static-pages-browser-test.mjs'
+import { checkSiteLayout } from './site-layout-browser-test.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const site = join(root, 'apps', 'site', 'dist')
@@ -234,6 +235,7 @@ async function run() {
     await checkAngularPage(browser, origin, check)
     await checkProductPages(browser, origin, check)
     await checkStaticPages(browser, origin, check, site)
+    await checkSiteLayout(browser, origin, check)
     await checkUploadThumbnails(browser, url, check)
     await checkArrangeGaps(browser, url, check)
     await checkSuggestionsPlacement(browser, url, check)
@@ -966,10 +968,12 @@ async function run() {
         await page.goto(`${origin}${path}`, { waitUntil: 'load' })
         await page.waitForSelector('.bar nav a', { timeout: 30_000 })
         const reach = await page.evaluate(() => {
-          const root = document.scrollingElement ?? document.documentElement
-          root.scrollLeft = 9999
-          const slid = root.scrollLeft
-          root.scrollLeft = 0
+          // Instant, as the page's `scroll-behavior: smooth` would otherwise make it: a smooth
+          // scroll has not moved yet when it is read back, and read 0 on a landing page that slid
+          // 188px at 1280 (measured 2026-12-22).
+          window.scrollTo({ left: 9999, behavior: 'instant' })
+          const slid = window.scrollX
+          window.scrollTo({ left: 0, behavior: 'instant' })
 
           const edge = document.documentElement.clientWidth
           const past = []

@@ -9,7 +9,10 @@
   part by [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md),
   which takes it off them and leaves the absences to each module's own pages; extended by
   [0273](0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md), which dates each page by its own reading rather than one date for all three, and
-  compares the release each names with its module's latest once a day
+  compares the release each names with its module's latest once a day; its product page's
+  *What it makes* and *Status* as parts of their own superseded in part by [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md), which puts
+  the example beside the words in the hero, from 64rem, and the status in the hero's offer,
+  beside the terms
 - **Date:** 2026-11-25
 - **Extends:** [0179](0179-the-paid-modules-are-named-as-not-free.md), whose licence section
   stays where a visitor decides what is free and which rejected "a page of its own" for that

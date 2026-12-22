@@ -71,6 +71,22 @@ const FOREIGN: ReadonlyArray<[string, string]> = [
   ['Italiano', 'it'],
 ]
 
+/**
+ * The module's status, in the hero's offer beside its terms (0280): found as the element that
+ * holds the release and nothing of the offer's links, so a status put back as a part of its own,
+ * or moved out of the offer, is not found.
+ */
+const statusOf = (product: Product): HTMLElement => {
+  const hero = screen.getByRole('region', { name: wordsOf(product.h1) })
+  const offer = within(hero)
+    .getAllByRole('group', { name: `${product.name}, not free, paid in production` })
+    .find((group) => group.textContent?.includes(product.release.version) === true)
+  if (offer === undefined) throw new Error('no offer in the hero says the release')
+  const release = within(offer).getByText(product.release.version).closest('p')?.parentElement
+  if (!(release instanceof HTMLElement) || release === offer || release.querySelector('a') !== null) throw new Error('no status of its own in the hero’s offer')
+  return release
+}
+
 describe.each(PAGES)('the product page of %s', (_, product, html) => {
   test('is one document: one heading level one, and the content reachable by a skip link', () => {
     // A second heading level one from a module's copy would split the page's subject, for a
@@ -83,7 +99,7 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     expect(screen.getByRole('main').id).toBe('start')
   })
 
-  test('says, in this order, what the module makes, does and is for, its status and its terms, and nothing of what it does not do yet', () => {
+  test('opens on what the module makes and its status, then says what it does and is for and its terms, and nothing of what it does not do yet', () => {
     /*
      * A product page is a page a buyer decides on, and what a module does not do yet is said
      * on the module's own pages, which the page links, not here (0245). Each list below is
@@ -97,6 +113,12 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
      *   under any class;
      * - and the status, element by element, so a list or a paragraph folded into it fails.
      * An absence written into the words the module's file gives one of these is review's.
+     *
+     * What it makes and its status are in the hero, not parts of their own (0280): the page
+     * opened on words alone and the example began below the first screen, 839 pixels down on
+     * an 800-pixel one, and *Status* was a band of three short lines across the page. So the
+     * example stands beside the words from 64rem, as the landing page's hero does, and the
+     * status sits with the terms in the hero's offer, where a buyer reads both at once.
      */
     render(<ProductPage product={product} />)
 
@@ -106,12 +128,10 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
       .map((part) => document.getElementById(part.getAttribute('aria-labelledby') ?? '')?.textContent)
     expect(parts).toEqual([
       wordsOf(product.h1),
-      'What it makes',
       'What it does',
       'What teams use it for',
       'Who it is for',
       'How it fits with formancy',
-      'Status',
       'Terms',
       'Try it, then ask about production',
     ])
@@ -121,13 +141,11 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
         .map((heading) => heading.textContent),
     ).toEqual([
       wordsOf(product.h1),
-      'What it makes',
       'What it does',
       ...product.capabilities.map((capability) => capability.label),
       'What teams use it for',
       'Who it is for',
       'How it fits with formancy',
-      'Status',
       'Terms',
       'Try it, then ask about production',
     ])
@@ -138,9 +156,8 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
       ...product.further.links.map((link) => link.label),
       ...product.jobs.map(wordsOf),
     ])
-    const status = screen.getByRole('region', { name: 'Status' })
+    const status = statusOf(product)
     expect([...status.children].map((child) => [child.tagName.toLowerCase(), child.className].filter(Boolean).join('.'))).toEqual([
-      'h2',
       'p.product-release',
       'p',
       'p.product-dated',
@@ -209,7 +226,7 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     // control in a drawing is a stop on the keyboard's way that does nothing (0242).
     render(<ProductPage product={product} />)
 
-    const figure = screen.getByRole('region', { name: 'What it makes' }).querySelector('figure')
+    const figure = screen.getByRole('region', { name: wordsOf(product.h1) }).querySelector('figure')
     expect(figure).not.toBeNull()
     expect(figure?.querySelector('figcaption')?.textContent).toMatch(/Drawn for this page after/)
     expect(figure?.querySelectorAll('img, canvas, picture, iframe, image, use, foreignObject')).toHaveLength(0)
@@ -229,7 +246,7 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     // status when its neighbour went (0245).
     render(<ProductPage product={product} />)
 
-    const status = screen.getByRole('region', { name: 'Status' })
+    const status = statusOf(product)
     expect(status.textContent).toContain(`Read from the module’s repository on ${longDate(product.readOn)}.`)
     expect(within(status).getByText(product.release.version)).toBeTruthy()
     expect(within(status).getByText(product.release.said)).toBeTruthy()

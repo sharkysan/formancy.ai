@@ -62,7 +62,7 @@
   padding: 0.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, rgb(28 35 54 / 72%), rgb(14 18 30 / 82%));
+  background: var(--window);
   box-shadow:
     0 1px 0 rgb(255 255 255 / 6%) inset,
     0 30px 70px -40px rgb(0 0 0 / 90%);

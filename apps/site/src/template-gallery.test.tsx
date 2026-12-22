@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, expect, test } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import catalog from '../../../templates/catalog.json'
 import { TemplateGallery } from './template-gallery.js'
 
 beforeAll(() => {
@@ -101,4 +102,30 @@ test('an unexpected language value cannot break the gallery or alter editor para
   await user.click(screen.getByRole('button', { name: 'Preview Verkaufsanfrage' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Verkaufsanfrage' }))
   expect(dialog.getByRole('link', { name: /Edit in playground/ }).getAttribute('href')).toBe(link.getAttribute('href'))
+})
+
+test('a template in German or French is marked as such, on its card and in its preview, and the gallery around it stays English', async () => {
+  // WCAG 3.1.2: a screen reader says an unmarked German word as English, so "Verkaufsanfrage"
+  // was read with English sounds on the card and in the dialog. The template's own words take
+  // the template's language; the gallery's — its buttons, its notes, what it says after a
+  // check — are the site's and stay English.
+  const user = userEvent.setup()
+  render(<TemplateGallery />)
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Template language' }), 'de')
+  const langOf = (element: Element): string | null | undefined => element.closest('[lang]')?.getAttribute('lang')
+
+  const card = screen.getByRole('article', { name: 'Verkaufsanfrage' })
+  expect(langOf(within(card).getByRole('heading', { name: 'Verkaufsanfrage' }))).toBe('de')
+  const said = catalog.templates.find((entry) => entry.id === 'sales-lead-enquiry')?.description.de ?? ''
+  expect(said, 'the catalogue has no German description to look for').not.toBe('')
+  expect(langOf(within(card).getByText(said))).toBe('de')
+  expect(langOf(within(card).getByText('Sales')), 'the area is the gallery’s word, not the template’s').not.toBe('de')
+  expect(langOf(within(card).getByRole('link', { name: /Download/ }))).not.toBe('de')
+
+  await user.click(screen.getByRole('button', { name: 'Preview Verkaufsanfrage' }))
+  const dialog = screen.getByRole('dialog', { name: 'Verkaufsanfrage' })
+  expect(langOf(within(dialog).getByRole('heading', { name: 'Verkaufsanfrage' }))).toBe('de')
+  expect(langOf(within(dialog).getByRole('textbox', { name: 'Vor- und Nachname' }))).toBe('de')
+  expect(langOf(within(dialog).getByRole('button', { name: 'Close preview' }))).not.toBe('de')
+  expect(langOf(within(dialog).getByText('Try the questions and conditions. Answers stay in this tab.'))).not.toBe('de')
 })

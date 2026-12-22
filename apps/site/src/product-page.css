@@ -12,11 +12,13 @@
 }
 
 /* Positioned, so it paints above the backdrop, which is fixed and positioned too, as the
-   landing page's `.page` does; the bar and the footer are positioned by the shell. */
+   landing page's `.page` does; the bar and the footer are positioned by the shell. As wide
+   as every page's content, so the page's edge is the bar's and the landing page's; its words
+   keep their own measure inside it. */
 .product-page main {
   position: relative;
   z-index: 1;
-  max-width: 76rem;
+  max-width: var(--content);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -28,28 +30,27 @@
 
 /* ------------------------------------------------------------------ hero */
 
+/* The words and what the module makes, side by side from 64rem, as the landing page's hero
+   has its studio beside its headline: the example began below the first screen, and the
+   page opened on words about a thing nobody had been shown (0280). One above the other
+   below that, the words first. The half of the headline in the serif is `shell.css`'s. */
 .product-hero {
-  padding-block: clamp(3.5rem, 9vh, 6rem) clamp(2rem, 5vh, 3rem);
+  display: grid;
+  gap: var(--space-12);
+  padding-block: var(--band-major) var(--band-minor);
+}
+
+@media (min-width: 64rem) {
+  .product-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
 }
 
 .product-hero h1 {
   max-width: 19ch;
-  font-size: clamp(2.5rem, 1.3rem + 4vw, 4.75rem);
-}
-
-/* The half of the promise a reader came for, in the site's serif accent, as the Angular
-   page's headline sets its own; and on the module's share card, which says the same
-   promise (`product-og-card.tsx`). */
-.product-hero h1 em,
-.og-product h1 em {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: 'opsz' 96;
-  font-style: italic;
-  font-weight: 500;
-  background: linear-gradient(100deg, var(--client), var(--meet) 60%, var(--server));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  font-size: clamp(2.5rem, 1.3rem + 3vw, 4.5rem);
+  text-wrap: balance;
 }
 
 .product-hero .lede {
@@ -58,8 +59,18 @@
 
 .product-offer-hero {
   display: grid;
-  gap: 1.25rem;
-  margin-block-start: 2.25rem;
+  gap: var(--space-5);
+  margin-block-start: var(--space-8);
+}
+
+/* The module's release, said in the offer with its terms: three short lines that held a band
+   of their own across the page, further down than most visitors read (0280). */
+.product-status {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--edge);
 }
 
 .product-actions {
@@ -87,8 +98,14 @@
   /* 2.5.8 Target size: a link on a line of its own is a target, not a word in a sentence. */
   min-height: 1.75rem;
   color: var(--server);
-  text-underline-offset: 4px;
   overflow-wrap: anywhere;
+}
+
+.product-links a:hover,
+.product-further a:hover,
+.product-real a:hover,
+.product-licence a:hover {
+  color: var(--text);
 }
 
 .product-terms {
@@ -112,32 +129,19 @@
 
 .product-terms a {
   color: var(--text);
-  text-underline-offset: 3px;
-}
-
-/* The terms beside a link, as the licence section's items carry them. */
-.product-terms-inline {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: 999px;
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
 }
 
 /* -------------------------------------------------------------- sections */
 
 .product-section {
-  padding-block: clamp(2.5rem, 6vh, 4rem);
+  padding-block: var(--band-minor);
   border-block-start: 1px solid var(--edge);
 }
 
+/* The site's one size for a section's heading, from `shell.css`. */
 .product-section h2 {
   max-width: 24ch;
-  margin-block-end: 1.25rem;
-  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem);
+  margin-block-end: var(--space-5);
 }
 
 .product-section > p {
@@ -157,11 +161,12 @@
 .product-section > p a {
   color: var(--text);
   text-decoration-color: var(--client);
-  text-underline-offset: 3px;
 }
 
-.product-example .mx {
-  max-width: 62rem;
+.product-example {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .product-real p,
@@ -174,13 +179,44 @@
   margin-block-start: 1rem;
 }
 
+/* What the module does, in a count of columns that its count of cards fills: as many as fit
+   17rem left Data's eight and Report's eight in rows of three, three and two, and Health's
+   nine in rows of four, four and one. One column on a phone; two from 40rem, the last card
+   across both when the count is odd; three for a count three divides from 56rem, and four
+   for a count four divides from 80rem. */
 .product-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .product-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-cards > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 56rem) {
+  .product-cards:has(> li:last-child:nth-child(3n)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .product-cards:has(> li:last-child:nth-child(3n)) > li:last-child {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 80rem) {
+  .product-cards:has(> li:last-child:nth-child(4n)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .product-cards li {
@@ -188,10 +224,6 @@
   border: 1px solid var(--edge);
   border-radius: 18px;
   background: var(--glass);
-}
-
-.product-cards h3 {
-  font-size: 1.0625rem;
 }
 
 .product-cards p {
@@ -215,8 +247,7 @@
   font-size: 0.9375rem;
 }
 
-.product-further p.product-terms-inline {
-  justify-self: start;
+.product-further p.terms-pill {
   color: var(--text);
   font-size: 0.75rem;
 }
@@ -262,8 +293,8 @@
 /* Two short parts side by side from the width where each would leave half a screen of air;
    one above the other below it. Never one: a part alone in half a row reads as a row whose
    other half is missing, which `product-pages-browser-test.mjs` measures. A short part with
-   no pair, as the status, runs across the page with its words at reading width, as *Terms*
-   and the last part do (0245). */
+   no pair runs across the page with its words at reading width, as *Terms* and the last
+   part do (0245); the status, which was one, is in the hero's offer now (0280). */
 .product-duo {
   display: grid;
   column-gap: clamp(2rem, 5vw, 4rem);
@@ -279,8 +310,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
-  margin-block-end: 1rem;
+  gap: var(--space-2);
   font-family: var(--mono);
   font-size: 0.875rem;
 }
@@ -288,19 +318,19 @@
 .product-release strong {
   color: var(--text);
   font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .product-preview {
   padding: 0.1rem 0.6rem;
   border: 1px solid color-mix(in srgb, var(--meet) 55%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--meet);
   font-size: 0.75rem;
   letter-spacing: 0.04em;
 }
 
-.product-section > p.product-dated {
-  margin-block-start: 1.25rem;
+.product-status p.product-dated {
   font-family: var(--mono);
   font-size: 0.75rem;
 }
@@ -357,26 +387,12 @@
 /* The page ends on what a buyer does next, not on the licence's table: the demonstration and
    the question about production, side by side, with the terms under both. */
 .product-next {
-  padding-block-end: clamp(3.5rem, 9vh, 6rem);
+  padding-block-end: var(--band-major);
 }
 
 .product-offer-next {
   display: grid;
   justify-items: start;
-  gap: 1rem;
-  margin-block-start: 1.5rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .product-page .aurora {
-    animation: none;
-  }
-
-  .product-page .action {
-    transition: none;
-  }
-
-  .product-page .action:hover {
-    transform: none;
-  }
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
 }

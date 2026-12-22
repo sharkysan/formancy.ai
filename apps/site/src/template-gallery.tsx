@@ -11,12 +11,12 @@ import './template-gallery.css'
 type Locale = 'en' | 'de' | 'fr'
 type Entry = (typeof catalog.templates)[number]
 const AREAS = [
-  { id: 'hr', label: 'HR', mark: '01' },
-  { id: 'sales', label: 'Sales', mark: '02' },
-  { id: 'customer-service', label: 'Customer service', mark: '03' },
-  { id: 'events', label: 'Events', mark: '04' },
-  { id: 'operations', label: 'Operations', mark: '05' },
-  { id: 'healthcare-administration', label: 'Healthcare administration', mark: '06' },
+  { id: 'hr', label: 'HR' },
+  { id: 'sales', label: 'Sales' },
+  { id: 'customer-service', label: 'Customer service' },
+  { id: 'events', label: 'Events' },
+  { id: 'operations', label: 'Operations' },
+  { id: 'healthcare-administration', label: 'Healthcare administration' },
 ] as const
 
 // The preview and download are two readings of the exact same file. Nothing
@@ -78,7 +78,6 @@ export function TemplateGallery() {
       <main>
         <section className="template-hero" aria-labelledby="gallery-title">
           <div>
-            <p className="eyebrow">A starting point, already connected</p>
             <h1 id="gallery-title">
               A head start
               <br />
@@ -149,14 +148,13 @@ export function TemplateGallery() {
               const title = entry.title[locale]
               return (
                 <article className="template-card" data-area={entry.area} key={entry.id} aria-labelledby={`title-${entry.id}`}>
-                  <div className="template-card-top">
-                    <span className="template-category-mark" aria-hidden="true">
-                      {category.mark}
-                    </span>
-                    <span>{category.label}</span>
-                  </div>
-                  <h2 id={`title-${entry.id}`}>{title}</h2>
-                  <p>{entry.description[locale]}</p>
+                  <div className="template-card-top">{category.label}</div>
+                  {/* The template's words in the template's language (WCAG 3.1.2); the card's
+                      own, around them, are the site's English. */}
+                  <h2 id={`title-${entry.id}`} lang={locale}>
+                    {title}
+                  </h2>
+                  <p lang={locale}>{entry.description[locale]}</p>
                   <div className="template-card-meta">
                     {facts(entry).map((fact) => (
                       <span key={fact}>{fact}</span>
@@ -195,7 +193,6 @@ export function TemplateGallery() {
         </section>
         <section className="template-next">
           <div>
-            <p className="eyebrow">Your process, your form</p>
             <h2>
               A useful beginning.
               <br />
@@ -262,10 +259,9 @@ function Preview({ entry, locale, onClose }: { entry: Template; locale: Locale; 
       }}
     >
       <div className="template-preview-header">
-        <div>
-          <p className="eyebrow">Live preview</p>
-          <h2 id="preview-title">{entry.title[locale]}</h2>
-        </div>
+        <h2 id="preview-title" lang={locale}>
+          {entry.title[locale]}
+        </h2>
         <button type="button" autoFocus onClick={closePreview} aria-label="Close preview">
           ✕
         </button>
@@ -279,19 +275,22 @@ function Preview({ entry, locale, onClose }: { entry: Template; locale: Locale; 
         {/* One submit, named for what it does. The renderer draws its own
             button, and the dialog had a second one underneath it doing the same
             thing — two controls, one action, stacked. */}
-        <FormancyProvider engine={engine} words={PREVIEW_WORDS}>
-          <ErrorSummary />
-          <FormancyForm
-            layout="web"
-            onSubmit={(result) =>
-              setStatus(
-                result.ok
-                  ? 'The answers pass this template’s validation. Nothing was sent.'
-                  : 'Check the required fields and the errors shown below. Nothing was sent.',
-              )
-            }
-          />
-        </FormancyProvider>
+        {/* The form speaks the template's language; the dialog around it, the site's English. */}
+        <div lang={locale}>
+          <FormancyProvider engine={engine} words={PREVIEW_WORDS}>
+            <ErrorSummary />
+            <FormancyForm
+              layout="web"
+              onSubmit={(result) =>
+                setStatus(
+                  result.ok
+                    ? 'The answers pass this template’s validation. Nothing was sent.'
+                    : 'Check the required fields and the errors shown below. Nothing was sent.',
+                )
+              }
+            />
+          </FormancyProvider>
+        </div>
         <div className="template-preview-controls">
           <a href={editUrl(entry, locale)}>
             Edit in playground <span aria-hidden="true">↗</span>

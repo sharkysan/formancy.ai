@@ -10,34 +10,39 @@
   z-index: 1;
 }
 
+/* As wide as every page's content, so its edge is the bar's: it was 64rem, so the page's
+   words started a different distance from the wordmark than every other page's. The code
+   keeps that narrower measure inside it, and the prose its reading one. */
 .ng-page main {
-  max-width: 64rem;
+  max-width: var(--content);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
 
 .ng-hero {
-  padding-block: clamp(3.5rem, 9vh, 6rem) clamp(1.5rem, 4vh, 2.5rem);
+  padding-block: var(--band-major) var(--band-minor);
 }
 
 .ng-hero h1 {
   max-width: 20ch;
-}
-
-.ng-hero h1 em {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: 'opsz' 96;
-  font-style: italic;
-  font-weight: 500;
-  background: linear-gradient(100deg, var(--client), var(--meet) 60%, var(--server));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  text-wrap: balance;
 }
 
 .ng-section {
-  padding-block: clamp(1.5rem, 4vh, 2.5rem);
+  padding-block: var(--band-minor);
   border-block-start: 1px solid var(--edge);
+}
+
+/* The gap under a section's heading that every other page has: the heading sat on its
+   paragraph with none. */
+.ng-section h2 {
+  margin-block-end: var(--space-5);
+}
+
+.ng-section > p + p,
+.ng-section > p + pre,
+.ng-section > pre + p {
+  margin-block-start: var(--space-4);
 }
 
 .ng-section p,
@@ -64,6 +69,7 @@
   inline-size: 100%;
   block-size: min(52rem, 85vh);
   border: 1px solid var(--edge-strong);
+  margin-block-start: var(--space-6);
   border-radius: var(--radius);
   background: var(--raised);
 }
@@ -71,11 +77,16 @@
 .ng-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
+  gap: var(--space-5);
+  margin-block-start: var(--space-4);
 }
 
-.ng-page a {
+.ng-page main a:not(.action) {
   color: var(--server);
+}
+
+.ng-page main a:not(.action):hover {
+  color: var(--text);
 }
 
 .ng-page .action {
@@ -83,8 +94,9 @@
 }
 
 .ng-code {
-  margin: 1rem 0;
-  padding: 1rem 1.25rem;
+  max-width: 64rem;
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
   overflow: auto;
   border: 1px solid var(--edge);
   border-radius: var(--radius);

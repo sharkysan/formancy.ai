@@ -221,6 +221,18 @@ the same run
 So the accurate statement is narrower than before and still the same in kind: what is measured
 is verified, and appearance beyond it is reviewed.
 
+**The site's layout is held where it can be read and measured where it cannot.** Since
+[0281](../decisions/0281-the-sites-pages-share-one-content-edge-one-spacing-scale-and-one-lane-for-the-running-submission.md)
+the gate reads that no text on the landing page passes under the running submission, that no
+focused control is drawn under the sticky bar and that nothing moves under reduced motion. Two
+things it does not hold, accepted rather than fixed. **Layout shift** was measured on 2026-12-22,
+0.0006 or less on every page with each first screen's faces preloaded and the headlines' serif
+falling back to a Georgia drawn to its width, and is not gated: it
+depends on how fast the faces arrive, and a gate on it would fail a slow runner for nothing the
+change did. And **the panel's lane is laid out for its worst case**: every band under the hero
+gives up 16.5rem at its inline end from 46rem, a third of the screen at 768, whether or not the
+panel is over it at that moment.
+
 ## 11.3 Accepted architectural risks
 
 These are not debt. They are consequences of decisions that were made with the
