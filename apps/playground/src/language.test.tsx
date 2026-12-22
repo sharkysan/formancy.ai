@@ -138,7 +138,33 @@ describe('what is wrong with a document', () => {
     if (result.valid) throw new Error('the document with two fields called email was not refused')
     render(<SchemaProblems errors={result.errors} text={builderTextFor('de')} />)
 
-    expect(languageOf(screen.getByRole('list')), 'the sentences').toBe('de')
+    for (const item of screen.getAllByRole('listitem')) expect(languageOf(item), item.textContent ?? '').toBe('de')
     expect(languageOf(screen.getByRole('heading')), 'the heading').toBe('en')
+  })
+
+  test('except a sentence the catalogue passes through in the validator’s English, which is marked English', () => {
+    // A list that names one answer twice is refused in ajv's words (`shape.other`), which the German
+    // catalogue passes through as they are: marking that sentence German would have it read in
+    // German, the failure the list-wide mark had. A sentence beside it the catalogue translates
+    // stays German.
+    const result = validateSchema({
+      specVersion: '1',
+      id: 'contact',
+      title: 'Contact',
+      model: {
+        fields: [
+          { key: 'email', type: 'text' },
+          { key: 'email', type: 'text' },
+        ],
+      },
+    })
+    if (result.valid) throw new Error('the document with two fields called email was not refused')
+    const detail = 'must NOT have duplicate items (items ## 1 and 0 are identical)'
+    const passedThrough = { path: '/model/fields/0/optionsReads', message: detail, code: 'shape.other', values: { detail } } as const
+    render(<SchemaProblems errors={[...result.errors, passedThrough]} text={builderTextFor('de')} />)
+
+    const items = screen.getAllByRole('listitem')
+    expect(languageOf(items.at(-1)!), 'the sentence in ajv’s English').toBe('en')
+    for (const item of items.slice(0, -1)) expect(languageOf(item), item.textContent ?? '').toBe('de')
   })
 })

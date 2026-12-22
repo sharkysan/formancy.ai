@@ -19,10 +19,14 @@ later.
   pane and the dialogs now join the rule that dresses the panes added later, with its hover,
   disabled state and ring, and that rule now weighs nothing — every selector of it under
   `:where()`, the button's state included — so a host that says nothing about a builder's button
-  gets it and a host that says anything wins. So, by the stylesheets and not measured, the
-  admin's fields in the panes added later — the prompt, the relay, the scenarios, a datagrid's
-  columns, a group inside a condition, the translations and the save block — now draw the admin's
-  own ring, as its other fields do, rather than the workbench's; `.wb-pane` still says more there.
+  gets it, and a host rule about it that weighs anything, a plain `button` being enough, wins
+  wherever it stands. One that weighs nothing too, under `:where()`, wins only after
+  `workbench.css`, since a tie goes to the later rule; and the theme's heavier rules for particular
+  buttons, such as a comparison's quiet Remove, still beat a host's plain `button`.
+  So, by the stylesheets and not measured, the admin's fields in the panes added later — the
+  prompt, the relay, the scenarios, a datagrid's columns, a group inside a condition, the
+  translations and the save block — now draw the admin's own ring, as its other fields do,
+  rather than the workbench's; `.wb-pane` still says more there.
   Measured in Chromium on its demo page, the Angular starter's Material buttons in its panels are
   drawn as in `0.16.0` at rest and under the pointer, and take the workbench's ring, in the
   starter's colours, where they drew the browser's, and its fading when disabled, which the
@@ -40,11 +44,12 @@ later.
     less, and the rem wherever the row holds all three. `pnpm test:browser` now loads it at 320,
     asks every pane the switch shows, and the row at 1,025 pixels at both text sizes (WCAG 1.4.10);
   - marks the previews and the switches over them with the language they are drawn in, so German
-    is no longer read as English, and the schema's problems with the builder's language
-    (WCAG 3.1.2), and names each preview by its pane's heading, outside the mark. Not the
-    builder, whose own words and the document's are in two languages until its parts mark their
-    own; and a message the starter's French leaves untranslated, on purpose, is drawn in English
-    inside a preview marked French;
+    is no longer read as English, and each of the schema's problems with the builder's language,
+    or English where the catalogue passes the validator's own English through (WCAG 3.1.2),
+    and names each preview by its pane's heading, outside the mark. Not the builder, whose own
+    words and the document's are in two languages until its parts mark their own; and a message
+    the starter's French leaves untranslated, on purpose, is drawn in English inside a preview
+    marked French;
   - shows each header select's longest choice whole wherever the header's line can hold it, and
     gives a select the whole line where it cannot: at 320 pixels the header read "Englis" and
     "Blueprin", and at 390 the theme's choice was 69px short. A switcher takes its own line where
