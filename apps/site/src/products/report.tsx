@@ -4,7 +4,8 @@ import type { Product } from './product.js'
 import { github } from './product.js'
 
 /**
- * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`:
+ * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`, and
+ * again on 2026-12-23 at 0.4.0's tag, for what that release brought and what it made untrue here:
  * each capability names what its README and the packages under `packages/` do today, each
  * said as a buyer would ask it. Report's own pages at `/report/<language>/` speak to the
  * searches for each topic; this one is the overview in formancy.ai's room, and links each of
@@ -82,8 +83,8 @@ export const REPORT: Product = {
     {
       label: 'Bar, line and pie charts',
       detail:
-        'Charts are drawn from the report’s own rows, so each bar or slice is the total its table prints: Apache ECharts lays them out in the ' +
-        'PDF, and the .docx gets Word’s own chart.',
+        'A person adds a chart in the designer, and it is drawn from the report’s own rows, so each bar or slice is the total its table prints: ' +
+        'Apache ECharts lays it out in the PDF, and the .docx gets Word’s own chart.',
     },
     {
       label: 'One template in several languages',
@@ -92,10 +93,23 @@ export const REPORT: Product = {
         'than printing a gap. Any report but an e-invoice can be drawn as PDF/A-2b for the archive.',
     },
     {
+      label: 'A model proposes, a person decides',
+      detail:
+        'The model your application provides proposes the words a language lacks, or a change somebody describes. Each is checked first and ' +
+        'applied only once a person accepts it, and a step that would change who is paid or who signs is never offered. Printing uses no AI.',
+    },
+    {
+      label: 'Places to sign, written for a signing service',
+      detail:
+        'A report marks where each signer signs or dates, and the renderer says where each place landed on the PDF. Formancy Report writes the ' +
+        'envelope a signing service takes, and your application sends it with its own account.',
+    },
+    {
       label: 'Your data where it lives',
       detail:
         'Data comes from your application’s own JSON, from a formancy form’s submissions, each read against the form version that collected it, ' +
-        'or from Formancy Data 0.1.0, best-effort. Images arrive by name and digest; nothing is fetched from an address.',
+        'its photos and drawn signature printed too, or from Formancy Data 0.5.0, best-effort. Images arrive by name and digest; nothing is ' +
+        'fetched from an address.',
     },
   ],
   further: {
@@ -117,6 +131,7 @@ export const REPORT: Product = {
     'A monthly sales report whose bar chart and pie print the totals its table prints',
     'Product data sheets in several languages from one template',
     'Service inspection and site visit reports from a formancy form’s submissions',
+    'A flat’s handover report with its defects by room, its photos and a place for the owner to sign',
     'Referral letters, medical reports and invoices to patients as paginated PDFs',
     'Handing a customer the Word file of a document so they can go on editing it',
   ],
@@ -127,7 +142,7 @@ export const REPORT: Product = {
     'in the browser.',
   fits: [
     'formancy — the spec, the engine, the renderers, the builder and the backend — is Apache-2.0 and free, and stays so. Formancy Report depends on ' +
-      'its released packages at exact versions and copies none of their code.',
+      'its released packages at exact versions.',
     'In your application, a person designs a report in Formancy Report’s builder for React or for Angular. Your application prints it with its PDF ' +
       'renderer, on your server or in the browser, or writes it with its Word writer, and reads formancy submissions through its forms package, each ' +
       'against the form version that collected it. Its getting-started guide, at the top of this page, names each package.',
@@ -137,12 +152,12 @@ export const REPORT: Product = {
     </>,
   ],
   release: {
-    version: '0.3.0',
-    date: '2026-11-23',
+    version: '0.4.0',
+    date: '2026-12-21',
     preview: true,
     said: 'A developer preview. The report format is still version 0, a draft: a report written now is not promised to be read by a later release.',
   },
-  readOn: '2026-11-25',
+  readOn: '2026-12-23',
   licence: {
     line: 'Formancy Report Source-Available Licence, Version 1, in force from 14 October 2026. Not reviewed by a lawyer.',
     rows: [
@@ -154,6 +169,6 @@ export const REPORT: Product = {
     ],
     howToBuy:
       'Production licences are requested from the Rightsholder at info@formancy.ai, as section 9 of the licence says. There is no published price. ' +
-      'Running its Formancy Data provider in production also needs a Formancy Data production licence, for the Data client it depends on.',
+      'Running its Formancy Data provider or its server in production also needs a Formancy Data production licence, for the Data packages they depend on.',
   },
 }
