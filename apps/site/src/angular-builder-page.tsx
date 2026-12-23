@@ -21,9 +21,13 @@ import './angular-builder-page.css'
 /** The starter: its own dev server while developing, a sibling directory in the build. */
 export const STARTER = import.meta.env.DEV ? 'http://localhost:4383/' : '/angular-form-builder/demo/'
 
-/** `["22.0.0", "^22"]` as a sentence: the lowest, and the newest of the major. */
+/** `["22.0.0", "^22"]` as a sentence: the lowest, and the newest of the major; `^26.15.1` names the least of its major instead. */
 export function testedOn(versions: readonly string[]): string {
-  const said = versions.map((version) => (version.startsWith('^') ? `the newest ${version.slice(1)}` : version))
+  const said = versions.map((version) => {
+    if (!version.startsWith('^')) return version
+    const least = version.slice(1)
+    return least.includes('.') ? `${least} or a later ${least.split('.')[0]}` : `the newest ${least}`
+  })
   return said.length === 2 ? `${said[0]} and ${said[1]}` : said.join(', ')
 }
 

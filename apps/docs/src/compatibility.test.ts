@@ -150,6 +150,12 @@ const declared = () => ({
   node: json<Manifest>('package.json').engines?.node ?? '',
 })
 
+/**
+ * Every Node 26 with CVE-2026-143945: JSON a request without a login can send corrupts its memory.
+ * The images of 0.15.0 and 0.16.0 shipped one.
+ */
+const FLAWED_NODE = '>=26.0.0 <26.15.1'
+
 describe('the versions formancy says it supports', () => {
   test('start at the lowest each declared range admits, so the bound has a run', () => {
     // A range widened to ^19.0.0 without a run at 19.0.0 is a promise nothing checked.
@@ -194,11 +200,18 @@ describe('the versions formancy says it supports', () => {
 
     const node = pinned![1]!
     expect(semver.satisfies(node, declared().node), `Node ${node} is outside ${declared().node}`).toBe(true)
-    // Every 26 before it corrupts the server's memory on JSON a request without a login can send
-    // (CVE-2026-143945), and the images of 0.15.0 and 0.16.0 shipped one.
-    expect(semver.satisfies(node, '>=26.0.0 <26.15.1'), `Node ${node} has CVE-2026-143945`).toBe(false)
+    expect(semver.satisfies(node, FLAWED_NODE), `Node ${node} has CVE-2026-143945`).toBe(false)
     const majors = tested.node.map((version) => semver.minVersion(version)!.major)
     expect(majors, `the node job runs no Node ${semver.major(node)}`).toContain(semver.major(node))
+  })
+
+  test('and CI asks for no Node a release with CVE-2026-143945 would satisfy, and names the least it takes', () => {
+    // setup-node takes the release the runner has cached where that satisfies what it is asked for, and
+    // asked for `26` it took 26.15.0 for days after 26.15.1 was out: CI built and tested on the flawed
+    // one, and the next release would have been made on it. A major alone says nothing about which.
+    const asked = read('.github/node-version').trim()
+    expect(asked, '.github/node-version names no least release').toMatch(/^\^\d+\.\d+\.\d+$/)
+    expect([asked, ...tested.node].filter((range) => semver.intersects(range, FLAWED_NODE))).toEqual([])
   })
 
   test('and every job that runs Node or pnpm runs the image’s major and the pnpm pinned, but the one that runs each of the list', () => {
@@ -206,7 +219,7 @@ describe('the versions formancy says it supports', () => {
     // left behind when the line moves is a release built on a Node past its end. The file is the one
     // place, and the image is what it follows (0285). Asked of the jobs and not of the steps that set
     // Node up: a job with no such step runs the runner's own, whatever that is that month.
-    const image = /^FROM node:(\d+)\./m.exec(read('packages/server/Dockerfile'))?.[1]
+    const image = /^FROM node:(\d+\.\d+\.\d+)-/m.exec(read('packages/server/Dockerfile'))?.[1] ?? ''
     const setUp = { 'node-version-file': '.github/node-version' }
     const install = 'npm install --global --allow-scripts=pnpm "$(node -p "require(\'./package.json\').packageManager")"'
     interface Job {
@@ -228,7 +241,8 @@ describe('the versions formancy says it supports', () => {
     // Wherever in a command pnpm is named, `npx pnpm` too, which would run one nothing pins.
     const onPnpm = jobs.filter(({ runs }) => runs.some((run) => run !== install && /\bpnpm\b/.test(run)))
 
-    expect(read('.github/node-version').trim()).toBe(image)
+    const asked = read('.github/node-version').trim()
+    expect(semver.satisfies(image, asked), `CI asks for ${asked}, and the image runs ${image}`).toBe(true)
     expect(onPnpm.map(({ job }) => job)).toEqual(expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: release']))
     expect(Object.fromEntries(onNode.filter(({ node }) => !isDeepStrictEqual(node, [setUp])).map(({ job, node }) => [job, node]))).toEqual({
       // Reads compatibility.json for the others, on the runner's own Node.
