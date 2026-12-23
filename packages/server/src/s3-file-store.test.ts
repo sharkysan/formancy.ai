@@ -335,6 +335,38 @@ describe('how long the store is waited on', () => {
     10_000,
   )
 
+  test('hands the connection back after a refused removal, however much the store says about it', async () => {
+    // The collector goes past a file it is refused, so one pass can be refused thousands of times
+    // (0287). An error document longer than the client's buffer, left unread, kept its connection for
+    // the whole timeout: 132 open at once over 3,000 files at 100 kB, measured before this.
+    const connections = new Set<unknown>()
+    await withStore(
+      (request, response) => {
+        connections.add(request.socket)
+        response.writeHead(403)
+        response.end(Buffer.alloc(1024 * 1024))
+      },
+      async (store) => {
+        for (let file = 0; file < 20; file += 1) await expect(store.remove(`form/${String(file)}`)).rejects.toThrow(/403/)
+      },
+    )
+    expect(connections.size).toBeLessThanOrEqual(2)
+  }, 10_000)
+
+  test('says why a removal was refused, and not that the reason stopped arriving', async () => {
+    // Reading the rest of the answer can fail of itself. That failure in place of the status would
+    // send an operator after a slow store when the credentials are wrong.
+    await withStore(
+      (_, response) => {
+        response.writeHead(403, { 'content-length': '64' })
+        response.write('<Error>')
+      },
+      async (store) => {
+        await expect(store.remove('form/file')).rejects.toThrow(/403/)
+      },
+    )
+  }, 10_000)
+
   test('leaves no clock behind that keeps the process alive', async () => {
     // A clock is a deadline, not work, and a deadline must not be what keeps a
     // process up. One is left running whenever a body goes unread -- here a 500's

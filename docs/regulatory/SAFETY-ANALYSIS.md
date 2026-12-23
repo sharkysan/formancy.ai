@@ -2096,6 +2096,13 @@ was answered `201` without its file, whose bytes were gone. Reproduced on 2026-1
 collector and submission route, not on the release itself; the delete and the claim are the same in each
 earlier release, read from its code.
 
+**A pass that met one file the store refused did the same, at any size.** It stopped there before it had
+deleted a row, so every file it had already removed stayed `stored` without its bytes, and a submission
+naming one was answered `201` without its file, until a pass was refused nothing. Reproduced on 2026-12-23
+on real PostgreSQL with `0.15.0`'s read, loop and delete under a later submission route, not on the release
+itself: the response was stored, its file `claimed`, and the download answered `404`. The loop is the same in
+each earlier release, read from its code.
+
 *Severity:* the submission was accepted with an attachment, then carried a different one, then
 none, and nothing in the submission records either change. It still names the file; the file is
 gone when somebody asks for it. On evidence attached to a claim or a declaration, that is the
@@ -2172,20 +2179,30 @@ before, since the last pass that finished; an address may offer thirty files a m
 drafts can hold the files of a little over a day and a half and let go of them together. Measured on
 2026-12-23 on real PostgreSQL with 66,000 files written to the table, held by twelve drafts and let go of
 through the routes: one take, as if a day later, took them all. A pass that failed so wrote
-`collector.failed` to the log — save over postgres.js 3.4.9, which both images carry, where it could stop without a line and no
-pass follow. There, and through `0.15.0`, it could also put another query's rows in an answer
-([SOUP-DECLARATION](SOUP-DECLARATION.md), *Known anomalies*). Each batch commits alone, so a pass cut off between two leaves the rest
-`collecting`, for the next. Held by `server.integration.test.ts` on real PostgreSQL: a pass over 65,536
+`collector.failed` to the log — save over postgres.js 3.4.9, which both images carry, where it could stop
+without a line and no pass follow. There, and through `0.15.0`, it could also put another query's rows in
+an answer ([SOUP-DECLARATION](SOUP-DECLARATION.md), *Known anomalies*). Each batch commits alone, so a pass
+cut off between two leaves the rest `collecting`, for the next. Held by `server.integration.test.ts` on real PostgreSQL: a pass over 65,536
 files, and a delete refused partway, which keeps what it had deleted and whose rest the next pass deletes;
 each observed failing before the change.
 
-*Residual:* **the rows go only once the store has removed every file of the pass.** One file it refuses
-keeps the rows of them all for the next pass, and one it always refuses keeps them for ever, with the
-bytes of the files after it, and `collector.failed` in the log at every pass. No response can claim any of
-them. Held by `file-collector.test.ts`, so that lifting it is deliberate.
+*Constraint:* a pass goes past a file the store refuses. From `0.2.0` through `0.16.1` it stopped at the
+first one and deleted no row, so one file always refused kept, at every pass, the rows of all the others,
+with the names in them, and the bytes of those after it. What that did to a submission through `0.15.0` is
+above; in `0.16.0` and `0.16.1` no response could claim any of them. Now the refused file alone keeps its
+row and its bytes, and the next pass asks for it again; a pass stops once refusals have taken a minute, and
+still deletes the rows of what it removed
+([0287](../decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
+Held by `file-collector.test.ts`, observed failing before the change.
+
+*Residual:* **a file the store always refuses stays, and nothing but the log says so.** Every pass that was
+refused anything writes one `collector.failed`, which names no file. Two files the store answers only with
+its timeout, thirty seconds for the object store, end a pass, so where they are handed over first they hold
+back the others, and can at every pass. No response can claim any of them.
 
 *Residual:* **what a failed pass of an earlier release left is there until a pass takes it.** It goes with
-the first pass in which the store refuses nothing, fifteen minutes after the start at the earliest. Coming
+the first pass, fifteen minutes after the start, but for a file the store still refuses and any that pass
+does not reach. Coming
 from `0.15.0` or earlier, a file such a pass left `stored` can be claimed until then, and the response is
 accepted without its bytes; and one a saved draft names is held for the draft by the first start, which
 does not ask the store whether its bytes are there, so the draft's response can be accepted without them
