@@ -4,7 +4,8 @@ import type { Product } from './product.js'
 import { github } from './product.js'
 
 /**
- * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`:
+ * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`, and
+ * again on 2026-12-23 at 0.4.0's tag, every sentence:
  * each capability names what its README and the packages under `packages/` do today, each
  * said as a buyer would ask it. Report's own pages at `/report/<language>/` speak to the
  * searches for each topic; this one is the overview in formancy.ai's room, and links each of
@@ -82,30 +83,45 @@ export const REPORT: Product = {
     {
       label: 'Bar, line and pie charts',
       detail:
-        'Charts are drawn from the report’s own rows, so each bar or slice is the total its table prints: Apache ECharts lays them out in the ' +
-        'PDF, and the .docx gets Word’s own chart.',
+        'A person adds a chart in the designer, drawn from the report’s own rows and totalled exactly as its tables are. Apache ECharts lays it ' +
+        'out in the PDF, and the .docx gets Word’s own chart.',
     },
     {
       label: 'One template in several languages',
       detail:
         'A report’s words are written once per language, and each render prints in the one it names; a missing word refuses the render rather ' +
-        'than printing a gap. Any report but an e-invoice can be drawn as PDF/A-2b for the archive.',
+        'than printing a gap. A report that is no e-invoice can be drawn as PDF/A-2b for the archive, or is refused with the reason.',
+    },
+    {
+      label: 'AI suggestions a person accepts or refuses',
+      detail:
+        'The AI model your application provides proposes missing translations, or a change somebody describes. Each is held to the report’s format ' +
+        'first and applied only once a person accepts it. No such suggestion changes what the payment part or a payment code says, or who is asked ' +
+        'to sign. Printing uses no AI.',
+    },
+    {
+      label: 'Places to sign on the PDF',
+      detail:
+        'A report marks where each signer signs or dates, and the renderer says where each place landed on the PDF. Formancy Report writes what one ' +
+        'hosted and one self-hosted signing service take to create an envelope, and your application sends it.',
     },
     {
       label: 'Your data where it lives',
       detail:
-        'Data comes from your application’s own JSON, from a formancy form’s submissions, each read against the form version that collected it, ' +
-        'or from Formancy Data 0.1.0, best-effort. Images arrive by name and digest; nothing is fetched from an address.',
+        'Data comes from your application’s own JSON, from Formancy Data 0.5.0, best-effort, or from a formancy form’s submissions, each read ' +
+        'against the form version that collected it, with its photos and its drawn signature. Your application hands over every image; none is ' +
+        'fetched from an address.',
     },
   ],
   further: {
-    lede: 'Formancy Report’s own pages, in English, German, French and Italian, say more about each, and its repository holds every sample.',
+    lede: 'Formancy Report’s own pages, in English, German, French and Italian, say more about most of these, and its repository holds every sample.',
     links: [
       { label: 'Formancy Report, in four languages', href: PAGES },
       { label: 'The Swiss QR-bill', href: `${PAGES}swiss-qr-bill/` },
       { label: 'The EPC QR code', href: `${PAGES}epc-qr-code/` },
       { label: 'Reports for healthcare', href: `${PAGES}healthcare/` },
-      { label: 'Every sample, as PDF and Word', href: github(REPOSITORY, 'samples/README.md') },
+      { label: 'Writing an envelope for signing', href: `${github(REPOSITORY, 'docs/getting-started.md')}#8-write-the-quotations-envelope-for-signing` },
+      { label: 'Every sample, as PDF and, where it has one, Word', href: github(REPOSITORY, 'samples/README.md') },
     ],
   },
   jobs: [
@@ -114,9 +130,10 @@ export const REPORT: Product = {
     'Factur-X / ZUGFeRD e-invoices, and XRechnung 3.0 for German public buyers',
     'Payment reminders with the QR-bill and what is overdue',
     'Quotations and order confirmations with several tables and a first page of their own',
-    'A monthly sales report whose bar chart and pie print the totals its table prints',
+    'A monthly sales report with a bar chart and a pie, totalled from the same lines as its table',
     'Product data sheets in several languages from one template',
     'Service inspection and site visit reports from a formancy form’s submissions',
+    'A flat’s handover report with its defects by room, photos of the flat and a place for the owner to sign',
     'Referral letters, medical reports and invoices to patients as paginated PDFs',
     'Handing a customer the Word file of a document so they can go on editing it',
   ],
@@ -127,22 +144,22 @@ export const REPORT: Product = {
     'in the browser.',
   fits: [
     'formancy — the spec, the engine, the renderers, the builder and the backend — is Apache-2.0 and free, and stays so. Formancy Report depends on ' +
-      'its released packages at exact versions and copies none of their code.',
+      'its released packages at exact versions.',
     'In your application, a person designs a report in Formancy Report’s builder for React or for Angular. Your application prints it with its PDF ' +
       'renderer, on your server or in the browser, or writes it with its Word writer, and reads formancy submissions through its forms package, each ' +
-      'against the form version that collected it. Its getting-started guide, at the top of this page, names each package.',
+      'against the form version that collected it. Its README names each package.',
     <>
       The forms those submissions come from are formancy’s: try the <a href={PLAYGROUND}>playground</a>, or, for an Angular application, the{' '}
       <a href="/angular-form-builder/">Angular form builder</a>.
     </>,
   ],
   release: {
-    version: '0.3.0',
-    date: '2026-11-23',
+    version: '0.4.0',
+    date: '2026-12-21',
     preview: true,
     said: 'A developer preview. The report format is still version 0, a draft: a report written now is not promised to be read by a later release.',
   },
-  readOn: '2026-11-25',
+  readOn: '2026-12-23',
   licence: {
     line: 'Formancy Report Source-Available Licence, Version 1, in force from 14 October 2026. Not reviewed by a lawyer.',
     rows: [
@@ -154,6 +171,7 @@ export const REPORT: Product = {
     ],
     howToBuy:
       'Production licences are requested from the Rightsholder at info@formancy.ai, as section 9 of the licence says. There is no published price. ' +
-      'Running its Formancy Data provider in production also needs a Formancy Data production licence, for the Data client it depends on.',
+      'In production its Formancy Data provider, and its optional server, which keeps template drafts, each need a Formancy Data production licence ' +
+      'too, for the Data packages they depend on.',
   },
 }
