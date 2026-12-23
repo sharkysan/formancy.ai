@@ -4,9 +4,9 @@
 // which is how the playground link knows whether the two apps are one
 // origin or two dev servers.
 
-/** The number of decision records, counted at build time (see decision-records.ts). */
-declare const __DECISION_RECORDS__: number
+/** The number of field types and of templates, counted at build time (see derived-figures.ts). */
 declare const __FIELD_TYPES__: number
+declare const __TEMPLATES__: number
 declare const __PACKAGE_VERSION__: string
-/** The newest spec version MIGRATIONS.md calls frozen, not paired with the packages' (see decision-records.ts). */
+/** The newest spec version MIGRATIONS.md calls frozen, not paired with the packages' (see derived-figures.ts). */
 declare const __FROZEN_SPEC_VERSION__: string

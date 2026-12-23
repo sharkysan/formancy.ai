@@ -497,8 +497,12 @@ pre {
   margin: 0;
 }
 
-.reading:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+/* Only where it is two to a row: written for every width, its two pseudo-classes outrank the
+   rules below, and the last figure stood alone under a row with a column empty. */
+@container (width < 32rem) {
+  .reading:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 @container (min-width: 32rem) {

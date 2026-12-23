@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { newestFrozenSpecVersion } from '../../site/decision-records.js'
+import { countTemplates, newestFrozenSpecVersion } from '../../site/derived-figures.js'
 
 /**
  * The decision records, and the counts of them written into prose.
@@ -63,39 +63,41 @@ describe('the decision-record count', () => {
       'the README states a record count again — prefer wording without a number',
     ).toEqual([])
   })
+})
 
-  test('is derived by the landing page, not written into it', () => {
-    // Read from `docs/decisions` when the site is built and handed to the page
-    // as a Vite define, so a new record is on the page the moment it merges.
-    expect(read('apps', 'site', 'src', 'app.tsx')).toContain('String(__DECISION_RECORDS__)')
-    expect(read('apps', 'site', 'decision-records.ts')).toContain('docs/decisions/')
-    expect(read('apps', 'site', 'decision-records.ts')).toContain('readdirSync')
+describe('the number of templates on the landing page', () => {
+  test('is counted from the catalogue when the site is built, not written into it', () => {
+    // It was a count of decision records until 2026-12-23, which says nothing to somebody
+    // choosing a form builder. Handed to the page as a Vite define, as that one was, so a
+    // template added is on the page the moment it merges.
+    expect(read('apps', 'site', 'src', 'app.tsx')).toContain('String(__TEMPLATES__)')
+    expect(read('apps', 'site', 'derived-figures.ts')).toContain('templates/catalog.json')
+    // And what it counts is what there is: the forms in the directory, not the entries again.
+    const forms = readdirSync(join(repo, 'templates'), { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.form.json'))
+    expect(countTemplates()).toBe(forms.length)
   })
 
   test('is what the site asserts, against a differently-resolved list', () => {
-    // The site's own case counts records through a bundler glob while the build
-    // counts them through `readdirSync`. Two definitions of "a record", which
-    // is what keeps that test from being a tautology — so it has to stay a
-    // glob, not be quietly changed to read the define.
-    expect(read('apps', 'site', 'src', 'site.test.tsx')).toContain("import.meta.glob('../../../docs/decisions/[0-9][0-9][0-9][0-9]-*.md')")
-    expect(decisionRecords().length).toBeGreaterThan(0)
-  })
-
-  test('every record is numbered in sequence, with no gaps or repeats', () => {
-    // A gap means a record was deleted rather than marked superseded, which the
-    // set's own rule forbids: a reversed decision keeps its number and points
-    // forward. A repeat means two branches picked the same number, which is the
-    // ordinary way this collides.
-    const numbers = decisionRecords()
-      .map((name) => Number(name.slice(0, 4)))
-      .sort((a, b) => a - b)
-
-    expect(numbers).toEqual(numbers.map((_, index) => index + 1))
+    // The site's own case counts the forms through a bundler glob while the build counts the
+    // catalogue's entries. Two definitions of "a template", which is what keeps that test from
+    // being a tautology — so it has to stay a glob, not be quietly changed to read the define.
+    expect(read('apps', 'site', 'src', 'site.test.tsx')).toContain("import.meta.glob('../../../templates/**/*.form.json')")
   })
 })
 
 describe('every decision record', () => {
   const records = decisionRecords()
+
+  test('is numbered in sequence, with no gaps or repeats', () => {
+    // A gap means a record was deleted rather than marked superseded, which the
+    // set's own rule forbids: a reversed decision keeps its number and points
+    // forward. A repeat means two branches picked the same number, which is the
+    // ordinary way this collides.
+    const numbers = records.map((name) => Number(name.slice(0, 4))).sort((a, b) => a - b)
+
+    expect(numbers.length).toBeGreaterThan(0)
+    expect(numbers).toEqual(numbers.map((_, index) => index + 1))
+  })
 
   test('says what would fail if it were violated', () => {
     // The field that makes the set auditable rather than aspirational. Where
@@ -145,7 +147,7 @@ describe('the package version on the landing page', () => {
     // mistake the two counts above were written for, made a third time.
     // `chrome.tsx` since the footer became the shared one both pages render.
     expect(read('apps', 'site', 'src', 'chrome.tsx')).toContain('__PACKAGE_VERSION__')
-    expect(read('apps', 'site', 'decision-records.ts')).toContain('packageVersion')
+    expect(read('apps', 'site', 'derived-figures.ts')).toContain('packageVersion')
     for (const config of ['vite.config.ts', 'vitest.config.ts']) {
       // Both, because a define missing from the test config makes the page throw in
       // tests only -- which is a build that passes and a suite that cannot run.

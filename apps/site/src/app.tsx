@@ -604,13 +604,13 @@ function Readings(): ReactElement {
     { value: '0', lines: ['uses of eval, so it', 'runs under a strict CSP'] },
     { value: String(__FIELD_TYPES__), lines: ['field types the', 'spec defines'] },
     { value: '7', lines: ['tools for your', 'coding agent'] },
-    { value: String(__DECISION_RECORDS__), lines: ['decision records, each', 'naming what it cost'] },
+    { value: String(__TEMPLATES__), lines: ['ready-to-use templates', 'to start a form from'] },
   ]
 
   return (
     <dl className="readings">
       {readings.map((reading) => (
-        <div className="reading" key={reading.value}>
+        <div className="reading" key={reading.lines[0]}>
           <dt>
             <b>{reading.value}</b>
           </dt>

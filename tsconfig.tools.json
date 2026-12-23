@@ -24,6 +24,6 @@
     // Imported by apps/site/vite.config.ts, which is why ESLint found it,
     // but named by no tsconfig: a program that stopped importing it would
     // leave it typed and linted by nothing. Named here, it is in its own right.
-    "apps/site/decision-records.ts"
+    "apps/site/derived-figures.ts"
   ]
 }

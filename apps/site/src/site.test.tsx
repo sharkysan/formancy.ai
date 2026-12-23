@@ -837,11 +837,10 @@ describe('the readings', () => {
     const values = document.querySelectorAll('.reading dt')
     expect(values).toHaveLength(5)
     // Two of the five are DERIVED and are not repeated here: the field-type count
-    // and the decision-record count, each checked below against its own source. A
-    // second literal is a second thing to forget, which is exactly how the record
-    // count went stale — one branch added a record, another set the number, and
-    // neither touched the other's line. The field-type count went the same way the
-    // first time a type was added, so it was derived too rather than corrected.
+    // and the count of templates, each checked below against its own source. A
+    // second literal is a second thing to forget, which is how a count of decision
+    // records that stood here went stale — one branch added a record, another set
+    // the number, and neither touched the other's line.
     const shown = [...values].map((value) => value.textContent)
     expect([shown[0], shown[1], shown[3]]).toEqual(['1', '0', '7'])
   })
@@ -865,15 +864,17 @@ describe('the readings', () => {
     expect(shown).toBe(String(FIELD_TYPES.length))
   })
 
-  test('the decision-record count is the number of records', () => {
+  test('the count of templates is the number of forms there are to download', () => {
     render(<App />)
 
-    // The other figure that drifts on its own: every week adds a record.
-    // Counted by the bundler rather than by `fs`: the glob is resolved
-    // against this file, and a record is a numbered Markdown file.
-    const records = Object.keys(import.meta.glob('../../../docs/decisions/[0-9][0-9][0-9][0-9]-*.md'))
-    const shown = document.querySelectorAll('.reading dt')[4]?.textContent
-    expect(shown).toBe(String(records.length))
+    // The other figure that drifts on its own: a template is added and the page
+    // keeps saying eighteen. The build counts the catalogue's entries; here the
+    // forms themselves are counted, by the bundler, so an entry without its form,
+    // or a form nobody listed, fails too.
+    const forms = Object.keys(import.meta.glob('../../../templates/**/*.form.json'))
+    const shown = [...document.querySelectorAll('.reading')].at(-1)
+    expect(shown?.querySelector('dt')?.textContent).toBe(String(forms.length))
+    expect(shown?.querySelector('dd')?.textContent).toMatch(/templates/)
   })
 })
 

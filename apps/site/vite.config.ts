@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { CSS_TARGET } from '../../css-target.ts'
-import { countDecisionRecords, countFieldTypes, newestFrozenSpecVersion, packageVersion } from './decision-records.ts'
+import { countFieldTypes, countTemplates, newestFrozenSpecVersion, packageVersion } from './derived-figures.ts'
 
 /** The faces every page's first screen is set in: the headlines' and the text's, latin only. */
 const FIRST_SCREEN = ['archivo-latin-wdth-normal', 'ibm-plex-sans-latin-400-normal']
@@ -46,8 +46,8 @@ function preloadFaces(): Plugin {
 export default defineConfig({
   plugins: [react(), preloadFaces()],
   define: {
-    __DECISION_RECORDS__: countDecisionRecords(),
     __FIELD_TYPES__: countFieldTypes(),
+    __TEMPLATES__: countTemplates(),
     __PACKAGE_VERSION__: JSON.stringify(packageVersion()),
     __FROZEN_SPEC_VERSION__: JSON.stringify(newestFrozenSpecVersion()),
   },

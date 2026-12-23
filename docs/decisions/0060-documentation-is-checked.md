@@ -20,6 +20,11 @@
   `apps/site/src/site.test.tsx`, and [`CLAUDE.md`](../../CLAUDE.md), which
   states the obligation in the place the obligation is read.
 
+> *Later, 2026-12-23 — a note, not a change to this decision.* The landing page no longer shows how many
+> decision records there are, so their count case went with the figure; its place has the number of
+> templates, derived and checked the same way. `apps/site/decision-records.ts`, named below, is
+> `apps/site/derived-figures.ts`.
+
 ## Context
 
 formancy publishes an unusually large documentation set for its size: 60

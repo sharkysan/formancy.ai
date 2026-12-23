@@ -1,18 +1,25 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /**
- * How many decision records the repository holds, counted when the site is
- * built rather than written into the page.
- *
- * The landing page shows the number, and a literal went stale three times:
- * every branch that adds a record changes the count, and the branch that
- * shows it is never the same one. Counted here, a new record is on the page
- * the moment it is merged.
+ * What the site says about the repository in numbers, read from it when the site is built rather
+ * than written into a page, where such numbers went stale.
  */
-export function countDecisionRecords(): number {
-  const directory = fileURLToPath(new URL('../../docs/decisions/', import.meta.url))
-  return readdirSync(directory).filter((name) => /^\d{4}-.*\.md$/.test(name)).length
+
+/**
+ * How many templates the gallery offers, which the landing page says too.
+ *
+ * From the catalogue, whose entries the gallery draws, so the two pages cannot name two numbers;
+ * a template added is on both the moment it is merged.
+ */
+export function countTemplates(): number {
+  const catalogue = readFileSync(fileURLToPath(new URL('../../templates/catalog.json', import.meta.url)), 'utf8')
+  const { templates } = JSON.parse(catalogue) as { templates?: unknown }
+  if (!Array.isArray(templates) || templates.length === 0) {
+    // Loudly, not zero. A silent 0 on the landing page reads as a deliberate claim.
+    throw new Error('templates/catalog.json lists no templates to count')
+  }
+  return templates.length
 }
 
 /**
@@ -21,7 +28,7 @@ export function countDecisionRecords(): number {
  * The page carried a literal `15`, and a test caught it going stale the first time a
  * type was added — which is the test working and also the wrong shape. Counted from
  * the spec's own list, adding a type puts the number on the page and nobody has to
- * remember. The same argument as the record count above, reached the same way.
+ * remember.
  *
  * Read from the source text rather than by importing `@formancy/spec`, because this
  * file runs inside the Vite config before the workspace packages are built, and a
