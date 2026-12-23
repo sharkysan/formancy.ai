@@ -165,7 +165,7 @@ describe('startFileCollector', () => {
   })
 
   test('a store that stops answering ends the pass once its refusals have taken a minute, and the rows of what it removed go', async () => {
-    // The object store gives up on a request that was taken and never answered after thirty seconds. A
+    // The server gives up on a request the object store took and never answered after thirty seconds. A
     // pass that went on through a flood would take days over it, and say nothing until it was done. The
     // minute is added up over the pass: a file removed in between does not start it again.
     const world = fakes(Array.from({ length: 7 }, (_, index) => ({ id: `f${String(index)}`, storageKey: `k${String(index)}` })))

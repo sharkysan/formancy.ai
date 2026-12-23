@@ -68,12 +68,12 @@ table the refused ones were seen to come before every other, so a pass that coun
 the files it could remove, as it does now. A refusal that costs nothing is no reason to stop.
 
 **Go on however long it takes.** An object store that takes a request and never answers costs thirty seconds
-a file, one that cannot be reached about eleven. The 450 files one client can offer between two passes would
+a file, one whose host does not answer at all about eleven. The 450 files one client can offer between two passes would
 take the pass almost four hours, or well over one, and it would say nothing until the end.
 
 **Hand the files to the loop in a random order**, so that no two slow ones hold the same others back at every
 pass. Not taken: a file that alone costs its timeout, again and again, in a store that answers for the others,
-is a case nobody has reported. It is one line if somebody does.
+is a case nobody has reported. It is a small change if somebody does.
 
 **A state of its own for a file that was refused**, so that it is asked for less often. It needs a column
 or a fifth state and a migration, for the same unreported case. The row left `collecting` already says it.

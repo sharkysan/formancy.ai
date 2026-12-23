@@ -57,7 +57,7 @@ the pass is collected, and the next pass asks again. A pass that was refused
 anything says `collector.failed` once, when it is done. Once refusals have taken a
 minute, as they do when an object store no longer answers, the pass leaves the rest
 to the next one. Through `0.16.1` a pass stopped at the first file refused and
-deleted no row, so a file always refused kept every row
+deleted no row, so a file always refused kept the row of every file it took
 ([0287](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
 
 **A saved draft holds the files it names**, and the collector leaves a held file

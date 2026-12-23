@@ -440,9 +440,9 @@ removed stay `stored`, and a submission naming one is answered `201` and has los
 nothing. In `0.16.0` and `0.16.1` no submission can claim them. What stays, for as long as the store refuses
 the file, is the row of every file of the pass, and the bytes of those the pass had not reached; which those
 are is the order PostgreSQL hands them over in, and can change between passes. Reproduced on PostgreSQL on
-2026-12-23 with `0.15.0`'s read, loop and delete under a later submission route, not on the release itself; all
-three, and the claim, are the same in each release from `0.2.0`, read from its code, and the loop is through
-`0.16.1`. Fixed in the release after `0.16.1`, whose pass goes past the file; the refused file itself stays, and
+2026-12-23 with `0.15.0`'s read, loop and delete under a later submission route, not on the release itself; the
+read, the delete and the claim are the same in each release from `0.2.0` through `0.15.0`, and the loop in each
+through `0.16.1`, read from their code. Fixed in the release after `0.16.1`, whose pass goes past the file; the refused file itself stays, and
 refusals that have taken a minute still end a pass
 ([0287](../decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md);
 SAFETY-ANALYSIS B10).

@@ -22,7 +22,7 @@ later.
   ([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
 - **Fixed: a file the store refuses to remove no longer keeps the others from being collected.** The
   collector's pass stopped there and deleted no row. So one file always refused, such as one in a directory
-  another user made, kept every row, and the bytes of whatever each pass had not reached. Through `0.15.0` a
+  another user made, kept the row of every file it took, and the bytes of those each pass had not reached. Through `0.15.0` a
   response could still name a file such a pass had removed, and was accepted without it. A pass now goes past
   it, and leaves the rest to the next once refusals have taken a minute, as they do when an object store no
   longer answers. The log still has one `collector.failed` for such a pass, now written when it is done
