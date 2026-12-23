@@ -13,8 +13,9 @@ later.
 - **Fixed: CI, and the next release, no longer run a Node with CVE-2026-143945.** `.github/node-version`
   held `26`, for which `setup-node` takes the release the runner already has, and that was 26.15.0, so CI
   built and tested on it after the server's image had moved to 26.15.1. The file and the run on 26 in
-  `compatibility.json` now ask for 26.15.1 or a later 26, and a test refuses a Node the flawed ones
-  would satisfy. No release was made on 26.15.0: `0.16.1` was built on Node 22, and its image runs 26.15.1.
+  `compatibility.json` now ask for 26.15.1 or a later 26, and a test refuses a range that lets a flawed
+  release through. The release job never ran on one: `0.15.0`, `0.16.0` and `0.16.1` were released on Node
+  22.24.0. The images of `0.15.0` and `0.16.0` run 26.15.0, as `0.16.1`'s notes say.
 - **Changed, on formancy.ai: Formancy Report's product page describes 0.4.0, released on 2026-12-21, and
   Formancy Data's names 0.7.1, released on 2026-12-23.** Report's page gains what its release brought:
   translations and changes an AI model proposes and a person accepts, places to sign, and a form's photos

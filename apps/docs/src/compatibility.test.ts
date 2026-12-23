@@ -289,7 +289,7 @@ describe('the versions formancy says it supports', () => {
         .split('\n')
         .map((line) => line.split('|').map((cell) => cell.trim()))
         .filter((cells) => cells.length === 6)
-        .map(([, label, range, lowest]) => [label, { range, lowest }]),
+        .map(([, label, range, lowest, others]) => [label, { range, lowest, others }]),
     )
     const labels = { react: 'React', angular: 'Angular', node: 'Node.js' } as const
     const ranges = declared()
@@ -299,6 +299,8 @@ describe('the versions formancy says it supports', () => {
       expect(row, `no ${labels[name]} row`).toBeDefined()
       expect(row?.lowest, name).toBe(tested[name][0])
       expect(row?.range, name).toContain(ranges[name])
+      // The least release CI takes is raised by hand, and the page would go on naming the one before.
+      for (const version of tested[name].slice(1)) expect(row?.others, name).toContain(version.replace('^', ''))
     }
   })
 })

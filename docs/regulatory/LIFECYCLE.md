@@ -91,8 +91,8 @@ the set auditable instead of aspirational.
 
 ## Verification gates
 
-CI runs on every push to `main` and every pull request, on Node 26, from 26.15.1, the major the
-server's image runs ([0285](../decisions/0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md)), with a
+CI runs on every push to `main` and every pull request, on Node 26, the major the server's image
+runs, and on no release older than `.github/node-version` names ([0285](../decisions/0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md)), with a
 frozen lockfile:
 
 ```

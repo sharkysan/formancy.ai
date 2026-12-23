@@ -96,7 +96,7 @@ reviews are against. The short version:
 
 ## Development
 
-Requires Node 26.15.1 or a later 26, which CI builds and tests on and `.github/node-version` names. A current
+Requires the Node 26 that `.github/node-version` names or a later 26, which CI builds and tests on. A current
 24 should do, by what the development tools declare, but no job builds the site, the
 documentation or the builders on it, and the 22.19 the packages run on is not enough for
 them. Then pnpm, by `npm install --global --allow-scripts=pnpm pnpm`, which runs the version
