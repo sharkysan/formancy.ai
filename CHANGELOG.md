@@ -21,15 +21,17 @@ take it; nothing in it is as urgent as `0.16.1`.
   after the start, begins on what earlier ones left.
 - **From `0.15.0` or `0.16.0`:** replace that container now, for the flaw in its Node that `0.16.1` below
   describes. From `0.15.0` read [`MIGRATIONS.md`](MIGRATIONS.md) first: saved drafts expire from `0.16.0` on.
-- **From `0.14.0` or earlier:** the same, and `MIGRATIONS.md` has what `0.15.0` changed too. Those images run
-  Node 22.12.0, without ten security releases of its line.
+- **From `0.14.0` or earlier:** replace that container too. Its Node 22.12.0 lacks ten security releases of
+  its line, and by Fastify's own advisory somebody without a login can use up the server's memory
+  ([SOUP-DECLARATION](docs/regulatory/SOUP-DECLARATION.md), *Known anomalies*). Read `MIGRATIONS.md` first, from
+  your release on.
 - **An image built from a checkout:** update the checkout, then `docker compose up -d --build`.
 - **From npm:** `@formancy/server` has the collector's fixes and asks for postgres.js `^3.4.11`.
   `@formancy/angular` and `@formancy/builder-angular` are bundled without comments, and
   `@formancy/code-style` raises its peers to ESLint `^10.17.0` and Prettier `^3.10.3`. The source of the
   others changes in nothing but their number, save a comment in `@formancy/server-core`.
-- **A `Storage` of your own** has to delete however many files `deleteFiles` names; one that names them all in
-  a single statement fails on a large pass, as formancy's did.
+- **A `Storage` of your own** has to delete however many files `deleteFiles` names; one that gives each a
+  parameter of its own in a single statement fails on a large pass, as formancy's did.
 
 What changed, the server's part first:
 
@@ -40,10 +42,9 @@ What changed, the server's part first:
   none can claim a file a pass took: what stayed were the rows, with the names the files were offered under,
   and one client can get there on a public form that takes files. From `0.2.0` through `0.15.0` such a file
   could still be claimed, and a response naming it was accepted without it. The rows now go 5,000 at a
-  time, and what an earlier release left goes with the first pass that reaches it; until the first pass,
-  coming from `0.15.0` or earlier, a response can still name such a file
-  ([SAFETY-ANALYSIS](docs/regulatory/SAFETY-ANALYSIS.md) B10). A `Storage` of your own whose `deleteFiles`
-  names every file in one statement needs the same.
+  time, and what an earlier release left goes with the first pass that reaches it. Coming from `0.15.0` or
+  earlier, a response can still name such a file until the first pass, and one a saved draft names for as long
+  as the draft is kept ([SAFETY-ANALYSIS](docs/regulatory/SAFETY-ANALYSIS.md) B10).
 - **Fixed: a file the store refuses to remove no longer keeps the others from being collected.** The
   collector's pass stopped there and deleted no row. So one file always refused, such as one in a directory
   another user made, kept the row of every file it took, and the bytes of those each pass had not reached.
@@ -65,7 +66,7 @@ What changed, the server's part first:
   setting this repository does not use. Seven more advisories are fixed, six on `domutils` and one on `hono`,
   by an override and in the lockfile: `domutils` is under what draws the documentation, and `hono` comes
   with the MCP SDK, whose HTTP and AWS Lambda parts `@formancy/mcp` does not load. Three more are fixed in
-  the server's image that no scanner shows, since only their projects published them: Fastify 5.12.10
+  the server's image that neither `pnpm audit` nor Dependabot shows: Fastify 5.12.10
   (GHSA-7qrp-hgc9-5878, high, over HTTP/2, which the server does not speak), `@fastify/rate-limit` 11.3.0
   (GHSA-24mh-2vvh-5r45) and `@fastify/proxy-addr` 5.1.3 (GHSA-fmr2-3fr5-78g8, where `FORMANCY_TRUST_PROXY`
   is a link-local IPv6 address with its zone). Among the others there are recheck 4.6.2, jose 6.3.1 and

@@ -67,6 +67,9 @@ account, `sharkysan`, read with `npm view @formancy/core@0.12.0 _npmUser` on 202
 > `sharkysan` as 0.13.0's publisher. The cause has not been found, so the token stays
 > ([`RELEASING.md`](../../RELEASING.md)).
 
+> *Later, 2026-12-23 — a note.* From 12.27.0 pnpm falls back to the token without that warning, so a
+> log without it no longer shows that the exchange worked. The registry's record of the publisher does.
+
 ## Alternatives considered
 
 **Keep the token alone.** Rejected: a token that skips two-factor authentication is to lose

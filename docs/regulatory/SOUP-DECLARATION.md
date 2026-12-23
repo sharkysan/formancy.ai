@@ -19,7 +19,7 @@ software, and neither is `latest`.
 | Source | this repository, in full, including tests |
 | Package version | `0.16.2`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.16.2 read and write version 7 as 0.15.0 does, so the two read each other's documents |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.16.2 read and write version 7 as 0.15.0 does, so the four read each other's documents |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -707,6 +707,24 @@ so a host installing `@formancy/server` afresh from npm resolves it already. Fix
 whose lockfile carries Fastify 5.12.9, find-my-way 9.10.2, ip-address 10.7.7, fast-uri 3.1.9 and
 4.2.4, and zod 4.6.7.
 
+**Fastify 5.12.5, in every published image through `0.14.0`, has five more advisories that only Fastify
+published**, in its own repository and in neither GitHub's advisory database nor npm's, asked on 2026-12-23.
+Read from the advisories and the server's code, not run:
+
+- **One is reached, without a login**: GHSA-5jx6-q7gq-p2vm, CVE-2026-135218, high. A request's body sent in
+  very small pieces takes many times its size in memory, and one never finished is kept, since the server
+  sets no limit on how long a request may take; enough of them end the process. By the advisory, a reverse
+  proxy that collects the body before it forwards it prevents this.
+- **Two need Fastify's `handlerTimeout`**, which the server does not set: GHSA-fqjj-x8w6-f5vq and
+  GHSA-3qgw-9275-xf8w, medium. **One needs a schema for headers registered by name**, and the server registers
+  none: GHSA-5qj4-j8jg-phhx, medium.
+- **One lets a route run that a check has refused**, where the client leaves while a later hook waits for
+  something: GHSA-xf8g-mcp2-r5vm, CVE-2026-133326, high. The server's one such hook waits for nothing, so it
+  is not reached as far as reading shows.
+
+Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.16.2`.
+What else those images install was not asked for in this way.
+
 **Every published image through `0.16.0` carries semver 7.8.5, a release with a published
 advisory**, GHSA-rfgr-cjwv-66j6 of 2026-12-15, read from the lockfiles they are built from. The time it takes to parse a version range grows with the square of its
 length: 635 ms for 16,000 characters, measured on 2026-12-22 on Node 24 on Windows. It is there for
@@ -716,21 +734,22 @@ and none from a request. Fastify asks for `^7.6.0`, so a host installing `@forma
 from npm resolves the fixed 7.8.6 already. Fixed in `0.16.1`, whose lockfile carries it.
 
 **Every published image through `0.16.1` carries three packages at a release with an advisory that only
-their own projects published.** GitHub's advisory database and npm's know none of the three, asked on
-2026-12-23, so `pnpm audit`, Dependabot and a scanner that reads either report nothing. No request to the
-server reaches the first two; the third is reached by one kind of setting.
+their own projects published.** npm's advisory database has none of the three, asked on 2026-12-23. GitHub's
+has the first only as an entry nobody reviewed, GHSA-wx5q-ff5q-79f3, that names no package, and not the other
+two. So `pnpm audit` and Dependabot report nothing; a scanner that goes by CVE numbers may report the first. No
+request to the server reaches the first two; the third is reached by one kind of setting.
 
 - **Fastify 5.12.9, 5.12.5 through `0.14.0`**: GHSA-7qrp-hgc9-5878, CVE-2026-154395, high. A client that
-  resets HTTP/2 streams leaves what was being sent in memory. The server starts Fastify without HTTP/2 and
-  has no setting for it. Fixed in 5.12.10.
+  resets HTTP/2 streams leaves what was being sent open, memory and file descriptors with it. The server
+  starts Fastify without HTTP/2 and has no setting for it. Fixed in 5.12.10.
 - **`@fastify/rate-limit` 11.2.0**: GHSA-24mh-2vvh-5r45, CVE-2026-133312, medium. A limit on failed logins,
   written as its documentation showed, can be passed by attempts sent at once. The server's limit on logins
   counts every attempt as it arrives, failed or not, and is not written that way. Fixed in 11.3.0.
 - **`@fastify/proxy-addr` 5.1.1**: GHSA-fmr2-3fr5-78g8, CVE-2026-121192, medium. A trusted proxy given as an
   IPv6 link-local address with its zone, `fe80::1%eth0`, is trusted on every link, so a host on another link
   of the same machine with that address names the client a rate limit counts. Reached only where
-  `FORMANCY_TRUST_PROXY` holds such an address, which the server accepts, on a machine with more than one
-  link. Fixed in 5.1.3.
+  `FORMANCY_TRUST_PROXY`, or `createApp`'s `trustProxy`, holds such an address, which the server accepts, on a
+  machine with more than one link. Fixed in 5.1.3.
 
 Each fix is within the ranges already declared, so a host installing `@formancy/server` afresh from npm
 resolves it. Fixed in `0.16.2`, whose lockfile carries them. The other packages the server installs were asked
@@ -1512,12 +1531,13 @@ is no part of a form, raises its peers ESLint and Prettier and its own typescrip
   port says so now; the type is the same.
 - **A removal the object store refuses hands its connection back**, where a long answer kept it until
   the timeout.
-- **What the image is built from moved.** Three packages leave an advisory behind that no scanner shows,
-  Fastify 5.12.10, `@fastify/rate-limit` 11.3.0 and `@fastify/proxy-addr` 5.1.3, and postgres.js 3.4.11
+- **What the image is built from moved.** Three packages leave an advisory behind that neither
+  `pnpm audit` nor Dependabot shows, Fastify 5.12.10, `@fastify/rate-limit` 11.3.0 and `@fastify/proxy-addr` 5.1.3, and postgres.js 3.4.11
   two defects without one (*Known anomalies*). `recheck`, which decides whether a pattern may be published
   (hazard D3), goes from 4.5.0 to 4.6.2, in which its checker changed: the two were given the same 49
-  patterns on 2026-12-23, 26 of them this repository's and the rest chosen for it, and judged each alike,
-  32 safe and 17 not. Whether they differ on another was not looked for. `@noble/hashes`
+  patterns on 2026-12-23, 26 of them this repository's and the rest chosen for it, and judged each alike:
+  as the server hands them over, 31 safe, 15 vulnerable and 3 undecided within four seconds. Whether they
+  differ on another was not looked for. `@noble/hashes`
   goes to 2.5.0, `@node-rs/argon2` to 2.2.2, jose to 6.3.1, drizzle-orm to 0.45.4 and openai to 7.74.1. All
   but postgres.js are within the ranges published before.
 - **The release is built and tested on Node 26**, no older than 26.15.1, where `0.16.1`'s was built on
