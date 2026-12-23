@@ -1,6 +1,6 @@
 {
   "name": "@formancy/angular",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "Idiomatic Angular binding for the formancy form engine: signals over the same snapshot protocol.",
   "license": "Apache-2.0",
   "type": "module",

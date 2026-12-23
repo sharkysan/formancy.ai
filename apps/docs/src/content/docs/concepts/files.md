@@ -48,9 +48,10 @@ A pass that stops partway leaves its files taken, never claimable again, and the
 next pass finishes them. In `0.16.0` and `0.16.1`, a pass that took 65,533 files or
 more removed their bytes and none of their rows, and so did each pass after it.
 From `0.2.0` through `0.15.0` that took one file more, and a response could still
-name such a file, be accepted, and lose it. A later release deletes those rows
-with the first pass that reaches them, and until its first pass a response can still
-name one that `0.15.0` or earlier left.
+name such a file, be accepted, and lose it. From `0.16.2` those rows are deleted
+with the first pass that reaches them. Until its first pass a response can still name
+one that `0.15.0` or earlier left, and one that a saved draft names for as long as the
+draft is kept.
 
 **A file the store refuses to remove is passed over**: it keeps its row, the rest of
 the pass is collected, and the next pass asks again. A pass that was refused

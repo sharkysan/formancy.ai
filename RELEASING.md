@@ -137,10 +137,13 @@ npm view @formancy/core@0.13.0 _npmUser
 
 Why the exchange answers 404 has not been found. So the token stays, and the step that checks
 it still fails a release without it, before anything is built. A release shows that the
-exchange works when its log has no such warning and the registry names no person as the
-publisher.
+exchange works when the registry names no person as the publisher of any package it published,
+each asked for on its own: pnpm publishes them one after another, and one can go through while
+the next falls back. The log no longer tells: from 12.27.0 pnpm falls back to the token without a
+warning, and says why at its debug level alone, and the first release made with a newer one than
+that is `0.16.2`.
 
-Once a release has, the token can go, and with it that step and the environment's secret; a
+Once a release has, for every package, the token can go, and with it that step and the environment's secret; a
 package the registry has not seen then needs one for its first release (below). It has a
 date: npm's notice links a changelog of GitHub's, of 2026-07-31, by which a token that skips
 two-factor authentication is to lose direct publishing, with January 2027 as the target.

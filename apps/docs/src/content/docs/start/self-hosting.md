@@ -41,20 +41,20 @@ curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/compose.pub
 curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/.env.example
 cp .env.example .env          # then follow what it says
 
-FORMANCY_VERSION=v0.16.1 docker compose -f compose.published.yaml up -d
+FORMANCY_VERSION=v0.16.2 docker compose -f compose.published.yaml up -d
 ```
 
 :::danger[Do not expose v0.15.0 or v0.16.0]
 Their images run Node 26.15.0, which has
 [a critical flaw in `JSON.parse`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability):
-a request without a login can crash the server, and may run code in it. `v0.16.1` runs Node 26.15.1.
+a request without a login can crash the server, and may run code in it. `v0.16.1` and later run Node 26.15.1.
 Replace a container that runs either of the two. If you built it from a checkout, update the
 checkout and run `docker compose up -d --build`. From `v0.15.0`, read
 [what `0.16.0` changed](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) first:
 saved drafts expire from then on.
 :::
 
-`v0.16.1` is an example: `v0.2.0` is the oldest release with an image, and several sections
+`v0.16.2` is an example: `v0.2.0` is the oldest release with an image, and several sections
 below need `v0.5.0` or newer. Pin the one you want. `FORMANCY_VERSION` has no
 default and compose stops without it, because there is no `latest` tag to fall
 back on. That is deliberate: the

@@ -373,8 +373,9 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
 - **Dependencies.** Pinned through a pnpm lockfile and a workspace catalog, so
   a version such as the TypeScript pin exists in exactly one place with the
   reason written beside it ([0039](../decisions/0039-pin-typescript.md)).
-- **Updates of dependencies.** GitHub lists a published advisory on anything the
-  lockfile holds, and Dependabot opens a pull request for it where it can; once a
+- **Updates of dependencies.** GitHub lists an advisory its database has reviewed on anything the
+  lockfile holds, not one only a project's own repository has
+  ([arc42 §11](../architecture/11-risks-and-debt.md)), and Dependabot opens a pull request for it where it can; once a
   week it offers ordinary updates that have been out a week, and the next Node of
   the server's image, which no advisory reaches, the day after it is out
   ([0284](../decisions/0284-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
