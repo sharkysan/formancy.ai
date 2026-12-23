@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { newestFrozenSpecVersion } from '../../site/derived-figures.js'
+import { countTemplates, newestFrozenSpecVersion } from '../../site/derived-figures.js'
 
 /**
  * The decision records, and the counts of them written into prose.
@@ -72,6 +72,9 @@ describe('the number of templates on the landing page', () => {
     // template added is on the page the moment it merges.
     expect(read('apps', 'site', 'src', 'app.tsx')).toContain('String(__TEMPLATES__)')
     expect(read('apps', 'site', 'derived-figures.ts')).toContain('templates/catalog.json')
+    // And what it counts is what there is: the forms in the directory, not the entries again.
+    const forms = readdirSync(join(repo, 'templates'), { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.form.json'))
+    expect(countTemplates()).toBe(forms.length)
   })
 
   test('is what the site asserts, against a differently-resolved list', () => {
@@ -84,6 +87,17 @@ describe('the number of templates on the landing page', () => {
 
 describe('every decision record', () => {
   const records = decisionRecords()
+
+  test('is numbered in sequence, with no gaps or repeats', () => {
+    // A gap means a record was deleted rather than marked superseded, which the
+    // set's own rule forbids: a reversed decision keeps its number and points
+    // forward. A repeat means two branches picked the same number, which is the
+    // ordinary way this collides.
+    const numbers = records.map((name) => Number(name.slice(0, 4))).sort((a, b) => a - b)
+
+    expect(numbers.length).toBeGreaterThan(0)
+    expect(numbers).toEqual(numbers.map((_, index) => index + 1))
+  })
 
   test('says what would fail if it were violated', () => {
     // The field that makes the set auditable rather than aspirational. Where
