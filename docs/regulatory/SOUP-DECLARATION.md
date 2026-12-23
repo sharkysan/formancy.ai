@@ -404,7 +404,7 @@ counter names for its connections, so a `statement_timeout` there replaces the b
 database ends a count the counter gave up on — at `0`, an abandoned count holds one of the four
 connections for as long as it waits — and a `default_transaction_isolation` there brings back the
 refused counts above whatever the database's default. Nothing says so. Read from `0.5.0`'s code and
-postgres.js 3.4.9's, which every release through `0.16.1` has used; not run against a release. A deployment on
+postgres.js 3.4.9's, which every image through `0.16.1` carries; not run against a release. A deployment on
 those releases avoids it by naming neither in its address. Fixed in `0.15.0`, which refuses to start,
 before it connects, on an address giving either a value other than the one its connections ask for, in any
 case (*Required environment*; 0267).
@@ -690,17 +690,23 @@ and none from a request. Fastify asks for `^7.6.0`, so a host installing `@forma
 from npm resolves the fixed 7.8.6 already. Fixed in `0.16.1`, whose lockfile carries it.
 
 **Every published image through `0.16.1` carries postgres.js 3.4.9, two of whose defects are fixed
-since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither. An object with an
-array under `raw`, handed to the driver as `sql(value)`, is taken for the text of a query, so a program that
-hands it a request's JSON runs SQL whoever sent it wrote; fixed in 3.4.11. **The server makes no such
-call in any release**, read from the source of each on 2026-12-23, so no request reaches it. A host that
-makes its own pool for `createPostgresStorage` answers for its own calls. And a query the driver cannot
-build rejects the one running on its connection, whoever that belongs to, in its place; fixed in 3.4.10,
-read from the code of both. The one way there known in the server is the file collector's delete, which
-names each file as a parameter, where a pass took about 65,500 files or more: the driver sends no more in one
-query. Such a pass fails on any version of the driver, and so does each after it. `@formancy/server`
-asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already; the release after
-`0.16.1` asks for `^3.4.11`, and its image carries it.
+since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
+
+- **An object with an array under `raw`, handed to the driver as `sql(value)`, is taken for the text of
+  a query**, so a program that hands it a request's JSON runs SQL whoever sent it wrote. Fixed in 3.4.11.
+  The server makes no such call in any release, read from the source of each on 2026-12-23, so no
+  request reaches it. A host that makes its own pool for `createPostgresStorage` answers for its own calls.
+- **A query the driver cannot build, on a connection with another running, leaves that connection one
+  answer behind**: the running one is rejected in its place, and a later one is given the rows of the
+  one after it, without an error, or waits for ever. Fixed in 3.4.10. One statement of the server is
+  known to do it, the file collector's delete where a pass took 65,533 files or more
+  ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and only while each of the pool's ten connections is in
+  use and one runs a statement without parameters, as listing the forms or the webhooks does. Measured on
+  2026-12-23 with the server's storage and collector over 3.4.9 and 3.4.11, against a stand-in that
+  speaks PostgreSQL's protocol; not on PostgreSQL.
+
+`@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;
+the release after `0.16.1` asks for `^3.4.11`, and its image carries it.
 
 **Every release through `0.14.0` lets the browser and the server's replay judge one set of answers
 differently, by roads found between 2026-11-22 and 2026-12-12.** Where the two disagree, the

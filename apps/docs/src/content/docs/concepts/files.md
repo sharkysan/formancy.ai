@@ -45,7 +45,9 @@ waited for. Through `0.15.0`, a response sent while a pass was removing a
 file's bytes could be accepted and lose the file
 ([0270](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
 A pass that stops partway leaves its files taken, never claimable again, and the
-next pass finishes them.
+next pass finishes them. A pass that takes 65,533 files or more removes their
+bytes and none of their rows, and says `collector.failed` in the log each time:
+it names them all in one statement, and the driver sends no more than that.
 
 **A saved draft holds the files it names**, and the collector leaves a held file
 alone for as long as the draft is kept — thirty days after its last save, unless
