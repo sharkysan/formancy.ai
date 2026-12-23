@@ -18,6 +18,10 @@
  *   say, since they find an inert element all the same; and it is drawn on at least a tenth of
  *   the steps, since a panel that is never there covers nothing either. And focus in it keeps
  *   it: made inert, it drops the focus to the page's body.
+ * - **The landing page's figures stand in rows that they fill**: one row on a laptop, three over
+ *   two on a tablet, two to a row with the last across both on a phone. The phone's rule for the
+ *   last outranked the wider ones, so from 2026-12-22 to 2026-12-23 the fifth figure stood on a
+ *   row of its own at every width, beside an empty column.
  * - **Focus is never drawn under the sticky bar** (WCAG 2.4.11). Tabbing backwards up a
  *   page scrolls each control into view at the very top of the viewport, which is where the
  *   bar is: measured on 2026-12-22, 25 stops tabbing up `/templates/` and 3 up the landing page
@@ -52,6 +56,15 @@ const FLOOR = 10
 
 /** And at a width it is not drawn at: a tablet held upright, where it covered 78 lines of words. */
 const UNDRAWN = [768, 1024]
+
+/** Widths the landing page's figures are laid out at, and the rows each is meant to have. */
+const FIGURES = [
+  [390, 3],
+  [768, 2],
+  [1024, 1],
+  [1280, 1],
+  [1920, 1],
+]
 
 /** The most stops tabbing backwards up a page may take before it counts as not having reached the bar. */
 const LONGEST = 400
@@ -284,6 +297,39 @@ export async function checkSiteLayout(browser, origin, check) {
       check(
         `at ${String(width)}×${String(height)} the running submission is not drawn`,
         state === 'not drawn' ? null : state === 'absent' ? 'the panel never appeared, so this measured nothing' : `it is ${state}`,
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
+  for (const [width, meant] of FIGURES) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } })
+    try {
+      await page.goto(`${origin}/`, { waitUntil: 'load' })
+      // Each row's figures, and what it leaves empty at its end: the figures share the width, so a
+      // row that ends before the list does has a column nothing stands in.
+      const rows = await page.evaluate(() => {
+        const list = document.querySelector('.readings')
+        if (list === null) return []
+        const end = list.getBoundingClientRect().right
+        const byTop = new Map()
+        for (const figure of list.children) {
+          const box = figure.getBoundingClientRect()
+          const top = Math.round(box.top)
+          const row = byTop.get(top) ?? { figures: 0, empty: Infinity }
+          byTop.set(top, { figures: row.figures + 1, empty: Math.min(row.empty, Math.round(end - box.right)) })
+        }
+        return [...byTop.values()]
+      })
+      const short = rows.filter(({ empty }) => Math.abs(empty) > 1)
+      check(
+        `at ${String(width)} pixels the landing page's figures fill ${String(meant)} row${meant === 1 ? '' : 's'}`,
+        rows.length === 0
+          ? 'no figures on the page, so nothing was measured'
+          : rows.length !== meant || short.length > 0
+            ? `rows of ${rows.map(({ figures }) => String(figures)).join(', ')}${short.length === 0 ? '' : `, with ${short.map(({ empty }) => String(empty)).join(', ')} pixels empty at the end`}`
+            : null,
       )
     } finally {
       await page.close()

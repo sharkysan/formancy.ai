@@ -10,6 +10,13 @@ later.
 
 ## Unreleased
 
+- **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
+  start a form from, where it ended on the number of decision records, which says little to somebody choosing
+  a form builder. The number is counted from the catalogue when the site is built. The records are still
+  linked from the page. No `@formancy/*` package changes.
+- **Fixed, on formancy.ai: the row of figures is one row again.** From 2026-12-22 the last one stood alone under
+  the others on every screen wider than a phone, beside an empty column.
+
 ## 0.16.2 — 2026-12-23
 
 **A maintenance release: the server's file collector no longer leaves rows and files behind, and formancy is

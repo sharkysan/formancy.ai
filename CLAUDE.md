@@ -54,7 +54,7 @@ and the document says what.
 Three shapes, in order of preference —
 [0060](docs/decisions/0060-documentation-is-checked.md) has the argument:
 
-1. **Derive it.** `apps/site/decision-records.ts` counts the directory when the
+1. **Derive it.** `apps/site/derived-figures.ts` counts the templates when the
    site is built, so the landing page's figure cannot be stale.
 2. **Check it.** `apps/docs/src/soup.test.ts` parses the SOUP composition table
    and compares it to the manifests; `packages/server/src/dockerfile.test.ts`
@@ -234,8 +234,8 @@ different claims, and the second is the one an evaluator checks. So:
 - **The site shows it when it changes the argument.** `apps/site` is the landing page,
   and it makes a case rather than listing features. Something that strengthens or
   weakens that case belongs there; a fourth field type does not. When it is a number,
-  derive it — `apps/site/decision-records.ts` counts both the decision records and the
-  field types at build time, because both literals went stale.
+  derive it — `apps/site/derived-figures.ts` counts the field types and the templates at
+  build time, because such literals went stale.
 - **The docs describe it**, under the rules above — and remember that the spec
   reference is generated, so the prose belongs in the JSON Schema's own `title` and
   `description`.
