@@ -20,12 +20,16 @@ take it; nothing in it is as urgent as `0.16.1`.
   converts, no setting changes, and the spec version stays 7. The collector's first pass, fifteen minutes
   after the start, begins on what earlier ones left.
 - **From `0.15.0` or `0.16.0`:** replace that container now, for the flaw in its Node that `0.16.1` below
-  describes, and from `0.15.0` read [`MIGRATIONS.md`](MIGRATIONS.md) first: saved drafts expire from
-  `0.16.0` on.
+  describes. From `0.15.0` read [`MIGRATIONS.md`](MIGRATIONS.md) first: saved drafts expire from `0.16.0` on.
+- **From `0.14.0` or earlier:** the same, and `MIGRATIONS.md` has what `0.15.0` changed too. Those images run
+  Node 22.12.0, without ten security releases of its line.
+- **An image built from a checkout:** update the checkout, then `docker compose up -d --build`.
 - **From npm:** `@formancy/server` has the collector's fixes and asks for postgres.js `^3.4.11`.
   `@formancy/angular` and `@formancy/builder-angular` are bundled without comments, and
-  `@formancy/code-style` asks for newer lint tools. The other packages change their number, and
-  `@formancy/server-core` a comment.
+  `@formancy/code-style` raises its peers to ESLint `^10.17.0` and Prettier `^3.10.3`. The source of the
+  others changes in nothing but their number, save a comment in `@formancy/server-core`.
+- **A `Storage` of your own** has to delete however many files `deleteFiles` names; one that names them all in
+  a single statement fails on a large pass, as formancy's did.
 
 What changed, the server's part first:
 
@@ -46,7 +50,7 @@ What changed, the server's part first:
   Through `0.15.0` a response could still name a file such a pass had removed, and was accepted without it. A
   pass now goes past it, and leaves the rest to the next once refusals have taken a minute, as they do when an
   object store no longer answers. The log still has one `collector.failed` for such a pass, now written when
-  it is done
+  it is done. A refusal of the object store's is read to its end, so that it does not keep its connection
   ([0287](docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
 - **Changed: `@formancy/server` asks for postgres.js `^3.4.11`, and its image carries it, for two fixes
   no advisory names.** Before 3.4.11 an object with an array under `raw`, handed to `sql(value)`, was
@@ -60,8 +64,13 @@ What changed, the server's part first:
   patch, and pnpm at 12.30.1.** pnpm before 12.10.0 can be made to write outside its store, by a
   setting this repository does not use. Seven more advisories are fixed, six on `domutils` and one on `hono`,
   by an override and in the lockfile: `domutils` is under what draws the documentation, and `hono` comes
-  with the MCP SDK, whose HTTP and AWS Lambda parts `@formancy/mcp` does not load. In the server's
-  image Fastify is 5.12.10, jose 6.3.1 and drizzle-orm 0.45.4, all within the ranges published.
+  with the MCP SDK, whose HTTP and AWS Lambda parts `@formancy/mcp` does not load. Three more are fixed in
+  the server's image that no scanner shows, since only their projects published them: Fastify 5.12.10
+  (GHSA-7qrp-hgc9-5878, high, over HTTP/2, which the server does not speak), `@fastify/rate-limit` 11.3.0
+  (GHSA-24mh-2vvh-5r45) and `@fastify/proxy-addr` 5.1.3 (GHSA-fmr2-3fr5-78g8, where `FORMANCY_TRUST_PROXY`
+  is a link-local IPv6 address with its zone). Among the others there are recheck 4.6.2, jose 6.3.1 and
+  drizzle-orm 0.45.4, all within the ranges published
+  ([SOUP-DECLARATION](docs/regulatory/SOUP-DECLARATION.md), *Known anomalies*).
 - **Changed: formancy is built, tested and released on Node 26, as the server's image runs.** CI and
   the release ran 22, which ends on 2027-04-30. What a host needs does not move: Node 22.19 or newer,
   and on 26 26.15.1 or newer, tested on 22.19.0, 24 and 26. The image's next Node is offered by

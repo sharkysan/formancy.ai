@@ -137,8 +137,9 @@ npm view @formancy/core@0.13.0 _npmUser
 
 Why the exchange answers 404 has not been found. So the token stays, and the step that checks
 it still fails a release without it, before anything is built. A release shows that the
-exchange works when its log has no such warning and the registry names no person as the
-publisher.
+exchange works when the registry names no person as the publisher. The log no longer tells: from
+12.27.0 pnpm falls back to the token without a warning, and says why at its debug level alone,
+and the first release made with a newer one than that is `0.16.2`.
 
 Once a release has, the token can go, and with it that step and the environment's secret; a
 package the registry has not seen then needs one for its first release (below). It has a
