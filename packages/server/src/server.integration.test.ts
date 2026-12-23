@@ -1287,20 +1287,25 @@ describe('uploaded files', () => {
     expect(rows[0]?.['state']).toBe('claimed')
   })
 
+  /** Files offered a day and an hour ago and claimed by nothing, written as one statement. */
+  const flood = (files: number) => sql<{ id: string }[]>`
+    INSERT INTO files (id, form_id, name, size, content_type, storage_key, created_at)
+    SELECT gen_random_uuid(), forms.id, 'flood.pdf', 1, 'application/pdf', 'flood/' || n, now() - interval '25 hours'
+    FROM forms, generate_series(1, ${files}::integer) AS n
+    WHERE forms.path = 'claim'
+    RETURNING id`
+
+  /** How many of the flood's rows are still there. */
+  const flooded = async () => (await sql`SELECT count(*)::integer AS rows FROM files WHERE storage_key LIKE 'flood/%'`)[0]?.['rows'] as number
+
   test('a pass over more files than one query can name deletes the row of every one', async () => {
     // PostgreSQL counts a query's parameters in sixteen bits. The rows went in one statement with a
     // parameter a file, so past that the driver refused it after the bytes were gone, and every
     // later pass took the same files again and was refused again: rows, and the names people gave
-    // their files, kept for ever. A flood of offers from many clients gets there, as does a store
-    // that refused every pass for long enough.
+    // their files, kept for ever. A flood of offers on a public form can get there.
     const files = 2 ** 16
-    await sql`
-      INSERT INTO files (id, form_id, name, size, content_type, storage_key, created_at)
-      SELECT gen_random_uuid(), forms.id, 'flood.pdf', 1, 'application/pdf', 'flood/' || n, now() - interval '25 hours'
-      FROM forms, generate_series(1, ${files}::integer) AS n
-      WHERE forms.path = 'claim'`
-    const left = async () => (await sql`SELECT count(*)::integer AS rows FROM files WHERE name = 'flood.pdf'`)[0]?.['rows']
-    expect(await left()).toBe(files)
+    await flood(files)
+    expect(await flooded()).toBe(files)
 
     // The code alone: the message is the query, with every one of its parameters.
     const refused = await collectFiles(createPostgresStorage(sql), fileStore, new Date(), 24).then(
@@ -1308,7 +1313,37 @@ describe('uploaded files', () => {
       (error: { cause?: { code?: string } }) => error.cause?.code ?? 'refused',
     )
 
-    expect({ refused, left: await left() }).toEqual({ refused: undefined, left: 0 })
+    expect({ refused, left: await flooded() }).toEqual({ refused: undefined, left: 0 })
+  }, 60_000)
+
+  test('a delete refused partway keeps what it had deleted, and the next pass deletes the rest', async () => {
+    // The rows of a pass go in batches, each its own commit. One transaction over them all would
+    // give every row back when one is refused, and a pass too large to finish would start again
+    // from nothing each time.
+    const files = 12_000
+    const ids = (await flood(files)).map((row) => row.id)
+    await sql`UPDATE files SET state = 'collecting' WHERE storage_key LIKE 'flood/%'`
+    await sql`UPDATE files SET name = 'refused.pdf' WHERE id = ${ids.at(-1) as string}`
+    await sql`CREATE FUNCTION refuse_a_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused by the case'; END $$`
+    await sql`CREATE TRIGGER refuse_a_delete BEFORE DELETE ON files FOR EACH ROW WHEN (OLD.name = 'refused.pdf') EXECUTE FUNCTION refuse_a_delete()`
+    try {
+      const refused = await createPostgresStorage(sql)
+        .deleteFiles(ids)
+        .then(
+          () => undefined,
+          (error: { cause?: { message?: string } }) => error.cause?.message,
+        )
+      expect(refused).toBe('refused by the case')
+    } finally {
+      await sql`DROP FUNCTION refuse_a_delete() CASCADE`
+    }
+    const left = await flooded()
+    expect(left).toBeGreaterThan(0)
+    expect(left).toBeLessThan(files)
+
+    await collectFiles(createPostgresStorage(sql), fileStore, new Date(), 24)
+
+    expect(await flooded()).toBe(0)
   }, 60_000)
 
   test('a response with a file, sent again, is told it was sent rather than that its file is unknown', async () => {

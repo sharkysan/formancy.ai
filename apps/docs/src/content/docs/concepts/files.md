@@ -45,9 +45,11 @@ waited for. Through `0.15.0`, a response sent while a pass was removing a
 file's bytes could be accepted and lose the file
 ([0270](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md)).
 A pass that stops partway leaves its files taken, never claimable again, and the
-next pass finishes them. Through `0.16.1`, a pass that took 65,533 files or more
-removed their bytes and none of their rows, and so did each pass after it; the
-first pass of a later release deletes those rows.
+next pass finishes them. In `0.16.0` and `0.16.1`, a pass that took 65,533 files or
+more removed their bytes and none of their rows, and so did each pass after it.
+From `0.2.0` through `0.15.0` that took one file more, and a response could still
+name such a file, be accepted, and lose it. A later release deletes those rows
+with the first pass in which the store refuses nothing.
 
 **A saved draft holds the files it names**, and the collector leaves a held file
 alone for as long as the draft is kept — thirty days after its last save, unless

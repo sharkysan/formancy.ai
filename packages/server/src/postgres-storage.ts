@@ -10,7 +10,7 @@ import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
 import { refuseAPoolNotAtReadCommitted } from './isolation.js'
 
-/** The quickest of 1,000, 5,000, 10,000 and 60,000 over 65,536 rows, measured on 2026-12-23. */
+/** Over 65,536 rows as quick as 60,000, in far shorter statements; 1,000 took twice as long (measured 2026-12-23). */
 const ROWS_DELETED_AT_ONCE = 5_000
 
 /**
