@@ -100,7 +100,7 @@ const CAPTIONS: Record<Variant, string> = {
   page:
     "Formancy Report’s English invoice sample, INV-2026-0318, on an A4 page: five lines, the subtotal, VAT at 8.1% and Total CHF 1'416.52, and " +
     'across the foot of the page the QR-bill, its Receipt and its Payment part each for CHF 1 416.52, the Payment part with the Swiss QR Code the ' +
-    'sample carries and what the code says. The Studio offers it as a PDF and as a Word file. Drawn for this page after the sample, its code ' +
+    'sample carries and what the code says. The Studio opens the same invoice in German, and gives it as a PDF and as a Word file. Drawn for this page after the sample, its code ' +
     'encoded from the sample’s payment data with the encoder Report uses; the firm and the customer are invented, and the account is SIX’s ' +
     'example QR-IBAN, which no bank books.',
 }

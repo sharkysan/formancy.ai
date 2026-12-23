@@ -12,11 +12,13 @@ later.
 
 - **Changed, on formancy.ai: Formancy Report's product page describes 0.4.0, released on 2026-12-21, and
   Formancy Data's names 0.7.1, released on 2026-12-23.** Report's page gains what its release brought:
-  a model's translations and changes a person accepts, places to sign, and a form's photos and drawn
-  signature in print. And it is corrected: Report reads Formancy Data 0.5.0, not 0.1.0; it holds one part
-  of formancy's code in a package of its own, so the page no longer says it copies none; and running its
-  server in production needs a Formancy Data licence, as running its Data provider does. The check
-  `product-pages.yml` runs each morning had failed since 2026-12-22. No `@formancy/*` package changes
+  translations and changes an AI model proposes and a person accepts, places to sign, and a form's photos
+  and drawn signature in print. Every sentence of both was read against its release, and those that said
+  more than the module does are corrected. The ones a buyer may have relied on: Report's server needs a
+  Formancy Data licence in production, as its Data provider does; Report reads Formancy Data 0.5.0; a
+  report it cannot draw as PDF/A-2b is refused; and a record of Data and its child rows are saved in one
+  transaction, which a trigger on SQL Server can end early. The daily check `product-pages.yml` had failed
+  since 2026-12-22. No `@formancy/*` package changes
   ([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
 - **Fixed: the file collector deletes the rows of the files it took, however many they are.** They went
   in one statement with a parameter a file, and the driver sends fewer than 65,534 in a query. A pass over

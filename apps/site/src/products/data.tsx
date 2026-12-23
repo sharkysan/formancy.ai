@@ -7,8 +7,8 @@ import { github } from './product.js'
  * `/products/data/` (0242), read from formancy.ai-data on 2026-11-25 at 0.5.0's `main`, and
  * again on 2026-12-20 at `main` after 0.6.0, for its release, a file of records and a lookup
  * narrowed by another field (0273), on 2026-12-21 at 0.7.0, the release that brought those two,
- * and on 2026-12-23 at 0.7.1, which changed its images and no package's code, each of the last
- * two for its release alone:
+ * for its release alone, and on 2026-12-23 at 0.7.1, which changed its images and no package's
+ * code, every sentence again:
  * each capability names what its README, `docs/guide/capabilities.md` and the files under
  * `packages/data-core/src` and `packages/data-server/src` do today. Each is said as a buyer
  * would ask it; the guide that `further` links says it in full. What it does not do yet its
@@ -68,8 +68,8 @@ export const DATA: Product = {
     {
       label: 'Saves that overwrite nobody',
       detail:
-        'A save made over somebody else’s newer change is refused, not written over it. A record and its child rows are saved together or not ' +
-        'at all, and exact numbers stay exact to the last digit.',
+        'A save made over somebody else’s newer change is refused, not written over it. A record and its child rows are saved in one ' +
+        'transaction, and exact numbers stay exact to the last digit.',
     },
     {
       label: 'Buttons that run your own procedures',
@@ -101,6 +101,7 @@ export const DATA: Product = {
     links: [
       { label: 'What it does, in full', href: github(REPOSITORY, 'docs/guide/capabilities.md') },
       { label: 'What it is tested on', href: github(REPOSITORY, 'docs/guide/tested-on.md') },
+      { label: 'Its packages', href: github(REPOSITORY, 'docs/guide/packages.md') },
       { label: 'The studio', href: github(REPOSITORY, 'docs/guide/studio.md') },
       { label: 'The host page', href: github(REPOSITORY, 'docs/guide/host.md') },
       { label: 'The live demo', href: github(REPOSITORY, 'docs/guide/live-demo.md') },
@@ -116,7 +117,7 @@ export const DATA: Product = {
     'A clerk downloading exactly the records they may see as CSV',
     'A supplier’s CSV file turned into records, each line checked first',
     'A visit whose town is picked only from the towns of its region',
-    'Checking what a schema migration does to every published form before it goes live',
+    'Checking on a staging database what a schema migration does to every published form before it goes live',
     'An administrator browsing any table or view’s rows as the connection’s account sees them',
   ],
   whoFor:
@@ -129,8 +130,8 @@ export const DATA: Product = {
       'its released packages at exact versions and copies none of their code.',
     <>
       Your application draws each form with formancy’s own renderer, <code>@formancy/react</code> or <code>@formancy/angular</code>, and reads and saves records
-      through Formancy Data’s browser client. Formancy Data’s server runs as one signed image beside your database. Its getting-started guide, at the top of
-      this page, names each package.
+      through Formancy Data’s browser client. Formancy Data’s server runs as one signed image beside your database. The packages page of its guide, linked
+      above, names each package.
     </>,
     <>
       To see formancy on its own first, open the <a href={PLAYGROUND}>playground</a>, or the <a href="/angular-form-builder/">Angular form builder</a>.
