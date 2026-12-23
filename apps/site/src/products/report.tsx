@@ -96,14 +96,14 @@ export const REPORT: Product = {
       label: 'AI suggestions a person accepts or refuses',
       detail:
         'The AI model your application provides proposes missing translations, or a change somebody describes. Each is held to the report’s format ' +
-        'first and applied only once a person accepts it. The payment part, the payment codes and who is asked to sign are never a model’s to ' +
-        'change. Printing uses no AI.',
+        'first and applied only once a person accepts it. No such suggestion changes what the payment part or a payment code says, or who is asked ' +
+        'to sign. Printing uses no AI.',
     },
     {
       label: 'Places to sign on the PDF',
       detail:
-        'A report marks where each signer signs or dates, and the renderer says where each place landed on the PDF. Formancy Report writes the ' +
-        'request that creates the envelope, for one hosted and one self-hosted signing service, and your application sends it.',
+        'A report marks where each signer signs or dates, and the renderer says where each place landed on the PDF. Formancy Report writes what one ' +
+        'hosted and one self-hosted signing service take to create an envelope, and your application sends it.',
     },
     {
       label: 'Your data where it lives',
