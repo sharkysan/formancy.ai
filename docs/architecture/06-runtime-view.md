@@ -357,7 +357,8 @@ every 15 minutes, in the server process:
         and no other transaction is writing it  (SKIP LOCKED: never waits)
                                        │  each one returned:
                                        ▼
-                                  the bytes removed, then the row, WHERE collecting
+                                  the bytes removed, then the row, WHERE collecting;
+                                  one the store refuses passed over, for the next pass
 ```
 
 The order is the design, in five places. **The row before the bytes**, so an upload that dies

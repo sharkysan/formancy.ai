@@ -26,6 +26,11 @@ import type { WorkerLog } from './server-log.js'
  * you find out about — and a row taken and not yet deleted is one the next
  * pass takes again, and finishes.
  *
+ * **A file the store refuses is passed over.** Its row stays, and the next pass
+ * asks again; every other file of the pass goes, bytes and row. A pass that
+ * stopped there deleted no row and never reached the files after it, so one file
+ * always refused kept them all for good (0287).
+ *
  * The same shape as the outbox worker, for the same reasons: a timer in the
  * server process rather than a queue library, one pass at a time, and a
  * thrown pass complains and comes back rather than stopping the timer. It is
@@ -75,8 +80,17 @@ export function startFileCollector(
 }
 
 /**
+ * How long a pass goes on being refused before it leaves the rest to the next. Time, and not how
+ * many: files refused at once cost nothing, and a pass that gave up after some of them would never
+ * reach the files behind; a store that has gone away costs its timeout for each, thirty seconds for
+ * the object store, and a pass over a flood would say nothing for days (0287).
+ */
+const REFUSED_FOR_AT_MOST_MS = 60_000
+
+/**
  * One pass, which the timer above runs every interval: its own function so that a test can
- * run exactly one, against a real database, while another request's write is in flight.
+ * run exactly one, against a real database, while another request's write is in flight. It
+ * throws what the store first refused with, once it has collected everything else.
  */
 export async function collectFiles(storage: Storage, store: FileStore, now: Date, afterHours: number): Promise<void> {
   // Taken before a byte goes, so that no submission can claim one of them from here on.
@@ -84,12 +98,21 @@ export async function collectFiles(storage: Storage, store: FileStore, now: Date
   if (taken.length === 0) return
 
   const removed: string[] = []
+  let first: { readonly refusal: unknown } | undefined
+  let refusedFor = 0
   for (const file of taken) {
-    // One at a time, and the row only once its bytes are gone. A failure
-    // partway leaves the rest taken, for the next pass to finish, rather
-    // than losing track of what was already done.
-    await store.remove(file.storageKey)
-    removed.push(file.id)
+    if (refusedFor >= REFUSED_FOR_AT_MOST_MS) break
+    // One at a time, and the row only once its bytes are gone. What is refused, or not
+    // reached, stays taken, for the next pass.
+    const asked = performance.now()
+    try {
+      await store.remove(file.storageKey)
+      removed.push(file.id)
+    } catch (error) {
+      first ??= { refusal: error }
+      refusedFor += performance.now() - asked
+    }
   }
-  await storage.deleteFiles(removed)
+  if (removed.length > 0) await storage.deleteFiles(removed)
+  if (first !== undefined) throw first.refusal
 }

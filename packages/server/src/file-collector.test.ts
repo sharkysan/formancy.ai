@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Storage } from '@formancy/server-core'
-import { startFileCollector } from './file-collector.js'
+import { collectFiles, startFileCollector } from './file-collector.js'
 import type { FileStore } from './file-store.js'
 import { createServerLog } from './server-log.js'
 
@@ -113,40 +113,80 @@ describe('startFileCollector', () => {
     expect(world.order).toEqual(['take', 'bytes:k1', 'bytes:k2', 'rows:f1,f2'])
   })
 
-  test('a store that refuses leaves the rest for the next pass, and keeps every row', async () => {
-    // The failure this prevents: deleting the row for a file whose bytes are still
-    // there, which loses track of them forever — the collector will never see that file
-    // again, because it walks rows.
+  test('a file the store refuses keeps its row, and the files on both sides of it are collected', async () => {
+    // Two failures at once. A row deleted for a file whose bytes are still there loses track of
+    // them for ever, because the collector walks rows. And a pass that stopped at the refused file
+    // deleted no row at all and never reached the files after it, so one file always refused kept
+    // every row and every byte that came after it, for good (0287).
     const world = fakes([
       { id: 'f1', storageKey: 'k1' },
       { id: 'f2', storageKey: 'k2' },
-    ])
-    world.failAt('k1')
-    startFileCollector(world.storage, world.store, { intervalMs: 1000 })
-
-    await vi.advanceTimersByTimeAsync(1000)
-    await settle()
-
-    expect(world.removed).toEqual([])
-    expect(world.deletedRows).toEqual([])
-  })
-
-  test('a store that refuses one file keeps the rows of those removed before it too', async () => {
-    // What a pass does, not what it should: the rows go in one call after the last file, so one
-    // refused keeps them all for the next pass, and one always refused keeps them for ever
-    // (SAFETY-ANALYSIS B10). Asserted so that lifting it is deliberate, and the analysis changed with it.
-    const world = fakes([
-      { id: 'f1', storageKey: 'k1' },
-      { id: 'f2', storageKey: 'k2' },
+      { id: 'f3', storageKey: 'k3' },
     ])
     world.failAt('k2')
-    startFileCollector(world.storage, world.store, { intervalMs: 1000 })
+
+    await expect(collectFiles(world.storage, world.store, new Date(), 24)).rejects.toThrow('the store refused k2')
+
+    expect(world.order).toEqual(['take', 'bytes:k1', 'bytes:k3', 'rows:f1,f3'])
+  })
+
+  test('a store that refuses every file has no row deleted, and is complained about once', async () => {
+    // Every row still names bytes that are there. One line a pass, not one a file: a store that
+    // refuses a flood would otherwise write a line for each of them, every fifteen minutes.
+    const world = fakes([
+      { id: 'f1', storageKey: 'k1' },
+      { id: 'f2', storageKey: 'k2' },
+    ])
+    const refusing: FileStore = { ...world.store, remove: async (key) => Promise.reject(new Error(`the store refused ${key}`)) }
+    const written: string[] = []
+    startFileCollector(world.storage, refusing, { intervalMs: 1000, log: createServerLog({ write: (line) => written.push(line) }, 'info') })
 
     await vi.advanceTimersByTimeAsync(1000)
     await settle()
 
-    expect(world.removed).toEqual(['k1'])
-    expect(world.deletedRows).toEqual([])
+    expect(world.order).toEqual(['take'])
+    expect(written).toHaveLength(1)
+  })
+
+  test('files refused at once hold nothing up, however many come first', async () => {
+    // What a limit on how many are refused would get wrong. Files left by a server that ran as
+    // another user are refused in a row, and are the oldest, so they come first in every pass: a
+    // pass that gave up after some of them would never reach a file behind them.
+    const locked = Array.from({ length: 1000 }, (_, index) => ({ id: `l${String(index)}`, storageKey: `locked/${String(index)}` }))
+    const world = fakes([...locked, { id: 'f1', storageKey: 'k1' }])
+    const store: FileStore = {
+      ...world.store,
+      remove: async (key) => (key.startsWith('locked/') ? Promise.reject(new Error(`the store refused ${key}`)) : world.store.remove(key)),
+    }
+
+    await expect(collectFiles(world.storage, store, new Date(), 24)).rejects.toThrow('the store refused locked/0')
+
+    expect(world.order).toEqual(['take', 'bytes:k1', 'rows:f1'])
+  })
+
+  test('a store that has gone away ends the pass once its refusals have taken a minute, and what was removed before keeps nothing', async () => {
+    // The object store answers a request nobody serves with its timeout, thirty seconds. A pass that
+    // went on through a flood would take days over it, and say nothing until it was done.
+    const world = fakes(Array.from({ length: 6 }, (_, index) => ({ id: `f${String(index)}`, storageKey: `k${String(index)}` })))
+    const asked: string[] = []
+    const store: FileStore = {
+      ...world.store,
+      remove: async (key) => {
+        asked.push(key)
+        if (key === 'k0') return world.store.remove(key)
+        return new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer about ${key}`)), 30_000))
+      },
+    }
+
+    const pass = collectFiles(world.storage, store, new Date(), 24).then(
+      () => undefined,
+      (error: unknown) => error,
+    )
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+
+    expect(await pass).toEqual(new Error('no answer about k1'))
+    expect(asked).toEqual(['k0', 'k1', 'k2'])
+    expect(world.deletedRows).toEqual([['f0']])
   })
 
   test('touches nothing when there is nothing abandoned', async () => {

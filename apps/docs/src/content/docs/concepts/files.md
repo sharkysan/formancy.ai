@@ -49,8 +49,16 @@ next pass finishes them. In `0.16.0` and `0.16.1`, a pass that took 65,533 files
 more removed their bytes and none of their rows, and so did each pass after it.
 From `0.2.0` through `0.15.0` that took one file more, and a response could still
 name such a file, be accepted, and lose it. A later release deletes those rows
-with the first pass in which the store refuses nothing, and until then a response
-can still name one that `0.15.0` or earlier left.
+with its first pass, and until then a response can still name one that `0.15.0` or
+earlier left.
+
+**A file the store refuses to remove is passed over**: it keeps its row, the rest of
+the pass is collected, and the next pass asks again. A pass that was refused
+anything says `collector.failed` once, when it is done. Once refusals have taken a
+minute, as they do when an object store no longer answers, the pass leaves the rest
+to the next one. Through `0.16.1` a pass stopped at the first file refused and
+deleted no row, so a file always refused kept every other
+([0287](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
 
 **A saved draft holds the files it names**, and the collector leaves a held file
 alone for as long as the draft is kept — thirty days after its last save, unless

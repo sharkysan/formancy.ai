@@ -20,6 +20,14 @@ later.
   transaction, which a trigger on SQL Server can end early. The daily check `product-pages.yml` had failed
   since 2026-12-22. No `@formancy/*` package changes
   ([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
+- **Fixed: a file the store refuses to remove no longer keeps every other file from being collected.** The
+  collector's pass stopped there and deleted no row, so one file always refused, such as one written by a
+  server that ran as another user, kept every row, and the bytes of the files after it, for good. Through
+  `0.15.0` a response could still name a file such a pass had removed, and was accepted without it. A pass
+  now goes past it, and leaves the rest to the next only once refusals have taken a minute, as they do
+  when an object store no longer answers. The log still has one `collector.failed` for such a pass, now
+  written when it is done
+  ([0287](docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
 - **Fixed: the file collector deletes the rows of the files it took, however many they are.** They went
   in one statement with a parameter a file, and the driver sends fewer than 65,534 in a query. A pass over
   about that many files or more removed their bytes and none of their rows, and every later pass took the
@@ -27,8 +35,8 @@ later.
   none can claim a file a pass took: what stayed were the rows, with the names the files were offered under,
   and one client can get there on a public form that takes files. From `0.2.0` through `0.15.0` such a file
   could still be claimed, and a response naming it was accepted without it. The rows now go 5,000 at a
-  time, and what an earlier release left goes with the first pass in which the store refuses nothing; until
-  then, coming from `0.15.0` or earlier, a response can still name such a file
+  time, and what an earlier release left goes with the first pass; until then, coming from `0.15.0` or
+  earlier, a response can still name such a file
   ([SAFETY-ANALYSIS](docs/regulatory/SAFETY-ANALYSIS.md) B10). A `Storage` of your own whose `deleteFiles`
   names every file in one statement needs the same.
 - **Changed: `@formancy/server` asks for postgres.js `^3.4.11`, and its image carries it, for two fixes
