@@ -15,6 +15,10 @@
   - a hundred files a store takes five seconds each to remove are all collected. These two held before and
     have to stay so; the last fails with the minute counted over the whole pass.
 
+  And `s3-file-store.test.ts`, two cases: twenty removals an object store refuses with a megabyte of
+  explanation use no more than two connections, where each used one of its own; and what is reported is the
+  refusal, also where the rest of the answer never arrives.
+
 ## Context
 
 A pass takes the files it will collect, removes their bytes one after another, and then deletes their
@@ -39,6 +43,9 @@ rows of what it removed are deleted all the same. The time a removal takes that 
 
 **It throws the first refusal when it is done**, so the log has one `collector.failed` for a pass that
 was refused anything, as before. Where deleting the rows fails too, the database's error is the one thrown.
+
+**An object store's refusal is read to its end.** Unread, an answer longer than the client's buffer keeps its
+connection until the timeout, which cost one connection a pass and would now cost one a file.
 
 ## Consequences
 

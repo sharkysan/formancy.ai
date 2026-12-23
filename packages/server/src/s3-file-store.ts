@@ -194,6 +194,10 @@ export function createS3FileStore(config: S3FileStoreConfig): FileStore {
         await discard(response.body)
         return
       }
+      // Read to its end as well: the collector goes on to the next file, and an unread answer
+      // longer than the client's buffer keeps its connection until the clock runs out. The status
+      // is the error, whatever becomes of the rest.
+      await discard(response.body).catch(() => undefined)
       throw failed('DELETE', key, response)
     },
 

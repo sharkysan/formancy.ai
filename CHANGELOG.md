@@ -22,10 +22,11 @@ later.
   ([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
 - **Fixed: a file the store refuses to remove no longer keeps the others from being collected.** The
   collector's pass stopped there and deleted no row. So one file always refused, such as one in a directory
-  another user made, kept the row of every file it took, and the bytes of those each pass had not reached. Through `0.15.0` a
-  response could still name a file such a pass had removed, and was accepted without it. A pass now goes past
-  it, and leaves the rest to the next once refusals have taken a minute, as they do when an object store no
-  longer answers. The log still has one `collector.failed` for such a pass, now written when it is done
+  another user made, kept the row of every file it took, and the bytes of those each pass had not reached.
+  Through `0.15.0` a response could still name a file such a pass had removed, and was accepted without it. A
+  pass now goes past it, and leaves the rest to the next once refusals have taken a minute, as they do when an
+  object store no longer answers. The log still has one `collector.failed` for such a pass, now written when
+  it is done
   ([0287](docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
 - **Fixed: the file collector deletes the rows of the files it took, however many they are.** They went
   in one statement with a parameter a file, and the driver sends fewer than 65,534 in a query. A pass over
