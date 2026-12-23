@@ -10,6 +10,12 @@ later.
 
 ## Unreleased
 
+- **Changed: `@formancy/server` asks for postgres.js `^3.4.11`, and its image carries it, for two fixes
+  no advisory names.** Before 3.4.11 an object with an array under `raw`, handed to `sql(value)`, was taken for
+  the text of a query, so a request's JSON could be SQL. The server makes no such call in any release, so
+  it was not open to this; a host that shares its driver with the server gets the fix. And before
+  3.4.10 a query the driver could not build rejected the one running on its connection instead of itself.
+  It stays on 3, which is still maintained: 4 is a rewrite first released on 2026-10-29.
 - **Changed: the release runs five of its third-party actions at their newest major**, four of them on
   Node 24 rather than the Node 20 GitHub removed, and names the Cosign that signs, 2.6.6, where a new installer would
   have brought Cosign 3. What a reader runs to verify a release stays the same

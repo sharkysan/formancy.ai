@@ -105,7 +105,7 @@ not separately assessing `@formancy/spec`.
 | `@formancy/react` | `uqr ^0.1.3` (React is a peer) |
 | `@formancy/angular` | `tslib ^2.8.0`, `uqr ^0.1.3` (Angular Material and its CDK are optional peers, for `/material` only; Angular is a peer) |
 | `@formancy/server-core` | `@noble/hashes ^2.4.0`, `recheck ^4.5.0` |
-| `@formancy/server` | `@anthropic-ai/sdk ^0.132.1`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.9`, `undici ^8.14.1` |
+| `@formancy/server` | `@anthropic-ai/sdk ^0.132.1`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.11`, `undici ^8.14.1` |
 | `@formancy/mcp` | `@modelcontextprotocol/sdk ^1.30.1`, `zod ^4.6.5` |
 | `@formancy/cli` | none |
 | `@formancy/themes` | none (CSS only) |
@@ -404,7 +404,7 @@ counter names for its connections, so a `statement_timeout` there replaces the b
 database ends a count the counter gave up on — at `0`, an abandoned count holds one of the four
 connections for as long as it waits — and a `default_transaction_isolation` there brings back the
 refused counts above whatever the database's default. Nothing says so. Read from `0.5.0`'s code and
-postgres.js 3.4.9's, which every release since has used; not run against a release. A deployment on
+postgres.js 3.4.9's, which every release through `0.16.1` has used; not run against a release. A deployment on
 those releases avoids it by naming neither in its address. Fixed in `0.15.0`, which refuses to start,
 before it connects, on an address giving either a value other than the one its connections ask for, in any
 case (*Required environment*; 0267).
@@ -688,6 +688,19 @@ Fastify, which gives it the range a plugin says it needs of Fastify
 (`lib/plugin-utils.js`, read in 5.12.9), so the ranges come from the packages an image is built from
 and none from a request. Fastify asks for `^7.6.0`, so a host installing `@formancy/server` afresh
 from npm resolves the fixed 7.8.6 already. Fixed in `0.16.1`, whose lockfile carries it.
+
+**Every published image through `0.16.1` carries postgres.js 3.4.9, two of whose defects are fixed
+since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither. An object with an
+array under `raw`, handed to the driver as `sql(value)`, is taken for the text of a query, so a program that
+hands it a request's JSON runs SQL whoever sent it wrote; fixed in 3.4.11. **The server makes no such
+call in any release**, read from the source of each on 2026-12-23, so no request reaches it. A host that
+makes its own pool for `createPostgresStorage` answers for its own calls. And a query the driver cannot
+build rejects the one running on its connection, whoever that belongs to, in its place; fixed in 3.4.10,
+read from the code of both. The one way there known in the server is the file collector's delete, which
+names each file as a parameter, where a pass took about 65,500 files or more: the driver sends no more in one
+query. Such a pass fails on any version of the driver, and so does each after it. `@formancy/server`
+asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already; the release after
+`0.16.1` asks for `^3.4.11`, and its image carries it.
 
 **Every release through `0.14.0` lets the browser and the server's replay judge one set of answers
 differently, by roads found between 2026-11-22 and 2026-12-12.** Where the two disagree, the
