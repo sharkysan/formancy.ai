@@ -50,6 +50,23 @@ which nothing here installs; read on 2026-12-22.
   called it "not a security release", from Node's release index, which still says so.
 - **The range formancy declares stays `>=22.19.0`**, tested on 22.19.0, 24 and 26.
 
+> **Corrected on 2026-12-23.** The file held `26`, and *a recent 26* below was 26.15.0: `setup-node` takes
+> the release the runner has cached where that satisfies what it is asked for, and looks for no newer one.
+> So CI built and tested, and the next release would have run, on the Node the image had been moved off the
+> same day this was decided. The file now holds `^26.15.1`, and `compatibility.json` asks for the same in
+> place of `26`: the least release taken, any later 26, and never 27. `compatibility.test.ts`, "and CI asks
+> for no Node a release with CVE-2026-143945 would satisfy, and names the least it takes", refuses a file
+> that names a major alone, and a range of either that lets a flawed release through; watched failing on
+> `26` in each and on `^26.15.0`. *Verified by* above says the file names the image's major; it names a range
+> the image's release has to satisfy.
+>
+> **The least release does not move by itself.** The next 26 that has to be taken is raised by hand in both
+> places, with the image's. `check-latest`, by which `setup-node` asks for the newest at every run, would
+> have moved by itself and was not taken: the file would still say `26`, which a test cannot tell from what
+> went wrong, and a step that lost the option would be back on the runner's release with nothing failing.
+> Neither keeps a Node that is new that day out of the job that publishes: where the runner has no release
+> the range takes, as on this day, `setup-node` fetches the newest in its list.
+
 ## Consequences
 
 **What only `verify` tested is tested on 26 alone.** The renderers, both builders, `tiptap`, the
