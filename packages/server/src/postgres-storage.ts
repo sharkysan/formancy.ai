@@ -10,6 +10,9 @@ import { examplesStorage } from './postgres-examples.js'
 import { identitiesStorage } from './postgres-identities.js'
 import { refuseAPoolNotAtReadCommitted } from './isolation.js'
 
+/** Over 65,536 rows as quick as 60,000, in far shorter statements; 1,000 took twice as long (measured 2026-12-23). */
+const ROWS_DELETED_AT_ONCE = 5_000
+
 /**
  * The Storage port over Postgres — the mirror of server-core's in-memory one.
  *
@@ -409,9 +412,12 @@ export function createPostgresStorage(sql: postgres.Sql): Storage {
     },
 
     async deleteFiles(ids) {
-      if (ids.length === 0) return
-      // Only a file a pass took: one claimed, named here by mistake, keeps its row.
-      await db.delete(files).where(and(inArray(files.id, [...ids]), eq(files.state, 'collecting')))
+      // Each id is a parameter, and the driver sends fewer than 65,534 in a query. A batch commits
+      // alone: what a pass cut off here leaves is still `collecting`, for the next. Only a file a
+      // pass took: one claimed, named here by mistake, keeps its row.
+      for (let from = 0; from < ids.length; from += ROWS_DELETED_AT_ONCE) {
+        await db.delete(files).where(and(inArray(files.id, ids.slice(from, from + ROWS_DELETED_AT_ONCE)), eq(files.state, 'collecting')))
+      }
     },
 
     async webhooksForForm(formId) {

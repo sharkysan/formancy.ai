@@ -423,6 +423,17 @@ response naming one it has taken is refused `422` rather than accepted
 ([0270](../decisions/0270-the-collector-takes-a-file-before-it-removes-its-bytes.md); SAFETY-ANALYSIS
 B10).
 
+**In the same releases, `0.2.0` through `0.15.0`, that window never closes after a pass over 65,534
+files or more.** The delete names every file of the pass as a parameter, and the driver sends fewer than
+65,534 in a query, so it fails once the bytes are gone. Every row stays as it was, `stored` where the
+file's bytes had arrived, every later pass fails the same way, and a submission naming one that is
+`stored`, at any time after, is answered `201` and has lost it. Reproduced on PostgreSQL on 2026-12-23 with `0.15.0`'s two statements, the read and the
+delete, under a later collector and submission route, not on the release itself; the delete and the claim
+are the same in each earlier release, read from its code. In `0.16.0` and `0.16.1` the same delete fails
+from 65,533 files on, and there no submission can claim a file the pass took: what stays is each row, with
+the name the file was offered under. Fixed in the release after `0.16.1`, which deletes in batches
+(SAFETY-ANALYSIS B10).
+
 **`@formancy/server` from `0.2.0` through `0.15.0` collects the files a saved draft names a day after
 they were uploaded.** The collector takes every file nobody has claimed a day after its offer,
 whatever a saved draft names, so a draft resumed after that shows its files and its response is
@@ -698,11 +709,11 @@ since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
   request reaches it. A host that makes its own pool for `createPostgresStorage` answers for its own calls.
 - **A query the driver cannot build, on a connection with another running, leaves that connection one
   answer behind**: the running one is rejected in its place, and a later one is given the rows of the
-  one after it, without an error, or waits for ever. Fixed in 3.4.10. One statement of the server is
-  known to do it, the file collector's delete where a pass took 65,533 files or more
-  ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and only while each of the pool's ten connections is in
-  use and one runs a statement without parameters, as listing the forms or the webhooks does. Measured on
-  2026-12-23 with the server's storage and collector over 3.4.9 and 3.4.11, against a stand-in that
+  one after it, without an error, or waits for ever. Fixed in 3.4.10. One statement of the server in
+  those images is known to do it, the file collector's delete where a pass took 65,533 files or more,
+  65,534 through `0.15.0`, which the release after `0.16.1` no longer sends
+  ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and only while each of the pool's ten connections is in use and one runs a statement without parameters, as
+  listing the forms or the webhooks does. Measured on 2026-12-23 with the server's storage and collector over 3.4.9 and 3.4.11, against a stand-in that
   speaks PostgreSQL's protocol; not on PostgreSQL.
 
 `@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;

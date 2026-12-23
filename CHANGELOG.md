@@ -10,14 +10,25 @@ later.
 
 ## Unreleased
 
+- **Fixed: the file collector deletes the rows of the files it took, however many they are.** They went
+  in one statement with a parameter a file, and the driver sends fewer than 65,534 in a query. A pass over
+  about that many files or more removed their bytes and none of their rows, and every later pass took the
+  same files again and failed the same way. In `0.16.0` and `0.16.1` no response lost a file by it, since
+  none can claim a file a pass took: what stayed were the rows, with the names the files were offered under,
+  and one client can get there on a public form that takes files. From `0.2.0` through `0.15.0` such a file
+  could still be claimed, and a response naming it was accepted without it. The rows now go 5,000 at a
+  time, and what an earlier release left goes with the first pass in which the store refuses nothing; until
+  then, coming from `0.15.0` or earlier, a response can still name such a file
+  ([SAFETY-ANALYSIS](docs/regulatory/SAFETY-ANALYSIS.md) B10). A `Storage` of your own whose `deleteFiles`
+  names every file in one statement needs the same.
 - **Changed: `@formancy/server` asks for postgres.js `^3.4.11`, and its image carries it, for two fixes
   no advisory names.** Before 3.4.11 an object with an array under `raw`, handed to `sql(value)`, was
   taken for the text of a query, so a request's JSON could be SQL. The server makes no such call in any
   release, so it was not open to this; a host that shares its driver with the server gets the fix. And
   before 3.4.10 a query the driver could not build left a busy connection one answer behind, so that a
   later query was given another's rows or waited for ever: the file collector's delete could do it, on a pass
-  over 65,533 files or more. Such a pass now fails by itself and says so in the log, and still deletes no
-  row. The driver stays on 3, which is still maintained: 4 is a rewrite first released on 2026-10-29.
+  too large for one query (the entry above). The driver stays on 3, which is still maintained: 4 is a
+  rewrite first released on 2026-10-29.
 - **Changed: the release runs five of its third-party actions at their newest major**, four of them on
   Node 24 rather than the Node 20 GitHub removed, and names the Cosign that signs, 2.6.6, where a new installer would
   have brought Cosign 3. What a reader runs to verify a release stays the same
