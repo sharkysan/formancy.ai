@@ -2153,16 +2153,22 @@ start, that bytes sent for a taken file are refused as for a missing one, and th
 leaves a claimed row; and by `claim-race.test.ts` and `uploads.test.ts` against the in-memory
 storage.
 
-*Residual:* **a pass that took 65,533 files or more deletes no row, and neither does any after it.**
-The delete names each file as a parameter, and the driver sends fewer than 65,534 in one query, so it
-fails after the bytes are gone, and the next pass takes the same files again and fails the same way.
-No response loses a file by it: every file it took was unclaimed, and none can be claimed. What stays is each row, with
-the name the file was offered under, and a pass that grows. Offering a file makes such a row, on a
-public form without a login, thirty a minute from one client by default, so a flood over a day can
-reach it. Each such pass writes `collector.failed` to the log — save over postgres.js 3.4.9, which the
-images through `0.16.1` carry, where it can stop without a line and no pass follow, and put another
-query's rows in an answer ([SOUP-DECLARATION](SOUP-DECLARATION.md), *Known anomalies*). Measured on 2026-12-23 against
-a stand-in for PostgreSQL; no case here holds it.
+*Constraint:* a pass deletes the rows of the files it took five thousand at a time, however many it
+took. Not this hazard as its title has it — every file such a pass took was unclaimed, and none could be
+claimed, so no response lost one — but the same collector. Through `0.16.1` the delete named every file
+of the pass in one statement, a parameter each, and the driver sends fewer than 65,534 in one query. A
+pass that took 65,533 files or more failed there, after their bytes were gone; no row was deleted, and
+every later pass took the same files again and failed the same way, for ever. What stayed was each row,
+with the name the file was offered under. A pass takes what came of age since the one before, fifteen
+minutes earlier, and one client offers thirty files a minute at most by default, 450 between two passes:
+a flood from many clients at once could reach it, and so could passes that failed for long enough, as
+while a store refuses, since the next takes all of theirs again. Each such pass wrote `collector.failed` to the
+log — save over postgres.js 3.4.9, which the images through `0.16.1` carry, where it could stop without a
+line and no pass follow, and put another query's rows in an answer
+([SOUP-DECLARATION](SOUP-DECLARATION.md), *Known anomalies*). Each batch commits alone, so a pass cut off
+between two leaves the rest `collecting`, for the next; and the rows an earlier release left are taken
+and deleted by the first pass of a later one. Held by `server.integration.test.ts` on real PostgreSQL, a
+pass over 65,536 files, observed failing before the change.
 
 *Constraint, added with 0271:* **a saved draft holds the files it names.** Not this hazard as its
 title has it — the response was refused, never accepted without its file — but the same collector,

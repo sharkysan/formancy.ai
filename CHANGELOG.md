@@ -10,14 +10,20 @@ later.
 
 ## Unreleased
 
+- **Fixed: the file collector deletes the rows of the files it took, however many they are.** They went
+  in one statement with a parameter a file, which the driver refuses from 65,533 files on: the bytes were
+  gone, no row was, and every later pass took the same files again and failed the same way. No response
+  lost a file by it, but the names those files were offered under stayed. A flood of offers from many
+  clients could reach it, or a store that refused every pass for long enough. They now go 5,000 at a time, and the
+  first pass after the upgrade deletes what such a pass left.
 - **Changed: `@formancy/server` asks for postgres.js `^3.4.11`, and its image carries it, for two fixes
   no advisory names.** Before 3.4.11 an object with an array under `raw`, handed to `sql(value)`, was
   taken for the text of a query, so a request's JSON could be SQL. The server makes no such call in any
   release, so it was not open to this; a host that shares its driver with the server gets the fix. And
   before 3.4.10 a query the driver could not build left a busy connection one answer behind, so that a
   later query was given another's rows or waited for ever: the file collector's delete could do it, on a pass
-  over 65,533 files or more. Such a pass now fails by itself and says so in the log, and still deletes no
-  row. The driver stays on 3, which is still maintained: 4 is a rewrite first released on 2026-10-29.
+  over 65,533 files or more (the entry above). The driver stays on 3, which is still maintained: 4 is a
+  rewrite first released on 2026-10-29.
 - **Changed: the release runs five of its third-party actions at their newest major**, four of them on
   Node 24 rather than the Node 20 GitHub removed, and names the Cosign that signs, 2.6.6, where a new installer would
   have brought Cosign 3. What a reader runs to verify a release stays the same

@@ -698,11 +698,11 @@ since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
   request reaches it. A host that makes its own pool for `createPostgresStorage` answers for its own calls.
 - **A query the driver cannot build, on a connection with another running, leaves that connection one
   answer behind**: the running one is rejected in its place, and a later one is given the rows of the
-  one after it, without an error, or waits for ever. Fixed in 3.4.10. One statement of the server is
-  known to do it, the file collector's delete where a pass took 65,533 files or more
-  ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and only while each of the pool's ten connections is in
-  use and one runs a statement without parameters, as listing the forms or the webhooks does. Measured on
-  2026-12-23 with the server's storage and collector over 3.4.9 and 3.4.11, against a stand-in that
+  one after it, without an error, or waits for ever. Fixed in 3.4.10. One statement of the server in
+  those images is known to do it, the file collector's delete where a pass took 65,533 files or more,
+  which the release after `0.16.1` no longer sends ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and only
+  while each of the pool's ten connections is in use and one runs a statement without parameters, as
+  listing the forms or the webhooks does. Measured on 2026-12-23 with the server's storage and collector over 3.4.9 and 3.4.11, against a stand-in that
   speaks PostgreSQL's protocol; not on PostgreSQL.
 
 `@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;

@@ -11,6 +11,7 @@ import { solveChallenge } from '@formancy/server-core'
 import type { ScanVerdict, Storage } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
 import { SESSIONS_AT_READ_COMMITTED } from './isolation.js'
+import { collectFiles } from './file-collector.js'
 import { createPostgresStorage } from './postgres-storage.js'
 import type { FileStore } from './file-store.js'
 import { DEFAULT_MAX_FILE_BYTES, LARGEST_MAX_FILE_BYTES } from './upload-settings.js'
@@ -1285,6 +1286,30 @@ describe('uploaded files', () => {
     const rows = await sql`SELECT state FROM files WHERE id = ${file['id'] as string}`
     expect(rows[0]?.['state']).toBe('claimed')
   })
+
+  test('a pass over more files than one query can name deletes the row of every one', async () => {
+    // PostgreSQL counts a query's parameters in sixteen bits. The rows went in one statement with a
+    // parameter a file, so past that the driver refused it after the bytes were gone, and every
+    // later pass took the same files again and was refused again: rows, and the names people gave
+    // their files, kept for ever. A flood of offers from many clients gets there, as does a store
+    // that refused every pass for long enough.
+    const files = 2 ** 16
+    await sql`
+      INSERT INTO files (id, form_id, name, size, content_type, storage_key, created_at)
+      SELECT gen_random_uuid(), forms.id, 'flood.pdf', 1, 'application/pdf', 'flood/' || n, now() - interval '25 hours'
+      FROM forms, generate_series(1, ${files}::integer) AS n
+      WHERE forms.path = 'claim'`
+    const left = async () => (await sql`SELECT count(*)::integer AS rows FROM files WHERE name = 'flood.pdf'`)[0]?.['rows']
+    expect(await left()).toBe(files)
+
+    // The code alone: the message is the query, with every one of its parameters.
+    const refused = await collectFiles(createPostgresStorage(sql), fileStore, new Date(), 24).then(
+      () => undefined,
+      (error: { cause?: { code?: string } }) => error.cause?.code ?? 'refused',
+    )
+
+    expect({ refused, left: await left() }).toEqual({ refused: undefined, left: 0 })
+  }, 60_000)
 
   test('a response with a file, sent again, is told it was sent rather than that its file is unknown', async () => {
     // The first send claimed the file. A claim checked before the token would call it unknown,

@@ -459,7 +459,10 @@ export interface Storage {
    * `FOR UPDATE SKIP LOCKED`.
    */
   takeAbandonedFiles(beforeIso: string): Promise<FileRecord[]>
-  /** Delete the rows of those of these files that are `collecting`, once their bytes are removed; no other. */
+  /**
+   * Delete the rows of those of these files that are `collecting`, once their bytes are removed; no
+   * other. However many: a pass can take more files than one statement can name.
+   */
   deleteFiles(ids: readonly string[]): Promise<void>
   webhooksForForm(formId: string): Promise<WebhookRecord[]>
   insertWebhook(record: WebhookRecord): Promise<void>
