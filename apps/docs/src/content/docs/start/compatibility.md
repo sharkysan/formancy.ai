@@ -14,7 +14,7 @@ its new bound
 | --- | --- | --- | --- |
 | React | `^19.0.0` (peer) | 19.0.0 | the newest 19 |
 | Angular | `^22.0.0` (peer) | 22.0.0 | the newest 22 |
-| Node.js | `>=22.19.0` | 22.19.0 | 24 and 26 |
+| Node.js | `>=22.19.0` | 22.19.0 | 24, and 26 from 26.15.1 |
 
 **Angular Material** follows Angular: `@formancy/angular/material` needs `@angular/material`
 and `@angular/cdk` at the same version as Angular, and each Angular run installs them at it.
@@ -44,8 +44,10 @@ the lowest here does not reach
 that a request to the server reaches. The images of `0.15.0` and `0.16.0` have it too.
 
 The server's image runs 26.15.1, the newest 26 when it was pinned, at its digest, and the run on
-26, as setup-node resolves it, is the server's suites on that line
+26 is the server's suites on the one above or a later 26, whichever the runner has or fetches
 ([0259](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
+Until 2026-12-23 that run asked for `26` and was given what the runner had, last 26.15.0, which
+has the flaw.
 
 ## What is not tested
 

@@ -35,5 +35,7 @@ describe('the Angular form builder page', () => {
       expect(versions.getByText(testedOn(list), { exact: false })).toBeTruthy()
     }
     expect(testedOn(['22.0.0', '^22'])).toBe('22.0.0 and the newest 22')
+    // A range with a least release is not the newest of anything: "the newest 26.15.1" named one release.
+    expect(testedOn(['22.19.0', '24', '^26.15.1'])).toBe('22.19.0, 24, 26.15.1 or a later 26')
   })
 })
