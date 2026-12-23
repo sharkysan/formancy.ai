@@ -131,6 +131,24 @@ describe('startFileCollector', () => {
     expect(world.deletedRows).toEqual([])
   })
 
+  test('a store that refuses one file keeps the rows of those removed before it too', async () => {
+    // What a pass does, not what it should: the rows go in one call after the last file, so one
+    // refused keeps them all for the next pass, and one always refused keeps them for ever
+    // (SAFETY-ANALYSIS B10). Asserted so that lifting it is deliberate, and the analysis changed with it.
+    const world = fakes([
+      { id: 'f1', storageKey: 'k1' },
+      { id: 'f2', storageKey: 'k2' },
+    ])
+    world.failAt('k2')
+    startFileCollector(world.storage, world.store, { intervalMs: 1000 })
+
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+
+    expect(world.removed).toEqual(['k1'])
+    expect(world.deletedRows).toEqual([])
+  })
+
   test('touches nothing when there is nothing abandoned', async () => {
     // Not merely tidy: `deleteFiles([])` against a real database is a statement with an
     // empty IN list, which some drivers turn into a delete of everything. It asks, each pass.

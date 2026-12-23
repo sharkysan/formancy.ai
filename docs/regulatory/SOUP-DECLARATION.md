@@ -425,9 +425,9 @@ B10).
 
 **In the same releases, `0.2.0` through `0.15.0`, that window never closes after a pass over 65,534
 files or more.** The delete names every file of the pass as a parameter, and the driver sends fewer than
-65,534 in a query, so it fails once the bytes are gone. Every row stays, still `stored`, every later pass
-fails the same way, and a submission naming one of those files, at any time after, is answered `201` and
-has lost it. Reproduced on PostgreSQL on 2026-12-23 with `0.15.0`'s two statements, the read and the
+65,534 in a query, so it fails once the bytes are gone. Every row stays as it was, `stored` where the
+file's bytes had arrived, every later pass fails the same way, and a submission naming one that is
+`stored`, at any time after, is answered `201` and has lost it. Reproduced on PostgreSQL on 2026-12-23 with `0.15.0`'s two statements, the read and the
 delete, under a later collector and submission route, not on the release itself; the delete and the claim
 are the same in each earlier release, read from its code. In `0.16.0` and `0.16.1` the same delete fails
 from 65,533 files on, and there no submission can claim a file the pass took: what stays is each row, with

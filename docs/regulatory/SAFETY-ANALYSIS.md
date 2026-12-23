@@ -2090,9 +2090,9 @@ audit row stored, the file's row and bytes gone once the pass went on.
 A third way, in the same releases: **the files of a pass too large for one query could still be
 claimed.** The delete named every file of the pass in one statement, a parameter each, and the driver
 sends fewer than 65,534 in a query. A pass over 65,534 files or more failed there, after it had removed
-their bytes: every row stayed, still `stored`, and every later pass took the same files and failed the
-same way. A submission naming one of them, at any time after, was answered `201` without its file, whose
-bytes were gone. Reproduced on 2026-12-23 on real PostgreSQL with `0.15.0`'s read and delete under a later
+their bytes: every row stayed as it was, `stored` where the file's bytes had arrived, and every later pass
+took the same files and failed the same way. A submission naming one that was `stored`, at any time after,
+was answered `201` without its file, whose bytes were gone. Reproduced on 2026-12-23 on real PostgreSQL with `0.15.0`'s read and delete under a later
 collector and submission route, not on the release itself; the delete and the claim are the same in each
 earlier release, read from its code.
 
@@ -2169,9 +2169,12 @@ after it. No response lost a file by it there, since none can claim a file a pas
 each row, with the name the file was offered under. One client can reach that number on a public form
 that takes files: a pass takes at once every file that came of age, or that a draft let go of a day
 before, since the last pass that finished; an address may offer thirty files a minute by default; and
-drafts can hold the files of a day and a half and let go of them together. Measured on 2026-12-23 on real
-PostgreSQL with 66,000 files written to the table, held by twelve drafts and let go of through the routes:
-one pass took them all. Each batch commits alone, so a pass cut off between two leaves the rest
+drafts can hold the files of a little over a day and a half and let go of them together. Measured on
+2026-12-23 on real PostgreSQL with 66,000 files written to the table, held by twelve drafts and let go of
+through the routes: one take, as if a day later, took them all. A pass that failed so wrote
+`collector.failed` to the log — save over postgres.js 3.4.9, which both images carry, where it could stop without a line and no
+pass follow. There, and through `0.15.0`, it could also put another query's rows in an answer
+([SOUP-DECLARATION](SOUP-DECLARATION.md), *Known anomalies*). Each batch commits alone, so a pass cut off between two leaves the rest
 `collecting`, for the next. Held by `server.integration.test.ts` on real PostgreSQL: a pass over 65,536
 files, and a delete refused partway, which keeps what it had deleted and whose rest the next pass deletes;
 each observed failing before the change.
@@ -2179,11 +2182,14 @@ each observed failing before the change.
 *Residual:* **the rows go only once the store has removed every file of the pass.** One file it refuses
 keeps the rows of them all for the next pass, and one it always refuses keeps them for ever, with the
 bytes of the files after it, and `collector.failed` in the log at every pass. No response can claim any of
-them. What an earlier release's failed pass left goes the same way, with the first pass in which the store
-refuses nothing — except, coming from `0.15.0` or earlier, a file a saved draft names: the first start
-holds it for the draft without asking the store whether its bytes are there, so the draft's response can
-still be accepted without them. That a refusal keeps every row is held by `file-collector.test.ts`; the
-draft's file is read from the code, and no case here holds it.
+them. Held by `file-collector.test.ts`, so that lifting it is deliberate.
+
+*Residual:* **what a failed pass of an earlier release left is there until a pass takes it.** It goes with
+the first pass in which the store refuses nothing, fifteen minutes after the start at the earliest. Coming
+from `0.15.0` or earlier, a file such a pass left `stored` can be claimed until then, and the response is
+accepted without its bytes; and one a saved draft names is held for the draft by the first start, which
+does not ask the store whether its bytes are there, so the draft's response can be accepted without them
+for as long as the draft is kept. Read from the code; no case here holds it.
 
 *Constraint, added with 0271:* **a saved draft holds the files it names.** Not this hazard as its
 title has it — the response was refused, never accepted without its file — but the same collector,
