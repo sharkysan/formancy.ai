@@ -10,30 +10,25 @@ later.
 
 ## Unreleased
 
-- **Fixed: CI, and the next release, no longer run a Node with CVE-2026-143945.** `.github/node-version`
-  held `26`, for which `setup-node` takes the release the runner already has, and that was 26.15.0, so CI
-  built and tested on it after the server's image had moved to 26.15.1. The file and the run on 26 in
-  `compatibility.json` now ask for 26.15.1 or a later 26, and a test refuses a range that lets a flawed
-  release through. The release job never ran on one: `0.15.0`, `0.16.0` and `0.16.1` were released on Node
-  22.24.0. The images of `0.15.0` and `0.16.0` run 26.15.0, as `0.16.1`'s notes say.
-- **Changed, on formancy.ai: Formancy Report's product page describes 0.4.0, released on 2026-12-21, and
-  Formancy Data's names 0.7.1, released on 2026-12-23.** Report's page gains what its release brought:
-  translations and changes an AI model proposes and a person accepts, places to sign, and a form's photos
-  and drawn signature in print. Every sentence of both was read against its release, and those that said
-  more than the module does are corrected. The ones a buyer may have relied on: Report's server needs a
-  Formancy Data licence in production, as its Data provider does; Report reads Formancy Data 0.5.0; a
-  report it cannot draw as PDF/A-2b is refused; and a record of Data and its child rows are saved in one
-  transaction, which a trigger on SQL Server can end early. The daily check `product-pages.yml` had failed
-  since 2026-12-22. No `@formancy/*` package changes
-  ([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
-- **Fixed: a file the store refuses to remove no longer keeps the others from being collected.** The
-  collector's pass stopped there and deleted no row. So one file always refused, such as one in a directory
-  another user made, kept the row of every file it took, and the bytes of those each pass had not reached.
-  Through `0.15.0` a response could still name a file such a pass had removed, and was accepted without it. A
-  pass now goes past it, and leaves the rest to the next once refusals have taken a minute, as they do when an
-  object store no longer answers. The log still has one `collector.failed` for such a pass, now written when
-  it is done
-  ([0287](docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
+## 0.16.2 — 2026-12-23
+
+**A maintenance release: the server's file collector no longer leaves rows and files behind, and formancy is
+built on Node 26 with what it depends on brought up to date.** A deployment whose forms take files should
+take it; nothing in it is as urgent as `0.16.1`.
+
+- **From `0.16.1`:** set `FORMANCY_VERSION=v0.16.2` and replace the container. Nothing in the database
+  converts, no setting changes, and the spec version stays 7. The collector's first pass, fifteen minutes
+  after the start, begins on what earlier ones left.
+- **From `0.15.0` or `0.16.0`:** replace that container now, for the flaw in its Node that `0.16.1` below
+  describes, and from `0.15.0` read [`MIGRATIONS.md`](MIGRATIONS.md) first: saved drafts expire from
+  `0.16.0` on.
+- **From npm:** `@formancy/server` has the collector's fixes and asks for postgres.js `^3.4.11`.
+  `@formancy/angular` and `@formancy/builder-angular` are bundled without comments, and
+  `@formancy/code-style` asks for newer lint tools. The other packages change their number, and
+  `@formancy/server-core` a comment.
+
+What changed, the server's part first:
+
 - **Fixed: the file collector deletes the rows of the files it took, however many they are.** They went
   in one statement with a parameter a file, and the driver sends fewer than 65,534 in a query. A pass over
   about that many files or more removed their bytes and none of their rows, and every later pass took the
@@ -45,36 +40,61 @@ later.
   coming from `0.15.0` or earlier, a response can still name such a file
   ([SAFETY-ANALYSIS](docs/regulatory/SAFETY-ANALYSIS.md) B10). A `Storage` of your own whose `deleteFiles`
   names every file in one statement needs the same.
+- **Fixed: a file the store refuses to remove no longer keeps the others from being collected.** The
+  collector's pass stopped there and deleted no row. So one file always refused, such as one in a directory
+  another user made, kept the row of every file it took, and the bytes of those each pass had not reached.
+  Through `0.15.0` a response could still name a file such a pass had removed, and was accepted without it. A
+  pass now goes past it, and leaves the rest to the next once refusals have taken a minute, as they do when an
+  object store no longer answers. The log still has one `collector.failed` for such a pass, now written when
+  it is done
+  ([0287](docs/decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md)).
 - **Changed: `@formancy/server` asks for postgres.js `^3.4.11`, and its image carries it, for two fixes
   no advisory names.** Before 3.4.11 an object with an array under `raw`, handed to `sql(value)`, was
   taken for the text of a query, so a request's JSON could be SQL. The server makes no such call in any
   release, so it was not open to this; a host that shares its driver with the server gets the fix. And
   before 3.4.10 a query the driver could not build left a busy connection one answer behind, so that a
   later query was given another's rows or waited for ever: the file collector's delete could do it, on a pass
-  too large for one query (the entry above). The driver stays on 3, which is still maintained: 4 is a
+  too large for one query (the first entry). The driver stays on 3, which is still maintained: 4 is a
   rewrite first released on 2026-10-29.
-- **Changed: the release runs five of its third-party actions at their newest major**, four of them on
-  Node 24 rather than the Node 20 GitHub removed, and names the Cosign that signs, 2.6.6, where a new installer would
-  have brought Cosign 3. What a reader runs to verify a release stays the same
-  ([0286](docs/decisions/0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md)).
-- **Changed: `@formancy/code-style` asks for ESLint `^10.17.0`, Prettier `^3.10.3` and typescript-eslint
-  `^8.76.0`,** the versions its suite runs. `no-unnecessary-type-assertion` finds more in 8.76, seven
-  assertions here, so a repository that takes it may have to remove some.
 - **Changed: fifty packages formancy is built, tested and drawn with are at their latest minor or
   patch, and pnpm at 12.30.1.** pnpm before 12.10.0 can be made to write outside its store, by a
   setting this repository does not use. Seven more advisories are fixed, six on `domutils` and one on `hono`,
   by an override and in the lockfile: `domutils` is under what draws the documentation, and `hono` comes
   with the MCP SDK, whose HTTP and AWS Lambda parts `@formancy/mcp` does not load. In the server's
   image Fastify is 5.12.10, jose 6.3.1 and drizzle-orm 0.45.4, all within the ranges published.
-- **Changed: the JavaScript of `@formancy/angular` and `@formancy/builder-angular` has no JSDoc in it**,
-  about a quarter less of it, since ng-packagr 22.3 bundles them. The type declarations keep theirs,
-  which is where an editor reads it.
 - **Changed: formancy is built, tested and released on Node 26, as the server's image runs.** CI and
   the release ran 22, which ends on 2027-04-30. What a host needs does not move: Node 22.19 or newer,
   and on 26 26.15.1 or newer, tested on 22.19.0, 24 and 26. The image's next Node is offered by
   Dependabot the day after it is out rather than after a week. For a contributor: Node 26, and pnpm by
   `npm install --global --allow-scripts=pnpm pnpm`, since Node 26 ships no corepack
   ([0285](docs/decisions/0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md)).
+- **Fixed: CI and the release no longer run a Node with CVE-2026-143945.** `.github/node-version`
+  held `26`, for which `setup-node` takes the release the runner already has, and that was 26.15.0, so CI
+  built and tested on it after the server's image had moved to 26.15.1. The file and the run on 26 in
+  `compatibility.json` now ask for 26.15.1 or a later 26, and a test refuses a range that lets a flawed
+  release through. The release job never ran on one: `0.15.0`, `0.16.0` and `0.16.1` were released on Node
+  22.24.0, and this is the first released on 26. The images of `0.15.0` and `0.16.0` run 26.15.0, as
+  `0.16.1`'s notes say.
+- **Changed: the release runs five of its third-party actions at their newest major**, four of them on
+  Node 24 rather than the Node 20 GitHub removed, and names the Cosign that signs, 2.6.6, where a new installer would
+  have brought Cosign 3. What a reader runs to verify a release stays the same
+  ([0286](docs/decisions/0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md)).
+- **Changed: the JavaScript of `@formancy/angular` and `@formancy/builder-angular` has no JSDoc in it**,
+  about a quarter less of it, since ng-packagr 22.3 bundles them. The type declarations keep theirs,
+  which is where an editor reads it.
+- **Changed: `@formancy/code-style` asks for ESLint `^10.17.0`, Prettier `^3.10.3` and typescript-eslint
+  `^8.76.0`,** the versions its suite runs. `no-unnecessary-type-assertion` finds more in 8.76, seven
+  assertions here, so a repository that takes it may have to remove some.
+- **Changed, on formancy.ai: Formancy Report's product page describes 0.4.0, released on 2026-12-21, and
+  Formancy Data's names 0.7.1, released on 2026-12-23.** Report's page gains what its release brought:
+  translations and changes an AI model proposes and a person accepts, places to sign, and a form's photos
+  and drawn signature in print. Every sentence of both was read against its release, and those that said
+  more than the module does are corrected. The ones a buyer may have relied on: Report's server needs a
+  Formancy Data licence in production, as its Data provider does; Report reads Formancy Data 0.5.0; a
+  report it cannot draw as PDF/A-2b is refused; and a record of Data and its child rows are saved in one
+  transaction, which a trigger on SQL Server can end early. The daily check `product-pages.yml` had failed
+  since 2026-12-22. No `@formancy/*` package changes
+  ([0273](docs/decisions/0273-a-product-page-is-dated-by-its-own-reading-and-a-daily-check-compares-the-release-it-names-with-its-modules-latest.md)).
 
 ## 0.16.1 — 2026-12-22
 

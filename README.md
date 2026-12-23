@@ -61,7 +61,7 @@ separately in your UI and the formancy backend.
 
 ## Status
 
-> **Status: beta, version 0.16.1.** Once a version of the form format is released it is frozen,
+> **Status: beta, version 0.16.2.** Once a version of the form format is released it is frozen,
 > and later versions only add, so a form written today keeps working and its submissions keep
 > their shape ([0051](./docs/decisions/0051-spec-2-adds-types.md)). Upgrade the apps that render
 > forms before you publish forms in a newer version: an older release refuses a newer form rather

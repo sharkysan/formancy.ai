@@ -24,9 +24,9 @@ and the CycloneDX attestation before starting anything
 **The right-hand column runs from `0.2.0` onward.** The release workflow builds, pushes
 and signs the image; `v0.1.0` predates those steps, so no `v0.1.0` image exists. The file
 was written ahead of the artefact deliberately — the first release to publish an image
-should not also be the release that discovers nobody can run it. Checked 2026-12-22 by asking
+should not also be the release that discovers nobody can run it. Checked 2026-12-23 by asking
 the registry's HTTP API for each tag's manifest, the request `docker manifest inspect` makes:
-`v0.2.0` to `v0.16.0` are in the registry, `v0.1.0` and `latest` are not.
+`v0.2.0` to `v0.16.1` are in the registry, `v0.1.0` and `latest` are not.
 
 Host port **5439**, not 5432, and the reason is written in the compose file: a
 locally installed PostgreSQL on 5432 produces a silent collision that presents

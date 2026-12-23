@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.16.1`.** Everything below is true of that
+**This document describes version `0.16.2`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,7 +17,7 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.16.1`, published to npm under the `@formancy` scope |
+| Package version | `0.16.2`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
 | Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 reads and writes version 7 as 0.15.0 does, so the two read each other's documents |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
@@ -278,8 +278,8 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.16.1` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.16.1` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.16.2` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.16.2` fix, so that one still running them knows what it is upgrading away from.
 
 **The published images of `0.15.0` and `0.16.0` run Node 26.15.0, in which JSON somebody sends the
 server can corrupt its memory.** CVE-2026-143945, CVSS 9.8, in every Node 26 before 26.15.1:
@@ -431,7 +431,7 @@ file's bytes had arrived, every later pass fails the same way, and a submission 
 delete, under a later collector and submission route, not on the release itself; the delete and the claim
 are the same in each earlier release, read from its code. In `0.16.0` and `0.16.1` the same delete fails
 from 65,533 files on, and there no submission can claim a file the pass took: what stays is each row, with
-the name the file was offered under. Fixed in the release after `0.16.1`, which deletes in batches
+the name the file was offered under. Fixed in `0.16.2`, which deletes in batches
 (SAFETY-ANALYSIS B10).
 
 **One file the store refuses to remove does the same to a pass of any size, in every release from `0.2.0`
@@ -442,8 +442,8 @@ the file, is the row of every file of the pass, and the bytes of those the pass 
 are is the order PostgreSQL hands them over in, and can change between passes. Reproduced on PostgreSQL on
 2026-12-23 with `0.15.0`'s read, loop and delete under a later submission route, not on the release itself; the
 read, the delete and the claim are the same in each release from `0.2.0` through `0.15.0`, and the loop in each
-through `0.16.1`, read from their code. Fixed in the release after `0.16.1`, whose pass goes past the file; the refused file itself stays, and
-refusals that have taken a minute still end a pass
+through `0.16.1`, read from their code. Fixed in `0.16.2`, whose pass goes past the file; the refused file
+itself stays, and refusals that have taken a minute still end a pass
 ([0287](../decisions/0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md);
 SAFETY-ANALYSIS B10).
 
@@ -724,13 +724,13 @@ since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
   answer behind**: the running one is rejected in its place, and a later one is given the rows of the
   one after it, without an error, or waits for ever. Fixed in 3.4.10. One statement of the server in
   those images is known to do it, the file collector's delete where a pass took 65,533 files or more,
-  65,534 through `0.15.0`, which the release after `0.16.1` no longer sends
-  ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and only while each of the pool's ten connections is in use and one runs a statement without parameters, as
-  listing the forms or the webhooks does. Measured on 2026-12-23 with the server's storage and collector over 3.4.9 and 3.4.11, against a stand-in that
-  speaks PostgreSQL's protocol; not on PostgreSQL.
+  65,534 through `0.15.0`, which `0.16.2` no longer sends ([SAFETY-ANALYSIS](SAFETY-ANALYSIS.md) B10), and
+  only while each of the pool's ten connections is in use and one runs a statement without parameters, as
+  listing the forms or the webhooks does. Measured on 2026-12-23 with the server's storage and collector
+  over 3.4.9 and 3.4.11, against a stand-in that speaks PostgreSQL's protocol; not on PostgreSQL.
 
 `@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;
-the release after `0.16.1` asks for `^3.4.11`, and its image carries it.
+`0.16.2` asks for `^3.4.11`, and its image carries it.
 
 **Every release through `0.14.0` lets the browser and the server's replay judge one set of answers
 differently, by roads found between 2026-11-22 and 2026-12-12.** Where the two disagree, the
@@ -1474,7 +1474,28 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.16.0
+### Characterised by this document, and new since 0.16.1
+
+`0.16.2` corrects what the server's file collector leaves behind, and moves what it is built from. No
+package, route, setting, table or spec version is added or changed, and nothing stored converts. One
+published range of what the server depends on moves, `postgres` to `^3.4.11`, and the ranges
+`@formancy/code-style` asks its host for, which is no part of a form.
+
+- **The collector deletes the rows of what it removed in batches, and goes past a file the store
+  refuses** (*Known anomalies*; SAFETY-ANALYSIS B10). A pass larger than one query, or one that met a
+  file it could not remove, deleted no row, at every pass. Through `0.15.0` either could also cost an
+  accepted submission its file, which `0.16.0` closed.
+- **A removal the object store refuses hands its connection back**, where a long answer kept it until
+  the timeout.
+- **The image carries postgres.js 3.4.11** where `0.16.1`'s has 3.4.9, with two defects and no advisory
+  (*Known anomalies*), and Fastify 5.12.10, jose 6.3.1 and drizzle-orm 0.45.4, each within the range
+  published before.
+- **The release is built and tested on Node 26**, no older than 26.15.1, where `0.16.1`'s was built on
+  22.24.0. The range a host may run stays `>=22.19.0`.
+- **`@formancy/angular` and `@formancy/builder-angular` are bundled by ng-packagr 22.3**, which leaves the
+  comments out of their JavaScript. Their type declarations keep them.
+
+### Characterised by an earlier version of this document, and new in 0.16.1
 
 `0.16.1` is `0.16.0` on another Node, for a manufacturer: no package, route, setting, table or spec
 version is added or changed, no published range moves, and nothing stored converts.

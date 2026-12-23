@@ -1,6 +1,6 @@
 {
   "name": "@formancy/challenge",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "The formancy proof-of-work challenge: mint, solve and verify. Isomorphic.",
   "license": "Apache-2.0",
   "type": "module",
