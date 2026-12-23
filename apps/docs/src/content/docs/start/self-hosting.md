@@ -800,8 +800,9 @@ error that answered a request. `docker compose logs server` reads them.
   `ratelimit.sweep.failed` (the [rate limits' counter](#more-than-one-replica)), and
   `database.notice` (by `code`, at `debug`). A warning from Fastify itself is `unlisted`.
   A `collector.failed` at every pass, every fifteen minutes, is most likely a file the store
-  refuses to remove: `SELECT id, storage_key FROM files WHERE state = 'collecting'` names what is
-  left after a pass.
+  refuses to remove. Its `code`, where it has one, says why: `EACCES` is a directory the server
+  may not write. `SELECT id, storage_key FROM files WHERE state = 'collecting'` names what a pass
+  left: what it was refused, and what it did not reach.
 
 **What is never written:** a request's body, its query string, its headers —
 `Authorization`, cookies, `x-formancy-api-key`, the challenge, a draft's key, a response's

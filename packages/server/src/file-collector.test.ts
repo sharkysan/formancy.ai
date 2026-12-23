@@ -8,10 +8,10 @@ import { createServerLog } from './server-log.js'
  * The collector deletes things, and it had no test.
  *
  * What it decides — which files count as abandoned — lives in `collectAbandonedFiles`
- * and is tested there. What is left here is the order of two irreversible steps and
- * three timing properties, each of which only shows up after hours of running: a pass
- * must not overlap itself, a thrown pass must not stop the timer, and `stop()` must
- * actually stop it.
+ * and is tested there. What is left here is the order of two irreversible steps, what a
+ * file the store refuses holds back, and three timing properties, each of which only shows
+ * up after hours of running: a pass must not overlap itself, a thrown pass must not stop
+ * the timer, and `stop()` must actually stop it.
  */
 
 interface FileRow {
@@ -149,9 +149,9 @@ describe('startFileCollector', () => {
   })
 
   test('files refused at once hold nothing up, however many come first', async () => {
-    // What a limit on how many are refused would get wrong. Files left by a server that ran as
-    // another user are refused in a row, and are the oldest, so they come first in every pass: a
-    // pass that gave up after some of them would never reach a file behind them.
+    // What a limit on how many are refused would get wrong. Files in a directory another user made
+    // are all refused, at once, and PostgreSQL may hand them back before every other file: a pass
+    // that gave up after some of them would not reach one it could remove.
     const locked = Array.from({ length: 1000 }, (_, index) => ({ id: `l${String(index)}`, storageKey: `locked/${String(index)}` }))
     const world = fakes([...locked, { id: 'f1', storageKey: 'k1' }])
     const store: FileStore = {
@@ -164,16 +164,17 @@ describe('startFileCollector', () => {
     expect(world.order).toEqual(['take', 'bytes:k1', 'rows:f1'])
   })
 
-  test('a store that has gone away ends the pass once its refusals have taken a minute, and what was removed before keeps nothing', async () => {
-    // The object store answers a request nobody serves with its timeout, thirty seconds. A pass that
-    // went on through a flood would take days over it, and say nothing until it was done.
-    const world = fakes(Array.from({ length: 6 }, (_, index) => ({ id: `f${String(index)}`, storageKey: `k${String(index)}` })))
+  test('a store that stops answering ends the pass once its refusals have taken a minute, and the rows of what it removed go', async () => {
+    // The object store gives up on a request that was taken and never answered after thirty seconds. A
+    // pass that went on through a flood would take days over it, and say nothing until it was done. The
+    // minute is added up over the pass: a file removed in between does not start it again.
+    const world = fakes(Array.from({ length: 7 }, (_, index) => ({ id: `f${String(index)}`, storageKey: `k${String(index)}` })))
     const asked: string[] = []
     const store: FileStore = {
       ...world.store,
       remove: async (key) => {
         asked.push(key)
-        if (key === 'k0') return world.store.remove(key)
+        if (key === 'k0' || key === 'k2') return world.store.remove(key)
         return new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer about ${key}`)), 30_000))
       },
     }
@@ -185,8 +186,28 @@ describe('startFileCollector', () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000)
 
     expect(await pass).toEqual(new Error('no answer about k1'))
-    expect(asked).toEqual(['k0', 'k1', 'k2'])
-    expect(world.deletedRows).toEqual([['f0']])
+    expect(asked).toEqual(['k0', 'k1', 'k2', 'k3'])
+    expect(world.deletedRows).toEqual([['f0', 'f2']])
+  })
+
+  test('a slow store that refuses nothing is given all the time it takes', async () => {
+    // Only a refusal counts against the minute. A clock over the whole pass would cut one short that
+    // was getting through its files, at every pass, with nothing in the log to say so.
+    const files = Array.from({ length: 100 }, (_, index) => ({ id: `f${String(index)}`, storageKey: `k${String(index)}` }))
+    const world = fakes(files)
+    const store: FileStore = {
+      ...world.store,
+      remove: async (key) => {
+        await new Promise((resolve) => setTimeout(resolve, 5_000))
+        await world.store.remove(key)
+      },
+    }
+
+    const pass = collectFiles(world.storage, store, new Date(), 24)
+    await vi.advanceTimersByTimeAsync(files.length * 5_000)
+    await pass
+
+    expect(world.deletedRows).toEqual([files.map((file) => file.id)])
   })
 
   test('touches nothing when there is nothing abandoned', async () => {

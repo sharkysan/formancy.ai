@@ -81,16 +81,18 @@ export function startFileCollector(
 
 /**
  * How long a pass goes on being refused before it leaves the rest to the next. Time, and not how
- * many: files refused at once cost nothing, and a pass that gave up after some of them would never
- * reach the files behind; a store that has gone away costs its timeout for each, thirty seconds for
- * the object store, and a pass over a flood would say nothing for days (0287).
+ * many: files refused at once cost next to nothing, and PostgreSQL hands a pass its files in no
+ * promised order, so one that gave up after some refusals could stop before every file it might
+ * have removed. A store that takes a request and never answers costs its timeout for each, thirty
+ * seconds for the object store, and a pass over a flood would say nothing for days (0287).
  */
 const REFUSED_FOR_AT_MOST_MS = 60_000
 
 /**
  * One pass, which the timer above runs every interval: its own function so that a test can
  * run exactly one, against a real database, while another request's write is in flight. It
- * throws what the store first refused with, once it has collected everything else.
+ * throws what the store first refused with, once the rows of all it removed are deleted, or what
+ * the database threw at that.
  */
 export async function collectFiles(storage: Storage, store: FileStore, now: Date, afterHours: number): Promise<void> {
   // Taken before a byte goes, so that no submission can claim one of them from here on.

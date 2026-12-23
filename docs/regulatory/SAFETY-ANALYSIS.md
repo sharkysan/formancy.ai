@@ -2098,8 +2098,10 @@ earlier release, read from its code.
 
 **A pass that met one file the store refused did the same, at any size.** It stopped there before it had
 deleted a row, so every file it had already removed stayed `stored` without its bytes, and a submission
-naming one was answered `201` without its file, until a pass was refused nothing. Read from the code of each
-of those releases on 2026-12-23, not run.
+naming one was answered `201` without its file, until a pass was refused nothing. Reproduced on 2026-12-23
+on real PostgreSQL with `0.15.0`'s read, loop and delete under a later submission route, not on the release
+itself: the response was stored, its file `claimed`, and the download answered `404`. The loop is the same in
+each earlier release, read from its code.
 
 *Severity:* the submission was accepted with an attachment, then carried a different one, then
 none, and nothing in the submission records either change. It still names the file; the file is
@@ -2194,12 +2196,13 @@ still deletes the rows of what it removed
 Held by `file-collector.test.ts`, observed failing before the change.
 
 *Residual:* **a file the store always refuses stays, and nothing but the log says so.** Every pass that was
-refused anything writes one `collector.failed`, which names no file. A few files the store answers only with
-its timeout, thirty seconds for the object store, end a pass, so where they come first they hold back the
-others as before. No response can claim any of them.
+refused anything writes one `collector.failed`, which names no file. Two files the store answers only with
+its timeout, thirty seconds for the object store, end a pass, so where they are handed over first they hold
+back the others, and can at every pass. No response can claim any of them.
 
 *Residual:* **what a failed pass of an earlier release left is there until a pass takes it.** It goes with
-the first pass, fifteen minutes after the start, but for a file the store still refuses. Coming
+the first pass, fifteen minutes after the start, but for a file the store still refuses and any that pass
+does not reach. Coming
 from `0.15.0` or earlier, a file such a pass left `stored` can be claimed until then, and the response is
 accepted without its bytes; and one a saved draft names is held for the draft by the first start, which
 does not ask the store whether its bytes are there, so the draft's response can be accepted without them
