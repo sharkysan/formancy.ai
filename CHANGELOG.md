@@ -14,6 +14,15 @@ later.
   of yours as being for formancy, pass formancy on as it is. A fork takes a name of its own. The README and the site's
   footer say it in a sentence. Nothing changes for the code, which stays under Apache-2.0
   ([0295](docs/decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)).
+- **Changed: the admin shows a form in three places, Form, Responses and History**, where it had seven tabs. Form has the
+  ways to look at it: Build, Languages, which was "translations", Try it, which was "fill in", and JSON, which was
+  "editor". Webhooks, which are the server's and not a form's, are in the list on the left and need no form open. The bar
+  says the form's title and the version it was opened at, where it said the path and part of a hash, which History has.
+  What was called a submission there is a response
+  ([0296](docs/decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md)).
+
+- **Fixed: the admin keeps what somebody has written in a form and not published** when they open another one and come
+  back. It came back as it was published.
 
 ## 0.17.0 — 2026-12-24
 

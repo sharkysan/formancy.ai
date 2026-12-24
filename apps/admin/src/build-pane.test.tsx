@@ -50,7 +50,7 @@ const mount = (over: { source?: string } = {}) => {
 }
 
 describe('opening', () => {
-  test('a document the validator refuses sends you to the editor tab', () => {
+  test('a document the validator refuses sends you to the JSON view', () => {
     mount({ source: '{ not json' })
 
     // A session opened on an invalid document makes every later refusal
@@ -68,7 +68,7 @@ describe('opening', () => {
 })
 
 describe('the JSON follows the document', () => {
-  test('on open, so the editor tab shows what the builder built', async () => {
+  test('on open, so the JSON view shows what the builder built', async () => {
     const { onChange } = mount()
 
     await waitFor(() => expect(onChange).toHaveBeenCalled())

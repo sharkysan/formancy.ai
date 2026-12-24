@@ -423,7 +423,7 @@ relay below does exactly that.
 If you run formancy's server, it can hold the model and its key for you. Name the provider —
 `anthropic` for Claude, `openai`, or `xai` for Grok — its key and the model, and the server
 asks it ([self-hosting](/docs/start/self-hosting/#a-model-for-the-builders)). The admin then
-draws the prompt pane and gives its Translations tab the same ask. A builder page of your own
+draws the prompt pane and gives its Languages view the same ask. A builder page of your own
 asks the same route:
 
 ```ts

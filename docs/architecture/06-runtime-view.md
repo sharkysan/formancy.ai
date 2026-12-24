@@ -766,7 +766,7 @@ PublishNote draws the warnings under the version it published
 
 **The server is the host the scenarios belong to.** The panes still decide nothing about where
 they are kept ([0111](../decisions/0111-a-scenario-panel-names-what-stopped-holding.md)); the
-admin holds the list for the form's workspace, so it survives the build tab coming and going,
+admin holds the list for the form's workspace, so it survives Build coming and going,
 and saves each change whole, one save after another, so two cannot reach the server in the
 wrong order. A save that fails puts the server's list back: it is read again inside the same
 chain, and a change made on the list it replaces — queued behind the failure, or made while the

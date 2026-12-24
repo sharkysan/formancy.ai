@@ -206,14 +206,14 @@ holding only what was typed ([0125](https://github.com/sharkysan/formancy.ai/blo
 - **Form actions** beyond webhooks.
 - **OIDC / SAML.** Local users and API keys only for now.
 - ~~**A worked example of saving a partly-filled form.**~~ **Built.** The admin's
-  *fill in* tab opens the published form against the server and does the three things
+  *Try it* opens the published form against the server and does the three things
   [Drafts](/docs/concepts/drafts/) asks a host to get right: it saves two seconds after
   the typing stops rather than per keystroke, it keeps the token the server minted and
   sends it in a header, and it shows the resume notice and refuses to save a draft that
   came back read-only. Not demonstrated there: the **anonymous** submission path, since
   the admin is signed in and skips the challenge.
-- ~~**Translated form content.**~~ **Authoring is built.** The admin's *translations*
-  tab extracts every literal label into a message reference, keeping the words, and a
+- ~~**Translated form content.**~~ **Authoring is built.** The admin's *Languages*
+  extracts every literal label into a message reference, keeping the words, and a
   translator works down a table per language with untranslated messages marked rather
   than shown as their fallback. A message nothing refers to any more is listed and never
   collected ([0084](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0084-a-translation-is-authored-not-imported.md)).
