@@ -30,9 +30,9 @@ interface Manifest {
   dependencies?: Record<string, string>
 }
 
-const read = (directory: string): Manifest => JSON.parse(readFileSync(join(repo, 'packages', directory, 'package.json'), 'utf8')) as Manifest
+const read = (directory: string): Manifest => JSON.parse(readFileSync(join(repo, directory, 'package.json'), 'utf8')) as Manifest
 
-/** Every workspace package `@formancy/server` needs at runtime, transitively. */
+/** Every workspace package `from` needs, transitively and itself included, by its directory. */
 function workspaceClosure(from: string): Set<string> {
   const found = new Set<string>()
   const pending = [from]
@@ -46,7 +46,7 @@ function workspaceClosure(from: string): Set<string> {
       // `workspace:` is what makes it ours. A published dependency comes from
       // the registry and needs no COPY.
       if (!name.startsWith('@formancy/') || !range.startsWith('workspace:')) continue
-      pending.push(name.slice('@formancy/'.length))
+      pending.push(`packages/${name.slice('@formancy/'.length)}`)
     }
   }
 
@@ -56,10 +56,11 @@ function workspaceClosure(from: string): Set<string> {
 describe('the container build', () => {
   const dockerfile = readFileSync(join(repo, 'packages', 'server', 'Dockerfile'), 'utf8')
 
-  test('copies every workspace package the server depends on', () => {
-    const needed = [...workspaceClosure('server')].sort()
+  /** The server, and the admin it serves (0291), which is built in the same image. */
+  const needed = [...new Set([...workspaceClosure('packages/server'), ...workspaceClosure('apps/admin')])].sort()
 
-    const missing = needed.filter((directory) => !dockerfile.includes(`COPY packages/${directory}/ `))
+  test('copies every workspace package the server and the admin depend on', () => {
+    const missing = needed.filter((directory) => !dockerfile.includes(`COPY ${directory}/ `))
 
     // The failure this prevents is not a build error. The image builds, the
     // suite is green, and the container exits on startup with a module it
@@ -72,20 +73,29 @@ describe('the container build', () => {
     // not invalidate the dependency layer, which is most of the build time.
     // A package copied only once has lost one of those, and the symptom is
     // either a failed install or a build that is minutes slower for everyone.
-    const needed = [...workspaceClosure('server')]
-
-    const manifestless = needed.filter((directory) => !dockerfile.includes(`COPY packages/${directory}/package.json`))
+    const manifestless = needed.filter((directory) => !dockerfile.includes(`COPY ${directory}/package.json`))
 
     expect(manifestless).toEqual([])
+  })
+
+  // A COPY of what the context leaves out fails the build, in CI's container job and not before.
+  // `apps` was left out whole while the image had nothing of it.
+  test('and finds each in the build context', () => {
+    const lines = readFileSync(join(repo, '.dockerignore'), 'utf8').split(/\r?\n/)
+    const leftOut = needed.filter((directory) => {
+      const above = directory.slice(0, directory.indexOf('/'))
+      return lines.includes(directory) || lines.includes(above) || (lines.includes(`${above}/*`) && !lines.includes(`!${directory}`))
+    })
+
+    expect(leftOut).toEqual([])
   })
 
   test('the closure is actually being computed, not empty', () => {
     // A guard on the guard: a typo that made `workspaceClosure` return nothing
     // would make both tests above pass forever.
-    const needed = workspaceClosure('server')
-
-    expect(needed.has('server-core')).toBe(true)
-    expect(needed.has('spec')).toBe(true)
-    expect(needed.size).toBeGreaterThan(3)
+    expect(needed).toContain('packages/server-core')
+    expect(needed).toContain('packages/spec')
+    expect(needed).toContain('packages/builder-react')
+    expect(needed.length).toBeGreaterThan(8)
   })
 })

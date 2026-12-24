@@ -229,3 +229,19 @@ describe('what the declaration says is not implemented', () => {
     expect(listed().filter((name) => known.has(name))).toEqual([])
   })
 })
+
+/**
+ * The image carries the admin (0291), which no published package is and no row above names. What it
+ * is built of is in a sentence of its own, held to the manifest as the table is.
+ */
+test('the declaration names what the admin in the image is built of', () => {
+  const admin = JSON.parse(readFileSync(join(repo, 'apps', 'admin', 'package.json'), 'utf8')) as Manifest
+  const text = readFileSync(declaration, 'utf8')
+  const start = text.indexOf("**The server's image also carries the admin**")
+  expect(start).toBeGreaterThan(-1)
+  // The sentence that lists them, to its colon and on to its full stop's clause.
+  const listed = text.slice(start, text.indexOf('beside this repository', start))
+  const named = [...listed.matchAll(/`(@?[a-z0-9-]+(?:\/[a-z0-9-]+)? \^[0-9.]+)`/g)].map((match) => match[1]!)
+
+  expect(named.sort()).toEqual(externalDependencies(admin))
+})

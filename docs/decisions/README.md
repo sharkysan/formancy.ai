@@ -391,3 +391,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0288](0288-a-translated-text-is-reworded-in-place.md) | A translated text is reworded in place, and its other languages keep their words | accepted |
 | [0289](0289-every-command-of-a-tree-has-a-button.md) | Every command of a tree has a button, and the legend is where it stands | accepted |
 | [0290](0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md) | The validator is compiled from the schema rewritten to be checked once, and the published schema stays as it is | accepted |
+| [0291](0291-the-server-serves-the-admin.md) | The server serves the admin, at `/admin/`, unless it is told not to | accepted |

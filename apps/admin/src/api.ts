@@ -7,7 +7,7 @@ import type { SchemaError } from '@formancy/spec/validate'
 import type { StoredFile, UploadOptions } from '@formancy/react'
 
 /**
- * The admin's view of the server API, through the dev proxy (/api -> :4380).
+ * The admin's view of the API of the server it is served by.
  * Thin on purpose: the generated OpenAPI client replaces this file once
  * @fastify/swagger lands with the auth work.
  */
@@ -31,7 +31,12 @@ export interface SubmissionEntry {
   data: unknown
 }
 
-export const BASE = '/api'
+/**
+ * Where the server is, from this page (0291). Built, the page is served by the server at `/admin/`,
+ * so it is one step up, said relatively because a proxy may serve both under a path of its own. In
+ * development it is behind the proxy `vite.config.ts` sets up.
+ */
+export const BASE = import.meta.env.DEV ? '/api' : '..'
 
 /**
  * The session token, kept in sessionStorage.
@@ -398,8 +403,10 @@ export const askServerModel: AskModel = async (prompt, turn) => {
   throw new Error(typeof body.message === 'string' ? body.message : `The server could not ask its model (${String(response.status)}).`)
 }
 
-export function exportUrl(path: string): string {
-  return `${BASE}/f/${encodeURIComponent(path)}/submissions/export.csv`
+export async function fetchExport(path: string): Promise<Blob> {
+  const response = await authed(`${BASE}/f/${encodeURIComponent(path)}/submissions/export.csv`)
+  if (!response.ok) throw new Error(`GET /f/${path}/submissions/export.csv failed: ${response.status}`)
+  return response.blob()
 }
 
 /**

@@ -9,6 +9,7 @@ import { WebhooksPane } from './webhooks-pane.js'
 import { SignIn } from './sign-in.js'
 import { SubmissionAnswers } from './submission-answers.js'
 import { ResponsesSummary } from './responses-summary.js'
+import { CsvDownload } from './csv-download.js'
 import '@formancy/themes/workbench.css'
 // After the workbench, whose light defaults its --wb-* recolour: both say :root.
 import '@formancy/themes/room.css'
@@ -23,7 +24,6 @@ import { ErrorSummary, FormancyForm, FormancyProvider } from '@formancy/react'
 import {
   Unauthorized,
   currentToken,
-  exportUrl,
   fetchForm,
   fetchForms,
   fetchModel,
@@ -422,9 +422,7 @@ function SubmissionsPane({ path }: { path: string }) {
   return (
     <div className="wb-page">
       <p className="wb-page-actions">
-        <a className="wb-button" href={exportUrl(path)}>
-          Download CSV (columns unioned across versions)
-        </a>
+        <CsvDownload path={path} />
       </p>
       {summaries.map((summary) => (
         <ResponsesSummary key={summary.version} summary={summary} />

@@ -337,7 +337,9 @@ published tarballs as a consumer installs them — so it says nothing about the 
 or its system packages, and its npm versions are the ones a consumer resolved on the
 release day, not the lockfile's the image was built from: on 2026-10-21 it named fastify
 5.12.7 where the image would hold 5.12.5. A manufacturer characterising the container
-needs both layers at the image's versions; this covers the npm layer, at a consumer's.
+needs both layers at the image's versions; this covers the npm packages the server runs, at a
+consumer's, and not what the admin in the image is built of, Monaco and its DOMPurify among it. The [SOUP
+declaration](docs/regulatory/SOUP-DECLARATION.md) names those.
 Listed as debt in [§11](docs/architecture/11-risks-and-debt.md).
 
 **Nothing verifies a release after it is published.** Every check above runs

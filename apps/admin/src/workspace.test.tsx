@@ -67,6 +67,8 @@ interface Stub {
   publishConflicts?: boolean
   /** The listing pages one submission at a time (0222), where it hands both over at once. */
   pagedByOne?: boolean
+  /** The signed-in person's role does not include exporting. */
+  exportRefused?: boolean
 }
 
 function serve(stub: Stub): void {
@@ -99,6 +101,8 @@ function serve(stub: Stub): void {
       if (versionAsked === '2') return Promise.resolve(json({ version: 2, schemaHash: '2222222222222222bbbb', schema: SCHEMA }))
       if (url.includes('/versions')) return Promise.resolve(json({ versions }))
       if (url.endsWith('/summary')) return Promise.resolve(json(summary))
+      if (url.endsWith('/export.csv'))
+        return Promise.resolve(stub.exportRefused === true ? json({ error: 'forbidden' }, 403) : new Response('id,email\ns1,ada@example.ch'))
       if (url.includes('/submissions')) {
         if (stub.pagedByOne !== true) return Promise.resolve(json({ submissions, next: null }))
         return Promise.resolve(
@@ -247,10 +251,40 @@ describe('the tabs', () => {
     await user.click(await screen.findByRole('button', { name: 'submissions' }))
 
     expect(await screen.findByText('ada@example.ch', { selector: 'dd' })).toBeTruthy()
-    // The columns are unioned across schema versions, which is the whole
-    // reason the export is a server concern rather than a table dump.
-    const link = screen.getByRole('link', { name: /Download CSV/ })
-    expect(link.getAttribute('href')).toContain('contact')
+    expect(screen.getByRole('button', { name: /Download CSV/ })).toBeTruthy()
+  })
+
+  // The columns are unioned across schema versions, which is why the server writes the file. It
+  // was a link to it, and a link carries no session, so every press was a 401: the case here asked
+  // that there be a link, and there was.
+  test('the export is fetched with the session, and saved under the form’s name', async () => {
+    const saved: { name: string; text: Promise<string> }[] = []
+    let made: Blob | undefined
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (blob: Blob) => ((made = blob), 'blob:csv'), revokeObjectURL: () => undefined }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push({ name: this.download, text: made!.text() })
+    })
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+
+    await user.click(screen.getByRole('button', { name: /Download CSV/ }))
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]!.name).toBe('contact-submissions.csv')
+    expect(await saved[0]!.text).toBe('id,email\ns1,ada@example.ch')
+    expect(stub.calls.find(({ url }) => url.endsWith('/export.csv'))?.headers['authorization']).toMatch(/^Bearer /)
+    click.mockRestore()
+  })
+
+  test('and says so where it may not be fetched', async () => {
+    const stub: Stub = { calls: [], exportRefused: true }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+
+    await user.click(screen.getByRole('button', { name: /Download CSV/ }))
+
+    expect(await screen.findByText(/could not be fetched/)).toBeTruthy()
   })
 
   // The listing was every submission of the form in one reply (0222). The pane asks for a page,

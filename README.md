@@ -380,7 +380,7 @@ rather than publishing a form whose total silently stays empty
 ### Run the stack locally
 
 ```bash
-docker compose up -d                    # Postgres on :5439, API on :4380
+docker compose up -d                    # Postgres on :5439, API and admin on :4380
 ```
 
 That builds and runs the server image. It **refuses to start until you have
@@ -421,8 +421,11 @@ server — the build tab can describe a change in words and draft examples throu
 the translations tab can ask it for what a language is missing, and each says which
 provider and model a request goes to before anybody asks
 ([0165](./docs/decisions/0165-a-deployments-model-is-asked-through-its-server.md)).
-From a checkout, `pnpm --filter @formancy/admin dev` serves it on `:4382`,
-proxying `/api` to the server.
+The server serves it at `/admin/`, so with the stack above it is at
+`http://localhost:4380/admin/`; `FORMANCY_ADMIN=off` serves none
+([0291](./docs/decisions/0291-the-server-serves-the-admin.md)). To work on it from a
+checkout, `pnpm --filter @formancy/admin dev` serves it on `:4382`, proxying `/api` to
+the server.
 
 ## How it fits your stack
 

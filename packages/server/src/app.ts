@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { fileRoutes } from './routes/files.js'
 import { publishRoutes } from './routes/publish.js'
 import { accessRoutes } from './routes/access.js'
+import { adminRoutes } from './routes/admin.js'
 import { exampleRoutes } from './routes/examples.js'
 import { deliveryRoutes } from './routes/deliveries.js'
 import { draftRoutes } from './routes/drafts.js'
@@ -158,6 +159,11 @@ export interface AppOptions {
    * that `request.ip` is only as good as `trustProxy` (A18).
    */
   senderRoles?: SenderRoles
+  /**
+   * The admin's build, served at `/admin/` for a browser to open (0291). Absent, there is none. The
+   * container image carries one and `main.ts` finds it; this package does not.
+   */
+  adminDirectory?: string
 }
 
 /**
@@ -188,6 +194,11 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   // with a NUL character in it, which nothing here can keep, is refused as malformed (0173).
   withholdServerErrors(app)
   refuseNulCharacters(app)
+  // What the type of an answer says is what it is. The admin's page may run scripts of this server
+  // (0291), and nothing it answers beside them may be taken for one.
+  app.addHook('onRequest', async (_request, reply) => {
+    reply.header('x-content-type-options', 'nosniff')
+  })
 
   const maxFileBytes = checkedMaxFileBytes(options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES, 'maxFileBytes')
   const draftLifetimeDays = options.draftLifetimeDays === undefined ? undefined : checkedDraftLifetimeDays(options.draftLifetimeDays, 'draftLifetimeDays')
@@ -463,6 +474,8 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   // Offering a file, receiving its bytes and serving it back: a route family of
   // their own, which is the seam this file's size budget names.
   await app.register(fileRoutes, { deps, fileStore, maxFileBytes, limit: submissionLimit, actorOf })
+
+  if (options.adminDirectory !== undefined) await app.register(adminRoutes, { directory: options.adminDirectory })
 
   return app
 }

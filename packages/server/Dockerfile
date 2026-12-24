@@ -33,14 +33,19 @@ COPY packages/core/package.json          packages/core/
 COPY packages/builder-core/package.json  packages/builder-core/
 COPY packages/server-core/package.json   packages/server-core/
 COPY packages/server/package.json        packages/server/
+# What the admin is built from beside those (0291).
+COPY packages/themes/package.json        packages/themes/
+COPY packages/react/package.json         packages/react/
+COPY packages/builder-react/package.json packages/builder-react/
+COPY apps/admin/package.json             apps/admin/
 
 # --ignore-scripts: nothing in the server's dependency graph needs a postinstall
 # to function, and a build that runs arbitrary install scripts from the network
 # is a supply-chain surface for no benefit here.
 RUN pnpm install --frozen-lockfile --ignore-scripts \
-      --filter @formancy/server... --filter .
+      --filter @formancy/server... --filter @formancy/admin... --filter .
 
-COPY LICENSE NOTICE tsconfig.base.json ./
+COPY LICENSE NOTICE tsconfig.base.json monaco-from-this-site.ts ./
 COPY scripts/ scripts/
 COPY packages/spec/        packages/spec/
 COPY packages/challenge/   packages/challenge/
@@ -50,8 +55,12 @@ COPY packages/core/        packages/core/
 COPY packages/builder-core/ packages/builder-core/
 COPY packages/server-core/ packages/server-core/
 COPY packages/server/      packages/server/
+COPY packages/themes/      packages/themes/
+COPY packages/react/       packages/react/
+COPY packages/builder-react/ packages/builder-react/
+COPY apps/admin/           apps/admin/
 
-RUN pnpm --filter @formancy/server... build
+RUN pnpm --filter @formancy/server... --filter @formancy/admin... build
 
 # `pnpm deploy` resolves the workspace links into a self-contained tree, so the
 # runtime stage needs neither pnpm nor the rest of the repository.
@@ -65,6 +74,8 @@ WORKDIR /app
 # Nothing here needs to write to its own filesystem, and nothing needs root.
 # node:alpine already provides an unprivileged `node` user.
 COPY --from=build --chown=node:node /app /app
+# The admin, which main.ts serves at /admin/ from beside dist unless FORMANCY_ADMIN is off (0291).
+COPY --from=build --chown=node:node /repo/apps/admin/dist /app/admin
 
 USER node
 

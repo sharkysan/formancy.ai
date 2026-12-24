@@ -1,0 +1,142 @@
+/**
+ * The admin as somebody meets it: opened from the server it talks to, signed in to and used (0291).
+ *
+ * The gate's other pages are formancy.ai's and need no server. This one needs one, so it starts the
+ * server's own app over a store in memory, with the admin that `pnpm build` made, and goes the way
+ * of a first hour: `/admin`, a login, a form published, the JSON editor, a response, its CSV.
+ *
+ * Three things only a browser says. That the page's policy refuses nothing the admin needs: Monaco
+ * writes its own styles and starts workers from `blob:` addresses, and a policy that stops one
+ * draws an editor that is merely wrong. That no other host is asked for anything (0154). And that
+ * what needs the session has it: the CSV was a link, which carries none, and every press was a 401
+ * that the admin's own tests never saw, since they asked only that there be a link.
+ */
+
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const WHO = { email: 'admin@example.com', password: 'only-for-this-run-0291' }
+
+export async function checkAdmin(browser, check) {
+  console.log('\nthe admin, served by the server — 1440×900')
+  const { createApp } = await import('../packages/server/dist/index.mjs')
+  const { createMemoryStorage } = await import('../packages/server-core/dist/index.mjs')
+  const app = await createApp(createMemoryStorage(), {
+    authSecret: 'a-signing-key-for-this-run-alone-0291',
+    bootstrapAdmin: WHO,
+    adminDirectory: join(ROOT, 'apps', 'admin', 'dist'),
+  })
+  const origin = await app.listen({ port: 0, host: '127.0.0.1' })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  page.setDefaultTimeout(15_000)
+
+  const elsewhere = new Set()
+  const refused = []
+  const broken = []
+  page.on('request', (request) => {
+    const { protocol, origin: asked } = new URL(request.url())
+    if (protocol.startsWith('http') && asked !== origin) elsewhere.add(asked)
+  })
+  // Chromium says a refusal on the console, a worker's included.
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) refused.push(message.text().slice(0, 200))
+  })
+  page.on('pageerror', (error) => broken.push(error.message))
+
+  /** One step of the hour, whose failure is a sentence rather than the end of the run. */
+  const step = async (name, go) => {
+    try {
+      check(name, (await go()) ?? null)
+    } catch (error) {
+      check(name, String(error?.message ?? error).split('\n')[0])
+    }
+  }
+
+  try {
+    await step('opens at /admin, typed without its slash', async () => {
+      await page.goto(`${origin}/admin`)
+      await page.getByLabel(/email/i).waitFor()
+      return new URL(page.url()).pathname === '/admin/' ? null : `it stands at ${page.url()}`
+    })
+    await step('signs in', async () => {
+      await page.getByLabel(/email/i).fill(WHO.email)
+      await page.getByLabel(/password/i).fill(WHO.password)
+      await page.getByRole('button', { name: /sign in/i }).click()
+      await page.getByText('No form open').waitFor()
+    })
+    await step('publishes a form', async () => {
+      await page.getByLabel(/New form path/).fill('contact')
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: 'Publish', exact: true }).click()
+      await page.locator('.wb-published[data-published="true"]').waitFor()
+    })
+    await step('draws the JSON editor, with its colours, which its worker and its styles bring', async () => {
+      await page.getByRole('button', { name: 'editor', exact: true }).click()
+      await page.locator('.monaco-editor .view-line').first().waitFor()
+      // The editor draws its text at once and colours it when its language has loaded.
+      await page.waitForFunction(
+        () => new Set([...document.querySelectorAll('.monaco-editor .view-line span span')].map((run) => getComputedStyle(run).color)).size > 2,
+      )
+    })
+    await step('takes a response, and lists it', async () => {
+      await page.getByRole('button', { name: 'fill in', exact: true }).click()
+      await page
+        .getByLabel(/^Email/)
+        .first()
+        .fill('ada@example.com')
+      const kept = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/submissions'))
+      await page
+        .getByRole('button', { name: /^(submit|send)/i })
+        .first()
+        .click()
+      if ((await kept).status() !== 201) return `the server answered ${String((await kept).status())}`
+      await page.getByRole('button', { name: 'submissions', exact: true }).click()
+      await page.getByText('ada@example.com').first().waitFor()
+    })
+    await step('saves the answers as CSV', async () => {
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download CSV/ }).click()])
+      const chunks = []
+      for await (const chunk of await download.createReadStream()) chunks.push(chunk)
+      const csv = Buffer.concat(chunks).toString('utf8')
+      return csv.includes('ada@example.com') ? null : `the file reads ${JSON.stringify(csv.slice(0, 80))}`
+    })
+
+    await step('carries the licence of everything it is built of', async () => {
+      const { dependencies } = JSON.parse(readFileSync(join(ROOT, 'apps', 'admin', 'package.json'), 'utf8'))
+      const text = async (name) => {
+        const answer = await fetch(`${origin}/admin/${name}`)
+        return answer.ok ? answer.text() : ''
+      }
+      const scripts = await text('licences.txt')
+      const faces = await text('licences-of-the-faces.txt')
+      const missing = Object.keys(dependencies)
+        // Ours is the repository's, and Monaco is copied whole, with its own beside it.
+        .filter((name) => !name.startsWith('@formancy/') && name !== 'monaco-editor')
+        .filter((name) => !`${scripts}\n${faces}`.includes(name))
+      if (!/Permission is hereby granted/.test(scripts) || !/SIL OPEN FONT LICENSE/i.test(faces)) return 'the texts are not there'
+      return missing.length === 0 ? null : `nothing about ${missing.join(', ')}`
+    })
+
+    check('and asked no other host for anything', elsewhere.size === 0 ? null : [...elsewhere].join(', '))
+    check('its policy refused nothing the admin needs', refused.length === 0 ? null : [...new Set(refused)].slice(0, 3).join(' | '))
+    check('and no script failed', broken.length === 0 ? null : broken.slice(0, 3).join(' | '))
+
+    // The policy is what stands between a form's own words and the session. That it was heard to
+    // refuse nothing says little unless it would be heard refusing something.
+    const ran = await page.evaluate(() => {
+      const script = document.createElement('script')
+      script.textContent = 'window.ranInline = true'
+      document.body.append(script)
+      return window.ranInline === true
+    })
+    await page.waitForTimeout(100)
+    check('a script written into the page does not run', ran ? 'it ran' : null)
+    check('and its refusal is heard here', refused.length > 0 ? null : 'nothing was said of it')
+  } finally {
+    await context.close()
+    await app.close()
+  }
+}
