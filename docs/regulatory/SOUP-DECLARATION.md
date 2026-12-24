@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.16.2`.** Everything below is true of that
+**This document describes version `0.17.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.16.2`, published to npm under the `@formancy` scope |
+| Package version | `0.17.0`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.16.2 read and write version 7 as 0.15.0 does, so the four read each other's documents |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.17.0 read and write version 7 as 0.15.0 does, so the five read each other's documents |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -141,7 +141,7 @@ product renders forms and validates them, without the server or the rich-text
 editor, is assessing `ajv`, `@noble/hashes`, `uqr` and `@marcbachmann/cel-js` and
 nothing else.
 
-**The server's image also carries the admin**, from the release after `0.16.2` on, and with it what the
+**The server's image also carries the admin**, from `0.17.0` on, and with it what the
 admin's page is built of: `@fontsource-variable/archivo ^5.3.0`, `@fontsource/ibm-plex-mono ^5.3.0`,
 `@fontsource/ibm-plex-sans ^5.3.0`, `@monaco-editor/react ^4.7.0`, `monaco-editor ^0.58.0`, `react ^19.3.0`
 and `react-dom ^19.3.0`, beside this repository's own packages and theirs. It runs in the browser of
@@ -292,8 +292,8 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.16.2` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.16.2` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.17.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.17.0` fix, so that one still running them knows what it is upgrading away from.
 
 **The published images of `0.15.0` and `0.16.0` run Node 26.15.0, in which JSON somebody sends the
 server can corrupt its memory.** CVE-2026-143945, CVSS 9.8, in every Node 26 before 26.15.1:
@@ -318,7 +318,7 @@ since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
 assessed. `0.15.0`'s image has them, on Node 26.15.0, and has the flaw above in their place; a
-host on an earlier image takes `0.16.2`, or builds the image from its checkout with the newer base
+host on an earlier image takes `0.17.0`, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -736,7 +736,7 @@ Read from the advisories and the server's code, not run:
   something: GHSA-xf8g-mcp2-r5vm, CVE-2026-133326, high. The server's one such hook waits for nothing, so it
   is not reached as far as reading shows.
 
-Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.16.2`.
+Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.17.0`.
 What else those images install was not asked for in this way.
 
 **Every published image through `0.16.0` carries semver 7.8.5, a release with a published
@@ -787,6 +787,75 @@ since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
 
 `@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;
 `0.16.2` asks for `^3.4.11`, and its image carries it.
+
+**Every release through `0.16.2` can take a server minutes to check a small form.** From `0.2.0` the time grows
+about threefold with each level an arrangement is nested: a valid form of 792 bytes, 17 levels deep, took 68 seconds,
+and one of 426 bytes with a mistake 8 levels deep 66. In every release it also grows with the square of the
+mistakes in a form. The server checks a form somebody publishes in the thread that answers everybody else, so
+whoever may publish can stop it; nobody else can. A host that calls `validateSchema` on a document from elsewhere
+is open to it in the same way. Measured on 2026-12-24: the two forms on the source of `0.16.2`, and one form nested
+12 deep on the published packages of `0.2.0`, `0.3.0`, `0.5.0`, `0.10.0`, `0.14.0`, `0.15.0` and `0.16.2`, 258 to 276 ms in
+each and under 1 ms in `0.1.0`. Fixed in `0.17.0` for these causes and not in general (below). Hazard D3, and
+[0290](../decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md).
+
+**From `0.2.0` through `0.16.2` a respondent who comes back to a changed form is told that questions are gone which
+are not.** `ResumeNotice` in React and `formancy-resume-notice` in Angular name every change between the two versions,
+a new question among them and from `0.4.0` a reworded one, by its path in the schema, as a question no longer on the form
+whose answer is kept. Read from each release's code. A host that draws a notice of its own is not affected. Fixed
+in `0.17.0`. Hazard B2, and
+[0293](../decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md).
+
+**A saved draft whose form is published again can lose an answer, or bring it back under another question, in every
+release through `0.16.2`.** Each of these was run on 2026-12-24 on the published packages of `0.1.0` to `0.10.0`, `0.14.0`,
+`0.15.0` and `0.16.2`, with the storage in memory and from the publish to the stored response.
+
+- **One question is deleted and another renamed to its key**, with the rename declared: the draft comes back with the
+  deleted one's answer under the other. The response is stored that way, and nothing in it says so. The renamed
+  one's own answer is under `__orphaned`.
+- **A question becomes a group or a list, or a list becomes a group**: the answer stands under the key until somebody
+  types in the group or adds a row, and is replaced then. Under a list that starts with rows (`minItems`) it is replaced
+  as the form opens, with nothing touched. The response is stored without it, and nothing says so.
+- **A question is renamed in one version and again in a later one**, as a builder declares it: a draft from between comes
+  back with the box empty and the answer under `__orphaned`.
+- **A group is renamed, and the form is published once more for any reason**: a draft from between loses the answers in
+  the group to `__orphaned` in the same way.
+- **A page is still open on the old version when a rename is published, and saves**: the answer is stored under the old
+  key, which no field reads.
+- **A column of a repeater is renamed**: its answers stay under the old key in every row, and are stored there. A removed
+  column's stay there too, where every other removed field's move to `__orphaned`.
+- **An answer is kept aside under a path that holds one already**, a field removed, brought back, answered and removed
+  again: the second replaces the first.
+
+**From `0.8.0` through `0.16.2` an answer that does not fit what its question became stops the form as well.** Where the
+question became text on the form, the answer is dropped when the form is sent. Where it became a group, a list or a type
+the answer does not fit, the form is refused with `type`, `shape` or `option` until the person answers there, mostly
+over a box both renderers draw empty; but for a list that starts with rows, where the answer is gone by then. `0.1.0` to
+`0.7.0` store a text under a number or a group as it stood, and `0.1.0` to `0.5.0` under a list too, which `0.6.0` and
+`0.7.0` refuse. Run on the same releases.
+
+A response stored in any of these ways stays as it is, and nothing finds it for the operator. Fixed in `0.17.0`, but for
+what is listed below as found while making it. Hazards B1 and B2, and
+[0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md).
+
+**From `0.2.0` through `0.16.2` the builders' property panels take a form's translations away.** A text held as a reference
+to its translations was drawn as an empty box, and what was typed there replaced it in every language, so a
+reader of each other one is asked in the author's. The document is valid and nothing names what it cost. `0.2.0`
+has the React builder alone; read from its code and run on the source of `0.16.2`. The lost words stay in the
+document under `i18n.messages`. Fixed in `0.17.0`, which does not mend a form edited before. Hazard D9, and
+[0288](../decisions/0288-a-translated-text-is-reworded-in-place.md).
+
+**From `0.2.0` through `0.16.2` what is typed in React's property panels can act on the form instead.** Somebody who
+leaves the structure tree or the arrangement by Tab, having used a key in it, and types finds the focus back in the
+tree after the first letter, and the next keys are its commands. **Backspace, for a typing mistake, removes the
+question**; a `d` duplicates it, from `0.8.0`; and in the arrangement a `u` takes the section round an item away. The tree says
+what it did, and undo takes it back. Angular's builder does not do it. The keys are read from each release's code, and the
+rest was run on the source of `0.16.2`. Fixed in `0.17.0`. Hazard D11, and
+[0289](../decisions/0289-every-command-of-a-tree-has-a-button.md).
+
+**From `0.2.0` through `0.16.2` "Move" in a builder's arrangement can move another item than the one it names**, where
+the named one is taken out while the question is open. Read from `0.2.0`'s code, and run on the source of `0.16.2`.
+Fixed in `0.17.0`, where the question closes. Hazard D11, and
+[0289](../decisions/0289-every-command-of-a-tree-has-a-button.md).
 
 **Every release through `0.14.0` lets the browser and the server's replay judge one set of answers
 differently, by roads found between 2026-11-22 and 2026-12-12.** Where the two disagree, the
@@ -1261,6 +1330,37 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
+**Found while making `0.17.0`, and not changed by it:**
+
+- **The admin's session is in reach of any script on the server's address.** It is kept in `sessionStorage`, and the
+  server serves the admin on its own origin, so a deployment that serves pages of its own there gives them the
+  session. Hazard C4, arc42 §11, and [0291](../decisions/0291-the-server-serves-the-admin.md).
+- **The time to check a form is bounded for the causes above and not in general, and so is the size of its errors.**
+  At 256 KB, what a request may have, 2,476 choices that read one another's answers in circles took fourteen to
+  eighteen seconds, and 124,000 nodes that are no nodes ended a process with 1 GB of heap. Some 180 groups inside one
+  another exceed the stack, and the check throws where it would have refused. All of it takes the role that may
+  publish. Hazard D3, and
+  [0290](../decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md).
+- **A text that is reworded leaves its translations saying what it said before.** The panel says so where it is
+  edited; the Translations tab does not mark them, and nothing at publish does. Hazard D9.
+- **The resume notice names a question in the default language of the version it was on**, whatever the person reads the
+  form in, unless the host gives its words, and does not name one that a rule may hide while keeping its answer.
+  Hazard B2.
+- **What a draft's migration keeps aside is sent with the form**, also what stood on a page a `skip` rule walks past,
+  which a response otherwise leaves out. And a question that moved into a group or out of one comes back empty, with
+  its answer kept aside. Hazard B2, and
+  [0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md).
+- **A saved draft does not say which version its page had open.** What an open page saves after a publish is found under
+  its field's present key and the first it had, and under no other. **Where that publish gave the key to another question,
+  the answer stands under that one**, and is stored there. One that does not fit a simple type its question has now has
+  the form refused. And nothing is reported. Hazards B1 and B2, and arc42 §11.
+- **A field renamed back to its first key says nothing of the one in between.** A draft under that one has its answer kept
+  aside, and its respondent is told only that questions may be different. A rename declared by hand from the last key
+  says nothing of the first, and an older draft's question is told as gone. No screen of the builders renames a key.
+  Hazard B1.
+- **A key taken from a deleted question and given to one that was added later brings an older draft's answer with it**,
+  under the other question, since the draft's version does not have that one. Hazard B1.
+
 **Found while making `0.16.0`, and not changed by it or by a release since:**
 
 - **A switch both disabled and invalid is drawn as one only invalid** in Blueprint, on or off, and
@@ -1530,7 +1630,37 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.16.1
+### Characterised by this document, and new since 0.16.2
+
+`0.17.0` serves the admin from the server, and corrects what the builders, a resumed draft and the check of a form
+did wrong. No package, table or spec version is added or changed, nothing stored converts, and no published range of
+a dependency moves. One route tree and one setting are new.
+
+- **The server's image serves the admin at `/admin/`**, under a policy of its own, unless `FORMANCY_ADMIN=off`
+  (*Composition*; SAFETY-ANALYSIS C4;
+  [0291](../decisions/0291-the-server-serves-the-admin.md)). It is an authoring tool: no respondent is sent
+  to it. A manufacturer who characterises the server as the plane respondents use sets it off, or characterises
+  the page too. `createApp` serves it only to a host that names its folder, in `adminDirectory`.
+- **The server's answers say `x-content-type-options: nosniff`**, where only a file did. The refusals Fastify makes before
+  the server sees a request do not: of an address it cannot decode or finds too long, and of a request it cannot parse.
+- **A form is checked by a validator compiled from a rewritten copy of the schema** (*Known anomalies*; hazard D3). 60,000
+  damaged forms were put to the old one and the new on 2026-12-24, and the two agree but for the errors of an arrangement, whose
+  `code` and `path` are others: a mistake is said where it is, and no longer again for each node around it.
+- **What a resumed draft reports has `migration.setAside`**, the questions the person had answered that the form no
+  longer asks, each with its `path` and its words. Both renderers' notices name those, and their `labels` go by that path
+  (*Known anomalies*; hazard B2).
+- **A draft's answers follow their fields by the same match the diff uses**, and one with no place left moves to
+  `__orphaned`, the draft's own or, in a repeater, its row's, where a removed column's answer used to stay under its
+  old key. The diff reports a rename onto a deleted field's key as a rename, and no longer reports what stands in a
+  group renamed earlier as removed and added (*Known anomalies*; hazards B1 and B2).
+- **The builders reword a text in the form's own language and leave its translations**, have a button for each command
+  that was only a key, leave the focus where Tab took it, and close a question about an item when the form changes
+  under it (*Known anomalies*; hazards D9 and D11). They draw no form a respondent fills in.
+- **`room.css` of `@formancy/themes` is light, and it and `workbench.css` have other colours under the same names**
+  ([0292](../decisions/0292-the-room-is-light-and-has-one-accent.md); [`MIGRATIONS.md`](../../MIGRATIONS.md)). Both dress
+  the authoring tools; the themes a form is drawn in have not changed.
+
+### Characterised by an earlier version of this document, and new in 0.16.2
 
 `0.16.2` corrects what the server's file collector leaves behind, and moves what it is built from. No
 package, route, setting, table or spec version is added or changed, and nothing stored converts. One

@@ -33,7 +33,7 @@ made into a path, so there is none to climb out of. A file of a kind the server 
 for stops it.
 
 **The page has a policy of its own.** Its own scripts and no inline one, no `eval`, its own server and
-no other, no frame. Every answer of the server says `nosniff`, so that a script of its own is what the
+no other, no frame. The server's answers say `nosniff`, but for what Fastify refuses before it, so that a script of its own is what the
 server calls one. It admits what Monaco was measured to need on the website
 ([0234](0234-the-website-is-served-under-a-policy-for-each-section.md)): styles it writes as it
 draws, its icon face as a `data:` address, workers from `blob:` ones. Pictures are admitted from any

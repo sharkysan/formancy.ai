@@ -44,7 +44,7 @@ checked before the rewrite. If ajv joins its errors some other way after an upda
 **A mistake in an arrangement is said where it is.** A property misspelled three levels down was reported three
 times, each time as "is not one of the allowed values: ." with nothing after the colon, against the whole
 node. It is said at the property now, and once; a `span` that is neither a number of columns nor "all" gets a
-sentence for each of the two. The code and the path of such an error are therefore others than
+sentence for each of the two and one for both. The code and the path of such an error are therefore others than
 before, which somebody who matches on them will notice.
 
 **What is compiled is no longer what is published**, letter for letter, and a reader of the schema has to know it.
