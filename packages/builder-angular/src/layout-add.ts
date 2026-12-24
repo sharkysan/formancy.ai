@@ -10,6 +10,7 @@ import {
   upgradeAndSay,
 } from '@formancy/builder-core'
 import type { LayoutAddition } from '@formancy/builder-core'
+import { FormancyCommandDialog } from './command-dialog.js'
 import { takeHostOutOfLayout } from './host.js'
 import type { BuilderSession, LayoutLocation, LayoutNode } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
@@ -37,14 +38,13 @@ interface Target {
 @Component({
   selector: 'formancy-layout-add',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderTextPipe],
+  imports: [BuilderTextPipe, FormancyCommandDialog],
   template: `
     @if (step() === 'what') {
       <div
-        role="dialog"
+        formancyCommandDialog
         [attr.aria-label]="'layout.addTitle' | builderText: text()"
         data-formancy-part="layout-add"
-        (keydown.escape)="escape($event)"
       >
         <ul>
           <!-- A code needs an answer to encode, so it takes a step the others do
@@ -75,10 +75,9 @@ interface Target {
 
     @if (step() === 'which-answer') {
       <div
-        role="dialog"
+        formancyCommandDialog
         [attr.aria-label]="'layout.codeWhich' | builderText: text()"
         data-formancy-part="layout-add-which"
-        (keydown.escape)="escape($event)"
       >
         <ul>
           @for (answer of answers(); track answer.path) {
@@ -95,10 +94,9 @@ interface Target {
 
     @if (node() !== null) {
       <div
-        role="dialog"
+        formancyCommandDialog
         [attr.aria-label]="'layout.addWhere' | builderText: text() : { what: what() }"
         data-formancy-part="layout-add-where"
-        (keydown.escape)="escape($event)"
       >
         <ul>
           @for (target of targets(); track targetKey(target)) {
@@ -144,6 +142,8 @@ export class FormancyLayoutAdd {
   })
   protected readonly nextVersion = computed(() => nextSpecVersion(this.view().document.specVersion) ?? '')
   protected readonly what = computed(() => {
+    // Through the view, so a field renamed meanwhile is called what it is called now.
+    void this.view()
     const node = this.node()
     return node === null ? '' : nameOfAddition(this.session(), node)
   })
@@ -191,17 +191,6 @@ export class FormancyLayoutAdd {
     const node = this.node()
     if (node === null) return
     this.said.emit(insertLayoutAndSay(this.session(), node, target))
-    this.closed.emit()
-  }
-
-  /**
-   * Escape inside a dialog closes it. On the dialog rather than the document, so
-   * it cannot swallow the key from anything else on the page — the React pane's
-   * shape, which this one lacked: its dialogs could only be left by Cancel.
-   */
-  protected escape(event: Event): void {
-    event.preventDefault()
-    event.stopPropagation()
     this.closed.emit()
   }
 

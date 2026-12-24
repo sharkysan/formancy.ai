@@ -1,10 +1,25 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core'
 import {
   addPageAndSay,
   blockTargets,
   dropAndSay,
+  historyCommandFor,
   insertAndSay,
   insertBlockAndSay,
+  isAboutARow,
   moveAndSay,
   nameOf,
   newFieldOfType,
@@ -13,19 +28,24 @@ import {
   redoAndSay,
   removeAndSay,
   saveBlockAndSay,
-  treeKeyHelp,
+  treeCommandFor,
+  treeCommands,
   typesNeedingUpgrade,
   undoAndSay,
   unwrapAndSay,
   duplicateAndSay,
   upgradeAndSay,
 } from '@formancy/builder-core'
-import type { BuilderBlock } from '@formancy/builder-core'
+import type { BuilderBlock, TreeCommand } from '@formancy/builder-core'
 import type { BuilderSession, FieldDef, Location, MoveTarget, PaletteEntry, TreeNode } from './types.js'
 import { dropLocation } from '@formancy/builder-core'
+import type { FormSchema } from '@formancy/spec'
+import { FormancyCommandDialog } from './command-dialog.js'
+import { FormancyCommandLegend } from './command-legend.js'
 import { takeHostOutOfLayout } from './host.js'
 import { FormancyPaletteBlocks, FormancySaveBlock } from './blocks.js'
 import { BuilderTextPipe } from './text.pipe.js'
+import { followFocus } from './tree-focus.js'
 import { injectBuilderView } from './view.js'
 
 /** The add palette's two steps: which type — or which block — then where it goes. */
@@ -57,9 +77,9 @@ interface Moving {
 @Component({
   selector: 'formancy-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderTextPipe, FormancyPaletteBlocks, FormancySaveBlock],
+  imports: [BuilderTextPipe, FormancyCommandDialog, FormancyCommandLegend, FormancyPaletteBlocks, FormancySaveBlock],
   template: `
-    <div data-formancy-part="builder">
+    <div data-formancy-part="builder" (keydown)="onPaneKeyDown($event)">
       <ul
         #tree
         role="tree"
@@ -80,6 +100,7 @@ interface Moving {
             [attr.data-container]="node.isContainer ? 'true' : null"
             [attr.tabindex]="position === index() ? 0 : -1"
             (focus)="focusedIndex.set(position)"
+            (click)="focusedIndex.set(position)"
             draggable="true"
             [attr.data-dragging]="isDragging(node) ? 'true' : null"
             [attr.data-drop]="dropEdgeFor(position)"
@@ -98,10 +119,12 @@ interface Moving {
         <p data-formancy-part="builder-empty">{{ 'tree.empty' | builderText: text() }}</p>
       }
 
+      <button type="button" data-formancy-part="tree-add" (click)="run('add')">{{ 'palette.title' | builderText: text() }}</button>
+
       @if (adding() !== null) {
         @if (adding()!.type === '' && adding()!.block === undefined) {
           <div
-            role="dialog"
+            formancyCommandDialog
             [attr.aria-label]="'palette.title' | builderText: text()"
             data-formancy-part="add-palette"
           >
@@ -137,7 +160,7 @@ interface Moving {
           </div>
         } @else {
           <div
-            role="dialog"
+            formancyCommandDialog
             [attr.aria-label]="whereLabel()"
             data-formancy-part="add-where"
           >
@@ -155,7 +178,7 @@ interface Moving {
 
       @if (moving() !== null) {
         <div
-          role="dialog"
+          formancyCommandDialog
           [attr.aria-label]="'tree.moveTitle' | builderText: text() : { name: nameOfNode(moving()!.node) }"
           data-formancy-part="move-palette"
         >
@@ -180,14 +203,7 @@ interface Moving {
            classic way to get an announcement twice. -->
       <p role="status" data-formancy-part="builder-status">{{ announcement() }}</p>
 
-      <dl data-formancy-part="builder-keys">
-        @for (entry of keyHelp(); track entry[0]) {
-          <div>
-            <dt>{{ entry[0] }}</dt>
-            <dd>{{ entry[1] }}</dd>
-          </div>
-        }
-      </dl>
+      <formancy-command-legend [part]="'builder-keys'" [commands]="commands()" [hasRow]="count() > 0" (run)="run($event)" />
     </div>
   `,
 })
@@ -220,14 +236,16 @@ export class FormancyBuilder {
    */
   protected readonly text = computed(() => this.session().text)
   /** The same legend the React builder shows, from the same place. */
-  protected readonly keyHelp = computed(() => treeKeyHelp(this.session(), { blocks: this.blocks() !== undefined }))
+  protected readonly commands = computed(() => treeCommands(this.session(), { blocks: this.blocks() !== undefined }))
 
   /** The position the arrow keys move. */
   protected readonly focusedIndex = signal(0)
   protected readonly adding = signal<Adding | null>(null)
-  protected readonly moving = signal<Moving | null>(null)
+  /** Gone with the form it was asked of: where a field may go is said of that one. */
+  protected readonly moving = linkedSignal<FormSchema, Moving | null>({ source: () => this.view().document, computation: () => null })
   /** The field being saved as a block. */
   protected readonly saving = signal<TreeNode | null>(null)
+  protected readonly dialogOpen = computed(() => this.adding() !== null || this.moving() !== null || this.saving() !== null)
   protected readonly announcement = signal('')
   protected readonly dragging = signal<readonly string[] | null>(null)
   protected readonly dropTarget = signal<{ index: number; edge: 'before' | 'after' } | null>(null)
@@ -235,16 +253,6 @@ export class FormancyBuilder {
   private readonly tree = viewChild<ElementRef<HTMLElement>>('tree')
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item')
 
-  /**
-   * Whether the next render should put focus back on the tree.
-   *
-   * Set whenever a key is handled, which can only happen while the tree has
-   * focus. Removing the focused row detaches it from the document and focus
-   * falls to `<body>`, so by the time the effect runs the "is focus inside"
-   * test says no — and without this the tree silently stops responding to the
-   * keyboard after every delete.
-   */
-  private keepFocus = false
   /** The key path focus was on, so an edit hands the position back to the field. */
   private focusedKey: string | null = null
   /** The list as it was, so a correction happens on an edit and not on a keystroke. */
@@ -276,6 +284,8 @@ export class FormancyBuilder {
       ? this.text()('blocks.addWhere', { name: adding.block.name })
       : this.text()('tree.addWhere', { type: this.labelForType(adding?.type ?? '') })
   })
+
+  private readonly settle = followFocus({ tree: this.tree, rows: this.items, index: this.index, dialogOpen: this.dialogOpen })
 
   constructor() {
     takeHostOutOfLayout()
@@ -317,22 +327,6 @@ export class FormancyBuilder {
       untracked(() => {
         this.focusedKey = key
         this.selected.emit(key === null ? null : key.split('.'))
-      })
-    })
-
-    // Move focus WITHIN the tree, never INTO it. A component that grabs focus on
-    // mount takes it from wherever the person actually was, which on a page with
-    // a builder and a preview side by side is the preview.
-    effect(() => {
-      const at = this.index()
-      const items = this.items()
-      const root = this.tree()?.nativeElement
-      untracked(() => {
-        if (this.adding() !== null || this.moving() !== null || this.saving() !== null) return
-        const active = document.activeElement
-        const inside = root !== undefined && active !== null && root.contains(active)
-        if (inside || this.keepFocus) items[at]?.nativeElement.focus()
-        this.keepFocus = false
       })
     })
   }
@@ -403,98 +397,113 @@ export class FormancyBuilder {
     return paletteEntries(undefined, this.text()).find((entry) => entry.type === type)?.title ?? type
   }
 
-  protected onKeyDown(event: KeyboardEvent): void {
-    const focused = this.focused()
-    if (focused === undefined) return
-    // A key reached us, so the tree has focus and must still have it after
-    // whatever this does to the document.
-    this.keepFocus = true
-
-    // Let the browser have its own shortcuts.
-    if (event.altKey || event.metaKey) return
-
-    if (event.ctrlKey) {
-      const key = event.key.toLowerCase()
-      if (key === 'z') {
-        event.preventDefault()
+  /** One command, from its key or from its button (0289). */
+  protected run(command: TreeCommand): void {
+    // About the field somebody is on, and an empty form has none: said by the button already.
+    if (this.focused() === undefined && isAboutARow(command)) return
+    // One question at a time, and the last one asked is the one that is meant.
+    this.closeDialogs()
+    this.settle()
+    switch (command) {
+      case 'add':
+        this.adding.set({ type: '' })
+        return
+      case 'addPage':
+        this.announce(addPageAndSay(this.session()))
+        return
+      case 'undo':
         this.announce(undoAndSay(this.session()))
-      } else if (key === 'y') {
-        event.preventDefault()
+        return
+      case 'redo':
         this.announce(redoAndSay(this.session()))
+        return
+      default: {
+        const focused = this.focused()
+        if (focused !== undefined) this.runOn(focused, command)
       }
-      return
     }
+  }
+
+  private runOn(focused: TreeNode, command: Exclude<TreeCommand, 'add' | 'addPage' | 'undo' | 'redo'>): void {
+    switch (command) {
+      case 'move': {
+        const targets = this.view().moveTargetsFor(focused.keyPath)
+        // An empty palette is a real answer — a page cannot go inside a group —
+        // and saying so beats opening an empty dialog.
+        if (targets.length === 0) this.announce(this.text()('said.nowhereToMove', { name: this.nameOfNode(focused) }))
+        else this.moving.set({ node: focused, targets })
+        return
+      }
+      case 'saveBlock':
+        this.saving.set(focused)
+        return
+      case 'unwrap':
+        this.announce(unwrapAndSay(this.session(), focused.keyPath))
+        return
+      case 'duplicate':
+        this.announce(duplicateAndSay(this.session(), focused.keyPath))
+        return
+      case 'remove':
+        this.announce(removeAndSay(this.session(), focused.keyPath))
+        return
+    }
+  }
+
+  protected onKeyDown(event: KeyboardEvent): void {
+    // Let the browser have its own shortcuts. Undo and redo are the pane's, below.
+    if (event.altKey || event.metaKey || event.ctrlKey) return
 
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        this.focusedIndex.set(Math.min(this.index() + 1, this.count() - 1))
-        break
+        this.focusedIndex.set(Math.max(0, Math.min(this.index() + 1, this.count() - 1)))
+        return
       case 'ArrowUp':
         event.preventDefault()
         this.focusedIndex.set(Math.max(this.index() - 1, 0))
-        break
+        return
       case 'Home':
         event.preventDefault()
         this.focusedIndex.set(0)
-        break
+        return
       case 'End':
         event.preventDefault()
-        this.focusedIndex.set(this.count() - 1)
-        break
-      case 'Escape':
-        event.preventDefault()
-        this.cancelDialog()
-        break
-      case 'a':
-      case 'A':
-        event.preventDefault()
-        this.adding.set({ type: '' })
-        break
-      case 'm':
-      case 'M': {
-        event.preventDefault()
-        const targets = this.view().moveTargetsFor(focused.keyPath)
-        // An empty palette is a real answer — a page cannot go inside a group —
-        // and saying so beats opening an empty dialog.
-        if (targets.length === 0) {
-          this.announce(this.text()('said.nowhereToMove', { name: this.nameOfNode(focused) }))
-          return
-        }
-        this.moving.set({ node: focused, targets })
-        break
-      }
-      case 'p':
-      case 'P':
-        event.preventDefault()
-        this.announce(addPageAndSay(this.session()))
-        break
-      case 'b':
-      case 'B':
-        // Only where a host keeps blocks; otherwise the key is nobody's.
-        if (this.blocks() === undefined) break
-        event.preventDefault()
-        this.saving.set(focused)
-        break
-      case 'u':
-      case 'U':
-        event.preventDefault()
-        this.announce(unwrapAndSay(this.session(), focused.keyPath))
-        break
-      case 'd':
-      case 'D':
-        event.preventDefault()
-        this.announce(duplicateAndSay(this.session(), focused.keyPath))
-        break
-      case 'Delete':
-      case 'Backspace': {
-        event.preventDefault()
-        this.announce(removeAndSay(this.session(), focused.keyPath))
-        break
-      }
+        this.focusedIndex.set(Math.max(0, this.count() - 1))
+        return
       default:
         break
     }
+
+    const command = treeCommandFor(event.key)
+    // Saving a block only where a host keeps blocks; otherwise the key is nobody's.
+    if (command === undefined || (command === 'saveBlock' && this.blocks() === undefined)) return
+    // So is one about a field where there is none.
+    if (this.focused() === undefined && isAboutARow(command)) return
+    event.preventDefault()
+    this.run(command)
+  }
+
+  /**
+   * What is heard wherever in the pane the focus is: the way out of a dialog, and undo and redo.
+   *
+   * On the pane rather than on the document, so it cannot swallow a key from anything else on the
+   * page.
+   */
+  protected onPaneKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.dialogOpen()) {
+      event.preventDefault()
+      // Not the host's dialog as well, where the builder stands in one.
+      event.stopPropagation()
+      this.cancelDialog()
+      return
+    }
+    if (!event.ctrlKey || event.altKey || event.metaKey) return
+    // A box of text has an undo of its own.
+    if ((event.target as HTMLElement).tagName === 'INPUT') return
+    const command = historyCommandFor(event.key)
+    if (command === undefined) return
+    event.preventDefault()
+    this.run(command)
   }
 
   protected chooseType(type: string): void {
@@ -509,7 +518,7 @@ export class FormancyBuilder {
         ? insertBlockAndSay(this.session(), adding.block, target)
         : insertAndSay(this.session(), this.newField(adding?.type ?? ''), target),
     )
-    this.keepFocus = true
+    this.settle()
   }
 
   protected completeSave(node: TreeNode, name: string): void {
@@ -520,8 +529,7 @@ export class FormancyBuilder {
     })
     if (block !== undefined) this.blockSaved.emit(block)
     this.announce(said)
-    this.keepFocus = true
-    this.items()[this.index()]?.nativeElement.focus()
+    this.settle()
   }
 
   protected completeMove(target: MoveTarget): void {
@@ -529,19 +537,23 @@ export class FormancyBuilder {
     this.moving.set(null)
     if (node === undefined) return
     this.announce(moveAndSay(this.session(), node.keyPath, target))
-    this.keepFocus = true
+    this.settle()
   }
 
   protected cancelDialog(): void {
+    this.closeDialogs()
+    this.settle()
+  }
+
+  private closeDialogs(): void {
     this.adding.set(null)
     this.moving.set(null)
     this.saving.set(null)
-    this.keepFocus = true
-    this.items()[this.index()]?.nativeElement.focus()
   }
 
   protected upgrade(): void {
     this.announce(upgradeAndSay(this.session()))
+    this.settle()
   }
 
   private newField(type: string): FieldDef {

@@ -43,6 +43,10 @@ requires every dragging movement to have a non-dragging alternative that does th
 same job, and built the other way round the drag ships while the keyboard path
 becomes a follow-up competing with features.
 
+Each command has a button as well, in the legend under the tree, and "Add a field" stands
+above it: on a tablet there is no key, and HTML dragging does not answer to a finger
+([0289](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0289-every-command-of-a-tree-has-a-button.md)).
+
 | Key | What it does |
 |---|---|
 | `↑` `↓` | Move between fields, in the order a person reading the form meets them |
@@ -51,6 +55,8 @@ becomes a follow-up competing with features.
 | `m` | Move the focused field — opens a list of destinations |
 | `p` | Add a page, making the form a wizard |
 | `u` | Take a container away and keep what is inside |
+| `d` | Duplicate the focused field |
+| `b` | Save the focused field as a block, where the host keeps blocks |
 | `Delete` | Remove it |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 

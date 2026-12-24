@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react'
-import type { BuilderSession, LayoutLocation } from '@formancy/builder-core'
-import type { LayoutNode } from '@formancy/spec'
+import type { ReactElement } from 'react'
+import type { BuilderSession, LayoutCommand, LayoutLocation } from '@formancy/builder-core'
+import type { FormSchema, LayoutNode } from '@formancy/spec'
 import { layoutDropLocation } from '@formancy/builder-core'
 import { describeLayoutTarget, flattenLayout, nameOfPath } from '@formancy/builder-core'
 import {
   addLayoutAndSay,
   dropLayoutAndSay,
-  layoutKeyHelp,
+  historyCommandFor,
+  isAboutARow,
+  layoutCommandFor,
+  layoutCommands,
   moveLayoutAndSay,
   redoAndSay,
   removeLayoutAndSay,
@@ -17,8 +20,11 @@ import {
   wrapCandidates,
 } from '@formancy/builder-core'
 import type { LayoutTreeNode } from '@formancy/builder-core'
+import { CommandDialog } from './command-dialog.js'
+import { CommandLegend } from './command-legend.js'
 import { LayoutAdd } from './layout-add.js'
 import { useBuilder } from './use-builder.js'
+import { useTreeFocus } from './use-tree-focus.js'
 
 /**
  * The arrangement editor: rows, columns and sections, moved by keyboard first.
@@ -62,7 +68,7 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
   const name = layout ?? layouts[0]?.name
 
   const [focusedIndex, setFocusedIndex] = useState(0)
-  const [moving, setMoving] = useState<LayoutTreeNode | null>(null)
+  const [moving, setMoving] = useState<Asked | null>(null)
   /**
    * The item waiting to be paired into a row.
    *
@@ -71,24 +77,28 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
    * one that ends up FIRST in the row, because a rule somebody can state beats
    * an order that depends on document position.
    */
-  const [wrapping, setWrapping] = useState<LayoutTreeNode | null>(null)
-  /** Whether the add conversation is open. Its three steps are `LayoutAdd`'s. */
-  const [adding, setAdding] = useState(false)
+  const [wrapping, setWrapping] = useState<Asked | null>(null)
+  /**
+   * The add conversation, while it is open: about which arrangement, and which time it was asked,
+   * so that asking again starts it over. Its three steps are `LayoutAdd`'s.
+   */
+  const [adding, setAdding] = useState<{ layout: string; time: number } | null>(null)
+  const times = useRef(0)
   const [announcement, setAnnouncement] = useState('')
   const [dragging, setDragging] = useState<readonly number[] | null>(null)
   const [dropTarget, setDropTarget] = useState<{ index: number; edge: 'before' | 'after' } | null>(null)
 
-  const itemRefs = useRef<Array<HTMLLIElement | null>>([])
-  const treeRef = useRef<HTMLUListElement | null>(null)
-  // Set whenever a key is handled. Removing the focused row detaches it and
-  // focus falls to <body>, so the "is focus inside" test below says no — and
-  // without this the tree would stop answering the keyboard after a delete.
-  const keepFocus = useRef(false)
+  // Both are about one item of one form, and an item is known by its place: in another form that
+  // place is somebody else's.
+  if (moving !== null && moving.document !== view.document) setMoving(null)
+  if (wrapping !== null && wrapping.document !== view.document) setWrapping(null)
+  // And this about one arrangement, which may go and come back while nobody is asking.
+  if (adding !== null && adding.layout !== name) setAdding(null)
 
-  const rows = name === undefined ? [] : flattenLayout(view.document, name, session.text)
-  const count = rows.length
+  const items = name === undefined ? [] : flattenLayout(view.document, name, session.text)
+  const count = items.length
   const index = count === 0 ? 0 : Math.min(focusedIndex, count - 1)
-  const focused = rows[index]
+  const focused = items[index]
   // Report the focused node outward, so a consumer can show a property panel beside
   // the tree without reading our DOM. Keyed on the PATH rather than the index: an edit
   // that reorders the arrangement leaves the index pointing at a different node.
@@ -102,16 +112,8 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
 
   const unplaced = name === undefined ? [] : session.unplacedFields(name)
 
-  // Move focus WITHIN the tree, never INTO it: a pane that grabs focus on
-  // mount takes it from wherever the person actually was, which on this screen
-  // is the structure tree or the preview.
-  useEffect(() => {
-    if (moving !== null || adding || wrapping !== null) return
-    const active = document.activeElement
-    const inside = treeRef.current !== null && active !== null && treeRef.current.contains(active)
-    if (inside || keepFocus.current) itemRefs.current[index]?.focus()
-    keepFocus.current = false
-  }, [index, moving, adding, wrapping, view.document])
+  const dialogOpen = moving !== null || wrapping !== null || adding !== null
+  const { tree, rows, settle } = useTreeFocus(index, dialogOpen, view.document)
 
   const announce = useCallback((message: string) => setAnnouncement(message), [])
 
@@ -124,37 +126,64 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
     }))
   }
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLUListElement>): void => {
-    if (name === undefined) return
-    keepFocus.current = true
-
-    if (event.altKey || event.metaKey) return
-
-    if (event.ctrlKey) {
-      const key = event.key.toLowerCase()
-      if (key === 'z') {
-        event.preventDefault()
+  /** One command, from its key or from its button (0289). */
+  const run = (command: LayoutCommand): void => {
+    // About the item somebody is on, and an arrangement that places nothing has none: said by the
+    // button already.
+    if (focused === undefined && isAboutARow(command)) return
+    // One question at a time, and the last one asked is the one that is meant.
+    closeDialogs()
+    settle()
+    switch (command) {
+      case 'add':
+        if (name === undefined) return
+        times.current += 1
+        setAdding({ layout: name, time: times.current })
+        return
+      case 'undo':
         announce(undoAndSay(session))
-      } else if (key === 'y') {
-        event.preventDefault()
+        return
+      case 'redo':
         announce(redoAndSay(session))
-      }
-      return
+        return
+      default:
+        if (focused !== undefined && name !== undefined) runOn(focused, name, command)
     }
+  }
 
-    // Escape closes an open dialog wherever focus happens to be. Pressing
-    // `w` leaves focus on the tree item, so the dialog's own handler never
-    // sees the key -- which is the whole reason this is here as well.
-    if (event.key === 'Escape' && (wrapping !== null || moving !== null || adding)) {
-      event.preventDefault()
-      cancelDialog()
-      return
+  const runOn = (focused: LayoutTreeNode, name: string, command: Exclude<LayoutCommand, 'add' | 'undo' | 'redo'>): void => {
+    switch (command) {
+      case 'move':
+        // An empty palette is a real answer — the only row in a layout has
+        // nowhere else to be — and saying so beats opening an empty dialog.
+        if (targetsFor(focused.path).length === 0) announce(text('said.nowhereToMove', { name: focused.name }))
+        else setMoving({ item: focused, document: view.document })
+        return
+      case 'wrap':
+        // Saying so beats opening an empty dialog: a form with one item in its
+        // arrangement has nothing to pair with.
+        if (wrapCandidates(items, focused).length === 0) announce(text('said.nothingBeside', { name: focused.name }))
+        else setWrapping({ item: focused, document: view.document })
+        return
+      case 'unwrap':
+        announce(unwrapLayoutAndSay(session, { layout: name, path: focused.path }))
+        return
+      case 'remove':
+        // Said plainly by builder-core: the field is still collected, it only has
+        // no place in this arrangement. Anything else reads as a deletion.
+        announce(removeLayoutAndSay(session, { layout: name, path: focused.path }))
+        return
     }
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLUListElement>): void => {
+    // Let the browser have its own shortcuts. Undo and redo are the pane's, below.
+    if (event.altKey || event.metaKey || event.ctrlKey) return
 
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        setFocusedIndex(Math.min(index + 1, count - 1))
+        setFocusedIndex(Math.max(0, Math.min(index + 1, count - 1)))
         return
       case 'ArrowUp':
         event.preventDefault()
@@ -166,113 +195,82 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         return
       case 'End':
         event.preventDefault()
-        setFocusedIndex(count - 1)
-        return
-      case 'a':
-      case 'A':
-        event.preventDefault()
-        setAdding(true)
+        setFocusedIndex(Math.max(0, count - 1))
         return
       default:
         break
     }
 
-    if (focused === undefined) return
-
-    switch (event.key) {
-      case 'm':
-      case 'M': {
-        event.preventDefault()
-        // An empty palette is a real answer — the only row in a layout has
-        // nowhere else to be — and saying so beats opening an empty dialog.
-        if (targetsFor(focused.path).length === 0) {
-          announce(text('said.nowhereToMove', { name: focused.name }))
-          return
-        }
-        setMoving(focused)
-        return
-      }
-      case 'w':
-      case 'W': {
-        event.preventDefault()
-        // Saying so beats opening an empty dialog: a form with one item in its
-        // arrangement has nothing to pair with.
-        if (wrapCandidates(rows, focused).length === 0) {
-          announce(text('said.nothingBeside', { name: focused.name }))
-          return
-        }
-        setWrapping(focused)
-        return
-      }
-      case 'u':
-      case 'U': {
-        event.preventDefault()
-        announce(unwrapLayoutAndSay(session, { layout: name, path: focused.path }))
-        return
-      }
-      case 'Delete':
-      case 'Backspace': {
-        event.preventDefault()
-        // Said plainly by builder-core: the field is still collected, it only has
-        // no place in this arrangement. Anything else reads as a deletion.
-        announce(removeLayoutAndSay(session, { layout: name, path: focused.path }))
-        return
-      }
-      default:
-        return
-    }
-  }
-
-  const cancelDialog = (): void => {
-    setAdding(false)
-    setMoving(null)
-    setWrapping(null)
-    keepFocus.current = true
-    itemRefs.current[index]?.focus()
+    const command = layoutCommandFor(event.key)
+    // A command about an item is nobody's key where there is none.
+    if (command === undefined || (focused === undefined && isAboutARow(command))) return
+    event.preventDefault()
+    run(command)
   }
 
   /**
-   * Escape closes whichever dialog is open.
+   * What is heard wherever in the pane the focus is: the way out of a dialog, and undo and redo.
    *
-   * It was not handled for any of them, which leaves the Cancel button as the
-   * only way out — and Escape is the first thing somebody tries in a dialog.
-   * Put on the dialog rather than on the document so it cannot swallow the key
-   * from anything else on the page.
+   * On the pane rather than on the document, so it cannot swallow a key from anything else on the
+   * page.
    */
-  const onDialogKey = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (event.key !== 'Escape') return
+  const onPaneKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Escape' && dialogOpen) {
+      event.preventDefault()
+      // Not the host's dialog as well, where the builder stands in one.
+      event.stopPropagation()
+      cancelDialog()
+      return
+    }
+    if (!event.ctrlKey || event.altKey || event.metaKey) return
+    const command = historyCommandFor(event.key)
+    if (command === undefined) return
     event.preventDefault()
-    event.stopPropagation()
-    cancelDialog()
+    run(command)
+  }
+
+  const closeDialogs = (): void => {
+    setAdding(null)
+    setMoving(null)
+    setWrapping(null)
+  }
+
+  const cancelDialog = (): void => {
+    closeDialogs()
+    settle()
   }
 
   const completeWrap = (partner: LayoutTreeNode): void => {
-    const subject = wrapping
+    const subject = wrapping?.item
     setWrapping(null)
-    if (subject === null || name === undefined) return
+    if (subject === undefined || name === undefined) return
 
     // The focused item first, so the order is the one the person chose rather
     // than the one the document happened to have.
     announce(wrapAndSay(session, name, subject.path, partner.path))
-    keepFocus.current = true
-    treeRef.current?.focus()
+    settle()
   }
 
   const completeMove = (target: { location: LayoutLocation; label: string }): void => {
-    const node = moving
+    const node = moving?.item
     setMoving(null)
-    if (node === undefined || node === null || name === undefined) return
+    if (node === undefined || name === undefined) return
 
     announce(moveLayoutAndSay(session, { layout: name, path: node.path }, target))
-    keepFocus.current = true
-    treeRef.current?.focus()
+    settle()
   }
 
   if (name === undefined) {
     return (
-      <div data-formancy-part="layout-pane">
+      <div data-formancy-part="layout-pane" onKeyDown={onPaneKeyDown}>
         <p data-formancy-part="layout-empty">{text('layout.none')}</p>
-        <button type="button" onClick={() => announce(addLayoutAndSay(session))}>
+        <button
+          type="button"
+          onClick={() => {
+            announce(addLayoutAndSay(session))
+            settle()
+          }}
+        >
           {text('layout.addLayout')}
         </button>
         <p role="status" data-formancy-part="layout-status">
@@ -283,9 +281,9 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
   }
 
   return (
-    <div data-formancy-part="layout-pane">
+    <div data-formancy-part="layout-pane" onKeyDown={onPaneKeyDown}>
       <ul
-        ref={treeRef}
+        ref={tree}
         role="tree"
         aria-label={text('layout.treeName', { label: label ?? text('layout.label'), name })}
         data-formancy-part="layout-tree"
@@ -294,11 +292,11 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         // on both fires every command twice.
         onKeyDown={onKeyDown}
       >
-        {rows.map((row, position) => (
+        {items.map((row, position) => (
           <li
             key={row.path.join('.')}
             ref={(element) => {
-              itemRefs.current[position] = element
+              rows.current[position] = element
             }}
             role="treeitem"
             aria-level={row.depth + 1}
@@ -307,6 +305,8 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
             data-kind={row.node.kind}
             tabIndex={position === index ? 0 : -1}
             onFocus={() => setFocusedIndex(position)}
+            // The focus brings it here already, except where a tap does not move the focus.
+            onClick={() => setFocusedIndex(position)}
             draggable
             data-dragging={dragging !== null && samePath(dragging, row.path) ? 'true' : undefined}
             data-drop={dropTarget?.index === position ? dropTarget.edge : undefined}
@@ -358,6 +358,10 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
 
       {count === 0 ? <p data-formancy-part="layout-empty">{text('layout.placesNothing')}</p> : null}
 
+      <button type="button" data-formancy-part="tree-add" onClick={() => run('add')}>
+        {text('layout.addTitle')}
+      </button>
+
       {unplaced.length === 0 ? null : (
         <div data-formancy-part="layout-unplaced">
           {/* Named, not hidden. A field the only arrangement leaves out is
@@ -372,13 +376,24 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         </div>
       )}
 
-      {adding ? <LayoutAdd session={session} layout={name} onSaid={announce} onClose={cancelDialog} /> : null}
+      {adding === null ? null : (
+        <LayoutAdd
+          key={adding.time}
+          session={session}
+          layout={name}
+          onSaid={(said) => {
+            announce(said)
+            settle()
+          }}
+          onClose={cancelDialog}
+        />
+      )}
 
       {wrapping === null ? null : (
-        <div role="dialog" aria-label={text('layout.wrapTitle', { name: wrapping.name })} data-formancy-part="layout-wrap" onKeyDown={onDialogKey}>
-          <p>{text('layout.wrapHelp', { name: wrapping.name })}</p>
+        <CommandDialog part="layout-wrap" label={text('layout.wrapTitle', { name: wrapping.item.name })}>
+          <p>{text('layout.wrapHelp', { name: wrapping.item.name })}</p>
           <ul>
-            {wrapCandidates(rows, wrapping).map((candidate) => (
+            {wrapCandidates(items, wrapping.item).map((candidate) => (
               <li key={candidate.path.join('.')}>
                 <button type="button" onClick={() => completeWrap(candidate)}>
                   {candidate.name}
@@ -389,13 +404,13 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
           <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       )}
 
       {moving === null ? null : (
-        <div role="dialog" aria-label={text('tree.moveTitle', { name: moving.name })} data-formancy-part="layout-move" onKeyDown={onDialogKey}>
+        <CommandDialog part="layout-move" label={text('tree.moveTitle', { name: moving.item.name })}>
           <ul>
-            {targetsFor(moving.path).map((target) => (
+            {targetsFor(moving.item.path).map((target) => (
               <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
                 <button type="button" onClick={() => completeMove(target)}>
                   {target.label}
@@ -406,7 +421,7 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
           <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       )}
 
       {/* One polite region for this pane. role="status" already implies
@@ -415,16 +430,15 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         {announcement}
       </p>
 
-      <dl data-formancy-part="layout-keys">
-        {layoutKeyHelp(session).map(([keys, what]) => (
-          <div key={keys}>
-            <dt>{keys}</dt>
-            <dd>{what}</dd>
-          </div>
-        ))}
-      </dl>
+      <CommandLegend part="layout-keys" commands={layoutCommands(session)} hasRow={focused !== undefined} onRun={run} />
     </div>
   )
+}
+
+/** The item a question is about, and the form it was asked of. */
+interface Asked {
+  readonly item: LayoutTreeNode
+  readonly document: FormSchema
 }
 
 /** Which half of the row the pointer is over. */

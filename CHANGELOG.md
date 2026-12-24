@@ -26,6 +26,27 @@ later.
   them. The choices and columns editors have an event more, `onLeft` in React and `left` in Angular, for a box
   of words somebody has left empty. A builder catalogue of your own gains one message, `property.language`;
   until you translate it, it reads English.
+- **Fixed: a field can be added to a form without a keyboard.** In both builders, and so in the admin and the
+  playground, every command on the structure and on the arrangement was a key, and dragging, the one other way,
+  does not answer to a finger. On a tablet nobody could add a question, duplicate one or remove one. "Add a
+  field" is a button under the tree now, and each command in the legend below it is one too, undo and redo
+  among them ([0289](docs/decisions/0289-every-command-of-a-tree-has-a-button.md)).
+- **Fixed: an empty form answers to its keys.** With no field to focus, the structure tree ignored `a`, `p` and
+  undo, which is when somebody needs them most. Deleting the last field leaves the focus on the tree, so
+  Ctrl+Z brings it back.
+- **Fixed: leaving a tree by Tab leaves it.** In React, somebody who tabbed from the tree into the property
+  panel and typed found the focus back in the tree after the first letter, where the next ones were commands:
+  a `d` duplicated the field. A dialog opened from a tree now takes the focus, and Escape closes it.
+- **Fixed: "Move" in the arrangement moves the item it names.** The dialog kept the item by its place. Taking
+  that item out while the dialog was open, by its key or by an undo elsewhere on the page, let the next one
+  slide into the place, and that one was moved or wrapped. The dialog closes now when the form changes under it.
+- **Added:** `treeCommands`, `layoutCommands`, `treeCommandFor`, `layoutCommandFor`, `historyCommandFor` and
+  `isAboutARow` in `@formancy/builder-core`: what each tree can be told, by which key, in the author's language.
+  A builder catalogue of your own gains `keys.redo.key` and `keys.redo.what`, and `keys.undo.key` and
+  `keys.undo.what` now speak of undo alone, so `treeKeyHelp` and `layoutKeyHelp` answer with a row more. Angular's
+  structure tree no longer keeps Escape from the page while none of its questions is open.
+  `workbench.css` dresses the new button as the part `tree-add`; a stylesheet of your own needs a rule for it,
+  and for the buttons in `builder-keys` and `layout-keys`.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still

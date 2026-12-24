@@ -45,8 +45,8 @@ command that would produce an invalid document is refused rather than applied,
 and a rename declares `renamedFrom` so collected answers follow the field. Over
 that: a structure tree, an arrangement tree for rows and columns, a field
 palette, a property panel generated from the spec's own JSON Schema, and a
-condition editor that compiles to CEL — all keyboard-driven, each with a drag
-surface added afterwards as a second route to the same commands. Rows and
+condition editor that compiles to CEL — all worked by keyboard, the trees with a drag
+surface added afterwards and a button for each command, as further routes to the same commands. Rows and
 columns can also be dragged on the rendered form itself. A wizard is buildable:
 `p` adds a page, and the first one takes the fields already at the top level,
 because the engine gives a field that is not inside a page to page one wherever

@@ -501,6 +501,10 @@ marked, the rendered tree walked, anything unmarked that is not the document's o
 named. One judgement for both builders' guards
 ([0116](../decisions/0116-what-a-builder-says-is-decided-once.md)).
 
+`tree-commands.ts` is what the two trees can be told: which key is which command, and what the legend
+says of it, in one table for the key handlers and for the legends, whose rows are the commands'
+buttons ([0289](../decisions/0289-every-command-of-a-tree-has-a-button.md)).
+
 `arrangement.ts` is the same for the arrangement pane, and more: what its add palette
 offers, what a new node is, and what may be wrapped with what, as well as what each
 command says. The two panes had answered the first of those separately and differently —

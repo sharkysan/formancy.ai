@@ -288,6 +288,104 @@
   margin: 0;
 }
 
+/* Each row of the legend is a button too (0289): the words, and the key cap beside them, which the
+   button reaches over so that the whole row answers. A finger's height where a finger is used. */
+[data-formancy-part='builder-keys'] > div,
+[data-formancy-part='layout-keys'] > div {
+  position: relative;
+  min-block-size: 1.5rem;
+}
+
+[data-formancy-part='builder-keys'] button,
+[data-formancy-part='layout-keys'] button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--wb-ink);
+  text-align: start;
+  /* A finger sees no hover, so the line that says these can be pressed is there without one. */
+  text-decoration: underline;
+  text-decoration-color: var(--wb-muted);
+  text-underline-offset: 0.1875rem;
+  cursor: pointer;
+}
+
+[data-formancy-part='builder-keys'] button::after,
+[data-formancy-part='layout-keys'] button::after {
+  content: '';
+  position: absolute;
+  inset: 0 -0.25rem;
+}
+
+[data-formancy-part='builder-keys'] button:hover:not(:disabled),
+[data-formancy-part='layout-keys'] button:hover:not(:disabled) {
+  color: var(--wb-ink);
+  text-decoration-color: currentcolor;
+}
+
+/* Nothing is chosen in an empty tree. Still a stop, so whoever removed the last row by its button
+   is not dropped on the page. */
+[data-formancy-part='builder-keys'] button[aria-disabled='true']:not(:disabled),
+[data-formancy-part='layout-keys'] button[aria-disabled='true']:not(:disabled) {
+  color: var(--wb-muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  [data-formancy-part='builder-keys'] > div,
+  [data-formancy-part='layout-keys'] > div {
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+
+  [data-formancy-part='builder-node'],
+  [data-formancy-part='layout-node'] {
+    min-block-size: 2.75rem;
+  }
+}
+
+/* The one command somebody needs before they have read a legend. Named with its element, so that it
+   says the last word over `.wb-pane button`, which reaches it in the admin alone. */
+button[data-formancy-part='tree-add'] {
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  margin-block-start: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px dashed var(--wb-rule);
+  border-radius: 4px;
+  background: none;
+  color: var(--wb-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button[data-formancy-part='tree-add']:hover:not(:disabled) {
+  border-color: var(--wb-signal);
+  background: var(--wb-surface);
+}
+
+@media (pointer: coarse) {
+  button[data-formancy-part='tree-add'] {
+    min-block-size: 2.75rem;
+  }
+}
+
+/* A tree with no rows is the stop itself, and was no pixel high: its ring had nothing to go round. */
+[data-formancy-part='builder-tree']:not(:has(> li)),
+[data-formancy-part='layout-tree']:not(:has(> li)) {
+  min-block-size: 1.5rem;
+}
+
+[data-formancy-part='builder-tree']:focus-visible,
+[data-formancy-part='layout-tree']:focus-visible {
+  outline: 2px solid var(--wb-signal);
+  outline-offset: -2px;
+}
+
 /* ------------------------------------------------------------- the palettes */
 
 /* Overlays, because a list of choices dumped into the flow pushes the thing

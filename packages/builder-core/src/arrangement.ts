@@ -4,6 +4,7 @@ import { describeLayoutTarget, flattenLayout, nameOfPath } from './layout-tree.j
 import type { LayoutTreeNode } from './layout-tree.js'
 import type { LayoutAddress, LayoutLocation } from './layout.js'
 import type { ArrangeDrop } from './arrange.js'
+import { layoutCommands } from './tree-commands.js'
 import { nextSpecVersion } from './palette.js'
 import type { BuilderSession } from './session.js'
 
@@ -192,16 +193,7 @@ export function wrapAndSay(session: BuilderSession, layout: string, first: reado
 
 /** What the arrangement pane's legend lists, in the session's language. */
 export function layoutKeyHelp(session: BuilderSession): ReadonlyArray<readonly [string, string]> {
-  const { text } = session
-  return [
-    ['↑ ↓', text('keys.layout.arrows.what')],
-    ['a', text('keys.layout.add.what')],
-    ['m', text('keys.layout.move.what')],
-    ['u', text('keys.layout.unwrap.what')],
-    ['w', text('keys.layout.wrap.what')],
-    [text('keys.delete.key'), text('keys.layout.delete.what')],
-    [text('keys.undo.key'), text('keys.undo.what')],
-  ]
+  return layoutCommands(session).map(({ keys, what }) => [keys, what] as const)
 }
 
 function nodeName(session: BuilderSession, address: LayoutAddress): string {

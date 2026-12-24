@@ -120,8 +120,10 @@ export const BUILDER_MESSAGES_FR = {
   'keys.move.what': 'déplacer le champ sélectionné',
   'keys.delete.key': 'Suppr',
   'keys.delete.what': 'le supprimer',
-  'keys.undo.key': 'Ctrl+Z / Ctrl+Y',
-  'keys.undo.what': 'annuler / rétablir',
+  'keys.undo.key': 'Ctrl+Z',
+  'keys.undo.what': 'annuler',
+  'keys.redo.key': 'Ctrl+Y',
+  'keys.redo.what': 'rétablir',
 
   'said.undone': 'Annulé.',
   'said.nothingToUndo': 'Rien à annuler.',
