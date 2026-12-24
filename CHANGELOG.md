@@ -22,9 +22,10 @@ later.
   editor, write `{ "$t": "<id>" }` in place of the text
   ([0288](docs/decisions/0288-a-translated-text-is-reworded-in-place.md)).
 - **Added:** `inWords`, `languageEdited`, `offerFieldWords` and `offerLayoutWords` in `@formancy/builder-core`,
-  which is how both panels do it, for a panel of your own, which copies a list's items by spreading them. The choices and columns editors have an event more,
-  `onLeft` in React and `left` in Angular, for a box of words somebody has left empty. A builder catalogue of
-  your own gains one message, `property.language`; until you translate it, it reads English.
+  which is how both panels do it, for a panel of your own. Such a panel has to copy a list's items by spreading
+  them. The choices and columns editors have an event more, `onLeft` in React and `left` in Angular, for a box
+  of words somebody has left empty. A builder catalogue of your own gains one message, `property.language`;
+  until you translate it, it reads English.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still

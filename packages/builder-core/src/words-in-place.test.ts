@@ -470,6 +470,23 @@ describe('a text said in more than one place', () => {
     expect(says(session, 'de', 'kind.holiday.2')).toBe('Ferien')
   })
 
+  // Undo brings back the very objects an entry was made for, and the id it names is free again.
+  test('and an edit taken back leaves nothing behind for the next', () => {
+    const schema = translated()
+    schema.model.fields[1]!.options![1]!.label = { $t: 'kind.holiday' }
+    const session = opened(schema)
+    const [holiday, other, none] = shownOf(session, 1, 'options')
+    offerFieldWords(session, ['kind'], 'options', [holiday, { ...other, label: 'Other' }, none])
+    session.undo()
+
+    const [first, second, third] = shownOf(session, 1, 'options')
+    offerFieldWords(session, ['kind'], 'options', [{ ...first, label: 'Leave' }, second, third])
+    offerFieldWords(session, ['kind'], 'options', [{ ...first, label: 'Leave!' }, second, third])
+
+    expect(shownOf(session, 1, 'options').map(({ label }) => label)).toEqual(['Leave!', 'Holiday', 'None'])
+    expect((fieldAt(session, 1)['options'] as Array<{ label: unknown }>)[1]!.label).toEqual({ $t: 'kind.holiday' })
+  })
+
   test('under an id nothing asks for either', () => {
     const schema = translated()
     schema.model.fields[1]!.label = { $t: 'name' }

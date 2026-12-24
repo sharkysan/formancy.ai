@@ -186,11 +186,16 @@ function rewording(document: FormSchema, when: Typing) {
     return typed === said ? before : reword(before, typed)
   }
 
-  /** An item of a list, or a picture inside one: `from` is what it was when it was put in words. */
-  const item = (from: unknown, typed: Record<PropertyKey, unknown>): Record<string, unknown> => {
+  /**
+   * An item of a list, or a picture inside one: `from` is what it was when it was put in words, and
+   * `current` whether the document still holds that. Then it says itself what it refers to, and an
+   * entry it has is of an edit that was undone.
+   */
+  const item = (from: unknown, typed: Record<PropertyKey, unknown>, current: boolean): Record<string, unknown> => {
     // By its names, which leaves the origin behind: the document has no use for it.
     const next: Record<string, unknown> = Object.fromEntries(Object.entries(typed))
     const origin = from as Record<string, unknown>
+    if (current) MOVED.delete(origin)
     for (const [key, held] of Object.entries(origin)) {
       const now = typed[key]
       if (isReference(held)) {
@@ -201,7 +206,7 @@ function rewording(document: FormSchema, when: Typing) {
         if (isReference(back) && back.$t !== was.$t) MOVED.set(origin, { ...MOVED.get(origin), [key]: back })
         if (back === undefined) delete next[key]
         else next[key] = back
-      } else if (isRecord(now) && hasReference(held)) next[key] = item(held, now)
+      } else if (isRecord(now) && hasReference(held)) next[key] = item(held, now, current)
     }
     return next
   }
@@ -210,7 +215,9 @@ function rewording(document: FormSchema, when: Typing) {
     messages,
     putBack: (before: unknown, typed: unknown): unknown => {
       if (isReference(before)) return text(before, typed, 'may go')
-      return Array.isArray(typed) ? typed.map((each: unknown) => (isRecord(each) && FROM in each ? item(each[FROM], each) : each)) : typed
+      return Array.isArray(typed)
+        ? typed.map((each: unknown) => (isRecord(each) && FROM in each ? item(each[FROM], each, Array.isArray(before) && before.includes(each[FROM])) : each))
+        : typed
     },
   }
 }
