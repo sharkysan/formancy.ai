@@ -17,6 +17,7 @@ import type { FieldType } from '@formancy/spec'
 import type { BuilderSession, DataGridColumn, EditableProperty, FieldDef, FieldOption } from './types.js'
 import { takeHostOutOfLayout } from './host.js'
 import { FormancyColumnsEditor } from './columns-editor.js'
+import { leftEmpty } from './left-empty.js'
 import { FormancyOptionsEditor } from './options-editor.js'
 import { injectBuilderView } from './view.js'
 
@@ -193,7 +194,7 @@ export class FormancyProperty {
   }
 
   protected onLeave(event: Event): void {
-    if ((event.target as HTMLInputElement).value === '') this.left.emit(undefined)
+    if (leftEmpty(event)) this.left.emit(undefined)
   }
 
   protected onText(event: Event): void {
@@ -263,14 +264,16 @@ export class FormancyProperty {
           </div>
         }
 
-        @for (property of properties(); track property.name) {
+        <!-- By field and property: a control kept for the next field would keep what was typed
+             for this one, and each writes to the field it was drawn for (0288). -->
+        @for (row of rows(); track row.id) {
           <formancy-property
-            [property]="property"
-            [value]="valueOf(property.name)"
+            [property]="row.property"
+            [value]="shown()?.[row.property.name]"
             [childFields]="field.fields ?? []"
             [text]="session().text"
-            (changed)="set(property.name, $event)"
-            (left)="set(property.name, $event, 'left')"
+            (changed)="set(row.keyPath, row.property.name, $event)"
+            (left)="set(row.keyPath, row.property.name, $event, 'left')"
           />
         }
 
@@ -298,6 +301,12 @@ export class FormancyPropertyPanel {
     const field = this.def()
     return field === undefined ? '' : nameOf(this.view().document, field)
   })
+  protected readonly rows = computed(() => {
+    const keyPath = this.keyPath()
+    return this.properties().map((property) => ({ id: `${keyPath.join('.')}/${property.name}`, keyPath, property }))
+  })
+  /** What the field's translated texts say, not the references the document holds (0288). */
+  protected readonly shown = computed(() => inWords(this.view().document, this.def()) as Record<string, unknown> | undefined)
   /** The language the words here are in, where the form has others that keep theirs (0288). */
   protected readonly language = computed(() => languageEdited(this.view().document, this.def()))
   protected readonly properties = computed((): EditableProperty[] => {
@@ -334,12 +343,7 @@ export class FormancyPropertyPanel {
     changeFieldType(this.session(), this.keyPath(), (event.target as HTMLSelectElement).value as FieldType)
   }
 
-  protected valueOf(name: string): unknown {
-    // What a translated text says, not the reference the document holds (0288).
-    return inWords(this.view().document, (this.def() as unknown as Record<string, unknown> | undefined)?.[name])
-  }
-
-  protected set(name: string, value: unknown, when: Typing = 'typing'): void {
-    offerFieldWords(this.session(), this.keyPath(), name, value, when)
+  protected set(keyPath: readonly string[], name: string, value: unknown, when: Typing = 'typing'): void {
+    offerFieldWords(this.session(), keyPath, name, value, when)
   }
 }

@@ -14,10 +14,12 @@ later.
   form in several languages every box of words was empty — a field's label and description, a choice, a
   picture's description, a column's heading, a section's — and what was typed there replaced the text in every
   language at once. The boxes now show what the form says in its own language, a change goes to that language
-  alone, and the panel says so. Emptying a box and leaving it takes the text away in every language, as it
-  does on a form in one. Both builders, and so the admin and the playground.
-  **A form edited this way before has lost nothing for good while its catalogue is whole:** the Translations
-  tab lists the messages nothing refers to any more, with what they said
+  alone, and the panel says so. A duplicated field shares its texts with the original until one is reworded,
+  and then only that one changes. Emptying a box and leaving it takes the text away in every language, save a
+  choice's label, which a choice needs. Both builders, and so the admin and the playground.
+  **In a form edited this way before, the lost words are still in its document**, under `i18n.messages`, by
+  the ids the Translations tab lists as no longer used. No command puts such a reference back: in the schema
+  editor, write `{ "$t": "<id>" }` in place of the text
   ([0288](docs/decisions/0288-a-translated-text-is-reworded-in-place.md)).
 - **Added:** `inWords`, `languageEdited`, `offerFieldWords` and `offerLayoutWords` in `@formancy/builder-core`,
   which is how both panels do it, for a panel of your own. The choices and columns editors have an event more,

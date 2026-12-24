@@ -548,7 +548,9 @@ English a reader is shown instead.
 The property panel edits the default locale. On a form with several languages its boxes show
 what each text says there, a change goes to that language, and the others keep their words — so
 after rewording a question, look at its translations too: nothing marks one as out of date.
-Empty a box and leave it, and the text is gone in every language
+Empty a box and leave it, and the text is gone in every language, save a choice's label, which a
+choice needs. A text that several places refer to changes only where you edit it, and gets a message
+of its own there
 ([0288](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0288-a-translated-text-is-reworded-in-place.md)).
 
 The tab can also ask a model for what is missing. Choose French, and a button above the

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { DataGridColumn, FieldDef, FieldOption, FieldType } from '@formancy/spec'
 import type { BuilderSession, BuilderText } from '@formancy/builder-core'
 import { ColumnsEditor } from './columns-editor.js'
+import { leftEmpty } from './left-empty.js'
 import { OptionsEditor } from './options-editor.js'
 import { addOtherOption, changeFieldType, editablePropertiesFor, offersOther, paletteEntries, retypeTargets } from '@formancy/builder-core'
 import type { EditableProperty } from '@formancy/builder-core'
@@ -32,11 +33,13 @@ export function PropertyPanel({ session, keyPath }: PropertyPanelProps): ReactEl
   // the obvious way.
   const view = useBuilder(session)
   const node = view.nodes.find((candidate) => candidate.keyPath.length === keyPath.length && candidate.keyPath.every((key, at) => key === keyPath[at]))
-  if (node === undefined) return null
+  // What the field's translated texts say, not the references the document holds (0288). Once per
+  // document, since a list handed over anew is a change from elsewhere, and undoes a draft.
+  const shown = useMemo(() => inWords(view.document, node?.def) as Record<string, unknown> | undefined, [view.document, node?.def])
+  if (node === undefined || shown === undefined) return null
 
   const def = node.def
   const properties = editablePropertiesFor(def.type, def.widget, session.text)
-  const current = def as unknown as Record<string, unknown>
   const language = languageEdited(view.document, def)
 
   return (
@@ -48,10 +51,10 @@ export function PropertyPanel({ session, keyPath }: PropertyPanelProps): ReactEl
 
       {properties.map((property) => (
         <PropertyField
-          key={property.name}
+          // The field's own controls: one kept for the next field would keep what was typed for this one.
+          key={`${keyPath.join('.')}/${property.name}`}
           property={property}
-          // What a translated text says, not the reference the document holds (0288).
-          value={inWords(view.document, current[property.name])}
+          value={shown[property.name]}
           // A datagrid's columns name this field's own children, so the editor needs
           // them. Nothing else in the panel does, which is why it is passed rather
           // than reached for.
@@ -252,7 +255,7 @@ export function PropertyField({
           type={property.kind === 'number' ? 'number' : 'text'}
           value={draft}
           onBlur={(event) => {
-            if (event.target.value === '') onLeft(undefined)
+            if (leftEmpty(event)) onLeft(undefined)
           }}
           onChange={(event) => {
             const raw = event.target.value

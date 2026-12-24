@@ -38,13 +38,14 @@ import { injectBuilderView } from './view.js'
              empty. properties.test.ts derives that, so a kind added without a
              property fails there rather than reaching a branch nobody could see.
              The React panel carried one and it could never render. -->
-        @for (property of properties(); track property.name) {
+        <!-- By node and property, as the field panel's are, each writing to the node it was drawn for. -->
+        @for (row of rows(); track row.id) {
           <formancy-property
-            [property]="property"
-            [value]="valueOf(property.name)"
+            [property]="row.property"
+            [value]="shown()?.[row.property.name]"
             [text]="session().text"
-            (changed)="set(property.name, $event)"
-            (left)="set(property.name, $event, 'left')"
+            (changed)="set(row.address, row.property.name, $event)"
+            (left)="set(row.address, row.property.name, $event, 'left')"
           />
         }
       </div>
@@ -67,6 +68,12 @@ export class FormancyLayoutPropertyPanel {
     const node = this.node()
     return node === undefined ? '' : layoutPropertyHeading(node.kind, this.session().text)
   })
+  protected readonly rows = computed(() => {
+    const address = this.address()
+    return this.properties().map((property) => ({ id: `${address.layout}/${address.path.join('.')}/${property.name}`, address, property }))
+  })
+  /** What a translated heading says, not the reference the document holds (0288). */
+  protected readonly shown = computed(() => inWords(this.view().document, this.node()) as Record<string, unknown> | undefined)
   /** The language the words here are in, where the form has others that keep theirs (0288). */
   protected readonly language = computed(() => languageEdited(this.view().document, this.node()))
   protected readonly properties = computed((): EditableProperty[] => editableLayoutPropertiesFor(this.node()?.kind ?? '', this.session().text))
@@ -75,12 +82,7 @@ export class FormancyLayoutPropertyPanel {
     takeHostOutOfLayout()
   }
 
-  protected valueOf(name: string): unknown {
-    // What a translated heading says, not the reference the document holds (0288).
-    return inWords(this.view().document, (this.node() as unknown as Record<string, unknown> | undefined)?.[name])
-  }
-
-  protected set(name: string, value: unknown, when: Typing = 'typing'): void {
-    offerLayoutWords(this.session(), this.address(), name, value, when)
+  protected set(address: LayoutAddress, name: string, value: unknown, when: Typing = 'typing'): void {
+    offerLayoutWords(this.session(), address, name, value, when)
   }
 }

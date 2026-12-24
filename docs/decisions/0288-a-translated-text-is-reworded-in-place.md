@@ -7,10 +7,12 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/builder-core/src/words-in-place.test.ts` — a panel is shown what a
   reference says, however deep it lies; words typed over one land in the catalogue and leave the
-  reference and the other languages; a removed choice leaves the ones after it their own
-  translations; an emptied text goes only once its box is left. Both builders'
-  `property-panel.test` and `layout-property-panel.test` type into the panel itself, and failed
-  before the panels changed.
+  reference and the other languages, for each kind of text; an item of a list keeps its own words
+  when others are added, removed or moved, or share its value; an edit the validator refuses changes
+  no words; a text said in two places changes in the one being edited; an emptied text goes only
+  once its box is left. Both builders' `property-panel.test` and `layout-property-panel.test` type
+  into the panel itself, and what they ask about showing and keeping words failed before the panels
+  changed.
 
 ## Context
 
@@ -35,9 +37,21 @@ thing an author met who started from one.
 - `inWords` replaces each reference in a property's value by what it says in the form's default
   locale. The editors for choices and columns go on editing plain words, as they do for a host that
   uses one alone.
-- `offerFieldWords` and `offerLayoutWords` compare what comes back with what the document held.
-  Where words changed under a reference, the message changes and the reference stays. Anything else
-  is written as before.
+- `offerFieldWords` and `offerLayoutWords` put back what comes out of the panel. Where words
+  changed under a reference, the message changes and the reference stays. Anything else is written
+  as before. Words and structure are one edit, so they are one step to undo, and one the validator
+  refuses changes neither.
+
+**Each item of a list remembers what it was made of**, under a symbol that a spread carries along
+and JSON does not. So a choice brings its references back wherever it stands by then. Working that
+out afterwards from the two lists was the first version of this, and it was wrong by place and by
+value: an editor is ahead of its document when an edit was refused, two choices may store one value,
+and each time a choice was given its neighbour's translations.
+
+**A text said in more than one place changes in the one being edited.** A duplicated field refers to
+the original's messages, as a block put into its own form does, and one "Yes" may serve several
+questions. The panel shows one of them, so that one gets a message of its own, with every
+language's words copied to it, and the others stay as they were.
 
 **The language edited is the form's default locale**, and the panel says so where the form has
 another: *"The words here are the form's own language, en. Its other languages keep what they
@@ -47,11 +61,8 @@ say."* The other languages are the Translations tab's.
 type afresh passes through an empty one. Taken at its word there, the reference would go with the
 last letter and what followed would be a literal again. Left empty, the text goes in every
 language, as clearing a literal always did, and its messages stay in the catalogue as orphans
-(0084).
-
-**A choice is matched by its place while the list keeps its length or grows, and by its value once
-the list is shorter.** By place alone, removing the first choice would hand each one after it its
-neighbour's translations.
+(0084). A box whose window loses the focus has not been left: that is somebody fetching the words
+they are about to paste. A choice's label is not taken away, because a choice needs one.
 
 ## Consequences
 
@@ -61,8 +72,9 @@ file exported earlier names the message as translated from words that have since
 Translations tab itself does not mark it. That is a smaller wrong than the one it replaces, where
 the German was gone.
 
-**Two texts that share a message change together**, because they are one message. The panel shows
-both changed at once.
+**A message shared on purpose stops being shared once it is reworded in a panel.** A "Yes" used by
+ten questions and reworded in one is then two messages, and translated twice from there on. The
+Translations tab still changes such a message for all of them at once.
 
 **An author reads the form's language in the panel, not their own.** Somebody who builds in German
 on a form written in English edits English labels there, as the structure tree beside it shows them.
@@ -85,6 +97,10 @@ tab of every property of every field.
 
 **Disabling the boxes on a translated form** and pointing at the Translations tab. Honest, and it
 sends an author to another tab to correct a typing error in the language they are writing in.
+
+**Giving a duplicated field messages of its own as it is made.** It would keep the copy and the
+original apart from the start, and doubles what is left to translate for every copy nobody rewords.
+A message shared by hand would still have changed everywhere from one panel.
 
 **Writing an empty message when a box is emptied.** Nothing is lost on the way to new words, and a
 description its author has deleted would go on being shown in every other language.

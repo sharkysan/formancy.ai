@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
+import { duplicateField } from './duplicate.js'
 import { createBuilderSession } from './session.js'
 import { inWords, offerFieldWords, offerLayoutWords, languageEdited } from './words-in-place.js'
 
@@ -73,6 +74,7 @@ const translated = (): FormSchema => ({
         'kind.holiday': 'Ferien',
         'kind.holiday.alt': 'Eine Sonne',
         'kind.other': 'Andere',
+        'days.date': 'Datum',
         about: 'Über dich',
       },
     },
@@ -82,12 +84,17 @@ const translated = (): FormSchema => ({
 const opened = (schema: FormSchema = translated()) => createBuilderSession(schema)
 type Session = ReturnType<typeof opened>
 const fieldAt = (session: Session, index: number): Record<string, unknown> => session.document().model.fields[index] as unknown as Record<string, unknown>
+/** A list as a panel edits it. */
+const shownOf = (session: Session, index: number, property: string) =>
+  inWords(session.document(), fieldAt(session, index)[property]) as Array<Record<string, unknown>>
+/** As an editor and the session read it: what an item remembers of its origin is not in its JSON. */
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value)) as unknown
 const says = (session: Session, locale: string, id: string): string | undefined => session.document().i18n?.messages[locale]?.[id]
 
 describe('what a panel shows of a translated text', () => {
   test('is what it says in the language the form is written in, however deep it lies', () => {
     const session = opened()
-    const words = (index: number, property: string): unknown => inWords(session.document(), fieldAt(session, index)[property])
+    const words = (index: number, property: string): unknown => plain(inWords(session.document(), fieldAt(session, index)[property]))
 
     expect(words(0, 'label')).toBe('Name')
     // A picture's description and a choice's label are texts too, and showed empty as well.
@@ -124,6 +131,36 @@ describe('typing over a translated text', () => {
     expect(says(session, 'de', 'name')).toBe('Name')
   })
 
+  test.each([
+    { text: 'label', typed: 'Full name' },
+    { text: 'description', typed: 'As on your card' },
+    { text: 'placeholder', typed: 'Grace' },
+  ])('does so for a $text', ({ text, typed }) => {
+    const schema = translated()
+    const name = schema.model.fields[0] as unknown as Record<string, unknown>
+    name['placeholder'] = { $t: 'name.placeholder' }
+    schema.i18n!.messages['en']!['name.placeholder'] = 'Ada'
+    schema.i18n!.messages['de']!['name.placeholder'] = 'Heidi'
+    const session = opened(schema)
+
+    offerFieldWords(session, ['name'], text, typed)
+
+    expect(fieldAt(session, 0)[text]).toEqual(name[text])
+    expect(says(session, 'en', (name[text] as { $t: string }).$t)).toBe(typed)
+    expect(session.document().i18n!.messages['de']).toEqual(schema.i18n!.messages['de'])
+  })
+
+  test('does so for a picture’s description', () => {
+    const session = opened()
+    const [holiday, ...rest] = shownOf(session, 1, 'options')
+
+    offerFieldWords(session, ['kind'], 'options', [{ ...holiday, image: { src: 'https://example.com/sun.png', alt: 'A beach' } }, ...rest])
+
+    expect(fieldAt(session, 1)['options']).toEqual(translated().model.fields[1]!.options)
+    expect(says(session, 'en', 'kind.holiday.alt')).toBe('A beach')
+    expect(session.document().i18n!.messages['de']).toEqual(translated().i18n!.messages['de'])
+  })
+
   test('is one step to undo', () => {
     const session = opened()
 
@@ -135,7 +172,7 @@ describe('typing over a translated text', () => {
 
   test('changes one choice’s label and leaves the list’s references alone', () => {
     const session = opened()
-    const shown = inWords(session.document(), fieldAt(session, 1)['options']) as Array<Record<string, unknown>>
+    const shown = shownOf(session, 1, 'options')
 
     offerFieldWords(
       session,
@@ -151,7 +188,7 @@ describe('typing over a translated text', () => {
 
   test('a choice’s stored value changes without costing its translated label', () => {
     const session = opened()
-    const shown = inWords(session.document(), fieldAt(session, 1)['options']) as Array<Record<string, unknown>>
+    const shown = shownOf(session, 1, 'options')
 
     offerFieldWords(
       session,
@@ -167,7 +204,7 @@ describe('typing over a translated text', () => {
   // reference, and so its words in every language but the one on the screen.
   test('removing a choice leaves the ones after it their own translations', () => {
     const session = opened()
-    const shown = inWords(session.document(), fieldAt(session, 1)['options']) as unknown[]
+    const shown = shownOf(session, 1, 'options')
 
     offerFieldWords(session, ['kind'], 'options', shown.slice(1))
 
@@ -180,7 +217,7 @@ describe('typing over a translated text', () => {
 
   test('adding a choice keeps the references of those there', () => {
     const session = opened()
-    const shown = inWords(session.document(), fieldAt(session, 1)['options']) as unknown[]
+    const shown = shownOf(session, 1, 'options')
 
     offerFieldWords(session, ['kind'], 'options', [...shown, { value: 'option-4', label: 'New choice' }])
 
@@ -190,11 +227,12 @@ describe('typing over a translated text', () => {
   test('reaches a column’s heading and a section’s', () => {
     const session = opened()
 
-    offerFieldWords(session, ['days'], 'columns', [{ field: 'date', header: 'Day', width: 2 }])
+    offerFieldWords(session, ['days'], 'columns', [{ ...shownOf(session, 2, 'columns')[0], header: 'Day' }])
     offerLayoutWords(session, { layout: 'web', path: [0] }, 'label', 'You')
 
     expect(fieldAt(session, 2)['columns']).toEqual([{ field: 'date', header: { $t: 'days.date' }, width: 2 }])
     expect(says(session, 'en', 'days.date')).toBe('Day')
+    expect(says(session, 'de', 'days.date')).toBe('Datum')
     expect(session.document().layouts?.[0]?.nodes[0]).toMatchObject({ kind: 'section', label: { $t: 'about' } })
     expect(says(session, 'en', 'about')).toBe('You')
     expect(says(session, 'de', 'about')).toBe('Über dich')
@@ -206,19 +244,21 @@ describe('typing over a translated text', () => {
       key: 'rate',
       type: 'matrix',
       label: 'Rate',
-      rows: [{ value: 'food', label: { $t: 'name' } }],
+      rows: [{ value: 'food', label: { $t: 'rate.food' } }],
       options: [
         { value: 'good', label: 'Good' },
         { value: 'bad', label: 'Bad' },
       ],
     })
+    schema.i18n!.messages['en']!['rate.food'] = 'Food'
+    schema.i18n!.messages['de']!['rate.food'] = 'Das Essen'
     const session = opened(schema)
 
-    offerFieldWords(session, ['rate'], 'rows', [{ value: 'food', label: 'The food' }])
+    offerFieldWords(session, ['rate'], 'rows', [{ ...shownOf(session, 3, 'rows')[0], label: 'The food' }])
 
-    expect(fieldAt(session, 3)['rows']).toEqual([{ value: 'food', label: { $t: 'name' } }])
-    expect(says(session, 'en', 'name')).toBe('The food')
-    expect(says(session, 'de', 'name')).toBe('Name')
+    expect(fieldAt(session, 3)['rows']).toEqual([{ value: 'food', label: { $t: 'rate.food' } }])
+    expect(says(session, 'en', 'rate.food')).toBe('The food')
+    expect(says(session, 'de', 'rate.food')).toBe('Das Essen')
   })
 
   test('a text that is no reference is written as it always was, and removed when emptied', () => {
@@ -259,11 +299,8 @@ describe('emptying a translated text', () => {
 
   test('holds for a picture’s description inside a list too', () => {
     const session = opened()
-    const cleared = [
-      { value: 'holiday', label: 'Holiday', image: { src: 'https://example.com/sun.png' } },
-      { value: 'other', label: 'Other' },
-      { value: 'none', label: 'None' },
-    ]
+    const [holiday, ...rest] = shownOf(session, 1, 'options')
+    const cleared = [{ ...holiday, image: { src: 'https://example.com/sun.png' } }, ...rest]
 
     offerFieldWords(session, ['kind'], 'options', cleared)
     expect((fieldAt(session, 1)['options'] as Array<{ image?: unknown }>)[0]!.image).toEqual({
@@ -295,4 +332,152 @@ describe('which language a panel edits', () => {
     delete schema.i18n!.messages['de']
     expect(languageEdited(schema, schema.model.fields[0])).toBeUndefined()
   })
+})
+
+/** Each of these gave a text the words of another, or lost some, in the first version of this. */
+describe('an item keeps its own words', () => {
+  test('beside one with the same stored value, when that one goes', () => {
+    const schema = translated()
+    schema.model.fields[1]!.options![1]!.value = 'holiday'
+    const session = opened(schema)
+
+    offerFieldWords(session, ['kind'], 'options', shownOf(session, 1, 'options').slice(1))
+
+    expect((fieldAt(session, 1)['options'] as unknown[])[0]).toEqual({ value: 'holiday', label: { $t: 'kind.other' } })
+    expect(session.document().i18n).toEqual(schema.i18n)
+  })
+
+  test('and an added item starts with none, wherever the list was before', () => {
+    const session = opened()
+    const [, , none] = shownOf(session, 1, 'options')
+
+    // Two gone and one new, in one edit: an editor whose document refused the steps between.
+    offerFieldWords(session, ['kind'], 'options', [none, { value: 'new', label: 'New choice' }])
+
+    expect(fieldAt(session, 1)['options']).toEqual([
+      { value: 'none', label: 'None' },
+      { value: 'new', label: 'New choice' },
+    ])
+    expect(session.document().i18n).toEqual(translated().i18n)
+  })
+
+  test('and a list put in another order takes its words along', () => {
+    const session = opened()
+    const [holiday, other, none] = shownOf(session, 1, 'options')
+
+    offerFieldWords(session, ['kind'], 'options', [other, holiday, none])
+
+    expect((fieldAt(session, 1)['options'] as Array<{ label: unknown }>).map(({ label }) => label)).toEqual([
+      { $t: 'kind.other' },
+      { $t: 'kind.holiday' },
+      'None',
+    ])
+    expect(session.document().i18n).toEqual(translated().i18n)
+  })
+
+  test('an edit the validator refuses changes no words either, and is nothing to undo', () => {
+    const session = opened()
+    const [holiday, ...rest] = shownOf(session, 1, 'options')
+
+    offerFieldWords(session, ['kind'], 'options', [{ ...holiday, label: 'Annual leave', value: '' }, ...rest])
+
+    expect(session.document()).toEqual(translated())
+    expect(session.canUndo()).toBe(false)
+  })
+
+  test('a word changed in a list is one step to undo, whatever order its keys come back in', () => {
+    const session = opened()
+    const [date] = shownOf(session, 2, 'columns')
+
+    offerFieldWords(
+      session,
+      ['days'],
+      'columns',
+      [{ ...date, width: 2, header: 'Day' }].map(({ header, width, ...column }) => ({ ...column, width, header })),
+    )
+    session.undo()
+
+    expect(session.document()).toEqual(translated())
+    expect(session.canUndo()).toBe(false)
+  })
+
+  test('an empty label leaves the picture’s description beside it free to go', () => {
+    const session = opened()
+    const [holiday, other, none] = shownOf(session, 1, 'options')
+
+    offerFieldWords(session, ['kind'], 'options', [{ ...holiday, image: { src: 'https://example.com/sun.png' } }, { ...other, label: '' }, none], 'left')
+
+    expect(fieldAt(session, 1)['options']).toEqual([
+      { value: 'holiday', label: { $t: 'kind.holiday' }, image: { src: 'https://example.com/sun.png' } },
+      { value: 'other', label: { $t: 'kind.other' } },
+      { value: 'none', label: 'None' },
+    ])
+  })
+})
+
+describe('a text said in more than one place', () => {
+  // Duplicating a field and rewording the copy is what duplicating is for, and the copy refers to
+  // the original's messages: the original's question changed with it, on a panel showing the copy.
+  test('changes in the one place being edited, and brings every language along', () => {
+    const session = opened()
+    expect(duplicateField(session, ['kind']).ok).toBe(true)
+    const copy = session.document().model.fields[2]!
+    expect(copy.label).toEqual({ $t: 'kind' })
+
+    offerFieldWords(session, [copy.key], 'label', 'Kind of absence')
+    const [holiday, ...rest] = shownOf(session, 2, 'options')
+    offerFieldWords(session, [copy.key], 'options', [{ ...holiday, label: 'Annual leave' }, ...rest])
+
+    const original = session.document().model.fields[1]!
+    expect(inWords(session.document(), original.label)).toBe('Kind of leave')
+    expect(inWords(session.document(), original.options![0]!.label)).toBe('Holiday')
+    expect(fieldAt(session, 2)['label']).toEqual({ $t: 'kind.2' })
+    expect(says(session, 'en', 'kind.2')).toBe('Kind of absence')
+    expect(says(session, 'de', 'kind.2')).toBe('Abwesenheitsart')
+    expect(says(session, 'de', 'kind.holiday.2')).toBe('Ferien')
+  })
+
+  test('under an id nobody’s kept words have', () => {
+    const schema = translated()
+    schema.model.fields[1]!.label = { $t: 'name' }
+    schema.i18n!.messages['de']!['name.2'] = 'Von früher'
+    const session = opened(schema)
+
+    offerFieldWords(session, ['name'], 'label', 'Full name')
+
+    expect(fieldAt(session, 0)['label']).toEqual({ $t: 'name.3' })
+    expect(says(session, 'de', 'name.2')).toBe('Von früher')
+  })
+})
+
+describe('a box that was empty to begin with', () => {
+  // The validator asks for a label's message and not for a description's, so a box can be empty
+  // over words another language has: tabbing through it took those away.
+  test('is not emptied by being left', () => {
+    const schema = translated()
+    delete schema.i18n!.messages['en']!['name.help']
+    const session = opened(schema)
+
+    offerFieldWords(session, ['name'], 'description', undefined, 'left')
+
+    expect(session.document()).toEqual(schema)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  test('and typing into it writes the message that was missing', () => {
+    const schema = translated()
+    delete schema.i18n!.messages['en']!['name.help']
+    const session = opened(schema)
+
+    offerFieldWords(session, ['name'], 'description', 'As on your card')
+
+    expect(fieldAt(session, 0)['description']).toEqual({ $t: 'name.help' })
+    expect(says(session, 'en', 'name.help')).toBe('As on your card')
+    expect(says(session, 'de', 'name.help')).toBe('Wie im Pass')
+  })
+})
+
+test('a value with no reference reaches a panel as the same object, so an untranslated form is edited as it always was', () => {
+  const options = [{ value: 'a', label: 'A' }]
+  expect(inWords({}, options)).toBe(options)
 })

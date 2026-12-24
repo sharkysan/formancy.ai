@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import type { ReactElement } from 'react'
 import type { BuilderSession, LayoutAddress } from '@formancy/builder-core'
 import { inWords, languageEdited, layoutNodeAt, layoutPropertyHeading, offerLayoutWords } from '@formancy/builder-core'
@@ -37,10 +38,11 @@ export function LayoutPropertyPanel({ session, address }: LayoutPropertyPanelPro
   // box and only the last character survives.
   const view = useBuilder(session)
   const node = layoutNodeAt(view.document, address.layout, address.path)
-  if (node === undefined) return null
+  // What a translated heading says, not the reference the document holds (0288).
+  const shown = useMemo(() => inWords(view.document, node) as Record<string, unknown> | undefined, [view.document, node])
+  if (node === undefined || shown === undefined) return null
 
   const properties = editableLayoutPropertiesFor(node.kind, session.text)
-  const current = node as unknown as Record<string, unknown>
   const language = languageEdited(view.document, node)
 
   return (
@@ -57,10 +59,9 @@ export function LayoutPropertyPanel({ session, address }: LayoutPropertyPanelPro
           is what the branch removed here was. */}
       {properties.map((property) => (
         <PropertyField
-          key={property.name}
+          key={`${address.layout}/${address.path.join('.')}/${property.name}`}
           property={property}
-          // What a translated heading says, not the reference the document holds (0288).
-          value={inWords(view.document, current[property.name])}
+          value={shown[property.name]}
           // Only a field's own children can be a datagrid's columns, and a layout
           // node has none — so this panel never renders that editor.
           childFields={[]}

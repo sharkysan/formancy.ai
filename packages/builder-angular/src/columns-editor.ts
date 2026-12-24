@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { createBuilderText } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
+import { leftEmpty } from './left-empty.js'
 import type { DataGridColumn, FieldDef } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
@@ -142,22 +143,13 @@ export class FormancyColumnsEditor {
 
   protected readonly headingId = `formancy-columns-${String((nextId += 1))}`
 
-  private readonly local = signal<DataGridColumn[] | null>(null)
-  /** What this editor last sent, so its own echo is not adopted as a change. */
-  private pushed = ''
-
   /**
-   * A local draft, for the reason the options editor keeps one: the document
-   * refuses invalid states and a person editing passes through them. Clearing a
-   * width to retype it is empty for a moment, the command is refused, and a box
-   * bound straight to the document snaps back mid-keystroke.
+   * The columns the boxes are bound to: the document's, made of what it holds by now, which is
+   * what brings a translated heading's words back to it (0288). An edit it refuses, such as a
+   * width cleared to be retyped, changes none of them, so no binding is written and a box keeps
+   * what somebody is typing.
    */
-  protected readonly draft = computed((): DataGridColumn[] => {
-    const incoming = JSON.stringify(this.columns())
-    const held = this.local()
-    if (held !== null && incoming === this.pushed) return held
-    return [...this.columns()]
-  })
+  protected readonly draft = computed((): DataGridColumn[] => [...this.columns()])
 
   protected readonly unnamed = computed(() => this.children().filter((child) => !this.draft().some((column) => column.field === child.key)))
 
@@ -208,7 +200,7 @@ export class FormancyColumnsEditor {
   }
 
   protected leaveHeader(at: number, event: Event): void {
-    if ((event.target as HTMLInputElement).value !== '') return
+    if (!leftEmpty(event)) return
     this.left.emit(
       this.draft().map((column, index) => {
         if (index !== at) return column
@@ -248,7 +240,8 @@ export class FormancyColumnsEditor {
     this.commit(
       this.draft().map((column, index): DataGridColumn => {
         if (index !== at) return column
-        // Built property by property rather than spread, because an ABSENT
+        // The rest comes along, what a translated column was made of included
+        // (0288). These three one by one rather than spread, because an ABSENT
         // property and an empty one are different things in the document:
         // `width` left out means "an even share", `width: 0` is refused outright
         // as a column nobody can see, and `header: ''` would be a heading of
@@ -259,19 +252,17 @@ export class FormancyColumnsEditor {
         // held here, where `''` IS a value JSON keeps. Measured, by writing the
         // spread and watching the width case stay green: a comment claiming this
         // editor prevents both would have been half true.
-        const next = { ...column, ...patch }
-        const merged: DataGridColumn = { field: next.field }
-        if (next.width !== undefined) merged.width = next.width
-        if (next.align !== undefined) merged.align = next.align
-        if (next.header !== undefined && next.header !== '') merged.header = next.header
-        return merged
+        const { width, align, header, ...merged } = { ...column, ...patch }
+        const next: DataGridColumn = merged
+        if (width !== undefined) next.width = width
+        if (align !== undefined) next.align = align
+        if (header !== undefined && header !== '') next.header = header
+        return next
       }),
     )
   }
 
   private commit(next: DataGridColumn[]): void {
-    this.local.set(next)
-    this.pushed = JSON.stringify(next)
     this.changed.emit(next)
   }
 }

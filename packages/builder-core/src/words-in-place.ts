@@ -1,8 +1,9 @@
-import { isMessageRef, resolveText } from '@formancy/spec'
+import { canonicalize, isMessageRef, resolveText } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
 import { nodeAt } from './layout.js'
 import type { LayoutAddress } from './layout.js'
 import { locate } from './navigate.js'
+import { setProperty } from './properties.js'
 import type { BuilderSession } from './session.js'
 
 /**
@@ -20,15 +21,33 @@ import type { BuilderSession } from './session.js'
 /** A document's words, and nothing else of it. */
 type Worded = Pick<FormSchema, 'i18n'>
 
+/** A reference into the catalogue, as the document writes it. */
+interface Reference {
+  readonly $t: string
+}
+
+/**
+ * What an object in words was made of: a choice, a column, a picture.
+ *
+ * The editors change a list by copying its items with a spread, which carries this along, and
+ * `JSON.stringify`, by which they and the session compare and copy, does not see it. So an item
+ * brings its references back wherever it stands by then. Worked out afterwards from the two lists,
+ * by place or by value, a choice was given its neighbour's translations as soon as an editor was
+ * ahead of a document that had refused an edit, or two items had one value.
+ */
+const FROM = Symbol('formancy.wordsFrom')
+
 /**
  * `value` as a panel edits it: each reference in it replaced by what it says in the language the
  * form is written in, and by nothing where that language has no such message — never by its id.
+ * A value without one is handed back as it is, the same object.
  */
 export function inWords(document: Worded, value: unknown): unknown {
+  if (isReference(value)) return wordsOf(document, value)
+  if (!hasReference(value)) return value
   if (Array.isArray(value)) return value.map((item) => inWords(document, item))
-  if (typeof value !== 'object' || value === null) return value
-  if (isReference(value)) return resolveText(document, value, document.i18n?.defaultLocale ?? '') ?? ''
-  return Object.fromEntries(Object.entries(value).map(([key, held]) => [key, inWords(document, held)]))
+  const held = value as Record<string, unknown>
+  return { ...Object.fromEntries(Object.entries(held).map(([key, item]) => [key, inWords(document, item)])), [FROM]: held }
 }
 
 /**
@@ -37,14 +56,14 @@ export function inWords(document: Worded, value: unknown): unknown {
  */
 export function languageEdited(document: Worded, node: unknown): string | undefined {
   const { i18n } = document
-  if (i18n === undefined || Object.keys(i18n.messages).length < 2 || typeof node !== 'object' || node === null) return undefined
+  if (i18n === undefined || Object.keys(i18n.messages).length < 2 || !isRecord(node)) return undefined
   // Its own texts, not those of the fields or the nodes inside it, which have a panel each.
   const own = Object.entries(node).filter(([key]) => key !== 'fields' && key !== 'children')
   return own.some(([, value]) => hasReference(value)) ? i18n.defaultLocale : undefined
 }
 
 /**
- * Whether the person is still typing, or has left the box.
+ * Whether the person is still typing, or has left the box empty.
  *
  * Only an emptied text asks. On the way to other words a box is empty for a moment, and a
  * reference dropped there would not come back with the next letter; left empty, the text goes.
@@ -54,80 +73,136 @@ export type Typing = 'typing' | 'left'
 /** Offer a field's property as a panel edited it: words where the document may hold references. */
 export function offerFieldWords(session: BuilderSession, keyPath: readonly string[], property: string, value: unknown, when: Typing = 'typing'): void {
   const found = locate(session.document(), keyPath)
-  const node = found?.siblings[found.index]
-  offer(session, held(node, property), value, when, (next) => session.setFieldProperty(keyPath, property, next))
+  offer(session, held(found?.siblings[found.index], property), value, when, {
+    alone: (next) => session.setFieldProperty(keyPath, property, next),
+    within: (draft, next) => setProperty(draft, keyPath, property, next, session.text),
+  })
 }
 
 /** The same for a property of a node in the arrangement. */
 export function offerLayoutWords(session: BuilderSession, address: LayoutAddress, property: string, value: unknown, when: Typing = 'typing'): void {
-  const node = nodeAt(session.document(), address.layout, address.path)
-  offer(session, held(node, property), value, when, (next) => session.setLayoutNodeProperty(address, property, next))
+  offer(session, held(nodeAt(session.document(), address.layout, address.path), property), value, when, {
+    alone: (next) => session.setLayoutNodeProperty(address, property, next),
+    within: (draft, next) => {
+      const node = nodeAt(draft, address.layout, address.path)
+      if (node !== undefined) Object.assign(node, { [property]: next })
+    },
+  })
 }
 
-function offer(session: BuilderSession, before: unknown, value: unknown, when: Typing, write: (value: unknown) => void): void {
+/** The two ways a property is written: by its own command, or as part of an edit of more. */
+interface Write {
+  alone(value: unknown): void
+  within(draft: FormSchema, value: unknown): void
+}
+
+function offer(session: BuilderSession, before: unknown, value: unknown, when: Typing, write: Write): void {
   // An empty box means "no value", not "the empty string": writing '' would put a property into
   // the document the author just cleared.
   const typed = value === '' ? undefined : value
   if (!hasReference(before)) {
     // Taken away already, as the box was emptied: leaving it is no edit, and nothing to undo.
-    if (when === 'typing') write(typed)
+    if (when === 'typing') write.alone(typed)
     return
   }
 
   const document = session.document()
-  const reworded = new Map<string, string>()
-  const next = putBack(document, before, typed, when, reworded)
+  const edit = rewording(document, when)
+  const next = edit.putBack(before, typed)
+  const changed = next === undefined || canonicalize(next) !== canonicalize(before)
 
-  // One edit in a panel changes one text or one other thing, so each is one step to undo.
-  const locale = document.i18n?.defaultLocale
-  if (locale !== undefined) for (const [id, words] of reworded) session.setMessage(locale, id, words)
-  if (JSON.stringify(next) !== JSON.stringify(before)) write(next)
+  if (edit.messages.size === 0) {
+    if (changed) write.alone(next)
+    return
+  }
+  // The words and what refers to them in one edit: one step to undo, and refused together, so an
+  // edit the validator turns down leaves the catalogue as it was.
+  const draft = session.exportDocument()
+  if (changed) write.within(draft, next)
+  for (const [locale, messages] of edit.messages) Object.assign((draft.i18n!.messages[locale] ??= {}), messages)
+  session.replaceDocument(draft)
 }
 
-/** `typed` with the references of `before` where its words were, and the words that changed. */
-function putBack(document: Worded, before: unknown, typed: unknown, when: Typing, reworded: Map<string, string>): unknown {
-  if (isReference(before)) {
-    if (typed === undefined || typed === '') return when === 'left' ? undefined : before
-    // Without a catalogue there is nothing to put the words into, and a literal is what is left.
-    if (typeof typed !== 'string' || document.i18n === undefined) return typed
-    if (typed !== inWords(document, before)) reworded.set(before.$t, typed)
-    return before
+/**
+ * One edit: what a panel handed back, with its references again, and the messages it changes, by
+ * locale and id — more than the default locale's only where a shared message is taken apart.
+ */
+function rewording(document: FormSchema, when: Typing) {
+  const messages = new Map<string, Record<string, string>>()
+  const write = (locale: string, id: string, words: string): void => void messages.set(locale, { ...messages.get(locale), [id]: words })
+
+  /** An id nothing has: one that is not referred to may still be somebody's kept words (0084). */
+  const mint = (id: string): string => {
+    const taken = [...Object.values(document.i18n?.messages ?? {}), ...messages.values()]
+    let at = 2
+    while (taken.some((catalogue) => Object.hasOwn(catalogue, `${id}.${String(at)}`))) at += 1
+    return `${id}.${String(at)}`
   }
 
-  if (Array.isArray(before) && Array.isArray(typed)) {
-    return typed.map((item, at) => putBack(document, partnerOf(before, typed, item, at), item, when, reworded))
+  const reword = (before: Reference, words: string): Reference | string => {
+    const { i18n } = document
+    if (i18n === undefined) return words
+    if (timesReferred(document, before.$t) < 2) {
+      write(i18n.defaultLocale, before.$t, words)
+      return before
+    }
+    // Said somewhere else too: a duplicated field, a block, a "Yes" several questions share. The
+    // panel shows this text alone, so this one alone changes, with every language's words along.
+    const id = mint(before.$t)
+    for (const [locale, catalogue] of Object.entries(i18n.messages)) {
+      if (Object.hasOwn(catalogue, before.$t)) write(locale, id, catalogue[before.$t]!)
+    }
+    write(i18n.defaultLocale, id, words)
+    return { $t: id }
   }
 
-  if (isRecord(before) && isRecord(typed)) {
-    const next = { ...typed }
-    for (const [key, held] of Object.entries(before)) {
-      if (!(key in typed) && !isReference(held)) continue
-      const back = putBack(document, held, typed[key], when, reworded)
-      if (back === undefined) delete next[key]
-      else next[key] = back
+  /** One text: the reference it was, a literal where there is no catalogue, or nothing. */
+  const text = (before: Reference, typed: unknown, emptied: 'may go' | 'stays'): unknown => {
+    const said = wordsOf(document, before)
+    if (typed === undefined || typed === '') {
+      // Not one that said nothing to begin with: tabbing through an empty box is no edit.
+      return emptied === 'may go' && when === 'left' && said !== '' ? undefined : before
+    }
+    if (typeof typed !== 'string') return typed
+    return typed === said ? before : reword(before, typed)
+  }
+
+  /** An item of a list, or a picture inside one: `from` is what it was when it was put in words. */
+  const item = (from: unknown, typed: Record<PropertyKey, unknown>): Record<string, unknown> => {
+    // By its names, which leaves the origin behind: the document has no use for it.
+    const next: Record<string, unknown> = Object.fromEntries(Object.entries(typed))
+    for (const [key, was] of Object.entries(from as Record<string, unknown>)) {
+      const now = typed[key]
+      if (isReference(was)) {
+        // A choice without a label is refused, so an empty one keeps what it said.
+        const back = text(was, now, key === 'label' ? 'stays' : 'may go')
+        if (back === undefined) delete next[key]
+        else next[key] = back
+      } else if (isRecord(now) && hasReference(was)) next[key] = item(was, now)
     }
     return next
   }
 
-  return typed
+  return {
+    messages,
+    putBack: (before: unknown, typed: unknown): unknown => {
+      if (isReference(before)) return text(before, typed, 'may go')
+      return Array.isArray(typed) ? typed.map((each: unknown) => (isRecord(each) && FROM in each ? item(each[FROM], each) : each)) : typed
+    },
+  }
 }
 
-/**
- * What an item of an edited list was before.
- *
- * By place while the list has its length or has grown, since an editor adds at the end and changes
- * an item where it stands, its value included. Once it is shorter an item was removed and the
- * places after it have moved, so by what names an item: a choice's value, a column's field. By
- * place, each choice after the removed one would have taken its neighbour's translations.
- */
-function partnerOf(before: readonly unknown[], typed: readonly unknown[], item: unknown, at: number): unknown {
-  if (typed.length >= before.length) return before[at]
-  const name = nameIn(item)
-  return before.find((candidate) => nameIn(candidate) === name)
+function wordsOf(document: Worded, reference: Reference): string {
+  return resolveText(document, reference, document.i18n?.defaultLocale ?? '') ?? ''
 }
 
-function nameIn(item: unknown): unknown {
-  return isRecord(item) ? (item['value'] ?? item['field']) : undefined
+function timesReferred(document: FormSchema, id: string): number {
+  const count = (value: unknown): number => {
+    if (isReference(value)) return value.$t === id ? 1 : 0
+    if (Array.isArray(value)) return value.reduce<number>((sum, item) => sum + count(item), 0)
+    return isRecord(value) ? count(Object.values(value)) : 0
+  }
+  return count([document.model, document.layouts, document.logic])
 }
 
 function hasReference(value: unknown): boolean {
@@ -136,11 +211,11 @@ function hasReference(value: unknown): boolean {
   return isRecord(value) && Object.values(value).some(hasReference)
 }
 
-function isReference(value: unknown): value is { $t: string } {
+function isReference(value: unknown): value is Reference {
   return isMessageRef(value as Parameters<typeof isMessageRef>[0])
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 

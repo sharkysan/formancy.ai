@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { BUILDER_MESSAGES_DE, BUILDER_MESSAGES_FR, SCHEMA_WORDS_DE, SCHEMA_WORDS_FR, createBuilderSession, createBuilderText } from '@formancy/builder-core'
 import type { FormSchema } from '@formancy/spec'
@@ -625,5 +625,101 @@ describe('translated words inside a list (0288)', () => {
     expect(fieldNamed(key, session)[property]).toEqual(held())
     await user.tab()
     expect(JSON.stringify(fieldNamed(key, session)[property])).not.toContain('$t')
+  })
+})
+
+/** Sequences in which a text took another's words, or lost some, in the first version of this (0288). */
+describe('a translated form edited in steps the document refuses, or beside another window', () => {
+  const session = (form: FormSchema = inTwoLanguages) => createBuilderSession(form)
+  const labels = () => screen.getAllByLabelText<HTMLInputElement>('Choice label')
+  const all = inTwoLanguages.i18n!.messages
+
+  /** A matrix needs a row, so removing its last one is refused. */
+  const rated: FormSchema = {
+    specVersion: '5',
+    id: 'rated',
+    title: 'Rated',
+    model: {
+      fields: [
+        {
+          key: 'rate',
+          type: 'matrix',
+          label: 'Rate',
+          rows: [
+            { value: 'food', label: { $t: 'food' } },
+            { value: 'staff', label: { $t: 'staff' } },
+          ],
+          options: [
+            { value: 'good', label: 'Good' },
+            { value: 'bad', label: 'Bad' },
+          ],
+        },
+      ],
+    },
+    i18n: { defaultLocale: 'en', messages: { en: { food: 'Food', staff: 'Staff' }, de: { food: 'Essen', staff: 'Personal' } } },
+  }
+
+  // The editor shows no row where the document still has one, and the next one added was given
+  // the words of the one still there: a new row that said "Personal" in German.
+  test('an added row starts with words of its own', async () => {
+    const user = userEvent.setup()
+    const held = session(rated)
+    render(<PropertyPanel session={held} keyPath={['rate']} />)
+
+    await user.click(screen.getByRole('button', { name: 'Remove Food' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Staff' }))
+    expect(fieldNamed('rate', held)['rows']).toEqual([{ value: 'staff', label: { $t: 'staff' } }])
+    await user.click(screen.getByRole('button', { name: 'Add a row' }))
+
+    expect(fieldNamed('rate', held)['rows']).toEqual([{ value: 'row-1', label: 'New row' }])
+    expect(held.document().i18n).toEqual(rated.i18n)
+  })
+
+  test('another window taking the focus while a box is empty is not somebody leaving it', () => {
+    const held = session()
+    render(<PropertyPanel session={held} keyPath={['name']} />)
+    const label = screen.getByLabelText<HTMLInputElement>('Label')
+
+    label.focus()
+    fireEvent.change(label, { target: { value: '' } })
+    // What the browser sends: a blur, with the box still the active element.
+    fireEvent.blur(label)
+    fireEvent.change(label, { target: { value: 'Full name' } })
+
+    expect(fieldNamed('name', held)['label']).toEqual({ $t: 'name' })
+    expect(held.document().i18n!.messages['de']).toEqual(all['de'])
+  })
+
+  const plain: FormSchema = {
+    specVersion: '5',
+    id: 'leave',
+    title: 'Leave',
+    model: { fields: [{ key: 'kind', type: 'radio', label: 'Kind', options: [{ value: 'holiday', label: 'Holiday' }] }] },
+  }
+  test.each([
+    { form: 'translated', of: inTwoLanguages },
+    { form: 'plain', of: plain },
+  ])('a host drawing the panel of a $form form again does not put a cleared label back', async ({ of }) => {
+    const user = userEvent.setup()
+    const held = session(of)
+    const { rerender } = render(<PropertyPanel session={held} keyPath={['kind']} />)
+
+    await user.clear(labels()[0]!)
+    rerender(<PropertyPanel session={held} keyPath={['kind']} />)
+
+    expect(labels()[0]!.value).toBe('')
+  })
+
+  test('a field chosen by the host while a box is empty shows its own words', async () => {
+    const user = userEvent.setup()
+    const twice: FormSchema = { ...inTwoLanguages, model: { fields: [...inTwoLanguages.model.fields, { key: 'again', type: 'text', label: { $t: 'name' } }] } }
+    const held = session(twice)
+    const { rerender } = render(<PropertyPanel session={held} keyPath={['name']} />)
+
+    await user.clear(screen.getByLabelText('Label'))
+    rerender(<PropertyPanel session={held} keyPath={['again']} />)
+
+    expect(screen.getByLabelText<HTMLInputElement>('Label').value).toBe('Name')
+    expect(held.document()).toEqual(twice)
   })
 })

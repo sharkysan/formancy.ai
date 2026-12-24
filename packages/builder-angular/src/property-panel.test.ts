@@ -834,3 +834,74 @@ describe('translated words inside a list (0288)', () => {
     expect(JSON.stringify(fieldNamed(key, panel.session)[property])).not.toContain('$t')
   })
 })
+
+/** The React panel's cases (0288). */
+describe('a translated form edited in steps the document refuses, or beside another window', () => {
+  /** A matrix needs a row, so removing its last one is refused. */
+  const rated: FormSchema = {
+    specVersion: '5',
+    id: 'rated',
+    title: 'Rated',
+    model: {
+      fields: [
+        {
+          key: 'rate',
+          type: 'matrix',
+          label: 'Rate',
+          rows: [
+            { value: 'food', label: { $t: 'food' } },
+            { value: 'staff', label: { $t: 'staff' } },
+          ],
+          options: [
+            { value: 'good', label: 'Good' },
+            { value: 'bad', label: 'Bad' },
+          ],
+        },
+      ],
+    },
+    i18n: { defaultLocale: 'en', messages: { en: { food: 'Food', staff: 'Staff' }, de: { food: 'Essen', staff: 'Personal' } } },
+  }
+
+  test('an added row starts with words of its own', async () => {
+    const panel = await mountFor('rate', rated)
+
+    await panel.click(screen.getByRole('button', { name: 'Remove Food' }))
+    await panel.click(screen.getByRole('button', { name: 'Remove Staff' }))
+    await panel.click(screen.getByRole('button', { name: 'Add a row' }))
+
+    // The refused removal leaves the row on the screen here, and the new one stands after it.
+    expect(fieldNamed('rate', panel.session)['rows']).toEqual([
+      { value: 'staff', label: { $t: 'staff' } },
+      { value: 'row-2', label: 'New row' },
+    ])
+    expect(panel.session.document().i18n).toEqual(rated.i18n)
+  })
+
+  test('another window taking the focus while a box is empty is not somebody leaving it', async () => {
+    const panel = await mountFor('name', inTwoLanguages)
+    const label = screen.getByLabelText<HTMLInputElement>('Label')
+
+    await panel.clear(label)
+    // What the browser sends: a blur, with the box still the active element.
+    expect(document.activeElement).toBe(label)
+    label.dispatchEvent(new FocusEvent('blur'))
+    await panel.type(label, 'Full name')
+
+    expect(fieldNamed('name', panel.session)['label']).toEqual({ $t: 'name' })
+    expect(panel.session.document().i18n!.messages['de']).toEqual(inTwoLanguages.i18n!.messages['de'])
+  })
+
+  test('a field chosen by the host while a box is empty shows its own words, and neither field loses any', async () => {
+    const twice: FormSchema = { ...inTwoLanguages, model: { fields: [...inTwoLanguages.model.fields, { key: 'again', type: 'text', label: { $t: 'name' } }] } }
+    const session = createBuilderSession(twice)
+    const view = await render(FormancyPropertyPanel, { componentInputs: { session, keyPath: ['name'] }, providers: [provideZonelessChangeDetection()] })
+    await view.fixture.whenStable()
+
+    await userEvent.setup().clear(screen.getByLabelText('Label'))
+    view.fixture.componentRef.setInput('keyPath', ['again'])
+    await view.fixture.whenStable()
+
+    expect(screen.getByLabelText<HTMLInputElement>('Label').value).toBe('Name')
+    expect(session.document()).toEqual(twice)
+  })
+})
