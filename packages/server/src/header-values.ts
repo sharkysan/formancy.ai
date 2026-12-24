@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 /**
  * A response header's value made from data: a name somebody else chose
  * ([0175](../../../docs/decisions/0175-a-name-goes-into-a-header-encoded.md)).
@@ -54,4 +56,12 @@ function percentEncoded(text: string): string {
     encoded += ATTR_CHAR.test(character) ? character : `%${byte.toString(16).toUpperCase().padStart(2, '0')}`
   }
   return encoded
+}
+
+/**
+ * `etag` for something told apart by `identity`: a digest of its bytes, say (0291). Hashed here,
+ * so that whatever the identity is made of, the value is a quoted word of printable ASCII.
+ */
+export function entityTag(identity: string): string {
+  return `"${createHash('sha256').update(identity).digest('base64url')}"`
 }

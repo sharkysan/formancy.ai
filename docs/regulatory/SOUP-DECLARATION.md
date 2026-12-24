@@ -141,6 +141,20 @@ product renders forms and validates them, without the server or the rich-text
 editor, is assessing `ajv`, `@noble/hashes`, `uqr` and `@marcbachmann/cel-js` and
 nothing else.
 
+**The server's image also carries the admin**, from the release after `0.16.2` on, and with it what the
+admin's page is built of: `@fontsource-variable/archivo ^5.3.0`, `@fontsource/ibm-plex-mono ^5.3.0`,
+`@fontsource/ibm-plex-sans ^5.3.0`, `@monaco-editor/react ^4.7.0`, `monaco-editor ^0.58.0`, `react ^19.3.0`
+and `react-dom ^19.3.0`, beside this repository's own packages and theirs. It runs in the browser of
+whoever builds a form or reads its answers, and in no respondent's; the server hands its files out and
+runs none of them. `FORMANCY_ADMIN=off` serves none, and leaves them in the image. No npm package
+carries it, so the release's SBOM, made from those, does not name these. `apps/docs/src/soup.test.ts`
+holds this list to the admin's manifest too
+([0291](../decisions/0291-the-server-serves-the-admin.md)).
+
+`monaco-editor 0.58.0` carries DOMPurify 3.4.17, which has two open advisories, GHSA-hrxw-jjj6-2g2j, rated
+high, and GHSA-qm7q-q8h9-jg8q. Both are ways round an option Monaco's code nowhere sets. No release of
+Monaco carries a later one, checked 2026-12-22.
+
 ### The dependencies to look at closely
 
 `uqr` draws a QR code. MIT, **zero dependencies**, 6.6 kB brotli measured

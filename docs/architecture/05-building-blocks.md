@@ -857,6 +857,12 @@ response header's value from data — a file's name, a form's path — in what N
 the only place a route may get one from
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).
 
+`server/routes/admin.ts` serves the admin's build at `/admin/`: the files listed once at the start and looked up
+by name, under a policy of the page's own. `server/admin-settings.ts` reads `FORMANCY_ADMIN` and finds the build beside
+`dist`, for the reason `trust-proxy.ts` exists. The image has one there; the npm package has none, and a
+host that wants one passes `createApp` an `adminDirectory`
+([0291](../decisions/0291-the-server-serves-the-admin.md)).
+
 Who sent a request on the public plane, in roles, is `server/sender-roles.ts`
 ([0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md)): `SenderRoles`, the function a deployment passes
 `createApp` as `senderRoles`, given the principal `actorOf` verified and the request;

@@ -275,7 +275,7 @@ export function App(): ReactElement {
                 <span className="out"> formancy :4380</span>
                 {'\n'}
                 <span className="ok">✔</span>
-                <span className="out"> admin :4382</span>
+                <span className="out"> admin :4380/admin/</span>
               </pre>
             </div>
 

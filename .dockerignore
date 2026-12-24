@@ -1,5 +1,8 @@
 # Everything the image does not need, so the build context stays small and a
 # stale local build cannot leak into it.
+# Of the apps, the image serves the admin (0291). First, so that what follows holds inside it too.
+apps/*
+!apps/admin
 node_modules
 **/node_modules
 **/dist
@@ -7,7 +10,6 @@ node_modules
 .turbo
 .git
 .github
-apps
 docs
 **/*.test.ts
 **/*.test.tsx

@@ -35,7 +35,8 @@ describe('the admin', () => {
     void loader.init().catch(() => undefined)
 
     const script = document.querySelector<HTMLScriptElement>('script[src$="/loader.js"]')
-    expect(script?.getAttribute('src')).toBe(`${import.meta.env.BASE_URL}monaco/vs/loader.js`)
+    expect(script?.src).toBe(new URL(`${import.meta.env.BASE_URL}monaco/vs/loader.js`, document.baseURI).href)
+    expect(new URL(script!.src).origin).toBe(location.origin)
     vi.unstubAllGlobals()
   })
 })

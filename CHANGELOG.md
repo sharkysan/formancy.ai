@@ -10,6 +10,20 @@ later.
 
 ## Unreleased
 
+- **Added: the server's image comes with the admin.** Start it and open `http://localhost:4380/admin/`: build a
+  form, publish it, read its answers. It took a checkout and a development server until now. Set
+  `FORMANCY_ADMIN=off` for a deployment that is an API and nothing else, **and take the new compose file with
+  it**: the one you have passes on only the settings it names, so with it the setting is read by nobody and the
+  page is served. The page has a policy of its own and asks no other host for anything but the pictures a form
+  names, and it works behind a proxy that serves formancy under a path. The image grows by about 20 MB, most of
+  it the JSON editor
+  ([0291](docs/decisions/0291-the-server-serves-the-admin.md)).
+- **Fixed: the admin saves the answers as CSV.** "Download CSV" was a link, and a link does not carry the
+  session, so the server answered every press with a `401`.
+- **Changed: the admin's build asks for the API one step above itself**, where it asked under `/api` on its own
+  origin. That matters only if you built it from a checkout and served it yourself. `createApp` takes
+  `adminDirectory` for a server you compose.
+- **Changed:** every answer of the server says `x-content-type-options: nosniff`, where only a file did.
 - **Fixed: changing a label in a builder's property panel no longer takes the form's translations away.** On a
   form in several languages every box of words was empty — a field's label and description, a choice, a
   picture's description, a column's heading, a section's — and what was typed there replaced the text in every
@@ -62,6 +76,8 @@ later.
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still
   linked from the page. No `@formancy/*` package changes.
+- **Fixed, on formancy.ai: the landing page names the address the admin is at.** It showed one on port 4382,
+  which `docker compose up` never started.
 - **Fixed, on formancy.ai: the row of figures is one row again.** From 2026-12-22 the last one stood alone under
   the others on every screen wider than a phone, beside an empty column.
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   Unauthorized,
   currentToken,
-  exportUrl,
+  fetchExport,
   fetchForm,
   fetchForms,
   fetchSubmissionPage,
@@ -218,9 +218,21 @@ describe('publish', () => {
   })
 })
 
-describe('exportUrl', () => {
-  test('encodes the path', () => {
-    expect(exportUrl('a/b')).toBe('/api/f/a%2Fb/submissions/export.csv')
+describe('fetchExport', () => {
+  test('asks for the file as whoever is signed in, with the path encoded', async () => {
+    fetched = []
+    setToken('token-1')
+    answering(() => new Response('id,email'))
+
+    expect(await (await fetchExport('a/b')).text()).toBe('id,email')
+    expect(fetched[0]).toMatchObject({ url: '/api/f/a%2Fb/submissions/export.csv', init: { headers: { authorization: 'Bearer token-1' } } })
+  })
+
+  // A reviewer may read answers and not take them away: that is a 403, and no file.
+  test('fails where the server does not hand it over', async () => {
+    fetched = []
+    answering(() => json({ error: 'forbidden' }, 403))
+    await expect(fetchExport('contact')).rejects.toThrow('403')
   })
 })
 

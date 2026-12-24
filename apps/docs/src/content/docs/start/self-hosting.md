@@ -44,6 +44,10 @@ cp .env.example .env          # then follow what it says
 FORMANCY_VERSION=v0.16.2 docker compose -f compose.published.yaml up -d
 ```
 
+Then open `http://localhost:4380/admin/` and sign in with the address and the password you put in
+`.env`: that is [the admin](#the-admin-app), where you build a form and read its answers. It is in the
+image from the release after `v0.16.2` on.
+
 :::danger[Do not expose v0.15.0 or v0.16.0]
 Their images run Node 26.15.0, which has
 [a critical flaw in `JSON.parse`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability):
@@ -107,6 +111,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 | `FORMANCY_TRUST_PROXY` | behind a proxy | The reverse proxies whose `X-Forwarded-For` names the client: an address, or a comma-separated list of addresses and CIDR ranges. Unset trusts none, so behind a proxy every respondent shares one rate-limit budget. Name the proxy's own address, not the compose network's range: the range holds the gateway Docker forwards published ports from — see [behind a reverse proxy](#behind-a-reverse-proxy). |
 | `FORMANCY_MODEL_PROVIDER` | no | `anthropic`, `openai` or `xai`: a model for the builders, asked through this server so its key never reaches a browser. With it, the two below are required; without it, neither may be set, and a half configuration stops the server at startup. See [a model for the builders](#a-model-for-the-builders). |
 | `FORMANCY_MODEL_API_KEY` / `FORMANCY_MODEL` | with the provider | The provider's key, and the model as the provider's documentation names it. There is no default model. |
+| `FORMANCY_ADMIN` | no | `off` serves no [admin](#the-admin-app). Unset, the image serves the one it carries at `/admin/`. Anything else but `on` stops the server at startup, `false` included. A compose file from before the image carried it does not pass this on: take the new one, or add `FORMANCY_ADMIN:` under the server's `environment`. |
 | `FORMANCY_LOG_LEVEL` | no | How much the [request log](#the-request-log) writes: `info` by default, which is every request; `warn` or `error` for the requests answered with a 5xx, the errors that answered them and the events at that level; `off` for nothing. `fatal`, `debug` and `trace` are the other names, pino's. Anything else, `INFO` included, stops the server at startup. |
 | `FORMANCY_WEBHOOK_ALLOW_HTTP` / `..._ALLOW_PRIVATE` | no | Opt out of the webhook SSRF guard, per deployment and never per form. `ALLOW_PRIVATE` gives it up entirely. |
 | `PORT` / `HOST` | no | Defaults `4380` / `0.0.0.0` |
@@ -974,9 +979,21 @@ Both compose files pass the three variables through when they are set.
 
 ## The admin app
 
-`pnpm --filter @formancy/admin dev` serves a schema editor with live preview,
-publish, version history and a submissions table on `:4382`, proxying `/api` to
-the server. When the server has [a model](#a-model-for-the-builders), the build tab draws the
+The server serves the admin at `/admin/`: the builder and a schema editor with live preview, publish,
+version history, and the submissions with their CSV. `FORMANCY_ADMIN=off` serves none.
+
+It is on the server's own origin, and keeps its session in that origin's `sessionStorage`. So do not
+serve pages of your own from the same address: a script that ran in one could use the session. The
+admin's own page runs no inline script, sends what it knows to its own server alone and cannot be
+framed; the one thing it asks other hosts for is a picture a form names
+([0291](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0291-the-server-serves-the-admin.md)).
+Behind a proxy that serves formancy under a path, `/forms-app/` say, it is at `/forms-app/admin/`. To keep
+it from the internet, have the proxy answer `/admin/` and the management routes for your own network only.
+
+From a checkout, `pnpm --filter @formancy/admin dev` serves it on `:4382` instead, proxying `/api` to the
+server, and draws a change as you save it.
+
+When the server has [a model](#a-model-for-the-builders), the build tab draws the
 prompt pane and the Translations tab can ask for a language's missing messages, both through
 the server. Once a form is published, the build tab lists [its examples](#a-forms-examples),
 runs them after every edit as the publish will, saves a removal back to the server — after a

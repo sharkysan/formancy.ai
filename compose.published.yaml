@@ -94,6 +94,11 @@ services:
       # the gateway. A bare key for the same reason: unset is how the server
       # knows to trust no proxy.
       FORMANCY_TRUST_PROXY:
+      # Whether this server serves the admin at /admin/. A bare key like the others: unset
+      # serves the one the image carries, and `off` is the only way to serve none.
+      # The image has to be newer than v0.16.2: v0.16.2 and every image before it carries
+      # no admin, and ignores it.
+      FORMANCY_ADMIN:
       # How much the server logs to standard output, which `docker compose logs server`
       # reads: a line per request and per error, never a body, a header or an answer.
       # A bare key for the same reason as the others: unset is how the server knows to

@@ -222,6 +222,10 @@ Each gate exists for a reason that was paid for at least once:
   sideways, how many columns the pane row computes, and the computed `touch-action` of both
   renderers' signature surfaces with and without a theme
   ([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).
+  It also opens the admin from the server that serves it, over a store in memory, and uses it: a login,
+  a form published, a response, its CSV, with no refusal by the page's policy and no other host asked,
+  and CI's `container` job asks the built image for the page and its script
+  ([0291](../decisions/0291-the-server-serves-the-admin.md)).
   It also reads the stylesheets the composed site serves, before opening a page, and
   fails on `:dir()` rewritten as a list of languages — a file check rather than a
   browser one, placed here because this is the gate that runs on what
@@ -515,8 +519,9 @@ Stated plainly, because a gap named is more useful than a gap implied:
   version once it is on npm. The two Angular packages are also outside that gate:
   consuming one needs the Angular build toolchain rather than an import, so
   `apps/playground` building them from the workspace is what covers them.
-- The container image's SBOM describes npm dependencies and not the base image or
-  its system packages, so a manufacturer characterising the container has half of
+- The container image's SBOM describes the npm packages the server runs, and not what the
+  admin in the image is built of, which `SOUP-DECLARATION.md` names, nor the base image or
+  its system packages, so a manufacturer characterising the container has a part of
   what they need — and that half at the versions a consumer of the npm packages
   resolved on the release day, which the image, built from the lockfile, need not
   hold. The release's SBOM names no peer, `@tiptap/extension-list`, which a

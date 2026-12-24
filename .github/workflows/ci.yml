@@ -343,6 +343,28 @@ jobs:
             exit 1
           fi
 
+      - name: And serve the admin it was built with
+        run: |
+          # The page and the script it names, from a server on a real database: an image built
+          # without the admin starts all the same, and says so in one line nobody reads (0291).
+          docker network create admin-check
+          docker run -d --name admin-check-db --network admin-check -e POSTGRES_PASSWORD=formancy postgres:17-alpine
+          docker run -d --name admin-check-server --network admin-check --restart on-failure -p 4380:4380 \
+            -e DATABASE_URL=postgres://postgres:formancy@admin-check-db:5432/postgres \
+            -e FORMANCY_AUTH_SECRET=0123456789012345678901234567890123 \
+            formancy/server:ci
+
+          for _ in $(seq 1 40); do
+            if curl -fsS -o page.html http://127.0.0.1:4380/admin/ 2>/dev/null; then break; fi
+            sleep 1
+          done
+          script=$(grep -oE 'assets/index-[^"]+\.js' page.html | head -1 || true)
+          if [ -z "$script" ] || ! curl -fsS -o /dev/null "http://127.0.0.1:4380/admin/$script"; then
+            docker logs admin-check-server
+            echo "::error::The image does not serve the admin."
+            exit 1
+          fi
+
       - name: And say so loudly when there is no signing key
         run: |
           # It does not refuse — it generates an ephemeral key and warns, so

@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { adminDirectoryFrom } from './admin-settings.js'
 import { createApp } from './app.js'
 import { openDatabase } from './open-database.js'
 import { startBackgroundWork } from './background-work.js'
@@ -77,6 +79,9 @@ const fileStore: FileStore | undefined =
 // A whole number of bytes no larger than `files.size` holds, or the server does not start.
 const maxFileBytes = maxFileBytesFrom(process.env)
 
+// The admin the image carries beside `dist`, unless FORMANCY_ADMIN is off (0291).
+const adminDirectory = adminDirectoryFrom(process.env, fileURLToPath(new URL('../admin', import.meta.url)))
+
 // A whole number of days, thirty unless set, or the server does not start: a wrong value here
 // deletes people's answers (0271).
 const draftLifetimeDays = draftLifetimeDaysFrom(process.env)
@@ -153,6 +158,7 @@ const app = await createApp(storage, {
   ...(trustProxy === undefined ? {} : { trustProxy }),
   ...(model === undefined ? {} : { model }),
   ...(log === undefined ? {} : { log }),
+  ...(adminDirectory === undefined ? {} : { adminDirectory }),
   maxFileBytes,
   draftLifetimeDays,
 })
@@ -181,5 +187,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 
 await app.listen({ port, host: process.env['HOST'] ?? '0.0.0.0' })
 console.log(`formancy server listening on :${port}`)
+console.log(adminDirectory === undefined ? 'No admin is served.' : 'The admin is at /admin/.')
 // Said once, at startup, so an operator reading the log knows where forms are sent.
 console.log(model === undefined ? 'No model configured.' : `Builders ask ${model.provider}'s ${model.model}.`)

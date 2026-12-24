@@ -16,6 +16,11 @@ compose.yaml                         compose.published.yaml
                                            volume: formancy-files
 ```
 
+**The server serves the admin too**, at `/admin/`, from a build the image carries beside it, in both
+paths. The page and the API are one origin, which is why the server still sets no CORS header, and why
+pages of a host's own belong on another
+([0291](../decisions/0291-the-server-serves-the-admin.md)).
+
 The second is the one the signing work was for: a self-hoster who builds their own
 bytes has nothing to verify, and one who pulls them can check the cosign signature
 and the CycloneDX attestation before starting anything

@@ -37,6 +37,7 @@ import { createServer } from 'node:http'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkAdmin } from './admin-browser-test.mjs'
 import { checkTemplateGallery } from './template-browser-test.mjs'
 import { checkAngularPage } from './angular-page-browser-test.mjs'
 import { checkUploadThumbnails } from './upload-browser-test.mjs'
@@ -257,6 +258,7 @@ async function run() {
     await checkBuildersLayAlike(browser, url, check)
     await checkBuilderButtonsDressed(browser, url, check)
     await checkPlaygroundChrome(browser, url, check)
+    await checkAdmin(browser, check)
     for (const { label, width, height } of WIDTHS) {
       const page = await browser.newPage({ viewport: { width, height } })
       await page.goto(url, { waitUntil: 'load' })

@@ -2946,6 +2946,25 @@ styles, and neither it nor the documentation requires Trusted Types
 ([§11](../architecture/11-risks-and-debt.md)). A manufacturer shipping under a policy should
 verify it against their own page.
 
+*How it could also arise — the admin beside the public plane:* the server serves the admin on the origin
+respondents send their answers to, and the admin holds a session that can publish a form and read every
+answer. A script that ran there would hold it too, and what the admin draws, a form's words and the
+answers to it, was written by other people.
+
+*Constraint:* the page is served under a policy that admits its own scripts and no inline one, no
+`eval`, connections to its own server alone, and no frame. The server answers no other page: a file a
+respondent uploaded is an attachment under a policy that runs nothing
+([0055](../decisions/0055-files-are-claimed.md)), and every answer says `nosniff`, so none is taken for a
+script for what is in it. `admin-files.test.ts` holds the whole policy, and
+`scripts/admin-browser-test.mjs` uses the admin in Chromium under it, and requires that a script written
+into the page does not run ([0291](../decisions/0291-the-server-serves-the-admin.md)).
+
+*Residual:* the session is in `sessionStorage`, in reach of any script on the origin, so a deployment
+that serves pages of its own from the server's address gives them the session. The policy admits inline
+styles, which Monaco writes, and pictures from any `https:` address, which a form's choices may name:
+opening such a form in the builder tells that host the author's address, as opening it tells it the
+respondent's (C6).
+
 ### C5. A part-filled form is read or altered by a stranger
 
 *How it arises:* the public plane is anonymous, so a draft has no account behind
