@@ -298,12 +298,14 @@ function EditorPane({
           language="json"
           value={source}
           onChange={(next) => onChange(next ?? '')}
-          beforeMount={defineNightTheme}
-          theme="formancy-night"
+          beforeMount={defineEditorTheme}
+          theme="formancy"
           options={{
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             fontSize: 13,
+            // Its own greens and yellows for brackets are drawn for its own ground, and cannot be read on this.
+            bracketPairColorization: { enabled: false },
             fontFamily: "'IBM Plex Mono', ui-monospace, Consolas, monospace",
           }}
         />
@@ -472,26 +474,27 @@ function SubmissionsPane({ path }: { path: string }) {
 type ThemeHost = { editor: { defineTheme: (name: string, theme: object) => void } }
 
 /**
- * The JSON editor, in the admin's colours: Monaco draws its own surface, and
- * a stock light editor inside a dark workbench reads as two products.
+ * The JSON editor, in the admin's colours: Monaco draws its own surface, and a stock one inside
+ * the admin reads as two products. It takes values and no variables, so these are the room's by hand.
  */
-function defineNightTheme(monaco: ThemeHost): void {
-  monaco.editor.defineTheme('formancy-night', {
-    base: 'vs-dark',
+function defineEditorTheme(monaco: ThemeHost): void {
+  monaco.editor.defineTheme('formancy', {
+    base: 'vs',
     inherit: true,
     rules: [
-      { token: 'string.key.json', foreground: 'c3b9ff' },
-      { token: 'string.value.json', foreground: '9ee8c9' },
-      { token: 'number', foreground: 'ff9ecf' },
-      { token: 'keyword.json', foreground: 'ff9ecf' },
+      { token: 'string.key.json', foreground: '5a43d6' },
+      { token: 'string.value.json', foreground: '0b6470' },
+      { token: 'number', foreground: '8a4b00' },
+      { token: 'keyword.json', foreground: '8a4b00' },
+      { token: 'delimiter', foreground: '1c1929' },
     ],
     colors: {
-      'editor.background': '#0b0f18',
-      'editor.lineHighlightBackground': '#141a29',
-      'editorLineNumber.foreground': '#3a445a',
-      'editorLineNumber.activeForeground': '#95a0b4',
-      'editor.selectionBackground': '#3b3470',
-      'editorCursor.foreground': '#3fe0d5',
+      'editor.background': '#ffffff',
+      'editor.lineHighlightBackground': '#f7f6fb',
+      'editorLineNumber.foreground': '#5f5b72',
+      'editorLineNumber.activeForeground': '#1c1929',
+      'editor.selectionBackground': '#d9d2fa',
+      'editorCursor.foreground': '#5a43d6',
     },
   })
 }

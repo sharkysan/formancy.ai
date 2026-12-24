@@ -678,9 +678,11 @@ async function run() {
      * The question above, asked of the builder's own chrome, which `workbench.css`
      * styles and which no reading-order check read until 2026-10-09: the source guard
      * kept only the stylesheets that style a form. And the one mark CSS cannot write
-     * in reading order — the bar down the side of the selected node, an inset shadow —
-     * has to be SEEN to move: a `:dir(rtl)` rule that lost on specificity would satisfy
-     * the source guard and change nothing on screen.
+     * in reading order — a bar down a side, an inset shadow, which says where what is
+     * dragged will land — has to be SEEN to move: a `:dir(rtl)` rule that lost on
+     * specificity would satisfy the source guard and change nothing on screen. The mark is
+     * drawn here on a part made for it, since a drag held still is not a page to measure.
+     * The selected node had such a bar until its line went all round (0292).
      */
     {
       const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
@@ -713,13 +715,21 @@ async function run() {
         }
         // Chromium writes a shadow as "rgb(…) 2px 0px 0px 0px inset": the first
         // length once the colour is gone is the horizontal offset, and its sign the side.
+        const surface = document.createElement('div')
+        surface.setAttribute('data-formancy-part', 'arrange-surface')
+        const mark = surface.appendChild(document.createElement('div'))
+        mark.setAttribute('data-drop', 'inline-before')
+        root.append(surface)
         const offset = () =>
           parseFloat(
-            getComputedStyle(selected)
+            getComputedStyle(mark)
               .boxShadow.replace(/rgba?\([^)]*\)/g, '')
               .trim(),
           )
         const before = offset()
+        const chosen = getComputedStyle(selected)
+          .boxShadow.replace(/rgba?\([^)]*\)/g, '')
+          .trim()
 
         document.documentElement.setAttribute('dir', 'rtl')
         await wait()
@@ -732,9 +742,13 @@ async function run() {
           stuck.push(`${part} ${entry.left.replace(/Left$/, '')}`)
         }
         const after = offset()
+        const chosenAfter = getComputedStyle(selected)
+          .boxShadow.replace(/rgba?\([^)]*\)/g, '')
+          .trim()
         document.documentElement.removeAttribute('dir')
+        surface.remove()
 
-        return { measured: sided.length, stuck: [...new Set(stuck)].slice(0, 5), before, after }
+        return { measured: sided.length, stuck: [...new Set(stuck)].slice(0, 5), before, after, chosen: [chosen, chosenAfter] }
       })
 
       check(
@@ -749,9 +763,17 @@ async function run() {
       )
 
       check(
-        'and the bar on the selected node moves to the side a line starts on',
+        'and the bar that says where a drop lands moves to the side a line starts on',
         builder.error ??
           (builder.before > 0 && builder.after < 0 ? null : `its offset was ${String(builder.before)}px and is ${String(builder.after)}px right to left`),
+      )
+
+      check(
+        'and the selected node has a line all round, whichever way the page is read',
+        builder.error ??
+          (builder.chosen.every((shadow) => shadow === '0px 0px 0px 1px inset')
+            ? null
+            : `its shadow is ${JSON.stringify(builder.chosen)}, left to right and then right to left`),
       )
 
       await page.close()

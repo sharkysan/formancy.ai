@@ -27,6 +27,8 @@
   --wb-rule: var(--mat-sys-outline-variant);
   --wb-muted: var(--mat-sys-on-surface-variant);
   --wb-signal: var(--mat-sys-primary);
+  --wb-on-signal: var(--mat-sys-on-primary);
+  --wb-field-edge: var(--mat-sys-outline);
   --wb-derived: var(--mat-sys-tertiary);
   --wb-invalid: var(--mat-sys-error);
   --wb-sans: var(--mat-sys-body-medium-font), system-ui, sans-serif;

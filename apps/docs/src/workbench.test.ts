@@ -118,7 +118,8 @@ describe('the workbench', () => {
     // leaves out is one nobody knows to set — `--wb-caution` arrived with this test.
     const css = code(readFileSync(join(repo, 'packages', 'themes', 'workbench.css'), 'utf8'))
     const root = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-    const declared = [...root.matchAll(/(--wb-[a-z-]+)\s*:/g)].map(([, token]) => token!).sort()
+    // And one read with something to fall back on, which is a token all the same.
+    const declared = [...new Set([...root.matchAll(/(--wb-[a-z-]+)\s*:/g), ...css.matchAll(/var\((--wb-[a-z-]+),/g)].map(([, token]) => token!))].sort()
     const readme = readFileSync(join(repo, 'packages', 'themes', 'README.md'), 'utf8')
     // Up to the next heading, not to a named one: the room's section, which follows, names
     // the same tokens, and a token dropped here would pass on the strength of it.
@@ -128,5 +129,48 @@ describe('the workbench', () => {
 
     expect(declared.length).toBeGreaterThan(5)
     expect(named).toEqual(declared)
+  })
+
+  test('an application that sets the signal says what is written on it, and the builders write in that', () => {
+    // White by default, and unreadable on a signal light enough for a dark ground, which is what
+    // the playground has. How well one reads on the other is measured for the room and the workbench
+    // in `room.test.ts`; the other two apps take theirs from variables a stylesheet does not hold.
+    const styles = (directory: string): string[] =>
+      readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(directory, entry.name)
+        if (entry.isDirectory()) return entry.name === 'node_modules' || entry.name === 'dist' ? [] : styles(path)
+        return entry.name.endsWith('.css') ? [path] : []
+      })
+    const setting = [...styles(join(repo, 'apps')), join(repo, 'packages', 'themes', 'room.css')].filter((path) =>
+      /--wb-signal\s*:/.test(code(readFileSync(path, 'utf8'))),
+    )
+    expect(setting.length).toBeGreaterThan(2)
+    for (const token of ['--wb-on-signal', '--wb-field-edge']) {
+      expect(
+        setting.filter((path) => !new RegExp(`${token}\\s*:`).test(code(readFileSync(path, 'utf8')))),
+        token,
+      ).toEqual([])
+    }
+
+    // The token was read by a class of the admin's alone, and the builders' own buttons wrote in the colour of a surface.
+    const css = code(readFileSync(join(repo, 'packages', 'themes', 'workbench.css'), 'utf8'))
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }))
+    const onSignal = rules.filter(({ body }) => /background:\s*var\(--wb-signal\)/.test(body) && /(?:^|[\s;])color:/.test(body))
+    expect(onSignal.length).toBeGreaterThan(3)
+    expect(onSignal.filter(({ body }) => !/(?:^|[\s;])color:\s*var\(--wb-on-signal\)/.test(body)).map(({ selector }) => selector)).toEqual([])
+  })
+
+  test('and nothing in it, or in the admin, is written smaller than 13 pixels', () => {
+    // A mark drawn beside a word is no word, and may be smaller.
+    const small = ['packages/themes/workbench.css', 'apps/admin/src/admin.css'].flatMap((file) =>
+      [...code(readFileSync(join(repo, file), 'utf8')).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, selector]) => !selector!.includes('::before') && !selector!.includes('::after'))
+        .flatMap(([, selector, body]) =>
+          [...body!.matchAll(/font(?:-size)?:[^;]*?([\d.]+)(rem|px|em)\b/g)]
+            .filter(([, size, unit]) => Number(size) * (unit === 'px' ? 1 : 16) < 13)
+            .map(([declaration]) => `${file}: ${selector!.trim()} { ${declaration} }`),
+        ),
+    )
+    expect(small).toEqual([])
   })
 })

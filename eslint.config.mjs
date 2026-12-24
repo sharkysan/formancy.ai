@@ -28,7 +28,13 @@ export default [
     untyped: ['scripts/install-fixture/**', 'scripts/angular-install-fixture/**'],
     // The scripts that drive Playwright, the reader of pixels some of them hand the page, and the
     // module whose functions put a control on the page and take its picture.
-    browser: ['scripts/*browser-test.mjs', 'scripts/angular-install-test.mjs', 'scripts/seen-in-pixels.mjs', 'scripts/control-pictures.mjs'],
+    browser: [
+      'scripts/*browser-test.mjs',
+      'scripts/angular-install-test.mjs',
+      'scripts/seen-in-pixels.mjs',
+      'scripts/control-pictures.mjs',
+      'scripts/readme-admin-picture.mjs',
+    ],
     react: [
       'packages/react/**/*.{ts,tsx}',
       'packages/builder-react/**/*.{ts,tsx}',

@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 /**
  * The admin's room, published once.
  *
- * The dark bench, the glass, the violet and the teal were the `:root` block of
+ * A dark bench, glass, a violet and a teal were the `:root` block of
  * `apps/admin/src/admin.css`, and an application's stylesheet is in no package. So
  * formancy.ai-report and formancy.ai-data each copied the block into their own apps by
  * hand, and each wrote a test pinning its copies to the values admin.css had at one
@@ -14,7 +14,8 @@ import { describe, expect, test } from 'vitest'
  * `@formancy/themes/room.css`, the admin imports it like anybody else, and these hold
  * what a copy could not: that it is a palette and nothing more, that it sets every colour
  * of the workbench published beside it, and that the admin keeps no second copy
- * ([0178](../../../docs/decisions/0178-the-rooms-palette-is-published.md)).
+ * ([0178](../../../docs/decisions/0178-the-rooms-palette-is-published.md)). It became a light one
+ * under the same names ([0292](../../../docs/decisions/0292-the-room-is-light-and-has-one-accent.md)).
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
@@ -59,8 +60,8 @@ describe("the room's palette", () => {
      * the admin's translation preview — among them. A rule for an element, a face loaded or
      * a media query here would change those pages beyond their colours, and nobody
      * importing a palette looks for that. `color-scheme` stays with the colours because it is a fact about
-     * them: light text on a dark ground draws native controls and scrollbars dark only if
-     * the page says so, and a copy that kept the colours and dropped it would not.
+     * them: native controls and scrollbars are drawn for the ground they stand on only if the page
+     * says which it is, and a copy that kept the colours and dropped it would not.
      */
     const css = read('packages', 'themes', 'room.css')
 
@@ -91,30 +92,35 @@ describe("the room's palette", () => {
         'next release of @formancy/themes: say so under Unreleased in CHANGELOG.md, then pin the ' +
         'new map here (0178).',
     ).toEqual({
-      '--ground': '#080a12',
-      '--glass': 'rgb(17 22 36 / 74%)',
-      '--text': '#eef1f8',
-      '--muted': '#95a0b4',
-      '--edge': 'rgb(255 255 255 / 9%)',
-      '--edge-strong': 'rgb(255 255 255 / 15%)',
-      '--client': '#8b7bff',
-      '--server': '#3fe0d5',
-      '--invalid': '#ff7a8a',
-      '--ok': '#4fdc8a',
-      '--warn': '#ffd27a',
+      '--ground': '#e9e8f1',
+      '--glass': '#fff',
+      '--text': '#1c1929',
+      '--muted': '#5f5b72',
+      '--edge': '#dcd9e6',
+      '--edge-strong': '#837d9a',
+      '--client': '#5a43d6',
+      '--on-client': '#fff',
+      '--chosen': '#efecfc',
+      '--server': '#0b6470',
+      '--invalid': '#b3202a',
+      '--ok': '#1d6b45',
+      '--warn': '#8a4b00',
       '--display': "'Archivo', 'Archivo Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif",
       '--wb-ink': 'var(--text)',
-      '--wb-bench': '#0b0f18',
-      '--wb-panel': '#0f1422',
-      '--wb-surface': '#151b2b',
-      '--wb-rule': 'rgb(255 255 255 / 12%)',
+      '--wb-bench': 'var(--ground)',
+      '--wb-panel': '#f7f6fb',
+      '--wb-surface': '#fff',
+      '--wb-rule': '#cbc6da',
       '--wb-muted': 'var(--muted)',
       '--wb-signal': 'var(--client)',
+      '--wb-on-signal': 'var(--on-client)',
+      '--wb-chosen': 'var(--chosen)',
+      '--wb-field-edge': 'var(--edge-strong)',
       '--wb-derived': 'var(--server)',
       '--wb-invalid': 'var(--invalid)',
       '--wb-ok': 'var(--ok)',
-      '--wb-caution': '#f0b429',
-      'color-scheme': 'dark',
+      '--wb-caution': 'var(--warn)',
+      'color-scheme': 'light',
     })
   })
 
@@ -122,13 +128,15 @@ describe("the room's palette", () => {
     /*
      * The builder's panes take their colours from the workbench's `--wb-*` and from
      * nothing else (0143). A colour the workbench declares and the room leaves unset is
-     * drawn in the workbench's light default — a white pane in a dark room, which is how
-     * `--wb-caution` would have arrived — and a `--wb-*` the workbench does not declare
+     * drawn in the workbench's own default, which moves without the room, as
+     * `--wb-caution` would have — and a `--wb-*` the workbench does not declare
      * recolours nothing, a typo that reads as a setting. The workbench's faces are left
      * as it sets them, and are told apart by their value, a stack ending in a generic
      * family, rather than by a list of names.
      */
-    const workbench = root(read('packages', 'themes', 'workbench.css'))
+    const css = read('packages', 'themes', 'workbench.css')
+    // Declared, or read with something to fall back on: --wb-chosen is made of two others where nobody sets it.
+    const workbench = new Map([...root(css), ...[...withoutComments(css).matchAll(/var\((--wb-[\w-]+),/g)].map(([, name]) => [name!, 'a fallback'] as const)])
     const face = (value: string): boolean => /\b(?:sans-serif|serif|monospace|system-ui)\s*$/.test(value)
     const colours = [...workbench].filter(([name, value]) => name.startsWith('--wb-') && !face(value)).map(([name]) => name)
     const set = palette().filter((name) => name.startsWith('--wb-'))
@@ -138,6 +146,85 @@ describe("the room's palette", () => {
       unset: colours.filter((name) => !set.includes(name)),
       unknown: set.filter((name) => !workbench.has(name)),
     }).toEqual({ unset: [], unknown: [] })
+  })
+
+  /*
+   * Worked out from the values, so a grey lightened by eye is measured here before anybody has to
+   * squint at it. 4.5 is WCAG 1.4.3 for text of any size, and 3 is 1.4.11 for the line that says
+   * where a box to type in is. Every name is told by what it is for, below, and one that is not
+   * told fails, so that a colour that arrives is asked about too.
+   */
+  const TEXT = [
+    '--text',
+    '--muted',
+    '--client',
+    '--server',
+    '--invalid',
+    '--ok',
+    '--warn',
+    '--wb-ink',
+    '--wb-muted',
+    '--wb-signal',
+    '--wb-derived',
+    '--wb-invalid',
+    '--wb-ok',
+    '--wb-caution',
+  ]
+  const GROUND = ['--ground', '--glass', '--chosen', '--wb-bench', '--wb-panel', '--wb-surface', '--wb-chosen']
+  const EDGE = ['--edge-strong', '--wb-field-edge']
+  const ON = { '--on-client': '--client', '--wb-on-signal': '--wb-signal' }
+  /** A line between things, which nobody has to see to use the page, and what is no colour. */
+  const NEITHER = ['--edge', '--wb-rule', '--display', '--wb-sans', '--wb-mono']
+
+  test.each([
+    ['the room', (): Map<string, string> => room()],
+    ['the workbench as it comes', (): Map<string, string> => root(read('packages', 'themes', 'workbench.css'))],
+  ])('%s can be read: every text on every ground, and the line round a control', (_what, read_) => {
+    const colours = read_()
+    const value = (name: string): string => {
+      const said = colours.get(name) ?? ''
+      const inner = /^var\((--[\w-]+)\)$/.exec(said)?.[1]
+      return inner === undefined ? said : value(inner)
+    }
+    const light = (name: string): number => {
+      const hex = value(name)
+      // A colour with an alpha, or in another notation, depends on what is under it and is not told by its digits.
+      if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) throw new Error(`${name} is ${hex}, which this cannot measure`)
+      const digits = hex.length === 4 ? [...hex.slice(1)].map((digit) => digit + digit) : (hex.slice(1).match(/../g) ?? [])
+      const [r, g, b] = digits.map((pair) => parseInt(pair, 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+    }
+    const contrast = (one: string, other: string): number => {
+      const [high, low] = [light(one), light(other)].sort((a, b) => b - a)
+      return (high! + 0.05) / (low! + 0.05)
+    }
+    const here = (names: string[]): string[] => names.filter((name) => colours.has(name))
+    const short = (names: string[], grounds: string[], least: number): string[] =>
+      here(names).flatMap((name) =>
+        here(grounds)
+          .filter((ground) => contrast(name, ground) < least)
+          .map((ground) => `${name} on ${ground}: ${contrast(name, ground).toFixed(2)}`),
+      )
+
+    expect(
+      [...colours.keys()].filter((name) => name.startsWith('--') && ![...TEXT, ...GROUND, ...EDGE, ...NEITHER, ...Object.keys(ON)].includes(name)),
+    ).toEqual([])
+    expect(here(TEXT).length).toBeGreaterThan(5)
+    expect(short(TEXT, GROUND, 4.5)).toEqual([])
+    expect(short(EDGE, GROUND, 3)).toEqual([])
+    expect(Object.entries(ON).flatMap(([name, ground]) => short([name], [ground], 4.5))).toEqual([])
+  })
+
+  test('is what the workbench is by default, for a host that imports no room', () => {
+    const colours = room()
+    const value = (name: string): string => {
+      const said = colours.get(name) ?? ''
+      const inner = /^var\((--[\w-]+)\)$/.exec(said)?.[1]
+      return inner === undefined ? said : value(inner)
+    }
+    const defaults = [...root(read('packages', 'themes', 'workbench.css'))].filter(([name]) => !['--wb-sans', '--wb-mono'].includes(name))
+    expect(defaults.length).toBeGreaterThan(8)
+    expect(Object.fromEntries(defaults)).toEqual(Object.fromEntries(defaults.map(([name]) => [name, value(name)])))
   })
 
   test('is declared nowhere in the admin again', () => {
@@ -161,7 +248,7 @@ describe("the room's palette", () => {
     /*
      * Both say `:root`, so whichever comes later wins, and the room's `--wb-*` are only
      * a recolouring when they come after the workbench's defaults. Imported first, the
-     * admin's panes are the workbench's light ones inside the dark room — and jsdom
+     * admin's panes keep the workbench's colours whatever the room says — and jsdom
      * applies no stylesheet, so no other test here would say so.
      */
     const imported = (source: string, file: string): number => source.indexOf(`'@formancy/themes/${file}'`)

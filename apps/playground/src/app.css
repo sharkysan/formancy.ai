@@ -89,6 +89,8 @@
   --wb-rule: rgb(255 255 255 / 12%);
   --wb-muted: var(--muted);
   --wb-signal: var(--client);
+  --wb-on-signal: #06050d;
+  --wb-field-edge: #6d7890;
   --wb-derived: var(--server);
   --wb-invalid: var(--invalid);
   --wb-ok: #4fdc8a;

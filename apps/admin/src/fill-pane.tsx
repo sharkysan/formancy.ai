@@ -300,32 +300,35 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
         </p>
       ) : null}
 
-      <FormancyProvider engine={engine}>
-        {/* No `submitLabel`: the pane is the admin's and English, and the form is what a
+      {/* On its sheet and in its theme, as in the other previews: in neither it looked like a broken page. */}
+      <div className="wb-sheet" data-formancy-theme="blueprint">
+        <FormancyProvider engine={engine}>
+          {/* No `submitLabel`: the pane is the admin's and English, and the form is what a
             respondent sees, in its own language — a German form's button is German (0171). */}
-        <FormancyForm
-          onSubmit={(pressed) => {
-            if (!pressed.ok || readOnly || sendWith.current === undefined) return
-            void submitForm(path, schemaHash, sendWith.current, pressed.data).then((outcome) => {
-              // Refused as already sent is stored as surely as a 201: the first send of it was
-              // (0169). The server's sentence says so, and the answers stay on the page.
-              if (outcome.ok || outcome.error === 'submission_token_spent') finish()
-              if (outcome.ok || outcome.errors === undefined) {
-                setSent(outcome.ok ? 'Submitted.' : outcome.message)
-                return
-              }
-              // The replay's verdict, shown where a local one is: on the fields it names. One naming
-              // the response rather than a field, `_files`, has no field to show it, so it is said.
-              engine.applyServerErrors(outcome.errors)
-              setSent(
-                engine.firstInvalid() === null
-                  ? `The server did not accept the response: ${Object.values(outcome.errors).flat().join(', ')}.`
-                  : 'The server did not accept every answer: the fields say why.',
-              )
-            })
-          }}
-        />
-      </FormancyProvider>
+          <FormancyForm
+            onSubmit={(pressed) => {
+              if (!pressed.ok || readOnly || sendWith.current === undefined) return
+              void submitForm(path, schemaHash, sendWith.current, pressed.data).then((outcome) => {
+                // Refused as already sent is stored as surely as a 201: the first send of it was
+                // (0169). The server's sentence says so, and the answers stay on the page.
+                if (outcome.ok || outcome.error === 'submission_token_spent') finish()
+                if (outcome.ok || outcome.errors === undefined) {
+                  setSent(outcome.ok ? 'Submitted.' : outcome.message)
+                  return
+                }
+                // The replay's verdict, shown where a local one is: on the fields it names. One naming
+                // the response rather than a field, `_files`, has no field to show it, so it is said.
+                engine.applyServerErrors(outcome.errors)
+                setSent(
+                  engine.firstInvalid() === null
+                    ? `The server did not accept the response: ${Object.values(outcome.errors).flat().join(', ')}.`
+                    : 'The server did not accept every answer: the fields say why.',
+                )
+              })
+            }}
+          />
+        </FormancyProvider>
+      </div>
 
       <p className="wb-hint" aria-live="polite">
         {sent ?? saved ?? (readOnly ? 'This draft cannot be submitted.' : 'Saves two seconds after you stop typing.')}

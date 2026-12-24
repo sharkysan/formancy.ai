@@ -81,6 +81,31 @@ export async function checkAdmin(browser, check) {
         () => new Set([...document.querySelectorAll('.monaco-editor .view-line span span')].map((run) => getComputedStyle(run).color)).size > 2,
       )
     })
+    await step('is no longer than its window, however long the form', async () => {
+      // A preview hides the labels of a grid's cells and of an editor's buttons from sight, and puts them
+      // somewhere all the same. Against the page rather than the pane, they made it four windows long.
+      const { token } = (await app.inject({ method: 'POST', url: '/auth/login', payload: WHO })).json()
+      const cells = (grid) => [1, 2, 3].map((at) => ({ key: `cell${String(grid)}${String(at)}`, type: 'text', label: `Cell ${String(at)}` }))
+      const parts = Array.from({ length: 6 }, (_, at) => [
+        { key: `words${String(at)}`, type: 'richtext', label: 'Words' },
+        { key: `rows${String(at)}`, type: 'repeater', widget: 'datagrid', label: 'Rows', minItems: 3, fields: cells(at) },
+      ]).flat()
+      const schema = { specVersion: '7', id: 'long', title: 'Long', model: { fields: parts } }
+      const published = await app.inject({ method: 'POST', url: '/forms', headers: { authorization: `Bearer ${token}` }, payload: { path: 'long', schema } })
+      if (published.statusCode >= 300) return `the form was not published: ${published.body.slice(0, 200)}`
+      await page.reload()
+      await page.locator('.wb-nav li button', { hasText: 'Long' }).click()
+
+      const tall = []
+      for (const tab of ['build', 'editor', 'fill in']) {
+        await page.getByRole('button', { name: tab, exact: true }).click()
+        await page.locator('.wb-sheet [data-formancy-part="field"]').first().waitFor()
+        const [content, room] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight])
+        if (content > room) tall.push(`${tab}: ${String(content)} px in a window of ${String(room)}`)
+      }
+      await page.locator('.wb-nav li button', { hasText: 'contact' }).click()
+      return tall.length === 0 ? null : tall.join('; ')
+    })
     await step('takes a response, and lists it', async () => {
       await page.getByRole('button', { name: 'fill in', exact: true }).click()
       await page

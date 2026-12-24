@@ -16,6 +16,9 @@
   The last two failed against the site as Vite's default target built it.
 - **Deciders:** Daniel Bacher
 
+> **Amended by [0292](0292-the-room-is-light-and-has-one-accent.md).** The selected node has a line all round and no
+> bar any more, so `pnpm test:browser` watches the bar that says where a drop lands.
+
 ## Context
 
 The localisation item asked for right-to-left support in the builder, added and verified.
