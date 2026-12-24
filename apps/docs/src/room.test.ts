@@ -260,6 +260,13 @@ describe("the room's palette", () => {
     expect(importers.filter(({ source }) => imported(source, 'workbench.css') > imported(source, 'room.css')).map(({ path }) => path)).toEqual([])
   })
 
+  test('is what the admin tells the browser to paint around the page', () => {
+    // A phone's bar and an installed page's frame take their colour from the document and from no
+    // stylesheet, so a room that changes leaves the old one round it, and nothing that reads CSS sees it.
+    const [, painted] = /^\s*<meta name="theme-color" content="([^"]+)" \/>$/m.exec(read('apps', 'admin', 'index.html')) ?? []
+    expect(painted).toBe(room().get('--ground'))
+  })
+
   test('is named in the themes README, every variable and no other', () => {
     // The names are what an importer writes `var()` around, so they are the package's
     // API: one the README leaves out is one nobody knows they may read.
