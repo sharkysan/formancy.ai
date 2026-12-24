@@ -385,7 +385,9 @@ describe('how long the store is waited on', () => {
       async (store) => {
         const before = deadlines()
         await expect(store.open('erroring')).rejects.toThrow(/500/)
-        expect(deadlines()).toBe(before)
+        // No more than there were. Fewer is no fault: one that another case left can run out meanwhile,
+        // and did in CI, where the same number was asked for.
+        expect(deadlines()).toBeLessThanOrEqual(before)
       },
     )
   }, 10_000)
