@@ -1,27 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import type { BuilderBlock, BuilderSession, BuilderText } from '@formancy/builder-core'
+import type { BuilderBlock, BuilderSession, BuilderText, TreeCommand } from '@formancy/builder-core'
 import { blockTargets, dropLocation } from '@formancy/builder-core'
 import { newFieldOfType, nextSpecVersion, paletteEntries, typesNeedingUpgrade } from '@formancy/builder-core'
 import {
   addPageAndSay,
   dropAndSay,
+  historyCommandFor,
   insertAndSay,
   insertBlockAndSay,
+  isAboutARow,
   moveAndSay,
   redoAndSay,
   removeAndSay,
   saveBlockAndSay,
-  treeKeyHelp,
+  treeCommandFor,
+  treeCommands,
   undoAndSay,
   unwrapAndSay,
   duplicateAndSay,
   upgradeAndSay,
 } from '@formancy/builder-core'
+import { CommandDialog } from './command-dialog.js'
+import { CommandLegend } from './command-legend.js'
 import { useBuilder } from './use-builder.js'
+import { useTreeFocus } from './use-tree-focus.js'
 import type { MoveTarget } from './use-builder.js'
 import { nameOf } from '@formancy/builder-core'
 import type { TreeNode } from '@formancy/builder-core'
+import type { FormSchema } from '@formancy/spec'
 
 /**
  * The structure editor, driven entirely from the keyboard.
@@ -85,7 +92,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
    */
   const [focusedIndex, setFocusedIndex] = useState(0)
   const focusedKey = useRef<string | null>(null)
-  const [moving, setMoving] = useState<{ node: TreeNode; targets: MoveTarget[] } | null>(null)
+  const [moving, setMoving] = useState<{ node: TreeNode; targets: MoveTarget[]; document: FormSchema } | null>(null)
   // Adding is two choices: what, then where. Kept as one piece of state so the
   // second question cannot be asked without an answer to the first.
   // A block is the other answer to "what": a saved piece of a form rather than a type.
@@ -104,8 +111,8 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
   const [dragging, setDragging] = useState<readonly string[] | null>(null)
   const [dropTarget, setDropTarget] = useState<{ index: number; edge: 'before' | 'after' } | null>(null)
 
-  const itemRefs = useRef<Array<HTMLLIElement | null>>([])
-  const treeRef = useRef<HTMLUListElement | null>(null)
+  // A question about where a field goes is about the form it was asked of.
+  if (moving !== null && moving.document !== view.document) setMoving(null)
 
   // A command can remove the focused row, or the document can change under it.
   // Clamping here rather than at each call site means there is one place where
@@ -157,117 +164,117 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onSelect is absent so an inline arrow from a consumer does not fire this on every render
   }, [selectedKey])
 
-  // Move focus WITHIN the tree, never INTO it. A component that grabs focus
-  // when it mounts takes it from wherever the person actually was, and on a
-  // page with a builder and a preview side by side that is the preview. So
-  // this only acts when focus is already somewhere in the tree — which is true
-  // after any arrow key, and false on first render.
-  // Set whenever a key is handled, which can only happen while the tree has
-  // focus. Removing the focused row detaches it from the document and focus
-  // falls to <body>, so by the time this effect runs the "is focus inside"
-  // test says no — and without this flag the tree would silently stop
-  // responding to the keyboard after every delete.
-  const keepFocus = useRef(false)
-
-  useEffect(() => {
-    if (moving !== null || adding !== null) return
-    const active = document.activeElement
-    const inside = treeRef.current !== null && active !== null && treeRef.current.contains(active)
-    if (inside || keepFocus.current) itemRefs.current[index]?.focus()
-    keepFocus.current = false
-  }, [index, moving, adding, view.document])
+  const dialogOpen = moving !== null || adding !== null || saving !== null
+  const { tree, rows, settle } = useTreeFocus(index, dialogOpen, view.document)
 
   const announce = useCallback((message: string) => {
     setAnnouncement(message)
   }, [])
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLUListElement>): void => {
-    if (focused === undefined) return
-    // A key reached us, so the tree has focus and must still have it after
-    // whatever this does to the document.
-    keepFocus.current = true
-
-    // Let the browser have its own shortcuts.
-    if (event.altKey || event.metaKey) return
-
-    if (event.ctrlKey) {
-      const key = event.key.toLowerCase()
-      if (key === 'z') {
-        event.preventDefault()
+  /** One command, from its key or from its button (0289). */
+  const run = (command: TreeCommand): void => {
+    // One question at a time, and the last one asked is the one that is meant.
+    closeDialogs()
+    settle()
+    switch (command) {
+      case 'add':
+        setAdding({ type: '' })
+        return
+      case 'addPage':
+        announce(addPageAndSay(session))
+        return
+      case 'undo':
         announce(undoAndSay(session))
-      } else if (key === 'y') {
-        event.preventDefault()
+        return
+      case 'redo':
         announce(redoAndSay(session))
-      }
-      return
+        return
+      default:
+        // The rest are about the field somebody is on, and an empty form has none.
+        if (focused !== undefined) runOn(focused, command)
     }
+  }
+
+  const runOn = (focused: TreeNode, command: Exclude<TreeCommand, 'add' | 'addPage' | 'undo' | 'redo'>): void => {
+    switch (command) {
+      case 'move': {
+        const targets = view.moveTargetsFor(focused.keyPath)
+        // An empty palette is a real answer — a page cannot go inside a group —
+        // and saying so is better than opening an empty dialog.
+        if (targets.length === 0) announce(text('said.nowhereToMove', { name: nameOf(view.document, focused.def) }))
+        else setMoving({ node: focused, targets, document: view.document })
+        return
+      }
+      case 'saveBlock':
+        setSaving({ node: focused, name: nameOf(view.document, focused.def) })
+        return
+      case 'unwrap':
+        announce(unwrapAndSay(session, focused.keyPath))
+        return
+      case 'duplicate':
+        announce(duplicateAndSay(session, focused.keyPath))
+        return
+      case 'remove':
+        announce(removeAndSay(session, focused.keyPath))
+        return
+    }
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLUListElement>): void => {
+    // Let the browser have its own shortcuts. Undo and redo are the pane's, below.
+    if (event.altKey || event.metaKey || event.ctrlKey) return
 
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        setFocusedIndex(Math.min(index + 1, count - 1))
-        break
+        setFocusedIndex(Math.max(0, Math.min(index + 1, count - 1)))
+        return
       case 'ArrowUp':
         event.preventDefault()
         setFocusedIndex(Math.max(index - 1, 0))
-        break
+        return
       case 'Home':
         event.preventDefault()
         setFocusedIndex(0)
-        break
+        return
       case 'End':
         event.preventDefault()
-        setFocusedIndex(count - 1)
-        break
-      case 'm':
-      case 'M': {
-        event.preventDefault()
-        const targets = view.moveTargetsFor(focused.keyPath)
-        // An empty palette is a real answer — a page cannot go inside a group —
-        // and saying so is better than opening an empty dialog.
-        if (targets.length === 0) {
-          announce(text('said.nowhereToMove', { name: nameOf(view.document, focused.def) }))
-          return
-        }
-        setMoving({ node: focused, targets })
-        break
-      }
-      case 'a':
-      case 'A':
-        event.preventDefault()
-        setAdding({ type: '' })
-        break
-      case 'p':
-      case 'P':
-        event.preventDefault()
-        announce(addPageAndSay(session))
-        break
-      case 'b':
-      case 'B':
-        // Only where a host keeps blocks; otherwise the key is nobody's.
-        if (onSaveBlock === undefined) break
-        event.preventDefault()
-        setSaving({ node: focused, name: nameOf(view.document, focused.def) })
-        break
-      case 'u':
-      case 'U':
-        event.preventDefault()
-        announce(unwrapAndSay(session, focused.keyPath))
-        break
-      case 'd':
-      case 'D':
-        event.preventDefault()
-        announce(duplicateAndSay(session, focused.keyPath))
-        break
-      case 'Delete':
-      case 'Backspace': {
-        event.preventDefault()
-        announce(removeAndSay(session, focused.keyPath))
-        break
-      }
+        setFocusedIndex(Math.max(0, count - 1))
+        return
       default:
         break
     }
+
+    const command = treeCommandFor(event.key)
+    // Saving a block only where a host keeps blocks; otherwise the key is nobody's.
+    if (command === undefined || (command === 'saveBlock' && onSaveBlock === undefined)) return
+    // So is one about a field where there is none.
+    if (focused === undefined && isAboutARow(command)) return
+    event.preventDefault()
+    run(command)
+  }
+
+  /**
+   * What is heard wherever in the pane the focus is: the way out of a dialog, and undo and redo.
+   *
+   * On the pane rather than on the document, so it cannot swallow a key from anything else on the
+   * page.
+   */
+  const onPaneKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Escape' && dialogOpen) {
+      event.preventDefault()
+      // Not the host's dialog as well, where the builder stands in one.
+      event.stopPropagation()
+      cancelDialog()
+      return
+    }
+    if (!event.ctrlKey || event.altKey || event.metaKey) return
+    // A box of text has an undo of its own.
+    if (event.target instanceof HTMLInputElement) return
+    const command = historyCommandFor(event.key)
+    if (command === undefined) return
+    event.preventDefault()
+    run(command)
   }
 
   const existingKeys = new Set(view.nodes.map((node) => node.keyPath[node.keyPath.length - 1]!))
@@ -276,27 +283,27 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
 
   const insertTargets = (type: string): MoveTarget[] => view.insertTargetsFor(newFieldOfType(type, existingKeys, session.text))
 
-  const cancelDialog = (): void => {
+  const closeDialogs = (): void => {
     setAdding(null)
     setMoving(null)
     setSaving(null)
-    keepFocus.current = true
-    treeRef.current?.focus()
-    itemRefs.current[index]?.focus()
+  }
+
+  const cancelDialog = (): void => {
+    closeDialogs()
+    settle()
   }
 
   const completeAdd = (type: string, target: MoveTarget): void => {
     setAdding(null)
     announce(insertAndSay(session, newFieldOfType(type, existingKeys, session.text), target))
-    keepFocus.current = true
-    itemRefs.current[index]?.focus()
+    settle()
   }
 
   const completeBlock = (block: BuilderBlock, target: MoveTarget): void => {
     setAdding(null)
     announce(insertBlockAndSay(session, block, target))
-    keepFocus.current = true
-    itemRefs.current[index]?.focus()
+    settle()
   }
 
   const completeSave = (): void => {
@@ -308,8 +315,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
     setSaving(null)
     if (block !== undefined) onSaveBlock?.(block)
     announce(said)
-    keepFocus.current = true
-    itemRefs.current[index]?.focus()
+    settle()
   }
 
   const completeMove = (target: MoveTarget): void => {
@@ -318,13 +324,13 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
     if (node === undefined) return
 
     announce(moveAndSay(session, node.keyPath, target))
-    treeRef.current?.focus()
+    settle()
   }
 
   return (
-    <div data-formancy-part="builder">
+    <div data-formancy-part="builder" onKeyDown={onPaneKeyDown}>
       <ul
-        ref={treeRef}
+        ref={tree}
         role="tree"
         aria-label={label ?? text('tree.label')}
         data-formancy-part="builder-tree"
@@ -338,7 +344,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           <li
             key={node.keyPath.join('.')}
             ref={(element) => {
-              itemRefs.current[position] = element
+              rows.current[position] = element
             }}
             role="treeitem"
             aria-level={node.depth + 1}
@@ -349,6 +355,8 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
             // hundred-field form should not cost a hundred tabs to get past.
             tabIndex={position === index ? 0 : -1}
             onFocus={() => setFocusedIndex(position)}
+            // The focus brings it here already, except where a tap does not move the focus.
+            onClick={() => setFocusedIndex(position)}
             // 2.5.7 is satisfied by the keyboard path existing, not by this.
             // Dragging is an addition for people who prefer it.
             draggable
@@ -402,8 +410,12 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
 
       {count === 0 ? <p data-formancy-part="builder-empty">{text('tree.empty')}</p> : null}
 
+      <button type="button" data-formancy-part="tree-add" onClick={() => run('add')}>
+        {text('palette.title')}
+      </button>
+
       {adding === null ? null : 'block' in adding ? (
-        <div role="dialog" aria-label={text('blocks.addWhere', { name: adding.block.name })} data-formancy-part="add-where">
+        <CommandDialog part="add-where" label={text('blocks.addWhere', { name: adding.block.name })}>
           <ul>
             {blockTargets(view.document, adding.block, session.text).map((target) => (
               <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
@@ -416,9 +428,9 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       ) : adding.type === '' ? (
-        <div role="dialog" aria-label={text('palette.title')} data-formancy-part="add-palette">
+        <CommandDialog part="add-palette" label={text('palette.title')}>
           <ul>
             {paletteEntries(view.document.specVersion, text).map((entry) => (
               <li key={entry.type}>
@@ -467,9 +479,9 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       ) : (
-        <div role="dialog" aria-label={text('tree.addWhere', { type: labelForType(adding.type, text) })} data-formancy-part="add-where">
+        <CommandDialog part="add-where" label={text('tree.addWhere', { type: labelForType(adding.type, text) })}>
           <ul>
             {insertTargets(adding.type).map((target) => (
               <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
@@ -482,11 +494,11 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       )}
 
       {moving === null ? null : (
-        <div role="dialog" aria-label={text('tree.moveTitle', { name: nameOf(view.document, moving.node.def) })} data-formancy-part="move-palette">
+        <CommandDialog part="move-palette" label={text('tree.moveTitle', { name: nameOf(view.document, moving.node.def) })}>
           <ul>
             {moving.targets.map((target) => (
               <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
@@ -496,20 +508,14 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            onClick={() => {
-              setMoving(null)
-              treeRef.current?.focus()
-            }}
-          >
+          <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       )}
 
       {saving === null ? null : (
-        <div role="dialog" aria-label={text('blocks.save')} data-formancy-part="save-block">
+        <CommandDialog part="save-block" label={text('blocks.save')}>
           <label>
             {text('blocks.name')}
             <input
@@ -528,7 +534,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           <button type="button" onClick={() => cancelDialog()}>
             {text('dialog.cancel')}
           </button>
-        </div>
+        </CommandDialog>
       )}
 
       {/* One polite region for the whole builder, as in the renderers: a
@@ -539,14 +545,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
         {announcement}
       </p>
 
-      <dl data-formancy-part="builder-keys">
-        {treeKeyHelp(session, { blocks: onSaveBlock !== undefined }).map(([keys, what]) => (
-          <div key={keys}>
-            <dt>{keys}</dt>
-            <dd>{what}</dd>
-          </div>
-        ))}
-      </dl>
+      <CommandLegend part="builder-keys" commands={treeCommands(session, { blocks: onSaveBlock !== undefined })} hasRow={focused !== undefined} onRun={run} />
     </div>
   )
 }

@@ -120,8 +120,10 @@ export const BUILDER_MESSAGES_DE = {
   'keys.move.what': 'das gewählte Feld verschieben',
   'keys.delete.key': 'Entf',
   'keys.delete.what': 'es entfernen',
-  'keys.undo.key': 'Strg+Z / Strg+Y',
-  'keys.undo.what': 'rückgängig / wiederherstellen',
+  'keys.undo.key': 'Strg+Z',
+  'keys.undo.what': 'rückgängig machen',
+  'keys.redo.key': 'Strg+Y',
+  'keys.redo.what': 'wiederherstellen',
 
   'said.undone': 'Rückgängig gemacht.',
   'said.nothingToUndo': 'Nichts rückgängig zu machen.',

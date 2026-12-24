@@ -274,7 +274,7 @@ function BuilderWorkspace({
           {kept === undefined ? null : <ExamplesPart session={session} kept={kept} published={published} model={model} />}
           {editing === null ? (
             <p className="wb-hint">
-              Press <kbd>a</kbd> in the structure pane to add a field, or <kbd>p</kbd> to add a page and make the form a wizard.
+              Add a field in the structure pane, or a page to make the form a wizard. There, <kbd>a</kbd> and <kbd>p</kbd> do the same.
             </p>
           ) : (
             <>

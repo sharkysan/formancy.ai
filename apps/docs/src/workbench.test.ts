@@ -53,16 +53,18 @@ function sources(directory: string): string[] {
 }
 
 /**
- * The parts a builder emits, in both spellings it uses: the literal attribute, and
+ * The parts a builder emits, in the spellings it uses: the literal attribute, and
  * Angular's bound one, whose expression names the part in quotes —
- * `[attr.data-formancy-part]="enabled() ? 'arrange-surface' : null"`.
+ * `[attr.data-formancy-part]="enabled() ? 'arrange-surface' : null"`. And either handed to a
+ * component that draws it, `part="add-palette"` or `[part]="'builder-keys'"`: the two legends went
+ * out of this list the day they became one component, and nothing said so.
  */
 function emitted(): string[] {
   const parts = new Set<string>()
   for (const pkg of ['builder-react', 'builder-angular']) {
     for (const source of sources(join(repo, 'packages', pkg, 'src')).map(code)) {
-      for (const [, part] of source.matchAll(/data-formancy-part="([a-z-]+)"/g)) parts.add(part!)
-      for (const [, bound] of source.matchAll(/\[attr\.data-formancy-part\]="([^"]*)"/g)) {
+      for (const [, part] of source.matchAll(/(?:data-formancy-|\s)part="([a-z-]+)"/g)) parts.add(part!)
+      for (const [, bound] of source.matchAll(/\[(?:attr\.data-formancy-)?part\]="([^"]*)"/g)) {
         for (const [, part] of bound!.matchAll(/'([a-z-]+)'/g)) parts.add(part!)
       }
     }

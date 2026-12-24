@@ -18,9 +18,13 @@ const session = createBuilderSession(schema)
 Both work. The order they were built in is the point: WCAG 2.2 SC 2.5.7
 requires every dragging movement to have a non-dragging alternative that does
 the same job, and built the other way round the drag ships while the keyboard
-path becomes a follow-up competing with features. Here the keyboard path is the
-whole interface and dragging calls the same session commands — remove it and
-nothing is lost but the convenience.
+path becomes a follow-up competing with features. Here every command has a key,
+and dragging calls the same session commands — remove it and nothing is lost but
+the convenience.
+
+Each command has a button as well, in the legend under the tree, and "Add a field"
+stands above it: on a tablet there is no key, and HTML dragging does not answer to a
+finger ([0289](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0289-every-command-of-a-tree-has-a-button.md)).
 
 Dragging only offers drops the session will accept. The indicator is drawn from
 the computed destination, so an illegal target shows no line and takes no drop;

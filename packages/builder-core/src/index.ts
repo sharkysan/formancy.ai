@@ -189,3 +189,6 @@ export { addOtherOption, offersOther } from './other.js'
 // What a translated text says, edited in place in a property panel, for both builders (0288).
 export { inWords, languageEdited, offerFieldWords, offerLayoutWords } from './words-in-place.js'
 export type { Typing } from './words-in-place.js'
+// What the two trees can be told, by which key, and the row of the legend that is its button (0289).
+export { historyCommandFor, isAboutARow, layoutCommandFor, layoutCommands, treeCommandFor, treeCommands } from './tree-commands.js'
+export type { CommandHelp, LayoutCommand, TreeCommand } from './tree-commands.js'

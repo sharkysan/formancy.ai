@@ -1,11 +1,27 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core'
 import {
   addLayoutAndSay,
   describeLayoutTarget,
   dropLayoutAndSay,
   flattenLayout,
+  historyCommandFor,
+  isAboutARow,
   layoutDropLocation,
-  layoutKeyHelp,
+  layoutCommandFor,
+  layoutCommands,
   moveLayoutAndSay,
   nameOfPath,
   redoAndSay,
@@ -15,10 +31,15 @@ import {
   wrapAndSay,
   wrapCandidates,
 } from '@formancy/builder-core'
+import type { LayoutCommand } from '@formancy/builder-core'
+import type { FormSchema } from '@formancy/spec'
+import { FormancyCommandDialog } from './command-dialog.js'
+import { FormancyCommandLegend } from './command-legend.js'
 import { takeHostOutOfLayout } from './host.js'
 import type { BuilderSession, LayoutLocation, LayoutNode, LayoutTreeNode } from './types.js'
 import { FormancyLayoutAdd } from './layout-add.js'
 import { BuilderTextPipe } from './text.pipe.js'
+import { followFocus } from './tree-focus.js'
 import { injectBuilderView } from './view.js'
 
 interface Target {
@@ -50,9 +71,9 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
 @Component({
   selector: 'formancy-layout-pane',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderTextPipe, FormancyLayoutAdd],
+  imports: [BuilderTextPipe, FormancyCommandDialog, FormancyCommandLegend, FormancyLayoutAdd],
   template: `
-    <div data-formancy-part="layout-pane">
+    <div data-formancy-part="layout-pane" (keydown)="onPaneKeyDown($event)">
       @if (name() === undefined) {
         <p data-formancy-part="layout-empty">{{ 'layout.none' | builderText: text() }}</p>
         <button type="button" (click)="addLayout()">
@@ -78,6 +99,7 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
               [attr.data-kind]="row.node.kind"
               [attr.tabindex]="position === index() ? 0 : -1"
               (focus)="focusedIndex.set(position)"
+              (click)="focusedIndex.set(position)"
               draggable="true"
               [attr.data-dragging]="isDragging(row) ? 'true' : null"
               [attr.data-drop]="dropEdgeFor(position)"
@@ -97,6 +119,8 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
             {{ 'layout.placesNothing' | builderText: text() }}
           </p>
         }
+
+        <button type="button" data-formancy-part="tree-add" (click)="run('add')">{{ 'layout.addTitle' | builderText: text() }}</button>
 
         @if (unplaced().length > 0) {
           <!-- Named, not hidden. A field the only arrangement leaves out is
@@ -124,10 +148,9 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
 
       @if (moving() !== null) {
         <div
-          role="dialog"
+          formancyCommandDialog
           [attr.aria-label]="'tree.moveTitle' | builderText: text() : { name: moving()!.name }"
           data-formancy-part="layout-move"
-          (keydown.escape)="onDialogEscape($event)"
         >
           <ul>
             @for (target of moveTargets(); track targetKey(target)) {
@@ -144,10 +167,9 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
 
       @if (wrapping() !== null) {
         <div
-          role="dialog"
+          formancyCommandDialog
           [attr.aria-label]="'layout.wrapTitle' | builderText: text() : { name: wrapping()!.name }"
           data-formancy-part="layout-wrap"
-          (keydown.escape)="onDialogEscape($event)"
         >
           <p>{{ 'layout.wrapHelp' | builderText: text() : { name: wrapping()!.name } }}</p>
           <ul>
@@ -170,14 +192,7 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
       <p role="status" data-formancy-part="layout-status">{{ announcement() }}</p>
 
       @if (name() !== undefined) {
-        <dl data-formancy-part="layout-keys">
-          @for (entry of keyHelp(); track entry[0]) {
-            <div>
-              <dt>{{ entry[0] }}</dt>
-              <dd>{{ entry[1] }}</dd>
-            </div>
-          }
-        </dl>
+        <formancy-command-legend [part]="'layout-keys'" [commands]="commands()" [hasRow]="count() > 0" (run)="run($event)" />
       }
     </div>
   `,
@@ -198,12 +213,16 @@ export class FormancyLayoutPane {
   protected readonly view = injectBuilderView(this.session)
   /** Every word this pane shows, in the language the session was opened in (0114). */
   protected readonly text = computed(() => this.session().text)
-  protected readonly keyHelp = computed(() => layoutKeyHelp(this.session()))
+  protected readonly commands = computed(() => layoutCommands(this.session()))
 
   protected readonly focusedIndex = signal(0)
   /** Whether the add conversation is open. Its three steps are `FormancyLayoutAdd`'s. */
   protected readonly adding = signal(false)
-  protected readonly moving = signal<LayoutTreeNode | null>(null)
+  /**
+   * Gone with the form it was asked of, as the one below is: an item is known by its place, and in
+   * another form that place is somebody else's.
+   */
+  protected readonly moving = linkedSignal<FormSchema, LayoutTreeNode | null>({ source: () => this.view().document, computation: () => null })
   /**
    * The item waiting to be paired into a row.
    *
@@ -212,14 +231,14 @@ export class FormancyLayoutPane {
    * FIRST in the row, because a rule somebody can state beats an order that
    * depends on document position.
    */
-  protected readonly wrapping = signal<LayoutTreeNode | null>(null)
+  protected readonly wrapping = linkedSignal<FormSchema, LayoutTreeNode | null>({ source: () => this.view().document, computation: () => null })
+  protected readonly dialogOpen = computed(() => this.adding() || this.moving() !== null || this.wrapping() !== null)
   protected readonly announcement = signal('')
   protected readonly dragging = signal<readonly number[] | null>(null)
   protected readonly dropTarget = signal<{ index: number; edge: 'before' | 'after' } | null>(null)
 
   private readonly tree = viewChild<ElementRef<HTMLElement>>('tree')
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item')
-  private keepFocus = false
   private listed = ''
   private focusedPath: string | null = null
 
@@ -257,6 +276,8 @@ export class FormancyLayoutPane {
     return subject === null ? [] : wrapCandidates(this.rows(), subject)
   })
 
+  private readonly settle = followFocus({ tree: this.tree, rows: this.items, index: this.index, dialogOpen: this.dialogOpen })
+
   constructor() {
     takeHostOutOfLayout()
     // Keep focus on the NODE across an edit, not on the number. Guarded on the
@@ -281,22 +302,6 @@ export class FormancyLayoutPane {
       untracked(() => {
         this.focusedPath = path
         this.selected.emit(path === null ? null : path.split('.').map(Number))
-      })
-    })
-
-    // Move focus WITHIN the tree, never INTO it: a pane that grabs focus on
-    // mount takes it from wherever the person actually was, which on this screen
-    // is the structure tree or the preview.
-    effect(() => {
-      const at = this.index()
-      const items = this.items()
-      const root = this.tree()?.nativeElement
-      untracked(() => {
-        if (this.anyDialogOpen()) return
-        const active = document.activeElement
-        const inside = root !== undefined && active !== null && root.contains(active)
-        if (inside || this.keepFocus) items[at]?.nativeElement.focus()
-        this.keepFocus = false
       })
     })
   }
@@ -362,38 +367,61 @@ export class FormancyLayoutPane {
     return `${target.location.parent.join('.')}:${String(target.location.index)}`
   }
 
-  protected onKeyDown(event: KeyboardEvent): void {
-    const name = this.name()
-    if (name === undefined) return
-    this.keepFocus = true
-
-    if (event.altKey || event.metaKey) return
-
-    if (event.ctrlKey) {
-      const key = event.key.toLowerCase()
-      if (key === 'z') {
-        event.preventDefault()
+  /** One command, from its key or from its button (0289). */
+  protected run(command: LayoutCommand): void {
+    // One question at a time, and the last one asked is the one that is meant.
+    this.closeDialogs()
+    this.settle()
+    switch (command) {
+      case 'add':
+        this.adding.set(true)
+        return
+      case 'undo':
         this.announcement.set(undoAndSay(this.session()))
-      } else if (key === 'y') {
-        event.preventDefault()
+        return
+      case 'redo':
         this.announcement.set(redoAndSay(this.session()))
+        return
+      default: {
+        // The rest are about the item somebody is on, and an arrangement that places nothing has none.
+        const name = this.name()
+        const focused = this.focused()
+        if (focused !== undefined && name !== undefined) this.runOn(focused, name, command)
       }
-      return
     }
+  }
 
-    // Escape closes an open dialog wherever focus happens to be. Pressing `w`
-    // leaves focus on the tree item, so the dialog's own handler never sees the
-    // key — which is the whole reason this is here as well.
-    if (event.key === 'Escape' && this.anyDialogOpen()) {
-      event.preventDefault()
-      this.cancelDialog()
-      return
+  private runOn(focused: LayoutTreeNode, name: string, command: Exclude<LayoutCommand, 'add' | 'undo' | 'redo'>): void {
+    switch (command) {
+      case 'move':
+        // An empty palette is a real answer — the only row in a layout has
+        // nowhere else to be — and saying so beats opening an empty dialog.
+        if (this.targetsFor(focused.path).length === 0) this.announcement.set(this.text()('said.nowhereToMove', { name: focused.name }))
+        else this.moving.set(focused)
+        return
+      case 'wrap':
+        if (wrapCandidates(this.rows(), focused).length === 0) this.announcement.set(this.text()('said.nothingBeside', { name: focused.name }))
+        else this.wrapping.set(focused)
+        return
+      case 'unwrap':
+        this.announcement.set(unwrapLayoutAndSay(this.session(), { layout: name, path: focused.path }))
+        return
+      case 'remove':
+        // Said plainly by builder-core: the field is still collected, it only has
+        // no place in this arrangement. Anything else reads as a deletion.
+        this.announcement.set(removeLayoutAndSay(this.session(), { layout: name, path: focused.path }))
+        return
     }
+  }
+
+  protected onKeyDown(event: KeyboardEvent): void {
+    // Let the browser have its own shortcuts. Undo and redo are the pane's, below.
+    if (event.altKey || event.metaKey || event.ctrlKey) return
 
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        this.focusedIndex.set(Math.min(this.index() + 1, this.count() - 1))
+        this.focusedIndex.set(Math.max(0, Math.min(this.index() + 1, this.count() - 1)))
         return
       case 'ArrowUp':
         event.preventDefault()
@@ -405,60 +433,38 @@ export class FormancyLayoutPane {
         return
       case 'End':
         event.preventDefault()
-        this.focusedIndex.set(this.count() - 1)
-        return
-      case 'a':
-      case 'A':
-        event.preventDefault()
-        this.adding.set(true)
+        this.focusedIndex.set(Math.max(0, this.count() - 1))
         return
       default:
         break
     }
 
-    const focused = this.focused()
-    if (focused === undefined) return
+    const command = layoutCommandFor(event.key)
+    // A command about an item is nobody's key where there is none.
+    if (command === undefined || (this.focused() === undefined && isAboutARow(command))) return
+    event.preventDefault()
+    this.run(command)
+  }
 
-    switch (event.key) {
-      case 'm':
-      case 'M': {
-        event.preventDefault()
-        // An empty palette is a real answer — the only row in a layout has
-        // nowhere else to be — and saying so beats opening an empty dialog.
-        if (this.targetsFor(focused.path).length === 0) {
-          this.announcement.set(this.text()('said.nowhereToMove', { name: focused.name }))
-          return
-        }
-        this.moving.set(focused)
-        return
-      }
-      case 'w':
-      case 'W': {
-        event.preventDefault()
-        if (wrapCandidates(this.rows(), focused).length === 0) {
-          this.announcement.set(this.text()('said.nothingBeside', { name: focused.name }))
-          return
-        }
-        this.wrapping.set(focused)
-        return
-      }
-      case 'u':
-      case 'U': {
-        event.preventDefault()
-        this.announcement.set(unwrapLayoutAndSay(this.session(), { layout: name, path: focused.path }))
-        return
-      }
-      case 'Delete':
-      case 'Backspace': {
-        event.preventDefault()
-        // Said plainly by builder-core: the field is still collected, it only has
-        // no place in this arrangement. Anything else reads as a deletion.
-        this.announcement.set(removeLayoutAndSay(this.session(), { layout: name, path: focused.path }))
-        return
-      }
-      default:
-        return
+  /**
+   * What is heard wherever in the pane the focus is: the way out of a dialog, and undo and redo.
+   *
+   * On the pane rather than on the document, so it cannot swallow a key from anything else on the
+   * page.
+   */
+  protected onPaneKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.dialogOpen()) {
+      event.preventDefault()
+      // Not the host's dialog as well, where the builder stands in one.
+      event.stopPropagation()
+      this.cancelDialog()
+      return
     }
+    if (!event.ctrlKey || event.altKey || event.metaKey) return
+    const command = historyCommandFor(event.key)
+    if (command === undefined) return
+    event.preventDefault()
+    this.run(command)
   }
 
   protected addLayout(): void {
@@ -471,7 +477,7 @@ export class FormancyLayoutPane {
     this.moving.set(null)
     if (node === null || name === undefined) return
     this.announcement.set(moveLayoutAndSay(this.session(), { layout: name, path: node.path }, target))
-    this.keepFocus = true
+    this.settle()
   }
 
   protected completeWrap(partner: LayoutTreeNode): void {
@@ -482,30 +488,18 @@ export class FormancyLayoutPane {
     // The focused item first, so the order is the one the person chose rather
     // than the one the document happened to have.
     this.announcement.set(wrapAndSay(this.session(), name, subject.path, partner.path))
-    this.keepFocus = true
-  }
-
-  /**
-   * Escape inside a dialog closes it. On the dialog rather than the document, so
-   * it cannot swallow the key from anything else on the page — the React pane's
-   * shape, which this one lacked: its dialogs could only be left by Cancel.
-   */
-  protected onDialogEscape(event: Event): void {
-    event.preventDefault()
-    event.stopPropagation()
-    this.cancelDialog()
+    this.settle()
   }
 
   protected cancelDialog(): void {
+    this.closeDialogs()
+    this.settle()
+  }
+
+  private closeDialogs(): void {
     this.adding.set(false)
     this.moving.set(null)
     this.wrapping.set(null)
-    this.keepFocus = true
-    this.items()[this.index()]?.nativeElement.focus()
-  }
-
-  private anyDialogOpen(): boolean {
-    return this.adding() || this.moving() !== null || this.wrapping() !== null
   }
 
   private targetsFor(what: LayoutNode | readonly number[]): Target[] {

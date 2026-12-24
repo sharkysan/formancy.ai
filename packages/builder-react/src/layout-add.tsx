@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import type { BuilderSession } from '@formancy/builder-core'
 import type { LayoutNode } from '@formancy/spec'
 import {
@@ -12,6 +12,7 @@ import {
   nextSpecVersion,
   upgradeAndSay,
 } from '@formancy/builder-core'
+import { CommandDialog } from './command-dialog.js'
 import { useBuilder } from './use-builder.js'
 
 export interface LayoutAddProps {
@@ -45,16 +46,6 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
   const { text } = session
   const [step, setStep] = useState<Step>({ step: 'what' })
 
-  // Escape inside a dialog closes it — every one of the three, where the last
-  // used to need Cancel. On the dialog rather than the document, so it cannot
-  // swallow the key from anything else on the page.
-  const onDialogKey = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (event.key !== 'Escape') return
-    event.preventDefault()
-    event.stopPropagation()
-    onClose()
-  }
-
   const cancel = (
     <button type="button" onClick={onClose}>
       {text('dialog.cancel')}
@@ -63,7 +54,7 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
 
   if (step.step === 'which-answer') {
     return (
-      <div role="dialog" aria-label={text('layout.codeWhich')} data-formancy-part="layout-add-which" onKeyDown={onDialogKey}>
+      <CommandDialog part="layout-add-which" label={text('layout.codeWhich')}>
         <ul>
           {codeAnswers(session).map((answer) => (
             <li key={answer.path}>
@@ -82,7 +73,7 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
           ))}
         </ul>
         {cancel}
-      </div>
+      </CommandDialog>
     )
   }
 
@@ -92,12 +83,7 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
       label: describeLayoutTarget(view.document, location, undefined, text),
     }))
     return (
-      <div
-        role="dialog"
-        aria-label={text('layout.addWhere', { what: nameOfAddition(session, step.node) })}
-        data-formancy-part="layout-add-where"
-        onKeyDown={onDialogKey}
-      >
+      <CommandDialog part="layout-add-where" label={text('layout.addWhere', { what: nameOfAddition(session, step.node) })}>
         <ul>
           {targets.map((target) => (
             <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
@@ -114,12 +100,12 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
           ))}
         </ul>
         {cancel}
-      </div>
+      </CommandDialog>
     )
   }
 
   return (
-    <div role="dialog" aria-label={text('layout.addTitle')} data-formancy-part="layout-add" onKeyDown={onDialogKey}>
+    <CommandDialog part="layout-add" label={text('layout.addTitle')}>
       <ul>
         {/* A code needs an answer to encode, so it takes a step the others do not;
             in a version 1 document it is offered with the upgrade rather than as a
@@ -166,6 +152,6 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
         ))}
       </ul>
       {cancel}
-    </div>
+    </CommandDialog>
   )
 }

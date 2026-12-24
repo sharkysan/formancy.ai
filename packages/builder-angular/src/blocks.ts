@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, input, linkedSignal, output, viewChild } from '@angular/core'
 import type { BuilderBlock, BuilderText } from '@formancy/builder-core'
+import { FormancyCommandDialog } from './command-dialog.js'
 import { takeHostOutOfLayout } from './host.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
@@ -49,16 +50,17 @@ export class FormancyPaletteBlocks {
 @Component({
   selector: 'formancy-save-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderTextPipe],
+  imports: [BuilderTextPipe, FormancyCommandDialog],
   template: `
     <div
-      role="dialog"
+      formancyCommandDialog
       [attr.aria-label]="'blocks.save' | builderText: text()"
       data-formancy-part="save-block"
     >
       <label>
         {{ 'blocks.name' | builderText: text() }}
         <input
+          #box
           type="text"
           [value]="name()"
           (input)="name.set($any($event.target).value)"
@@ -83,8 +85,11 @@ export class FormancySaveBlock {
 
   /** What the person typed, starting from the field's name and following it if it changes. */
   protected readonly name = linkedSignal(() => this.initialName())
+  private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box')
 
   constructor() {
     takeHostOutOfLayout()
+    // The name is all there is to answer, so typing it comes first.
+    afterNextRender(() => this.box().nativeElement.focus())
   }
 }

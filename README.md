@@ -504,7 +504,9 @@ the session will accept, and announces through the same live region. The
 keyboard move palette names destinations as sentences rather than coordinates:
 *"Row with First name and Last name, between First name and Last name"* is a
 choice somebody can make without seeing the screen, and
-`{ parent: [0], index: 1 }` is not.
+`{ parent: [0], index: 1 }` is not. And each command on the two trees has a button
+as well as a key, so neither a keyboard nor dragging is needed to build a form
+([0289](./docs/decisions/0289-every-command-of-a-tree-has-a-button.md)).
 
 **What this is not.** Automated checking catches roughly 57% of
 machine-detectable issues by Deque's own figure, and about 30% of WCAG 2.2
@@ -638,8 +640,9 @@ it, in two trees, and `builder-angular` carries the same two:
 - **Arrangement** — where it appears. Rows, columns and sections, which is how
   two fields end up side by side.
 
-Both are entirely keyboard-driven, and both grew a drag surface afterwards,
-[deliberately in that order](./docs/decisions/0046-keyboard-before-drag.md).
+Both can be worked entirely by keyboard, and both grew a drag surface afterwards,
+[deliberately in that order](./docs/decisions/0046-keyboard-before-drag.md); each
+command has a button too, for a finger or a mouse.
 Rows and columns can also be dragged **on the preview itself** — the rendered
 form is a drop target, going through the same commands, so the two views cannot
 disagree ([0050](./docs/decisions/0050-arrange-in-two-places.md)).

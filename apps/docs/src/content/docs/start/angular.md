@@ -528,7 +528,9 @@ field asks, keeping what still applies
 ([0192](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0192-a-field-can-be-copied-and-its-kind-changed.md)). The tree
 is one tab stop rather than one per field, and every destination is offered as a
 sentence rather than an index. The legend under the tree lists every key, so none
-of this has to be told to anybody.
+of this has to be told to anybody, and each command in it is a button as well: on a tablet,
+choose a field and press what should happen to it
+([0289](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0289-every-command-of-a-tree-has-a-button.md)).
 
 **Style the parts, not the elements.** Each component's own element — `formancy-builder`,
 `formancy-property-panel`, `formancy-translations-pane` and the rest — takes no part in layout,

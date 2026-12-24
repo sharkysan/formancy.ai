@@ -198,8 +198,10 @@ const BUILDER_OWN_MESSAGES = {
   'keys.move.what': 'move the focused field',
   'keys.delete.key': 'Delete',
   'keys.delete.what': 'remove it',
-  'keys.undo.key': 'Ctrl+Z / Ctrl+Y',
-  'keys.undo.what': 'undo / redo',
+  'keys.undo.key': 'Ctrl+Z',
+  'keys.undo.what': 'undo',
+  'keys.redo.key': 'Ctrl+Y',
+  'keys.redo.what': 'redo',
 
   // ------------------------------------- what a builder says after a command
   // Announced in one polite live region, so each has to make sense heard alone.
