@@ -58,6 +58,7 @@ import { checkPaneSwitchClear } from './pane-switch-browser-test.mjs'
 import { checkViewerSwitch } from './viewer-browser-test.mjs'
 import { checkBuildersLayAlike } from './builders-layout-browser-test.mjs'
 import { checkBuilderButtonsDressed } from './builder-buttons-browser-test.mjs'
+import { checkBuilderFits } from './builder-fits-browser-test.mjs'
 import { checkPlaygroundChrome, headerSelects } from './playground-chrome-browser-test.mjs'
 import { REFUSALS, checkServedUnderItsPolicies, servedUnder } from './policy-browser-test.mjs'
 import { PRODUCT_PAGES, checkProductPages } from './product-pages-browser-test.mjs'
@@ -257,6 +258,7 @@ async function run() {
     await checkFieldBeside(browser, url, check)
     await checkBuildersLayAlike(browser, url, check)
     await checkBuilderButtonsDressed(browser, url, check)
+    await checkBuilderFits(browser, url, check)
     await checkPlaygroundChrome(browser, url, check)
     await checkAdmin(browser, check)
     for (const { label, width, height } of WIDTHS) {

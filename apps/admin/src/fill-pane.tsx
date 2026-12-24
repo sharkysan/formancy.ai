@@ -274,19 +274,37 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
     draft.current = undefined
   }
 
-  if (status.kind === 'loading') return <p className="wb-hint">Loading the published form…</p>
+  if (status.kind === 'loading') {
+    return (
+      <div className="wb-fill">
+        <p className="wb-hint">Loading the published form…</p>
+      </div>
+    )
+  }
   if (status.kind === 'failed') {
     return (
-      <div>
+      <div className="wb-fill">
         <p className="wb-hint">{status.message}</p>
-        <button type="button" onClick={() => setGeneration((n) => n + 1)}>
+        <button type="button" className="wb-button" onClick={() => setGeneration((n) => n + 1)}>
           Try again
         </button>
       </div>
     )
   }
-  if (built !== undefined && 'refused' in built) return <p className="wb-problem">{built.refused}</p>
-  if (engine === undefined || schemaHash === undefined) return <p className="wb-hint">No form.</p>
+  if (built !== undefined && 'refused' in built) {
+    return (
+      <div className="wb-fill">
+        <p className="wb-problem">{built.refused}</p>
+      </div>
+    )
+  }
+  if (engine === undefined || schemaHash === undefined) {
+    return (
+      <div className="wb-fill">
+        <p className="wb-hint">No form.</p>
+      </div>
+    )
+  }
 
   return (
     <div className="wb-fill">
@@ -294,7 +312,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
 
       {readOnly ? (
         <p className="wb-hint">
-          <button type="button" onClick={startOver}>
+          <button type="button" className="wb-button" onClick={startOver}>
             Start over with the current form
           </button>
         </p>

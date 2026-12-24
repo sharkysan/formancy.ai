@@ -156,6 +156,15 @@ describe('the workbench', () => {
     const css = code(readFileSync(join(repo, 'packages', 'themes', 'workbench.css'), 'utf8'))
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }))
     const onSignal = rules.filter(({ body }) => /background:\s*var\(--wb-signal\)/.test(body) && /(?:^|[\s;])color:/.test(body))
+    // On an element of its own a host may set the colours this is made of, and made on the root it was not of those.
+    expect(/:root\s*\{[^}]*--wb-chosen\s*:/.test(css)).toBe(false)
+    // A box to type in is bounded by the line that can be seen, and not by the one that parts things.
+    const boxes = rules.filter(
+      ({ selector, body }) => /\b(?:input|select|textarea)\b/.test(selector) && /border:[^;]*var\(--wb-(?:rule|field-edge)\)/.test(body),
+    )
+    expect(boxes.length).toBeGreaterThan(4)
+    expect(boxes.filter(({ body }) => /border:[^;]*var\(--wb-rule\)/.test(body)).map(({ selector }) => selector)).toEqual([])
+
     expect(onSignal.length).toBeGreaterThan(3)
     expect(onSignal.filter(({ body }) => !/(?:^|[\s;])color:\s*var\(--wb-on-signal\)/.test(body)).map(({ selector }) => selector)).toEqual([])
   })

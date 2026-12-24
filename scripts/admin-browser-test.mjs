@@ -90,7 +90,15 @@ export async function checkAdmin(browser, check) {
         { key: `words${String(at)}`, type: 'richtext', label: 'Words' },
         { key: `rows${String(at)}`, type: 'repeater', widget: 'datagrid', label: 'Rows', minItems: 3, fields: cells(at) },
       ]).flat()
-      const schema = { specVersion: '7', id: 'long', title: 'Long', model: { fields: parts } }
+      const questions = Array.from({ length: 30 }, (_, at) => ({ key: `question${String(at)}`, type: 'text', label: `Question ${String(at)}` }))
+      const options = ['one', 'two', 'none'].map((value) => ({
+        value,
+        label: value,
+        keepPlace: value === 'none',
+        ...(value === 'none' ? { exclusive: true } : {}),
+      }))
+      const choices = { key: 'choices', type: 'selectboxes', label: 'Choices', shuffle: true, options }
+      const schema = { specVersion: '7', id: 'long', title: 'Long', model: { fields: [choices, ...parts, ...questions] } }
       const published = await app.inject({ method: 'POST', url: '/forms', headers: { authorization: `Bearer ${token}` }, payload: { path: 'long', schema } })
       if (published.statusCode >= 300) return `the form was not published: ${published.body.slice(0, 200)}`
       await page.reload()
@@ -103,8 +111,29 @@ export async function checkAdmin(browser, check) {
         const [content, room] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight])
         if (content > room) tall.push(`${tab}: ${String(content)} px in a window of ${String(room)}`)
       }
-      await page.locator('.wb-nav li button', { hasText: 'contact' }).click()
       return tall.length === 0 ? null : tall.join('; ')
+    })
+    await step('draws a long tree above its button, and a field’s choices inside their pane', async () => {
+      // The tree gave way to the pane's height and its rows did not, so they were drawn over the button and
+      // the keys. And the words beside a tick set the width of a column the boxes to type in stand next to.
+      await page.getByRole('button', { name: 'build', exact: true }).click()
+      await page.getByRole('treeitem', { name: 'Choices', exact: true }).click()
+      await page.locator('[data-formancy-part="option-row"]').first().waitFor()
+      const { rows, last, add, content, pane } = await page.evaluate(() => {
+        const nodes = [...document.querySelectorAll('[data-formancy-part="builder-node"]')]
+        const body = document.querySelector('[data-formancy-part="property-panel"]').closest('.wb-body')
+        return {
+          rows: nodes.length,
+          last: Math.round(nodes.at(-1).getBoundingClientRect().bottom),
+          add: Math.round(document.querySelector('[data-formancy-part="tree-add"]').getBoundingClientRect().top),
+          content: body.scrollWidth,
+          pane: body.clientWidth,
+        }
+      })
+      await page.locator('.wb-nav li button', { hasText: 'contact' }).click()
+      if (rows < 40) return `there are only ${String(rows)} rows, which may fit`
+      if (last > add) return `the last row ends at ${String(last)} px, and the button starts at ${String(add)}`
+      return content > pane ? `the properties are ${String(content)} px wide in a pane of ${String(pane)}` : null
     })
     await step('takes a response, and lists it', async () => {
       await page.getByRole('button', { name: 'fill in', exact: true }).click()

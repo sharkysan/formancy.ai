@@ -7,10 +7,12 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/docs/src/room.test.ts` — every value is pinned; in the room and in the workbench as it
   comes, every text colour is worked out to read on every ground at 4.5 to 1 and the line round a control at 3
-  to 1, and a colour told to be neither fails; and the two are the same palette. `workbench.test.ts` — an
+  to 1, and a colour the test has not been told the use of fails; and the two are the same palette. `workbench.test.ts` — an
   application that sets the signal says what is written on it, the builders' buttons write in that, and nothing
   is set smaller than 13 pixels. `scripts/browser-test.mjs` — a chosen row has its line all round, read either
-  way. `scripts/admin-browser-test.mjs` — a long form makes the admin no longer than its window. What no test
+  way. `scripts/builder-fits-browser-test.mjs` — a builder's question stands
+  whole in its pane. `scripts/admin-browser-test.mjs` — a long form makes the admin no longer than its window, a
+  long tree ends above its button, and a field's choices stay inside the properties. What no test
   holds is that it is pleasant to work in.
 
 ## Context

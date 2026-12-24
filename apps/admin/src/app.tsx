@@ -299,13 +299,16 @@ function EditorPane({
           value={source}
           onChange={(next) => onChange(next ?? '')}
           beforeMount={defineEditorTheme}
+          onMount={(editor: EditorHost) => {
+            // Its own greens and yellows for brackets are drawn for its own ground, and cannot be read on this.
+            // On the model, which is made before the editor's options are read.
+            editor.getModel()?.updateOptions({ bracketColorizationOptions: { enabled: false, independentColorPoolPerBracketType: false } })
+          }}
           theme="formancy"
           options={{
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             fontSize: 13,
-            // Its own greens and yellows for brackets are drawn for its own ground, and cannot be read on this.
-            bracketPairColorization: { enabled: false },
             fontFamily: "'IBM Plex Mono', ui-monospace, Consolas, monospace",
           }}
         />
@@ -471,6 +474,7 @@ function SubmissionsPane({ path }: { path: string }) {
  * What the theme needs of Monaco. `@monaco-editor/react`'s own `Monaco` is `typeof` a module its
  * types do not resolve from here, so it reads as `any` and every call on it goes unchecked.
  */
+type EditorHost = { getModel: () => { updateOptions: (options: object) => void } | null }
 type ThemeHost = { editor: { defineTheme: (name: string, theme: object) => void } }
 
 /**

@@ -361,6 +361,11 @@ body {
   max-width: 38rem;
 }
 
+.wb-fill > button {
+  width: auto;
+  justify-self: center;
+}
+
 /* Published, and something to look at: said in the size of what is round it, with the colour for that. */
 .wb-warnings {
   margin-block-start: 0.5rem;

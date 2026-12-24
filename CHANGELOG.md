@@ -76,7 +76,7 @@ later.
   violet, where there was a dark room with glass and gradients. **The names of the colours are the same and every
   value is another**, `color-scheme` included, so a page of yours that imports `room.css` changes with this
   release. What to look at on it is in
-  [`MIGRATIONS.md`](MIGRATIONS.md#the-room-is-light-and-the-workbenchs-colours-are-the-rooms-unreleased)
+  [`MIGRATIONS.md`](MIGRATIONS.md)
   ([0292](docs/decisions/0292-the-room-is-light-and-has-one-accent.md)).
 - **Changed: `workbench.css` has the same colours by default.** The signal was blue and is violet, and what the
   builder worked out was violet and is teal. No text is smaller than 13 pixels, a chosen row has a line all

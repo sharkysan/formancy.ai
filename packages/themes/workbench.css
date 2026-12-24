@@ -212,8 +212,8 @@
   :is([data-formancy-part='builder-node'], [data-formancy-part='layout-node'])[aria-selected='true']:not(:focus-visible),
   .wb-nav li button[aria-current='true']:not(:focus-visible),
   :is(.wb-switch, .wb-tabs) button[aria-pressed='true']:not(:focus-visible) {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
@@ -426,7 +426,9 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   margin: auto;
   height: fit-content;
   z-index: 20;
-  width: min(30rem, calc(100vw - 2rem));
+  /* Of what it stands in, which is not the window where a pane of the host's holds it: wider than its
+     pane, it lost the end of its text. */
+  width: min(30rem, calc(100% - 2rem));
   max-height: min(32rem, calc(100vh - 4rem));
   overflow: auto;
   background: var(--wb-surface);
@@ -738,7 +740,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 .wb-tabs button {
   font-size: 0.8125rem;
   border: 1px solid transparent;
-  border-radius: 6px 3px 0 0;
+  border-radius: 6px 6px 0 0;
   background: none;
   padding: 0.3125rem 0.625rem;
   color: var(--wb-muted);
