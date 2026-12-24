@@ -215,6 +215,12 @@ footer .footer-modules {
   list-style: none;
 }
 
+/* Whose the name is, on every page and last (0295). */
+footer .footer-mark {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* ------------------------------------------------------------ backdrop
  *
  * Three washes of light drifting behind everything, a grid that fades out

@@ -37,7 +37,7 @@ None of these is a hardship. They are listed because the absence of
 |---|---|
 | **Single maintainer** | Documented honestly in `GOVERNANCE.md`. It is also why the CEL library's own single-maintainer risk is handled architecturally rather than by relationship ([0017](../decisions/0017-expression-facade.md)) |
 | **Adoption-led commercial open source** | Contributor onboarding is a first-class concern, which decided Turborepo over Nx and Fastify over NestJS |
-| **Competing commercially under the project's own name** | Apache-2.0's explicit non-grant of trademark rights matters, and the word mark should be registered before the project has traction ([0002](../decisions/0002-apache-2-0.md)) |
+| **Competing commercially under the project's own name** | Apache-2.0's explicit non-grant of trademark rights matters, and the word mark is registered in Switzerland and applied for in the European Union ([0002](../decisions/0002-apache-2-0.md), [0295](../decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)) |
 
 ## Conventions
 

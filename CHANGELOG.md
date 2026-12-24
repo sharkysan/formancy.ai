@@ -10,6 +10,11 @@ later.
 
 ## Unreleased
 
+- **Added: `TRADEMARK.md`, on whose the name is and what you may do with it without asking.** Say what you use, name a theme
+  of yours as being for formancy, pass formancy on as it is. A fork takes a name of its own. The README and the site's
+  footer say it in a sentence. Nothing changes for the code, which stays under Apache-2.0
+  ([0295](docs/decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)).
+
 ## 0.17.0 — 2026-12-24
 
 **A minor release; the spec version stays 7.** The server's image brings the admin, so a form is built and published
