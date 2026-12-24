@@ -137,7 +137,9 @@ function offer(session: BuilderSession, before: unknown, value: unknown, when: T
   // edit the validator turns down leaves the catalogue as it was.
   const draft = session.exportDocument()
   if (changed) write.within(draft, next)
-  for (const [locale, messages] of edit.messages) Object.assign((draft.i18n!.messages[locale] ??= {}), messages)
+  // Spread rather than assigned, so that an id such as `__proto__` is a message like any other.
+  const catalogues = draft.i18n!.messages
+  for (const [locale, messages] of edit.messages) catalogues[locale] = { ...catalogues[locale], ...messages }
   session.replaceDocument(draft)
 }
 

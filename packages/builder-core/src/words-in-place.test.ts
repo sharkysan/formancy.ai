@@ -538,6 +538,17 @@ describe('a box that was empty to begin with', () => {
   })
 })
 
+// An id is a name the author chooses (0185), and assigning to this one sets no message.
+test('words typed under an id every object has a meaning for are written like any other', () => {
+  const schema = translated()
+  schema.model.fields[0]!.description = { $t: '__proto__' }
+  const session = opened(schema)
+
+  offerFieldWords(session, ['name'], 'description', 'As on your card')
+
+  expect(Object.entries(session.document().i18n!.messages['en']!)).toContainEqual(['__proto__', 'As on your card'])
+})
+
 test('a value with no reference reaches a panel as the same object, so an untranslated form is edited as it always was', () => {
   const options = [{ value: 'a', label: 'A' }]
   expect(inWords({}, options)).toBe(options)
