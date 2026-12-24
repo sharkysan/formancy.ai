@@ -510,7 +510,7 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
-## The room is light, and the workbench's colours are the room's (unreleased)
+## The room is light, and the workbench's colours are the room's (0.17.0)
 
 `@formancy/themes/room.css` keeps every name and changes every value, `color-scheme` from `dark` to `light` among
 them ([0292](docs/decisions/0292-the-room-is-light-and-has-one-accent.md)). It is a change to look at, page by page,
@@ -531,6 +531,46 @@ ones, so add `--wb-on-signal: #06050d` and `--wb-field-edge: #6d7890`, and `--on
 builder worked out, a type or a path, teal where it was violet. The tokens you set yourself stay yours. Set
 `--wb-on-signal` if your `--wb-signal` is light, since the builders' primary buttons write in it now, and
 `--wb-field-edge` if your ground is dark. No text is smaller than 13 pixels, so a pane of fixed height scrolls sooner.
+
+## What a resumed draft says, and where it keeps an answer (0.17.0)
+
+**The database.** Nothing to run. A draft is moved when it is resumed, as before.
+
+**If you pass `labels` to `ResumeNotice` or `formancy-resume-notice`**, key them by the question's data path. Through
+`0.16.2` they were looked up by the change's path, so only the prefixed spelling was found:
+
+```diff
+- labels={{ 'model.fields.fax': 'Your fax number' }}
++ labels={{ fax: 'Your fax number', 'home.street': 'Your street', 'guests[].name': "A guest's name" }}
+```
+
+With a server of `0.17.0` you may not need them: `migration.setAside` brings each question's words, in the form's default
+language ([0293](docs/decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
+
+**If you read the answers in a list by key**, from responses, webhooks or an export of your own: when a draft is resumed
+after a column was removed, that column's answer now moves to `__orphaned` within its row, where it stayed under its old
+key. A response stored before keeps it where it is, so a reader of both looks in both places
+([0294](docs/decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)).
+
+```diff
+- { "_id": "r1", "name": "Bo", "seat": "A1" }
++ { "_id": "r1", "name": "Bo", "__orphaned": { "seat": "A1" } }
+```
+
+## A mistake in an arrangement has another code and path (0.17.0)
+
+**If you match on the `code` or the `path` of an error under `/layouts`**, from `validateSchema` or a refused
+publish. Every mistake in an arrangement was `shape.notOneOf` at the node, and again at each node around
+it. It has the code of what is wrong now, at the place it is wrong
+([0290](docs/decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md)):
+
+| The mistake, in the first item of a section | Through `0.16.2` | From `0.17.0` |
+|---|---|---|
+| a misspelled `widht` | `shape.notOneOf` at `/layouts/0/nodes/0/children/0`, and at `/layouts/0/nodes/0` | `shape.unknownProperty` at `/layouts/0/nodes/0/children/0/widht` |
+| a field without its `path` | the same two | `shape.required` at `/layouts/0/nodes/0/children/0/path` |
+| a `kind` there is none of | the same two | `shape.notOneOf` at `/layouts/0/nodes/0/children/0/kind` |
+
+What is refused and what is accepted has not changed.
 
 ## The audit log says what a change of a form's access left and what it found (0.16.0)
 

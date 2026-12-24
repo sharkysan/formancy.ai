@@ -10,6 +10,34 @@ later.
 
 ## Unreleased
 
+## 0.17.0 — 2026-12-24
+
+**A minor release; the spec version stays 7.** The server's image brings the admin, so a form is built and published
+and its answers read with the container alone. The builders can be used without a keyboard, and no longer take a
+form's translations away. A saved draft keeps every answer when its form is published again, and its respondent is
+told which questions are gone. A small form no longer keeps a server busy for minutes. And the admin is light.
+`0.17.0` reads and writes what `0.16.0` does, so a document moves between the two either way; nothing stored
+converts, no table changes, and a `Storage` of your own needs nothing. It is a minor release because some things a
+host may rely on have changed, each marked **Breaking** below. A host on `^0.16.0` keeps `0.16.2` until it moves to `^0.17.0`.
+
+- **Every container, from the published image or a checkout: the server now serves the admin's page at `/admin/`**, to
+  whoever can reach it. Building a form and reading answers take a sign-in, as before. `FORMANCY_ADMIN=off` serves none.
+  **A compose file from an earlier release does not pass that setting on**: take this release's along.
+- **From `0.16.1` or `0.16.2`:** set `FORMANCY_VERSION=v0.17.0` and replace the container.
+- **From `0.15.0` or `0.16.0`:** replace that container now, for the flaw in its Node that `0.16.1` below describes.
+  From `0.15.0` read [`MIGRATIONS.md`](MIGRATIONS.md) first: saved drafts expire from `0.16.0` on.
+- **From `0.14.0` or earlier:** replace that container too, for what `0.16.2` below says of its Node and of Fastify,
+  and read `MIGRATIONS.md` first, from your release on.
+- **An image built from a checkout:** update the checkout, then `docker compose up -d --build`.
+- **From npm:** move the server and the renderer together, since the resume notice says a question in its words only
+  with both. The source of `@formancy/challenge`, `cli`, `code-style`, `conformance`, `expressions` and `tiptap` changes in
+  nothing but the number.
+- **A catalogue of words of your own** gains `resume.changed` for the form, and `property.language`, `keys.redo.key` and
+  `keys.redo.what` for the builder. Until you translate them, they read English. `keys.undo.key` and `keys.undo.what`
+  speak of undo alone now, where they spoke of both: change yours with them.
+
+What changed:
+
 - **Added: the server's image comes with the admin.** Start it and open `http://localhost:4380/admin/`: build a
   form, publish it, read its answers. It took a checkout and a development server until now. Set
   `FORMANCY_ADMIN=off` for a deployment that is an API and nothing else, **and take the new compose file with
@@ -23,7 +51,8 @@ later.
 - **Changed: the admin's build asks for the API one step above itself**, where it asked under `/api` on its own
   origin. That matters only if you built it from a checkout and served it yourself. `createApp` takes
   `adminDirectory` for a server you compose.
-- **Changed:** every answer of the server says `x-content-type-options: nosniff`, where only a file did.
+- **Changed:** the server's answers say `x-content-type-options: nosniff`, where only a file did. What Fastify refuses
+  before the server sees it, such as an address it cannot decode, does not.
 - **Fixed: changing a label in a builder's property panel no longer takes the form's translations away.** On a
   form in several languages every box of words was empty — a field's label and description, a choice, a
   picture's description, a column's heading, a section's — and what was typed there replaced the text in every
@@ -50,7 +79,7 @@ later.
   Ctrl+Z brings it back.
 - **Fixed: leaving a tree by Tab leaves it.** In React, somebody who tabbed from the tree into the property
   panel and typed found the focus back in the tree after the first letter, where the next ones were commands:
-  a `d` duplicated the field. A dialog opened from a tree now takes the focus, and Escape closes it.
+  a `d` duplicated the field, and Backspace, for a typing mistake, removed it. A dialog opened from a tree now takes the focus, and Escape closes it.
 - **Fixed: "Move" in the arrangement moves the item it names.** The dialog kept the item by its place. Taking
   that item out while the dialog was open, by its key or by an undo elsewhere on the page, let the next one
   slide into the place, and that one was moved or wrapped. The dialog closes now when the form changes under it.
@@ -69,21 +98,24 @@ later.
   256 KB of empty fields or rules about a second. Not every form is bounded: some thousands of choices that read
   one another's answers still take seconds, and the record names what else is left
   ([0290](docs/decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md)).
-- **Fixed: a mistake inside an arrangement is said where it is.** A misspelled property was reported for the node
-  and again for each one around it, as "is not one of the allowed values: ." with nothing after the colon.
-  If you match on the `code` or `path` of an error under `/layouts`, both are others now.
-- **Changed: the admin is light, and so is `@formancy/themes/room.css`.** White sheets on a tinted ground and one
+- **Breaking, if you match on the `code` or the `path` of an error under `/layouts`: a mistake inside an
+  arrangement is said where it is.** A misspelled property was reported for the node
+  and again for each one around it, as "is not one of the allowed values: ." with nothing after the colon. Both
+  the code and the path are others now; `MIGRATIONS.md` has both.
+- **Breaking, if you import `@formancy/themes/room.css`: it is light, and so is the admin.** White sheets on a tinted ground and one
   violet, where there was a dark room with glass and gradients. **The names of the colours are the same and every
   value is another**, `color-scheme` included, so a page of yours that imports `room.css` changes with this
   release. What to look at on it is in
   [`MIGRATIONS.md`](MIGRATIONS.md)
   ([0292](docs/decisions/0292-the-room-is-light-and-has-one-accent.md)).
+- **Breaking, if you set `--wb-signal` yourself and import `workbench.css`: the text on it is `--wb-on-signal`**, white
+  unless you set it, where it was `--wb-surface`. On a light signal, set it dark
+  ([`MIGRATIONS.md`](MIGRATIONS.md)).
 - **Changed: `workbench.css` has the same colours by default.** The signal was blue and is violet, and what the
   builder worked out was violet and is teal. No text is smaller than 13 pixels, a chosen row has a line all
   round, and the line round a box to type in can be seen, so the panes are taller than they were.
 - **Added:** `--on-client` and `--chosen` in `room.css`; `--wb-on-signal`, `--wb-chosen` and `--wb-field-edge` in
   `workbench.css`: the text on the accent, the ground of a chosen row, and the line round something to type in.
-  If you set `--wb-signal` to a light colour, set `--wb-on-signal` with it.
 - **Fixed: a long structure tree is no longer drawn over the button and the keys under it**, from some twenty
   questions on in a window of ordinary height. And read right to left on a phone, a builder's question stands on
   the screen, where it stood beside it.
@@ -99,21 +131,26 @@ later.
   under another question:
   - A question became text on the form: the answer was dropped when the form was sent. It became a group, or a type the
     answer does not fit: the form was refused over an empty box. Both are kept in `__orphaned` now, as a removed
-    question's answer is, and in a list in the `__orphaned` of their row. **A removed column's answer goes there too**,
-    where it stayed under its old key in the row.
+    question's answer is, and in a list in the `__orphaned` of their row.
+  - A question became a group or a list, or a list a group: the answer was replaced once somebody typed there, or as the
+    form opened, where the list starts with rows.
   - A column of a list was renamed: it came back empty, with nothing said of it. It has its answers now, in every row.
   - One question was deleted and another renamed to its key: the deleted one's answer stood under the other.
   - A question was renamed in one version and again in a later one: a draft from between came back with the box empty.
   - A page was still open on the old version when a rename was published, and saved the draft by the old key.
   - An answer was set aside under a path that already held one: the second replaced the first. It is `fax#2` now
     ([0294](docs/decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)).
+- **Breaking, if you read the answers in a list by key: a removed column's go to `__orphaned` in their row** when a draft
+  is resumed, where they stayed under the old key. Responses stored before keep them where they are
+  ([`MIGRATIONS.md`](MIGRATIONS.md)).
 - **Fixed: publishing over a form with a renamed group no longer reports its fields as removed and added**, at every
   publish after the rename. And a field renamed to the key of one deleted in the same edit is reported as renamed, and
   the deleted one as removed, with its rules, where it was the reverse.
 - **Added:** `matchFields` in `@formancy/spec`, which field of one version of a form is which of another.
 - **Added:** `migration.setAside` in what a resumed draft answers with, each question's `path` and `label`. A words
-  catalogue of your own gains `resume.changed`; until you translate it, it reads English. **The notice's `labels`
-  go by the question's path**, `fax` or `home.street`, where only `model.fields.fax` was ever found.
+  catalogue of your own gains `resume.changed`; until you translate it, it reads English.
+- **Breaking, if you pass the resume notice `labels`: they go by the question's path**, `fax` or `home.street`, where
+  only `model.fields.fax` was ever found ([`MIGRATIONS.md`](MIGRATIONS.md)).
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still
@@ -122,6 +159,35 @@ later.
   which `docker compose up` never started.
 - **Fixed, on formancy.ai: the row of figures is one row again.** From 2026-12-22 the last one stood alone under
   the others on every screen wider than a phone, beside an empty column.
+
+### What 0.17.0 knowingly does not have
+
+Everything `0.16.0` listed still holds, but that the release's actions no longer declare Node 20, and its checkout and
+installs without a token have run with every release since; that ng-packagr is at 22.3; and that a newer Node for the
+image is offered by Dependabot. And of what earlier ones listed, the admin is opened in a browser now, by
+`scripts/admin-browser-test.mjs`. New, or found while making this release:
+
+- **Any script on the server's own address can read the admin's session**, so a deployment that serves pages of its own
+  there gives them the session (0291; hazard C4; arc42 §11).
+- **The release's SBOM does not name what the admin in the image is built of**, Monaco among it, whose DOMPurify
+  3.4.17 has two open advisories. Both are ways round an option Monaco's code nowhere sets (0291; arc42 §11).
+- **Not every form is bounded in the time it takes to check, nor its errors in their size**: at the 256 KB a request may
+  have, some thousands of choices that read one another's answers take up to eighteen seconds. It takes the role that
+  may publish (0290; hazard D3).
+- **A text that is reworded leaves its translations saying what it said before**, and the Translations tab does not mark
+  them (0288; hazard D9).
+- **The resume notice names a question in the form's default language**, whatever the person reads the form in, unless
+  the host gives its words. It does not name one that a rule may hide while keeping its answer (0293; hazard B2).
+- **A question that moved into a group or out of one comes back empty**, its answer kept aside, and **what is kept aside is
+  sent with the form**, also what stood on a page the answers walked past (0294; hazard B2).
+- **A saved draft does not say which version its page had open.** What an open page saves after a publish is found under
+  its field's present key and its first, and under no other. Where that publish gave the key to another question, the
+  answer stands under that one. And nothing is reported (0294; hazards B1, B2; arc42 §11).
+- **A field renamed back to its first key says nothing of the one in between**, and a rename declared by hand from the
+  last key nothing of the first, so a draft under the key not said has its answer kept aside (0294; hazard B1).
+- **A key taken from a deleted question and given to one added later brings an older draft's answer with it**, since the
+  draft's version does not have the other question (0294; hazard B1).
+- **The playground and the landing page are still dark** (0292; arc42 §11).
 
 ## 0.16.2 — 2026-12-23
 

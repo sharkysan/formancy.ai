@@ -41,12 +41,12 @@ curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/compose.pub
 curl -O https://raw.githubusercontent.com/sharkysan/formancy.ai/main/.env.example
 cp .env.example .env          # then follow what it says
 
-FORMANCY_VERSION=v0.16.2 docker compose -f compose.published.yaml up -d
+FORMANCY_VERSION=v0.17.0 docker compose -f compose.published.yaml up -d
 ```
 
 Then open `http://localhost:4380/admin/` and sign in with the address and the password you put in
 `.env`: that is [the admin](#the-admin-app), where you build a form and read its answers. It is in the
-image from the release after `v0.16.2` on.
+image from `v0.17.0` on.
 
 :::danger[Do not expose v0.15.0 or v0.16.0]
 Their images run Node 26.15.0, which has
@@ -58,7 +58,7 @@ checkout and run `docker compose up -d --build`. From `v0.15.0`, read
 saved drafts expire from then on.
 :::
 
-`v0.16.2` is an example: `v0.2.0` is the oldest release with an image, and several sections
+`v0.17.0` is an example: `v0.2.0` is the oldest release with an image, and several sections
 below need `v0.5.0` or newer. Pin the one you want. `FORMANCY_VERSION` has no
 default and compose stops without it, because there is no `latest` tag to fall
 back on. That is deliberate: the

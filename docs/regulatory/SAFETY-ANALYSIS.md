@@ -1678,10 +1678,11 @@ still exists elsewhere in the form is refused, because that is a copy rather
 than a rename.
 
 A draft resumed after such a rename has its answers under the new key, in a group and in each row of a list
-too, and where a page that was open before the rename saved them afterwards. **Until the release after `0.16.2` that
-was untrue in four ways.** A column's answers stayed under its old key, and nothing said so, a declared rename being
+too, and where a page that was open before the rename saved them afterwards. **In every release through `0.16.2` that
+was untrue in five ways.** A column's answers stayed under its old key, and nothing said so, a declared rename being
 one that loses nothing. A page left open across the rename saved answers no field read. A field renamed again in a later
-version lost the answer of a draft from the version between, because a builder declares the first key a field had. And
+version lost the answer of a draft from the version between, because a builder declares the first key a field had.
+A group renamed once lost its answers at the next publish, whatever that changed. And
 a rename onto the key of a question deleted in the same edit left the deleted one's answer under the renamed one, **an
 answer to another question than the one beside it**. Which field is which is now decided once, by `matchFields`, for
 the diff and the draft alike ([0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)).
@@ -1693,7 +1694,8 @@ the one in between, and a rename declared by hand from the last key nothing of t
 not said has its answer kept aside, and its respondent may be told of the question as gone. **A draft from before a
 question was added can have its answer under it**: where a key is taken from a deleted question and given to one that
 came later, the draft knows the key and not the other question. And an open page's save says nothing of its version,
-so an answer it saves is found under its field's present key and the first it had, and under no other (arc42 §11). No screen of the
+so an answer it saves is found under its field's present key and the first it had, and under no other: where the key is another
+question's by then, it stands under that one (arc42 §11). No screen of the
 builders renames a key; a document written by hand does, or a host that calls `renameField`.
 
 *Residual:* an author who deletes a field and creates a new one with a
@@ -1810,7 +1812,7 @@ with no notice. Both renderers now ship a `resume-notice` component that names
 what was set aside, says the answers are still kept, and takes focus so it is not
 missed on a form somebody has scrolled.
 
-**Until the release after `0.16.2` it named the wrong questions.** It listed every change
+**From `0.2.0` through `0.16.2` it named the wrong questions.** It listed every change
 between the two versions as a question that had gone, by its path in the schema: a question that was
 new, and one with an option less, were told to the respondent as no longer on the form, with
 their answer to it kept. Its tests passed on a report made up for them, with nothing in it but
@@ -1821,10 +1823,12 @@ their words (`questionsSetAside` in `server-core`), and both renderers name thos
 `resume-notice.test`, from what `diffSchemas` reports, which failed before
 ([0293](../decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
 
-**And until then an answer could be left where the form has no place for it.** Only a removed field's answer moved
-aside. One whose question became text on the form was dropped when the form was sent. One whose question
-became a group, a list, or a field of a type it does not fit had the form refused, for a box that stood empty. A list
-that became a group kept its rows until somebody typed in the group, and lost them then. Each now moves to
+**And through `0.16.2` an answer could be left where the form has no place for it.** Only a removed field's answer moved
+aside. One whose question became a group or a list, and the rows of a list that became a group, stood under the key until
+somebody typed there, and were replaced then, or as the form opened where the list starts with rows: **the response was
+stored without them, and nothing said so**. Until then the form was refused, from `0.8.0`, and under a list from `0.6.0`.
+From `0.8.0`, too, one whose question became text on the form was dropped when the form was sent, and one that did not
+fit its question's new type had the form refused, mostly over a box that stood empty. Each now moves to
 `__orphaned`, the draft's own or its row's, beside what an earlier version left there, where the second of two had
 replaced the first (`migrateDraft` in `server-core`,
 [0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)). Verified by
@@ -1836,9 +1840,9 @@ the person reads the form in, unless the host gives its own. An untouched defaul
 a page the person's answers walked past. A question a rule may hide while keeping its answer is not named, because a
 draft does not say whether the person saw it. Of a file, what is kept and sent is its name: the file itself is no
 longer held (below). And a draft saved from a page still open on the old version, after the new one is published,
-is bound to the new one with nothing reported. An answer under its question's first key finds its place (B1); one
-whose question changed its type has the form refused, as every such draft did, and a file under the old key is not
-held (B10).
+is bound to the new one with nothing reported. An answer under its question's first key finds its place (B1). One
+that does not fit a simple type its question has now has the form refused, and a file under the old key is not held
+(B10).
 
 *Residual, of what is kept aside:* it is sent with the form. What stood on a page a `skip` rule walks past, which a
 response leaves out (A4), is in it once its field is removed or no longer takes it. And an answer to an option that
@@ -3007,8 +3011,9 @@ answers to it, was written by other people.
 *Constraint:* the page is served under a policy that admits its own scripts and no inline one, no
 `eval`, connections to its own server alone, and no frame. The server answers no other page: a file a
 respondent uploaded is an attachment under a policy that runs nothing
-([0055](../decisions/0055-files-are-claimed.md)), and every answer says `nosniff`, so none is taken for a
-script for what is in it. `admin-files.test.ts` holds the whole policy, and
+([0055](../decisions/0055-files-are-claimed.md)), and its answers say `nosniff`, so none is taken for a
+script for what is in it. The refusals Fastify makes before the server sees a request, of an address it cannot decode
+or a request it cannot parse, do not say it; they are its own JSON. `admin-files.test.ts` holds the whole policy, and
 `scripts/admin-browser-test.mjs` uses the admin in Chromium under it, and requires that a script written
 into the page does not run ([0291](../decisions/0291-the-server-serves-the-admin.md)).
 
@@ -3397,7 +3402,7 @@ exponentially. `use-cases.test.ts` refuses that pattern, and refuses it again
 when an unchanged document holding it is republished.
 
 *How it could also arise — a form that takes too long to check:* a form is checked before it is published, in
-the thread that answers everybody else. Until the release after `0.16.2` that took time out of proportion to
+the thread that answers everybody else. Through `0.16.2` that took time out of proportion to
 the form. ajv tried every kind of layout node on what each one held, three times the work with each level: a
 valid form of 792 bytes, 17 levels deep, took 68 seconds, and one of 426 bytes with a mistake 8 levels deep 66
 seconds, nine times as long as with 7. And the time grew with the square of what was wrong, in the code that puts ajv's
@@ -4844,6 +4849,12 @@ translations to the English's placeholders and to the format's own words, and a 
 session's duplicate-key refusal to its German sentence; the compiler holds every validator
 call to the values its sentence names
 ([0122](../decisions/0122-a-validator-error-has-a-code.md)).
+
+Typing could be taken for commands. From `0.2.0` through `0.16.2` React's structure tree and its arrangement took the focus
+back from the property panel after the first letter, for somebody who had left them by Tab, and read the next keys as
+their own: Backspace, meant for a typing mistake, removed the question. A tree now keeps a focus only while it has it. Verified by *a change made elsewhere
+leaves the focus where the person went* in `packages/builder-react/src/tree-commands.test.tsx`
+([0289](../decisions/0289-every-command-of-a-tree-has-a-button.md)).
 
 A question can name one item and act on another, too. Up to `0.16.2` the arrangement pane of both builders
 kept the item it asked about by its place: with "Move one" open, taking that item out by its key and
