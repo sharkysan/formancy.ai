@@ -15,27 +15,43 @@ import type { SchemaError } from './schema-errors.js'
  * schema's shape change, not when a rule about how fields relate does. It sat at the
  * bottom of `validate.ts` until that file reached its size ceiling with a rule still
  * to add ([0125](../../../docs/decisions/0125-a-mask-stores-what-was-typed.md)).
+ *
+ * ajv reports some twenty errors for one field with a wrong type, so nothing here may go through
+ * them all for each of them: what an error is looked up by is gathered once, before.
  */
 export function toSchemaErrors(errors: ErrorObject[], document: unknown): SchemaError[] {
   /** `oneOf` reports its own failure plus one failure per branch. The branches
    *  are noise — "must be equal to constant" twelve times over — so they are
    *  folded back into the single `oneOf` error that lists what was allowed. */
-  const branchPrefixes = errors.filter((error) => error.keyword === 'oneOf').map((error) => `${error.schemaPath}/`)
+  const branchPrefixes = [...new Set(errors.filter((error) => error.keyword === 'oneOf').map((error) => `${error.schemaPath}/`))]
 
-  /** Instance paths some other keyword already has an opinion about. A property
+  /** Instance paths some other keyword already has an opinion about, on the path itself or
+   *  on something inside it: each is here with every path above it. A property
    *  that failed on its own terms is not also an unexpected property: a group
    *  whose `fields` is a string has one problem, not two. Nor is one whose
    *  CONTENTS failed: when the branch declaring a property fails, ajv also reports
    *  the property as unevaluated, so an option value one character too long said
    *  "Unknown property options. Check the spelling" — about a word spelled right. */
-  const judged = new Set(errors.filter((error) => !NAMES_A_PROPERTY.has(error.keyword)).map((error) => error.instancePath))
+  const judged = new Set<string>()
+  for (const { keyword, instancePath } of errors) {
+    if (NAMES_A_PROPERTY.has(keyword)) continue
+    // A path already here brought the ones above it along.
+    for (let path = instancePath; path !== '' && !judged.has(path); path = path.slice(0, path.lastIndexOf('/'))) judged.add(path)
+  }
 
-  const isJudged = (path: string): boolean => judged.has(path) || [...judged].some((other) => other.startsWith(`${path}/`))
+  /** The `const` errors at each instance path, which is where a failed `oneOf` finds its branches'. */
+  const constants = new Map<string, ErrorObject[]>()
+  for (const error of errors) {
+    if (error.keyword !== 'const') continue
+    const here = constants.get(error.instancePath)
+    if (here === undefined) constants.set(error.instancePath, [error])
+    else here.push(error)
+  }
 
   const reported = errors.filter((error) => {
     // `must match "then" schema` only restates whichever branch error follows it.
     if (error.keyword === 'if') return false
-    if (NAMES_A_PROPERTY.has(error.keyword) && isJudged(pathOf(error))) return false
+    if (NAMES_A_PROPERTY.has(error.keyword) && judged.has(pathOf(error))) return false
     return !branchPrefixes.some((prefix) => error.schemaPath.startsWith(prefix))
   })
 
@@ -43,7 +59,7 @@ export function toSchemaErrors(errors: ErrorObject[], document: unknown): Schema
   const schemaErrors: SchemaError[] = []
 
   for (const error of reported) {
-    const found = errorFor(error, errors, document)
+    const found = errorFor(error, constants, document)
     const fingerprint = `${found.path}\u0000${found.message}`
     if (seen.has(fingerprint)) continue
     seen.add(fingerprint)
@@ -65,7 +81,7 @@ function pathOf(error: ErrorObject): string {
   return named === undefined ? error.instancePath : `${error.instancePath}/${escapeToken(named)}`
 }
 
-function errorFor(error: ErrorObject, allErrors: ErrorObject[], document: unknown): SchemaError {
+function errorFor(error: ErrorObject, constants: ReadonlyMap<string, readonly ErrorObject[]>, document: unknown): SchemaError {
   const path = pathOf(error)
   switch (error.keyword) {
     case 'false schema':
@@ -112,7 +128,7 @@ function errorFor(error: ErrorObject, allErrors: ErrorObject[], document: unknow
       return notOneOf(path, document, error.instancePath, listParam(error, 'allowedValues'))
 
     case 'oneOf':
-      return notOneOf(path, document, error.instancePath, allowedConstants(error, allErrors))
+      return notOneOf(path, document, error.instancePath, allowedConstants(error, constants))
 
     case 'pattern':
       return patternError(path, error, document)
@@ -137,13 +153,13 @@ function notOneOf(path: string, document: unknown, instancePath: string, allowed
 
 /** The `const` of each `oneOf` branch, which is how the field type enum is
  *  written so that Monaco can show a description per value. */
-function allowedConstants(error: ErrorObject, allErrors: ErrorObject[]): unknown[] {
+function allowedConstants(error: ErrorObject, constants: ReadonlyMap<string, readonly ErrorObject[]>): unknown[] {
   const prefix = `${error.schemaPath}/`
   // schemaPath alone is identical for every offending field in the document,
-  // so filter by instancePath too — otherwise each message lists the allowed
-  // values once per broken field.
-  const values = allErrors
-    .filter((candidate) => candidate.keyword === 'const' && candidate.schemaPath.startsWith(prefix) && candidate.instancePath === error.instancePath)
+  // so only what is at this instancePath is asked — otherwise each message lists
+  // the allowed values once per broken field.
+  const values = (constants.get(error.instancePath) ?? [])
+    .filter((candidate) => candidate.schemaPath.startsWith(prefix))
     .map((candidate): unknown => candidate.params['allowedValue'])
   return [...new Set(values)]
 }

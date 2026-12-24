@@ -47,6 +47,17 @@ later.
   structure tree no longer keeps Escape from the page while none of its questions is open.
   `workbench.css` dresses the new button as the part `tree-add`; a stylesheet of your own needs a rule for it,
   and for the buttons in `builder-keys` and `layout-keys`.
+- **Fixed: a small form that took minutes to check.** A valid form of 792 bytes, its
+  arrangement nested 17 deep, took `validateSchema` 68 seconds, and one of 426 bytes with a mistake 8 deep over a
+  minute. A mistake in each of many fields took time by the square of them: two and a half seconds for a
+  thousand fields of a type it does not know. A server checks a form somebody publishes in the thread that
+  answers everybody else, so whoever may publish could stop it. The first two take milliseconds now, and
+  256 KB of empty fields or rules about a second. Not every form is bounded: some thousands of choices that read
+  one another's answers still take seconds, and the record names what else is left
+  ([0290](docs/decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md)).
+- **Fixed: a mistake inside an arrangement is said where it is.** A misspelled property was reported for the node
+  and again for each one around it, as "is not one of the allowed values: ." with nothing after the colon.
+  If you match on the `code` or `path` of an error under `/layouts`, both are others now.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still

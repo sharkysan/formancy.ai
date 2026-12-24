@@ -390,3 +390,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0287](0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md) | A pass of the collector goes past a file the store refuses, and stops once refusals have taken a minute | accepted |
 | [0288](0288-a-translated-text-is-reworded-in-place.md) | A translated text is reworded in place, and its other languages keep their words | accepted |
 | [0289](0289-every-command-of-a-tree-has-a-button.md) | Every command of a tree has a button, and the legend is where it stands | accepted |
+| [0290](0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md) | The validator is compiled from the schema rewritten to be checked once, and the published schema stays as it is | accepted |

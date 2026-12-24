@@ -70,8 +70,8 @@ function pathBack(from: string, to: string, reads: ReadonlyMap<string, ReadonlyA
   for (const at of came.keys()) {
     if (at === to) {
       const path = [to]
-      for (let step = came.get(to); step !== undefined; step = came.get(step)) path.unshift(step)
-      return path
+      for (let step = came.get(to); step !== undefined; step = came.get(step)) path.push(step)
+      return path.reverse()
     }
     for (const { entry } of reads.get(at) ?? []) if (!came.has(entry)) came.set(entry, at)
   }
