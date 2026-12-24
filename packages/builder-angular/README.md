@@ -55,6 +55,8 @@ above it: on a tablet there is no key, and HTML dragging does not answer to a fi
 | `m` | Move the focused field — opens a list of destinations |
 | `p` | Add a page, making the form a wizard |
 | `u` | Take a container away and keep what is inside |
+| `d` | Duplicate the focused field |
+| `b` | Save the focused field as a block, where the host keeps blocks |
 | `Delete` | Remove it |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 

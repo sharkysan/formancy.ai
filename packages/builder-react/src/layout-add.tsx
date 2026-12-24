@@ -54,7 +54,7 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
 
   if (step.step === 'which-answer') {
     return (
-      <CommandDialog part="layout-add-which" label={text('layout.codeWhich')}>
+      <CommandDialog key="which" part="layout-add-which" label={text('layout.codeWhich')}>
         <ul>
           {codeAnswers(session).map((answer) => (
             <li key={answer.path}>
@@ -83,7 +83,7 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
       label: describeLayoutTarget(view.document, location, undefined, text),
     }))
     return (
-      <CommandDialog part="layout-add-where" label={text('layout.addWhere', { what: nameOfAddition(session, step.node) })}>
+      <CommandDialog key="where" part="layout-add-where" label={text('layout.addWhere', { what: nameOfAddition(session, step.node) })}>
         <ul>
           {targets.map((target) => (
             <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
@@ -105,7 +105,7 @@ export function LayoutAdd({ session, layout, onSaid, onClose }: LayoutAddProps):
   }
 
   return (
-    <CommandDialog part="layout-add" label={text('layout.addTitle')}>
+    <CommandDialog key="what" part="layout-add" label={text('layout.addTitle')}>
       <ul>
         {/* A code needs an answer to encode, so it takes a step the others do not;
             in a version 1 document it is offered with the upgrade rather than as a

@@ -4744,6 +4744,13 @@ session's duplicate-key refusal to its German sentence; the compiler holds every
 call to the values its sentence names
 ([0122](../decisions/0122-a-validator-error-has-a-code.md)).
 
+A question can name one item and act on another, too. Up to `0.16.2` the arrangement pane of both builders
+kept the item it asked about by its place: with "Move one" open, taking that item out by its key and
+choosing a place moved the item that had slid into it. What was announced afterwards was true, and named
+the other one. The question where an item goes, or what goes beside it, now closes when the form changes.
+`tree-commands.test` in both builders holds it, for both questions, and the cases failed on the old panes
+([0289](../decisions/0289-every-command-of-a-tree-has-a-button.md)).
+
 *Residual:* every sentence a builder announces after a command is decided in one place
 now. What a sentence can still get wrong is the same in both builders at once — the cost
 of one answer is that its mistakes are shared. A true sentence can still go unheard — a live region's

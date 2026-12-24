@@ -142,6 +142,8 @@ export class FormancyLayoutAdd {
   })
   protected readonly nextVersion = computed(() => nextSpecVersion(this.view().document.specVersion) ?? '')
   protected readonly what = computed(() => {
+    // Through the view, so a field renamed meanwhile is called what it is called now.
+    void this.view()
     const node = this.node()
     return node === null ? '' : nameOfAddition(this.session(), node)
   })

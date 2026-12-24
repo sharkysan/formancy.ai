@@ -38,6 +38,10 @@ move uses, so a drag is not a silent command for somebody using both.
 | `Home` `End` | First and last field |
 | `a` | Add a field — asks what, then where |
 | `m` | Move the focused field — opens a list of destinations |
+| `d` | Duplicate the focused field |
+| `p` | Add a page, making the form a wizard |
+| `u` | Take a container away and keep what is inside |
+| `b` | Save the focused field as a block, where the host keeps blocks |
 | `Delete` | Remove it |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 

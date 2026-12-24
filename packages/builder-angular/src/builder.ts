@@ -399,6 +399,8 @@ export class FormancyBuilder {
 
   /** One command, from its key or from its button (0289). */
   protected run(command: TreeCommand): void {
+    // About the field somebody is on, and an empty form has none: said by the button already.
+    if (this.focused() === undefined && isAboutARow(command)) return
     // One question at a time, and the last one asked is the one that is meant.
     this.closeDialogs()
     this.settle()
@@ -416,7 +418,6 @@ export class FormancyBuilder {
         this.announce(redoAndSay(this.session()))
         return
       default: {
-        // The rest are about the field somebody is on, and an empty form has none.
         const focused = this.focused()
         if (focused !== undefined) this.runOn(focused, command)
       }
@@ -498,7 +499,7 @@ export class FormancyBuilder {
     }
     if (!event.ctrlKey || event.altKey || event.metaKey) return
     // A box of text has an undo of its own.
-    if (event.target instanceof HTMLInputElement) return
+    if ((event.target as HTMLElement).tagName === 'INPUT') return
     const command = historyCommandFor(event.key)
     if (command === undefined) return
     event.preventDefault()
@@ -552,6 +553,7 @@ export class FormancyBuilder {
 
   protected upgrade(): void {
     this.announce(upgradeAndSay(this.session()))
+    this.settle()
   }
 
   private newField(type: string): FieldDef {

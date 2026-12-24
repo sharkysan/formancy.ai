@@ -173,6 +173,8 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
 
   /** One command, from its key or from its button (0289). */
   const run = (command: TreeCommand): void => {
+    // About the field somebody is on, and an empty form has none: said by the button already.
+    if (focused === undefined && isAboutARow(command)) return
     // One question at a time, and the last one asked is the one that is meant.
     closeDialogs()
     settle()
@@ -190,7 +192,6 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
         announce(redoAndSay(session))
         return
       default:
-        // The rest are about the field somebody is on, and an empty form has none.
         if (focused !== undefined) runOn(focused, command)
     }
   }
@@ -270,7 +271,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
     }
     if (!event.ctrlKey || event.altKey || event.metaKey) return
     // A box of text has an undo of its own.
-    if (event.target instanceof HTMLInputElement) return
+    if ((event.target as HTMLElement).tagName === 'INPUT') return
     const command = historyCommandFor(event.key)
     if (command === undefined) return
     event.preventDefault()
@@ -415,7 +416,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
       </button>
 
       {adding === null ? null : 'block' in adding ? (
-        <CommandDialog part="add-where" label={text('blocks.addWhere', { name: adding.block.name })}>
+        <CommandDialog key="where" part="add-where" label={text('blocks.addWhere', { name: adding.block.name })}>
           <ul>
             {blockTargets(view.document, adding.block, session.text).map((target) => (
               <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>
@@ -430,7 +431,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           </button>
         </CommandDialog>
       ) : adding.type === '' ? (
-        <CommandDialog part="add-palette" label={text('palette.title')}>
+        <CommandDialog key="what" part="add-palette" label={text('palette.title')}>
           <ul>
             {paletteEntries(view.document.specVersion, text).map((entry) => (
               <li key={entry.type}>
@@ -471,7 +472,13 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
                 version: view.document.specVersion,
                 count: locked.length,
               })}{' '}
-              <button type="button" onClick={() => announce(upgradeAndSay(session))}>
+              <button
+                type="button"
+                onClick={() => {
+                  announce(upgradeAndSay(session))
+                  settle()
+                }}
+              >
                 {text('tree.upgrade', { version: nextSpecVersion(view.document.specVersion) ?? '' })}
               </button>
             </p>
@@ -481,7 +488,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           </button>
         </CommandDialog>
       ) : (
-        <CommandDialog part="add-where" label={text('tree.addWhere', { type: labelForType(adding.type, text) })}>
+        <CommandDialog key="where" part="add-where" label={text('tree.addWhere', { type: labelForType(adding.type, text) })}>
           <ul>
             {insertTargets(adding.type).map((target) => (
               <li key={`${target.location.parent.join('.')}:${String(target.location.index)}`}>

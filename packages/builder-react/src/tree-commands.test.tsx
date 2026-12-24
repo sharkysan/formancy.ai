@@ -18,6 +18,8 @@ afterEach(cleanup)
  */
 interface Pane {
   session: BuilderSession
+  /** What the pane is drawn in. */
+  element: HTMLElement
   press(keys: string): Promise<void>
   click(element: Element): Promise<void>
   /** A change the pane did not make, such as a host's own undo button. */
@@ -31,6 +33,7 @@ const mounted = async (form: FormSchema, draw: (session: BuilderSession) => Reac
   const user = userEvent.setup()
   return {
     session,
+    element: view.container,
     press: (keys) => user.keyboard(keys.replaceAll('{Tab}', '[Tab]')),
     click: (element) => user.click(element),
     outside: async (change) => act(async () => change()),
@@ -296,6 +299,172 @@ describe.each(trees)('$tree', ({ mount, form, none, add, on, container, commands
     await pane.press('u{Delete}{Backspace}m{Escape}')
     document.removeEventListener('keydown', listen)
     expect(taken).toEqual([])
+  })
+
+  // The mark of a command that has run stayed up, and the next change on the page, whoever made it,
+  // fetched a focus that was nowhere.
+  test('and leaves it nowhere, where it was nowhere, after a command as before one', async () => {
+    const pane = await mount(form)
+    await pane.click(row(on))
+    await pane.press('{Delete}')
+    ;(document.activeElement as HTMLElement).blur()
+    await pane.outside(() => pane.session.undo())
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  test('a question somebody was in, and that a change elsewhere closed, gives the focus to the tree', async () => {
+    const pane = await mount(form)
+    await pane.click(row(on))
+    await pane.press('m')
+    await pane.press('{Tab}')
+    await pane.outside(() => pane.session.removeField(['email']))
+    expect(dialog()).toBeNull()
+    expect(tree().contains(document.activeElement)).toBe(true)
+  })
+
+  // The dialog was there already, so nothing was drawn anew that would have taken the focus.
+  test('a button pressed again while its question is open goes to the question, from the start', async () => {
+    const pane = await mount(form)
+    await pane.click(row(on))
+    for (const name of [/^move the focused/, add]) {
+      await pane.click(button(name))
+      const asked = dialog()!.getAttribute('aria-label')
+      if (name === add) await pane.click(firstChoice())
+      await pane.click(button(name))
+      expect(dialog()!.getAttribute('aria-label')).toBe(asked)
+      expect(document.activeElement).toBe(dialog())
+      await pane.press('{Escape}')
+    }
+  })
+
+  // The button that moves the form forward goes with the reason for it, and took the focus along.
+  test('moving the form to a later version from the add dialog keeps the dialog, and Escape leaves it', async () => {
+    const pane = await mount({ ...form, specVersion: '1' })
+    await pane.click(button(add))
+    for (let step = 0; step < 12; step += 1) {
+      const move = within(dialog()!).queryAllByRole('button', { name: /^Move it to version/ })[0]
+      if (move === undefined) break
+      await pane.click(move)
+      expect(dialog()!.contains(document.activeElement)).toBe(true)
+    }
+    expect(pane.session.document().specVersion).not.toBe('1')
+    await pane.press('{Escape}')
+    expect(dialog()).toBeNull()
+  })
+
+  test('a button with nothing to act on leaves the question that is open', async () => {
+    const pane = await mount(none)
+    await pane.click(button(add))
+    await pane.click(button(/^(remove it|take it out)/))
+    expect(dialog()).not.toBeNull()
+  })
+
+  // A builder in a dialog of the host's: one press of Escape closed both.
+  test('Escape that closes a question is heard by nobody else, and the next one is', async () => {
+    const pane = await mount(form)
+    let heard = 0
+    const listen = (event: KeyboardEvent): void => void (event.key === 'Escape' && (heard += 1))
+    document.addEventListener('keydown', listen)
+    await pane.click(row(on))
+    await pane.press('m')
+    await pane.press('{Escape}')
+    expect(heard).toBe(0)
+    await pane.press('{Escape}')
+    document.removeEventListener('keydown', listen)
+    expect(heard).toBe(1)
+  })
+
+  test('Ctrl+Z with Alt or the Windows key is not the builder’s', async () => {
+    const pane = await mount(form)
+    await pane.click(row(on))
+    await pane.click(button(/^(remove it|take it out)/))
+    const left = rows()
+    await pane.press('{Control>}{Alt>}z{/Alt}{/Control}')
+    await pane.press('{Control>}{Meta>}z{/Meta}{/Control}')
+    expect(rows()).toEqual(left)
+  })
+
+  // The page names a shadow root's host as what has the focus, and nothing in it.
+  test('the focus follows the arrows in a shadow root too', async () => {
+    const pane = await mount(form)
+    const host = document.body.appendChild(document.createElement('div'))
+    const shadow = host.attachShadow({ mode: 'open' })
+    shadow.append(pane.element)
+    const inside = within(pane.element)
+    inside.getAllByRole('treeitem')[0]!.focus()
+    await pane.press('{ArrowDown}')
+    expect(shadow.activeElement).toBe(inside.getAllByRole('treeitem')[1])
+    host.remove()
+  })
+})
+
+describe('the arrangement', () => {
+  /** Two items placed, and a field that is not. */
+  const unplaced: FormSchema = {
+    ...arranged,
+    layouts: [
+      {
+        name: 'web',
+        nodes: [
+          { kind: 'field', path: 'customer' },
+          { kind: 'field', path: 'city' },
+        ],
+      },
+    ],
+  }
+  const noArrangement: FormSchema = { ...order, layouts: [] }
+
+  // The question names the field, so it was drawn anew with each letter typed into the field's label,
+  // and took the focus out of the box after the first.
+  test('a question whose words change leaves the focus where somebody is typing', async () => {
+    const pane = await mountArrangement(unplaced)
+    const elsewhere = document.body.appendChild(document.createElement('input'))
+    await pane.click(button('Add to the arrangement'))
+    await pane.click(within(dialog()!).getByRole('button', { name: /Email/ }))
+    const asked = dialog()!.getAttribute('aria-label')
+    elsewhere.focus()
+    await pane.outside(() => pane.session.setFieldProperty(['email'], 'label', 'Email address'))
+    expect(dialog()!.getAttribute('aria-label')).not.toBe(asked)
+    expect(document.activeElement).toBe(elsewhere)
+    elsewhere.remove()
+  })
+
+  test('the second question of adding takes the focus as the first did', async () => {
+    const pane = await mountArrangement(unplaced)
+    await pane.click(button('Add to the arrangement'))
+    await pane.click(firstChoice())
+    expect(document.activeElement).toBe(dialog())
+  })
+
+  // An item is known by its place, for what goes beside it as for where it goes.
+  test('the question what to put beside an item is over once the form is another one', async () => {
+    const pane = await mountArrangement(arranged)
+    await pane.click(row('City'))
+    await pane.press('w')
+    expect(dialog()).not.toBeNull()
+    await pane.outside(() => pane.session.removeField(['customer']))
+    expect(dialog()).toBeNull()
+  })
+
+  // Its question was kept while there was no arrangement to ask it about, and came back with it.
+  test('an arrangement that goes takes its question along', async () => {
+    const pane = await mountArrangement(noArrangement)
+    await pane.click(button('Add an arrangement'))
+    expect(document.activeElement).toBe(tree())
+    await pane.press('a')
+    expect(dialog()).not.toBeNull()
+    await pane.outside(() => pane.session.undo())
+    await pane.outside(() => pane.session.redo())
+    expect(screen.queryByRole('tree')).not.toBeNull()
+    expect(dialog()).toBeNull()
+  })
+
+  test('Ctrl+Z is heard where there is no arrangement', async () => {
+    const pane = await mountArrangement(noArrangement)
+    await pane.outside(() => pane.session.setFieldProperty(['email'], 'label', 'Changed'))
+    button('Add an arrangement').focus()
+    await pane.press('{Control>}z{/Control}')
+    expect(JSON.stringify(pane.session.document())).not.toContain('Changed')
   })
 })
 

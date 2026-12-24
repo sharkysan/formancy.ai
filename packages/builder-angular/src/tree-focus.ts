@@ -21,11 +21,12 @@ export interface FocusedTree {
  *
  * What a command draws anew may take the element that had the focus with it, a deleted row or
  * the button pressed in a dialog, and the focus is then on the page and the next key goes nowhere.
- * So after a command, and only then, a focus found there comes back to the row, or to the tree
- * where no row is left. A focus still on something stays: whoever pressed a button may want to
- * press it again.
+ * So after a command, and when a dialog closes, a focus found there comes back to the row, or to the
+ * tree where no row is left. A focus still on something stays: whoever pressed a button may want to
+ * press it again. While a dialog is open the command was about it, and the focus goes there, also
+ * where the dialog was open before and nothing was drawn that would have taken it.
  *
- * @returns what a command, or a dialog left, calls to have that seen to once it is drawn.
+ * @returns what a command calls to have that seen to once it is drawn.
  */
 export function followFocus({ tree, rows, index, dialogOpen }: FocusedTree): () => void {
   const injector = inject(Injector)
@@ -34,18 +35,39 @@ export function followFocus({ tree, rows, index, dialogOpen }: FocusedTree): () 
   effect(() => {
     index()
     rows()
-    const root = tree()?.nativeElement
+    const at = tree()?.nativeElement
     untracked(() => {
-      if (!dialogOpen() && root?.contains(document.activeElement) === true) focusRow()
+      if (at !== undefined && !dialogOpen() && at.contains(focusedNear(at))) focusRow()
     })
   })
 
-  return () =>
+  const settle = (): void =>
     void afterNextRender(
       () => {
-        const active = document.activeElement
-        if (!dialogOpen() && (active === null || active === document.body)) focusRow()
+        const at = tree()?.nativeElement
+        if (at === undefined) return
+        if (dialogOpen()) {
+          const dialog = at.parentElement?.querySelector<HTMLElement>('[role="dialog"]')
+          if (dialog?.contains(focusedNear(at)) === false) dialog.focus()
+          return
+        }
+        const page = at.ownerDocument
+        if (page.activeElement === null || page.activeElement === page.body) focusRow()
       },
       { injector },
     )
+
+  let open = false
+  effect(() => {
+    const closed = open && !dialogOpen()
+    open = dialogOpen()
+    if (closed) untracked(settle)
+  })
+
+  return settle
+}
+
+/** What has the focus, seen from where the element stands: of what is in a shadow root the page names only the host. */
+export function focusedNear(element: HTMLElement): Element | null {
+  return (element.getRootNode() as Document | ShadowRoot).activeElement
 }

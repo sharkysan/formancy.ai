@@ -136,11 +136,12 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
           </div>
         }
 
-        @if (adding()) {
+        <!-- A loop of one, which draws the conversation anew each time it is asked. -->
+        @for (time of adding() === null ? [] : [adding()]; track time) {
           <formancy-layout-add
             [session]="session()"
             [layout]="name()!"
-            (said)="announcement.set($event)"
+            (said)="onSaid($event)"
             (closed)="cancelDialog()"
           />
         }
@@ -216,8 +217,13 @@ export class FormancyLayoutPane {
   protected readonly commands = computed(() => layoutCommands(this.session()))
 
   protected readonly focusedIndex = signal(0)
-  /** Whether the add conversation is open. Its three steps are `FormancyLayoutAdd`'s. */
-  protected readonly adding = signal(false)
+  protected readonly name = computed(() => this.layout() ?? (this.view().document.layouts ?? [])[0]?.name)
+  /**
+   * The add conversation while it is open, as which time it was asked, so that asking again starts it
+   * over. About one arrangement, and gone with it. Its three steps are `FormancyLayoutAdd`'s.
+   */
+  protected readonly adding = linkedSignal<string | undefined, number | null>({ source: () => this.name(), computation: () => null })
+  private times = 0
   /**
    * Gone with the form it was asked of, as the one below is: an item is known by its place, and in
    * another form that place is somebody else's.
@@ -232,7 +238,7 @@ export class FormancyLayoutPane {
    * depends on document position.
    */
   protected readonly wrapping = linkedSignal<FormSchema, LayoutTreeNode | null>({ source: () => this.view().document, computation: () => null })
-  protected readonly dialogOpen = computed(() => this.adding() || this.moving() !== null || this.wrapping() !== null)
+  protected readonly dialogOpen = computed(() => this.adding() !== null || this.moving() !== null || this.wrapping() !== null)
   protected readonly announcement = signal('')
   protected readonly dragging = signal<readonly number[] | null>(null)
   protected readonly dropTarget = signal<{ index: number; edge: 'before' | 'after' } | null>(null)
@@ -242,7 +248,6 @@ export class FormancyLayoutPane {
   private listed = ''
   private focusedPath: string | null = null
 
-  protected readonly name = computed(() => this.layout() ?? (this.view().document.layouts ?? [])[0]?.name)
   protected readonly treeName = computed(() =>
     this.text()('layout.treeName', {
       label: this.label() ?? this.text()('layout.label'),
@@ -369,12 +374,16 @@ export class FormancyLayoutPane {
 
   /** One command, from its key or from its button (0289). */
   protected run(command: LayoutCommand): void {
+    // About the item somebody is on, and an arrangement that places nothing has none: said by the
+    // button already.
+    if (this.focused() === undefined && isAboutARow(command)) return
     // One question at a time, and the last one asked is the one that is meant.
     this.closeDialogs()
     this.settle()
     switch (command) {
       case 'add':
-        this.adding.set(true)
+        this.times += 1
+        this.adding.set(this.times)
         return
       case 'undo':
         this.announcement.set(undoAndSay(this.session()))
@@ -383,7 +392,6 @@ export class FormancyLayoutPane {
         this.announcement.set(redoAndSay(this.session()))
         return
       default: {
-        // The rest are about the item somebody is on, and an arrangement that places nothing has none.
         const name = this.name()
         const focused = this.focused()
         if (focused !== undefined && name !== undefined) this.runOn(focused, name, command)
@@ -467,8 +475,14 @@ export class FormancyLayoutPane {
     this.run(command)
   }
 
+  protected onSaid(said: string): void {
+    this.announcement.set(said)
+    this.settle()
+  }
+
   protected addLayout(): void {
     this.announcement.set(addLayoutAndSay(this.session()))
+    this.settle()
   }
 
   protected completeMove(target: Target): void {
@@ -497,7 +511,7 @@ export class FormancyLayoutPane {
   }
 
   private closeDialogs(): void {
-    this.adding.set(false)
+    this.adding.set(null)
     this.moving.set(null)
     this.wrapping.set(null)
   }

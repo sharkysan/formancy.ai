@@ -43,7 +43,8 @@ later.
 - **Added:** `treeCommands`, `layoutCommands`, `treeCommandFor`, `layoutCommandFor`, `historyCommandFor` and
   `isAboutARow` in `@formancy/builder-core`: what each tree can be told, by which key, in the author's language.
   A builder catalogue of your own gains `keys.redo.key` and `keys.redo.what`, and `keys.undo.key` and
-  `keys.undo.what` now speak of undo alone.
+  `keys.undo.what` now speak of undo alone, so `treeKeyHelp` and `layoutKeyHelp` answer with a row more. Angular's
+  structure tree no longer keeps Escape from the page while none of its questions is open.
   `workbench.css` dresses the new button as the part `tree-add`; a stylesheet of your own needs a rule for it,
   and for the buttons in `builder-keys` and `layout-keys`.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to

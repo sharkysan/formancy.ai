@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { BuilderSession, LayoutCommand, LayoutLocation } from '@formancy/builder-core'
 import type { FormSchema, LayoutNode } from '@formancy/spec'
@@ -78,8 +78,12 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
    * an order that depends on document position.
    */
   const [wrapping, setWrapping] = useState<Asked | null>(null)
-  /** Whether the add conversation is open. Its three steps are `LayoutAdd`'s. */
-  const [adding, setAdding] = useState(false)
+  /**
+   * The add conversation, while it is open: about which arrangement, and which time it was asked,
+   * so that asking again starts it over. Its three steps are `LayoutAdd`'s.
+   */
+  const [adding, setAdding] = useState<{ layout: string; time: number } | null>(null)
+  const times = useRef(0)
   const [announcement, setAnnouncement] = useState('')
   const [dragging, setDragging] = useState<readonly number[] | null>(null)
   const [dropTarget, setDropTarget] = useState<{ index: number; edge: 'before' | 'after' } | null>(null)
@@ -88,6 +92,8 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
   // place is somebody else's.
   if (moving !== null && moving.document !== view.document) setMoving(null)
   if (wrapping !== null && wrapping.document !== view.document) setWrapping(null)
+  // And this about one arrangement, which may go and come back while nobody is asking.
+  if (adding !== null && adding.layout !== name) setAdding(null)
 
   const items = name === undefined ? [] : flattenLayout(view.document, name, session.text)
   const count = items.length
@@ -106,7 +112,7 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
 
   const unplaced = name === undefined ? [] : session.unplacedFields(name)
 
-  const dialogOpen = moving !== null || wrapping !== null || adding
+  const dialogOpen = moving !== null || wrapping !== null || adding !== null
   const { tree, rows, settle } = useTreeFocus(index, dialogOpen, view.document)
 
   const announce = useCallback((message: string) => setAnnouncement(message), [])
@@ -122,12 +128,17 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
 
   /** One command, from its key or from its button (0289). */
   const run = (command: LayoutCommand): void => {
+    // About the item somebody is on, and an arrangement that places nothing has none: said by the
+    // button already.
+    if (focused === undefined && isAboutARow(command)) return
     // One question at a time, and the last one asked is the one that is meant.
     closeDialogs()
     settle()
     switch (command) {
       case 'add':
-        setAdding(true)
+        if (name === undefined) return
+        times.current += 1
+        setAdding({ layout: name, time: times.current })
         return
       case 'undo':
         announce(undoAndSay(session))
@@ -136,7 +147,6 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         announce(redoAndSay(session))
         return
       default:
-        // The rest are about the item somebody is on, and an arrangement that places nothing has none.
         if (focused !== undefined && name !== undefined) runOn(focused, name, command)
     }
   }
@@ -220,7 +230,7 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
   }
 
   const closeDialogs = (): void => {
-    setAdding(false)
+    setAdding(null)
     setMoving(null)
     setWrapping(null)
   }
@@ -252,9 +262,15 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
 
   if (name === undefined) {
     return (
-      <div data-formancy-part="layout-pane">
+      <div data-formancy-part="layout-pane" onKeyDown={onPaneKeyDown}>
         <p data-formancy-part="layout-empty">{text('layout.none')}</p>
-        <button type="button" onClick={() => announce(addLayoutAndSay(session))}>
+        <button
+          type="button"
+          onClick={() => {
+            announce(addLayoutAndSay(session))
+            settle()
+          }}
+        >
           {text('layout.addLayout')}
         </button>
         <p role="status" data-formancy-part="layout-status">
@@ -360,7 +376,18 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         </div>
       )}
 
-      {adding ? <LayoutAdd session={session} layout={name} onSaid={announce} onClose={cancelDialog} /> : null}
+      {adding === null ? null : (
+        <LayoutAdd
+          key={adding.time}
+          session={session}
+          layout={name}
+          onSaid={(said) => {
+            announce(said)
+            settle()
+          }}
+          onClose={cancelDialog}
+        />
+      )}
 
       {wrapping === null ? null : (
         <CommandDialog part="layout-wrap" label={text('layout.wrapTitle', { name: wrapping.item.name })}>

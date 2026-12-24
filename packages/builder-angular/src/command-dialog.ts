@@ -1,4 +1,5 @@
 import { Directive, ElementRef, afterNextRender, inject } from '@angular/core'
+import { focusedNear } from './tree-focus.js'
 
 /**
  * A question a command asks before it acts: what to add, where to put it, what to call it.
@@ -14,7 +15,7 @@ export class FormancyCommandDialog {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
     afterNextRender(() => {
       // A box in it that took the focus as it was drawn keeps it.
-      if (!element.contains(document.activeElement)) element.focus()
+      if (!element.contains(focusedNear(element))) element.focus()
     })
   }
 }

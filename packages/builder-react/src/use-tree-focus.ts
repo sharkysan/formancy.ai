@@ -5,7 +5,7 @@ export interface TreeFocus {
   readonly tree: RefObject<HTMLUListElement | null>
   /** The rows as they stand in the tree, by position. */
   readonly rows: RefObject<Array<HTMLLIElement | null>>
-  /** After a command, or a dialog left: see to it that the pane still has the focus. */
+  /** After a command: see to it that the pane still has the focus. */
   readonly settle: () => void
 }
 
@@ -18,9 +18,10 @@ export interface TreeFocus {
  *
  * What a command draws anew may take the element that had the focus with it, a deleted row or
  * the button pressed in a dialog, and the focus is then on the page and the next key goes nowhere.
- * So after a command, and only then, a focus found there comes back to the row, or to the tree
- * where no row is left. A focus still on something stays: whoever pressed a button may want to
- * press it again.
+ * So after a command, and when a dialog closes, a focus found there comes back to the row, or to the
+ * tree where no row is left. A focus still on something stays: whoever pressed a button may want to
+ * press it again. While a dialog is open the command was about it, and the focus goes there, also
+ * where the dialog was open before and nothing was drawn that would have taken it.
  */
 export function useTreeFocus(index: number, dialogOpen: boolean, document: unknown): TreeFocus {
   const tree = useRef<HTMLUListElement | null>(null)
@@ -28,17 +29,25 @@ export function useTreeFocus(index: number, dialogOpen: boolean, document: unkno
   // State rather than a mark in a ref: asking draws once more, so it is answered then and is
   // not left for whatever is drawn next, which may be a change somebody else made.
   const [asked, settle] = useReducer((times: number) => times + 1, 0)
-  const answered = useRef(0)
+  const before = useRef({ asked: 0, dialogOpen: false })
 
   useEffect(() => {
-    // The dialog has the focus, and the question is answered when it closes.
-    if (dialogOpen) return
-    const asking = asked !== answered.current
-    answered.current = asked
-    const active = window.document.activeElement
-    const inside = active !== null && tree.current?.contains(active) === true
-    const lost = active === null || active === window.document.body
-    if (inside || (asking && lost)) (rows.current[index] ?? tree.current)?.focus()
+    const asking = asked !== before.current.asked
+    const closed = before.current.dialogOpen && !dialogOpen
+    before.current = { asked, dialogOpen }
+    const at = tree.current
+    if (at === null) return
+    // Seen from where the tree stands: of what is in a shadow root the page names only the host.
+    const held = (at.getRootNode() as Document | ShadowRoot).activeElement
+
+    if (dialogOpen) {
+      const dialog = at.parentElement?.querySelector<HTMLElement>('[role="dialog"]')
+      if (asking && dialog?.contains(held) === false) dialog.focus()
+      return
+    }
+    const page = at.ownerDocument
+    const lost = page.activeElement === null || page.activeElement === page.body
+    if (at.contains(held) || ((asking || closed) && lost)) (rows.current[index] ?? at).focus()
   }, [index, dialogOpen, document, asked])
 
   return { tree, rows, settle }
