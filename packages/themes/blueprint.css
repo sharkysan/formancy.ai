@@ -26,7 +26,12 @@
   --fm-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fm-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', 'Consolas', monospace;
 
+  /* The measures, for a host whose forms are filled in all day and want less room: between two
+     fields, a control's height, the room above and below its text, and the size of the form's text. */
   --fm-step: 1.125rem;
+  --fm-control-size: 2.625rem;
+  --fm-control-pad: 0.5rem;
+  --fm-text-size: 0.9375rem;
   --fm-radius: 3px;
   /* How wide a button beside a field's box is (0237): the 44px a pointer and a finger need, which
      its padding and an icon the size of the box's text fit inside. */
@@ -63,7 +68,7 @@
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='label'] {
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   font-weight: 500;
   line-height: 1.35;
   color: var(--fm-ink);
@@ -167,13 +172,13 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] :is(input, select, textarea, [data-formancy-part='richtext-surface']) {
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   color: var(--fm-ink);
   background: var(--fm-paper);
   border: 1px solid var(--fm-rule);
   border-radius: var(--fm-radius);
-  padding: 0.5rem 0.625rem;
-  min-height: 2.625rem;
+  padding: var(--fm-control-pad) 0.625rem;
+  min-height: var(--fm-control-size);
   line-height: 1.4;
   width: 100%;
   min-width: 0;
@@ -190,6 +195,11 @@
   -webkit-appearance: none;
   appearance: none;
   display: block;
+}
+
+/* A pixel above and below the date that Chromium adds of its own, and that a text box has not. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field'] input::-webkit-datetime-edit-fields-wrapper {
+  padding-block: 0;
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] input::-webkit-date-and-time-value {
@@ -260,7 +270,10 @@
 
 /* The file picker's button, in the theme's own terms. */
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[type='file'] {
-  padding: 0.3125rem;
+  /* Half of what its button leaves of the height, less the lines round both, so that it is as high as
+     a text box and the button stands in its middle. */
+  padding-block: max(2px, calc(var(--fm-control-size) / 2 - var(--fm-control-pad) - 0.425rem - 2px));
+  padding-inline: 0.3125rem;
   cursor: pointer;
 }
 
@@ -269,7 +282,8 @@
   font-size: 0.875rem;
   font-weight: 500;
   margin-inline-end: 0.75rem;
-  padding: 0.3125rem 0.75rem;
+  padding-block: calc(var(--fm-control-pad) - 0.1875rem);
+  padding-inline: 0.75rem;
   border: 1px solid var(--fm-rule);
   border-radius: var(--fm-radius);
   background: var(--fm-chrome);
@@ -567,7 +581,7 @@
   align-items: center;
   gap: 0.625rem;
   min-height: 2rem;
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='matrix-option'] label,
@@ -599,7 +613,7 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='repeater-legend'] {
   font-family: var(--fm-sans);
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   font-weight: 600;
   color: var(--fm-ink);
   padding-inline: 0.375rem;
@@ -779,7 +793,7 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='error-summary-heading'] {
   margin: 0 0 0.5rem;
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   font-weight: 600;
   color: var(--fm-invalid);
 }
@@ -881,7 +895,7 @@
   align-items: center;
   gap: 0.625rem;
   min-height: 2rem;
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='checkbox-option'] label {
@@ -895,7 +909,7 @@
   padding: 0.625rem 0.75rem;
   border: 1px dashed var(--fm-rule);
   border-radius: var(--fm-radius);
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='richtext-preview']:has([data-formancy-part='richtext']:empty),
@@ -926,7 +940,7 @@
   padding: 0.375rem 0.625rem;
   border: 1px solid var(--fm-rule);
   border-radius: var(--fm-radius);
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
 }
 
 /* Each file is its own upload (0130): a picture, its name, how far it has got, and
@@ -1006,7 +1020,7 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='tab'] {
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   /* 2.5.8 Target Size: 24 by 24 is the floor, and a tab strip is exactly
      where a designer is tempted to go under it. */
   min-height: 2.25rem;
@@ -1649,7 +1663,7 @@
   padding: 0.375rem 0.5rem;
   border-radius: var(--fm-radius);
   font-family: var(--fm-sans);
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   line-height: 1.35;
   cursor: pointer;
 }
@@ -2075,7 +2089,7 @@
   background: var(--fm-paper);
   color: var(--fm-muted);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fm-text-size);
   cursor: pointer;
   transition: color 120ms ease, border-color 120ms ease;
 }
@@ -2201,6 +2215,7 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='tagpicker-option'] {
   padding: 0.4375rem 0.625rem;
+  font-size: var(--fm-text-size);
   border-radius: var(--fm-radius);
   color: var(--fm-ink);
   cursor: pointer;
@@ -2509,6 +2524,7 @@
   float: inline-start;
   inline-size: 100%;
   padding: 0;
+  font-size: var(--fm-text-size);
   font-weight: 600;
 }
 
