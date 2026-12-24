@@ -523,6 +523,8 @@ if you import the file. Nothing refuses to build.
   `--edge-strong`.
 - **`--glass` and `--edge` are opaque.** What shone through a panel no longer does.
 - **Pictures, logos and an embedded editor** made for a dark ground need their light one.
+- **`<meta name="theme-color">` in your own `index.html`** still names the old ground, `#080a12`, if you took it from the
+  admin. A phone paints its bar with it, and no stylesheet reaches it. The new ground is `#e9e8f1`.
 
 To stay dark, keep a copy of the file as it was in `0.16.2` and import that instead. It sets every name but the new
 ones, so add `--wb-on-signal: #06050d` and `--wb-field-edge: #6d7890`, and `--on-client` where you use it.
