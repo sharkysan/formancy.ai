@@ -89,7 +89,7 @@ The data contract, and nothing that evaluates it.
 | `diff.ts` | `diffSchemas` over **data paths**, classifying compatible / lossy / breaking ([0015](../decisions/0015-diff-before-server.md)) |
 | `paths.ts` | The single walk of the model that everything else agrees with |
 | `presentation.ts` | Message-reference resolution and layout path checks ([0014](../decisions/0014-presentation-sections.md)); `resolvedLocale`, the catalogue a document is read in, which `resolveText` reads through and the renderers' own words are made in ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)) |
-| `generated/document-validator.js` | The ahead-of-time ajv artefact, stamped with the schema hash so staleness is detectable ([0040](../decisions/0040-no-eval.md)) |
+| `generated/document-validator.js` | The ahead-of-time ajv artefact, stamped with the schema hash so staleness is detectable ([0040](../decisions/0040-no-eval.md)), compiled from a copy of the schema that says the same and is checked in one pass ([0290](../decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md)) |
 
 ### `@formancy/expressions` (L1)
 

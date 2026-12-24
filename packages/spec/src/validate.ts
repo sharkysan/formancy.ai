@@ -61,8 +61,8 @@ function semanticErrors(schema: FormSchema): SchemaError[] {
   // Nested inside a group or a repeater it would be a step inside a data
   // container — the engine would count it as a page while its fields are
   // scoped by the container, which is a shape nothing can render coherently.
-  for (const topLevel of schema.model.fields) {
-    forbidNestedPages(topLevel, `/model/fields/${String(schema.model.fields.indexOf(topLevel))}`, errors)
+  for (const [at, topLevel] of schema.model.fields.entries()) {
+    forbidNestedPages(topLevel, `/model/fields/${String(at)}`, errors)
   }
 
   for (const { field, path, insideRepeater } of fields) {
@@ -444,11 +444,11 @@ function presentationErrors(schema: FormSchema): SchemaError[] {
           // `<output>` -- a live region, announced whenever the answer changes. Without
           // a label that announcement is a bare booking reference from nowhere.
           //
-          // Here rather than as `required` in the schema: the layout node union reports
-          // a failed branch as "is not one of the allowed values", which tells an author
-          // nothing about which property is missing. The same reason the column rules
-          // live here, and the same cost -- a third-party validator reading the raw
-          // JSON Schema will not catch it.
+          // Here rather than as `required` in the schema: a union of layout nodes reports a
+          // failed branch as "is not one of the allowed values", which tells an author nothing
+          // about which property is missing. Ours no longer does (0290), and the sentence here says why
+          // a code needs one, which "missing required property" would not. The cost is that a
+          // third-party validator reading the raw JSON Schema will not catch it.
           if (node.label === undefined) {
             errors.push(schemaError(`${nodePath}/label`, 'layout.codeNeedsLabel'))
           }

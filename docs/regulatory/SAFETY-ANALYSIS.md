@@ -3324,6 +3324,35 @@ is a p and a brace, and published `(\p{L}+)+`, which the engine runs
 exponentially. `use-cases.test.ts` refuses that pattern, and refuses it again
 when an unchanged document holding it is republished.
 
+*How it could also arise — a form that takes too long to check:* a form is checked before it is published, in
+the thread that answers everybody else. Until the release after `0.16.2` that took time out of proportion to
+the form. ajv tried every kind of layout node on what each one held, three times the work with each level: a
+valid form of 792 bytes, 17 levels deep, took 68 seconds, and one of 426 bytes with a mistake 8 levels deep 66
+seconds, nine times as long as with 7. And the time grew with the square of what was wrong, in the code that puts ajv's
+reports into words and in the code ajv generates: 256 KB of empty fields, as much as a request may have,
+took 24 seconds. Measured on Node 26.15.1 on 2026-12-24. Publishing needs a role that may publish, so no
+respondent could send one.
+
+*Constraint:* the validator is compiled from a copy of the schema in which a layout node is checked as the
+kind it says it is, and `packages/spec/scripts/generate-validator.mjs` stops when the schema or ajv no longer
+has the shape it rewrites
+([0290](../decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md)). Both
+nested forms take under 20 ms there, and 256 KB of empty fields or empty rules about a second. `packages/spec/src/structural-errors.test.ts` holds a form against eight of an
+eighth of its size: it may not take three times as long and a tenth of a second more, on the best of three
+tries, where by the square it takes eight times. It holds the growth and not a time, which is the machine's.
+
+*Residual, of that check:* it is bounded for these causes and not in general. Measured there at 256 KB:
+
+- A valid form of 2,477 choices, each reading the answers of the eight before it, takes four to six seconds, and
+  2,476 that read one another in circles fourteen to eighteen.
+- Every mistake is said in full, whatever that adds up to. 4,687 pages and skip rules aimed at none of them make
+  281 MB of errors. 124,000 nodes that are no nodes, inside 500 rows, ended a process with 1 GB of heap, and with
+  4 GB putting the answer into JSON took over a minute and failed.
+- Some 180 groups inside one another, or 600 layout containers, exceed the stack, and the check throws where it
+  would have refused.
+
+All of it needs the role that may publish.
+
 *Residual:* a pattern recheck reports as `unknown` is accepted, deliberately —
 refusing on an undecided analysis would make publishing depend on an analysis
 timeout. Patterns stored before this gate existed were never analysed, and those
