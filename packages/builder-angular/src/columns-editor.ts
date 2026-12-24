@@ -103,6 +103,7 @@ let nextId = 0
                 type="text"
                 [value]="headerText(column)"
                 (input)="setHeader(at, $event)"
+                (blur)="leaveHeader(at, $event)"
               />
 
               <!-- Named, not an unlabelled cross: four identical remove buttons
@@ -136,6 +137,8 @@ export class FormancyColumnsEditor {
   /** The language to speak: the panel passes its session's. English when none is given. */
   readonly text = input<BuilderText>(ENGLISH)
   readonly changed = output<DataGridColumn[]>()
+  /** The list again, once somebody has left a heading empty: while they type, it is only on its way to other words (0288). */
+  readonly left = output<DataGridColumn[]>()
 
   protected readonly headingId = `formancy-columns-${String((nextId += 1))}`
 
@@ -202,6 +205,17 @@ export class FormancyColumnsEditor {
 
   protected setHeader(at: number, event: Event): void {
     this.replace(at, { header: (event.target as HTMLInputElement).value })
+  }
+
+  protected leaveHeader(at: number, event: Event): void {
+    if ((event.target as HTMLInputElement).value !== '') return
+    this.left.emit(
+      this.draft().map((column, index) => {
+        if (index !== at) return column
+        const { header: _, ...rest } = column
+        return rest
+      }),
+    )
   }
 
   protected remove(at: number): void {

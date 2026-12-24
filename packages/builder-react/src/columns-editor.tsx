@@ -32,13 +32,15 @@ export interface ColumnsEditorProps {
   /** The repeater's own children, which are the only things a column may name. */
   children: readonly FieldDef[]
   onChange: (columns: DataGridColumn[]) => void
+  /** The list again, once somebody has left a heading empty: while they type, it is only on its way to other words (0288). */
+  onLeft?: (columns: DataGridColumn[]) => void
   /** The language to speak: the panel passes its session's. English when none is given. */
   text?: BuilderText
 }
 
 const ENGLISH = createBuilderText()
 
-export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: ColumnsEditorProps): ReactElement {
+export function ColumnsEditor({ columns, children, onChange, onLeft, text = ENGLISH }: ColumnsEditorProps): ReactElement {
   const id = useId()
 
   /*
@@ -174,6 +176,9 @@ export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: C
                 type="text"
                 value={typeof column.header === 'string' ? column.header : ''}
                 onChange={(event) => replace(index, { header: event.target.value })}
+                onBlur={(event) => {
+                  if (event.target.value === '') onLeft?.(draft.map((each, at) => (at === index ? withoutHeader(each) : each)))
+                }}
               />
 
               <button
@@ -199,4 +204,10 @@ export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: C
       )}
     </div>
   )
+}
+
+/** A column with no heading of its own, which is a key that is gone rather than an empty one. */
+function withoutHeader(column: DataGridColumn): DataGridColumn {
+  const { header: _, ...rest } = column
+  return rest
 }

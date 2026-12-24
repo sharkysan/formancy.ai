@@ -4450,6 +4450,27 @@ the form are the host's: a `submitLabel` is one string, and this repository's ad
 template gallery dropped theirs, or gave it per language, because each had put an English word
 under a German form.
 
+*How it also arose — an author's correction in one language:* the builders' property panels showed
+an empty box for a text held as a reference, and wrote what was typed there over the reference. One
+word typed into *Label* became the label in every language of the form, and the reader of each other
+one was asked that question in the language the author typed. The edit was accepted, nothing named
+the languages it had cost, and the box had looked like one nobody had filled in. The form published
+that way is valid.
+
+*Constraint:* a panel is handed what a reference says in the form's default locale, and words that
+come back change that message and leave the reference, for a field's label, description and
+placeholder, a choice, a matrix's row, a picture's description, a column's heading and an
+arrangement node's. It is decided once, in `packages/builder-core/src/words-in-place.ts`;
+`words-in-place.test.ts` requires every other language unchanged after each kind of edit, and each
+builder's panel tests type into the panel and require the same. All of the panels' cases failed
+before the change ([0288](../decisions/0288-a-translated-text-is-reworded-in-place.md)).
+
+*Residual:* the other languages then say what the text said before. The panel says that they keep
+their words, and a translation exported before the change is named on its return as made from words
+that have since changed; the Translations tab does not mark one as out of date, and nothing at
+publish does. A form that was edited in the panel before this change, and published, asks the
+question in one language until its author puts the reference back.
+
 ### D10. A form is changed by a model and nobody reads what it changed
 
 *How it arises:* a person describes a change in words and a model answers with a whole

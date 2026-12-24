@@ -345,7 +345,10 @@ another it would no longer share a shape with
 ([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)), while `duplicate.ts` places a copy the way a block is
 placed ([0192](../decisions/0192-a-field-can-be-copied-and-its-kind-changed.md)) and
 `other.ts` adds "Other, please specify" as an option, a text field and the rules on it, written
-by the condition editor's own composition ([0202](../decisions/0202-other-please-specify-is-a-command.md)) — and,
+by the condition editor's own composition ([0202](../decisions/0202-other-please-specify-is-a-command.md)); in
+`words-in-place.ts`, what a property panel shows of a translated text and where the words typed over it
+go, so that the form's other languages keep theirs
+([0288](../decisions/0288-a-translated-text-is-reworded-in-place.md)) — and,
 in `repath.ts`, what the rest of the document does when a path moves or goes. That last one is why this package depends on
 `@formancy/expressions` at all: a field lives in the model, in the layouts that
 arrange it, in the rules that read and target it, and in the metadata the logic

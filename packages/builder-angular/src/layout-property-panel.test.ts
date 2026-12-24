@@ -59,8 +59,8 @@ interface Mounted {
   clear(element: Element): Promise<void>
 }
 
-const mountAt = async (path: readonly number[]): Promise<Mounted> => {
-  const session = createBuilderSession(schema)
+const mountAt = async (path: readonly number[], form: FormSchema = schema): Promise<Mounted> => {
+  const session = createBuilderSession(form)
   const view = await render(FormancyLayoutPropertyPanel, {
     componentInputs: { session, address: { layout: 'web', path } },
     providers: [provideZonelessChangeDetection()],
@@ -143,5 +143,26 @@ describe('the arrangement property panel', () => {
     await type(screen.getByLabelText(/span/i), '2')
 
     expect(nodeAt(session, [0, 0])['span']).toBe(2)
+  })
+})
+
+// A section's heading is a text like a field's label, and was lost the same way (0288).
+describe('a translated heading in the layout property panel (0288)', () => {
+  const translated: FormSchema = {
+    ...schema,
+    layouts: [{ name: 'web', nodes: [{ kind: 'section', label: { $t: 'about' }, children: [{ kind: 'field', path: 'first' }] }] }],
+    i18n: { defaultLocale: 'en', messages: { en: { about: 'About' }, de: { about: 'Angaben' } } },
+  }
+
+  test('shows what it says, and typing over it keeps the other language', async () => {
+    const panel = await mountAt([0], translated)
+    const heading = (): HTMLInputElement => screen.getByLabelText<HTMLInputElement>('Heading')
+    expect(heading().value).toBe('About')
+    expect(screen.getByText(/^The words here are the form’s own language, en\./)).toBeTruthy()
+
+    await panel.type(heading(), ' you')
+
+    expect(layoutNodeAt(panel.session.document(), 'web', [0])).toMatchObject({ label: { $t: 'about' } })
+    expect(panel.session.document().i18n!.messages).toEqual({ en: { about: 'About you' }, de: { about: 'Angaben' } })
   })
 })

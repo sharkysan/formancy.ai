@@ -1,7 +1,8 @@
 import type { Message } from './messages.js'
 
 /**
- * The words for duplicating a field and changing its type (0192).
+ * The words for duplicating a field and changing its type (0192), and for a property panel over
+ * a translated form (0288).
  *
  * Part of the one catalogue — `BUILDER_MESSAGES` composes this with the rest — and in a
  * file of its own because these commands change for their own reasons, and `messages.ts`
@@ -10,6 +11,8 @@ import type { Message } from './messages.js'
 export const FIELD_EDIT_MESSAGES = {
   'keys.duplicate.what': 'duplicate the focused field',
   'retype.label': 'Kind of question',
+  /** `{locale}` is the form's default locale as the document writes it, as in `translations.default`. */
+  'property.language': 'The words here are the form’s own language, {locale}. Its other languages keep what they say.',
   'said.duplicated': 'Duplicated {name}.',
   'said.cannotDuplicate': 'Cannot duplicate {name}: {reason}',
   /** `{type}` is the palette's word for the type, "Multi-line text". */

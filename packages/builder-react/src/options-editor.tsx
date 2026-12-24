@@ -21,6 +21,11 @@ import type { BuilderText } from '@formancy/builder-core'
 export interface OptionsEditorProps {
   options: readonly FieldOption[]
   onChange: (options: FieldOption[]) => void
+  /**
+   * The list again, once somebody has left a picture's description empty (0288). While they type,
+   * an empty box is only on its way to other words, and a host that translates keeps the old ones.
+   */
+  onLeft?: (options: FieldOption[]) => void
   /** A field's choices, or a matrix's rows: the same editor, its own words (0139). */
   list?: 'options' | 'rows'
   /** The language to speak: the panel passes its session's. English when none is given. */
@@ -48,6 +53,7 @@ export function OptionsEditor({
   options,
   list = 'options',
   onChange,
+  onLeft,
   text = ENGLISH,
   pictures = false,
   exclusive = false,
@@ -145,6 +151,9 @@ export function OptionsEditor({
                     disabled={option.image === undefined}
                     value={typeof option.image?.alt === 'string' ? option.image.alt : ''}
                     onChange={(event) => put(index, withPicture(option, { alt: event.target.value }))}
+                    onBlur={(event) => {
+                      if (event.target.value === '') onLeft?.(draft.map((each, at) => (at === index ? withPicture(each, { alt: '' }) : each)))
+                    }}
                   />
                 </>
               ) : null}

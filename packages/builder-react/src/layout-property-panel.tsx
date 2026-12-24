@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import type { BuilderSession, LayoutAddress } from '@formancy/builder-core'
-import { layoutNodeAt, layoutPropertyHeading } from '@formancy/builder-core'
+import { inWords, languageEdited, layoutNodeAt, layoutPropertyHeading, offerLayoutWords } from '@formancy/builder-core'
 import { PropertyField } from './property-panel.js'
 import { editableLayoutPropertiesFor } from '@formancy/builder-core'
 import { useBuilder } from './use-builder.js'
@@ -41,12 +41,14 @@ export function LayoutPropertyPanel({ session, address }: LayoutPropertyPanelPro
 
   const properties = editableLayoutPropertiesFor(node.kind, session.text)
   const current = node as unknown as Record<string, unknown>
+  const language = languageEdited(view.document, node)
 
   return (
     <div data-formancy-part="layout-property-panel">
       {/* The kind, not the node's own label, which is one of the properties edited here. */}
       <h2>{layoutPropertyHeading(node.kind, session.text)}</h2>
       <p data-formancy-part="property-panel-type">{node.kind}</p>
+      {language === undefined ? null : <p data-formancy-part="property-panel-language">{session.text('property.language', { locale: language })}</p>}
 
       {/* No "nothing to configure" branch, because there is no such node: every
           layout kind the format defines can span, so this list is never empty.
@@ -57,16 +59,14 @@ export function LayoutPropertyPanel({ session, address }: LayoutPropertyPanelPro
         <PropertyField
           key={property.name}
           property={property}
-          value={current[property.name]}
+          // What a translated heading says, not the reference the document holds (0288).
+          value={inWords(view.document, current[property.name])}
           // Only a field's own children can be a datagrid's columns, and a layout
           // node has none — so this panel never renders that editor.
           childFields={[]}
           text={session.text}
-          onChange={(value) => {
-            // An empty box means "no value", not "the empty string": writing ''
-            // would put a property into the document the author just cleared.
-            session.setLayoutNodeProperty(address, property.name, value === '' || value === undefined ? undefined : value)
-          }}
+          onChange={(value) => offerLayoutWords(session, address, property.name, value)}
+          onLeft={(value) => offerLayoutWords(session, address, property.name, value, 'left')}
         />
       ))}
     </div>

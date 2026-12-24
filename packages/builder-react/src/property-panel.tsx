@@ -6,7 +6,7 @@ import { ColumnsEditor } from './columns-editor.js'
 import { OptionsEditor } from './options-editor.js'
 import { addOtherOption, changeFieldType, editablePropertiesFor, offersOther, paletteEntries, retypeTargets } from '@formancy/builder-core'
 import type { EditableProperty } from '@formancy/builder-core'
-import { nameOf } from '@formancy/builder-core'
+import { inWords, languageEdited, nameOf, offerFieldWords } from '@formancy/builder-core'
 import { useBuilder } from './use-builder.js'
 
 /**
@@ -37,29 +37,28 @@ export function PropertyPanel({ session, keyPath }: PropertyPanelProps): ReactEl
   const def = node.def
   const properties = editablePropertiesFor(def.type, def.widget, session.text)
   const current = def as unknown as Record<string, unknown>
+  const language = languageEdited(view.document, def)
 
   return (
     <div data-formancy-part="property-panel">
       <h2>{nameOf(view.document, def)}</h2>
       <p data-formancy-part="property-panel-type">{def.type}</p>
+      {language === undefined ? null : <p data-formancy-part="property-panel-language">{session.text('property.language', { locale: language })}</p>}
       <KindOfQuestion session={session} keyPath={keyPath} type={def.type} />
 
       {properties.map((property) => (
         <PropertyField
           key={property.name}
           property={property}
-          value={current[property.name]}
+          // What a translated text says, not the reference the document holds (0288).
+          value={inWords(view.document, current[property.name])}
           // A datagrid's columns name this field's own children, so the editor needs
           // them. Nothing else in the panel does, which is why it is passed rather
           // than reached for.
           childFields={def.fields ?? []}
           text={session.text}
-          onChange={(value) => {
-            // An empty box means "no value", not "the empty string". Writing ''
-            // would put a property into the document that the author just
-            // cleared, and `minLength: ''` is not a thing the schema accepts.
-            session.setFieldProperty(keyPath, property.name, value === '' || value === undefined ? undefined : value)
-          }}
+          onChange={(value) => offerFieldWords(session, keyPath, property.name, value)}
+          onLeft={(value) => offerFieldWords(session, keyPath, property.name, value, 'left')}
         />
       ))}
 
@@ -112,6 +111,7 @@ export function PropertyField({
   childFields,
   text,
   onChange,
+  onLeft,
 }: {
   property: EditableProperty
   value: unknown
@@ -119,6 +119,8 @@ export function PropertyField({
   /** The session's language, for the two editors that have words of their own. */
   text: BuilderText
   onChange: (value: unknown) => void
+  /** The same value, once somebody has left a box of words empty: while typing it is only on its way to others. */
+  onLeft: (value: unknown) => void
 }): ReactElement | null {
   const id = useId()
   const hintId = `${id}-hint`
@@ -170,6 +172,7 @@ export function PropertyField({
         keepPlace={property.keepPlace === true}
         list={property.list ?? 'options'}
         onChange={(next) => onChange(next.length === 0 ? undefined : next)}
+        onLeft={onLeft}
       />
     )
   }
@@ -183,6 +186,7 @@ export function PropertyField({
         children={childFields}
         text={text}
         onChange={(next) => onChange(next.length === 0 ? undefined : next)}
+        onLeft={onLeft}
       />
     )
   }
@@ -247,6 +251,9 @@ export function PropertyField({
           {...shared}
           type={property.kind === 'number' ? 'number' : 'text'}
           value={draft}
+          onBlur={(event) => {
+            if (event.target.value === '') onLeft(undefined)
+          }}
           onChange={(event) => {
             const raw = event.target.value
             if (property.kind !== 'number') {

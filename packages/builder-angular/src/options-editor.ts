@@ -87,6 +87,7 @@ let nextId = 0
                   [disabled]="option.image === undefined"
                   [value]="altText(option)"
                   (input)="setPicture(at, 'alt', $event)"
+                  (blur)="leavePictureWords(at, $event)"
                 />
               }
               @if (exclusive()) {
@@ -131,6 +132,11 @@ export class FormancyOptionsEditor {
   /** The language to speak: the panel passes its session's. English when none is given. */
   readonly text = input<BuilderText>(ENGLISH)
   readonly changed = output<FieldOption[]>()
+  /**
+   * The list again, once somebody has left a picture's description empty (0288). While they type,
+   * an empty box is only on its way to other words, and a host that translates keeps the old ones.
+   */
+  readonly left = output<FieldOption[]>()
   /**
    * Whether each choice may carry a picture — `EditableProperty.pictures`, which
    * builder-core decides from the field's type and widget (0126).
@@ -194,6 +200,11 @@ export class FormancyOptionsEditor {
   protected setPicture(at: number, part: 'src' | 'alt', event: Event): void {
     const typed = (event.target as HTMLInputElement).value
     this.commit(this.draft().map((option, index) => (index === at ? withPicture(option, part === 'src' ? { src: typed } : { alt: typed }) : option)))
+  }
+
+  protected leavePictureWords(at: number, event: Event): void {
+    if ((event.target as HTMLInputElement).value !== '') return
+    this.left.emit(this.draft().map((option, index) => (index === at ? withPicture(option, { alt: '' }) : option)))
   }
 
   /** The whole choice, as `withFlag` makes it: unticked, the flag is a key that is gone. */

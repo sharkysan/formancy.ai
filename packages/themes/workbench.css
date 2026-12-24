@@ -396,6 +396,14 @@
   text-transform: none;
 }
 
+/* Which language the words below are, on a form that has several (0288). */
+[data-formancy-part='property-panel-language'] {
+  margin: 0 0 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--wb-muted);
+}
+
 [data-formancy-part='property'] {
   display: grid;
   grid-template-columns: 1fr auto;
