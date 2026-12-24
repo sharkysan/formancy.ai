@@ -549,11 +549,11 @@ the likeliest misreading of the freeze.
 
 Genuinely undecided, and recorded as such rather than quietly defaulted:
 
-- **Trademark registration.** Cheap now, effectively impossible after adoption,
-  and it is what preserves the commercial hosted option without relicensing.
-  Apache-2.0 grants no trademark rights ([0002](../decisions/0002-apache-2-0.md)),
-  which is what makes a word mark the thing that holds the hosted option open —
-  and nothing in this repository can register one.
+- **The mark in the European Union.** Applied for as 019437298 and published on 2026-11-30, so others may oppose it until about
+  2027-03-01. Until the register says it is registered, no page here may. It is what keeps the commercial hosted
+  option open without relicensing, since Apache-2.0 grants no trademark rights
+  ([0002](../decisions/0002-apache-2-0.md),
+  [0295](../decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)).
 - **The container image's SBOM covers npm only, at a consumer's versions.** `cosign
   attest` attaches the CycloneDX document the release page carries, made from the
   published tarballs as a consumer installs them

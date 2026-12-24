@@ -571,7 +571,9 @@ The packages are listed in the composition table of
 
 ## License
 
-Apache-2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
+Apache-2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE). The licence covers the code and not the name: "formancy" is a
+trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union, and
+[TRADEMARK.md](./TRADEMARK.md) says what you may do with it without asking.
 
 [Formancy Data](https://github.com/sharkysan/formancy.ai-data),
 [Formancy Report](https://github.com/sharkysan/formancy.ai-report) and

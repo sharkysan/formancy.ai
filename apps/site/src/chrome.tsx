@@ -195,6 +195,12 @@ export function SiteFooter(): ReactElement {
           </li>
         ))}
       </ul>
+      <p className="footer-mark">
+        “formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.{' '}
+        <a href={`${REPO}/blob/main/TRADEMARK.md`} rel="noreferrer noopener">
+          What you may do with the name
+        </a>
+      </p>
     </footer>
   )
 }
