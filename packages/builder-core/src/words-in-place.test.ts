@@ -401,6 +401,15 @@ describe('an item keeps its own words', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  test('a key given as undefined is one that is not there, as in a list nobody translated', () => {
+    const session = opened()
+    const [date] = shownOf(session, 2, 'columns')
+
+    offerFieldWords(session, ['days'], 'columns', [{ ...date, width: undefined }])
+
+    expect(fieldAt(session, 2)['columns']).toEqual([{ field: 'date', header: { $t: 'days.date' } }])
+  })
+
   test('an empty label leaves the picture’s description beside it free to go', () => {
     const session = opened()
     const [holiday, other, none] = shownOf(session, 1, 'options')
@@ -435,6 +444,41 @@ describe('a text said in more than one place', () => {
     expect(says(session, 'en', 'kind.2')).toBe('Kind of absence')
     expect(says(session, 'de', 'kind.2')).toBe('Abwesenheitsart')
     expect(says(session, 'de', 'kind.holiday.2')).toBe('Ferien')
+  })
+
+  // Angular hands an editor its list with the next change detection, and a page drawing a live
+  // preview can take longer than somebody takes to type the next letter.
+  test('and goes on changing there when the next letter comes before the document it made', () => {
+    const session = opened()
+    duplicateField(session, ['kind'])
+    const copy = session.document().model.fields[2]!
+    const [holiday, ...rest] = shownOf(session, 2, 'options')
+
+    offerFieldWords(session, [copy.key], 'options', [{ ...holiday, label: 'Holidays' }, ...rest])
+    offerFieldWords(session, [copy.key], 'options', [{ ...holiday, label: 'Holidays!' }, ...rest])
+
+    expect(says(session, 'en', 'kind.holiday')).toBe('Holiday')
+    expect(says(session, 'en', 'kind.holiday.2')).toBe('Holidays!')
+    expect((fieldAt(session, 2)['options'] as Array<{ label: unknown }>)[0]!.label).toEqual({ $t: 'kind.holiday.2' })
+
+    // Undone, the copy refers to the shared message again, and a letter takes it apart anew.
+    session.undo()
+    session.undo()
+    const [again, ...others] = shownOf(session, 2, 'options')
+    offerFieldWords(session, [copy.key], 'options', [{ ...again, label: 'Leave' }, ...others])
+    expect(says(session, 'en', 'kind.holiday')).toBe('Holiday')
+    expect(says(session, 'de', 'kind.holiday.2')).toBe('Ferien')
+  })
+
+  test('under an id nothing asks for either', () => {
+    const schema = translated()
+    schema.model.fields[1]!.label = { $t: 'name' }
+    schema.model.fields[1]!.description = { $t: 'name.2' }
+    const session = opened(schema)
+
+    offerFieldWords(session, ['name'], 'label', 'Full name')
+
+    expect(fieldAt(session, 0)['label']).toEqual({ $t: 'name.3' })
   })
 
   test('under an id nobody’s kept words have', () => {

@@ -17,7 +17,7 @@ import type { FieldType } from '@formancy/spec'
 import type { BuilderSession, DataGridColumn, EditableProperty, FieldDef, FieldOption } from './types.js'
 import { takeHostOutOfLayout } from './host.js'
 import { FormancyColumnsEditor } from './columns-editor.js'
-import { leftEmpty } from './left-empty.js'
+import { onceLeftEmpty } from './left-empty.js'
 import { FormancyOptionsEditor } from './options-editor.js'
 import { injectBuilderView } from './view.js'
 
@@ -194,7 +194,7 @@ export class FormancyProperty {
   }
 
   protected onLeave(event: Event): void {
-    if (leftEmpty(event)) this.left.emit(undefined)
+    onceLeftEmpty(event, () => this.left.emit(undefined))
   }
 
   protected onText(event: Event): void {

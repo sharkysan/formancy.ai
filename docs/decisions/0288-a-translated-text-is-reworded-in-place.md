@@ -62,7 +62,8 @@ type afresh passes through an empty one. Taken at its word there, the reference 
 last letter and what followed would be a literal again. Left empty, the text goes in every
 language, as clearing a literal always did, and its messages stay in the catalogue as orphans
 (0084). A box whose window loses the focus has not been left: that is somebody fetching the words
-they are about to paste. A choice's label is not taken away, because a choice needs one.
+they are about to paste. Nor has one that is taken away while it has the focus, as when the host
+shows another field. A text the form cannot do without, such as a choice's label, is not taken away.
 
 ## Consequences
 
@@ -84,6 +85,10 @@ picture there is nothing to describe (0126).
 
 **The two list editors have an event more**, `onLeft` in React and `left` in Angular. A host that
 uses one alone and ignores it loses nothing.
+
+**A panel of a host's own has to copy a list's items by spreading them.** Copied through JSON or
+`structuredClone`, an item has lost what it was made of, and its words are written as they stand, in
+every language, as they were before this record.
 
 ## Alternatives considered
 

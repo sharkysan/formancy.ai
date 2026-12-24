@@ -835,6 +835,30 @@ describe('translated words inside a list (0288)', () => {
   })
 })
 
+/**
+ * What Chromium does and jsdom does not: a box taken out of the page while it has the focus is
+ * blurred first, still connected and no longer active, which is what leaving it looks like.
+ */
+const blursWhatItRemoves = (): (() => void) => {
+  const { removeChild } = Node.prototype
+  const { remove } = Element.prototype
+  const blur = (gone: Node): void => {
+    if (document.activeElement instanceof HTMLElement && gone.contains(document.activeElement)) document.activeElement.blur()
+  }
+  Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T {
+    blur(child)
+    return removeChild.call(this, child) as T
+  }
+  Element.prototype.remove = function (this: Element): void {
+    blur(this)
+    remove.call(this)
+  }
+  return () => {
+    Node.prototype.removeChild = removeChild
+    Element.prototype.remove = remove
+  }
+}
+
 /** The React panel's cases (0288). */
 describe('a translated form edited in steps the document refuses, or beside another window', () => {
   /** A matrix needs a row, so removing its last one is refused. */
@@ -897,9 +921,17 @@ describe('a translated form edited in steps the document refuses, or beside anot
     const view = await render(FormancyPropertyPanel, { componentInputs: { session, keyPath: ['name'] }, providers: [provideZonelessChangeDetection()] })
     await view.fixture.whenStable()
 
-    await userEvent.setup().clear(screen.getByLabelText('Label'))
+    // By hand: user-event answers the blur of a box it typed in with a render of its own, and the
+    // one below comes in the middle of a render.
+    const label = screen.getByLabelText<HTMLInputElement>('Label')
+    label.focus()
+    label.value = ''
+    label.dispatchEvent(new Event('input', { bubbles: true }))
+    await view.fixture.whenStable()
+    const undo = blursWhatItRemoves()
     view.fixture.componentRef.setInput('keyPath', ['again'])
     await view.fixture.whenStable()
+    undo()
 
     expect(screen.getByLabelText<HTMLInputElement>('Label').value).toBe('Name')
     expect(session.document()).toEqual(twice)

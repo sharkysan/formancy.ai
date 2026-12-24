@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { LIST_WORDS, createBuilderText, nextChoice, withFlag, withPicture } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
-import { leftEmpty } from './left-empty.js'
+import { onceLeftEmpty } from './left-empty.js'
 import type { FieldOption } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
@@ -198,8 +198,7 @@ export class FormancyOptionsEditor {
   }
 
   protected leavePictureWords(at: number, event: Event): void {
-    if (!leftEmpty(event)) return
-    this.left.emit(this.draft().map((option, index) => (index === at ? withPicture(option, { alt: '' }) : option)))
+    onceLeftEmpty(event, () => this.left.emit(this.draft().map((option, index) => (index === at ? withPicture(option, { alt: '' }) : option))))
   }
 
   /** The whole choice, as `withFlag` makes it: unticked, the flag is a key that is gone. */

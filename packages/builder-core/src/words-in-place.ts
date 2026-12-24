@@ -38,6 +38,16 @@ interface Reference {
 const FROM = Symbol('formancy.wordsFrom')
 
 /**
+ * The reference a text of an item was given in place of a shared one, by what the item was made of.
+ *
+ * An editor may offer its next edit before it has been handed the document its last one made: a
+ * second letter typed while the page is still busy with the first. That edit is still made of the
+ * shared reference, and nothing else but the original refers to it by then, so without this the
+ * original's words were taken for the ones being edited.
+ */
+const MOVED = new WeakMap<object, Record<string, Reference>>()
+
+/**
  * `value` as a panel edits it: each reference in it replaced by what it says in the language the
  * form is written in, and by nothing where that language has no such message — never by its id.
  * A value without one is handed back as it is, the same object.
@@ -70,7 +80,13 @@ export function languageEdited(document: Worded, node: unknown): string | undefi
  */
 export type Typing = 'typing' | 'left'
 
-/** Offer a field's property as a panel edited it: words where the document may hold references. */
+/**
+ * Offer a field's property as a panel edited it: words where the document may hold references.
+ *
+ * `value` is made of what `inWords` handed over, and a list's items have to be copied by spreading
+ * them, as `{ ...item, label }`. An item copied any other way, through JSON or `structuredClone`,
+ * has lost what it was made of, and its words are then written as they stand, for every language.
+ */
 export function offerFieldWords(session: BuilderSession, keyPath: readonly string[], property: string, value: unknown, when: Typing = 'typing'): void {
   const found = locate(session.document(), keyPath)
   offer(session, held(found?.siblings[found.index], property), value, when, {
@@ -79,7 +95,7 @@ export function offerFieldWords(session: BuilderSession, keyPath: readonly strin
   })
 }
 
-/** The same for a property of a node in the arrangement. */
+/** The same for a property of a node in the arrangement, and `value` is made the same way. */
 export function offerLayoutWords(session: BuilderSession, address: LayoutAddress, property: string, value: unknown, when: Typing = 'typing'): void {
   offer(session, held(nodeAt(session.document(), address.layout, address.path), property), value, when, {
     alone: (next) => session.setLayoutNodeProperty(address, property, next),
@@ -108,7 +124,9 @@ function offer(session: BuilderSession, before: unknown, value: unknown, when: T
 
   const document = session.document()
   const edit = rewording(document, when)
-  const next = edit.putBack(before, typed)
+  // As the session copies a document: a key given as `undefined` is a key that is not there.
+  const put = edit.putBack(before, typed)
+  const next = put === undefined ? undefined : (JSON.parse(JSON.stringify(put)) as unknown)
   const changed = next === undefined || canonicalize(next) !== canonicalize(before)
 
   if (edit.messages.size === 0) {
@@ -131,11 +149,12 @@ function rewording(document: FormSchema, when: Typing) {
   const messages = new Map<string, Record<string, string>>()
   const write = (locale: string, id: string, words: string): void => void messages.set(locale, { ...messages.get(locale), [id]: words })
 
-  /** An id nothing has: one that is not referred to may still be somebody's kept words (0084). */
+  /** An id nothing has or asks for: one not referred to may still be somebody's kept words (0084). */
   const mint = (id: string): string => {
     const taken = [...Object.values(document.i18n?.messages ?? {}), ...messages.values()]
     let at = 2
-    while (taken.some((catalogue) => Object.hasOwn(catalogue, `${id}.${String(at)}`))) at += 1
+    const has = (one: string): boolean => taken.some((catalogue) => Object.hasOwn(catalogue, one)) || timesReferred(document, one) > 0
+    while (has(`${id}.${String(at)}`)) at += 1
     return `${id}.${String(at)}`
   }
 
@@ -171,14 +190,18 @@ function rewording(document: FormSchema, when: Typing) {
   const item = (from: unknown, typed: Record<PropertyKey, unknown>): Record<string, unknown> => {
     // By its names, which leaves the origin behind: the document has no use for it.
     const next: Record<string, unknown> = Object.fromEntries(Object.entries(typed))
-    for (const [key, was] of Object.entries(from as Record<string, unknown>)) {
+    const origin = from as Record<string, unknown>
+    for (const [key, held] of Object.entries(origin)) {
       const now = typed[key]
-      if (isReference(was)) {
+      if (isReference(held)) {
+        const moved = MOVED.get(origin)?.[key]
+        const was = moved !== undefined && timesReferred(document, moved.$t) > 0 ? moved : held
         // A choice without a label is refused, so an empty one keeps what it said.
         const back = text(was, now, key === 'label' ? 'stays' : 'may go')
+        if (isReference(back) && back.$t !== was.$t) MOVED.set(origin, { ...MOVED.get(origin), [key]: back })
         if (back === undefined) delete next[key]
         else next[key] = back
-      } else if (isRecord(now) && hasReference(was)) next[key] = item(was, now)
+      } else if (isRecord(now) && hasReference(held)) next[key] = item(held, now)
     }
     return next
   }

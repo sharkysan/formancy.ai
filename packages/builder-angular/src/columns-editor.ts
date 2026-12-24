@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { createBuilderText } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
-import { leftEmpty } from './left-empty.js'
+import { onceLeftEmpty } from './left-empty.js'
 import type { DataGridColumn, FieldDef } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
@@ -200,13 +200,14 @@ export class FormancyColumnsEditor {
   }
 
   protected leaveHeader(at: number, event: Event): void {
-    if (!leftEmpty(event)) return
-    this.left.emit(
-      this.draft().map((column, index) => {
-        if (index !== at) return column
-        const { header: _, ...rest } = column
-        return rest
-      }),
+    onceLeftEmpty(event, () =>
+      this.left.emit(
+        this.draft().map((column, index) => {
+          if (index !== at) return column
+          const { header: _, ...rest } = column
+          return rest
+        }),
+      ),
     )
   }
 
