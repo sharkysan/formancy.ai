@@ -1791,6 +1791,27 @@ with no notice. Both renderers now ship a `resume-notice` component that names
 what was set aside, says the answers are still kept, and takes focus so it is not
 missed on a form somebody has scrolled.
 
+**Until the release after `0.16.2` it named the wrong questions.** It listed every change
+between the two versions as a question that had gone, by its path in the schema: a question that was
+new, and one with an option less, were told to the respondent as no longer on the form, with
+their answer to it kept. Its tests passed on a report made up for them, with nothing in it but
+removals. The server now says which questions the person had answered that the form no longer asks, in
+their words (`questionsSetAside` in `server-core`), and both renderers name those (`questionsToName` in
+`core`), or say that questions may be different where none of them is gone. An answer whose question became
+text on the form or a group moves aside as a removed one's does: the first had been dropped when the
+form was sent, and the second refused it for good. Verified by
+`packages/server-core/src/set-aside.test.ts`, on documents the validator accepts, by *an answer whose
+question became something that asks nothing moves aside as well* in `use-cases.test.ts`, and by both
+renderers' `resume-notice.test`, from what `diffSchemas` reports; the last two failed before
+([0293](../decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
+
+*Residual, of what is named:* the names are in the default language of the version the question was on, whatever
+the person reads the form in, unless the host gives its own. An untouched default counts as an answer, since it is
+sent as one. A question a rule may hide while keeping its answer is not named, because a draft does not
+say whether the person saw it. Of a file, what is kept and sent is its name: the file itself is no longer held
+(below). And a draft saved from a page still open on the old version, after the new one is published, is
+bound to the new one with nothing reported.
+
 *Constraint, added with 0263:* the report goes out with the resume that writes
 the rebind, and with no other, so nothing that can fail is asked after the write:
 a server naming its senders' roles asks for them before it, and a resume that

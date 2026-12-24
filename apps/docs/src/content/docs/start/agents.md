@@ -88,7 +88,7 @@ Publishing over an existing form is the one edit with permanent consequences.
 anything?" is a tool call rather than a judgement:
 
 - **compatible** — existing drafts and submissions rebind silently.
-- **lossy** — they rebind, but some answers no longer have a field to live in.
+- **lossy** — they rebind, but some answers no longer fit: a field is gone, or an option, or a question must be answered now.
   They are kept under `data.__orphaned`, never deleted.
 - **breaking** — existing drafts *cannot* rebind and open read-only against the
   version that produced them.

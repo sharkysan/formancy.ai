@@ -308,7 +308,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
 
   return (
     <div className="wb-fill">
-      <ResumeNotice {...(migration === undefined ? {} : { migration })} labels={labelsOf(schema)} />
+      <ResumeNotice {...(migration === undefined ? {} : { migration })} />
 
       {readOnly ? (
         <p className="wb-hint">
@@ -353,17 +353,4 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
       </p>
     </div>
   )
-}
-
-/** A field key is what the schema calls it; a label is what the form asked. */
-function labelsOf(schema: FormSchema | undefined): Record<string, string> {
-  const out: Record<string, string> = {}
-  const walk = (fields: readonly { key: string; label?: unknown; fields?: readonly never[] }[]): void => {
-    for (const field of fields) {
-      if (typeof field.label === 'string') out[field.key] = field.label
-      walk(field.fields ?? [])
-    }
-  }
-  walk((schema?.model.fields ?? []) as never)
-  return out
 }

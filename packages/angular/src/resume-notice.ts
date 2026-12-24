@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, input, viewChild } from '@angular/core'
 import type { ElementRef } from '@angular/core'
+import { questionsToName } from '@formancy/core'
+import type { ResumeMigration } from '@formancy/core'
 import { FormancyTextPipe, injectFormText } from './text.js'
+
+export type { ResumeMigration }
 
 /**
  * Telling somebody their draft came back changed.
@@ -27,11 +31,6 @@ import { FormancyTextPipe, injectFormText } from './text.js'
  * It speaks the form's language under the form's `provideFormancy`, and English outside
  * it, where there is no engine to take a language from (0171).
  */
-export interface ResumeMigration {
-  readonly severity: 'lossy' | 'breaking'
-  readonly changes: ReadonlyArray<{ readonly kind: string; readonly path?: string }>
-}
-
 @Component({
   selector: 'formancy-resume-notice',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,8 +55,8 @@ export interface ResumeMigration {
           <p>{{ summary() }}</p>
           @if (setAside().length > 0) {
             <ul data-formancy-part="resume-notice-list">
-              @for (path of setAside(); track path) {
-                <li>{{ labelFor(path) }}</li>
+              @for (question of setAside(); track question.path) {
+                <li>{{ question.label }}</li>
               }
             </ul>
           }
@@ -69,16 +68,19 @@ export interface ResumeMigration {
 export class FormancyResumeNotice {
   /** Omitted when the draft came back unchanged. */
   readonly migration = input<ResumeMigration | undefined>(undefined)
-  /** Question wording for a field key, since a key is not what the form asked. */
+  /** The host's own words for a question, by its path. The server sends the form's. */
   readonly labels = input<Readonly<Record<string, string>>>({})
 
-  protected readonly setAside = computed(() =>
-    (this.migration()?.changes ?? []).map((change) => change.path).filter((path): path is string => path !== undefined),
-  )
+  protected readonly setAside = computed(() => {
+    const migration = this.migration()
+    return migration === undefined ? [] : questionsToName(migration, this.labels())
+  })
 
   private readonly text = injectFormText()
 
-  protected readonly summary = computed(() => this.text('resume.setAside', { count: this.setAside().length }))
+  protected readonly summary = computed(() =>
+    this.setAside().length === 0 ? this.text('resume.changed') : this.text('resume.setAside', { count: this.setAside().length }),
+  )
 
   private readonly region = viewChild<ElementRef<HTMLDivElement>>('region')
 
@@ -86,8 +88,4 @@ export class FormancyResumeNotice {
     if (this.migration() === undefined) return
     this.region()?.nativeElement.focus()
   })
-
-  protected labelFor(path: string): string {
-    return this.labels()[path] ?? path
-  }
 }

@@ -710,12 +710,20 @@ describe('a draft that came back changed, told in German', () => {
     const engine = createFormEngine({ schema: PAGED, locale: 'de', capabilities: CLOCK })
     render(
       <FormancyProvider engine={engine}>
-        <ResumeNotice migration={{ severity: 'lossy', changes: [{ kind: 'removed', path: 'fax' }] }} />
+        <ResumeNotice migration={{ severity: 'lossy', changes: [{ kind: 'field.removed', path: 'model.fields.fax' }] }} />
       </FormancyProvider>,
     )
 
     expect(screen.getByRole('region', { name: de('resume.heading') })).toBeTruthy()
     expect(screen.getByText(createFormText({ locale: 'de' })('resume.setAside', { count: 1 }))).toBeTruthy()
+    cleanup()
+
+    render(
+      <FormancyProvider engine={engine}>
+        <ResumeNotice migration={{ severity: 'lossy', changes: [], setAside: [] }} />
+      </FormancyProvider>,
+    )
+    expect(screen.getByText(de('resume.changed'))).toBeTruthy()
     cleanup()
 
     render(

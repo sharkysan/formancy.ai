@@ -88,6 +88,19 @@ later.
   questions on in a window of ordinary height. And read right to left on a phone, a builder's question stands on
   the screen, where it stood beside it.
 - **Fixed: in the admin, "Fill in" shows the form on a sheet and in a theme**, as the other previews do.
+- **Fixed: a respondent who comes back to a changed form is told which questions are gone.** The resume notice,
+  `ResumeNotice` in React and `formancy-resume-notice` in Angular, listed every change between the two versions as
+  a question "no longer on this form", a new one among them, by its path in the schema. It names the questions the
+  person had answered that the form no longer asks, in their words, and where none is gone, it asks them to look
+  their answers through. **It takes the server and the renderer of this release to say it in words**; the renderer
+  alone names what was removed, by its path
+  ([0293](docs/decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
+- **Fixed: an answer whose question became text on the form, or a group, is kept when a draft is resumed.** The
+  first was dropped when the form was sent. The second refused the form for good, with nothing on the page to put
+  right. Both move to `data.__orphaned`, as a removed question's answer does.
+- **Added:** `migration.setAside` in what a resumed draft answers with, each question's `path` and `label`. A words
+  catalogue of your own gains `resume.changed`; until you translate it, it reads English. **The notice's `labels`
+  go by the question's path**, `fax` or `home.street`, where only `model.fields.fax` was ever found.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still

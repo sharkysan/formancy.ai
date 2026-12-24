@@ -162,6 +162,7 @@ export const FORM_WORDS_FR = {
   'resume.breaking.kept': 'Il a trop changé pour que vos réponses soient reprises ; il est donc affiché tel que vous l’avez laissé.',
   'resume.breaking.cannotSubmit': 'Il ne peut pas être envoyé.',
   'resume.breaking.restart': 'Recommencer vous donnera le formulaire actuel.',
+  'resume.changed': 'Certaines questions ont pu changer. Relisez vos réponses avant d’envoyer le formulaire.',
   'resume.setAside': {
     one: '{count} question n’est plus dans ce formulaire. Votre réponse est toujours conservée avec les autres et sera envoyée avec elles — elle n’est simplement plus affichée ici.',
     other:

@@ -164,6 +164,7 @@ export const FORM_WORDS_DE = {
   'resume.breaking.kept': 'Es hat sich zu stark geändert, um Ihre Antworten zu übernehmen. Deshalb wird es so gezeigt, wie Sie es verlassen haben.',
   'resume.breaking.cannotSubmit': 'Es kann nicht abgeschickt werden.',
   'resume.breaking.restart': 'Wenn Sie neu beginnen, erhalten Sie das aktuelle Formular.',
+  'resume.changed': 'Einige Fragen können jetzt anders sein. Bitte sehen Sie Ihre Antworten durch, bevor Sie das Formular senden.',
   'resume.setAside': {
     one: 'Eine Frage ist nicht mehr in diesem Formular. Ihre Antwort darauf wird weiterhin mit den übrigen aufbewahrt und mit ihnen gesendet – sie wird hier nur nicht mehr angezeigt.',
     other:
