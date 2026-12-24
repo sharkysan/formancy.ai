@@ -647,11 +647,16 @@ describe('a draft that came back changed, told in German', () => {
   test('inside the form’s providers, in the form’s language', async () => {
     await mount(PAGED, {
       component: FormancyResumeNotice,
-      inputs: { migration: { severity: 'lossy', changes: [{ kind: 'removed', path: 'fax' }] } },
+      inputs: { migration: { severity: 'lossy', changes: [{ kind: 'field.removed', path: 'model.fields.fax' }] } },
     })
 
     expect(screen.getByRole('region', { name: de('resume.heading') })).toBeTruthy()
     expect(screen.getByText(createFormText({ locale: 'de' })('resume.setAside', { count: 1 }))).toBeTruthy()
+    TestBed.resetTestingModule()
+    document.body.innerHTML = ''
+
+    await mount(PAGED, { component: FormancyResumeNotice, inputs: { migration: { severity: 'lossy', changes: [], setAside: [] } } })
+    expect(screen.getByText(de('resume.changed'))).toBeTruthy()
     TestBed.resetTestingModule()
     document.body.innerHTML = ''
 

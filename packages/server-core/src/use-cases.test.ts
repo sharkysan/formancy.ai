@@ -837,6 +837,37 @@ describe('drafts', () => {
     expect('country' in data).toBe(false)
     expect((data['__orphaned'] as Record<string, unknown>)['country']).toBe('CH')
     expect(data['email']).toBe('wip@b.ch')
+    // And whoever comes back is told of that question, by its key here, since it has no words, and of no other change.
+    expect(resumed.migration!.setAside).toEqual([{ path: 'country', label: 'country' }])
+  })
+
+  // The answer stood under a field that keeps none, or under a group: the first was dropped when the form
+  // was sent, and the second refused it for good, with nothing on the page to put right.
+  test('an answer whose question became something that asks nothing moves aside as well', async () => {
+    const form = (fields: unknown[]) => ({
+      specVersion: '7',
+      id: 'turned',
+      title: 'Turned',
+      model: { fields: [{ key: 'keep', type: 'text', label: 'Keep' }, ...fields] },
+    })
+    for (const turned of [
+      { key: 'fax', type: 'static', label: 'No fax any more' },
+      { key: 'fax', type: 'group', label: 'Fax', fields: [{ key: 'area', type: 'text', label: 'Area' }] },
+    ]) {
+      const path = `turned-${turned.type}`
+      const first = await publishForm(deps, { path, schema: form([{ key: 'fax', type: 'text', label: 'Fax number' }]) })
+      if (!first.ok) throw new Error(JSON.stringify(first))
+      const started = await startDraft(deps, { path })
+      if (started === undefined) throw new Error('start failed')
+      await saveDraft(deps, { ...started, path, data: { keep: 'k', fax: '12' } })
+      const second = await publishForm(deps, { path, schema: form([turned]) })
+      if (!second.ok) throw new Error(JSON.stringify(second))
+
+      const resumed = await resumeDraft(deps, { ...started, path })
+      if (resumed?.outcome !== 'resumed') throw new Error(`resumed as ${String(resumed?.outcome)}`)
+      expect(resumed.data, turned.type).toEqual({ keep: 'k', __orphaned: { fax: '12' } })
+      expect(resumed.migration?.setAside, turned.type).toEqual([{ path: 'fax', label: 'Fax number' }])
+    }
   })
 
   test('a breaking republish returns the draft read-only against its original version', async () => {

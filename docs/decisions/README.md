@@ -393,3 +393,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0290](0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md) | The validator is compiled from the schema rewritten to be checked once, and the published schema stays as it is | accepted |
 | [0291](0291-the-server-serves-the-admin.md) | The server serves the admin, at `/admin/`, unless it is told not to | accepted |
 | [0292](0292-the-room-is-light-and-has-one-accent.md) | The room is light and has one accent, under the names it had | accepted |
+| [0293](0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md) | The server says which answered questions a form no longer asks, in their words | accepted |

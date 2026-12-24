@@ -166,7 +166,8 @@ export function diffForms(before: unknown, after: unknown): ToolResult {
 const ADVICE: Readonly<Record<'none' | 'compatible' | 'lossy' | 'breaking', string>> = {
   none: '',
   compatible: 'Existing drafts and submissions rebind silently.',
-  lossy: 'Existing data rebinds, but some answers no longer have a field to live in. They are kept under data.__orphaned rather than deleted.',
+  lossy:
+    'Existing data rebinds, but some answers no longer fit: a field is gone, or an option, or a question must be answered now. What has no field to live in is kept under data.__orphaned rather than deleted.',
   breaking:
     'Existing drafts CANNOT rebind and will open read-only against the version that produced them. Say so before publishing, and consider a new form instead.',
 }

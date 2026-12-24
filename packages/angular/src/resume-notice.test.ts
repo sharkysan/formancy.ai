@@ -2,6 +2,8 @@ import { provideZonelessChangeDetection } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { render, screen, within } from '@testing-library/angular'
 import { afterEach, describe, expect, test } from 'vitest'
+import { diffSchemas } from '@formancy/spec'
+import type { FormSchema } from '@formancy/spec'
 import { FormancyResumeNotice } from './resume-notice'
 
 afterEach(() => {
@@ -71,6 +73,40 @@ describe('when answers were set aside', () => {
     expect(screen.getByText(/What we should call you/)).toBeTruthy()
     // And one without a label still appears rather than being dropped.
     expect(screen.getByText(/fax/)).toBeTruthy()
+  })
+})
+
+/** What a server really answers, as the React suite asks it: the fixture above was made up. */
+describe('from what a server reports', () => {
+  const form = (fields: unknown[]): FormSchema => ({ specVersion: '7', id: 'f', title: 'F', model: { fields } }) as FormSchema
+  const name = { key: 'name', type: 'text', label: 'Your name' }
+  const changes = diffSchemas(
+    form([name, { key: 'fax', type: 'text', label: 'Fax number' }]),
+    form([name, { key: 'age', type: 'number', label: 'Age', required: true }]),
+  )
+  const items = (): Array<string | undefined> => screen.queryAllByRole('listitem').map((item) => item.textContent?.trim())
+
+  test('it names the questions that are gone, in their words, and none that is new', async () => {
+    await mount({ migration: { severity: 'lossy', changes, setAside: [{ path: 'fax', label: 'Fax number' }] } })
+    expect(items()).toEqual(['Fax number'])
+    expect(screen.getByText(/One question is no longer on this form/)).toBeTruthy()
+  })
+
+  test('the host’s own words for a question come first', async () => {
+    await mount({ migration: { severity: 'lossy', changes, setAside: [{ path: 'fax', label: 'Fax number' }] }, labels: { fax: 'Your fax' } })
+    expect(items()).toEqual(['Your fax'])
+  })
+
+  test('and from a server that does not say which, it takes the ones removed', async () => {
+    await mount({ migration: { severity: 'lossy', changes } })
+    expect(items()).toEqual(['fax'])
+  })
+
+  test('where nothing answered is gone, it says that questions changed and to look them through', async () => {
+    await mount({ migration: { severity: 'lossy', changes, setAside: [] } })
+    expect(screen.getByText(/Some questions may be different now/)).toBeTruthy()
+    expect(screen.queryByText(/no longer on this form/)).toBeNull()
+    expect(items()).toEqual([])
   })
 })
 

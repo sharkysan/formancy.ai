@@ -271,6 +271,8 @@ export const FORM_WORDS = {
   /** Drawn emphasised, between the two sentences beside it. */
   'resume.breaking.cannotSubmit': 'It cannot be submitted.',
   'resume.breaking.restart': 'Starting again will give you the current form.',
+  /** Where nothing they answered has gone and something else changed. Says no more than that: an answer may no longer fit. */
+  'resume.changed': 'Some questions may be different now. Please look through your answers before you send the form.',
   'resume.setAside': {
     one: 'One question is no longer on this form. Your answer to it is still kept with the rest and will be sent with them — it is just not shown here any more.',
     other:

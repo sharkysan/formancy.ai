@@ -10,6 +10,8 @@ import type { DraftRecord, FormAccess } from './ports.js'
 import { namedFileIds } from './uploads.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
+import { pathsSetAside, questionsSetAside } from './set-aside.js'
+import type { QuestionSetAside } from './set-aside.js'
 
 /**
  * The backend's use-cases, framework-free.
@@ -285,7 +287,10 @@ export async function saveDraft(
 
 export interface DraftMigration {
   severity: 'lossy'
+  /** Everything the two versions differ in, for whoever runs the form. */
   changes: Change[]
+  /** What to tell the respondent: the questions they had answered that are no longer on it. */
+  setAside: QuestionSetAside[]
 }
 
 export type ResumeOutcome =
@@ -321,7 +326,8 @@ export type ResumeOutcome =
  *
  * diffSchemas drives the decision: `compatible` rebinds silently, `lossy`
  * rebinds with a report — declared renames carry their value to the new key,
- * removed fields move their value into `__orphaned` rather than deleting it —
+ * removed fields move their value into `__orphaned` rather than deleting it, as does one turned into
+ * something that keeps no answer —
  * and `breaking` refuses to rebind at all. A successful rebind is persisted,
  * so the migration runs once, not on every resume.
  *
@@ -385,7 +391,7 @@ export async function resumeDraft(
 
   // Before the write: a failure here leaves the draft as it was, for a resume that reports the change.
   const roles = await rolesFor(current, input.senderRoles)
-  const migrated = migrateDraftData(draft.data, current.schema, changes)
+  const migrated = migrateDraftData(draft.data, current.schema, pathsSetAside(draftVersion.schema, current.schema, changes))
 
   // The rebind is the server's write, not the respondent's save: it keeps the draft's expiry, and
   // holds what the migrated answers name — a file whose field was removed moves to `__orphaned`,
@@ -398,7 +404,7 @@ export async function resumeDraft(
     schema: current.schema,
     schemaHash: current.schemaHash,
     data: migrated,
-    ...(severity === 'lossy' ? { migration: { severity, changes } } : {}),
+    ...(severity === 'lossy' ? { migration: { severity, changes, setAside: questionsSetAside(draftVersion.schema, current.schema, draft.data) } } : {}),
     submissionToken: sendWith,
     ...(roles === undefined ? {} : { roles }),
   }
@@ -408,7 +414,7 @@ const SEVERITY_RANK = { compatible: 0, lossy: 1, breaking: 2 } as const
 
 const FORMULA_STARTERS = new Set(['=', '+', '-', '@', String.fromCharCode(9), String.fromCharCode(13)])
 
-function migrateDraftData(data: unknown, currentSchema: FormSchema, changes: Change[]): unknown {
+function migrateDraftData(data: unknown, currentSchema: FormSchema, setAside: readonly string[]): unknown {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return data
   const migrated: Record<string, unknown> = structuredCloneJson(data as Record<string, unknown>)
 
@@ -419,9 +425,7 @@ function migrateDraftData(data: unknown, currentSchema: FormSchema, changes: Cha
   // and group paths move; row members stay inside their (possibly orphaned)
   // repeater value, which travels as a whole.
   const orphaned: Record<string, unknown> = {}
-  for (const change of changes) {
-    if (change.kind !== 'field.removed') continue
-    const dataPath = change.path.replace(/^model\.fields\./, '')
+  for (const dataPath of setAside) {
     if (dataPath.includes('[]')) continue
     const value = takeAtDottedPath(migrated, dataPath)
     if (value !== undefined) orphaned[dataPath] = value

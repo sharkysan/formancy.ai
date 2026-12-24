@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
+import { diffSchemas } from '@formancy/spec'
+import type { FormSchema } from '@formancy/spec'
 import { ResumeNotice } from './resume-notice.js'
 
 afterEach(cleanup)
@@ -86,6 +88,45 @@ describe('when answers were set aside', () => {
     // And one without a label still appears, rather than being dropped for
     // want of a nicer name.
     expect(screen.getByText(/fax/)).toBeTruthy()
+  })
+})
+
+/**
+ * What a server really answers. The fixture above was made up, with a bare key for a path and nothing in it
+ * but removals, and every case here passed while a new question was named as one that had gone.
+ */
+describe('from what a server reports', () => {
+  const form = (fields: unknown[]): FormSchema => ({ specVersion: '7', id: 'f', title: 'F', model: { fields } }) as FormSchema
+  const name = { key: 'name', type: 'text', label: 'Your name' }
+  const changes = diffSchemas(
+    form([name, { key: 'fax', type: 'text', label: 'Fax number' }]),
+    form([name, { key: 'age', type: 'number', label: 'Age', required: true }]),
+  )
+
+  test('it names the questions that are gone, in their words, and none that is new', () => {
+    render(<ResumeNotice migration={{ severity: 'lossy', changes, setAside: [{ path: 'fax', label: 'Fax number' }] }} />)
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Fax number'])
+    expect(screen.getByText(/One question is no longer on this form/)).toBeTruthy()
+  })
+
+  test('the host’s own words for a question come first', () => {
+    render(<ResumeNotice migration={{ severity: 'lossy', changes, setAside: [{ path: 'fax', label: 'Fax number' }] }} labels={{ fax: 'Your fax' }} />)
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Your fax'])
+  })
+
+  // An older server sends the changes alone. What it can say is still only what was removed.
+  test('and from a server that does not say which, it takes the ones removed', () => {
+    render(<ResumeNotice migration={{ severity: 'lossy', changes }} />)
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['fax'])
+  })
+
+  // "0 questions are no longer on this form", over nothing, when an option had gone.
+  test('where nothing answered is gone, it says that questions changed and to look them through', () => {
+    render(<ResumeNotice migration={{ severity: 'lossy', changes, setAside: [] }} />)
+    expect(screen.getByText(/Some questions may be different now/)).toBeTruthy()
+    expect(screen.queryByText(/no longer on this form/)).toBeNull()
+    expect(screen.queryByRole('list')).toBeNull()
   })
 })
 

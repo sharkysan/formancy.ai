@@ -226,8 +226,10 @@ if (starting === start) starting = undefined
 ### Show the migration report
 
 A resume can come back with `migration`, which means the form was republished and
-some answers no longer have a field to sit in. They are kept — moved to
-`data.__orphaned` and never deleted — but they are **not on the form any more**.
+some answers no longer fit it. A question may be gone, or an option somebody chose, or one that
+was optional must be answered now. An answer whose question is gone is kept — moved to
+`data.__orphaned` and never deleted, or left with its row in a list — but it is **not on the
+form any more**.
 
 If you do not show this, somebody resumes, sees fields they know they filled in
 now empty, and submits believing everything they typed is included. Both
@@ -237,19 +239,26 @@ renderers ship the notice:
 import { FormancyForm, FormancyProvider, ResumeNotice } from '@formancy/react'
 
 <FormancyProvider engine={engine}>
-  <ResumeNotice migration={resumed.migration} labels={{ fax: 'Fax number' }} />
+  <ResumeNotice migration={resumed.migration} />
   <FormancyForm />
 </FormancyProvider>
 ```
 
 ```html
-<formancy-resume-notice [migration]="resumed.migration" [labels]="labels" />
+<formancy-resume-notice [migration]="resumed.migration" />
 ```
 
-It renders nothing when there is nothing to report, names what was set aside,
-says the answers are still kept, and takes focus so it is not missed on a form
-somebody has scrolled. Pass `labels` where you can: a field key is what the
-schema calls it, not what the question asked.
+It renders nothing when there is nothing to report. It names the questions the person had
+answered that the form no longer asks, says the answers are still kept, and takes focus so it
+is not missed on a form somebody has scrolled. Where none of those is gone and something else
+changed, it says that questions may be different and asks them to look their answers through. A
+question that moved or was renamed is on the form still, and is not named.
+
+The names come from the server, in `migration.setAside`: each question's `path` and its words with
+those of the group or list it stood in, "At home › Street", in the default language of the version it
+was on, which nobody else has any more. `migration.changes` is everything the two versions differ in, for
+whoever runs the form and not for whoever fills it in. Pass `labels`, by that path, to say a question in
+words of your own, or in another language.
 
 **Nothing forces you to render it.** Resuming is your call, because you hold the
 transport — so this is the one part of the draft story the library cannot

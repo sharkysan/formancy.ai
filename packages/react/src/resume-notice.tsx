@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ReactElement } from 'react'
+import { questionsToName } from '@formancy/core'
+import type { ResumeMigration } from '@formancy/core'
 import { useFormText } from './context.js'
 
 /**
@@ -29,16 +31,12 @@ import { useFormText } from './context.js'
  * outside one, where there is no engine to take a language from (0171).
  */
 
-/** What `resumeDraft` reports. Structural, so a host need not import a type. */
-export interface ResumeMigration {
-  readonly severity: 'lossy' | 'breaking'
-  readonly changes: ReadonlyArray<{ readonly kind: string; readonly path?: string }>
-}
+export type { ResumeMigration }
 
 export interface ResumeNoticeProps {
   /** Omitted or undefined when the draft came back unchanged. */
   readonly migration?: ResumeMigration | undefined
-  /** Question wording for a field key, since a key is not what the form asked. */
+  /** The host's own words for a question, by its path. The server sends the form's. */
   readonly labels?: Readonly<Record<string, string>>
 }
 
@@ -55,7 +53,7 @@ export function ResumeNotice({ migration, labels }: ResumeNoticeProps): ReactEle
   // gets missed.
   if (migration === undefined) return null
 
-  const setAside = migration.changes.map((change) => change.path).filter((path): path is string => path !== undefined)
+  const setAside = questionsToName(migration, labels)
 
   return (
     <div role="region" aria-label={text('resume.heading')} data-formancy-part="resume-notice" data-state={migration.severity} tabIndex={-1} ref={region}>
@@ -69,13 +67,11 @@ export function ResumeNotice({ migration, labels }: ResumeNoticeProps): ReactEle
         </p>
       ) : (
         <>
-          <p>{text('resume.setAside', { count: setAside.length })}</p>
+          <p>{setAside.length === 0 ? text('resume.changed') : text('resume.setAside', { count: setAside.length })}</p>
           {setAside.length === 0 ? null : (
             <ul data-formancy-part="resume-notice-list">
-              {setAside.map((path) => (
-                // The question's wording when the caller knows it. A field key
-                // is what the schema calls it, not what the form asked.
-                <li key={path}>{labels?.[path] ?? path}</li>
+              {setAside.map(({ path, label }) => (
+                <li key={path}>{label}</li>
               ))}
             </ul>
           )}
