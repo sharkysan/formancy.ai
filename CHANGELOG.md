@@ -10,6 +10,22 @@ later.
 
 ## Unreleased
 
+- **Fixed: changing a label in a builder's property panel no longer takes the form's translations away.** On a
+  form in several languages every box of words was empty — a field's label and description, a choice, a
+  picture's description, a column's heading, a section's — and what was typed there replaced the text in every
+  language at once. The boxes now show what the form says in its own language, a change goes to that language
+  alone, and the panel says so. A duplicated field shares its texts with the original until one is reworded,
+  and then only that one changes. Emptying a box and leaving it takes the text away in every language, save one
+  the form cannot do without, such as a choice's label. Both builders, and so the admin and the playground.
+  **In a form edited this way before, the lost words are still in its document**, under `i18n.messages`, by
+  the ids the Translations tab lists as no longer used. No command puts such a reference back: in the schema
+  editor, write `{ "$t": "<id>" }` in place of the text
+  ([0288](docs/decisions/0288-a-translated-text-is-reworded-in-place.md)).
+- **Added:** `inWords`, `languageEdited`, `offerFieldWords` and `offerLayoutWords` in `@formancy/builder-core`,
+  which is how both panels do it, for a panel of your own. Such a panel has to copy a list's items by spreading
+  them. The choices and columns editors have an event more, `onLeft` in React and `left` in Angular, for a box
+  of words somebody has left empty. A builder catalogue of your own gains one message, `property.language`;
+  until you translate it, it reads English.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still

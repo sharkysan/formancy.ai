@@ -175,3 +175,26 @@ describe('the layout property panel', () => {
     }
   })
 })
+
+// A section's heading is a text like a field's label, and was lost the same way (0288).
+describe('a translated heading in the layout property panel (0288)', () => {
+  const translated: FormSchema = {
+    ...schema,
+    layouts: [{ name: 'web', nodes: [{ kind: 'section', label: { $t: 'about' }, children: [{ kind: 'field', path: 'first' }] }] }],
+    i18n: { defaultLocale: 'en', messages: { en: { about: 'About' }, de: { about: 'Angaben' } } },
+  }
+
+  test('shows what it says, and typing over it keeps the other language', async () => {
+    const user = userEvent.setup()
+    const session = createBuilderSession(translated)
+    render(<LayoutPropertyPanel session={session} address={{ layout: 'web', path: [0] }} />)
+    const heading = () => screen.getByLabelText<HTMLInputElement>('Heading')
+    expect(heading().value).toBe('About')
+    expect(screen.getByText(/^The words here are the form’s own language, en\./)).toBeTruthy()
+
+    await user.type(heading(), ' you')
+
+    expect(nodeAt(session, [0])['label']).toEqual({ $t: 'about' })
+    expect(session.document().i18n!.messages).toEqual({ en: { about: 'About you' }, de: { about: 'Angaben' } })
+  })
+})

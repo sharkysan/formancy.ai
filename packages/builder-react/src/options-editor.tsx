@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { FieldOption } from '@formancy/spec'
 import { createBuilderText, LIST_WORDS, nextChoice, withFlag, withPicture } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
+import { leftEmpty } from './left-empty.js'
 
 /**
  * The editor for a `select` or `radio` field's choices.
@@ -21,6 +22,11 @@ import type { BuilderText } from '@formancy/builder-core'
 export interface OptionsEditorProps {
   options: readonly FieldOption[]
   onChange: (options: FieldOption[]) => void
+  /**
+   * The list again, once somebody has left a picture's description empty (0288). While they type,
+   * an empty box is only on its way to other words, and a host that translates keeps the old ones.
+   */
+  onLeft?: (options: FieldOption[]) => void
   /** A field's choices, or a matrix's rows: the same editor, its own words (0139). */
   list?: 'options' | 'rows'
   /** The language to speak: the panel passes its session's. English when none is given. */
@@ -48,6 +54,7 @@ export function OptionsEditor({
   options,
   list = 'options',
   onChange,
+  onLeft,
   text = ENGLISH,
   pictures = false,
   exclusive = false,
@@ -70,21 +77,22 @@ export function OptionsEditor({
    * in an invalid state — canPublish still says no — but it can be typed in.
    */
   const [draft, setDraft] = useState<FieldOption[]>(() => [...options])
-  const pushed = useRef(JSON.stringify(options))
-
-  useEffect(() => {
-    const incoming = JSON.stringify(options)
-    // Only adopt a change that came from somewhere else — an undo, or another
-    // field being selected. Adopting our own echo would undo the draft.
-    if (incoming !== pushed.current) {
-      pushed.current = incoming
-      setDraft([...options])
-    }
-  }, [options])
+  /*
+   * What is handed over anew is a change from somewhere else — an undo, or another
+   * field being selected — or this editor's own, taken; and then these are the
+   * draft's words, made of what the document holds by now (0288). A refused edit
+   * hands over nothing new, so the draft stands.
+   *
+   * During render, not in an effect: React's own answer to state that follows a prop.
+   */
+  const [given, setGiven] = useState(options)
+  if (given !== options) {
+    setGiven(options)
+    setDraft([...options])
+  }
 
   const commit = (next: FieldOption[]): void => {
     setDraft(next)
-    pushed.current = JSON.stringify(next)
     onChange(next)
   }
 
@@ -145,6 +153,9 @@ export function OptionsEditor({
                     disabled={option.image === undefined}
                     value={typeof option.image?.alt === 'string' ? option.image.alt : ''}
                     onChange={(event) => put(index, withPicture(option, { alt: event.target.value }))}
+                    onBlur={(event) => {
+                      if (leftEmpty(event)) onLeft?.(draft.map((each, at) => (at === index ? withPicture(each, { alt: '' }) : each)))
+                    }}
                   />
                 </>
               ) : null}

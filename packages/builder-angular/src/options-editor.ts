@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { LIST_WORDS, createBuilderText, nextChoice, withFlag, withPicture } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
+import { onceLeftEmpty } from './left-empty.js'
 import type { FieldOption } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
@@ -87,6 +88,7 @@ let nextId = 0
                   [disabled]="option.image === undefined"
                   [value]="altText(option)"
                   (input)="setPicture(at, 'alt', $event)"
+                  (blur)="leavePictureWords(at, $event)"
                 />
               }
               @if (exclusive()) {
@@ -132,6 +134,11 @@ export class FormancyOptionsEditor {
   readonly text = input<BuilderText>(ENGLISH)
   readonly changed = output<FieldOption[]>()
   /**
+   * The list again, once somebody has left a picture's description empty (0288). While they type,
+   * an empty box is only on its way to other words, and a host that translates keeps the old ones.
+   */
+  readonly left = output<FieldOption[]>()
+  /**
    * Whether each choice may carry a picture — `EditableProperty.pictures`, which
    * builder-core decides from the field's type and widget (0126).
    */
@@ -152,18 +159,12 @@ export class FormancyOptionsEditor {
 
   protected readonly headingId = `formancy-options-${String((nextId += 1))}`
 
-  private readonly local = signal<FieldOption[] | null>(null)
-  /** What this editor last sent, so its own echo is not adopted as a change. */
-  private pushed = ''
-
-  protected readonly draft = computed((): FieldOption[] => {
-    const incoming = JSON.stringify(this.options())
-    const held = this.local()
-    // Only adopt a change that came from somewhere else — an undo, or another
-    // field being selected. Adopting our own echo would undo the draft.
-    if (held !== null && incoming === this.pushed) return held
-    return [...this.options()]
-  })
+  /**
+   * The choices the boxes are bound to: the document's, made of what it holds by now, which is
+   * what brings a translated choice's words back to it (0288). An edit it refuses changes none
+   * of them, so no binding is written and a box keeps what somebody is typing.
+   */
+  protected readonly draft = computed((): FieldOption[] => [...this.options()])
 
   constructor() {
     takeHostOutOfLayout()
@@ -194,6 +195,10 @@ export class FormancyOptionsEditor {
   protected setPicture(at: number, part: 'src' | 'alt', event: Event): void {
     const typed = (event.target as HTMLInputElement).value
     this.commit(this.draft().map((option, index) => (index === at ? withPicture(option, part === 'src' ? { src: typed } : { alt: typed }) : option)))
+  }
+
+  protected leavePictureWords(at: number, event: Event): void {
+    onceLeftEmpty(event, () => this.left.emit(this.draft().map((option, index) => (index === at ? withPicture(option, { alt: '' }) : option))))
   }
 
   /** The whole choice, as `withFlag` makes it: unticked, the flag is a key that is gone. */
@@ -235,8 +240,6 @@ export class FormancyOptionsEditor {
   }
 
   private commit(next: FieldOption[]): void {
-    this.local.set(next)
-    this.pushed = JSON.stringify(next)
     this.changed.emit(next)
   }
 }

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { DataGridColumn, FieldDef } from '@formancy/spec'
 import { createBuilderText } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
+import { leftEmpty } from './left-empty.js'
 
 /**
  * The editor for a datagrid's columns.
@@ -32,13 +33,15 @@ export interface ColumnsEditorProps {
   /** The repeater's own children, which are the only things a column may name. */
   children: readonly FieldDef[]
   onChange: (columns: DataGridColumn[]) => void
+  /** The list again, once somebody has left a heading empty: while they type, it is only on its way to other words (0288). */
+  onLeft?: (columns: DataGridColumn[]) => void
   /** The language to speak: the panel passes its session's. English when none is given. */
   text?: BuilderText
 }
 
 const ENGLISH = createBuilderText()
 
-export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: ColumnsEditorProps): ReactElement {
+export function ColumnsEditor({ columns, children, onChange, onLeft, text = ENGLISH }: ColumnsEditorProps): ReactElement {
   const id = useId()
 
   /*
@@ -48,21 +51,22 @@ export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: C
    * purely controlled input snaps back mid-keystroke.
    */
   const [draft, setDraft] = useState<DataGridColumn[]>(() => [...columns])
-  const pushed = useRef(JSON.stringify(columns))
-
-  useEffect(() => {
-    const incoming = JSON.stringify(columns)
-    // Only adopt a change from somewhere else — an undo, or another field being
-    // selected. Adopting our own echo would undo the draft.
-    if (incoming !== pushed.current) {
-      pushed.current = incoming
-      setDraft([...columns])
-    }
-  }, [columns])
+  /*
+   * What is handed over anew is a change from somewhere else — an undo, or another
+   * field being selected — or this editor's own, taken; and then these are the
+   * draft's words, made of what the document holds by now (0288). A refused edit
+   * hands over nothing new, so the draft stands.
+   *
+   * During render, not in an effect: React's own answer to state that follows a prop.
+   */
+  const [given, setGiven] = useState(columns)
+  if (given !== columns) {
+    setGiven(columns)
+    setDraft([...columns])
+  }
 
   const commit = (next: DataGridColumn[]): void => {
     setDraft(next)
-    pushed.current = JSON.stringify(next)
     onChange(next)
   }
 
@@ -90,13 +94,14 @@ export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: C
         // ABSENT property and an empty one are different things in the document:
         // `width` left out means "an even share", `width: 0` is refused outright as
         // a column nobody can see, and `header: ''` would be a heading of nothing
-        // rather than no heading.
-        const next = { ...column, ...patch }
-        const merged: DataGridColumn = { field: next.field }
-        if (next.width !== undefined) merged.width = next.width
-        if (next.align !== undefined) merged.align = next.align
-        if (next.header !== undefined && next.header !== '') merged.header = next.header
-        return merged
+        // rather than no heading. The rest comes along, what a translated column was
+        // made of included (0288).
+        const { width, align, header, ...merged } = { ...column, ...patch }
+        const next: DataGridColumn = merged
+        if (width !== undefined) next.width = width
+        if (align !== undefined) next.align = align
+        if (header !== undefined && header !== '') next.header = header
+        return next
       }),
     )
   }
@@ -174,6 +179,9 @@ export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: C
                 type="text"
                 value={typeof column.header === 'string' ? column.header : ''}
                 onChange={(event) => replace(index, { header: event.target.value })}
+                onBlur={(event) => {
+                  if (leftEmpty(event)) onLeft?.(draft.map((each, at) => (at === index ? withoutHeader(each) : each)))
+                }}
               />
 
               <button
@@ -199,4 +207,10 @@ export function ColumnsEditor({ columns, children, onChange, text = ENGLISH }: C
       )}
     </div>
   )
+}
+
+/** A column with no heading of its own, which is a key that is gone rather than an empty one. */
+function withoutHeader(column: DataGridColumn): DataGridColumn {
+  const { header: _, ...rest } = column
+  return rest
 }

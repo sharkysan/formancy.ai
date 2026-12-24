@@ -147,6 +147,7 @@ export const BUILDER_MESSAGES_DE = {
   'said.cannotUnwrap': '{name} lässt sich nicht auflösen: {reason}',
   'keys.duplicate.what': 'das fokussierte Feld duplizieren',
   'retype.label': 'Art der Frage',
+  'property.language': 'Die Texte hier sind die der eigenen Sprache des Formulars, {locale}. Seine anderen Sprachen behalten, was sie sagen.',
   'said.duplicated': '{name} dupliziert.',
   'said.cannotDuplicate': '{name} lässt sich nicht duplizieren: {reason}',
   'said.retyped': '{name} zu {type} geändert.',

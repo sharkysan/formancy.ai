@@ -4,16 +4,20 @@ import {
   changeFieldType,
   createBuilderText,
   editablePropertiesFor,
+  inWords,
+  languageEdited,
   nameOf,
+  offerFieldWords,
   offersOther,
   paletteEntries,
   retypeTargets,
 } from '@formancy/builder-core'
-import type { BuilderText, PaletteEntry } from '@formancy/builder-core'
+import type { BuilderText, PaletteEntry, Typing } from '@formancy/builder-core'
 import type { FieldType } from '@formancy/spec'
 import type { BuilderSession, DataGridColumn, EditableProperty, FieldDef, FieldOption } from './types.js'
 import { takeHostOutOfLayout } from './host.js'
 import { FormancyColumnsEditor } from './columns-editor.js'
+import { onceLeftEmpty } from './left-empty.js'
 import { FormancyOptionsEditor } from './options-editor.js'
 import { injectBuilderView } from './view.js'
 
@@ -50,6 +54,7 @@ let nextId = 0
         [keepPlace]="property().keepPlace === true"
         [list]="property().list ?? 'options'"
         (changed)="changed.emit($event.length === 0 ? undefined : $event)"
+        (left)="left.emit($event)"
       />
     } @else if (property().kind === 'columns') {
       <!-- A datagrid's columns name this field's own children, so the editor
@@ -60,6 +65,7 @@ let nextId = 0
         [children]="childFields()"
         [text]="text()"
         (changed)="changed.emit($event.length === 0 ? undefined : $event)"
+        (left)="left.emit($event)"
       />
     } @else {
       <div data-formancy-part="property">
@@ -107,6 +113,7 @@ let nextId = 0
               [attr.type]="property().kind === 'number' ? 'number' : 'text'"
               [value]="draft()"
               (input)="onText($event)"
+              (blur)="onLeave($event)"
             />
           }
         }
@@ -128,6 +135,8 @@ export class FormancyProperty {
   /** The session's language, for the two editors that have words of their own. */
   readonly text = input<BuilderText>(createBuilderText())
   readonly changed = output<unknown>()
+  /** The same value, once somebody has left a box of words empty: while typing it is only on its way to others. */
+  readonly left = output<unknown>()
 
   protected readonly id = `formancy-property-${String((nextId += 1))}`
 
@@ -184,6 +193,10 @@ export class FormancyProperty {
     this.changed.emit(next.length === 0 ? undefined : next)
   }
 
+  protected onLeave(event: Event): void {
+    onceLeftEmpty(event, () => this.left.emit(undefined))
+  }
+
   protected onText(event: Event): void {
     const raw = (event.target as HTMLInputElement).value
     const property = this.property()
@@ -235,6 +248,9 @@ export class FormancyProperty {
       <div data-formancy-part="property-panel">
         <h2>{{ heading() }}</h2>
         <p data-formancy-part="property-panel-type">{{ field.type }}</p>
+        @if (language(); as locale) {
+          <p data-formancy-part="property-panel-language">{{ session().text('property.language', { locale }) }}</p>
+        }
         @if (kinds().length > 0) {
           <!-- What kind of question the field asks, among the kinds it may become (0192). -->
           <div data-formancy-part="property">
@@ -248,13 +264,16 @@ export class FormancyProperty {
           </div>
         }
 
-        @for (property of properties(); track property.name) {
+        <!-- By field and property: a control kept for the next field would keep what was typed
+             for this one, and each writes to the field it was drawn for (0288). -->
+        @for (row of rows(); track row.id) {
           <formancy-property
-            [property]="property"
-            [value]="valueOf(property.name)"
+            [property]="row.property"
+            [value]="shown()?.[row.property.name]"
             [childFields]="field.fields ?? []"
             [text]="session().text"
-            (changed)="set(property.name, $event)"
+            (changed)="set(row.keyPath, row.property.name, $event)"
+            (left)="set(row.keyPath, row.property.name, $event, 'left')"
           />
         }
 
@@ -282,6 +301,14 @@ export class FormancyPropertyPanel {
     const field = this.def()
     return field === undefined ? '' : nameOf(this.view().document, field)
   })
+  protected readonly rows = computed(() => {
+    const keyPath = this.keyPath()
+    return this.properties().map((property) => ({ id: `${keyPath.join('.')}/${property.name}`, keyPath, property }))
+  })
+  /** What the field's translated texts say, not the references the document holds (0288). */
+  protected readonly shown = computed(() => inWords(this.view().document, this.def()) as Record<string, unknown> | undefined)
+  /** The language the words here are in, where the form has others that keep theirs (0288). */
+  protected readonly language = computed(() => languageEdited(this.view().document, this.def()))
   protected readonly properties = computed((): EditableProperty[] => {
     const field = this.def()
     return field === undefined ? [] : editablePropertiesFor(field.type, field.widget, this.session().text)
@@ -316,14 +343,7 @@ export class FormancyPropertyPanel {
     changeFieldType(this.session(), this.keyPath(), (event.target as HTMLSelectElement).value as FieldType)
   }
 
-  protected valueOf(name: string): unknown {
-    return (this.def() as unknown as Record<string, unknown> | undefined)?.[name]
-  }
-
-  protected set(name: string, value: unknown): void {
-    // An empty box means "no value", not "the empty string". Writing '' would put
-    // a property into the document the author just cleared, and `minLength: ''`
-    // is not a thing the schema accepts.
-    this.session().setFieldProperty(this.keyPath(), name, value === '' || value === undefined ? undefined : value)
+  protected set(keyPath: readonly string[], name: string, value: unknown, when: Typing = 'typing'): void {
+    offerFieldWords(this.session(), keyPath, name, value, when)
   }
 }

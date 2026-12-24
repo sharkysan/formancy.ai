@@ -388,3 +388,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0285](0285-ci-the-release-and-the-image-run-node-26-and-the-lowest-a-host-may-run-stays.md) | CI, the release and the image run Node 26, and the lowest a host may run stays | accepted |
 | [0286](0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md) | The release signs with a Cosign it names, and stays on 2 until 3 has signed without a key | accepted |
 | [0287](0287-a-pass-of-the-collector-goes-past-a-file-the-store-refuses-and-stops-once-refusals-have-taken-a-minute.md) | A pass of the collector goes past a file the store refuses, and stops once refusals have taken a minute | accepted |
+| [0288](0288-a-translated-text-is-reworded-in-place.md) | A translated text is reworded in place, and its other languages keep their words | accepted |

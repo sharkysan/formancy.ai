@@ -4450,6 +4450,35 @@ the form are the host's: a `submitLabel` is one string, and this repository's ad
 template gallery dropped theirs, or gave it per language, because each had put an English word
 under a German form.
 
+*How it also arose — an author's correction in one language:* the builders' property panels showed
+an empty box for a text held as a reference, and wrote what was typed there over the reference. One
+word typed into *Label* became the label in every language of the form, and the reader of each other
+one was asked that question in the language the author typed. The edit was accepted, nothing named
+the languages it had cost, and the box had looked like one nobody had filled in. The form published
+that way is valid.
+
+*Constraint:* a panel is handed what a reference says in the form's default locale, and words that
+come back change that message and leave the reference, for a field's label, description and
+placeholder, a choice, a matrix's row, a picture's description, a column's heading and an
+arrangement node's. It is decided once, in `packages/builder-core/src/words-in-place.ts`, whose test
+requires for each of them that the reference and the German words are unchanged. An item of a list
+carries what it was made of, so that adding, removing or moving another, or two with one stored
+value, gives none of them another's words; words and structure are one edit, so one the validator
+refuses changes no words; and a text referred to from two places is given a message of its own where
+it is edited, because a panel shows one place. The first version of the change failed each of those
+three, by handing a choice its neighbour's translations, by keeping the words of a refused edit, and
+by rewording the original of a duplicated field, and each has its case. Both builders' panel tests
+type over a label, a choice, a picture's description, a column's heading and a section's, require the
+same, and failed on the old panels
+([0288](../decisions/0288-a-translated-text-is-reworded-in-place.md)).
+
+*Residual:* the other languages then say what the text said before. The panel says that they keep
+their words, and a translation exported before the change is named on its return as made from words
+that have since changed; the Translations tab does not mark one as out of date, and nothing at
+publish does. That a box is not left when its window loses the focus is held by a simulated event,
+not in a browser. A form that was edited in the panel before this change, and published, asks the
+question in one language until its author puts the reference back by hand in the schema.
+
 ### D10. A form is changed by a model and nobody reads what it changed
 
 *How it arises:* a person describes a change in words and a model answers with a whole

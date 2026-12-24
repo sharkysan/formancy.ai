@@ -50,8 +50,8 @@ interface Mounted {
   select(element: Element, value: string): Promise<void>
 }
 
-const mountFor = async (key: string): Promise<Mounted> => {
-  const session = createBuilderSession(schema)
+const mountFor = async (key: string, form: FormSchema = schema): Promise<Mounted> => {
+  const session = createBuilderSession(form)
   const view = await render(FormancyPropertyPanel, {
     componentInputs: { session, keyPath: [key] },
     providers: [provideZonelessChangeDetection()],
@@ -684,5 +684,256 @@ describe('the precision of a time or a date and time (0238)', () => {
     await user.type(screen.getByLabelText('Precision'), '3')
 
     expect(fieldNamed('opens', session)).toMatchObject({ precision: 3, earliest: '08:00:00.000' })
+  })
+})
+
+/** A form in two languages: each of its words is a reference into the catalogue. */
+const inTwoLanguages: FormSchema = {
+  specVersion: '5',
+  id: 'leave',
+  title: 'Leave',
+  model: {
+    fields: [
+      { key: 'name', type: 'text', label: { $t: 'name' }, description: { $t: 'name.help' } },
+      {
+        key: 'kind',
+        type: 'radio',
+        label: { $t: 'kind' },
+        options: [
+          { value: 'holiday', label: { $t: 'kind.holiday' } },
+          { value: 'other', label: { $t: 'kind.other' } },
+        ],
+      },
+    ],
+  },
+  i18n: {
+    defaultLocale: 'en',
+    messages: {
+      en: { name: 'Name', 'name.help': 'As in your passport', kind: 'Kind of leave', 'kind.holiday': 'Holiday', 'kind.other': 'Other' },
+      de: { name: 'Vorname', 'name.help': 'Wie im Pass', kind: 'Abwesenheitsart', 'kind.holiday': 'Ferien', 'kind.other': 'Andere' },
+    },
+  },
+}
+
+/** The React panel's cases, on this one: the decision is builder-core's, the wiring is each builder's own. */
+describe('a translated form in the property panel (0288)', () => {
+  const box = (name: string): HTMLInputElement => screen.getByLabelText<HTMLInputElement>(name)
+  const german = (session: BuilderSession): unknown => session.document().i18n!.messages['de']
+
+  test('shows what a text says rather than an empty box', async () => {
+    await mountFor('name', inTwoLanguages)
+    expect(box('Label').value).toBe('Name')
+    expect(box('Description').value).toBe('As in your passport')
+  })
+
+  test('typing changes that language and keeps the others', async () => {
+    const panel = await mountFor('name', inTwoLanguages)
+
+    await panel.clear(box('Label'))
+    await panel.type(box('Label'), 'Full name')
+
+    expect(box('Label').value).toBe('Full name')
+    expect(fieldNamed('name', panel.session)['label']).toEqual({ $t: 'name' })
+    expect(panel.session.document().i18n!.messages['en']!['name']).toBe('Full name')
+    expect(german(panel.session)).toEqual(inTwoLanguages.i18n!.messages['de'])
+  })
+
+  test('a text emptied and left is gone, and one emptied on the way to others is not', async () => {
+    const panel = await mountFor('name', inTwoLanguages)
+
+    await panel.clear(box('Description'))
+    expect(fieldNamed('name', panel.session)['description']).toEqual({ $t: 'name.help' })
+
+    await panel.click(box('Label'))
+    expect('description' in fieldNamed('name', panel.session)).toBe(false)
+  })
+
+  test('shows and changes a choice’s label the same way, and names its remove button by it', async () => {
+    const panel = await mountFor('kind', inTwoLanguages)
+    const first = (): HTMLInputElement => screen.getAllByLabelText<HTMLInputElement>('Choice label')[0]!
+    expect(first().value).toBe('Holiday')
+    expect(screen.getByRole('button', { name: 'Remove Other' })).toBeTruthy()
+
+    await panel.clear(first())
+    await panel.type(first(), 'Annual leave')
+
+    expect(first().value).toBe('Annual leave')
+    expect(fieldNamed('kind', panel.session)['options']).toEqual(inTwoLanguages.model.fields[1]!.options)
+    expect(german(panel.session)).toEqual(inTwoLanguages.i18n!.messages['de'])
+  })
+
+  test('says which language is being edited, where there is another to keep', async () => {
+    await mountFor('name', inTwoLanguages)
+    expect(screen.getByText('The words here are the form’s own language, en. Its other languages keep what they say.')).toBeTruthy()
+  })
+
+  test('and says nothing of the kind on a form nobody translated', async () => {
+    await mountFor('email')
+    expect(screen.queryByText(/other languages keep/)).toBeNull()
+  })
+})
+
+/** A picture's description and a column's heading: words inside a list, each in a box of its own. */
+const listsInTwoLanguages: FormSchema = {
+  specVersion: '5',
+  id: 'order',
+  title: 'Order',
+  model: {
+    fields: [
+      {
+        key: 'size',
+        type: 'radio',
+        label: 'Size',
+        options: [{ value: 'l', label: 'Large', image: { src: 'https://example.com/l.png', alt: { $t: 'large.alt' } } }],
+      },
+      {
+        key: 'items',
+        type: 'repeater',
+        widget: 'datagrid',
+        label: 'Items',
+        columns: [{ field: 'qty', header: { $t: 'qty' } }],
+        fields: [{ key: 'qty', type: 'number', label: 'Quantity' }],
+      },
+    ],
+  },
+  i18n: { defaultLocale: 'en', messages: { en: { 'large.alt': 'A large box', qty: 'Qty' }, de: { 'large.alt': 'Eine grosse Kiste', qty: 'Anz.' } } },
+}
+
+describe('translated words inside a list (0288)', () => {
+  const cases = [
+    {
+      what: 'a picture’s description',
+      key: 'size',
+      box: 'What the picture shows',
+      id: 'large.alt',
+      held: () => listsInTwoLanguages.model.fields[0]!.options,
+      property: 'options',
+    },
+    {
+      what: 'a column’s heading',
+      key: 'items',
+      box: 'Short heading',
+      id: 'qty',
+      held: () => listsInTwoLanguages.model.fields[1]!.columns,
+      property: 'columns',
+    },
+  ]
+  test.each(cases)('$what is retyped without costing its translation, and taken away once left empty', async ({ key, box, id, held, property }) => {
+    const panel = await mountFor(key, listsInTwoLanguages)
+    const input = (): HTMLInputElement => screen.getByLabelText<HTMLInputElement>(box)
+
+    await panel.clear(input())
+    await panel.type(input(), 'New')
+    expect(fieldNamed(key, panel.session)[property]).toEqual(held())
+    expect(panel.session.document().i18n!.messages['en']![id]).toBe('New')
+    expect(panel.session.document().i18n!.messages['de']).toEqual(listsInTwoLanguages.i18n!.messages['de'])
+
+    await panel.clear(input())
+    expect(fieldNamed(key, panel.session)[property]).toEqual(held())
+    await panel.click(screen.getByLabelText('Label'))
+    expect(JSON.stringify(fieldNamed(key, panel.session)[property])).not.toContain('$t')
+  })
+})
+
+/**
+ * What Chromium does and jsdom does not: a box taken out of the page while it has the focus is
+ * blurred first, still connected and no longer active, which is what leaving it looks like.
+ */
+const blursWhatItRemoves = (): (() => void) => {
+  const { removeChild } = Node.prototype
+  const { remove } = Element.prototype
+  const blur = (gone: Node): void => {
+    if (document.activeElement instanceof HTMLElement && gone.contains(document.activeElement)) document.activeElement.blur()
+  }
+  Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T {
+    blur(child)
+    return removeChild.call(this, child) as T
+  }
+  Element.prototype.remove = function (this: Element): void {
+    blur(this)
+    remove.call(this)
+  }
+  return () => {
+    Node.prototype.removeChild = removeChild
+    Element.prototype.remove = remove
+  }
+}
+
+/** The React panel's cases (0288). */
+describe('a translated form edited in steps the document refuses, or beside another window', () => {
+  /** A matrix needs a row, so removing its last one is refused. */
+  const rated: FormSchema = {
+    specVersion: '5',
+    id: 'rated',
+    title: 'Rated',
+    model: {
+      fields: [
+        {
+          key: 'rate',
+          type: 'matrix',
+          label: 'Rate',
+          rows: [
+            { value: 'food', label: { $t: 'food' } },
+            { value: 'staff', label: { $t: 'staff' } },
+          ],
+          options: [
+            { value: 'good', label: 'Good' },
+            { value: 'bad', label: 'Bad' },
+          ],
+        },
+      ],
+    },
+    i18n: { defaultLocale: 'en', messages: { en: { food: 'Food', staff: 'Staff' }, de: { food: 'Essen', staff: 'Personal' } } },
+  }
+
+  test('an added row starts with words of its own', async () => {
+    const panel = await mountFor('rate', rated)
+
+    await panel.click(screen.getByRole('button', { name: 'Remove Food' }))
+    await panel.click(screen.getByRole('button', { name: 'Remove Staff' }))
+    await panel.click(screen.getByRole('button', { name: 'Add a row' }))
+
+    // The refused removal leaves the row on the screen here, and the new one stands after it.
+    expect(fieldNamed('rate', panel.session)['rows']).toEqual([
+      { value: 'staff', label: { $t: 'staff' } },
+      { value: 'row-2', label: 'New row' },
+    ])
+    expect(panel.session.document().i18n).toEqual(rated.i18n)
+  })
+
+  test('another window taking the focus while a box is empty is not somebody leaving it', async () => {
+    const panel = await mountFor('name', inTwoLanguages)
+    const label = screen.getByLabelText<HTMLInputElement>('Label')
+
+    await panel.clear(label)
+    // What the browser sends: a blur, with the box still the active element.
+    expect(document.activeElement).toBe(label)
+    label.dispatchEvent(new FocusEvent('blur'))
+    await panel.type(label, 'Full name')
+
+    expect(fieldNamed('name', panel.session)['label']).toEqual({ $t: 'name' })
+    expect(panel.session.document().i18n!.messages['de']).toEqual(inTwoLanguages.i18n!.messages['de'])
+  })
+
+  test('a field chosen by the host while a box is empty shows its own words, and neither field loses any', async () => {
+    const twice: FormSchema = { ...inTwoLanguages, model: { fields: [...inTwoLanguages.model.fields, { key: 'again', type: 'text', label: { $t: 'name' } }] } }
+    const session = createBuilderSession(twice)
+    const view = await render(FormancyPropertyPanel, { componentInputs: { session, keyPath: ['name'] }, providers: [provideZonelessChangeDetection()] })
+    await view.fixture.whenStable()
+
+    // By hand: user-event answers the blur of a box it typed in with a render of its own, and the
+    // one below comes in the middle of a render.
+    const label = screen.getByLabelText<HTMLInputElement>('Label')
+    label.focus()
+    label.value = ''
+    label.dispatchEvent(new Event('input', { bubbles: true }))
+    await view.fixture.whenStable()
+    const undo = blursWhatItRemoves()
+    view.fixture.componentRef.setInput('keyPath', ['again'])
+    await view.fixture.whenStable()
+    undo()
+
+    expect(screen.getByLabelText<HTMLInputElement>('Label').value).toBe('Name')
+    expect(session.document()).toEqual(twice)
   })
 })

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
-import { editableLayoutPropertiesFor, layoutNodeAt, layoutPropertyHeading } from '@formancy/builder-core'
+import { editableLayoutPropertiesFor, inWords, languageEdited, layoutNodeAt, layoutPropertyHeading, offerLayoutWords } from '@formancy/builder-core'
+import type { Typing } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
 import type { BuilderSession, EditableProperty, LayoutAddress, LayoutNode } from './types.js'
 import { FormancyProperty } from './property-panel.js'
@@ -28,18 +29,23 @@ import { injectBuilderView } from './view.js'
       <div data-formancy-part="layout-property-panel">
         <h2>{{ heading() }}</h2>
         <p data-formancy-part="property-panel-type">{{ current.kind }}</p>
+        @if (language(); as locale) {
+          <p data-formancy-part="property-panel-language">{{ session().text('property.language', { locale }) }}</p>
+        }
 
         <!-- No "nothing to configure" branch, because there is no such node:
              every layout kind the format defines can span, so the list is never
              empty. properties.test.ts derives that, so a kind added without a
              property fails there rather than reaching a branch nobody could see.
              The React panel carried one and it could never render. -->
-        @for (property of properties(); track property.name) {
+        <!-- By node and property, as the field panel's are, each writing to the node it was drawn for. -->
+        @for (row of rows(); track row.id) {
           <formancy-property
-            [property]="property"
-            [value]="valueOf(property.name)"
+            [property]="row.property"
+            [value]="shown()?.[row.property.name]"
             [text]="session().text"
-            (changed)="set(property.name, $event)"
+            (changed)="set(row.address, row.property.name, $event)"
+            (left)="set(row.address, row.property.name, $event, 'left')"
           />
         }
       </div>
@@ -62,19 +68,21 @@ export class FormancyLayoutPropertyPanel {
     const node = this.node()
     return node === undefined ? '' : layoutPropertyHeading(node.kind, this.session().text)
   })
+  protected readonly rows = computed(() => {
+    const address = this.address()
+    return this.properties().map((property) => ({ id: `${address.layout}/${address.path.join('.')}/${property.name}`, address, property }))
+  })
+  /** What a translated heading says, not the reference the document holds (0288). */
+  protected readonly shown = computed(() => inWords(this.view().document, this.node()) as Record<string, unknown> | undefined)
+  /** The language the words here are in, where the form has others that keep theirs (0288). */
+  protected readonly language = computed(() => languageEdited(this.view().document, this.node()))
   protected readonly properties = computed((): EditableProperty[] => editableLayoutPropertiesFor(this.node()?.kind ?? '', this.session().text))
 
   constructor() {
     takeHostOutOfLayout()
   }
 
-  protected valueOf(name: string): unknown {
-    return (this.node() as unknown as Record<string, unknown> | undefined)?.[name]
-  }
-
-  protected set(name: string, value: unknown): void {
-    // An empty box means "no value", not "the empty string": writing '' would put
-    // a property into the document the author just cleared.
-    this.session().setLayoutNodeProperty(this.address(), name, value === '' || value === undefined ? undefined : value)
+  protected set(address: LayoutAddress, name: string, value: unknown, when: Typing = 'typing'): void {
+    offerLayoutWords(this.session(), address, name, value, when)
   }
 }
