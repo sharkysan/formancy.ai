@@ -394,3 +394,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0291](0291-the-server-serves-the-admin.md) | The server serves the admin, at `/admin/`, unless it is told not to | accepted |
 | [0292](0292-the-room-is-light-and-has-one-accent.md) | The room is light and has one accent, under the names it had | accepted |
 | [0293](0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md) | The server says which answered questions a form no longer asks, in their words | accepted |
+| [0294](0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md) | One match says which field is which, and a draft's answers follow it | accepted |

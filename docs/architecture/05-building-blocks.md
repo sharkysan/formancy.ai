@@ -87,6 +87,7 @@ The data contract, and nothing that evaluates it.
 | `canonical.ts` | Deterministic serialisation. **Throws** rather than dropping undefined, NaN or Infinity ([0010](../decisions/0010-canonical-hash.md)) |
 | `hash.ts` | sha256 over the canonical form, via `@noble/hashes` because the builder hashes in a browser |
 | `diff.ts` | `diffSchemas` over **data paths**, classifying compatible / lossy / breaking ([0015](../decisions/0015-diff-before-server.md)) |
+| `match-fields.ts` | `matchFields`, which field of one version is which of another, for the diff and for a draft's answers alike ([0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)) |
 | `paths.ts` | The single walk of the model that everything else agrees with |
 | `presentation.ts` | Message-reference resolution and layout path checks ([0014](../decisions/0014-presentation-sections.md)); `resolvedLocale`, the catalogue a document is read in, which `resolveText` reads through and the renderers' own words are made in ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)) |
 | `generated/document-validator.js` | The ahead-of-time ajv artefact, stamped with the schema hash so staleness is detectable ([0040](../decisions/0040-no-eval.md)), compiled from a copy of the schema that says the same and is checked in one pass ([0290](../decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md)) |

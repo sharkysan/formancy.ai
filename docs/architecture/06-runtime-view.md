@@ -286,8 +286,8 @@ diffSchemas(draftVersion, currentVersion)
    │
    ├─ compatible ──▶ rebind silently to the current version
    │
-   ├─ lossy      ──▶ rebind, produce a migrationReport, and move data belonging
-   │                 to removed fields into data.__orphaned — NEVER deleted
+   ├─ lossy      ──▶ rebind, produce a migrationReport, and move an answer whose
+   │                 field went, or no longer fits it, to __orphaned — NEVER deleted
    │
    └─ breaking   ──▶ leave the draft read-only against its original version,
                      and offer an explicit "start over"

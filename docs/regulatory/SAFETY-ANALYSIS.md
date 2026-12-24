@@ -1677,6 +1677,25 @@ must be **declared** with `renamedFrom`
 still exists elsewhere in the form is refused, because that is a copy rather
 than a rename.
 
+A draft resumed after such a rename has its answers under the new key, in a group and in each row of a list
+too, and where a page that was open before the rename saved them afterwards. **Until the release after `0.16.2` that
+was untrue in four ways.** A column's answers stayed under its old key, and nothing said so, a declared rename being
+one that loses nothing. A page left open across the rename saved answers no field read. A field renamed again in a later
+version lost the answer of a draft from the version between, because a builder declares the first key a field had. And
+a rename onto the key of a question deleted in the same edit left the deleted one's answer under the renamed one, **an
+answer to another question than the one beside it**. Which field is which is now decided once, by `matchFields`, for
+the diff and the draft alike ([0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)).
+Verified by `packages/server-core/src/draft-migration.test.ts`, which takes each through to the response, and
+failed before.
+
+*Residual, where two versions do not say which field is which:* a field renamed back to its first key says nothing of
+the one in between, and a rename declared by hand from the last key nothing of the first. A draft under the key that is
+not said has its answer kept aside, and its respondent may be told of the question as gone. **A draft from before a
+question was added can have its answer under it**: where a key is taken from a deleted question and given to one that
+came later, the draft knows the key and not the other question. And an open page's save says nothing of its version,
+so an answer it saves is found under its field's present key and the first it had, and under no other (arc42 §11). No screen of the
+builders renames a key; a document written by hand does, or a host that calls `renameField`.
+
 *Residual:* an author who deletes a field and creates a new one with a
 different key has not renamed anything, and the software cannot tell the
 difference from intent. Publishing reports this as a lossy change.
@@ -1797,20 +1816,33 @@ new, and one with an option less, were told to the respondent as no longer on th
 their answer to it kept. Its tests passed on a report made up for them, with nothing in it but
 removals. The server now says which questions the person had answered that the form no longer asks, in
 their words (`questionsSetAside` in `server-core`), and both renderers name those (`questionsToName` in
-`core`), or say that questions may be different where none of them is gone. An answer whose question became
-text on the form or a group moves aside as a removed one's does: the first had been dropped when the
-form was sent, and the second refused it for good. Verified by
-`packages/server-core/src/set-aside.test.ts`, on documents the validator accepts, by *an answer whose
-question became something that asks nothing moves aside as well* in `use-cases.test.ts`, and by both
-renderers' `resume-notice.test`, from what `diffSchemas` reports; the last two failed before
+`core`), or say that questions may be different where none of them is gone. Verified by
+`packages/server-core/src/set-aside.test.ts`, on documents the validator accepts, and by both renderers'
+`resume-notice.test`, from what `diffSchemas` reports, which failed before
 ([0293](../decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
 
+**And until then an answer could be left where the form has no place for it.** Only a removed field's answer moved
+aside. One whose question became text on the form was dropped when the form was sent. One whose question
+became a group, a list, or a field of a type it does not fit had the form refused, for a box that stood empty. A list
+that became a group kept its rows until somebody typed in the group, and lost them then. Each now moves to
+`__orphaned`, the draft's own or its row's, beside what an earlier version left there, where the second of two had
+replaced the first (`migrateDraft` in `server-core`,
+[0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)). Verified by
+`packages/server-core/src/draft-migration.test.ts`: each case is sent, and what the draft held has to be in the
+response.
+
 *Residual, of what is named:* the names are in the default language of the version the question was on, whatever
-the person reads the form in, unless the host gives its own. An untouched default counts as an answer, since it is
-sent as one. A question a rule may hide while keeping its answer is not named, because a draft does not
-say whether the person saw it. Of a file, what is kept and sent is its name: the file itself is no longer held
-(below). And a draft saved from a page still open on the old version, after the new one is published, is
-bound to the new one with nothing reported.
+the person reads the form in, unless the host gives its own. An untouched default counts as an answer, also one on
+a page the person's answers walked past. A question a rule may hide while keeping its answer is not named, because a
+draft does not say whether the person saw it. Of a file, what is kept and sent is its name: the file itself is no
+longer held (below). And a draft saved from a page still open on the old version, after the new one is published,
+is bound to the new one with nothing reported. An answer under its question's first key finds its place (B1); one
+whose question changed its type has the form refused, as every such draft did, and a file under the old key is not
+held (B10).
+
+*Residual, of what is kept aside:* it is sent with the form. What stood on a page a `skip` rule walks past, which a
+response leaves out (A4), is in it once its field is removed or no longer takes it. And an answer to an option that
+was withdrawn stays with its question, which refuses it until the person chooses again.
 
 *Constraint, added with 0263:* the report goes out with the resume that writes
 the rebind, and with no other, so nothing that can fail is asked after the write:
@@ -1825,8 +1857,8 @@ asked after the write, and *asks before the rebind is written* in
 its last save, thirty days unless the deployment sets another, where until 0271 it
 was indefinitely — which is a data-retention question a deployment must answer. A
 file an orphaned answer names is no longer held: its field is gone, and the
-collector removes it a day after the rebind, so a republish that brings the field
-back brings back an answer whose file is gone. A resume whose reply is lost after the rebind
+collector removes it a day after the rebind. A republish that brings the field
+back does not bring the answer back: it stays in `__orphaned`. A resume whose reply is lost after the rebind
 is written — a connection dropped on the way back — leaves the draft current and
 its report unsaid: the next resume has nothing to report. And **a library cannot make a host render the
 notice**: resuming a draft is the host's call, because the host holds the

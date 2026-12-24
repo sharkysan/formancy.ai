@@ -10,7 +10,7 @@ import type { DraftRecord, FormAccess } from './ports.js'
 import { namedFileIds } from './uploads.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
-import { pathsSetAside, questionsSetAside } from './set-aside.js'
+import { migrateDraft } from './draft-migration.js'
 import type { QuestionSetAside } from './set-aside.js'
 
 /**
@@ -325,9 +325,8 @@ export type ResumeOutcome =
  * every draft.
  *
  * diffSchemas drives the decision: `compatible` rebinds silently, `lossy`
- * rebinds with a report — declared renames carry their value to the new key,
- * removed fields move their value into `__orphaned` rather than deleting it, as does one turned into
- * something that keeps no answer —
+ * rebinds with a report — `migrateDraft` carries each answer to where its question
+ * is now, and keeps one with no place left under `__orphaned` rather than deleting it —
  * and `breaking` refuses to rebind at all. A successful rebind is persisted,
  * so the migration runs once, not on every resume.
  *
@@ -362,7 +361,8 @@ export async function resumeDraft(
       version: current.version,
       schema: current.schema,
       schemaHash: current.schemaHash,
-      data: draft.data,
+      // Bound to this version, and maybe saved by a page still open on an earlier one, under its keys.
+      data: migrateDraft(current.schema, current.schema, draft.data).data,
       submissionToken: sendWith,
       ...(roles === undefined ? {} : { roles }),
     }
@@ -391,7 +391,7 @@ export async function resumeDraft(
 
   // Before the write: a failure here leaves the draft as it was, for a resume that reports the change.
   const roles = await rolesFor(current, input.senderRoles)
-  const migrated = migrateDraftData(draft.data, current.schema, pathsSetAside(draftVersion.schema, current.schema, changes))
+  const { data: migrated, setAside } = migrateDraft(draftVersion.schema, current.schema, draft.data)
 
   // The rebind is the server's write, not the respondent's save: it keeps the draft's expiry, and
   // holds what the migrated answers name — a file whose field was removed moves to `__orphaned`,
@@ -404,7 +404,7 @@ export async function resumeDraft(
     schema: current.schema,
     schemaHash: current.schemaHash,
     data: migrated,
-    ...(severity === 'lossy' ? { migration: { severity, changes, setAside: questionsSetAside(draftVersion.schema, current.schema, draft.data) } } : {}),
+    ...(severity === 'lossy' ? { migration: { severity, changes, setAside } } : {}),
     submissionToken: sendWith,
     ...(roles === undefined ? {} : { roles }),
   }
@@ -413,70 +413,6 @@ export async function resumeDraft(
 const SEVERITY_RANK = { compatible: 0, lossy: 1, breaking: 2 } as const
 
 const FORMULA_STARTERS = new Set(['=', '+', '-', '@', String.fromCharCode(9), String.fromCharCode(13)])
-
-function migrateDraftData(data: unknown, currentSchema: FormSchema, setAside: readonly string[]): unknown {
-  if (data === null || typeof data !== 'object' || Array.isArray(data)) return data
-  const migrated: Record<string, unknown> = structuredCloneJson(data as Record<string, unknown>)
-
-  // Declared renames first: the value follows the field to its new key.
-  applyRenames(currentSchema.model.fields, migrated)
-
-  // Then removals: the value moves aside instead of vanishing. Only top-level
-  // and group paths move; row members stay inside their (possibly orphaned)
-  // repeater value, which travels as a whole.
-  const orphaned: Record<string, unknown> = {}
-  for (const dataPath of setAside) {
-    if (dataPath.includes('[]')) continue
-    const value = takeAtDottedPath(migrated, dataPath)
-    if (value !== undefined) orphaned[dataPath] = value
-  }
-  if (Object.keys(orphaned).length > 0) {
-    migrated['__orphaned'] = {
-      ...(migrated['__orphaned'] as Record<string, unknown> | undefined),
-      ...orphaned,
-    }
-  }
-  return migrated
-}
-
-function applyRenames(fields: FormSchema['model']['fields'], data: Record<string, unknown>): void {
-  for (const field of fields) {
-    if (field.type === 'page') {
-      applyRenames(field.fields ?? [], data)
-      continue
-    }
-    // What the draft holds as its own, not `in`: every object answers `constructor`, so a
-    // rename to it was never applied and one from it moved `function Object` (0185).
-    if (field.renamedFrom !== undefined && !Object.hasOwn(data, field.key) && Object.hasOwn(data, field.renamedFrom)) {
-      data[field.key] = data[field.renamedFrom]
-      delete data[field.renamedFrom]
-    }
-    const held = getAt(data, [field.key])
-    if (field.type === 'group' && typeof held === 'object' && held !== null) {
-      applyRenames(field.fields ?? [], held as Record<string, unknown>)
-    }
-  }
-}
-
-/** Remove and return the value at a dotted path, pruning nothing else — what the draft
- *  holds there as its own, never what every object inherits. */
-function takeAtDottedPath(data: Record<string, unknown>, dottedPath: string): unknown {
-  const segments = dottedPath.split('.')
-  const parent = getAt(data, segments.slice(0, -1))
-  const last = segments[segments.length - 1]!
-  if (parent === null || typeof parent !== 'object' || Array.isArray(parent) || !Object.hasOwn(parent, last)) {
-    return undefined
-  }
-  const value = (parent as Record<string, unknown>)[last]
-  delete (parent as Record<string, unknown>)[last]
-  return value
-}
-
-/** JSON-safe deep clone: draft data is JSON by construction, and this package
- *  runs without structuredClone in its lib on purpose. */
-function structuredCloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
-}
 
 export interface ListedForm {
   path: string

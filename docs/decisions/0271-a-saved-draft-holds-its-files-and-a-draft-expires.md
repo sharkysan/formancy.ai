@@ -198,7 +198,7 @@ each in the order of its own plan, as two claims do (0270) — the files a save 
 those it stamps, since a claim's write changes `submission_id`, which a unique index reads, and so
 waits even for `FOR KEY SHARE`. A lossy rebind moves an answer whose field was removed to
 `__orphaned`, which no file field reads, so its file is released and collected a day later; a
-republish that brings the field back brings back an answer whose file is gone. A draft deleted by an
+republish that brings the field back does not bring back the answer, which stays in `__orphaned`. A draft deleted by an
 operator's `DELETE` takes its holds by the foreign key's cascade, unstamped. The key still has no
 expiry of its own, and the lifetime bounds only what it reads: a save is accepted under it whether
 or not a draft is kept, so a leaked key writes at any time — over the draft, and after it expired as

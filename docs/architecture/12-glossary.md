@@ -17,7 +17,7 @@ reasonably misread.
 | **Layout** | A named arrangement of an existing model, placing fields by data path. Optional ([0014](../decisions/0014-presentation-sections.md)) |
 | **Message reference** | `{ "$t": "some.id" }` in place of literal text, resolved against the `i18n` catalogues |
 | **Model** | The part of a document that says what is collected and under what names. Distinct from words and arrangement |
-| **Orphaned data** | Answers whose field no longer exists, moved to `data.__orphaned` on draft migration and **never deleted** ([0027](../decisions/0027-lazy-draft-migration.md)) |
+| **Orphaned data** | Answers whose field no longer exists, or has a type they do not fit, moved on draft migration to `data.__orphaned`, or to the `__orphaned` of their row in a list, and **never deleted** by it ([0027](../decisions/0027-lazy-draft-migration.md), [0294](../decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)) |
 | **Prop getters** | Serialisable objects carrying every id and ARIA attribute, computed centrally ([0021](../decisions/0021-engine-owns-aria.md)) |
 | **Repeater** | A field that holds rows of a template. Contributes an indexed path segment; rows carry a stable generated id so renderers never key by index |
 | **Replay** | Rebuilding the engine from the exact version the client used and re-evaluating everything server-side ([0030](../decisions/0030-never-trust-client-state.md)) |

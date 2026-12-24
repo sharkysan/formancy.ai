@@ -21,7 +21,8 @@ import { compareRules } from './diff-rules.js'
  * A key that changes without a declared `renamedFrom` is reported as a removal
  * plus an addition rather than guessed at — guessing wrong silently moves one
  * field's data into another. A declared rename translates the data paths of
- * everything beneath it, so renaming a group carries its children along.
+ * everything beneath it, so renaming a group carries its children along. Which
+ * field is which is `matchFields`' to say, for this and for a draft's answers.
  *
  * ## Two questions, not one
  *
@@ -73,7 +74,7 @@ export function diffSchemas(before: FormSchema, after: FormSchema): Change[] {
   changes.push(...compareNaming(before, after))
   const fields = compareFields(before, after)
   changes.push(...fields.changes)
-  changes.push(...compareRules(before.logic?.rules ?? [], after.logic?.rules ?? [], fields.renamed))
+  changes.push(...compareRules(before.logic?.rules ?? [], after.logic?.rules ?? [], fields))
   changes.push(...compareText(before, after))
   changes.push(...compareLayouts(before, after))
   changes.push(...unexplainedAreas(before, after))

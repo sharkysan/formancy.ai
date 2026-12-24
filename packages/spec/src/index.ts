@@ -3,6 +3,8 @@ export { DECLINE_KEY, authoringBriefing, authoringFacts } from './authoring.js'
 export type { AuthoringFacts } from './authoring.js'
 export { schemaHash } from './hash.js'
 export { diffSchemas } from './diff.js'
+export { matchFields } from './match-fields.js'
+export type { FieldMatch } from './match-fields.js'
 export {
   CONTAINER_FIELD_TYPES,
   CURRENT_SPEC_VERSION,

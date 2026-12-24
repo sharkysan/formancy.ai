@@ -24,13 +24,16 @@ import type { LogicRule } from './rules.js'
  * be called harmless without evaluating the rule against the data, which is
  * the engine's job and not this function's.
  */
-export function compareRules(previous: readonly LogicRule[], next: readonly LogicRule[], renamed: ReadonlyMap<string, string>): Change[] {
+export function compareRules(
+  previous: readonly LogicRule[],
+  next: readonly LogicRule[],
+  { renamed, gone }: { readonly renamed: ReadonlyMap<string, string>; readonly gone: ReadonlySet<string> },
+): Change[] {
   const identity = (rule: LogicRule): string =>
     `${rule.target}|${rule.kind}${rule.code === undefined ? '' : `|${rule.code}`}${rule.option === undefined ? '' : `|${rule.option}`}`
   // An offered rule's option is in its path and its sentence too: the builders' prompt panes list a
   // diff's changes by kind and path, and two rules on one field are otherwise one line (0262). The
-  // path is a key to show and to list by, never read back, so an option with a dot in it is no harm:
-  // the one reader that parses a change's path, server-core's draft migration, reads `field.removed`.
+  // path is a key to show and to list by, never read back, so an option with a dot in it is no harm.
   const pathOf = (rule: LogicRule): string => `logic.rules.${rule.target}.${rule.kind}${rule.option === undefined ? '' : `.${rule.option}`}`
   const named = (rule: LogicRule): string => `${rule.kind} rule${rule.option === undefined ? '' : ` for the option "${rule.option}"`}`
   // The rule `expressions/src/check.ts` reads a kind with too; spec sits below that package (0008).
@@ -45,7 +48,8 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
    * something else now" — and the promise that a declared rename is
    * compatible would hold for the fields and break on their logic.
    */
-  const translated = previous.map((rule) => repath(rule, renamed))
+  const [removed, kept] = [true, false].map((went) => previous.filter(({ target }) => gone.has(target) === went)) as [LogicRule[], LogicRule[]]
+  const translated = kept.map((rule) => repath(rule, renamed))
 
   const was = new Map(translated.map((rule) => [identity(rule), rule]))
   const now = new Map(next.map((rule) => [identity(rule), rule]))
@@ -72,8 +76,8 @@ export function compareRules(previous: readonly LogicRule[], next: readonly Logi
     }
   }
 
-  for (const [id, rule] of was) {
-    if (now.has(id)) continue
+  // With its field, whatever has the key now: a rule on the renamed field that took it is another rule.
+  for (const rule of [...removed, ...[...was].flatMap(([id, rule]) => (now.has(id) ? [] : [rule]))]) {
     changes.push({
       severity: 'lossy',
       kind: 'rule.removed',
