@@ -1,5 +1,5 @@
 import { ANSWER_KINDS, resolveText } from '@formancy/spec'
-import type { Change, FieldDef, FormSchema } from '@formancy/spec'
+import type { FieldDef, FieldMatch, FormSchema } from '@formancy/spec'
 
 /** A question that is no longer on the form, and that the draft had answered. */
 export interface QuestionSetAside {
@@ -9,39 +9,40 @@ export interface QuestionSetAside {
   readonly label: string
 }
 
+/** A field that is no longer on the form, or asks nothing there, and what the draft held for it. */
+export interface Gone {
+  readonly field: FieldDef
+  readonly path: string
+  readonly value: unknown
+}
+
 /** A field that asks something of the person, where it stands. A hidden one is given its value by the host. */
 interface Question {
   readonly field: FieldDef
   readonly path: string
   readonly label: string
-  /** Where its answers are: the one object it stands in, or each row of a list. */
-  readonly holders: readonly unknown[]
+  /** The groups and the list it stands in, and itself. */
+  readonly line: ReadonlyArray<{ readonly field: FieldDef; readonly path: string }>
 }
 
-function* questionsOf(schema: FormSchema, data?: unknown): Generator<Question> {
-  function* walk(fields: readonly FieldDef[], path: string, label: string, holders: readonly unknown[]): Generator<Question> {
-    for (const field of fields) {
-      const { shape } = ANSWER_KINDS[field.type]
-      if (shape === 'page') {
-        yield* walk(field.fields ?? [], path, label, holders)
-        continue
-      }
-      if (shape === 'nothing' || field.type === 'hidden') continue
-      const at = path + field.key
+/** Whether a field asks a question of its own. A group and a list only hold those that do. */
+export function asks(field: FieldDef): boolean {
+  const { shape } = ANSWER_KINDS[field.type]
+  return field.type !== 'hidden' && shape !== 'nothing' && shape !== 'page' && shape !== 'group' && shape !== 'rows'
+}
+
+function questionsOf(schema: FormSchema): Question[] {
+  const walk = (fields: readonly FieldDef[], scope: string, label: string, above: Question['line']): Question[] =>
+    fields.flatMap((field) => {
+      if (field.type === 'page') return walk(field.fields ?? [], scope, label, above)
+      const path = scope + field.key
       const said = label + (resolveText(schema, field.label, schema.i18n?.defaultLocale ?? '') ?? field.key)
-      const inside = holders.map((holder) => ownValue(holder, field.key))
-      if (shape === 'group') yield* walk(field.fields ?? [], `${at}.`, `${said} › `, inside)
-      else if (shape === 'rows')
-        yield* walk(
-          field.fields ?? [],
-          `${at}[].`,
-          `${said} › `,
-          inside.flatMap((rows) => (Array.isArray(rows) ? (rows as unknown[]) : [])),
-        )
-      else yield { field, path: at, label: said, holders }
-    }
-  }
-  yield* walk(schema.model.fields, '', '', [data])
+      const line = [...above, { field, path }]
+      return asks(field)
+        ? [{ field, path, label: said, line }]
+        : walk(field.fields ?? [], field.type === 'repeater' ? `${path}[].` : `${path}.`, `${said} › `, line)
+    })
+  return walk(schema.model.fields, '', '', [])
 }
 
 /**
@@ -51,68 +52,49 @@ function* questionsOf(schema: FormSchema, data?: unknown): Generator<Question> {
  * the version that had it is not sent. A diff says every change, a new question and a reworded one
  * among them, and says a removal for what held no answer, so it is no list to read to a respondent.
  *
- * The form still asks a question that moved: a key is one question's in a document, so it is found by
- * its key wherever it stands, or by the key it says it was renamed from.
+ * A question that moved into a group, or out of one, comes back empty and is on the form: a new
+ * question under the key of one that went, or under the first it had, is taken for it, and neither is named.
  *
- * And only what the person answered. Not what a computed rule wrote, and not a question a rule may
+ * And only what the person answered is. Not what a computed rule wrote, and not a question a rule may
  * hide while its answer is kept, for whether they ever saw it is nothing a draft says.
  */
-export function questionsSetAside(before: FormSchema, after: FormSchema, data: unknown): QuestionSetAside[] {
-  const asked = new Set([...questionsOf(after)].flatMap(({ field }) => [field.key, ...(field.renamedFrom === undefined ? [] : [field.renamedFrom])]))
-  const targets = (kind: string): string[] => (before.logic?.rules ?? []).flatMap((rule) => (rule.kind === kind ? [rule.target] : []))
+export function questionsSetAside(before: FormSchema, after: FormSchema, matches: readonly FieldMatch[], gone: readonly Gone[]): QuestionSetAside[] {
+  const answered = new Set(gone.flatMap(({ field, path, value }) => answersIn(field, path, value)))
+  const same = new Set(matches.flatMap(questionsMatched))
+  const moved = new Set(questionsOf(after).flatMap(({ field }) => (same.has(field) ? [] : [field.key, field.renamedFrom])))
+
+  const targets = (kind: string): Set<string> => new Set((before.logic?.rules ?? []).flatMap((rule) => (rule.kind === kind ? [rule.target] : [])))
   const computed = targets('computed')
   const hideable = targets('visible')
+  // A rule clears what it hides, whole, unless the field it is on says to keep it.
+  const theirs = ({ line }: Question): boolean => !line.some(({ field, path }) => computed.has(path) || (hideable.has(path) && field.clearOnHide === false))
 
-  return [...questionsOf(before, data)]
-    .filter(({ field }) => !asked.has(field.key))
-    .filter(({ path }) => !computed.some((target) => within(path, target)))
-    .filter(({ field, path }) => field.clearOnHide !== false || !hideable.some((target) => within(path, target)))
-    .filter(({ field, holders }) => holders.some((holder) => isAnswer(ownValue(holder, field.key))))
+  return questionsOf(before)
+    .filter((question) => answered.has(question.path) && theirs(question))
+    .filter(({ field }) => !moved.has(field.key) && (field.renamedFrom === undefined || !moved.has(field.renamedFrom)))
     .map(({ path, label }) => ({ path, label }))
 }
 
-/**
- * The paths whose answers have nowhere to stand in the current version, and move aside.
- *
- * What was removed, and a question whose key now names something that keeps no such answer: text on the
- * form, whose answer was dropped when the form was sent, or a group or a list of other questions, which
- * refused it for good with nothing on the page to put right.
- */
-export function pathsSetAside(before: FormSchema, after: FormSchema, changes: readonly Change[]): string[] {
-  const questions = new Set([...questionsOf(before)].map(({ path }) => path))
-  const still = new Set([...questionsOf(after)].map(({ path }) => path))
-  const hidden = hiddenPaths(after)
-  return changes.flatMap(({ kind, path }) => {
-    const at = path.replace(/^model\.fields\./, '')
-    if (kind === 'field.removed') return [at]
-    return kind === 'field.typeChanged' && questions.has(at) && !still.has(at) && !hidden.has(at) ? [at] : []
-  })
+/** The current version's side of each question that is a question in both. */
+function questionsMatched({ before, after, within }: FieldMatch): FieldDef[] {
+  return [...(before !== undefined && after !== undefined && asks(before) && asks(after) ? [after] : []), ...within.flatMap(questionsMatched)]
 }
 
-/** Where a hidden field is: it asks nothing and keeps what it holds, so its answer stays where it is. */
-function hiddenPaths(schema: FormSchema): Set<string> {
-  const found = new Set<string>()
-  const walk = (fields: readonly FieldDef[], path: string): void => {
-    for (const field of fields) {
-      const at = path + field.key
-      if (field.type === 'hidden') found.add(at)
-      walk(field.fields ?? [], field.type === 'page' ? path : field.type === 'repeater' ? `${at}[].` : `${at}.`)
-    }
-  }
-  walk(schema.model.fields, '')
-  return found
+/** The paths of the questions answered in what the draft held for a field, those of every row of a list among them. */
+function answersIn(field: FieldDef, path: string, value: unknown): string[] {
+  if (asks(field)) return isAnswer(value) ? [path] : []
+  const rows: readonly unknown[] = field.type === 'repeater' && Array.isArray(value) ? value : [value]
+  const scope = field.type === 'repeater' ? `${path}[].` : `${path}.`
+  return rows.flatMap((row) => (field.fields ?? []).flatMap((child) => answersIn(child, scope + child.key, ownValue(row, child.key))))
 }
 
-/** Whether a rule on `target` is on this path: on the field, or on the group or the list it stands in. */
-function within(path: string, target: string): boolean {
-  return path === target || path.startsWith(`${target}.`) || path.startsWith(`${target}[]`)
-}
-
-/** What the draft holds there as its own, never what every object inherits (0185). */
+/** What an object holds there as its own, never what every object inherits (0185). */
 function ownValue(holder: unknown, key: string): unknown {
-  return holder !== null && typeof holder === 'object' && !Array.isArray(holder) && Object.hasOwn(holder, key)
-    ? (holder as Record<string, unknown>)[key]
-    : undefined
+  return isRecord(holder) && Object.hasOwn(holder, key) ? holder[key] : undefined
+}
+
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 /**

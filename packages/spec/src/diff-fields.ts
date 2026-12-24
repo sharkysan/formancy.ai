@@ -1,4 +1,6 @@
 import { canonicalize, same } from './canonical.js'
+import { matchFields } from './match-fields.js'
+import type { FieldMatch } from './match-fields.js'
 import type { Change, FieldDef, FieldOption, FormSchema } from './types.js'
 
 /**
@@ -16,94 +18,88 @@ import type { Change, FieldDef, FieldOption, FormSchema } from './types.js'
  *
  * The map is not a by-product. A rename rewrites the expressions that
  * referenced the old path, so `compareRules` needs it to tell an expression
- * that followed a field from one that changed its mind.
+ * that followed a field from one that changed its mind. And it needs the paths that
+ * went, since a renamed field may have the key of a deleted one.
  */
-export function compareFields(before: FormSchema, after: FormSchema): { changes: Change[]; renamed: ReadonlyMap<string, string> } {
+export function compareFields(before: FormSchema, after: FormSchema): { changes: Change[]; renamed: ReadonlyMap<string, string>; gone: ReadonlySet<string> } {
   const changes: Change[] = []
   const renamed = new Map<string, string>()
+  const gone = new Set<string>()
 
-  const beforeByPath = new Map<string, FlatField>()
-  flatten(before.model.fields, '', '', beforeByPath)
-  const afterByPath = new Map<string, FlatField>()
-  flatten(after.model.fields, '', '', afterByPath)
-
-  /** Before-side data paths claimed by a match, so they are not also removals. */
-  const consumed = new Set<string>()
-
-  for (const entry of afterByPath.values()) {
-    const ownBefore = entry.beforeScope + entry.def.key
-    const renameSource = entry.def.renamedFrom === undefined ? undefined : entry.beforeScope + entry.def.renamedFrom
-    const path = `model.fields.${entry.dataPath}`
-
-    if (renameSource !== undefined && beforeByPath.has(renameSource) && !beforeByPath.has(ownBefore) && !consumed.has(renameSource)) {
-      consumed.add(renameSource)
-      renamed.set(renameSource, entry.dataPath)
+  const added = (fields: readonly FieldDef[], scope: string): void => {
+    for (const { path, def } of everyField(fields, scope)) {
       changes.push({
-        severity: 'compatible',
-        kind: 'field.renamed',
-        path,
-        detail: `Renamed from "${entry.def.renamedFrom}". Existing data maps across.`,
+        severity: def.required === true ? 'lossy' : 'compatible',
+        kind: 'field.added',
+        path: `model.fields.${path}`,
+        detail: def.required === true ? `Added as required. Existing submissions have no value for it and are now invalid.` : `Added as optional.`,
       })
-      changes.push(...comparePair(beforeByPath.get(renameSource)!.def, entry.def, path))
-      continue
     }
-
-    const previous = beforeByPath.get(ownBefore)
-    if (previous !== undefined && !consumed.has(ownBefore)) {
-      consumed.add(ownBefore)
-      changes.push(...comparePair(previous.def, entry.def, path))
-      continue
+  }
+  const removed = (fields: readonly FieldDef[], scope: string): void => {
+    for (const { path } of everyField(fields, scope)) {
+      gone.add(path)
+      changes.push({
+        severity: 'lossy',
+        kind: 'field.removed',
+        path: `model.fields.${path}`,
+        detail: `Removed. Existing values move to the submission's orphaned data and are not deleted.`,
+      })
     }
-
-    changes.push({
-      severity: entry.def.required === true ? 'lossy' : 'compatible',
-      kind: 'field.added',
-      path,
-      detail: entry.def.required === true ? `Added as required. Existing submissions have no value for it and are now invalid.` : `Added as optional.`,
-    })
   }
 
-  for (const entry of beforeByPath.values()) {
-    if (consumed.has(entry.dataPath)) continue
-    changes.push({
-      severity: 'lossy',
-      kind: 'field.removed',
-      path: `model.fields.${entry.dataPath}`,
-      detail: `Removed. Existing values move to the submission's orphaned data and are not deleted.`,
-    })
+  const compare = (matches: readonly FieldMatch[], scope: string, beforeScope: string): void => {
+    for (const { before: previous, after: next, within } of matches) {
+      if (next === undefined) {
+        if (previous !== undefined) removed([previous], beforeScope)
+        continue
+      }
+      if (previous === undefined) {
+        added([next], scope)
+        continue
+      }
+
+      const path = scope + next.key
+      const beforePath = beforeScope + previous.key
+      if (previous.key !== next.key) {
+        renamed.set(beforePath, path)
+        changes.push({
+          severity: 'compatible',
+          kind: 'field.renamed',
+          path: `model.fields.${path}`,
+          detail: `Renamed from "${previous.key}". Existing data maps across.`,
+        })
+      }
+      changes.push(...comparePair(previous, next, `model.fields.${path}`))
+
+      if (previous.type === next.type) {
+        compare(within, scopeIn(next, path), scopeIn(previous, beforePath))
+      } else {
+        removed(previous.fields ?? [], scopeIn(previous, beforePath))
+        added(next.fields ?? [], scopeIn(next, path))
+      }
+    }
   }
+  compare(matchFields(before.model.fields, after.model.fields), '', '')
 
-  return { changes, renamed }
+  return { changes, renamed, gone }
 }
 
-interface FlatField {
-  /** Data path in this schema, e.g. `g.child` or `items[].name`. */
-  dataPath: string
-  /**
-   * The scope this field's parent had in the PREVIOUS schema, translating the
-   * declared rename of every ancestor. Identity lookups against the before
-   * map go through this, which is what lets a renamed group keep its children.
-   */
-  beforeScope: string
-  def: FieldDef
+/** The data path a field's own fields start with, `g.` in a group and `items[].` in a repeater. */
+function scopeIn(field: FieldDef, path: string): string {
+  return field.type === 'repeater' ? `${path}[].` : `${path}.`
 }
 
-function flatten(defs: readonly FieldDef[], scope: string, beforeScope: string, out: Map<string, FlatField>): void {
-  for (const def of defs) {
-    // Pages hold no data, so they contribute no identity of their own.
+/** Each field with its data path, a group or a repeater before what stands in it. A page holds no data and is none. */
+function* everyField(fields: readonly FieldDef[], scope: string): Generator<{ path: string; def: FieldDef }> {
+  for (const def of fields) {
     if (def.type === 'page') {
-      flatten(def.fields ?? [], scope, beforeScope, out)
+      yield* everyField(def.fields ?? [], scope)
       continue
     }
-
-    const dataPath = scope + def.key
-    out.set(dataPath, { dataPath, beforeScope, def })
-
-    if (def.type === 'group' || def.type === 'repeater') {
-      const marker = def.type === 'repeater' ? '[].' : '.'
-      const childBeforeScope = beforeScope + (def.renamedFrom ?? def.key) + marker
-      flatten(def.fields ?? [], dataPath + marker, childBeforeScope, out)
-    }
+    const path = scope + def.key
+    yield { path, def }
+    yield* everyField(def.fields ?? [], scopeIn(def, path))
   }
 }
 

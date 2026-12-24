@@ -5,8 +5,7 @@
 - **Extends:** [0027](0027-lazy-draft-migration.md), whose report of a rebind this adds to
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/set-aside.test.ts` — which questions are told, and which are not, over
-  documents the validator accepts. *an answer whose question became something that asks nothing moves aside as well*
-  in `use-cases.test.ts`. `resume-notice.test` in both renderers — what the notice names, from what `diffSchemas`
+  documents the validator accepts. `resume-notice.test` in both renderers — what the notice names, from what `diffSchemas`
   reports, which failed on the notices before.
 
 ## Context
@@ -32,8 +31,7 @@ says of both that something was removed.
 **Only what the person answered is named.** Not what a rule computed, nor a question a rule may hide while its
 answer is kept.
 
-**An answer whose question became text on the form, or a group, moves aside** as a removed question's does. Where it
-stood it was dropped with the first and refused with the second.
+**What becomes of the answers themselves** is [0294](0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)'s.
 
 ## Consequences
 

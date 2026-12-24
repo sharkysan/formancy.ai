@@ -267,6 +267,81 @@ describe('diffSchemas inside containers', () => {
     expect(changes.some((c) => c.kind === 'field.removed')).toBe(false)
   })
 
+  // A builder declares the first key a field had, so what stands between has neither.
+  test('a field renamed twice, declared from its first key, is one field all along', () => {
+    const named = (key: string, more: object = {}) => revise((d) => void (d.model.fields[1] = { key, type: 'textarea', ...more }))
+    const [first, second, third] = [named('message'), named('body', { renamedFrom: 'message' }), named('note', { renamedFrom: 'message' })]
+    expect(only(diffSchemas(first, third))).toMatchObject({ kind: 'field.renamed', path: 'model.fields.note' })
+    expect(only(diffSchemas(second, third))).toMatchObject({
+      kind: 'field.renamed',
+      path: 'model.fields.note',
+      detail: expect.stringContaining('"body"') as string,
+    })
+    // While the one in between is still there, the other that names their first key is new.
+    const beside = revise((d) => void d.model.fields.splice(1, 1, { key: 'note', type: 'textarea', renamedFrom: 'message' }, { key: 'body', type: 'textarea' }))
+    expect(only(diffSchemas(second, beside))).toMatchObject({ kind: 'field.added', path: 'model.fields.note' })
+  })
+
+  // It was read as the deleted field going on, and the renamed one as the one that went.
+  test('a rename onto the key of a deleted field is a rename, and the deleted one is what went', () => {
+    const after = revise((d) => {
+      d.model.fields = [{ ...d.model.fields[1]!, key: d.model.fields[0]!.key, renamedFrom: 'message' }]
+    })
+    const was = base.model.fields[0]!.key
+    expect(diffSchemas(base, after)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'field.renamed', path: `model.fields.${was}` }),
+        expect.objectContaining({ kind: 'field.removed', path: `model.fields.${was}`, severity: 'lossy' }),
+      ]) as unknown,
+    )
+  })
+
+  // `b` went on as `f`, and `b` and `f` both had what was answered to it.
+  test('a field is one of the next version at most', () => {
+    const keyed = (...fields: Array<[string, string?]>) =>
+      revise((d) => void (d.model.fields = fields.map(([key, renamedFrom]) => ({ key, type: 'text', ...(renamedFrom === undefined ? {} : { renamedFrom }) }))))
+    const shifted = diffSchemas(keyed(['d', 'a'], ['b', 'c']), keyed(['d'], ['b', 'a'], ['f', 'c']))
+    expect(shifted.map(({ kind, path }) => `${kind} ${path}`)).toEqual(['field.added model.fields.b', 'field.renamed model.fields.f'])
+    const twoOnTheWay = diffSchemas(keyed(['b', 'x'], ['e', 'y']), keyed(['c', 'x'], ['b', 'y']))
+    expect(twoOnTheWay.map(({ kind, detail }) => `${kind} ${detail.split('.')[0]!}`)).toEqual([
+      'field.renamed Renamed from "e"',
+      'field.renamed Renamed from "b"',
+    ])
+    const claimedTwice = diffSchemas(keyed(['c', 'd'], ['f', 'b']), keyed(['a', 'd'], ['b', 'c']))
+    expect(claimedTwice.map(({ kind, path }) => `${kind} ${path}`)).toEqual([
+      'field.added model.fields.a',
+      'field.renamed model.fields.b',
+      'field.removed model.fields.f',
+    ])
+  })
+
+  // Two rules came to one name, the later one stood for both, and that the other had gone was not said.
+  test('a rule of the deleted field is removed, whichever rule comes first', () => {
+    const [first, second] = [base.model.fields[0]!, base.model.fields[1]!]
+    const rule = (target: string, cel: string) => ({ target, kind: 'visible' as const, cel })
+    const rules = [rule(first.key, '1 == 1'), rule(second.key, '2 == 2')]
+    for (const ordered of [rules, [...rules].reverse()]) {
+      const before = revise((d) => void (d.logic = { rules: ordered }))
+      const after = revise((d) => {
+        d.model.fields = [{ ...second, key: first.key, renamedFrom: second.key }]
+        d.logic = { rules: [rule(first.key, '2 == 2')] }
+      })
+      expect(diffSchemas(before, after).filter(({ kind }) => kind.startsWith('rule.'))).toEqual([
+        expect.objectContaining({ kind: 'rule.removed', path: `logic.rules.${first.key}.visible` }),
+      ])
+    }
+  })
+
+  // The declaration stays in the document, so the version after next has it too: its children were
+  // removed and added again at every publish, and a draft's answers to them with that.
+  test('a group renamed in an earlier version keeps its children', () => {
+    const renamed = clone(nested)
+    renamed.model.fields[0] = { ...renamed.model.fields[0]!, key: 'g2', renamedFrom: 'g' }
+    const after = clone(renamed)
+    after.title = 'Another title'
+    expect(diffSchemas(renamed, after).map(({ kind }) => kind)).toEqual(['document.relabelled'])
+  })
+
   test('renaming a group with renamedFrom carries its children along — no spurious removals', () => {
     const after = clone(nested)
     after.model.fields[0] = { ...after.model.fields[0]!, key: 'g2', renamedFrom: 'g' }

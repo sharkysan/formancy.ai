@@ -227,9 +227,9 @@ if (starting === start) starting = undefined
 
 A resume can come back with `migration`, which means the form was republished and
 some answers no longer fit it. A question may be gone, or an option somebody chose, or one that
-was optional must be answered now. An answer whose question is gone is kept — moved to
-`data.__orphaned` and never deleted, or left with its row in a list — but it is **not on the
-form any more**.
+was optional must be answered now. An answer whose question is gone, or has a type the answer
+does not fit, is kept: it moves to `data.__orphaned`, or to the `__orphaned` of its row in a list,
+and is sent with the form. But it is **not on the form any more**.
 
 If you do not show this, somebody resumes, sees fields they know they filled in
 now empty, and submits believing everything they typed is included. Both
@@ -252,7 +252,9 @@ It renders nothing when there is nothing to report. It names the questions the p
 answered that the form no longer asks, says the answers are still kept, and takes focus so it
 is not missed on a form somebody has scrolled. Where none of those is gone and something else
 changed, it says that questions may be different and asks them to look their answers through. A
-question that moved or was renamed is on the form still, and is not named.
+question that moved, or that says it was renamed from the key its answer is under, is on the form
+still and is not named. The renamed one has its answer; one that moved into a group or out of one
+comes back empty, its answer kept aside.
 
 The names come from the server, in `migration.setAside`: each question's `path` and its words with
 those of the group or list it stood in, "At home › Street", in the default language of the version it

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
-import { questionsSetAside } from './set-aside.js'
+import { migrateDraft } from './draft-migration.js'
 
 /**
  * Which questions a respondent is told are no longer on the form.
@@ -65,6 +65,7 @@ const ANSWERS = {
     { _id: 'b', who: 'Cy', seat: 'A1' },
   ],
 }
+const questionsSetAside = (was: FormSchema, now: FormSchema, data: unknown) => migrateDraft(was, now, data).setAside
 /** What is told, by the words, of `data` when the form becomes one of these fields. */
 const told = (fields: unknown[], data: unknown = ANSWERS): string[] => questionsSetAside(before, form(fields), data).map(({ label }) => label)
 
@@ -106,6 +107,11 @@ describe('the questions a draft answered that are no longer on the form', () => 
       'At home › Street',
     ])
     expect(told([...without('fax'), text('phone', 'Phone', { renamedFrom: 'fax' })])).toEqual([])
+    const inGroup = { key: 'reach', type: 'group', label: 'Reach', fields: [text('phone', 'Phone', { renamedFrom: 'fax' })] }
+    expect(told([...without('fax'), inGroup])).toEqual([])
+    // Renamed before, and now again as it moved.
+    const once = form([text('name', 'Your name'), text('tel', 'Telephone', { renamedFrom: 'fax' })])
+    expect(questionsSetAside(once, form([text('name', 'Your name'), inGroup]), { tel: '12' })).toEqual([])
   })
 
   test('are the ones turned into something that asks nothing, too', () => {
@@ -116,6 +122,19 @@ describe('the questions a draft answered that are no longer on the form', () => 
   // "Your answer" to a total the form worked out, or to a rating an author keeps out of sight.
   test('are none the person did not answer: what a rule wrote, what was hidden, what a rule may have hidden and kept', () => {
     expect(told(without('source', 'intro', 'total', 'risk', 'price'), { price: 2, total: 4, source: 'ad', intro: 'x', risk: 'high' })).toEqual(['Price'])
+  })
+
+  // The rule is on the group, and so is what it does with the answers: a note for the office was told to a
+  // respondent as theirs, and a remark they had typed was not.
+  test('are judged by the field a rule hides, which may be the group they stand in', () => {
+    const office = (more: object, inner: object = {}) =>
+      form([text('name', 'Your name'), { key: 'office', type: 'group', label: 'Office', fields: [text('remark', 'Remark', inner)], ...more }], {
+        logic: { rules: [{ target: 'office', kind: 'visible', cel: 'name == "admin"' }] },
+      })
+    const after = form([text('name', 'Your name')])
+    const data = { name: 'Ada', office: { remark: 'late' } }
+    expect(questionsSetAside(office({ clearOnHide: false }), after, data)).toEqual([])
+    expect(questionsSetAside(office({}, { clearOnHide: false }), after, data)).toEqual([{ path: 'office.remark', label: 'Office › Remark' }])
   })
 
   test('are none where the draft holds nothing that could be read', () => {

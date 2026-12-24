@@ -95,9 +95,22 @@ later.
   their answers through. **It takes the server and the renderer of this release to say it in words**; the renderer
   alone names what was removed, by its path
   ([0293](docs/decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
-- **Fixed: an answer whose question became text on the form, or a group, is kept when a draft is resumed.** The
-  first was dropped when the form was sent. The second refused the form for good, with nothing on the page to put
-  right. Both move to `data.__orphaned`, as a removed question's answer does.
+- **Fixed: a saved draft keeps every answer when its form is published again.** Each of these lost one, or put it
+  under another question:
+  - A question became text on the form: the answer was dropped when the form was sent. It became a group, or a type the
+    answer does not fit: the form was refused over an empty box. Both are kept in `__orphaned` now, as a removed
+    question's answer is, and in a list in the `__orphaned` of their row. **A removed column's answer goes there too**,
+    where it stayed under its old key in the row.
+  - A column of a list was renamed: it came back empty, with nothing said of it. It has its answers now, in every row.
+  - One question was deleted and another renamed to its key: the deleted one's answer stood under the other.
+  - A question was renamed in one version and again in a later one: a draft from between came back with the box empty.
+  - A page was still open on the old version when a rename was published, and saved the draft by the old key.
+  - An answer was set aside under a path that already held one: the second replaced the first. It is `fax#2` now
+    ([0294](docs/decisions/0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md)).
+- **Fixed: publishing over a form with a renamed group no longer reports its fields as removed and added**, at every
+  publish after the rename. And a field renamed to the key of one deleted in the same edit is reported as renamed, and
+  the deleted one as removed, with its rules, where it was the reverse.
+- **Added:** `matchFields` in `@formancy/spec`, which field of one version of a form is which of another.
 - **Added:** `migration.setAside` in what a resumed draft answers with, each question's `path` and `label`. A words
   catalogue of your own gains `resume.changed`; until you translate it, it reads English. **The notice's `labels`
   go by the question's path**, `fax` or `home.street`, where only `model.fields.fax` was ever found.
