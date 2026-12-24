@@ -65,14 +65,24 @@ export function FormWorkspace({
   // The form's examples are the server's, beside a form it has: none before the first publish (0166).
   const kept = useKeptExamples(path, published !== undefined)
 
-  useEffect(() => {
+  const [problem, setProblem] = useState<string | undefined>(undefined)
+  const loaded = source !== undefined
+  const load = useCallback(() => {
+    setProblem(undefined)
     fetchForm(path)
-      .then(({ version, schemaHash, schema }) => {
-        write(JSON.stringify(schema, null, 2))
-        setPublished({ version, schemaHash })
+      .then((form) => {
+        write(form === undefined ? NEW_FORM_TEMPLATE(path) : JSON.stringify(form.schema, null, 2))
+        if (form !== undefined) setPublished({ version: form.version, schemaHash: form.schemaHash })
       })
-      .catch(() => write(NEW_FORM_TEMPLATE(path)))
+      // Not the template: the server may well have the form, and publishing over it would name no version
+      // it was made from, which is what the server goes by to say that somebody else has been here.
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)))
   }, [path, write])
+
+  // Once it is in sight, and again after a sign-in where the session had run out by then.
+  useEffect(() => {
+    if (shown && !loaded) load()
+  }, [shown, loaded, load])
 
   // One publish path for every view. Two copies is how the builder starts
   // publishing something subtly different from the editor.
@@ -94,7 +104,21 @@ export function FormWorkspace({
     }
   }
 
-  if (source === undefined) return shown ? <p className="wb-loading">Loading…</p> : null
+  if (source === undefined) {
+    if (!shown) return null
+    if (problem === undefined) return <p className="wb-loading">Loading…</p>
+    return (
+      <div className="wb-empty-state">
+        <div role="alert">
+          <p className="wb-empty-title">{`“${path}” could not be loaded`}</p>
+          <p>{problem}</p>
+        </div>
+        <button type="button" className="wb-button" onClick={load}>
+          Try again
+        </button>
+      </div>
+    )
+  }
 
   const editing = { source, onChange: write, publishState, onPublish: () => void publishSource() }
 

@@ -10,7 +10,7 @@ import { Mark } from './mark.js'
  * rendered an empty list with no explanation, which looks like "there are no
  * forms" rather than "you are not signed in".
  */
-export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+export function SignIn({ onSignedIn }: { onSignedIn: (email: string) => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [failed, setFailed] = useState<'refused' | 'unavailable' | undefined>(undefined)
@@ -26,7 +26,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           void login(email, password)
             .then((outcome) => {
               setFailed(outcome === 'signed-in' ? undefined : outcome)
-              if (outcome === 'signed-in') onSignedIn()
+              if (outcome === 'signed-in') onSignedIn(email)
             })
             .finally(() => setBusy(false))
         }}

@@ -75,6 +75,19 @@ export class Unauthorized extends Error {
   }
 }
 
+let sessionEnded: (() => void) | undefined
+
+/**
+ * Tells one listener when the server no longer knows the session, whichever call found out. Each caller had to
+ * see to it, and only the list of forms did. Returns how to stop listening.
+ */
+export function onSessionEnded(listener: () => void): () => void {
+  sessionEnded = listener
+  return () => {
+    if (sessionEnded === listener) sessionEnded = undefined
+  }
+}
+
 /** Every management call goes through here, so none can forget the header. */
 export async function authed(input: string, init?: RequestInit): Promise<Response> {
   const token = currentToken()
@@ -87,6 +100,7 @@ export async function authed(input: string, init?: RequestInit): Promise<Respons
   })
   if (response.status === 401) {
     setToken(null)
+    sessionEnded?.()
     throw new Unauthorized()
   }
   return response
@@ -116,8 +130,10 @@ export async function fetchForms(): Promise<FormListEntry[]> {
   return ((await response.json()) as { forms: FormListEntry[] }).forms
 }
 
-export async function fetchForm(path: string): Promise<{ version: number; schemaHash: string; schema: FormSchema }> {
+/** The form as it is published, or nothing where the server has none by that path. Anything else is a failure, and thrown. */
+export async function fetchForm(path: string): Promise<{ version: number; schemaHash: string; schema: FormSchema } | undefined> {
   const response = await authed(`${BASE}/f/${encodeURIComponent(path)}`)
+  if (response.status === 404) return undefined
   if (!response.ok) throw new Error(`GET /f/${path} failed: ${response.status}`)
   return (await response.json()) as { version: number; schemaHash: string; schema: FormSchema }
 }
@@ -443,6 +459,7 @@ export async function uploadFile(path: string, file: File, { field, signal, onPr
   const sent = await putBytes(`${BASE}${stored.uploadUrl}`, file, stored.contentType, signal, onProgress)
   if (sent.status === 401) {
     setToken(null)
+    sessionEnded?.()
     throw new Unauthorized()
   }
   if (sent.status < 200 || sent.status >= 300) {

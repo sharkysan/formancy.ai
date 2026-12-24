@@ -22,7 +22,12 @@ later.
   ([0296](docs/decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md)).
 
 - **Fixed: the admin keeps what somebody has written in a form and not published** when they open another one and come
-  back. It came back as it was published.
+  back. It came back as it was published. It keeps it through a session that runs out, too, until they sign out or
+  somebody else signs in.
+- **Fixed: a form the admin could not load no longer opens as a new one.** After a fault of the server's, or once the
+  session had run out, the template stood there, "never published". Publishing it put it in the place of the real
+  form, with no word that there was one; the version before is still under History. The admin says what went wrong now
+  and offers to try again, and a session that ran out asks for the password wherever it is noticed.
 
 ## 0.17.0 — 2026-12-24
 

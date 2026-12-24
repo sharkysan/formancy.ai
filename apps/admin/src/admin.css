@@ -257,6 +257,7 @@ body {
   flex-direction: column;
 }
 
+.wb-app[hidden],
 .wb-main[hidden] {
   display: none;
 }

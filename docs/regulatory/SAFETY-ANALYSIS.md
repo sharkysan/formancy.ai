@@ -5540,6 +5540,13 @@ optional by design — a script composes a document rather than opening one — 
 the guarantee is available to any client that opens a version, and the builder
 does.
 
+**The admin could lose what it declares.** Through `0.17.0`, whose image is the first to carry it, a form that did not
+load, for a fault of the server's, a limit reached, a lost connection or a session that had run out, opened as a new
+one, with the template in it and "never published" over it. Publishing that declared no version, since none had been
+opened, and the server put it in the place of the form people were filling in. The admin now says that the form could
+not be loaded and offers nothing to publish; only the server's answer that there is none opens a new one. Verified by *a
+form that does not load is no new form* in `apps/admin/src/workspace.test.tsx`, which failed before.
+
 Two more clients declare now, and both are ones where the author is not
 watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and sends it
 with the publish, as the builder does, so the server refuses the publish when the
