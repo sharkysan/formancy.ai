@@ -510,6 +510,28 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## The room is light, and the workbench's colours are the room's (unreleased)
+
+`@formancy/themes/room.css` keeps every name and changes every value, `color-scheme` from `dark` to `light` among
+them ([0292](docs/decisions/0292-the-room-is-light-and-has-one-accent.md)). It is a change to look at, page by page,
+if you import the file. Nothing refuses to build.
+
+- **Light text of your own** on `--ground` or `--glass` cannot be read any more. Use `--text` and `--muted`.
+- **Dark text of your own on `--client` or `--server`** cannot either: both are dark now. Use `--on-client`, which is
+  new.
+- **A shade drawn as white with an alpha**, for a hover or a line, is white on white. Use `--chosen`, `--edge` or
+  `--edge-strong`.
+- **`--glass` and `--edge` are opaque.** What shone through a panel no longer does.
+- **Pictures, logos and an embedded editor** made for a dark ground need their light one.
+
+To stay dark, keep a copy of the file as it was in `0.16.2` and import that instead. It sets every name but the new
+ones, so add `--wb-on-signal: #06050d` and `--wb-field-edge: #6d7890`, and `--on-client` where you use it.
+
+**If you mount a builder and import only `workbench.css`**, the signal is violet where it was blue, and what the
+builder worked out, a type or a path, teal where it was violet. The tokens you set yourself stay yours. Set
+`--wb-on-signal` if your `--wb-signal` is light, since the builders' primary buttons write in it now, and
+`--wb-field-edge` if your ground is dark. No text is smaller than 13 pixels, so a pane of fixed height scrolls sooner.
+
 ## The audit log says what a change of a form's access left and what it found (0.16.0)
 
 **The database.** Nothing to run, and nothing already in `audit_log` changes: the table is

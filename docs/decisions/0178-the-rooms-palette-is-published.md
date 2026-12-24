@@ -37,6 +37,9 @@ a colour moved here — a grey lightened for a contrast finding — would have m
 there, and said nothing. The maintainer's word on it was not to copy the palette but to take
 it from formancy.
 
+> **Amended by [0292](0292-the-room-is-light-and-has-one-accent.md).** The names stand and every value is another:
+> the room is light, `color-scheme` with it, and the workbench has the same colours by default.
+
 ## Decision
 
 **The palette is `@formancy/themes/room.css`**: the custom properties the admin declared on

@@ -81,6 +81,60 @@ export async function checkAdmin(browser, check) {
         () => new Set([...document.querySelectorAll('.monaco-editor .view-line span span')].map((run) => getComputedStyle(run).color)).size > 2,
       )
     })
+    await step('is no longer than its window, however long the form', async () => {
+      // A preview hides the labels of a grid's cells and of an editor's buttons from sight, and puts them
+      // somewhere all the same. Against the page rather than the pane, they made it four windows long.
+      const { token } = (await app.inject({ method: 'POST', url: '/auth/login', payload: WHO })).json()
+      const cells = (grid) => [1, 2, 3].map((at) => ({ key: `cell${String(grid)}${String(at)}`, type: 'text', label: `Cell ${String(at)}` }))
+      const parts = Array.from({ length: 6 }, (_, at) => [
+        { key: `words${String(at)}`, type: 'richtext', label: 'Words' },
+        { key: `rows${String(at)}`, type: 'repeater', widget: 'datagrid', label: 'Rows', minItems: 3, fields: cells(at) },
+      ]).flat()
+      const questions = Array.from({ length: 30 }, (_, at) => ({ key: `question${String(at)}`, type: 'text', label: `Question ${String(at)}` }))
+      const options = ['one', 'two', 'none'].map((value) => ({
+        value,
+        label: value,
+        keepPlace: value === 'none',
+        ...(value === 'none' ? { exclusive: true } : {}),
+      }))
+      const choices = { key: 'choices', type: 'selectboxes', label: 'Choices', shuffle: true, options }
+      const schema = { specVersion: '7', id: 'long', title: 'Long', model: { fields: [choices, ...parts, ...questions] } }
+      const published = await app.inject({ method: 'POST', url: '/forms', headers: { authorization: `Bearer ${token}` }, payload: { path: 'long', schema } })
+      if (published.statusCode >= 300) return `the form was not published: ${published.body.slice(0, 200)}`
+      await page.reload()
+      await page.locator('.wb-nav li button', { hasText: 'Long' }).click()
+
+      const tall = []
+      for (const tab of ['build', 'editor', 'fill in']) {
+        await page.getByRole('button', { name: tab, exact: true }).click()
+        await page.locator('.wb-sheet [data-formancy-part="field"]').first().waitFor()
+        const [content, room] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight])
+        if (content > room) tall.push(`${tab}: ${String(content)} px in a window of ${String(room)}`)
+      }
+      return tall.length === 0 ? null : tall.join('; ')
+    })
+    await step('draws a long tree above its button, and a field’s choices inside their pane', async () => {
+      // The tree gave way to the pane's height and its rows did not, so they were drawn over the button and
+      // the keys. And the words beside a tick set the width of a column the boxes to type in stand next to.
+      await page.getByRole('button', { name: 'build', exact: true }).click()
+      await page.getByRole('treeitem', { name: 'Choices', exact: true }).click()
+      await page.locator('[data-formancy-part="option-row"]').first().waitFor()
+      const { rows, last, add, content, pane } = await page.evaluate(() => {
+        const nodes = [...document.querySelectorAll('[data-formancy-part="builder-node"]')]
+        const body = document.querySelector('[data-formancy-part="property-panel"]').closest('.wb-body')
+        return {
+          rows: nodes.length,
+          last: Math.round(nodes.at(-1).getBoundingClientRect().bottom),
+          add: Math.round(document.querySelector('[data-formancy-part="tree-add"]').getBoundingClientRect().top),
+          content: body.scrollWidth,
+          pane: body.clientWidth,
+        }
+      })
+      await page.locator('.wb-nav li button', { hasText: 'contact' }).click()
+      if (rows < 40) return `there are only ${String(rows)} rows, which may fit`
+      if (last > add) return `the last row ends at ${String(last)} px, and the button starts at ${String(add)}`
+      return content > pane ? `the properties are ${String(content)} px wide in a pane of ${String(pane)}` : null
+    })
     await step('takes a response, and lists it', async () => {
       await page.getByRole('button', { name: 'fill in', exact: true }).click()
       await page

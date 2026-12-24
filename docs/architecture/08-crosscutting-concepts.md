@@ -293,20 +293,22 @@ older browsers rewrites it as a list of languages — so the apps here build for
 ([0123](../decisions/0123-the-builder-reads-right-to-left.md)).
 
 **The builders are dressed by one stylesheet**, `workbench.css`, and an application changes
-how they look through its `--wb-*` tokens rather than with rules of its own — the playground
-and the admin point them at a dark bench, the Angular starter at Material's tokens. Every part
+how they look through its `--wb-*` tokens rather than with rules of its own — the admin points
+them at its room, the playground at a dark bench, the Angular starter at Material's tokens. Every part
 either builder draws has a rule there, which `apps/docs/src/workbench.test.ts` derives from
 the builders' sources and checks; the prompt pane, the scenarios and seven other panes had
 none until it did
 ([0143](../decisions/0143-the-workbench-dresses-every-part-a-builder-draws.md)).
 
-**The admin's room is published, not copied.** The palette the admin is drawn in — its ground,
-glass, violet and teal, and the workbench's colours pointed at them — is
-`@formancy/themes/room.css`: custom properties on `:root` and `color-scheme: dark`, and no rule
+**The admin's room is published, not copied.** The palette the admin is drawn in — white sheets
+on a tinted ground, one violet for what a person acts on, and the workbench's colours pointed at
+them ([0292](../decisions/0292-the-room-is-light-and-has-one-accent.md)) — is
+`@formancy/themes/room.css`: custom properties on `:root` and `color-scheme: light`, and no rule
 for an element. The admin imports it after `workbench.css` and declares none of it, so an
 application in another repository that wears the same room imports the same file rather than a
 copy that drifts without saying so; `apps/docs/src/room.test.ts` holds it to being only a
-palette, to setting every colour the workbench declares, and the admin to having no second copy
+palette, to colours that can be read on every ground it has, to setting every colour the workbench
+declares, and the admin to having no second copy
 ([0178](../decisions/0178-the-rooms-palette-is-published.md)).
 
 **The playground's theme editor reads a theme rather than knowing one.** Every token a theme

@@ -3648,8 +3648,8 @@ was not looked for; and the drag surface measured a pointer from the left, so a 
 aimed at the right of another in a right-to-left form landed on its left — the builder
 doing something other than what its author pointed at (D11). Now the drag surface asks
 the browser which way the form reads, every bar has a `:dir(rtl)` pair the source check
-holds per rule, and the browser gate flips the builder and watches its selected node's
-bar move ([0123](../decisions/0123-the-builder-reads-right-to-left.md)).
+holds per rule, and the browser gate flips the builder and watches the
+bar of a drop mark drawn for the check move ([0123](../decisions/0123-the-builder-reads-right-to-left.md)).
 
 **And the bundler can undo all of it.** A build targeting browsers older than `:dir()`
 rewrites `:dir(rtl)` as a list of right-to-left *languages*; Vite's default did, in this

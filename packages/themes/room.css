@@ -1,9 +1,11 @@
 /*
- * The room: the self-hosted admin's dark bench, as a palette.
+ * The room: the self-hosted admin's palette.
  *
- * A dark ground, glass panels, violet for what the person acts on and teal for what the
- * system did. The admin wears it by importing this file, and an application outside this
- * repository wears the same room the same way, rather than by copying the values (0178).
+ * A tinted ground with white sheets on it, one violet for what the person acts on, and a teal
+ * for what the system says of itself. Light, because what is made here is a form on white paper
+ * and somebody reads words in it all day (0292). The admin wears it by importing this file, and
+ * an application outside this repository wears the same room the same way, rather than by
+ * copying the values (0178).
  *
  * Custom properties on :root and the colour scheme they are drawn for, and nothing else:
  * no rule for an element and no face loaded. What uses them is the importer's own
@@ -11,36 +13,40 @@
  * IBM Plex from Fontsource (0154).
  *
  * The --wb-* below recolour workbench.css, and only after it: both say :root, so load this
- * one second, or the workbench's light defaults win and its panes stay light in the dark
- * room.
+ * one second, or the workbench's own values win.
  */
 
 :root {
-  --ground: #080a12;
-  --glass: rgb(17 22 36 / 74%);
-  --text: #eef1f8;
-  --muted: #95a0b4;
-  --edge: rgb(255 255 255 / 9%);
-  --edge-strong: rgb(255 255 255 / 15%);
-  --client: #8b7bff;
-  --server: #3fe0d5;
-  --invalid: #ff7a8a;
-  --ok: #4fdc8a;
-  --warn: #ffd27a;
+  --ground: #e9e8f1;
+  --glass: #fff;
+  --text: #1c1929;
+  --muted: #5f5b72;
+  --edge: #dcd9e6;
+  --edge-strong: #837d9a;
+  --client: #5a43d6;
+  --on-client: #fff;
+  --chosen: #efecfc;
+  --server: #0b6470;
+  --invalid: #b3202a;
+  --ok: #1d6b45;
+  --warn: #8a4b00;
 
   --display: 'Archivo', 'Archivo Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
 
   --wb-ink: var(--text);
-  --wb-bench: #0b0f18;
-  --wb-panel: #0f1422;
-  --wb-surface: #151b2b;
-  --wb-rule: rgb(255 255 255 / 12%);
+  --wb-bench: var(--ground);
+  --wb-panel: #f7f6fb;
+  --wb-surface: #fff;
+  --wb-rule: #cbc6da;
   --wb-muted: var(--muted);
   --wb-signal: var(--client);
+  --wb-on-signal: var(--on-client);
+  --wb-chosen: var(--chosen);
+  --wb-field-edge: var(--edge-strong);
   --wb-derived: var(--server);
   --wb-invalid: var(--invalid);
   --wb-ok: var(--ok);
-  --wb-caution: #f0b429;
+  --wb-caution: var(--warn);
 
-  color-scheme: dark;
+  color-scheme: light;
 }

@@ -12,8 +12,8 @@ browser locale: a date field is the platform's input and draws the browser's own
 German browser puts `04.05.2027` into an English page. The README's pictures were retaken for
 that at 0.5.0 and the social card at 0.6.0. The hero and the playground were taken
 again on 2026-12-20, after 0.15.0, and the themes on 2026-12-21, once each theme drew the toggle as a
-switch, and again that day once Pop drew a chosen option's box in paper on its chip; the admin's is
-still the one taken for 0.6.0, on 2026-10-18.
+switch, and again that day once Pop drew a chosen option's box in paper on its chip; the admin's was
+taken on 2026-12-24, light for the first time.
 
 ```bash
 pnpm build:web
@@ -69,24 +69,15 @@ ground, each named under it.
 
 ## `readme/builder.png` — the admin
 
-Needs the stack. Postgres from compose, the server from its build, the admin from Vite:
+A script takes it, after `pnpm build`:
 
 ```bash
-docker compose up -d postgres
-DATABASE_URL="postgres://formancy:formancy@127.0.0.1:5439/formancy" \
-  FORMANCY_AUTH_SECRET="a-development-secret-of-sufficient-length" \
-  FORMANCY_ADMIN_EMAIL="root@example.ch" FORMANCY_ADMIN_PASSWORD="root-password-1" \
-  node packages/server/dist/main.mjs
-pnpm --filter @formancy/admin dev
+node scripts/readme-admin-picture.mjs
 ```
 
-`127.0.0.1` and not `localhost` in `DATABASE_URL`: the container binds IPv4 and Node
-resolves `localhost` to `::1` first on Windows.
-
-Publish a form with enough in it to be worth a picture — a group, a repeater arranged as a
-grid, a date with a bound, a file, a computed total — then open it, add one row to the
-grid so the grid shows, and select a **leaf** field so the property panel has more than a
-group's three settings in it.
+It starts the server over a store in memory, publishes a conference registration with a group, a grid, two dates and
+a computed total, saves three examples that hold, fills in the preview and selects a **leaf** field, so that the
+property panel has more than a group's three settings in it. Run it again whenever the admin looks different.
 
 ## `readme/playground.png` — the playground
 

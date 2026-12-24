@@ -18,17 +18,22 @@
  */
 
 :root {
-  --wb-ink: #17222e;
-  --wb-bench: #e7ecf1;
-  --wb-panel: #f7f9fb;
+  --wb-ink: #1c1929;
+  --wb-bench: #e9e8f1;
+  --wb-panel: #f7f6fb;
   --wb-surface: #fff;
-  --wb-rule: #cbd6e0;
-  --wb-muted: #56687a;
-  --wb-signal: #0b5fce;
-  --wb-derived: #6b4fbb;
-  --wb-invalid: #a81d1d;
-  --wb-ok: #1d7a3a;
-  --wb-caution: #8a5300;
+  --wb-rule: #cbc6da;
+  --wb-muted: #5f5b72;
+  --wb-signal: #5a43d6;
+  /* The text on the signal. White on a light signal cannot be read, so whoever sets one sets both. */
+  --wb-on-signal: #fff;
+  /* The line round something to type in or choose from: 3 to 1 on what it stands on, where --wb-rule is
+     a line between things and may be faint. */
+  --wb-field-edge: #837d9a;
+  --wb-derived: #0b6470;
+  --wb-invalid: #b3202a;
+  --wb-ok: #1d6b45;
+  --wb-caution: #8a4b00;
 
   --wb-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --wb-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
@@ -72,9 +77,8 @@
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   border-block-end: 1px solid var(--wb-rule);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
   color: var(--wb-muted);
 }
 
@@ -105,13 +109,24 @@
    menu: which one is showing is the first thing to know about this pane. */
 .wb-switch {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 7px;
+  background: var(--wb-bench);
 }
 
-.wb-switch button[aria-pressed='true'] {
-  background: var(--wb-ink);
-  border-color: var(--wb-ink);
-  color: var(--wb-surface);
+.wb-switch button[aria-pressed='false'] {
+  border-color: transparent;
+  background: none;
+  color: var(--wb-muted);
+}
+
+.wb-switch button[aria-pressed='true'],
+.wb-switch button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--wb-surface);
+  border-color: var(--wb-field-edge);
+  color: var(--wb-ink);
+  font-weight: 600;
 }
 
 /* --------------------------------------------------------------- toolbar */
@@ -126,11 +141,11 @@
 .wb-pane button,
 .wb-tools button {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
   padding: 0.25rem 0.625rem;
   cursor: pointer;
 }
@@ -155,7 +170,7 @@
 .wb-primary {
   background: var(--wb-signal) !important;
   border-color: var(--wb-signal) !important;
-  color: #fff !important;
+  color: var(--wb-on-signal) !important;
   font-weight: 600;
 }
 
@@ -178,8 +193,8 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  flex: 1;
-  min-height: 0;
+  /* As tall as its rows, and the pane scrolls: a longer one was drawn over the button and the legend. */
+  flex: 1 0 auto;
 }
 
 [data-formancy-part='builder-node'] {
@@ -187,9 +202,19 @@
   align-items: center;
   gap: 0.375rem;
   padding: 0.25rem 0.5rem;
-  border-radius: 3px;
+  border-radius: 6px;
   font-size: 0.8125rem;
   cursor: default;
+}
+
+/* Forced colours take the ground and the shadow away, and with them all that said which row is chosen. */
+@media (forced-colors: active) {
+  :is([data-formancy-part='builder-node'], [data-formancy-part='layout-node'])[aria-selected='true']:not(:focus-visible),
+  .wb-nav li button[aria-current='true']:not(:focus-visible),
+  :is(.wb-switch, .wb-tabs) button[aria-pressed='true']:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Depth as indentation, driven by the aria-level the tree already sets — so
@@ -211,19 +236,14 @@
 }
 
 [data-formancy-part='builder-node'][aria-selected='true'] {
-  background: color-mix(in srgb, var(--wb-signal) 12%, transparent);
-  box-shadow: inset 2px 0 0 var(--wb-signal);
+  background: var(--wb-chosen, color-mix(in srgb, var(--wb-signal) 10%, var(--wb-surface)));
+  box-shadow: inset 0 0 0 1px var(--wb-signal);
 }
 
-/* CSS has no logical box-shadow, so every bar drawn down a side is drawn again on
- * the other side for a right-to-left page: the mark belongs where a line starts. */
-[data-formancy-part='builder-node'][aria-selected='true']:dir(rtl) {
-  box-shadow: inset -2px 0 0 var(--wb-signal);
-}
-
+/* Outside the row, where a chosen one has a line of its own already. */
 [data-formancy-part='builder-node']:focus-visible {
   outline: 2px solid var(--wb-signal);
-  outline-offset: -2px;
+  outline-offset: 0;
 }
 
 [data-formancy-part='builder-empty'],
@@ -240,7 +260,7 @@
 [data-formancy-part='layout-status'] {
   margin: 0.5rem 0 0;
   padding: 0.375rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   min-height: 1.5rem;
   border-block-start: 1px solid var(--wb-rule);
@@ -260,21 +280,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
 [data-formancy-part='builder-keys'] > div,
 [data-formancy-part='layout-keys'] > div {
   display: flex;
-  align-items: baseline;
+  align-items: start;
   gap: 0.3125rem;
 }
 
 [data-formancy-part='builder-keys'] dt,
 [data-formancy-part='layout-keys'] dt {
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
@@ -400,17 +420,21 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 [data-formancy-part='layout-move'],
 [data-formancy-part='save-block'] {
   position: fixed;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  translate: -50% -50%;
+  /* By margins and not by moving it half its width back, which is the wrong way right to left: on a
+     phone it stood outside the screen. */
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   z-index: 20;
-  width: min(30rem, calc(100vw - 2rem));
+  /* Of what it stands in, which is not the window where a pane of the host's holds it: wider than its
+     pane, it lost the end of its text. */
+  width: min(30rem, calc(100% - 2rem));
   max-height: min(32rem, calc(100vh - 4rem));
   overflow: auto;
   background: var(--wb-surface);
-  border: 1px solid var(--wb-rule);
+  border: 1px solid var(--wb-field-edge);
   border-radius: 6px;
-  box-shadow: 0 12px 32px rgb(23 34 46 / 18%);
+  box-shadow: 0 12px 32px rgb(28 25 41 / 18%);
   padding: 0.75rem;
 }
 
@@ -440,7 +464,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   display: grid;
   gap: 0.125rem;
   padding: 0.375rem 0.5rem;
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='add-palette'] li:hover,
@@ -473,7 +497,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 }
 
 [data-formancy-part='palette-hint'] {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   line-height: 1.45;
 }
@@ -489,7 +513,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 [data-formancy-part='property-panel-type'] {
   margin: 0.125rem 0 0.875rem;
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-derived);
   text-transform: none;
 }
@@ -507,13 +531,13 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.25rem 0.5rem;
-  padding-block: 0.5rem;
+  padding-block: 0.75rem;
   border-block-start: 1px solid var(--wb-rule);
 }
 
 [data-formancy-part='property'] > label {
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 [data-formancy-part='property'] input[type='text'],
@@ -523,8 +547,8 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
-  border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 6px;
   padding: 0.1875rem 0.375rem;
   width: 9rem;
   min-width: 0;
@@ -541,15 +565,15 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 }
 
 /*
- * The hint spans both columns and is small and quiet. At body size — which is
- * what it was — every property carried a paragraph, and the panel became a
- * wall of prose with the controls lost inside it. The words are the spec's own
- * and worth keeping; they are not worth reading first.
+ * The hint spans both columns and is quiet: every property carries a paragraph, and the
+ * panel is a wall of prose with the controls lost inside it unless something else is louder.
+ * It has the label's size, so the label has the weight and the hint has neither. The words
+ * are the spec's own and worth keeping; they are not worth reading first.
  */
 [data-formancy-part='property-hint'] {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--wb-muted);
 }
@@ -558,7 +582,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   margin: 0;
   padding-block: 0.5rem;
   border-block-start: 1px solid var(--wb-rule);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   font-style: italic;
 }
@@ -567,14 +591,14 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 
 .wb-problem {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-invalid);
   line-height: 1.45;
 }
 
 .wb-ok {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-ok);
 }
 
@@ -640,26 +664,21 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 }
 
 .wb-nav li button[aria-current='true'] {
-  background: color-mix(in srgb, var(--wb-signal) 12%, transparent);
-  box-shadow: inset 2px 0 0 var(--wb-signal);
+  background: var(--wb-chosen, color-mix(in srgb, var(--wb-signal) 10%, var(--wb-surface)));
+  box-shadow: inset 0 0 0 1px var(--wb-signal);
   font-weight: 600;
-}
-
-.wb-nav li button[aria-current='true']:dir(rtl) {
-  box-shadow: inset -2px 0 0 var(--wb-signal);
 }
 
 .wb-nav small {
   color: var(--wb-muted);
-  font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   margin-inline-start: 0.375rem;
 }
 
 .wb-nav label {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -667,8 +686,8 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   font: inherit;
   font-size: 0.8125rem;
   padding: 0.25rem 0.375rem;
-  border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 6px;
   background: var(--wb-surface);
   color: var(--wb-ink);
 }
@@ -676,7 +695,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 /* No auto margin: `margin-block-start: auto` on a flex child pushes every
    LATER sibling down too, which put the form list at the bottom of the pane. */
 .wb-nav .wb-quiet {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   align-self: start;
 }
 
@@ -719,9 +738,9 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 }
 
 .wb-tabs button {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   border: 1px solid transparent;
-  border-radius: 3px 3px 0 0;
+  border-radius: 6px 6px 0 0;
   background: none;
   padding: 0.3125rem 0.625rem;
   color: var(--wb-muted);
@@ -738,8 +757,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 
 .wb-titlebar .wb-published {
   margin-inline-start: auto;
-  font-size: 0.6875rem;
-  font-family: var(--wb-mono);
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -752,7 +770,7 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 
 kbd {
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
   border-radius: 2px;
@@ -784,29 +802,47 @@ kbd {
    the stored value is the thing usually being left alone. */
 [data-formancy-part='option-row'] {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.25rem 0.5rem;
   padding: 0.5rem;
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='option-row'] label {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   white-space: nowrap;
 }
 
-[data-formancy-part='option-row'] input {
+/* A tick and its words are one line of their own, and may wrap: in the first column they set its width,
+   and the boxes to type in ran out of the pane. */
+[data-formancy-part='option-row'] label:has(input) {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  white-space: normal;
+}
+
+[data-formancy-part='option-row'] input[type='checkbox'] {
+  flex: none;
+  inline-size: auto;
+  margin: 0.125rem 0 0;
+  accent-color: var(--wb-signal);
+}
+
+[data-formancy-part='option-row'] input:not([type='checkbox']) {
+  box-sizing: border-box;
   font: inherit;
   font-size: 0.8125rem;
   width: 100%;
   min-width: 0;
   padding: 0.1875rem 0.375rem;
-  border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 6px;
   background: var(--wb-surface);
   color: var(--wb-ink);
 }
@@ -815,18 +851,18 @@ kbd {
    same way a field key does. Monospaced so it reads as data rather than prose. */
 [data-formancy-part='option-row'] input[id*='-value-'] {
   font-family: var(--wb-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='option-row'] button {
   grid-column: 1 / -1;
   justify-self: end;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='options-empty'] {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-invalid);
 }
 
@@ -846,7 +882,7 @@ kbd {
 
 [data-formancy-part='logic-empty'] {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -885,7 +921,7 @@ kbd {
   padding-inline-start: 0.5rem;
   border-inline-start: 2px solid var(--wb-rule);
   color: var(--wb-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='rules-overview-now'] p {
@@ -911,7 +947,7 @@ kbd {
 
 [data-formancy-part='rules-overview-rows-none'] {
   margin: 0.25rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -929,11 +965,11 @@ kbd {
   padding: 0.5rem;
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='logic-kind'] {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -941,19 +977,19 @@ kbd {
    set as a chip, so it reads as the value the kind is about rather than more of its sentence. */
 [data-formancy-part='logic-option'] {
   justify-self: start;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   padding: 0 0.375rem;
   border: 1px solid var(--wb-rule);
   border-radius: 2px;
 }
 
 /* The generated expression, shown rather than hidden: a form author need not
-   read it, and a developer should not have to guess it. Violet is what the
+   read it, and a developer should not have to guess it. In the colour the
    inspector already uses for "the engine decided this". */
 [data-formancy-part='logic-rule'] code,
 [data-formancy-part='logic-preview'] {
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-derived);
   background: var(--wb-panel);
   border: 1px solid var(--wb-rule);
@@ -964,13 +1000,13 @@ kbd {
 
 [data-formancy-part='logic-rule'] button {
   justify-self: end;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 /* What a rule that rejects an answer says (0198), read back as the person will read it: words,
    set apart from the expression above them. */
 [data-formancy-part='logic-message'] {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-style: italic;
 }
 
@@ -980,13 +1016,13 @@ kbd {
   padding: 0.625rem;
   background: var(--wb-surface);
   border: 1px solid var(--wb-signal);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='logic-draft'] label {
   display: grid;
   gap: 0.1875rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -995,8 +1031,8 @@ kbd {
   font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
-  border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 6px;
   padding: 0.1875rem 0.375rem;
   width: 100%;
   min-width: 0;
@@ -1004,7 +1040,7 @@ kbd {
 
 [data-formancy-part='logic-hint'] {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   line-height: 1.45;
 }
@@ -1074,7 +1110,7 @@ kbd {
   align-items: center;
   gap: 0.375rem;
   padding: 0.25rem 0.5rem;
-  border-radius: 3px;
+  border-radius: 6px;
   font-size: 0.8125rem;
   cursor: grab;
 }
@@ -1089,7 +1125,7 @@ kbd {
 /* A marker per kind, never as the only cue: the row's text already names what
    it is, so this is a second signal and not the signal. */
 [data-formancy-part='layout-node']::before {
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   content: '·';
 }
@@ -1105,17 +1141,13 @@ kbd {
 }
 
 [data-formancy-part='layout-node'][aria-selected='true'] {
-  background: color-mix(in srgb, var(--wb-signal) 12%, transparent);
-  box-shadow: inset 2px 0 0 var(--wb-signal);
-}
-
-[data-formancy-part='layout-node'][aria-selected='true']:dir(rtl) {
-  box-shadow: inset -2px 0 0 var(--wb-signal);
+  background: var(--wb-chosen, color-mix(in srgb, var(--wb-signal) 10%, var(--wb-surface)));
+  box-shadow: inset 0 0 0 1px var(--wb-signal);
 }
 
 [data-formancy-part='layout-node']:focus-visible {
   outline: 2px solid var(--wb-signal);
-  outline-offset: -2px;
+  outline-offset: 0;
 }
 
 [data-formancy-part='layout-node'][data-dragging='true'] {
@@ -1142,10 +1174,8 @@ kbd {
 
 [data-formancy-part='layout-unplaced'] h3 {
   margin: 0 0 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wb-muted);
 }
 
@@ -1179,7 +1209,7 @@ kbd {
   cursor: grab;
   outline: 1px dashed color-mix(in srgb, var(--wb-signal) 45%, transparent);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true']:hover {
@@ -1247,6 +1277,8 @@ kbd {
 
 /* Before is the right-hand side of a field in a right-to-left row, and the surface
  * now says so (it measured from the left whatever the page read). */
+/* CSS has no logical box-shadow, so every bar drawn down a side is drawn again on
+ * the other side for a right-to-left page: the mark belongs where a line starts. */
 [data-formancy-part='arrange-surface'] [data-drop='inline-before']:dir(rtl) {
   box-shadow: inset -3px 0 0 var(--wb-signal);
 }
@@ -1294,11 +1326,11 @@ kbd {
    and is quiet: taking a comparison out is not the primary action here. */
 [data-formancy-part='logic-comparison'] > button {
   justify-self: start;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   background: none;
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
   padding: 0.125rem 0.375rem;
   cursor: pointer;
 }
@@ -1356,11 +1388,11 @@ kbd {
   )
   :where(button) {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
   padding: 0.25rem 0.625rem;
   cursor: pointer;
 }
@@ -1430,8 +1462,8 @@ kbd {
   font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
-  border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 6px;
   padding: 0.1875rem 0.375rem;
   min-width: 0;
 }
@@ -1467,7 +1499,7 @@ kbd {
 [data-formancy-part='prompt-review'] > button:first-of-type,
 [data-formancy-part='save-block'] > button:first-of-type {
   font-weight: 600;
-  color: var(--wb-surface);
+  color: var(--wb-on-signal);
   background: var(--wb-signal);
   border-color: var(--wb-signal);
 }
@@ -1475,7 +1507,7 @@ kbd {
 [data-formancy-part='prompt-pane'] > button:hover:not(:disabled),
 [data-formancy-part='prompt-review'] > button:first-of-type:hover,
 [data-formancy-part='save-block'] > button:first-of-type:hover {
-  color: var(--wb-surface);
+  color: var(--wb-on-signal);
   filter: brightness(1.1);
 }
 
@@ -1517,7 +1549,7 @@ kbd {
 
 [data-formancy-part='prompt-status'] {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -1546,7 +1578,7 @@ kbd {
 [data-formancy-part='prompt-asked'] {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   overflow-wrap: anywhere;
 }
@@ -1560,7 +1592,7 @@ kbd {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='prompt-changes'] li {
@@ -1578,7 +1610,7 @@ kbd {
 
 [data-formancy-part='prompt-changes'] code {
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-derived);
 }
 
@@ -1587,7 +1619,7 @@ kbd {
 [data-formancy-part='prompt-declined'] {
   margin: 0;
   padding-inline-start: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--wb-ink);
   border-inline-start: 2px solid var(--wb-rule);
@@ -1595,7 +1627,7 @@ kbd {
 }
 
 [data-formancy-part='prompt-problems'] {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-invalid);
 }
 
@@ -1616,10 +1648,10 @@ kbd {
   margin: 0.375rem 0 0;
   padding: 0.5rem;
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-bench);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 /* ------------------------------------------- a model's turn, carried by hand
@@ -1652,7 +1684,7 @@ kbd {
    quietly but in full, because the third is the sentence to read before the first paste. */
 [data-formancy-part='relay-pane'] > p {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -1687,11 +1719,11 @@ kbd {
   margin: 0.375rem 0 0;
   padding: 0.5rem;
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   white-space: pre-wrap;
   color: var(--wb-ink);
   background: var(--wb-bench);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='relay-pane'] textarea {
@@ -1705,7 +1737,7 @@ kbd {
 
 [data-formancy-part='relay-request'] textarea {
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   background: var(--wb-bench);
 }
 
@@ -1713,14 +1745,14 @@ kbd {
 [data-formancy-part='relay-request'] > button:first-of-type,
 [data-formancy-part='relay-answer'] > button:first-of-type {
   font-weight: 600;
-  color: var(--wb-surface);
+  color: var(--wb-on-signal);
   background: var(--wb-signal);
   border-color: var(--wb-signal);
 }
 
 [data-formancy-part='relay-request'] > button:first-of-type:hover,
 [data-formancy-part='relay-answer'] > button:first-of-type:hover:not(:disabled) {
-  color: var(--wb-surface);
+  color: var(--wb-on-signal);
   filter: brightness(1.1);
 }
 
@@ -1732,7 +1764,7 @@ kbd {
 
 [data-formancy-part='relay-request'] a {
   color: var(--wb-signal);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='relay-request'] a:focus-visible {
@@ -1758,7 +1790,7 @@ kbd {
 
 [data-formancy-part='scenario-empty'] {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -1796,13 +1828,13 @@ kbd {
 [data-formancy-part='scenario-list'] ul {
   margin: 0;
   padding-inline-start: 1rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-invalid);
 }
 
 [data-formancy-part='scenario-list'] button {
   justify-self: start;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 /* ------------------------------------------------- drafting examples with a model
@@ -1836,8 +1868,8 @@ kbd {
   font-size: 0.8125rem;
   color: var(--wb-ink);
   background: var(--wb-surface);
-  border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 6px;
   inline-size: 100%;
   min-block-size: 4.5rem;
   padding: 0.375rem 0.5rem;
@@ -1859,7 +1891,7 @@ kbd {
 [data-formancy-part='scenario-drafts-withheld'],
 [data-formancy-part='scenario-drafts-status'] {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -1867,11 +1899,11 @@ kbd {
   margin: 0;
   padding-inline-start: 0.5rem;
   border-inline-start: 2px solid var(--wb-rule);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='scenario-drafts-problems'] {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-invalid);
 }
 
@@ -1907,7 +1939,7 @@ kbd {
 
 [data-formancy-part='scenario-drafts-list'] p {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='scenario-drafts-list'] pre {
@@ -1915,22 +1947,22 @@ kbd {
   padding: 0.25rem 0.375rem;
   overflow-x: auto;
   font-family: var(--wb-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='scenario-drafts-list'] ul {
   margin: 0;
   padding-inline-start: 1rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-invalid);
 }
 
 [data-formancy-part='scenario-drafts-list'] button {
   justify-self: start;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 /* ------------------------------------------------------------------ blocks */
@@ -1943,17 +1975,15 @@ kbd {
 
 [data-formancy-part='palette-blocks'] h3 {
   margin: 0 0 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--wb-muted);
 }
 
 /* Said rather than silently omitted: a palette shorter than the spec, and why. */
 [data-formancy-part='palette-locked'] {
   margin-block-start: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -1984,14 +2014,14 @@ kbd {
 
 [data-formancy-part='logic-group'] legend {
   padding: 0 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--wb-muted);
 }
 
 [data-formancy-part='logic-group'] > button {
   justify-self: start;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='rules-overview-list'] {
@@ -2000,7 +2030,7 @@ kbd {
 
 [data-formancy-part='rules-overview-empty'] {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -2043,11 +2073,11 @@ kbd {
   padding: 0.5rem;
   background: var(--wb-surface);
   border: 1px solid var(--wb-rule);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 [data-formancy-part='column-row'] label {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
   white-space: nowrap;
 }
@@ -2055,13 +2085,13 @@ kbd {
 [data-formancy-part='column-row'] button {
   grid-column: 1 / -1;
   justify-self: end;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='columns-empty'],
 [data-formancy-part='columns-all-named'] {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -2086,12 +2116,12 @@ kbd {
 [data-formancy-part='translations-toolbar'] label {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 [data-formancy-part='translations-hint'] {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -2120,13 +2150,13 @@ kbd {
 [data-formancy-part='translations-missing'] {
   display: inline-block;
   margin-block-start: 0.25rem;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: var(--wb-caution);
 }
 
 [data-formancy-part='translations-orphaned'] {
   padding: 0.75rem 1rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   border: 1px dashed var(--wb-rule);
   border-radius: 6px;
 }
@@ -2148,7 +2178,7 @@ kbd {
 [data-formancy-part='translations-problem'] {
   grid-column: 1 / -1;
   padding: 0.75rem 1rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   background: var(--wb-panel);
   border: 1px solid var(--wb-rule);
   border-radius: 6px;
@@ -2175,7 +2205,7 @@ kbd {
 
 [data-formancy-part='translate-ask'] {
   font-weight: 600;
-  color: var(--wb-surface);
+  color: var(--wb-on-signal);
   background: var(--wb-signal);
   border-color: var(--wb-signal);
 }
@@ -2183,7 +2213,7 @@ kbd {
 [data-formancy-part='translate-status'] {
   flex: 1 1 16rem;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -2210,7 +2240,7 @@ kbd {
 
 [data-formancy-part='translate-review'] > button:first-of-type {
   font-weight: 600;
-  color: var(--wb-surface);
+  color: var(--wb-on-signal);
   background: var(--wb-signal);
   border-color: var(--wb-signal);
 }
@@ -2232,14 +2262,14 @@ kbd {
 }
 
 [data-formancy-part='translate-rows'] thead th {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
 /* A mark is something to look at, not an error: the caution the missing mark wears. */
 [data-formancy-part='translate-flag'] {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: var(--wb-caution);
 }
 
@@ -2248,7 +2278,7 @@ kbd {
 [data-formancy-part='translate-dropped'] {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--wb-muted);
 }
 
@@ -2257,7 +2287,7 @@ kbd {
   flex: 1 1 100%;
   margin: 0;
   padding: 0.75rem 1rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   background: var(--wb-panel);
   border: 1px solid var(--wb-rule);
   border-radius: 6px;
@@ -2272,7 +2302,7 @@ kbd {
 [data-formancy-part='translate-problems'] pre {
   overflow-x: auto;
   white-space: pre-wrap;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 @media (min-width: 70rem) {

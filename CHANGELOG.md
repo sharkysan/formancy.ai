@@ -72,6 +72,22 @@ later.
 - **Fixed: a mistake inside an arrangement is said where it is.** A misspelled property was reported for the node
   and again for each one around it, as "is not one of the allowed values: ." with nothing after the colon.
   If you match on the `code` or `path` of an error under `/layouts`, both are others now.
+- **Changed: the admin is light, and so is `@formancy/themes/room.css`.** White sheets on a tinted ground and one
+  violet, where there was a dark room with glass and gradients. **The names of the colours are the same and every
+  value is another**, `color-scheme` included, so a page of yours that imports `room.css` changes with this
+  release. What to look at on it is in
+  [`MIGRATIONS.md`](MIGRATIONS.md)
+  ([0292](docs/decisions/0292-the-room-is-light-and-has-one-accent.md)).
+- **Changed: `workbench.css` has the same colours by default.** The signal was blue and is violet, and what the
+  builder worked out was violet and is teal. No text is smaller than 13 pixels, a chosen row has a line all
+  round, and the line round a box to type in can be seen, so the panes are taller than they were.
+- **Added:** `--on-client` and `--chosen` in `room.css`; `--wb-on-signal`, `--wb-chosen` and `--wb-field-edge` in
+  `workbench.css`: the text on the accent, the ground of a chosen row, and the line round something to type in.
+  If you set `--wb-signal` to a light colour, set `--wb-on-signal` with it.
+- **Fixed: a long structure tree is no longer drawn over the button and the keys under it**, from some twenty
+  questions on in a window of ordinary height. And read right to left on a phone, a builder's question stands on
+  the screen, where it stood beside it.
+- **Fixed: in the admin, "Fill in" shows the form on a sheet and in a theme**, as the other previews do.
 - **Changed, on formancy.ai: the landing page's row of figures ends on the templates**, how many are ready to
   start a form from, where it ended on the number of decision records, which says little to somebody choosing
   a form builder. The number is counted from the catalogue when the site is built. The records are still

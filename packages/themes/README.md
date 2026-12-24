@@ -72,17 +72,19 @@ rather than with rules of your own:
 | `--wb-ink`, `--wb-muted` | text, and quiet text |
 | `--wb-bench`, `--wb-panel`, `--wb-surface` | the ground, a pane, a control or a card |
 | `--wb-rule` | lines and borders |
-| `--wb-signal` | the selection, focus and the primary action |
+| `--wb-signal`, `--wb-on-signal` | focus and the primary action, and the text on it |
+| `--wb-chosen` | the ground of a chosen row; made of the signal and the surface unless you set it |
+| `--wb-field-edge` | the line round something to type in or choose from |
 | `--wb-derived` | what the builder worked out rather than what was typed: a type, a path |
 | `--wb-invalid`, `--wb-ok`, `--wb-caution` | broken, fine, and costing something |
 | `--wb-sans`, `--wb-mono` | the two faces |
 
 ## The room: `room.css`
 
-`room.css` is the palette formancy.ai's self-hosted admin is drawn in — a dark ground, glass
-panels, violet for what a person acts on and teal for what the system did — so that an
+`room.css` is the palette formancy.ai's self-hosted admin is drawn in — white sheets on a tinted
+ground, one violet for what a person acts on and a teal for what the system says of itself — so that an
 application meant to be the same room imports it rather than copying the values. The admin
-imports it the same way. It is custom properties on `:root` and `color-scheme: dark`, and
+imports it the same way. It is custom properties on `:root` and `color-scheme: light`, and
 nothing else: no rule for any element, and no face loaded. Your own stylesheet reads them.
 
 ```ts
@@ -93,19 +95,20 @@ import '@formancy/themes/room.css' // after the workbench
 | Variable | What it is |
 |---|---|
 | `--ground` | the page, behind everything |
-| `--glass` | a panel over the ground, which shows it through |
+| `--glass` | a panel on the ground |
 | `--text`, `--muted` | text, and quiet text |
-| `--edge`, `--edge-strong` | a line, and a line that bounds a panel |
-| `--client` | violet: what the person acts on |
-| `--server` | teal: what the system did |
+| `--edge`, `--edge-strong` | a line, and the line round something to type in or press |
+| `--client`, `--on-client` | violet: what the person acts on, and the text on it |
+| `--chosen` | the ground of a chosen row |
+| `--server` | teal: what the system did, or worked out |
 | `--invalid`, `--ok`, `--warn` | broken, fine, and half-way |
 | `--display` | the face for headings: Archivo, then IBM Plex Sans |
 
 It also sets every colour of `workbench.css` to the room's — `--wb-ink`, `--wb-bench`,
 `--wb-panel`, `--wb-surface`, `--wb-rule`, `--wb-muted`, `--wb-signal`, `--wb-derived`,
-`--wb-invalid`, `--wb-ok` and `--wb-caution` — and leaves its faces as the workbench sets
-them. Those take effect only after `workbench.css`: both say `:root`, so whichever loads later
-wins, and loaded first the builder keeps its light panes in the dark room.
+`--wb-on-signal`, `--wb-chosen`, `--wb-field-edge`, `--wb-invalid`, `--wb-ok` and `--wb-caution` — and leaves its faces
+as the workbench sets them. Those take effect only after `workbench.css`: both say `:root`, so
+whichever loads later wins.
 
 The faces are not loaded. `--display` names Archivo and IBM Plex Sans, and the workbench's
 faces are IBM Plex; a page loads them itself, as the admin does from Fontsource, or falls back
