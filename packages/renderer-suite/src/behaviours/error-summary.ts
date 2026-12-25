@@ -153,6 +153,20 @@ export function describeErrorSummary(renderer: PageRenderer): void {
       expect(screen.queryByRole('link')).toBeNull()
     })
 
+    test('of another form is none of this one’s: its first wrong field takes the focus', async () => {
+      // Two forms in a page, the other one refused before and with a list of its errors. This one took that list for its own, which would
+      // take the focus, and left it at the button: nothing seemed to happen.
+      await show(createFormEngine({ schema }), {})
+      const other = document.createElement('div')
+      other.setAttribute('data-formancy-part', 'error-summary')
+      other.tabIndex = -1
+      document.body.append(other)
+
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
+
+      expect(document.activeElement).toBe(screen.getAllByRole('textbox')[0])
+    })
+
     test('clicking an error link focuses the offending control', async () => {
       await renderAll()
       await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
