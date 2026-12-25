@@ -100,6 +100,92 @@ describe('a check', () => {
     expect(errorsOn(engine, 'email')).toEqual([])
   })
 
+  test('is over once the answer about what is held is in, though an older one is still out', async () => {
+    // The newer answer came first and did not end the waiting, since the older one was out; the older one did not either,
+    // since it was about nothing held any more. The field said that it was being checked until its answer changed again.
+    const pending = new Map<string, (verdict: string | undefined) => void>()
+    const engine = engineWith({
+      'email-not-taken': async ({ value }) =>
+        new Promise<string | undefined>((resolve) => {
+          pending.set(String(value), resolve)
+        }),
+    })
+
+    engine.setValue(['email'], 'first@example.ch')
+    engine.setValue(['email'], 'second@example.ch')
+    pending.get('second@example.ch')?.(undefined)
+    await vi.waitFor(() => expect(engine.getFieldSnapshot(['email']).checking).toBe(false))
+
+    pending.get('first@example.ch')?.('taken')
+    await engine.settle()
+    expect(engine.getFieldSnapshot(['email']).checking).toBe(false)
+  })
+
+  test('is over for its own field, whatever another field still waits for', async () => {
+    // The count was the form's: the field answered first stayed waiting, since the other was still out when it was, and
+    // the other's answer took the waiting away from the other alone.
+    const pending = new Map<string, (verdict: string | undefined) => void>()
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: {
+          fields: [
+            { key: 'email', type: 'text', label: 'Email' },
+            { key: 'login', type: 'text', label: 'Login' },
+          ],
+        },
+        logic: {
+          rules: ['email', 'login'].map((target) => ({ target, kind: 'check' as const, check: 'not-taken', code: 'taken', runsOn: 'both' as const })),
+        },
+      },
+      checks: {
+        'not-taken': async ({ path }) =>
+          new Promise<string | undefined>((resolve) => {
+            pending.set(path, resolve)
+          }),
+      },
+    })
+    const checking = (): boolean[] => ['email', 'login'].map((key) => engine.getFieldSnapshot([key]).checking)
+
+    engine.setValue(['email'], 'a@b.ch')
+    engine.setValue(['login'], 'ada')
+    expect(checking()).toEqual([true, true])
+
+    pending.get('email')?.(undefined)
+    await vi.waitFor(() => expect(checking()).toEqual([false, true]))
+
+    pending.get('login')?.(undefined)
+    await engine.settle()
+    expect(checking()).toEqual([false, false])
+  })
+
+  test('is not over while the second of two is out, though the first was answered at once', async () => {
+    // A check the deployment has not supplied is answered before the next is asked. The field was taken for finished
+    // there, and the second one's answer came to a field that did not say it was waiting for it.
+    let release: ((verdict: string | undefined) => void) | undefined
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        logic: {
+          rules: ['not-supplied', 'email-not-taken'].map((check) => ({ target: 'email', kind: 'check' as const, check, code: check, runsOn: 'both' as const })),
+        },
+      },
+      checks: {
+        'email-not-taken': async () =>
+          new Promise<string | undefined>((resolve) => {
+            release = resolve
+          }),
+      },
+    })
+
+    engine.setValue(['email'], 'a@b.ch')
+    expect(engine.getFieldSnapshot(['email']).checking).toBe(true)
+
+    release?.('taken')
+    await engine.settle()
+    expect(engine.getFieldSnapshot(['email']).checking).toBe(false)
+  })
+
   test('settle waits for what is in flight, so submit cannot outrun a verdict', async () => {
     let answered = false
     const engine = engineWith({

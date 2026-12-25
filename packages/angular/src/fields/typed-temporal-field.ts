@@ -30,6 +30,7 @@ import { FormancyTypedTemporalInput } from './typed-temporal-input.js'
         [id]="control().id"
         [attr.name]="control().name"
         [attr.aria-invalid]="control()['aria-invalid']"
+        [attr.aria-busy]="control()['aria-busy']"
         [attr.aria-required]="control()['aria-required']"
         [attr.aria-describedby]="control()['aria-describedby']"
         [disabled]="control().disabled === true"

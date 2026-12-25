@@ -62,6 +62,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
           [attr.aria-describedby]="control()['aria-describedby'] ?? null"
           [attr.aria-required]="control()['aria-required'] ? 'true' : null"
           [attr.aria-invalid]="control()['aria-invalid'] ? 'true' : null"
+          [attr.aria-busy]="control()['aria-busy']"
           data-formancy-part="signature-typed"
           type="text"
           [attr.aria-label]="'signature.typed' | formancyText: { label: context.label }"

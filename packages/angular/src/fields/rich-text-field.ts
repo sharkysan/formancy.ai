@@ -98,6 +98,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
         [attr.name]="control().name"
         [attr.aria-describedby]="control()['aria-describedby']"
         [attr.aria-invalid]="control()['aria-invalid']"
+        [attr.aria-busy]="control()['aria-busy']"
         [attr.aria-required]="control()['aria-required']"
         [disabled]="field.snapshot().disabled"
         rows="5"

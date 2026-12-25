@@ -170,8 +170,9 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
             aria-expanded={expanded}
             aria-controls={listboxId}
             aria-autocomplete="list"
-            // Busy while a source is asked, never disabled: the box is where somebody types.
-            aria-busy={remote?.busy === true ? true : undefined}
+            // Busy while a source is asked, never disabled: the box is where somebody types. Added and not set, or a
+            // source that is not asked takes away what the field's own check says.
+            {...(remote?.busy === true ? { 'aria-busy': true } : {})}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)

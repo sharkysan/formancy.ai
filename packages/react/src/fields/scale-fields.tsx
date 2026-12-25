@@ -85,7 +85,8 @@ export function RatingField({ path, label }: FieldComponentProps) {
         group" with no indication of the question. The shell already gives the
         label the id the engine minted; this points at it.
       */}
-      <div {...controlProps} role="radiogroup" aria-labelledby={field.ids.label} data-formancy-part="rating">
+      {/* Never busy: a group that is may not be read out until it is not. */}
+      <div {...controlProps} aria-busy={undefined} role="radiogroup" aria-labelledby={field.ids.label} data-formancy-part="rating">
         {scaleOf(bounds.min, bounds.max, bounds.step).map((value) => (
           <label key={value} data-formancy-part="rating-step" data-chosen={value === chosen ? 'true' : undefined}>
             <input

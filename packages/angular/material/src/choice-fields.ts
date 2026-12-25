@@ -58,6 +58,7 @@ function plainOptions(field: MaterialFieldBase['field'], text: (label: unknown) 
           [disabled]="field.snapshot().disabled"
           [errorStateMatcher]="matcher"
           [aria-describedby]="describedBy() ?? ''"
+          [attr.aria-busy]="control()['aria-busy']"
           (change)="onChange($event)"
           (blur)="field.touch()"
         >
