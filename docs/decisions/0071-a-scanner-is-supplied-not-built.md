@@ -23,8 +23,9 @@
 > The four themes name `aria-busy` alongside `:disabled` because the scanning state used to be
 > carried by the latter.
 
-- **Verified by:** `packages/react/src/scanner-widget.test.tsx` and
-  `packages/angular/src/scanner-widget.test.ts` (9 cases each, deliberate near-copies:
+- **Verified by:** `packages/renderer-suite/src/behaviours/scanner.ts`, run against each
+  renderer (near-copies in two files until
+  [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md):
   the control is still a `textbox` with the same accessible name; with no scanner there
   is **no button** and typing still stores; each button is named after its own field; a
   scan stores the string typing would; the request carries the label and the path; a

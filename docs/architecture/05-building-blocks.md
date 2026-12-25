@@ -200,7 +200,9 @@ Deliberately small, and structurally parallel:
 
 The driver itself is one for both, in `packages/renderer-suite`, which is not published: how a field is found by its
 name, filled and read back is what the suite means by those words, and each renderer had a copy of it that came apart
-([0300](../decisions/0300-the-renderers-are-driven-by-one-driver.md)).
+([0300](../decisions/0300-the-renderers-are-driven-by-one-driver.md)). Beside it stand the cases for what a fixture has no words for — a
+file on its way, a signature, the caret in formatted text, the focus after a row — which each renderer runs in its
+`behaviours.test.ts` ([0303](../decisions/0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)).
 
 Neither contains a CSS file. Both resolve labels through the engine rather than
 reading `def.label`, so they cannot disagree about what a field is called.

@@ -5,14 +5,12 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/spec/src/richtext.test.ts` (30 cases, including
   every scheme a link may not use, angle brackets staying characters, and four
-  shapes that make naive parsers hang), plus the renderer cases in
-  `packages/react/src/new-types.test.tsx` and
-  `packages/angular/src/new-types.test.ts` that type a script tag into the
+  shapes that make naive parsers hang), plus the cases in
+  `packages/renderer-suite/src/behaviours/rich-text.ts`, run against each renderer, that type a script tag into the
   field and look for an element that is not there. The editor over it is
   `packages/spec/src/richtext-edit.test.ts` (15 cases of selection arithmetic,
   written with `|` and `[...]` markers because an off-by-one in a caret is
-  invisible in a diff), and the same seven toolbar cases in BOTH renderers —
-  identical because the behaviour they drive is one shared function.
+  invisible in a diff), and the toolbar cases beside those.
 
 ## Context
 

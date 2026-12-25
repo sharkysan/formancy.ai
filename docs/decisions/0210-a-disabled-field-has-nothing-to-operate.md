@@ -13,7 +13,7 @@
     pass by finding nothing. Watched failing before the change for React's radio group, rating
     and signature, Angular's radio group and signature, and the signature under Material, which
     hands it back to the default control — exactly the controls hazard B6a named, and no other.
-  - **`packages/react/src/signature.test.tsx` and `packages/angular/src/new-types.test.ts`**, *a
+  - **`packages/renderer-suite/src/behaviours/signature.ts`**, run against each renderer, *a
     signature a rule disables*: a stroke on the surface stores nothing over a typed name, the box
     and Clear are disabled, and a rule landing mid-stroke keeps what was drawn before it and none
     of the rest. Each case watched failing in both renderers before the change.

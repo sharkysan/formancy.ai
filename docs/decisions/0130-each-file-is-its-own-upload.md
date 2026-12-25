@@ -11,7 +11,7 @@
   remounted control finding its row's uploads, a file finishing after its row moved landing
   in that row, and one whose row was removed landing in none; the thumbnail size. Every
   mutation tried against the queue failed a named case — two of them only after the case
-  that catches them was added. Both renderers' `file-upload.test` — progress bar,
+  that catches them was added. `packages/renderer-suite/src/behaviours/files.ts`, run against each renderer — progress bar,
   cancel, waiting, retry, dismiss, the field named to the uploader, a row moved mid-upload,
   teardown, reordering with the position in the name, and a thumbnail drawn from the bitmap
   with no object URL; mutations of each fail them. `scripts/upload-browser-test.mjs` under

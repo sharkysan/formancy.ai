@@ -3,7 +3,7 @@ import { focusControl } from './focus-control.js'
 /**
  * Where focus goes once a person adds, removes or moves a row (0219): a row by its position, at
  * the first of `parts` it draws, else at its first control; or the repeater's Add button. Both
- * renderers decide the same targets, and `row-focus.test` holds each to them by name.
+ * renderers decide the same targets, and `behaviours/row-focus.ts` in the shared suite holds each to them.
  */
 export type RowFocus = { readonly row: number; readonly parts: readonly string[] } | 'add'
 

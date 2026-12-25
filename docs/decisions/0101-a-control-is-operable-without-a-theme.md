@@ -3,8 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-10-05
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/signature.test.tsx` and
-  `packages/angular/src/new-types.test.ts` each assert the surface declares
+- **Verified by:** `packages/renderer-suite/src/behaviours/signature.ts`, run against each renderer, asserts the surface declares
   `touch-action: none` on the element, that a `touchmove` on it is cancelled, and
   that a `touchmove` anywhere else is not. `apps/docs/src/themes.test.ts` asserts no
   theme declares `touch-action`, because a stylesheet rule for it is now dead.

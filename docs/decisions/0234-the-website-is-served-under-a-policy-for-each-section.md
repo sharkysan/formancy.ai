@@ -37,10 +37,11 @@
     bundle. The request gate's probe of the playground now counts only what the page's own
     `meta` policy refuses, since the header refuses both probes too: with the `meta` taken out
     of the built page, it failed.
-  - **`packages/tiptap/src/rich-text-editor.test.ts`** and **`packages/angular/src/new-types.test.ts`**:
-    the editor writes no `<style>` and keeps its surface's white space through the CSSOM, and
-    the Angular signature surface's `touch-action` is not written as an attribute. Each failed
-    on the code before it.
+  - **`packages/tiptap/src/rich-text-editor.test.ts`** and
+    **`packages/renderer-suite/src/behaviours/signature.ts`**, run against each renderer: the
+    editor writes no `<style>` and keeps its surface's white space through the CSSOM, and the
+    signature surface's `touch-action` is not written as an attribute. Each failed on the code
+    before it, the second in Angular.
 
 ## Context
 

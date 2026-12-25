@@ -26,6 +26,7 @@ import type {
   RendererDriver,
   SubmitResult,
 } from '@formancy/conformance'
+import type { HostServices } from './host-services.js'
 
 /** What a form says once its button to send it was pressed. */
 export interface SubmitOutcome {
@@ -35,7 +36,7 @@ export interface SubmitOutcome {
 }
 
 /** A form as the driver asks for it to be drawn. */
-export interface FormToDraw {
+export interface FormToDraw extends HostServices {
   readonly engine: FormEngine
   /** The arrangement to draw it in, or in the order of its model. */
   readonly layout: string | undefined

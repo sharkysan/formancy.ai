@@ -30,8 +30,8 @@
   SAFETY-ANALYSIS D10 names, which fails for a pane that keeps one stop for its whole life;
   *can be stopped* does not.
   Both `language.test` cases fail with the Stop label written into the pane.
-  `apps/playground/src/demo-model.test.ts` failed against `main` with a cancelled dialog
-  running three attempts. `scripts/install-fixture/consume.ts`, under
+  `apps/playground/src/demo-model.test.ts`, gone since with the dialog it tested, failed against `main`
+  with a cancelled dialog running three attempts. `scripts/install-fixture/consume.ts`, under
   `pnpm test:e2e:install`, stops a run from outside the repository through the packed types;
   against `main`'s packages it did not compile. *A host that ignores the stop* and that fixture both
   type a one-parameter `AskModel`, so the compiler checks the shape every existing host has.

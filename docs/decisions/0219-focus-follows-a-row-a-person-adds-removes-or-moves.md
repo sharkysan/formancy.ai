@@ -6,8 +6,7 @@
 - **Builds on:** [0046](0046-keyboard-before-drag.md), which made a row's buttons the keyboard's
   way to reorder, and [0184](0184-a-repeater-is-validated-as-a-field-is.md), which draws no Add
   button at a repeater's maximum and no Remove button at its minimum
-- **Verified by:** **`packages/react/src/row-focus.test.tsx` and
-  `packages/angular/src/row-focus.test.ts`**, by the same case names, each pressing a row's
+- **Verified by:** **`packages/renderer-suite/src/behaviours/row-focus.ts`**, run against each renderer, each case pressing a row's
   button as a person would:
   - *adding a row takes focus into its first question*;
   - *adding the last row the maximum allows takes focus into it, not to the page*;

@@ -5,7 +5,7 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/builder-core/src/layout.test.ts` (36 cases,
   including the index arithmetic and the model-to-layout pruning),
-  `packages/builder-react/src/layout-drop.test.ts` (13, both off-by-ones and
+  `packages/builder-core/src/layout-drop.test.ts` (13, both off-by-ones and
   the one that was a real bug), `layout-tree.test.ts` (13, the sentences a
   screen reader reads), `layout-pane.test.tsx` (28, every command by keyboard
   and then by drag), `arrange-surface.test.tsx` (11), and

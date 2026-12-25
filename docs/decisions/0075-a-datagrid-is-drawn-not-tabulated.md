@@ -3,8 +3,9 @@
 - **Status:** accepted
 - **Date:** 2026-09-27
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/datagrid-widget.test.tsx` and
-  `packages/angular/src/datagrid-widget.test.ts` (9 cases each, deliberate near-copies).
+- **Verified by:** `packages/renderer-suite/src/behaviours/row-grid.ts`, run against each
+  renderer (near-copies in two files until
+  [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)).
   The first is the one that matters: every control's accessible name, computed by
   `dom-accessibility-api`, equals its name in the same schema rendered **without** the
   widget, element for element. Shown to fail by turning a column heading into a label —

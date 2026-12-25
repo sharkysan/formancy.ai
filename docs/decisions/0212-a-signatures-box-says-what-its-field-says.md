@@ -5,8 +5,7 @@
 - **Supersedes in part:** [0186](0186-a-fields-control-id-names-its-group-or-its-control.md), which
   gave the box the field's control id alone and left its name as its own words
 - **Verified by:**
-  - **`packages/react/src/signature.test.tsx`**, *the box a name is typed into*, **and
-    `packages/angular/src/new-types.test.ts`**, *its typed box*: the box is found by the name
+  - **`packages/renderer-suite/src/behaviours/signature.ts`**, *the box a name is typed into*, run against each renderer: the box is found by the name
     *Sign here: type your name* under the field labelled *Sign here*; and a required signature sent
     empty has a box with `aria-required` and `aria-invalid`, described by the field's error, which
     is drawn. Each case watched failing in both renderers before the change.

@@ -3,7 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-09-26
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/tiptap/src/index.test.ts` (19 cases against a real
+- **Verified by:** `packages/tiptap/src/rich-text-editor.test.ts` (19 cases against a real
   ProseMirror rather than a mock: the schema admits exactly six nodes and three
   marks and has no `strike`, `heading` or `codeBlock`; nine stored answers
   survive a round trip through the editor byte-for-byte; a toolbar command
