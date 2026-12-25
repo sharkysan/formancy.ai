@@ -10,13 +10,9 @@ import type { Suggestion } from './suggestions.js'
 /**
  * The Angular builder, as a React component.
  *
- * The same shape as `SecondPane` and for the same reason, with one difference
- * that matters: the renderers get an engine each, because element ids are minted
- * per engine and two engines over one schema collide
- * ([0095](../../../docs/decisions/0095-one-schema-two-renderers.md)). The
- * builders share **one session**, because a session is the document and there is
- * only one document — so an edit made in either appears in the other, in the
- * JSON, and in both rendered forms.
+ * The two builders share **one session**, because a session is the document and there is
+ * only one document — so an edit made in either appears in the other, in the JSON and in
+ * the form.
  *
  * Mounted once and retuned: the tab is a signal inside the Angular application,
  * so switching tabs does not rebuild the tree and lose where somebody was.

@@ -1,3 +1,5 @@
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
+
 /**
  * Blueprint's measures are a host's to set, and every control of a line follows them.
  *
@@ -5,34 +7,29 @@
  * rules as numbers. So a page with forms that are filled in all day had to write rules of its own
  * against them, one for each kind of control, and the kind it forgot stood taller than its neighbours.
  *
- * So, on the playground's form in Blueprint, on both renderers' sheets: every text box, date, select,
+ * So, on the playground's form in Blueprint, on each renderer's sheet: every text box, date, select,
  * typeahead and file picker has one height as it comes, and the height a host sets once it sets one,
  * with room for its line of text; the labels and options have the form's text size; and a field keeps
  * the step to the next. But for the box a signature is typed in, which is stretched to the button beside
  * it. jsdom lays nothing out, so the question is asked here.
  */
 
-/** What a host sets, put on each sheet, and what the controls and the words measure by it. Runs in the page. */
+/** What a host sets, put on the sheet, and what the controls and the words measure by it. Runs in the page. */
 function measure(measures) {
-  const sheets = [...document.querySelectorAll('[data-formancy-theme]')].filter((sheet) => sheet.querySelector('[data-formancy-part="field"] select') !== null)
-  const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
+  const sheet = document.querySelector('[data-formancy-theme]')
+  const was = sheet.getAttribute('data-formancy-theme')
   // The playground takes its files by a button of its own, and a host's page by the browser's.
-  const pickers = sheets.map((sheet) => {
-    const picker = document.createElement('input')
-    picker.type = 'file'
-    picker.setAttribute('aria-label', 'A file picker')
-    sheet.querySelector('[data-formancy-part="field"]').append(picker)
-    return picker
-  })
+  const picker = document.createElement('input')
+  picker.type = 'file'
+  picker.setAttribute('aria-label', 'A file picker')
+  sheet.querySelector('[data-formancy-part="field"]').append(picker)
   const asked = '[data-formancy-part="field"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select:not([multiple]))'
   const seen = (element) => element.offsetParent !== null
   const nameOf = (control) => control.labels?.[0]?.textContent?.trim() || control.getAttribute('aria-label') || control.type
   // What the page shows before it is Blueprint's: a control this theme hid would otherwise only not be measured.
-  const before = sheets.map((sheet) => [...sheet.querySelectorAll(asked)].filter(seen))
-  for (const sheet of sheets) {
-    sheet.setAttribute('data-formancy-theme', 'blueprint')
-    for (const [name, value] of Object.entries(measures)) sheet.style.setProperty(name, value)
-  }
+  const before = [...sheet.querySelectorAll(asked)].filter(seen)
+  sheet.setAttribute('data-formancy-theme', 'blueprint')
+  for (const [name, value] of Object.entries(measures)) sheet.style.setProperty(name, value)
   const kindOf = (control) =>
     control.localName === 'select'
       ? 'select'
@@ -44,8 +41,8 @@ function measure(measures) {
             ? 'typeahead'
             : 'text box'
   const px = (value) => parseFloat(value)
-  const measured = sheets.map((sheet, at) => ({
-    gone: before[at].filter((control) => !seen(control)).map(nameOf),
+  const measured = {
+    gone: before.filter((control) => !seen(control)).map(nameOf),
     controls: [...sheet.querySelectorAll(asked)]
       .filter((control) => seen(control) && control.closest('[data-formancy-part="signature"]') === null)
       .map((control) => {
@@ -67,13 +64,11 @@ function measure(measures) {
       .filter(seen)
       .map((word) => ({ part: word.closest('[data-formancy-part]').getAttribute('data-formancy-part'), text: px(getComputedStyle(word).fontSize) })),
     steps: [...sheet.querySelectorAll('[data-formancy-part="field"]')].filter(seen).map((field) => px(getComputedStyle(field).marginBottom)),
-  }))
-  sheets.forEach((sheet, at) => {
-    pickers[at].remove()
-    sheet.setAttribute('data-formancy-theme', was[at])
-    // One by one, as they were set: writing the attribute is what the page's policy refuses.
-    for (const name of Object.keys(measures)) sheet.style.removeProperty(name)
-  })
+  }
+  picker.remove()
+  sheet.setAttribute('data-formancy-theme', was)
+  // One by one, as they were set: writing the attribute is what the page's policy refuses.
+  for (const name of Object.keys(measures)) sheet.style.removeProperty(name)
   return measured
 }
 
@@ -90,23 +85,18 @@ const AS_TIGHT = { height: 27.6, within: 1.5, text: 14, step: 12 }
 
 export async function checkMeasures(browser, url, check) {
   console.log('\nBlueprint’s measures, as they come and as a host sets them — 1180×820')
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    // Both renderers' sheets: Angular's is drawn after React's.
-    const both = () =>
-      [...document.querySelectorAll('[data-formancy-theme]')].filter((sheet) => sheet.querySelector('[data-formancy-part="field"] select') !== null).length ===
-      2
-    await page.waitForFunction(both, undefined, { timeout: 30_000 })
-    for (const [how, measures, expected] of [
-      ['as it comes', {}, AS_IT_COMES],
-      ['as a host sets it', SET, AS_SET],
-      ['with no room beside it', BARE, AS_SET],
-      ['with no height set', TIGHT, AS_TIGHT],
-    ]) {
-      const sheets = await page.evaluate(measure, measures)
-      for (const [at, { gone, controls, words, steps }] of sheets.entries()) {
-        const whose = at === 0 ? 'React’s' : 'Angular’s'
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      for (const [how, measures, expected] of [
+        ['as it comes', {}, AS_IT_COMES],
+        ['as a host sets it', SET, AS_SET],
+        ['with no room beside it', BARE, AS_SET],
+        ['with no height set', TIGHT, AS_TIGHT],
+      ]) {
+        const { gone, controls, words, steps } = await page.evaluate(measure, measures)
+        const whose = `${renderer}’s`
         check(`${whose} controls are all still there, ${how}`, gone.length === 0 ? null : gone.join('; '))
         for (const kind of KINDS) {
           const those = controls.filter((control) => control.kind === kind)
@@ -138,8 +128,8 @@ export async function checkMeasures(browser, url, check) {
           steps.every((step) => step === expected.step || step === 0) && steps.includes(expected.step) ? null : [...new Set(steps)].join(', '),
         )
       }
+    } finally {
+      await page.close()
     }
-  } finally {
-    await page.close()
   }
 }

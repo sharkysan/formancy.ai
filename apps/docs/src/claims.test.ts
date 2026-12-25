@@ -662,15 +662,14 @@ describe('what the landing page promises the playground does', () => {
   test('and the playground mounts each renderer, not only the one it used to', () => {
     /*
      * Derived from what the page MOUNTS rather than from anything it says about
-     * itself. `FormancyForm` is the React renderer, and `SecondPane` draws
-     * the form beside it with what its list of renderers names; losing one makes the
-     * landing page's sentence false, and this is where that is noticed.
+     * itself: the list its switch offers, and `FormancyForm`, which is React's. Losing
+     * one makes the landing page's sentence false, and this is where that is noticed.
      */
     const playground = playgroundSources()
 
     expect(playground, 'the playground stopped rendering the React form').toMatch(/<FormancyForm\s/)
-    expect(playground, 'the playground stopped drawing a second form').toMatch(/<SecondPane\s/)
-    expect(playground, 'the playground stopped mounting the Angular renderer').toMatch(/name: 'Angular', mount: mountAngularPreview\b/)
+    expect(playground, 'the playground stopped drawing what its switch says').toMatch(/<DrawnForm\s/)
+    expect(playground, 'the playground stopped mounting the Angular renderer').toMatch(/name: 'Angular', mount: [^\n]*mountAngularPreview\(/)
     expect(playground, 'the playground stopped mounting the Vue renderer').toMatch(/name: 'Vue', mount: [^\n]*mountVuePreview\(/)
   })
 
@@ -701,15 +700,19 @@ describe('what the landing page promises the playground does', () => {
     expect(manifest.types).toBeDefined()
   })
 
-  test('and gives each renderer its own id namespace, or they break each other', () => {
+  test('and gives its form an id namespace of its own, or two forms on the page break each other', () => {
     // Two engines over one schema mint identical element ids, and `label[for]`
-    // resolves to the first match — so the second renderer's controls lose their
-    // accessible names entirely. Measured. The namespaces are what prevent it,
-    // and they are easy to remove while the page still looks right.
-    const namespaces = [...playgroundSources().matchAll(/forRenderer\('([a-z]+)'\)/g)].map((match) => match[1]!)
+    // resolves to the first match — so the second form's controls lose their
+    // accessible names entirely. Measured. The builders' Translations tab draws the
+    // document beside the form under the document's own id, and a model's proposal
+    // under that id with an ending: so the form has the id with another.
+    const endings = (source: string): string[] => [...source.matchAll(/formId[:=]\s*\{?`\$\{[a-z.]+\.id\}(\.[a-z]+)`/g)].map((match) => match[1]!)
+    const mine = endings(playgroundSources())
+    const proposed = endings(read('packages', 'builder-react', 'src', 'translation-review.tsx'))
 
-    expect(namespaces.length).toBe(2)
-    expect(new Set(namespaces).size, 'both renderers were given the same form id').toBe(2)
+    expect(mine, 'the playground’s form took its document’s id').toHaveLength(1)
+    expect(proposed, 'the builder’s proposal names no ending, so nothing is compared').toHaveLength(1)
+    expect(mine).not.toEqual(proposed)
   })
 })
 

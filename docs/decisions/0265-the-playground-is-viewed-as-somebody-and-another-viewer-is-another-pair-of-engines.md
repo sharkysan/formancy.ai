@@ -1,6 +1,7 @@
 # 0265 — The playground is viewed as somebody, and another viewer is another pair of engines
 
-- **Status:** accepted
+- **Status:** accepted; the pair of engines superseded in part by
+  [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md), since there is one form and one engine
 - **Date:** 2026-12-16
 - **Deciders:** Daniel Bacher
 - **Supersedes in part:** [0261](0261-a-rule-can-ask-who-is-filling-the-form-in.md)'s *the

@@ -329,7 +329,7 @@ describe('a drag over the space between two nodes', () => {
   })
 
   test('a node drawn twice means two drawings of the form, and between them is no gap', () => {
-    // The playground draws one document in React and in Angular, side by side, and
+    // The playground drew one document in React and in Angular, side by side, and
     // one surface holds both. Between the two panes every top-level node is found
     // twice, and the nearest of them belongs to whichever pane is closer.
     const twoPanes: DrawnNode[] = [

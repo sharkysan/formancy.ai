@@ -49,20 +49,19 @@ export async function mountAngularPreview(host: HTMLElement, engine: FormEngine,
         provideFormancy(engine),
         { provide: ON_SENT, useValue: onSubmit },
         /*
-         * The same four capabilities the React half is given, and they are not
+         * The same four capabilities React's form is given, and they are not
          * decoration.
          *
-         * Bootstrapped with only the engine, this pane rendered **one control
-         * fewer** than the React one: `deliveryPoint` is a typeahead over an
+         * Bootstrapped with only the engine, this form had **one control
+         * fewer** than React's: `deliveryPoint` is a typeahead over an
          * `optionsSource`, and with no source to resolve it renders a message
-         * instead of a chooser. Nothing looked broken — the pane was full of
-         * fields — and it was found by comparing the two panes by accessible
+         * instead of a chooser. Nothing looked broken — it was full of
+         * fields — and it was found by comparing the two by accessible
          * name rather than by eye.
          *
          * A control's real behaviour exists only where a host supplies the
          * capability, so a demo missing one shows the fallback and calls it the
-         * feature. These are the deployment, and both renderers here are the
-         * same deployment.
+         * feature. These are the deployment, whichever renderer draws the form.
          */
         provideFormancyOptionsSources(DEMO_OPTIONS_SOURCES),
         provideFormancyScanner(DEMO_SCANNER),

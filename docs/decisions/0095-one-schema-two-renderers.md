@@ -1,6 +1,7 @@
 # 0095 — One schema, two renderers, on one page — and an engine may be told its id namespace
 
-- **Status:** accepted
+- **Status:** accepted; the playground showing both renderers at once superseded in part by
+  [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md)
 - **Date:** 2026-10-03
 - **Extends:** [0021](0021-engine-owns-aria.md), which gave the engine the ids and is the
   reason this needed a decision rather than a prefix in a renderer. Pays the demonstration

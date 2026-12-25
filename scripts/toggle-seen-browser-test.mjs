@@ -6,10 +6,10 @@ import { COUNTED, FOCUS, PLAINLY, STATE, decisiveProblems, focusProblems, instal
  * computed values `toggle-browser-test.mjs` compares. A computed value that differs is not a
  * difference anybody sees: Paper's disabled toggle that was on drew its dotted edge in the accent on
  * a fill of the accent, and its invalid one a vermilion edge on that fill, 1.308:1, and both differed
- * from rest as text. So each toggle is drawn, one at a time and alone in its field, in every theme
- * and state, off and on, left to right, and the pictures of one run are compared with a number or
- * with each other, never with a picture kept from before (0277): the same toggle at rest a moment
- * earlier is the reference.
+ * from rest as text. So each renderer's toggle is drawn, alone in its field, in every theme and
+ * state, off and on, left to right, and the pictures of one run are compared with a number or with
+ * each other, never with a picture kept from before (0277): the same toggle at rest a moment earlier
+ * is the reference.
  *
  * Three questions, each a contrast between pixels, as WCAG measures it:
  *
@@ -88,21 +88,20 @@ const FAINT = {
 }
 
 /**
- * One toggle alone in its field, the rest of the field hidden so a label that changes with the
+ * The toggle alone in its field, the rest of the field hidden so a label that changes with the
  * state is not counted, in one theme, state and value, left to right, and settled. Only the
- * keyboard state has a toggle focused: one left focused by the state before would be measured with
+ * keyboard state has the toggle focused: left focused by the state before, it would be measured with
  * its focus painted. Runs in the page.
  */
-function put({ at, theme, state, checked, AROUND }) {
-  const toggles = [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')]
-  for (const sheet of new Set(toggles.map((toggle) => toggle.closest('[data-formancy-theme]')))) sheet.setAttribute('data-formancy-theme', theme)
+function put({ theme, state, checked, AROUND }) {
+  const toggle = document.querySelector('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')
+  toggle.closest('[data-formancy-theme]').setAttribute('data-formancy-theme', theme)
   document.documentElement.setAttribute('dir', 'ltr')
-  const toggle = toggles[at]
   for (const sibling of toggle.parentElement.children) if (sibling !== toggle) sibling.style.visibility = 'hidden'
   toggle.disabled = state === 'disabled'
   toggle.closest('[data-formancy-part="field"]').setAttribute('data-state', state === 'invalid' ? 'invalid' : 'valid')
   if (state === 'with the keyboard on it') toggle.focus()
-  else if (toggles.includes(document.activeElement)) document.activeElement.blur()
+  else toggle.blur()
   toggle.checked = checked
   void getComputedStyle(toggle).backgroundPosition
   for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish()
@@ -135,20 +134,17 @@ function put({ at, theme, state, checked, AROUND }) {
   }
 }
 
-/** Every toggle as it was. Runs in the page. */
-function putBack({ held, sheets, order }) {
-  const toggles = [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')]
-  if (toggles.includes(document.activeElement)) document.activeElement.blur()
-  toggles.forEach((toggle, at) => {
-    for (const sibling of toggle.parentElement.children) sibling.style.visibility = ''
-    toggle.checked = held[at].checked
-    toggle.disabled = held[at].disabled
-    const field = toggle.closest('[data-formancy-part="field"]')
-    if (held[at].state === null) field.removeAttribute('data-state')
-    else field.setAttribute('data-state', held[at].state)
-  })
-  const all = document.querySelectorAll('[data-formancy-theme]')
-  for (const [sheet, theme] of sheets) all[sheet]?.setAttribute('data-formancy-theme', theme)
+/** The toggle as it was. Runs in the page. */
+function putBack({ checked, disabled, state, theme, order }) {
+  const toggle = document.querySelector('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')
+  toggle.blur()
+  for (const sibling of toggle.parentElement.children) sibling.style.visibility = ''
+  toggle.checked = checked
+  toggle.disabled = disabled
+  const field = toggle.closest('[data-formancy-part="field"]')
+  if (state === null) field.removeAttribute('data-state')
+  else field.setAttribute('data-state', state)
+  toggle.closest('[data-formancy-theme]').setAttribute('data-formancy-theme', theme)
   if (order === null) document.documentElement.removeAttribute('dir')
   else document.documentElement.setAttribute('dir', order)
 }
@@ -188,66 +184,60 @@ async function analyse({ shots, jobs, KNOB }) {
 }
 
 /**
- * Each toggle drawn in each theme and state, off and on, under the colours in effect, with where in
+ * The toggle drawn in each theme and state, off and on, under the colours in effect, with where in
  * each picture its knob, its fill and its box lie, and what it was drawn without that the state
  * needs. `measured` is the computed comparison's reading of the same page in the same colours, for
- * where each knob is. Every toggle is put back as it was.
+ * where each knob is. The toggle is put back as it was.
  */
-async function draw(page, { themes, states, measured, toggles }) {
+async function draw(page, { themes, states, measured }) {
   const held = await page.evaluate(() => {
-    const all = [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')]
+    const toggle = document.querySelector('[data-formancy-theme] [data-formancy-part="field"] [data-formancy-part="toggle"]')
     return {
-      toggles: all.map((toggle) => ({
-        checked: toggle.checked,
-        disabled: toggle.disabled,
-        state: toggle.closest('[data-formancy-part="field"]').getAttribute('data-state'),
-      })),
-      sheets: [...document.querySelectorAll('[data-formancy-theme]')].map((sheet, at) => [at, sheet.getAttribute('data-formancy-theme')]),
+      checked: toggle.checked,
+      disabled: toggle.disabled,
+      state: toggle.closest('[data-formancy-part="field"]').getAttribute('data-state'),
+      theme: toggle.closest('[data-formancy-theme]').getAttribute('data-formancy-theme'),
       order: document.documentElement.getAttribute('dir'),
     }
   })
-  const readings = new Map(
-    measured.filter(({ direction }) => direction === 'ltr').map((entry) => [`${entry.theme} ${String(entry.sheet)} ${entry.state}`, entry]),
-  )
+  const readings = new Map(measured.filter(({ direction }) => direction === 'ltr').map((entry) => [`${entry.theme} ${entry.state}`, entry]))
   const shots = {}
   const jobs = []
   const premises = new Map()
   try {
-    for (let at = 0; at < toggles; at++) {
-      for (const theme of themes) {
-        for (const state of states) {
-          const where = `${theme} ${String(at)} ${state}`
-          for (const checked of [false, true]) {
-            const value = checked ? 'on' : 'off'
-            const box = await page.evaluate(put, { at, theme, state, checked, AROUND })
-            // Whole pixels, so a pixel of the picture is a pixel of the page and the toggle's corner
-            // lies where `origin` says.
-            const clip = { x: Math.floor(box.x) - AROUND, y: Math.floor(box.y) - AROUND }
-            clip.width = Math.ceil(box.x + box.width) + AROUND - clip.x
-            clip.height = Math.ceil(box.y + box.height) + AROUND - clip.y
-            shots[`${where} ${value}`] = (await page.screenshot({ clip })).toString('base64')
-            const keyboard = state === 'with the keyboard on it'
-            if (keyboard && !box.keyboard) premises.set(where, 'the keyboard on it does not show as :focus-visible')
-            if (!keyboard && box.focused) premises.set(where, 'it has the keyboard on it, so it was not the state measured')
-            const reading = readings.get(where)?.[value]
-            if (reading === undefined || reading.knob === null) continue
-            const origin = { x: box.x - clip.x, y: box.y - clip.y }
-            const middle = origin.y + box.top + box.inner / 2
-            jobs.push({
-              key: `${where} ${value}`,
-              rest: state === states[0] ? null : `${theme} ${String(at)} ${states[0]} ${value}`,
-              knob: { x: origin.x + box.left + reading.knob.centre, y: middle, radius: reading.knob.radius },
-              fill: { x: origin.x + box.left + (reading.room - reading.knob.centre), y: middle },
-              box: { left: origin.x, top: origin.y, right: origin.x + box.width, bottom: origin.y + box.height },
-              line: lineAlong('pill', box),
-              edge: box.width - box.height,
-            })
-          }
+    for (const theme of themes) {
+      for (const state of states) {
+        const where = `${theme} ${state}`
+        for (const checked of [false, true]) {
+          const value = checked ? 'on' : 'off'
+          const box = await page.evaluate(put, { theme, state, checked, AROUND })
+          // Whole pixels, so a pixel of the picture is a pixel of the page and the toggle's corner
+          // lies where `origin` says.
+          const clip = { x: Math.floor(box.x) - AROUND, y: Math.floor(box.y) - AROUND }
+          clip.width = Math.ceil(box.x + box.width) + AROUND - clip.x
+          clip.height = Math.ceil(box.y + box.height) + AROUND - clip.y
+          shots[`${where} ${value}`] = (await page.screenshot({ clip })).toString('base64')
+          const keyboard = state === 'with the keyboard on it'
+          if (keyboard && !box.keyboard) premises.set(where, 'the keyboard on it does not show as :focus-visible')
+          if (!keyboard && box.focused) premises.set(where, 'it has the keyboard on it, so it was not the state measured')
+          const reading = readings.get(where)?.[value]
+          if (reading === undefined || reading.knob === null) continue
+          const origin = { x: box.x - clip.x, y: box.y - clip.y }
+          const middle = origin.y + box.top + box.inner / 2
+          jobs.push({
+            key: `${where} ${value}`,
+            rest: state === states[0] ? null : `${theme} ${states[0]} ${value}`,
+            knob: { x: origin.x + box.left + reading.knob.centre, y: middle, radius: reading.knob.radius },
+            fill: { x: origin.x + box.left + (reading.room - reading.knob.centre), y: middle },
+            box: { left: origin.x, top: origin.y, right: origin.x + box.width, bottom: origin.y + box.height },
+            line: lineAlong('pill', box),
+            edge: box.width - box.height,
+          })
         }
       }
     }
   } finally {
-    await page.evaluate(putBack, { held: held.toggles, sheets: held.sheets, order: held.order })
+    await page.evaluate(putBack, held)
   }
   return { shots, jobs, premises }
 }
@@ -308,15 +298,26 @@ function stateProblems(reading, jobs, margins, { where, state, why }) {
   ]
 }
 
-/**
- * Draws each toggle in each theme and state, off and on, under the colours in effect, and returns
- * what is wrong with what is seen, by theme, sheet and state, with the smallest margin each question
- * passed by, the cells it does not read and any of those named for nothing. `forced` says which
- * colours are in effect.
- */
-export async function seen(browser, page, { themes, states, measured, toggles, forced }) {
+/** The cells not read in pixels, each with its reason, and any of them named for a theme or a state nobody measures any more. */
+export function unreadCells({ themes, states, forced }) {
   const faint = forced ? FAINT.forced : FAINT.colours
-  const { shots, jobs, premises } = await draw(page, { themes, states, measured, toggles })
+  return {
+    unread: Object.entries(faint).map(([cell, why]) => `${cell} (${why})`),
+    stale: staleFaint(
+      faint,
+      themes.flatMap((theme) => states.map((state) => `${theme} ${state}`)),
+    ),
+  }
+}
+
+/**
+ * Draws the toggle in each theme and state, off and on, under the colours in effect, and returns
+ * what is wrong with what is seen, by theme and state, with the smallest margin each question
+ * passed by. `forced` says which colours are in effect.
+ */
+export async function seen(browser, page, { themes, states, measured, forced }) {
+  const faint = forced ? FAINT.forced : FAINT.colours
+  const { shots, jobs, premises } = await draw(page, { themes, states, measured })
   const reader = await browser.newPage()
   let results
   try {
@@ -329,37 +330,29 @@ export async function seen(browser, page, { themes, states, measured, toggles, f
   const found = new Map()
   const byKey = new Map(jobs.map((job) => [job.key, job]))
   const margins = { 'knob centre, printed only': [], 'knob cover': [], focus: [], seen: [], decisive: [], plainly: [] }
-  for (let at = 0; at < toggles; at++) {
-    for (const theme of themes) {
-      for (const state of states) {
-        const where = `${theme} ${String(at)} ${state}`
-        const reading = { off: results[`${where} off`], on: results[`${where} on`] }
-        const problems = [...(premises.has(where) ? [premises.get(where)] : []), ...knobProblems(reading, margins, where)]
-        if (state === 'with the keyboard on it') {
-          // Each value pictured, against the line along each side of the pill its job measured.
-          const lines = Object.fromEntries(
-            ['off', 'on'].flatMap((value) => {
-              const job = byKey.get(`${where} ${value}`)
-              return job === undefined || reading[value]?.sides === undefined ? [] : [[value, job.line]]
-            }),
-          )
-          problems.push(...focusProblems(reading, lines, margins, where))
-        } else if (state !== states[0]) {
-          const cell = `${theme} ${state}`
-          problems.push(...stateProblems(reading, byKey, margins, { where, state, why: Object.hasOwn(faint, cell) ? faint[cell] : undefined }))
-        }
-        found.set(where, problems)
+  for (const theme of themes) {
+    for (const state of states) {
+      const where = `${theme} ${state}`
+      const reading = { off: results[`${where} off`], on: results[`${where} on`] }
+      const problems = [...(premises.has(where) ? [premises.get(where)] : []), ...knobProblems(reading, margins, where)]
+      if (state === 'with the keyboard on it') {
+        // Each value pictured, against the line along each side of the pill its job measured.
+        const lines = Object.fromEntries(
+          ['off', 'on'].flatMap((value) => {
+            const job = byKey.get(`${where} ${value}`)
+            return job === undefined || reading[value]?.sides === undefined ? [] : [[value, job.line]]
+          }),
+        )
+        problems.push(...focusProblems(reading, lines, margins, where))
+      } else if (state !== states[0]) {
+        problems.push(...stateProblems(reading, byKey, margins, { where, state, why: Object.hasOwn(faint, where) ? faint[where] : undefined }))
       }
+      found.set(where, problems)
     }
   }
   const smallest = Object.entries(margins).map(([question, list]) => {
     const low = least(list)
     return `${question} ${low === null ? 'not read' : `${low.value.toFixed(2)}× at ${low.where}`}`
   })
-  // A cell named for a theme or a state nobody measures any more is a name kept for nothing.
-  const stale = staleFaint(
-    faint,
-    themes.flatMap((theme) => states.map((state) => `${theme} ${state}`)),
-  )
-  return { found, smallest, unread: Object.entries(faint).map(([cell, why]) => `${cell} (${why})`), stale }
+  return { found, smallest }
 }

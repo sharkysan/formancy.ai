@@ -24,7 +24,7 @@ test('the playground renders with its loader pointed at this site, and asks this
 
   // The page survives the loader's undefined: the form is drawn.
   await waitFor(() => {
-    expect(screen.getByRole('region', { name: 'React' })).toBeTruthy()
+    expect(screen.getByRole('form', { name: 'React' })).toBeTruthy()
   })
 
   // And the loader's script tag names this site, under the app's base, rather than the

@@ -172,7 +172,7 @@ export function gapNeighbour<Node extends DrawnNode>(
   // and counting it stretches the extent over whatever lies between there and the rest.
   const drawn = nodes.filter(({ path, box }) => path.length === container.length + 1 && layoutEncloses(container, path) && box.width > 0 && box.height > 0)
 
-  // One surface can hold two drawings of one form — the playground draws it in React and
+  // One surface can hold two drawings of one form, as the playground had it in React and
   // in Angular, side by side. A node found twice means the pointer is between the
   // drawings, not between two nodes of either.
   const paths = new Set(drawn.map(({ path }) => path.join('.')))

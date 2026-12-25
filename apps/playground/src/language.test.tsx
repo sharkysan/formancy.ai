@@ -2,17 +2,18 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { validateSchema } from '@formancy/spec/validate'
 import { App } from './app.js'
+import { DRAWN_WITH, drawWith } from './testing/drawn-with.js'
 import { builderTextFor } from './builder-pane.js'
 import { SchemaProblems } from './problems.js'
 
 /**
  * What language the page says each part of it is in (WCAG 3.1.2).
  *
- * The page is English and says so on `<html>`. The Language switch puts the two previews, the
+ * The page is English and says so on `<html>`. The Language switch puts the form, the
  * switches over them and the builder into another language, and nothing said so: with Deutsch
  * chosen the page was still `lang="en"` throughout, so a screen reader read "Vorname" and every
  * German sentence with English rules. Each part is marked with the language its words are
@@ -40,47 +41,34 @@ beforeAll(() => {
 /** The language an element is read in: the nearest `lang`, itself included. */
 const languageOf = (element: Element): string => element.closest('[lang]')?.getAttribute('lang') ?? ''
 
-const reactPane = (): HTMLElement => screen.getByRole('region', { name: 'React' })
-const angularPane = (): HTMLElement => screen.getByRole('region', { name: 'Angular' })
 const editor = (): HTMLElement => screen.getByRole('region', { name: 'Editor' })
 
-/** The playground in one language, once both previews have drawn their first field in it. */
-async function openIn(locale: 'de' | 'fr', firstName: string, demo?: string): Promise<void> {
+/** The playground in one language, drawn with React until somebody chooses another. */
+async function openIn(locale: 'de' | 'fr', demo?: string): Promise<void> {
   const user = userEvent.setup()
   render(<App />)
   const header = within(screen.getByRole('banner'))
   if (demo !== undefined) await user.selectOptions(header.getByRole('combobox', { name: 'Demo' }), demo)
   await user.selectOptions(header.getByRole('combobox', { name: 'Language' }), locale)
-  await waitFor(
-    () => {
-      expect(within(reactPane()).queryByLabelText(firstName), 'the React preview never drew the field').not.toBeNull()
-      expect(within(angularPane()).queryByLabelText(firstName), 'the Angular preview never drew the field').not.toBeNull()
-    },
-    { timeout: 15_000 },
-  )
 }
 
 describe('the language each part of the page is marked in', () => {
-  test('in German, both previews and the switches over them say they are German', async () => {
+  test('in German, the form and the switches over it say they are German, whatever draws it', async () => {
     // The defect: all of it German on screen and English to a screen reader.
-    await openIn('de', 'Vorname')
+    await openIn('de')
 
-    expect(languageOf(within(reactPane()).getByLabelText('Vorname')), 'the React preview').toBe('de')
-    expect(languageOf(within(angularPane()).getByLabelText('Vorname')), 'the Angular preview').toBe('de')
-    expect(languageOf(screen.getByRole('checkbox', { name: 'Nur lesen' })), 'the switches over the previews').toBe('de')
+    for (const name of DRAWN_WITH) expect(languageOf(within(await drawWith(name, 'Vorname')).getByLabelText('Vorname')), name).toBe('de')
+    expect(languageOf(screen.getByRole('checkbox', { name: 'Nur lesen' })), 'the switches over the form').toBe('de')
   })
 
-  test('and each preview’s name, which is English, is read outside the mark', async () => {
+  test('and the form’s name, which is English, is read outside the mark', async () => {
     /*
      * A sheet's name written on the sheet is read in the sheet's language, so "React form preview"
-     * was English in a German voice. Named by the pane's heading instead, which is the page's.
+     * was English in a German voice. Named by the button that chose what draws it instead, which is the page's.
      */
-    await openIn('de', 'Vorname')
-    for (const [pane, name] of [
-      [reactPane(), 'React'],
-      [angularPane(), 'Angular'],
-    ] as const) {
-      const sheet = within(pane).getByRole('form', { name })
+    await openIn('de')
+    for (const name of DRAWN_WITH) {
+      const sheet = await drawWith(name, 'Vorname')
       expect(languageOf(sheet), `${name}’s sheet`).toBe('de')
       expect(languageOf(document.getElementById(sheet.getAttribute('aria-labelledby') ?? '')!), `what names ${name}’s sheet`).toBe('en')
     }
@@ -93,31 +81,29 @@ describe('the language each part of the page is marked in', () => {
      * "First name" as German. Left in the page's language, the names are right and the builder's
      * German is not, which is the builders' to mark (arc42 §11).
      */
-    await openIn('de', 'Vorname')
-    const name = within(editor()).getByRole('treeitem', { name: /^First name/ })
+    await openIn('de')
+    const name = await within(editor()).findByRole('treeitem', { name: /^First name/ })
 
     expect(languageOf(name), 'a field’s name in the tree').toBe('en')
   })
 
-  test('in French, the switches, which have no French, are marked English while the previews are French', async () => {
+  test('in French, the switches, which have no French, are marked English while the form is French', async () => {
     // The switches fall back to English as the form falls back; their mark has to follow the words.
-    await openIn('fr', 'Prénom')
+    await openIn('fr')
 
-    expect(languageOf(within(reactPane()).getByLabelText('Prénom')), 'the React preview').toBe('fr')
-    expect(languageOf(within(angularPane()).getByLabelText('Prénom')), 'the Angular preview').toBe('fr')
-    expect(languageOf(screen.getByRole('checkbox', { name: 'Read-only' })), 'the switches over the previews').toBe('en')
+    for (const name of DRAWN_WITH) expect(languageOf(within(await drawWith(name, 'Prénom')).getByLabelText('Prénom')), name).toBe('fr')
+    expect(languageOf(screen.getByRole('checkbox', { name: 'Read-only' })), 'the switches over the form').toBe('en')
   })
 
   test('and a form with no French is marked as the language it is drawn in, its own default', async () => {
     /*
      * The wizard carries English and German only. Chosen in French, the engine draws it in its
-     * default, English, buttons included — so a preview marked with the language chosen rather
+     * default, English, buttons included — so a form marked with the language chosen rather
      * than the language drawn would have its English read as French.
      */
-    await openIn('fr', 'Full name', 'wizard')
+    await openIn('fr', 'wizard')
 
-    expect(languageOf(within(reactPane()).getByLabelText('Full name')), 'the React preview').toBe('en')
-    expect(languageOf(within(angularPane()).getByLabelText('Full name')), 'the Angular preview').toBe('en')
+    for (const name of DRAWN_WITH) expect(languageOf(within(await drawWith(name, 'Full name')).getByLabelText('Full name')), name).toBe('en')
   })
 })
 

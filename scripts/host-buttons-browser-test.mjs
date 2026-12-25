@@ -1,3 +1,4 @@
+import { openDrawnWith } from './drawn-with.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -11,7 +12,7 @@ import { themeNames } from './shipped-themes.mjs'
  * Measured on the playground's own sheet, with what a host would draw put into the addition under one of its fields.
  */
 function drawn(theme) {
-  const sheet = document.querySelector('.react-pane .sheet')
+  const sheet = document.querySelector('.sheet')
   sheet.setAttribute('data-formancy-theme', theme)
   const field = sheet.querySelector('[data-formancy-part="field"]')
   const host = document.createElement('div')
@@ -58,8 +59,7 @@ export async function checkHostButtons(browser, url, check) {
   console.log('\nbuttons a host draws under a field, and the one that goes back to an answer — 1440×900')
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   try {
-    await page.goto(url, { waitUntil: 'load' })
-    await page.locator('.react-pane [data-formancy-part="check-answers"]').waitFor({ timeout: 30_000 })
+    await openDrawnWith(page, url, 'React')
     // A theme that is put on fades into its colours, and is measured as it ends up. By a sheet of the script's own and not an element: the
     // gate holds the playground to a policy that hears of every style written into it (`policy-browser-test.mjs`).
     await page.evaluate(() => {

@@ -333,8 +333,8 @@ It changes nothing about the document — same schema, same hash, and a submissi
 still binds to the version it was rendered against. Leave it out for the usual
 case of one form on a page and the form's own `id` is used.
 
-The [playground](https://formancy.ai/playground/) does exactly this to show one
-schema under React and, beside it, under Angular or [Vue](/docs/start/vue/).
+The [playground](https://formancy.ai/playground/) does exactly this: beside the form it draws a second one, of
+the translation somebody is writing, under an id of its own.
 
 ## Why `capabilities` is required
 

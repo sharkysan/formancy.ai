@@ -381,9 +381,10 @@ there was nothing for a bundler or TypeScript to resolve — and its own ninety-
 noticed, because they import by relative path
 ([0096](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0096-two-builders-one-session.md)).
 
-**One schema renders in React and Angular, side by side, on one page.** The project's founding
+**One schema renders in React and Angular on one page**, side by side at first and by a switch since
+[0308](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0308-the-playground-draws-one-form-and-a-switch-says-with-what.md). The project's founding
 claim — a headless engine that is genuinely framework-neutral — was demonstrated nowhere until
-now: both Angular packages were complete, published and mounted by no application.
+then: both Angular packages were complete, published and mounted by no application.
 
 Putting them on one page needed something the engine could not express. Element ids are minted
 from the form id, so two engines over one schema mint identical ones — and a duplicate id does

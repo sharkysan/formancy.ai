@@ -1,3 +1,5 @@
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
+
 /**
  * A number shown grouped keeps the selection a person made as it takes focus (0254).
  *
@@ -11,9 +13,6 @@
  * the starter's `Unit price`, in the first row of its items, in both renderers, found by role and
  * accessible name only (0034).
  */
-
-/** The renderers draw the one schema in this order, as the signature and select cases read them. */
-const RENDERERS = ['React', 'Angular']
 
 /** The box's text, and where its selection is. */
 const stateOf = (box) => box.evaluate((input) => ({ value: input.value, start: input.selectionStart, end: input.selectionEnd }))
@@ -43,19 +42,11 @@ const boundaryAt = (box, characters) =>
  */
 export async function checkTypedAtPace(browser, url, check) {
   console.log('\na number and a date, a key at a time — 1440×900')
-  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })).newPage()
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    const quantities = page.getByRole('spinbutton', { name: 'Quantity' })
-    await page.waitForFunction(
-      () => document.querySelectorAll('input[type="number"]').length >= 2 && document.querySelectorAll('input[type="date"]').length >= 2,
-      undefined,
-      {
-        timeout: 30_000,
-      },
-    )
-    for (const [at, renderer] of RENDERERS.entries()) {
-      const quantity = quantities.nth(at)
+  for (const renderer of RENDERERS) {
+    const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })).newPage()
+    try {
+      await openDrawnWith(page, url, renderer)
+      const quantity = page.getByRole('spinbutton', { name: 'Quantity' })
       for (const typed of ['-0.5', '-0.05', '1.005', '1e5']) {
         await quantity.fill('')
         await quantity.click()
@@ -68,7 +59,7 @@ export async function checkTypedAtPace(browser, url, check) {
         check(`${renderer}’s number box keeps ${typed} as it is typed`, held === typed ? null : `it holds ${JSON.stringify(held)}`)
       }
 
-      const date = page.locator('input[type="date"]').nth(at)
+      const date = page.locator('input[type="date"]')
       await date.fill('2027-01-31')
       await date.focus()
       await page.keyboard.press('Backspace')
@@ -78,28 +69,24 @@ export async function checkTypedAtPace(browser, url, check) {
         `${renderer}’s date keeps its day and year when its month is taken out`,
         (await date.evaluate((box) => box.validity.badInput)) ? null : 'it is empty',
       )
+    } finally {
+      await page.context().close()
     }
-  } finally {
-    await page.context().close()
   }
 }
 
 export async function checkNumberEntry(browser, url, check) {
   console.log('\na number shown grouped, taking focus — 1180×820')
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    const boxes = page.getByRole('textbox', { name: 'Unit price' })
-    const quantities = page.getByRole('spinbutton', { name: 'Quantity' })
-    await boxes.first().waitFor({ timeout: 30_000 })
-    check(
-      'both renderers draw the grouped price as a text box',
-      (await boxes.count()) === 2 ? null : `${String(await boxes.count())} text boxes, expected one per renderer`,
-    )
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      const box = page.getByRole('textbox', { name: 'Unit price' })
+      const quantity = page.getByRole('spinbutton', { name: 'Quantity' })
+      const drawn = await box.count()
+      check(`${renderer} draws the grouped price as a text box`, drawn === 1 ? null : `${String(drawn)} text boxes, expected one`)
+      if (drawn !== 1) continue
 
-    for (const [at, renderer] of RENDERERS.entries()) {
-      const box = boxes.nth(at)
-      const quantity = quantities.nth(at)
       const price = async () => {
         await box.fill('1234.5')
         await quantity.click()
@@ -140,8 +127,8 @@ export async function checkNumberEntry(browser, url, check) {
           : `“${pressed.value}” with the selection from ${String(pressed.start)} to ${String(pressed.end)}`,
       )
       await quantity.click()
+    } finally {
+      await page.close()
     }
-  } finally {
-    await page.close()
   }
 }

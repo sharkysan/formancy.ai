@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { App } from './app.js'
+import { DRAWN_WITH, drawWith } from './testing/drawn-with.js'
 
 /**
  * The playground is the whole thesis on one screen, which makes it the one
@@ -27,17 +28,13 @@ const arrangementTree = (): HTMLElement => screen.getByRole('tree', { name: /Arr
 /**
  * The preview pane alone.
  *
- * Scoped because the page deliberately shows the same document four ways — as
- * JSON, as a tree, and as a rendered form under EACH renderer — so an unscoped
- * query finds the schema text when it meant the field, or finds the field twice.
+ * Scoped because the page deliberately shows the same document three ways — as
+ * JSON, as a tree, and as a rendered form — so an unscoped query finds the
+ * schema text when it meant the field, or finds the field twice.
  * The required marker is a theme's ::after, so accessible names here have no
  * asterisk.
- *
- * This returns the React one. Both renderers are regions with accessible names
- * for exactly this reason, and `angularForm` below is the same question asked of
- * the other half.
  */
-const form = (): HTMLElement => screen.getByRole('region', { name: 'React' })
+const form = (): HTMLElement => screen.getByRole('form', { name: 'React' })
 
 describe('the file field', () => {
   test('can actually accept a file, because the app provides an uploader', async () => {
@@ -59,9 +56,6 @@ describe('the file field', () => {
     // configured" to be ABSENT, which it is while the field is hidden and while the form has
     // not rendered at all. A vacuous pass that would have survived removing the uploader
     // again, which is exactly the bug it was written for.
-    // Scoped to the React renderer: the page shows the document under both, so
-    // the unscoped query found the checkbox twice and could not say which form
-    // it was about to tick.
     const react = within(form())
     await userEvent.click(react.getByRole('checkbox', { name: 'Gift wrapping' }))
 
@@ -303,15 +297,18 @@ describe('the switchers', () => {
     expect(options).toEqual(['blueprint', 'blueprint-compact', 'dusk', 'pop', 'paper'])
   })
 
-  // On both sheets, or the two renderers would not be shown in one dress; and on no other theme's, which has none.
+  // On whichever renderer's sheet is there, and on no other theme's, which has none.
   test('and Blueprint in a density for forms filled in all day', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
     const dense = () => container.querySelectorAll('.sheet[data-formancy-density="compact"]').length
     expect(dense()).toBe(0)
     await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'blueprint-compact')
-    expect(dense()).toBe(2)
-    expect(container.querySelectorAll('.sheet[data-formancy-theme="blueprint"]').length).toBe(2)
+    for (const name of DRAWN_WITH) {
+      await drawWith(name)
+      expect(dense(), name).toBe(1)
+      expect(container.querySelectorAll('.sheet[data-formancy-theme="blueprint"]').length, name).toBe(1)
+    }
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'dusk')
     expect(dense()).toBe(0)

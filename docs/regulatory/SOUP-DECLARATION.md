@@ -2385,7 +2385,7 @@ select's or a typeahead's box joined to it under every theme, in both reading or
 invalid and with the keyboard in the row (0237), a time with a precision typed key by key in both
 renderers (0238), a grouped number keeping the selection a person made as
 it takes focus in both renderers (0254), the playground's *Viewing as* switch worked from the
-keyboard at 320 pixels, both previews drawing what a role shows (0261, 0265), the buttons either
+keyboard at 320 pixels, the form drawing what a role shows in both renderers (0261, 0265), the buttons either
 builder draws on the starter dressed by the workbench outside the admin's pane, the playground's own chrome drawn
 one way where it repeats and its page not scrolling sideways with the text at twice its size, and
 that no page asks another host for anything (C6). Nothing else of appearance: no pixel baselines by

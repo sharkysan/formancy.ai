@@ -156,13 +156,13 @@ already have.
 ### Click an answer. Watch the form adapt.
 
 <p align="center">
-  <img src="./docs/images/readme/playground.png" alt="The playground's form pane: the demo form rendered twice, by React and by Angular side by side, with the same name and email typed into each, Switzerland chosen as the country, and the canton a rule asks for because of it" width="100%" />
+  <img src="./docs/images/readme/playground.png" alt="The playground: the builder on the left, the demo form in the middle with a switch over it for React, Angular and Vue, and the engine's answers on the right; Switzerland is chosen as the country, and the canton a rule asks for because of it is there" width="100%" />
 </p>
 
 [The playground](https://formancy.ai/playground/) is one screen: the builder or the schema on the
-left, the live form in the middle, the engine's state on the right. The form is rendered twice,
-by Angular and by React, from one schema over two engines built from it, so the claim that the
-engine is framework-neutral is something you can look at rather than something this file
+left, the live form in the middle, the engine's state on the right. A switch over the form has React,
+Angular or Vue draw it, and what you typed stays, since the answers are the engine's: the claim that
+it is framework-neutral is something you can try rather than something this file
 asserts. Switch the theme live, the language, who the form is viewed as (a reviewer sees an
 internal note a rule shows only to that role), and the reading direction with `?dir=rtl`.
 Describe a change in words and it shows the exact request it would send a model, for you to take

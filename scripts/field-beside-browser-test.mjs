@@ -1,3 +1,4 @@
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -37,7 +38,7 @@ import { themeNames } from './shipped-themes.mjs'
  * says which of the two has it.
  *
  * So, on the playground's form, which draws a button beside the pickup point's typeahead and beside
- * the country's select in both renderers, with each theme in turn on both sheets, left to right and
+ * the country's select in both renderers, with each theme in turn on each one's sheet, left to right and
  * then right to left, at a desk's width and at a phone's: the button is the box's height, at least
  * 44px wide, and touches the box at the box's inline end; the row is as wide as its field and casts
  * the shadows above; and the pickup point's list, opened from the keyboard, lies within its box, is
@@ -52,20 +53,20 @@ import { themeNames } from './shipped-themes.mjs'
  */
 
 /**
- * Each theme put on every sheet in turn, in each reading order, and where each row's box, button
+ * Each theme put on the sheet in turn, in each reading order, and where each row's box, button
  * and list lie and how the box and the button are drawn. Runs in the page. The box is the select,
  * or the typeahead's text box, which is what the eye sees beside the button, rather than the anchor
  * around it.
  *
- * `invalid` says every row's field, and the field of each sheet's lone text box, invalid for the
+ * `invalid` says every row's field, and the field of the lone text box, invalid for the
  * measurement. `held` is the shadow a lone text box casts with the keyboard in it, by reading order
  * and theme, which `heldShadows` measured: it stands for the lone box's shadow beside the row that
  * has the keyboard, while the lone box itself has not.
  */
 function measure({ themes, invalid = false, held = null }) {
   const rows = [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field-control-row"]')]
-  const sheets = [...new Set(rows.map((row) => row.closest('[data-formancy-theme]')))]
-  const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
+  const sheet = document.querySelector('[data-formancy-theme]')
+  const was = sheet.getAttribute('data-formancy-theme')
   const edges = (element) => {
     if (element === null) return null
     const { left, right, top, bottom } = element.getBoundingClientRect()
@@ -82,14 +83,9 @@ function measure({ themes, invalid = false, held = null }) {
         : 'none'
     return { top: edge('Top'), bottom: edge('Bottom'), fill: style.backgroundColor, shadow: style.boxShadow }
   }
-  // The box a field draws with nothing beside it: each sheet's first enabled text box outside a row.
-  const lone = new Map(
-    sheets.map((sheet) => [
-      sheet,
-      [...sheet.querySelectorAll('[data-formancy-part="field"] input[type="text"]:not(:disabled)')].find(
-        (input) => input.closest('[data-formancy-part="field-control-row"]') === null,
-      ) ?? null,
-    ]),
+  // The box a field draws with nothing beside it: the sheet's first enabled text box outside a row.
+  const lone = [...sheet.querySelectorAll('[data-formancy-part="field"] input[type="text"]:not(:disabled)')].find(
+    (input) => input.closest('[data-formancy-part="field-control-row"]') === null,
   )
   // A list the eye sees whole: every point the browser hits across it, a few pixels apart, is in it.
   const over = (list) => {
@@ -107,7 +103,7 @@ function measure({ themes, invalid = false, held = null }) {
     return found.size === 0 ? null : [...found].join(', ')
   }
 
-  const told = invalid ? [...rows, ...[...lone.values()].filter((box) => box !== null)].map((element) => element.closest('[data-formancy-part="field"]')) : []
+  const told = invalid ? [...rows, ...(lone === undefined ? [] : [lone])].map((element) => element.closest('[data-formancy-part="field"]')) : []
   const states = told.map((field) => field.getAttribute('data-state'))
   for (const field of told) field.setAttribute('data-state', 'invalid')
 
@@ -115,7 +111,7 @@ function measure({ themes, invalid = false, held = null }) {
   for (const direction of ['ltr', 'rtl']) {
     document.documentElement.setAttribute('dir', direction)
     for (const theme of themes) {
-      for (const sheet of sheets) sheet.setAttribute('data-formancy-theme', theme)
+      sheet.setAttribute('data-formancy-theme', theme)
       // A theme eases its shadows in, so read straight after the switch a shadow is where the
       // last theme left it: the transitions the switch started are ended first.
       for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish()
@@ -128,13 +124,10 @@ function measure({ themes, invalid = false, held = null }) {
         const field = row.closest('[data-formancy-part="field"]')
         const status = field.querySelector(':scope > :is([data-formancy-part="typeahead-status"], [data-formancy-part="select-status"])')
         const style = getComputedStyle(field)
-        const sheet = row.closest('[data-formancy-theme]')
         const keyboard = row.contains(document.activeElement)
-        const alone = lone.get(sheet) ?? null
         measured.push({
           direction,
           theme,
-          sheet: sheets.indexOf(sheet),
           label: field.querySelector('label')?.textContent?.trim() ?? '',
           kind: box?.tagName === 'SELECT' ? 'select' : 'typeahead',
           // Whether the keyboard is in the row and, if so, shown as the keyboard's.
@@ -143,7 +136,7 @@ function measure({ themes, invalid = false, held = null }) {
           button: edges(button),
           row: edges(row).width,
           shadow: getComputedStyle(row).boxShadow,
-          lone: keyboard && held !== null ? (held[`${direction} ${theme}`] ?? null) : alone === null ? null : getComputedStyle(alone).boxShadow,
+          lone: keyboard && held !== null ? (held[`${direction} ${theme}`] ?? null) : lone === undefined ? null : getComputedStyle(lone).boxShadow,
           looks: { box: look(box), button: look(button) },
           // The field's content box, which a row stretched across it fills.
           field: field.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd),
@@ -159,23 +152,19 @@ function measure({ themes, invalid = false, held = null }) {
 
   told.forEach((field, at) => field.setAttribute('data-state', states[at] ?? 'valid'))
   document.documentElement.removeAttribute('dir')
-  sheets.forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', was[at] ?? ''))
-  return { sheets: sheets.length, rows: rows.length, measured }
+  sheet.setAttribute('data-formancy-theme', was)
+  return { sheets: document.querySelectorAll('[data-formancy-theme]').length, rows: rows.length, measured }
 }
 
 /**
- * The shadow a lone text box casts with the keyboard in it, by reading order and theme: the first
- * sheet's first enabled text box outside a row, given the keyboard. Runs in the page, before a row's
- * box is, since only one element has the keyboard at a time.
+ * The shadow a lone text box casts with the keyboard in it, by reading order and theme: the sheet's
+ * first enabled text box outside a row, given the keyboard. Runs in the page, before a row's box is,
+ * since only one element has the keyboard at a time.
  */
 function heldShadows(themes) {
-  const sheets = [
-    ...new Set(
-      [...document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field-control-row"]')].map((row) => row.closest('[data-formancy-theme]')),
-    ),
-  ]
-  const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
-  const box = [...(sheets[0]?.querySelectorAll('[data-formancy-part="field"] input[type="text"]:not(:disabled)') ?? [])].find(
+  const sheet = document.querySelector('[data-formancy-theme]')
+  const was = sheet.getAttribute('data-formancy-theme')
+  const box = [...sheet.querySelectorAll('[data-formancy-part="field"] input[type="text"]:not(:disabled)')].find(
     (input) => input.closest('[data-formancy-part="field-control-row"]') === null,
   )
   const held = {}
@@ -184,14 +173,14 @@ function heldShadows(themes) {
   for (const direction of ['ltr', 'rtl']) {
     document.documentElement.setAttribute('dir', direction)
     for (const theme of themes) {
-      for (const sheet of sheets) sheet.setAttribute('data-formancy-theme', theme)
+      sheet.setAttribute('data-formancy-theme', theme)
       for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish()
       held[`${direction} ${theme}`] = box.matches(':focus-visible') ? getComputedStyle(box).boxShadow : null
     }
   }
   box.blur()
   document.documentElement.removeAttribute('dir')
-  sheets.forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', was[at] ?? ''))
+  sheet.setAttribute('data-formancy-theme', was)
   return held
 }
 
@@ -240,8 +229,8 @@ function cast(shadow) {
 const HELD = 'with the keyboard in it'
 
 /** What is wrong with one row in one theme, direction and state, as `check` takes it. */
-function judge({ direction, theme, sheet, label, state, box, button, row, field, shadow, lone, looks }, check) {
-  const where = `${theme}, ${direction}, ${state}, ${sheet === 0 ? 'React' : 'Angular'}’s “${label}”`
+function judge({ renderer, direction, theme, label, state, box, button, row, field, shadow, lone, looks }, check) {
+  const where = `${theme}, ${direction}, ${state}, ${renderer}’s “${label}”`
   if (box === null || button === null) {
     check(`${where} draws a box and a button in its row`, `the row holds ${box === null ? 'no box' : 'no button beside it'}`)
     return
@@ -282,11 +271,11 @@ function judge({ direction, theme, sheet, label, state, box, button, row, field,
 }
 
 /**
- * The rows of one renderer with the keyboard in one of them, `kind` the control given it: that row
+ * One renderer's rows with the keyboard in one of them, `kind` the control given it: that row
  * judged in every theme and direction, and the pickup point's list, where it is open, measured.
  */
-function judgeHeld(measured, { at, renderer, kind }, check) {
-  const rows = measured.filter((one) => one.sheet === at && one.keyboard !== null)
+function judgeHeld(measured, { renderer, kind }, check) {
+  const rows = measured.filter((one) => one.keyboard !== null)
   check(
     `${renderer}: the ${kind === 'select' ? 'country’s' : 'pickup point’s'} row has the keyboard, shown as the keyboard’s`,
     rows.length > 0 && rows.every((one) => one.kind === kind && one.keyboard === true)
@@ -296,7 +285,7 @@ function judgeHeld(measured, { at, renderer, kind }, check) {
         : `the row holding it is a ${rows[0].kind}’s, shown as the keyboard’s: ${String(rows[0].keyboard)}`,
   )
   for (const one of rows) {
-    judge({ ...one, state: HELD }, check)
+    judge({ ...one, renderer, state: HELD }, check)
     if (kind !== 'typeahead') continue
     const where = `${one.theme}, ${one.direction}, ${renderer}’s “${POINT}”`
     const { box, list } = one
@@ -335,56 +324,47 @@ function coversStatus(list, status, direction) {
   return null
 }
 
-/** One viewport: every row, every theme, both directions, at rest and invalid, and each renderer's two boxes given the keyboard. */
-async function measureAt(browser, url, { label, width, height }, themes, check) {
-  console.log(`\nwhat a host draws beside a field’s box, in every theme, both reading orders — ${label}, ${String(width)}×${String(height)}`)
+/** One renderer's form at one viewport: every row, every theme, both directions, at rest and invalid, and its two boxes given the keyboard. */
+async function measureAt(browser, url, { renderer, width, height }, themes, check) {
   const page = await browser.newPage({ viewport: { width, height } })
   try {
-    await page.goto(url, { waitUntil: 'load' })
-    // Each renderer has drawn its form once it has drawn the pickup point; how many rows it drew
-    // is the check below, which a wait for the rows themselves could only time out on.
-    const points = page.getByRole('combobox', { name: POINT, exact: true })
-    await points.nth(1).waitFor({ timeout: 30_000 })
+    await openDrawnWith(page, url, renderer)
     const { sheets, rows, measured } = await page.evaluate(measure, { themes })
     check(
-      'both renderers draw a row beside the pickup point and the country',
-      sheets === 2 && rows === 4 ? null : `${String(rows)} rows on ${String(sheets)} sheets, expected two on each renderer’s`,
+      `${renderer} draws a row beside the pickup point and the country`,
+      sheets === 1 && rows === 2 ? null : `${String(rows)} rows on ${String(sheets)} sheets, expected two on one`,
     )
-    for (const one of measured) judge({ ...one, state: 'at rest' }, check)
-    for (const one of (await page.evaluate(measure, { themes, invalid: true })).measured) judge({ ...one, state: 'invalid' }, check)
+    for (const one of measured) judge({ ...one, renderer, state: 'at rest' }, check)
+    for (const one of (await page.evaluate(measure, { themes, invalid: true })).measured) judge({ ...one, renderer, state: 'invalid' }, check)
 
     const held = await page.evaluate(heldShadows, themes)
-    const countries = page.getByRole('combobox', { name: COUNTRY, exact: true })
-    for (const [at, renderer] of ['React', 'Angular'].entries()) {
-      // The pickup point's list, opened from the keyboard, measured in every theme while open.
-      const point = points.nth(at)
-      await point.scrollIntoViewIfNeeded()
-      await point.focus()
-      await point.press('ArrowDown')
-      const opened = await settled(() =>
-        point.evaluate((combobox) =>
-          combobox.getAttribute('aria-expanded') === 'true' &&
-          (document.getElementById(combobox.getAttribute('aria-controls') ?? '')?.childElementCount ?? 0) > 0
-            ? null
-            : 'the list did not open',
-        ),
-      )
-      check(`${renderer}: the pickup point’s list opens from the keyboard`, opened)
-      if (opened === null) judgeHeld((await page.evaluate(measure, { themes, held })).measured, { at, renderer, kind: 'typeahead' }, check)
-      await point.press('Escape')
+    // The pickup point's list, opened from the keyboard, measured in every theme while open.
+    const point = page.getByRole('combobox', { name: POINT, exact: true })
+    await point.scrollIntoViewIfNeeded()
+    await point.focus()
+    await point.press('ArrowDown')
+    const opened = await settled(() =>
+      point.evaluate((combobox) =>
+        combobox.getAttribute('aria-expanded') === 'true' && (document.getElementById(combobox.getAttribute('aria-controls') ?? '')?.childElementCount ?? 0) > 0
+          ? null
+          : 'the list did not open',
+      ),
+    )
+    check(`${renderer}: the pickup point’s list opens from the keyboard`, opened)
+    if (opened === null) judgeHeld((await page.evaluate(measure, { themes, held })).measured, { renderer, kind: 'typeahead' }, check)
+    await point.press('Escape')
 
-      // The country's select, given the keyboard after a key was pressed, so shown as the keyboard's.
-      const country = countries.nth(at)
-      await country.scrollIntoViewIfNeeded()
-      await country.focus()
-      judgeHeld((await page.evaluate(measure, { themes, held })).measured, { at, renderer, kind: 'select' }, check)
-    }
+    // The country's select, given the keyboard after a key was pressed, so shown as the keyboard's.
+    const country = page.getByRole('combobox', { name: COUNTRY, exact: true })
+    await country.scrollIntoViewIfNeeded()
+    await country.focus()
+    judgeHeld((await page.evaluate(measure, { themes, held })).measured, { renderer, kind: 'select' }, check)
   } finally {
     await page.close()
   }
 }
 
-/** A desk, where both renderers sit side by side, and a phone, where the box must shrink rather than the row overflow. */
+/** A desk, and a phone, where the box must shrink rather than the row overflow. */
 const VIEWPORTS = [
   { label: 'desk', width: 1180, height: 820 },
   { label: 'phone', width: 390, height: 844 },
@@ -393,5 +373,8 @@ const VIEWPORTS = [
 export async function checkFieldBeside(browser, url, check) {
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
-  for (const viewport of VIEWPORTS) await measureAt(browser, url, viewport, themes, check)
+  for (const { label, width, height } of VIEWPORTS) {
+    console.log(`\nwhat a host draws beside a field’s box, in every theme, both reading orders — ${label}, ${String(width)}×${String(height)}`)
+    for (const renderer of RENDERERS) await measureAt(browser, url, { renderer, width, height }, themes, check)
+  }
 }

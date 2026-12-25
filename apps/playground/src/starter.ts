@@ -270,7 +270,7 @@ export const STARTER_SCHEMA = {
         type: 'selectboxes',
         label: { $t: 'extras' },
         // A shuffled order (spec 5): each engine shows these in an order of its own, from the
-        // random() it is given — so the two previews may differ — with "Nothing extra" kept
+        // random() it is given — the same whichever renderer draws it — with "Nothing extra" kept
         // last. What is ticked is stored in the order written here.
         shuffle: true,
         options: [
@@ -522,7 +522,7 @@ export const STARTER_SCHEMA = {
   logic: {
     rules: [
       // Who is filling the form in (spec 7, 0261): switch *Viewing as* above the form to a reviewer, and the internal note appears
-      // in both previews, required; switch back and it goes, and in a form being filled in what was typed in it goes too, as any
+      // in it, required; switch back and it goes, and in a form being filled in what was typed in it goes too, as any
       // hidden answer does. A record opened read-only clears nothing (0258), so there the note is kept, hidden. The Rules tab
       // explains it for the same viewer. A view, not access control: a stored note still reaches whoever's browser opens it.
       { target: 'internalNote', kind: 'visible', cel: 'hasRole("reviewer")' },

@@ -10,6 +10,7 @@ import { missingMessages } from '@formancy/builder-core'
 import { App } from './app.js'
 import { STARTER_SCHEMA } from './starter.js'
 import { STARTER_SUGGESTIONS } from './starter-suggestions.js'
+import { drawWith } from './testing/drawn-with.js'
 
 /**
  * Every control on the playground has a name a screen reader can say.
@@ -102,16 +103,20 @@ const unnamed = (): string[] =>
  * its link to a chat.
  *
  * And the Translations pane with a model's French under review (0161): a table of what it
- * would write, its actions, and a fourth rendering of the form — the French as proposed,
+ * would write, its actions, and a third rendering of the form — the French as proposed,
  * beside the pane's own preview of the form as it is. Two previews of one form mint every
  * id twice unless the second is given ids of its own, which is what axe is here to see.
  *
  * And Fields and Translations in the Angular builder, because the starter's suggestions are
  * drawn by each builder beside its own panes: the page's markup in two frameworks, and only
  * the React one was ever in front of this audit.
+ *
+ * And the form itself as each of the three draws it, which are three pages' worth of markup under one name each.
  */
 const PANES = [
   'Fields',
+  'Fields, the form drawn with Angular',
+  'Fields, the form drawn with Vue',
   'Arrangement',
   'Translations',
   'Fields, with a turn to carry',
@@ -123,27 +128,10 @@ const PANES = [
 async function showing(pane: (typeof PANES)[number]): Promise<void> {
   render(<App />)
 
-  /*
-   * Wait for the Angular renderer before auditing anything.
-   *
-   * The page shows the document under both renderers, and Angular bootstraps
-   * asynchronously — so without this the audit ran against a page with ONE form
-   * and reported it clean. Duplicate element ids are exactly what axe catches
-   * and exactly what two renderers of one schema produce, so the half of the
-   * page most likely to fail was the half not being looked at.
-   */
-  await waitFor(
-    () => {
-      const angular = screen.getByRole('region', { name: 'Angular' })
-      expect(
-        within(angular).queryByRole('textbox', { name: 'First name' }),
-        'the Angular renderer never rendered, so this audit covers half the page',
-      ).not.toBeNull()
-    },
-    { timeout: 10_000 },
-  )
+  // Drawn before it is audited: Angular bootstraps and Vue is fetched, and until then the page has an empty sheet, which axe finds clean.
+  await drawWith(pane.endsWith('drawn with Angular') ? 'Angular' : pane.endsWith('drawn with Vue') ? 'Vue' : 'React')
 
-  if (pane === 'Fields') return
+  if (pane === 'Fields' || pane.includes('the form drawn with')) return
   const user = userEvent.setup()
   if (pane === 'Fields, in the Angular builder' || pane === 'Translations, in the Angular builder') {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Builder' }), 'angular')
