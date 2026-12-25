@@ -16,7 +16,7 @@
 // name as well, because it decides whether a submission is valid, and an SBOM
 // without it would be worse than none whatever the manifests say.
 //
-// Run by `.github/workflows/release.yml` before `pnpm publish -r`; tested by
+// Run by `.github/workflows/release.yml` before it publishes; tested by
 // `apps/docs/src/sbom.test.ts`.
 
 import { readFileSync } from 'node:fs'

@@ -1,6 +1,7 @@
 # 0187 — The SBOM describes what a consumer installs, and is checked before anything is published
 
-- **Status:** accepted
+- **Status:** accepted; made by a job of its own and checked by the one that publishes, by
+  [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)
 - **Date:** 2026-10-21
 - **Deciders:** Daniel Bacher
 - **Verified by:**

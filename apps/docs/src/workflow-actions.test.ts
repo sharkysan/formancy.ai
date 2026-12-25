@@ -178,6 +178,13 @@ describe('the actions the workflows run', () => {
 
     expect(unpinned).toEqual([])
   })
+
+  test('in the release are pinned to a commit hash, GitHub’s own as well', () => {
+    // What any of its jobs runs ends in what is published: the packages, or the list of what is in them.
+    const release = steps().filter((step) => step.file === 'release.yml' && !step.action.startsWith('./'))
+    expect(release.length).toBeGreaterThan(5)
+    expect(release.filter((step) => !pinnedToCommit(step) || !/^\s*v\d/.test(step.comment)).map((step) => `${step.action}@${step.ref}`)).toEqual([])
+  })
 })
 
 /**
@@ -209,7 +216,9 @@ const firstMajorOffNode20: ReadonlyMap<string, number> = new Map([
   ['actions/cache', 5],
   ['actions/checkout', 5],
   ['actions/dependency-review-action', 5],
+  ['actions/download-artifact', 7],
   ['actions/setup-node', 5],
+  ['actions/upload-artifact', 6],
   ['github/codeql-action', 4],
 ])
 
@@ -263,9 +272,8 @@ describe("GitHub's own actions the workflows run", () => {
  *
  * Unless told `persist-credentials: false`, `actions/checkout` keeps the job's token on disk
  * where git finds it, for every later step. `release.yml`'s token can write the repository,
- * and its later steps run `pnpm install` and fetch `@cyclonedx/cdxgen` with `npx --yes`: a
- * dependency's install script, or any code a later step runs, could read the token, and no
- * step there needs git to authenticate. A job that does need it — one that pushes a tag, say —
+ * and any code a later step runs could read the token, and no step there needs git to
+ * authenticate. A job that does need it — one that pushes a tag, say —
  * keeps it with `persist-credentials: true` and its reason in a comment on the same line.
  * A checkout inside a composite action of this repository runs with the token of the job that
  * calls it, so it is judged once for each such job.
@@ -305,6 +313,77 @@ describe('a checkout in a job whose token can write', () => {
       )
 
     expect(kept).toEqual([])
+  })
+})
+
+/**
+ * A job that can publish, sign or write runs nothing that came with a dependency.
+ *
+ * Every step of a job has all of its rights: an identity token to ask for is a request away for any program, and so is what the next
+ * step sends to the registry. So what is built, tested and listed is built, tested and listed by jobs that can do nothing with it, and handed
+ * over by its digest ([0309](../../../docs/decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)).
+ */
+const commandsOf = (step: YAMLMap): string[] =>
+  String(step.get('run') ?? '')
+    .replace(/\\\n\s*/g, ' ')
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+/* pnpm but for `pnpm publish` of a file, npx, and npm where it installs or runs anything but the pnpm this repository names. */
+const OF_A_DEPENDENCY =
+  /\bpnpm\s+(?=[\w-])(?!publish\b|--version\b)|\b(?:npx|pnpx|corepack|yarn|bunx?)\s|\bnpm\s+(?:ci|exec|x|run|test|start)\b|\bnpm\s+(?:install|i|add)\b(?!.*packageManager)/
+
+describe('a job that can publish, sign or write', () => {
+  test('is found at all, and the pattern finds what the release used to run', () => {
+    expect(
+      jobs()
+        .filter((job) => job.canWrite)
+        .map((job) => `${job.file}: ${job.name}`),
+    ).toContain('release.yml: release')
+    for (const command of [
+      'pnpm install --frozen-lockfile',
+      'pnpm build',
+      'npx --yes @cyclonedx/cdxgen@12.8.4 .',
+      'npm install --ignore-scripts x.tgz',
+      'npm ci',
+    ]) {
+      expect(command).toMatch(OF_A_DEPENDENCY)
+    }
+    expect('npm install --global --allow-scripts=pnpm "$(node -p "require(\'./package.json\').packageManager")"').not.toMatch(OF_A_DEPENDENCY)
+  })
+
+  test('runs nothing that came with a dependency', () => {
+    const found = jobs()
+      .filter((job) => job.canWrite)
+      .flatMap((job) =>
+        ran(job).flatMap(({ step }) =>
+          commandsOf(step)
+            .filter((line) => OF_A_DEPENDENCY.test(line))
+            .map((line) => `${job.file}: ${job.name}: ${line.trim()}`),
+        ),
+      )
+    expect(found).toEqual([])
+  })
+
+  test('publishes what it was handed only after comparing it with the digests of the job that made it', () => {
+    // Read from the job's outputs and not from beside the files: whoever could change the one could change the other.
+    const release = jobs().find((job) => job.file === 'release.yml' && job.name === 'release')!
+    const at = (pattern: RegExp): number => release.steps.findIndex((step) => commandsOf(step).some((line) => pattern.test(line)))
+    const compared = (of: string): number =>
+      release.steps.findIndex((step) => {
+        const env = step.get('env')
+        return (
+          isMap(env) &&
+          String(env.get('DIGESTS')).includes(`needs.${of}.outputs.digests`) &&
+          commandsOf(step).some((line) => /scripts\/digests\.mjs .*--check/.test(line))
+        )
+      })
+    const publishes = at(/scripts\/publish-tarballs\.mjs/)
+    expect(publishes).toBeGreaterThan(-1)
+    for (const of of ['pack', 'sbom']) {
+      expect(compared(of), of).toBeGreaterThan(-1)
+      expect(compared(of), of).toBeLessThan(publishes)
+    }
+    expect(at(/scripts\/sbom\.mjs/)).toBeLessThan(publishes)
   })
 })
 

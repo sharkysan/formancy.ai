@@ -53,8 +53,9 @@ function jobs(): Job[] {
 
 const readsToken = (job: Job): boolean => /secrets\.NPM_TOKEN\b/.test(job.body)
 const namesEnvironment = (job: Job): boolean => /^ {4}environment:\s*['"]?npm['"]?\s*$/m.test(job.body)
-// A command, not a comment about one: ci.yml's comments say what `npm publish` would ship.
-const publishes = (job: Job): boolean => /^(?!\s*#).*\b(?:pnpm|npm) publish\b/m.test(job.body)
+// A command, not a comment about one: ci.yml's comments say what `npm publish` would ship. And the script that runs `pnpm publish` for
+// each of a release's tarballs (0309), but for its rehearsal, which sends nothing.
+const publishes = (job: Job): boolean => /^(?!\s*#).*(?:\b(?:pnpm|npm) publish\b|\bpublish-tarballs\.mjs\b(?!.*--dry-run))/m.test(job.body)
 const mayAskForAnIdentity = (job: Job): boolean => /^ {6}id-token:\s*write\b/m.test(job.body)
 
 describe('the npm token', () => {

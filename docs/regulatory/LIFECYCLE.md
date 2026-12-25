@@ -421,11 +421,17 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   ([0286](../decisions/0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md)).
 - **The checkout's token.** A checkout in a job whose token can write leaves no
   credentials on disk, `persist-credentials: false`, unless the line says why it
-  keeps them. The release job's token can write the repository, and its later
-  steps run `pnpm install` and fetch cdxgen with `npx --yes`, where a
-  dependency's install script could read a kept token; nothing there needs git
-  to authenticate. The same test fails on a checkout that keeps them without a
-  reason, and failed on the release job before the change.
+  keeps them. The release job's token can write the repository, and nothing
+  there needs git to authenticate. The same test fails on a checkout that keeps them
+  without a reason, and failed on the release job before the change.
+- **What a job with rights runs.** A job whose token can write runs nothing that came with a
+  dependency: no install, build or test, and nothing fetched to be run but the pnpm this
+  repository names. The release is built, tested and listed by jobs that can read the
+  repository and no more, and the one that publishes compares what it is handed with
+  digests that are an output of the job that made it. The same test fails on any of it,
+  and on an action in `release.yml` that is not pinned to a commit
+  ([0309](../decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)).
+  A pull request that changes the workflow runs it up to the job that publishes.
 - **A scheduled check, not a gate.** `product-pages.yml` runs once a day and on
   demand, never on a pull request, and fails when a paid module's product page,
   read from its file on `main`, names another release than the module's latest
