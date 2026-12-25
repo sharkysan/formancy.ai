@@ -1,7 +1,7 @@
 import { evaluate, wasTooMuch } from '@formancy/expressions'
 import type { EvaluateOptions, EvaluationOutcome } from '@formancy/expressions'
 import type { Path } from './path.js'
-import { formatPath } from './path.js'
+import { formatPath, withinAny } from './path.js'
 import { walkTemplate } from './prepared-form.js'
 import type { CompiledRule } from './prepared-form.js'
 import type { FieldNode, Rows } from './rows.js'
@@ -20,13 +20,18 @@ export interface RuleRuns {
    * not a rule that says no. Taken for that, whoever writes enough would decide which of the rules hold (0314).
    */
   readonly tooMuch: Set<string>
+  /**
+   * The questions it is said at, given whether a page's rule had too much as well: at the rule's place, and where nobody would read it there, at the
+   * first question there is to see.
+   */
+  blamed(pages: boolean, nodes: readonly FieldNode[], hiddenAt: (path: Path) => boolean): ReadonlySet<FieldNode>
 }
 
 /* Where the rules of a form run, over the rows there are. Apart from the engine, which says when and does with it what each kind asks for. */
 export function createRuleRuns(rows: Rows): RuleRuns {
   const tooMuch = new Set<string>()
-  /** Each row with what nobody has answered in it, made once: a changed row is another object, and every rule of a row reads the same. */
-  const filled = new WeakMap<object, unknown>()
+  /** Each row with what nobody has answered in it, made once for the list it is in: a changed row is another object, and every rule of a row reads the same. */
+  const filled = new WeakMap<object, { readonly list: string; readonly item: unknown }>()
 
   /*
    * Follows the same convention as the top-level bag: every leaf the template declares is PRESENT, with null standing in for the answer a
@@ -35,20 +40,26 @@ export function createRuleRuns(rows: Rows): RuleRuns {
   const rowBag: RuleRuns['rowBag'] = (bag, repeater, index) => {
     // A row that is none, as a list written by hand may hold, is read as an empty one.
     const row = Object(rows.of(repeater)[index] ?? {}) as object
-    let item: unknown = filled.get(row)
-    if (item === undefined) {
+    let found = filled.get(row)
+    if (found?.list !== repeater.wire) {
       const members: FieldNode[] = []
       walkTemplate(repeater.def.fields ?? [], [], repeater.page, members)
-      item = row
+      let item: unknown = row
       for (const { path } of members) if (getAt(item, path) === undefined) item = setAt(item, path, null)
-      filled.set(row, item)
+      filled.set(row, (found = { list: repeater.wire, item }))
     }
-    return { ...bag, item, index }
+    return { ...bag, item: found.item, index }
   }
 
   return {
     rowBag,
     tooMuch,
+    blamed(pages, nodes, hiddenAt) {
+      if (tooMuch.size === 0 && !pages) return new Set()
+      const seen = nodes.filter(({ path, def }) => !hiddenAt(path) && def.type !== 'static' && def.type !== 'hidden')
+      const places = seen.filter(({ path }) => withinAny(tooMuch, path))
+      return new Set(places.length > 0 ? places : seen.slice(0, 1))
+    },
     each({ program, targetPath, row, rule: { kind } }, bag, pass, use) {
       const at = (path: Path, values: Bag): void => {
         const outcome = evaluate(program, values, pass)

@@ -14,14 +14,9 @@ import type { CapabilitySource } from '@formancy/expressions'
  */
 export function assertCapabilities(id: string, rules: number, readsRoles: boolean, source: CapabilitySource | undefined): void {
   if (rules > 0 && source === undefined) {
-    throw new Error(
-      `Schema "${id}" has logic rules, so createFormEngine needs a capabilities source: ` +
-        `now()/today()/random() are injected, never ambient, or the server could not replay a submission.`,
-    )
+    throw new Error(`Schema "${id}" has logic rules, so createFormEngine needs capabilities with ` + `now(), today() and random().`)
   }
   if (readsRoles && source?.roles === undefined) {
-    throw new Error(
-      `Schema "${id}" calls hasRole(), so createFormEngine needs capabilities.roles: a host that cannot say who is filling the form in must not guess.`,
-    )
+    throw new Error(`Schema "${id}" calls hasRole(), so createFormEngine needs capabilities.roles.`)
   }
 }

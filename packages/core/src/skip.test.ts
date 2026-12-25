@@ -529,7 +529,7 @@ describe('a form whose only rules are skips', () => {
     // that asks for them counted every rule but a skip, so a form whose only rule is one passed it
     // and then failed inside the first evaluation with a TypeError reading `now` of undefined, which
     // names nothing the host did.
-    expect(() => createFormEngine({ schema })).toThrow(/needs a capabilities source/)
+    expect(() => createFormEngine({ schema })).toThrow(/needs capabilities with now\(\)/)
   })
 
   /** The trip with a field whose default its own bound refuses, which the engine refuses as it is built. */
@@ -546,6 +546,6 @@ describe('a form whose only rules are skips', () => {
     // skips used to pass it and be refused for those instead. Pinned so that the account of what
     // moved stays whole, and so that a form of skips is refused in the order a form with any other
     // rule is, rather than told about its default by an engine that could not open it anyway.
-    expect(() => createFormEngine({ schema: document, ...options })).toThrow(/needs a capabilities source/)
+    expect(() => createFormEngine({ schema: document, ...options })).toThrow(/needs capabilities with now\(\)/)
   })
 })

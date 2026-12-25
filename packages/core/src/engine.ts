@@ -163,7 +163,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   if (refusal !== undefined) throw new Error(refusal)
   // A new form starts with its defaults, anything handed in as handed (0197); a read-only one is never new and, computing nothing, holds what was stored (0258).
   const readOnly = Boolean(options.readOnly)
-  if (readOnly && mode === 'server') throw new Error('A form opened read-only cannot run on the server')
+  if (readOnly && mode === 'server') throw new Error('A read-only form cannot run on the server')
   const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
   const store = createValueStore(readOnly ? initialValue : withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
   const interaction = createInteractionState()
@@ -426,10 +426,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     const pass = capabilitySource === undefined ? undefined : capturePass(capabilitySource)
     const bag = compiledRules.length > 0 ? buildBag() : undefined
 
-    // What a rule had too much to look at for is said at its place, and where that is out of sight at the first there is to see.
-    let lost = skipBudget?.tooMuch === true || [...ruleRuns.tooMuch].some((wire) => hiddenAt(parsePath(wire)))
-
-    for (const node of activeNodes(true)) {
+    const nodes = activeNodes(true)
+    const blamed = ruleRuns.blamed(skipBudget?.tooMuch === true, nodes, hiddenAt)
+    for (const node of nodes) {
       // A hidden field is not part of the conversation: not validated,
       // required or otherwise — nor is anything inside a hidden group or a
       // hidden repeater. The server applies the same reading.
@@ -440,8 +439,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
       const value = store.get(node.path)
       const codes = modelCodes(node, value)
-      if (lost || withinAny(ruleRuns.tooMuch, node.path)) codes.push('too_much' satisfies BuiltInErrorCode)
-      lost = false
+      if (blamed.has(node)) codes.push('too_much' satisfies BuiltInErrorCode)
 
       // A rule aimed at the repeater itself reads the form's bag, as a field's does.
       const checks = validateByTemplateWire.get(templateWire(node.wire))
@@ -485,10 +483,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     // Pressing next must SHOW the page's problems, so the page gets touched
     // whether or not it validates; later pages stay pristine.
     interaction.touchMany(pageNodes.map((node) => node.path))
-    const report = runValidation()
-    const right = pageNodes.every((node) => !report.errors[node.wire])
+    const report = runValidation() // What was too much may be on another page, which nobody would come to (0314): the whole form is refused for it.
+    const right = pageNodes.every((node) => (report.errors[node.wire] ?? []).every((code) => code === 'too_much'))
     if (!right) refused()
     return right
+  }
+
+  function requireNode(path: Path): FieldNode {
+    const node = resolveNode(path) ?? repeaterByWire.get(formatPath(path))
+    if (!node) throw new Error(`Unknown field "${formatPath(path)}"`)
+    return node
   }
 
   function requireRepeater(path: Path): FieldNode {
@@ -540,9 +544,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     moveRow: (path, from, to) => rows.move(requireRepeater(path), from, to),
 
     pageOf(path) {
-      const node = resolveNode(path) ?? repeaterByWire.get(formatPath(path))
-      if (!node) throw new Error(`Unknown field "${formatPath(path)}"`)
-      return node.page
+      return requireNode(path).page
     },
 
     getFieldSnapshot(path) {
@@ -551,8 +553,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       if (cached) return cached
 
       // A repeater answers too: its bounds and its rules give it errors of its own (0184).
-      const node = resolveNode(path) ?? repeaterByWire.get(wire)
-      if (!node) throw new Error(`Unknown field "${wire}"`)
+      const node = requireNode(path)
 
       const required = node.def.required === true || requiredWires.has(wire)
       const disabled = disabledAt(node.path)

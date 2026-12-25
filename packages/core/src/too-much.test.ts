@@ -115,6 +115,41 @@ describe('too much for a rule', () => {
     })
   })
 
+  test('keeps nobody on a page: whoever is told on the first can go to the one where the long answer is', async () => {
+    const page = (key: string, ...fields: FieldDef[]): FieldDef => ({ key, type: 'page', label: key, fields }) as FieldDef
+    const paged = form(
+      [page('one', field('name')), page('two', field('note')), page('three', field('reason'))],
+      [
+        { target: 'three', kind: 'skip', cel: 'note != null && note != ""' },
+        { target: 'name', kind: 'required', cel: 'note != null && note != ""' },
+      ],
+    )
+    const engine = createFormEngine({
+      schema: paged,
+      capabilities: { now: () => 0, today: () => '2027-01-01', random: () => 0.5 },
+      initialValue: { note: 'x'.repeat(20_000) },
+    })
+    expect(engine.submit().errors).toEqual({ name: ['too_much'] })
+    expect(await engine.wizard()?.next()).toBe(true)
+    engine.setValue(['note'], 'short')
+    engine.setValue(['name'], 'Ada')
+    expect(engine.submit()).toEqual({ ok: true, errors: {} })
+  })
+
+  test('is not said where nothing is asked and nobody would read it: at a text of the form, or a field that is kept out of sight', () => {
+    const intro = [{ key: 'intro', type: 'static', label: 'Welcome' }, field('source', 'hidden')] as unknown as FieldDef[]
+    const schema = form(
+      [...intro, field('note'), { key: 'aside', type: 'group', label: 'Aside', fields: [field('a')] } as FieldDef],
+      [
+        // Shown for want of a limit, with nothing in it to be seen: the group has no place to say it.
+        { target: 'aside', kind: 'visible', cel: 'note == null || note == ""' },
+        { target: 'aside.a', kind: 'visible', cel: 'false' },
+      ],
+    )
+    expect(sent(schema, { note: 'x'.repeat(20_000) })).toEqual({ ok: false, errors: { note: ['too_much'] } })
+    expect(sent(schema, { note: 'x' })).toEqual({ ok: true, errors: {} })
+  })
+
   test('and a rule that fails for a reason of its own is as it was', () => {
     // Its author's to mend, and nothing that whoever fills the form in can do anything about.
     const wrong = form([field('note'), field('reason')], [{ target: 'reason', kind: 'required', cel: 'int(note) > 1' }])

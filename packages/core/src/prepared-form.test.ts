@@ -453,7 +453,7 @@ describe('what a prepared form shares, and what stays with each engine', () => {
   test('an engine from a prepared form still asks for its own capabilities', () => {
     // The capabilities are the engine's: a prepared form that answered for them would let an engine
     // read a clock nobody injected, and the server could not replay what it computed.
-    expect(() => createFormEngine({ schema: order, prepared: prepareForm(order) })).toThrow(/needs a capabilities source/)
+    expect(() => createFormEngine({ schema: order, prepared: prepareForm(order) })).toThrow(/needs capabilities with now\(\)/)
   })
 
   test.each([
