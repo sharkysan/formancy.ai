@@ -15,7 +15,7 @@
 /** What a host sets, put on each sheet, and what the controls and the words measure by it. Runs in the page. */
 function measure(measures) {
   const sheets = [...document.querySelectorAll('[data-formancy-theme]')].filter((sheet) => sheet.querySelector('[data-formancy-part="field"] select') !== null)
-  const was = sheets.map((sheet) => [sheet.getAttribute('data-formancy-theme'), sheet.getAttribute('style')])
+  const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
   // The playground takes its files by a button of its own, and a host's page by the browser's.
   const pickers = sheets.map((sheet) => {
     const picker = document.createElement('input')
@@ -24,6 +24,11 @@ function measure(measures) {
     sheet.querySelector('[data-formancy-part="field"]').append(picker)
     return picker
   })
+  const asked = '[data-formancy-part="field"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select:not([multiple]))'
+  const seen = (element) => element.offsetParent !== null
+  const nameOf = (control) => control.labels?.[0]?.textContent?.trim() || control.getAttribute('aria-label') || control.type
+  // What the page shows before it is Blueprint's: a control this theme hid would otherwise only not be measured.
+  const before = sheets.map((sheet) => [...sheet.querySelectorAll(asked)].filter(seen))
   for (const sheet of sheets) {
     sheet.setAttribute('data-formancy-theme', 'blueprint')
     for (const [name, value] of Object.entries(measures)) sheet.style.setProperty(name, value)
@@ -39,17 +44,15 @@ function measure(measures) {
             ? 'typeahead'
             : 'text box'
   const px = (value) => parseFloat(value)
-  const seen = (element) => element.offsetParent !== null
-  const measured = sheets.map((sheet) => ({
-    controls: [
-      ...sheet.querySelectorAll('[data-formancy-part="field"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select:not([multiple]))'),
-    ]
+  const measured = sheets.map((sheet, at) => ({
+    gone: before[at].filter((control) => !seen(control)).map(nameOf),
+    controls: [...sheet.querySelectorAll(asked)]
       .filter((control) => seen(control) && control.closest('[data-formancy-part="signature"]') === null)
       .map((control) => {
         const style = getComputedStyle(control)
         return {
           kind: kindOf(control),
-          label: control.labels?.[0]?.textContent?.trim() || control.getAttribute('aria-label') || control.type,
+          label: nameOf(control),
           height: Math.round(control.getBoundingClientRect().height * 100) / 100,
           text: px(style.fontSize),
           // A text box says it holds its text whatever is cut off, so the line is added up.
@@ -66,11 +69,10 @@ function measure(measures) {
     steps: [...sheet.querySelectorAll('[data-formancy-part="field"]')].filter(seen).map((field) => px(getComputedStyle(field).marginBottom)),
   }))
   sheets.forEach((sheet, at) => {
-    const [theme, style] = was[at]
     pickers[at].remove()
-    sheet.setAttribute('data-formancy-theme', theme)
-    if (style === null) sheet.removeAttribute('style')
-    else sheet.setAttribute('style', style)
+    sheet.setAttribute('data-formancy-theme', was[at])
+    // One by one, as they were set: writing the attribute is what the page's policy refuses.
+    for (const name of Object.keys(measures)) sheet.style.removeProperty(name)
   })
   return measured
 }
@@ -80,6 +82,8 @@ const AS_IT_COMES = { height: 42, within: 0.5, text: 15, step: 18 }
 /** The example of the themes' README. */
 const SET = { '--fm-step': '0.75rem', '--fm-control-size': '2rem', '--fm-control-pad': '0.1875rem', '--fm-text-size': '0.875rem' }
 const AS_SET = { height: 32, within: 0.5, text: 14, step: 12 }
+/** No room asked for beside the height, which the file picker's button has some of all the same. */
+const BARE = { ...SET, '--fm-control-pad': '0px' }
 /** The least a control can be with that text and that room, where two pixels too many in one kind show. A time is one more. */
 const TIGHT = { ...SET, '--fm-control-size': '0px' }
 const AS_TIGHT = { height: 27.6, within: 1.5, text: 14, step: 12 }
@@ -97,11 +101,13 @@ export async function checkMeasures(browser, url, check) {
     for (const [how, measures, expected] of [
       ['as it comes', {}, AS_IT_COMES],
       ['as a host sets it', SET, AS_SET],
+      ['with no room beside it', BARE, AS_SET],
       ['with no height set', TIGHT, AS_TIGHT],
     ]) {
       const sheets = await page.evaluate(measure, measures)
-      for (const [at, { controls, words, steps }] of sheets.entries()) {
+      for (const [at, { gone, controls, words, steps }] of sheets.entries()) {
         const whose = at === 0 ? 'React’s' : 'Angular’s'
+        check(`${whose} controls are all still there, ${how}`, gone.length === 0 ? null : gone.join('; '))
         for (const kind of KINDS) {
           const those = controls.filter((control) => control.kind === kind)
           const off = those.filter(

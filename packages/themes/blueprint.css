@@ -271,8 +271,8 @@
 /* The file picker's button, in the theme's own terms. */
 [data-formancy-theme='blueprint'] [data-formancy-part='field'] input[type='file'] {
   /* Half of what its button leaves of the height, less the lines round both, so that it is as high as
-     a text box and the button stands in its middle. */
-  padding-block: max(2px, calc(var(--fm-control-size) / 2 - var(--fm-control-pad) - 0.425rem - 2px));
+     a text box and the button stands in its middle. The button's own room is never less than none. */
+  padding-block: max(2px, calc(var(--fm-control-size) / 2 - max(var(--fm-control-pad), 0.1875rem) - 0.425rem - 2px));
   padding-inline: 0.3125rem;
   cursor: pointer;
 }
