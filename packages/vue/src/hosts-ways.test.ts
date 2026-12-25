@@ -185,16 +185,13 @@ describe('a form drawn on a server', () => {
       group: { fields: [{ key: 'x', type: 'text', label: 'X' }] },
     }
     const fields = FIELD_TYPES.filter((type) => type !== 'page').flatMap((type) =>
-      [undefined, ...((WIDGETS_BY_FIELD_TYPE as Partial<Record<FieldType, readonly FieldWidget[]>>)[type] ?? [])].map(
-        (widget, index) =>
-          ({
-            key: `${type}${String(index)}`,
-            type,
-            label: `${type} ${String(index)}`,
-            ...special[type],
-            ...(widget === undefined ? {} : { widget }),
-          }),
-      ),
+      [undefined, ...((WIDGETS_BY_FIELD_TYPE as Partial<Record<FieldType, readonly FieldWidget[]>>)[type] ?? [])].map((widget, index) => ({
+        key: `${type}${String(index)}`,
+        type,
+        label: `${type} ${String(index)}`,
+        ...special[type],
+        ...(widget === undefined ? {} : { widget }),
+      })),
     )
     const said: string[] = []
     const heard = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')].map((spy) =>
