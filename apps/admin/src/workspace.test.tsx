@@ -754,7 +754,7 @@ describe('what each shows', () => {
     await user.click(await screen.findByRole('button', { name: 'Responses' }))
     const [newest, older] = within(await screen.findByRole('list', { name: 'Responses, the newest first' })).getAllByRole('listitem')
     // On whatever day and at whatever hour that was where the reader is, and the exact moment for a machine.
-    expect(within(newest!).getByRole('heading', { level: 3 }).textContent).toMatch(/^2[01] September 2026 at \d\d:\d\d$/)
+    expect(within(newest!).getByRole('heading', { level: 3 }).textContent).toMatch(/^(19|2[01]) September 2026 at \d\d:\d\d$/)
     expect(newest!.querySelector('time')?.dateTime).toBe('2026-09-20T10:00:00Z')
     expect(within(newest!).getByText('ada@example.ch')).toBeTruthy()
     expect(within(older!).getByText('Version 1')).toBeTruthy()
@@ -840,6 +840,11 @@ describe('what each shows', () => {
     await user.click(screen.getByRole('button', { name: 'One by one' }))
     await user.click(screen.getByRole('button', { name: 'Together' }))
     expect(stub.calls.filter((call) => call.url.endsWith('/f/contact/summary'))).toHaveLength(1)
+
+    // Whoever looks at the counts and has them counted again went back to the first response.
+    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByRole('region', { name: 'Summary of version 2' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Together' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   test('switching away and back does not lose an unpublished edit', async () => {

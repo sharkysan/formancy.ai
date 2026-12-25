@@ -49,7 +49,8 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
       @if (scale() !== undefined && widget() === 'rating') {
         <!-- The group carries the field's wiring and the radios carry the name
              that binds them. An "aria-describedby" repeated eleven times is the
-             error text read eleven times. -->
+             error text read eleven times. Never "aria-busy": a group that is
+             may not be read out until it is not. -->
         <div
           role="radiogroup"
           [id]="control().id"
@@ -83,6 +84,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
             [id]="control().id"
             [attr.name]="control().name"
             [attr.aria-invalid]="control()['aria-invalid']"
+            [attr.aria-busy]="control()['aria-busy']"
             [attr.aria-required]="control()['aria-required']"
             [attr.aria-describedby]="control()['aria-describedby']"
             [disabled]="control().disabled === true"
@@ -112,6 +114,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
           [attr.autocomplete]="field.snapshot().def.autocomplete ?? null"
           [attr.placeholder]="authoredPlaceholder()"
           [attr.aria-invalid]="control()['aria-invalid']"
+          [attr.aria-busy]="control()['aria-busy']"
           [attr.aria-required]="control()['aria-required']"
           [attr.aria-describedby]="control()['aria-describedby']"
           [disabled]="control().disabled === true"
@@ -131,6 +134,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
           [attr.autocomplete]="field.snapshot().def.autocomplete ?? null"
           [attr.placeholder]="authoredPlaceholder()"
           [attr.aria-invalid]="control()['aria-invalid']"
+          [attr.aria-busy]="control()['aria-busy']"
           [attr.aria-required]="control()['aria-required']"
           [attr.aria-describedby]="control()['aria-describedby']"
           [disabled]="control().disabled === true"

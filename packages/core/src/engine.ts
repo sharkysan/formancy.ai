@@ -465,18 +465,21 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     checkErrorsByWire.delete(wire)
     invalidate([wire])
 
+    // Counted before the first is asked, and this field's apart from the form's: one may answer at once, or an older one late.
+    let out = rules.length
+    inFlight += out
     for (const rule of rules) {
       const checker = checks !== undefined && Object.hasOwn(checks, rule.check ?? '') ? checks[rule.check ?? ''] : undefined
-      inFlight += 1
       const settled = (codes: string[] | undefined): void => {
         inFlight -= 1
+        out -= 1
         // The generation is the whole mechanism: a verdict about a value nobody
         // holds any more is not a verdict about this field.
         if (checkGeneration.get(wire) === generation) {
           if (codes !== undefined && codes.length > 0) {
             checkErrorsByWire.set(wire, [...(checkErrorsByWire.get(wire) ?? []), ...codes])
           }
-          if (inFlight === 0) checkingWires.delete(wire)
+          if (out === 0) checkingWires.delete(wire)
           invalidate([wire])
         }
         settleWaiters()
@@ -489,10 +492,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         continue
       }
 
-      // Called synchronously, not off a microtask. Deferring it delays the moment
-      // the deployment learns there is a question, which for a debounced checker
-      // is the moment its own timer starts — and it made `checking` true before
-      // anything had actually been asked.
+      // Called synchronously, not off a microtask: a debounced checker's timer starts when it is asked.
       let answer: Promise<string | undefined> | string | undefined
       try {
         answer = checker({ check: rule.check ?? '', path: wire, value, data: store.root() })
