@@ -57,8 +57,13 @@ export async function checkHostButtons(browser, url, check) {
   try {
     await page.goto(url, { waitUntil: 'load' })
     await page.locator('.react-pane [data-formancy-part="check-answers"]').waitFor({ timeout: 30_000 })
-    // A theme that is put on fades into its colours, and is measured as it ends up.
-    await page.addStyleTag({ content: '* { transition: none !important }' })
+    // A theme that is put on fades into its colours, and is measured as it ends up. By a sheet of the script's own and not an element: the
+    // gate holds the playground to a policy that hears of every style written into it (`policy-browser-test.mjs`).
+    await page.evaluate(() => {
+      const still = new CSSStyleSheet()
+      still.replaceSync('* { transition: none !important }')
+      document.adoptedStyleSheets.push(still)
+    })
     for (const theme of themeNames()) {
       const { beside, under, sentence, paragraphs, quiet, main, change, submit, size } = await page.evaluate(drawn, theme)
       // Eight pixels: what a finger that lands between two of them needs to hit neither, and what the themes leave between their own.
