@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { login } from './api.js'
 import { Mark } from './mark.js'
 
@@ -10,11 +10,16 @@ import { Mark } from './mark.js'
  * rendered an empty list with no explanation, which looks like "there are no
  * forms" rather than "you are not signed in".
  */
-export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+export function SignIn({ onSignedIn, over = false }: { onSignedIn: () => void; /** Over work whose session ran out, which is kept. */ over?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [failed, setFailed] = useState<'refused' | 'unavailable' | undefined>(undefined)
   const [busy, setBusy] = useState(false)
+  // Where somebody was is gone from under them, so they are put where they can go on, and told why.
+  const first = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (over) first.current?.focus()
+  }, [over])
 
   return (
     <div className="wb-signin">
@@ -37,11 +42,24 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           <span>formancy.ai</span>
           <span className="wb-badge">admin</span>
         </div>
-        <h1>Sign in to formancy.ai</h1>
-        <p className="wb-signin-lede">The admin for the forms this server publishes.</p>
+        <h1>{over ? 'Sign in again' : 'Sign in to formancy.ai'}</h1>
+        <p className="wb-signin-lede" id="admin-lede">
+          {over
+            ? 'Your session ran out. What you were working on is still here, and comes back once you have signed in. Do not close or reload this page.'
+            : 'The admin for the forms this server publishes.'}
+        </p>
 
         <label htmlFor="admin-email">Email</label>
-        <input id="admin-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        <input
+          ref={first}
+          id="admin-email"
+          aria-describedby="admin-lede"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
 
         <label htmlFor="admin-password">Password</label>
         <input

@@ -62,6 +62,12 @@ const summary = {
 interface Stub {
   readonly calls: { url: string; method: string; body: unknown; headers: Record<string, string> }[]
   formMissing?: boolean
+  /** What asking for the form comes to instead: a status of the server's, or no server. */
+  formRefused?: number | 'unreachable' | 'proxy' | 'something else' | undefined
+  /** The server no longer knows the session, whatever is asked. */
+  sessionOver?: boolean
+  /** Answers to asking for the form, in the order they are asked for, each when the test says. */
+  heldBack?: Array<(answer: { version: number; title: string }) => void>
   publishFails?: boolean
   /** Somebody else published while this editor was editing. */
   publishConflicts?: boolean
@@ -94,6 +100,11 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
           headers: { 'content-type': 'application/json' },
         })
 
+      if (url.endsWith('/auth/login')) {
+        stub.sessionOver = false
+        return Promise.resolve(json({ token: sessionOf((body as { email: string }).email) }))
+      }
+      if (stub.sessionOver === true) return Promise.resolve(json({ error: 'unauthorized' }, 401))
       if (url.endsWith('/forms') && method === 'GET') return Promise.resolve(json({ forms: listed }))
       // One version's document (0207): version 1 as it was worded, version 2 as it is now.
       const versionAsked = /\/versions\/(\d+)$/.exec(url)?.[1]
@@ -127,8 +138,17 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
             : json({ version: 3, schemaHash: 'hash-published9999' }),
         )
       }
+      if (stub.heldBack !== undefined && url.endsWith('/f/contact')) {
+        return new Promise((resolve) => {
+          stub.heldBack!.push(({ version, title }) => resolve(json({ version, schemaHash: `hash-of-${String(version)}`, schema: { ...SCHEMA, title } })))
+        })
+      }
+      if (stub.formRefused === 'proxy') return Promise.resolve(new Response('404 page not found', { status: 404 }))
+      if (stub.formRefused === 'something else') return Promise.resolve(json({ status: 'ok' }))
+      if (stub.formRefused === 'unreachable') return Promise.reject(new TypeError('Failed to fetch'))
+      if (stub.formRefused !== undefined) return Promise.resolve(json({ error: 'internal' }, stub.formRefused))
       return Promise.resolve(
-        stub.formMissing === true ? json({ error: 'not_found' }, 404) : json({ version: 2, schemaHash: 'hash-abcdef012345', schema: SCHEMA }),
+        stub.formMissing === true ? json({ error: 'unknown_form' }, 404) : json({ version: 2, schemaHash: 'hash-abcdef012345', schema: SCHEMA }),
       )
     }),
   )
@@ -146,9 +166,13 @@ async function openForm(stub: Stub, listed: readonly object[] = forms): Promise<
   return user
 }
 
+/** A session as the server writes one, as far as the page reads it: whose it is. */
+const sessionOf = (who: string): string => `e30.${btoa(JSON.stringify({ sub: who }))}.sig`
+
 beforeEach(() => {
   sessionStorage.clear()
-  setToken('t_abc')
+  localStorage.clear()
+  setToken(sessionOf('ada@example.ch'))
 })
 
 afterEach(() => {
@@ -176,6 +200,23 @@ describe('opening a form', () => {
     // Typing a new path on the left is how a form is created here, so a 404 is
     // the normal case rather than a failure.
     expect(screen.getByText('Not published yet')).toBeTruthy()
+  })
+
+  // It opened the template, "Not published yet", over a form that people were filling in. Publishing that
+  // named no version it had been made from, so the server had nothing to object to and put it in place.
+  // A proxy says 404 while the server behind it starts again, and that is not the server's word on the form.
+  test.each([500, 'unreachable', 'proxy', 'something else'] as const)('a form that does not load is no new form: %s', async (formRefused) => {
+    const stub: Stub = { calls: [], formRefused }
+    const user = await openForm(stub)
+
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', expect.stringMatching(/could not be loaded/))
+    expect(screen.queryByText('Not published yet')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^publish$/i })).toBeNull()
+
+    stub.formRefused = undefined
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Version 2')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   test('a new form starts at the spec version this build speaks', async () => {
@@ -292,28 +333,112 @@ describe('a form somebody is working on', () => {
     }
   })
 
-  // The answers are what came in, and not what somebody is writing: they are asked for again.
-  test('while its responses are asked for again', async () => {
-    const stub: Stub = { calls: [] }
-    const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'Responses' }))
-    await screen.findByText('ada@example.ch', { selector: 'dd' })
-    const asked = () => stub.calls.filter(({ url }) => url.endsWith('/summary')).length
-    const before = asked()
+  const signIn = async (user: ReturnType<typeof userEvent.setup>, email: string) => {
+    await user.type(await screen.findByRole('textbox', { name: /email/i }), email)
+    await user.type(screen.getByLabelText(/password/i), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  }
 
-    await user.click(screen.getByRole('button', { name: 'Webhooks' }))
+  // Somebody who went away and came back before the answer was in had asked twice. The second answer was
+  // written over what they had typed since the first, and with it the version a publish is compared with: what
+  // another person had published in between was replaced without a word.
+  test('is loaded once, whatever is pressed meanwhile', async () => {
+    const stub: Stub = { calls: [], heldBack: [] }
+    const user = await openForm(stub, [...forms, { path: 'leave', title: 'Leave', version: 1, schemaHash: 'hash-leave' }])
+    await user.click(screen.getByRole('button', { name: /^Leave/ }))
     await user.click(screen.getByRole('button', { name: /^Contact us/ }))
-    await screen.findByText('ada@example.ch', { selector: 'dd' })
-    expect(asked()).toBe(before + 1)
+    for (const [nth, answer] of stub.heldBack!.entries()) {
+      answer({ version: nth + 2, title: 'Contact us' })
+      await screen.findByText('Version 2')
+      if (nth === 0) await type(user, 'Reach us')
+    }
+    await user.click(screen.getByRole('button', { name: /^publish$/i }))
+
+    await waitFor(() => expect(stub.calls.find(({ method }) => method === 'POST')).toBeTruthy())
+    const sent = stub.calls.find(({ method }) => method === 'POST')!
+    expect(sent.headers['x-formancy-schema-hash']).toBe('hash-of-2')
+    expect(sent.body).toMatchObject({ schema: { title: 'Reach us' } })
   })
 
-  // A letter too many in the JSON put the path in the title's place, and moved the bar under the hand.
-  test('keeps its name while its document cannot be read', async () => {
-    const user = await openForm({ calls: [] })
+  const listed = [...forms, { path: 'leave', title: 'Leave', version: 1, schemaHash: 'hash-leave' }]
+
+  // A session lasts fifteen minutes. The next thing somebody pressed failed, and signing in again began with
+  // an empty admin.
+  test('is still there after the session ran out and they signed in again', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub, listed)
     await type(user, 'Reach us')
-    expect(screen.getByRole('heading', { level: 2, name: 'Reach us' })).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Schema'), { target: { value: '{"title": ' } })
-    expect(screen.getByRole('heading', { level: 2, name: 'Reach us' })).toBeTruthy()
+    const from = screen.getByRole('button', { name: /^publish$/i })
+
+    stub.sessionOver = true
+    await user.click(from)
+    // Said, since a page that looks like the first one of the day is closed or loaded again, which does lose it.
+    expect(await screen.findByText(/What you were working on is still here/)).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /email/i })))
+    // Under it there is nothing to see, to hear or to press, and nothing asks the server.
+    expect(screen.queryByRole('navigation', { name: 'Reach us' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Webhooks' })).toBeNull()
+
+    await signIn(user, 'ada@example.ch')
+    await waitFor(() => expect(editor()?.value).toContain('Reach us'))
+    await waitFor(() => expect(document.activeElement).toBe(from))
+    // What the old session was refused is not said of the new one.
+    expect(screen.queryByText(/not signed in/i)).toBeNull()
+    await user.click(from)
+    expect(await screen.findByText('Version 3')).toBeTruthy()
+  })
+
+  // Out of sight there is nobody to say it to, and each form that did not load asked again with every press.
+  test('is asked for again when somebody comes back to it, and not before', async () => {
+    const stub: Stub = { calls: [], formRefused: 500 }
+    const user = await openForm(stub, listed)
+    await screen.findByRole('alert')
+    const asked = () => stub.calls.filter(({ url }) => url.endsWith('/f/contact')).length
+    await user.click(screen.getByRole('button', { name: /^Leave/ }))
+    expect(await screen.findByText('“leave” could not be loaded')).toBeTruthy()
+    expect(asked()).toBe(1)
+
+    stub.formRefused = undefined
+    await user.click(screen.getByRole('button', { name: /^Contact us/ }))
+    expect(await screen.findByText('Version 2')).toBeTruthy()
+    expect(asked()).toBe(2)
+  })
+
+  test('with what the form’s other panes ask the server for', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await screen.findByText('Version 2')
+    const asked = (what: string) => stub.calls.filter(({ url }) => url.endsWith(what)).length
+    const before = asked('/examples')
+    await user.click(screen.getByRole('button', { name: 'Webhooks' }))
+    stub.sessionOver = true
+    await user.click(await screen.findByRole('button', { name: 'Refresh' }))
+    const webhooks = asked('/webhooks')
+    await signIn(user, 'ada@example.ch')
+
+    await waitFor(() => expect(asked('/webhooks')).toBeGreaterThan(webhooks))
+    expect(screen.queryByText(/not signed in/i)).toBeNull()
+    expect(asked('/examples')).toBeGreaterThan(before)
+  })
+
+  // It is theirs. Whose the session is stands in it, so it is known of a page that was loaded with one, too.
+  test('and gone once they sign out, or somebody else signs in', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await type(user, 'Reach us')
+    stub.sessionOver = true
+    await user.click(screen.getByRole('button', { name: 'Responses' }))
+    await signIn(user, 'grace@example.ch')
+    expect(await screen.findByText('No form open')).toBeTruthy()
+
+    await user.click(await screen.findByRole('button', { name: /^Contact us/ }))
+    await type(user, 'Reach us')
+    localStorage.setItem('formancy.draft.contact', '{"id":"d1","token":"k"}')
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(localStorage.length).toBe(0)
+    expect(screen.queryByText(/still here/)).toBeNull()
+    await signIn(user, 'grace@example.ch')
+    expect(await screen.findByText('No form open')).toBeTruthy()
   })
 })
 

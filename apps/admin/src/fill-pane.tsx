@@ -4,6 +4,7 @@ import { createFormEngine } from '@formancy/core'
 import { FormancyForm, FormancyProvider, ResumeNotice } from '@formancy/react'
 import type { ResumeMigration } from '@formancy/react'
 import type { FormSchema } from '@formancy/spec'
+import { sessionHolder } from './api.js'
 import { fetchPublicForm, resumeDraft, saveDraft, startDraft, submitForm } from './public-plane.js'
 
 /**
@@ -30,18 +31,30 @@ import { fetchPublicForm, resumeDraft, saveDraft, startDraft, submitForm } from 
  */
 
 /** Where the key to a draft is kept. One per form, per browser. */
-const keyFor = (path: string): string => `formancy.draft.${path}`
+const PREFIX = 'formancy.draft.'
+const keyFor = (path: string): string => `${PREFIX}${path}`
+
+/** Every response begun under "Try it" in this browser: its key opens it for whoever has it. */
+export function forgetDrafts(): void {
+  try {
+    for (const key of Object.keys(window.localStorage)) if (key.startsWith(PREFIX)) window.localStorage.removeItem(key)
+  } catch {
+    /* A storage that cannot be read has none. */
+  }
+}
 
 interface DraftKey {
   id: string
   token: string
 }
 
-function rememberedDraft(path: string): DraftKey | undefined {
+function rememberedDraft(path: string, of: string | undefined): DraftKey | undefined {
   try {
     const held = window.localStorage.getItem(keyFor(path))
     if (held === null) return undefined
-    const parsed = JSON.parse(held) as Partial<DraftKey>
+    const parsed = JSON.parse(held) as Partial<DraftKey> & { of?: string }
+    // Begun by somebody else at this browser, and theirs.
+    if (parsed.of !== of) return undefined
     if (typeof parsed.id !== 'string' || typeof parsed.token !== 'string') return undefined
     return { id: parsed.id, token: parsed.token }
   } catch {
@@ -51,10 +64,10 @@ function rememberedDraft(path: string): DraftKey | undefined {
   }
 }
 
-function remember(path: string, key: DraftKey | undefined): void {
+function remember(path: string, of: string | undefined, key: DraftKey | undefined): void {
   try {
     if (key === undefined) window.localStorage.removeItem(keyFor(path))
-    else window.localStorage.setItem(keyFor(path), JSON.stringify(key))
+    else window.localStorage.setItem(keyFor(path), JSON.stringify({ ...key, of }))
   } catch {
     /* as above */
   }
@@ -89,6 +102,8 @@ export interface FillPaneProps {
 type Status = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'ready' }
 
 export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElement {
+  // Whose session it was opened in, which a save may outlive: the draft's routes ask for none.
+  const [of] = useState(sessionHolder)
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [schema, setSchema] = useState<FormSchema | undefined>(undefined)
   const [schemaHash, setSchemaHash] = useState<string | undefined>(undefined)
@@ -136,7 +151,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
       setSent(undefined)
       setSaved(undefined)
 
-      const held = rememberedDraft(path)
+      const held = rememberedDraft(path, of)
       if (held !== undefined) {
         let resumed: Awaited<ReturnType<typeof resumeDraft>>
         try {
@@ -152,7 +167,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
         if (resumed === undefined) {
           // Swept, or a token that no longer matches. Both answer the same way
           // on purpose, so the reply cannot be used to discover which ids exist.
-          remember(path, undefined)
+          remember(path, of, undefined)
         } else {
           draft.current = held
           sendWith.current = resumed.submissionToken
@@ -190,7 +205,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
       live = false
       clearTimeout(pending.current)
     }
-  }, [path, generation])
+  }, [path, of, generation])
 
   /** The engine, or the engine's own reason for refusing the document: said, rather than a pane that draws nothing. */
   const built = useMemo(() => {
@@ -231,12 +246,12 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
         }
         draft.current = { id: started.id, token: started.token }
         sendWith.current = started.submissionToken
-        remember(path, draft.current)
+        remember(path, of, draft.current)
       }
       const ok = await saveDraft(path, draft.current.id, draft.current.token, value)
       setSaved(ok ? 'Saved.' : 'Could not save.')
     },
-    [path, readOnly],
+    [path, of, readOnly],
   )
 
   /*
@@ -256,7 +271,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
 
   const startOver = (): void => {
     clearTimeout(pending.current)
-    remember(path, undefined)
+    remember(path, of, undefined)
     draft.current = undefined
     setGeneration((n) => n + 1)
   }
@@ -270,7 +285,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
   const finish = (): void => {
     clearTimeout(pending.current)
     stored.current += 1
-    remember(path, undefined)
+    remember(path, of, undefined)
     draft.current = undefined
   }
 

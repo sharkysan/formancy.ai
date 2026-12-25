@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import type { BuilderSession } from '@formancy/builder-core'
 import { ScenarioPane } from '@formancy/builder-react'
 import type { Scenario } from '@formancy/core/authoring'
-import { askServerModel, fetchExamples, saveExamples } from './api.js'
+import { Unauthorized, askServerModel, fetchExamples, saveExamples } from './api.js'
 import type { FormExamples, ServerModel } from './api.js'
 import { ModelNote } from './model-note.js'
 
@@ -33,8 +33,11 @@ export interface KeptExamples {
   readonly problem: string | undefined
 }
 
-/** Held by the form's workspace, so leaving Build and coming back keeps them. */
-export function useKeptExamples(path: string, published: boolean): KeptExamples {
+/**
+ * Held by the form's workspace, so leaving Build and coming back keeps them. Asked for once there is a
+ * session, and again with the next one, where the last ran out before they were in.
+ */
+export function useKeptExamples(path: string, published: boolean, session: boolean): KeptExamples {
   const [examples, setExamples] = useState<FormExamples | undefined>(undefined)
   const [problem, setProblem] = useState<string | undefined>(undefined)
   const saving = useRef<Promise<void>>(Promise.resolve())
@@ -44,36 +47,22 @@ export function useKeptExamples(path: string, published: boolean): KeptExamples 
   // was made at, and is not sent once the list it was made on has been replaced.
   const replaced = useRef(0)
 
-  useEffect(() => {
-    if (!published) return
-    let current = true
-    fetchExamples(path)
-      .then((found) => {
-        if (!current) return
-        known.current = found
-        setExamples(found)
-      })
-      .catch(() => {
-        if (current) setExamples(undefined)
-      })
-    return () => {
-      current = false
-    }
-  }, [path, published])
+  // The list as it was changed when the session ran out: a refusal of the session's and not of the change's.
+  const unsent = useRef<FormExamples | undefined>(undefined)
 
-  const change = useCallback(
-    (next: readonly Scenario[]) => {
-      if (examples === undefined) return
-      const kept: FormExamples = { scenarios: next, ...(examples.sample === undefined ? {} : { sample: examples.sample }) }
+  const save = useCallback(
+    (kept: FormExamples) => {
       const madeAt = replaced.current
-      setExamples(kept)
-      setProblem(undefined)
       saving.current = saving.current.then(async () => {
         if (madeAt !== replaced.current) return
         try {
           await saveExamples(path, kept)
           known.current = kept
         } catch (error) {
+          if (error instanceof Unauthorized) {
+            unsent.current = kept
+            return
+          }
           const why = `The examples could not be saved: ${asSentence(error)}`
           let reached = true
           try {
@@ -87,7 +76,40 @@ export function useKeptExamples(path: string, published: boolean): KeptExamples 
         }
       })
     },
-    [examples, path],
+    [path],
+  )
+
+  useEffect(() => {
+    if (!published || !session) return
+    if (unsent.current !== undefined) {
+      save(unsent.current)
+      unsent.current = undefined
+      return
+    }
+    let current = true
+    fetchExamples(path)
+      .then((found) => {
+        if (!current) return
+        known.current = found
+        setExamples(found)
+      })
+      .catch(() => {
+        if (current) setExamples(undefined)
+      })
+    return () => {
+      current = false
+    }
+  }, [path, published, session, save])
+
+  const change = useCallback(
+    (next: readonly Scenario[]) => {
+      if (examples === undefined) return
+      const kept: FormExamples = { scenarios: next, ...(examples.sample === undefined ? {} : { sample: examples.sample }) }
+      setExamples(kept)
+      setProblem(undefined)
+      save(kept)
+    },
+    [examples, save],
   )
 
   return { examples: published ? examples : undefined, change, problem }

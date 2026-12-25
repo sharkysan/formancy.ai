@@ -150,6 +150,18 @@ describe('what died', () => {
     expect(await screen.findByText(/Only a dead delivery can be replayed/)).toBeTruthy()
     expect(screen.queryByText('Queued again')).toBeNull()
   })
+
+  // The button said "Sending…" from then on, and could not be pressed again, whatever was refreshed.
+  test('one that does not reach the server is said, and can be asked for again', async () => {
+    const stub: Stub = { calls: [], replayStatus: 401 }
+    serve(stub)
+    const user = userEvent.setup()
+    render(<WebhooksPane />)
+    await user.click(await screen.findByRole('button', { name: /Replay ab12cd34/ }))
+
+    expect(await screen.findByText('Not signed in')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Replay ab12cd34/ })).toHaveProperty('disabled', false)
+  })
 })
 
 describe('refreshing', () => {

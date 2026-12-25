@@ -67,8 +67,8 @@ interface Hold {
 
 /** What the server answers with; a test changes it to have the server change its mind. */
 interface Answers {
-  /** Refuse a save with a 422, or fail it as an unreachable server does. */
-  refuseSave: boolean | 'unreachable'
+  /** Refuse a save with a 422, for a session that ran out, or fail it as an unreachable server does. */
+  refuseSave: boolean | 'unreachable' | 'session'
   /** Answer the examples' GET as a viewer is answered, or not at all. */
   refuseRead: boolean | 'unreachable'
 }
@@ -140,6 +140,7 @@ function serve({
       if (input === '/api/forms' && method === 'POST') {
         return json({ version: 2, schemaHash: 'hash-2', ...(publishWarnings.length === 0 ? {} : { warnings: publishWarnings }) }, 201)
       }
+      if (input === '/api/auth/login') return json({ token: ADAS_SESSION })
       if (input === '/api/f/contact/examples' && method === 'GET') {
         const waiting = readHold
         readHold = undefined
@@ -151,6 +152,7 @@ function serve({
         const waiting = saveHolds.shift()
         if (waiting !== undefined) await waiting.reached
         if (answers.refuseSave === 'unreachable') throw new TypeError('Failed to fetch')
+        if (answers.refuseSave === 'session') return json({ error: 'unauthorized' }, 401)
         if (answers.refuseSave) return json({ error: 'invalid_examples', problems: ['Example 1 has no name.'] }, 422)
         stored = body
         return json(body)
@@ -158,7 +160,7 @@ function serve({
       if (input === '/api/f/contact') {
         return published ? json({ version: 1, schemaHash: 'hash-1', schema: form }) : json({ error: 'unknown_form' }, 404)
       }
-      return json({ error: 'not_here' }, 404)
+      return json({ error: input.startsWith('/api/f/') ? 'unknown_form' : 'not_here' }, 404)
     }),
   )
   return {
@@ -192,6 +194,9 @@ async function open(path = 'Contact us'): Promise<ReturnType<typeof userEvent.se
   await screen.findByRole('button', { name: 'Publish' })
   return user
 }
+
+/** As the server writes one, as far as the page reads it: whose it is. */
+const ADAS_SESSION = `e30.${btoa(JSON.stringify({ sub: 'ada' }))}.sig`
 
 const scenarioPane = (): Promise<HTMLElement> => screen.findByRole('region', { name: 'Scenarios' }, { timeout: 5000 })
 
@@ -349,6 +354,22 @@ describe('the examples the server keeps', () => {
 
     expect(await screen.findByText(/The examples could not be saved: Example 1 has no name\./)).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Scenarios' })).toBeNull()
+  })
+
+  test('a change the session ran out under is sent once they have signed in again', async () => {
+    // Refused, it was taken back like any other, while everything else somebody had written was still there.
+    setToken(ADAS_SESSION)
+    const served = serve({ refuseSave: 'session' })
+    const user = await open()
+    await user.click(within(await scenarioPane()).getByRole('button', { name: 'Remove Germany does not' }))
+    await user.type(await screen.findByRole('textbox', { name: /email/i }), 'ada@example.ch')
+    served.answers.refuseSave = false
+    await user.type(screen.getByLabelText(/password/i), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await waitFor(() => expect(names(served.stored())).toEqual([ASKS_FOR_A_CANTON.name]))
+    expect(within(await scenarioPane()).queryByText('Germany does not')).toBeNull()
+    expect(screen.queryByText(/could not be saved/)).toBeNull()
   })
 
   test('what the server keeps and could not read as an example is named, and the build tab stays usable', async () => {

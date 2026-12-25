@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { WebhooksPane } from './webhooks-pane.js'
 import { SignIn } from './sign-in.js'
 import '@formancy/themes/workbench.css'
@@ -8,7 +8,8 @@ import '@formancy/themes/blueprint.css'
 import './admin.css'
 import { Mark } from './mark.js'
 import { FormWorkspace } from './workspace.js'
-import { Unauthorized, currentToken, fetchForms, fetchModel, setToken } from './api.js'
+import { currentToken, fetchForms, fetchModel, onSessionEnded, sessionHolder, setToken } from './api.js'
+import { forgetDrafts } from './fill-pane.js'
 import type { FormListEntry, ServerModel } from './api.js'
 
 /**
@@ -24,6 +25,9 @@ export function App() {
   const [opened, setOpened] = useState<readonly string[]>([])
   const [creating, setCreating] = useState('')
   const [signedIn, setSignedIn] = useState(() => currentToken() !== null)
+  // Whose what is open is, and where they were in it when the session ran out.
+  const who = useRef(sessionHolder())
+  const wasAt = useRef<Element | null>(null)
   // Whether the server has a model for the builders, asked once per sign-in (0165).
   const [model, setModel] = useState<ServerModel | undefined>(undefined)
 
@@ -32,18 +36,34 @@ export function App() {
     setOpened((held) => (held.includes(path) ? held : [...held, path]))
   }
 
+  /** Nothing of what was being written is left for whoever comes next. */
+  const forget = (): void => {
+    setForms([])
+    setOpen(undefined)
+    setOpened([])
+  }
+
+  // Which leaves what is open as it is, under the sign-in: a session is a quarter of an hour.
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        wasAt.current = document.activeElement
+        setSignedIn(false)
+      }),
+    [],
+  )
+  useEffect(() => {
+    if (signedIn && wasAt.current instanceof HTMLElement) wasAt.current.focus()
+    if (signedIn) wasAt.current = null
+  }, [signedIn])
+
   const reloadForms = useCallback(async () => {
     setForms(await fetchForms())
   }, [])
 
   useEffect(() => {
     if (!signedIn) return
-    // Swallowing the error used to render an empty list, which reads as "there
-    // are no forms" rather than "you are not signed in". A 401 now says so.
-    void reloadForms().catch((error: unknown) => {
-      setForms([])
-      if (error instanceof Unauthorized) setSignedIn(false)
-    })
+    void reloadForms().catch(() => setForms([]))
   }, [reloadForms, signedIn])
 
   useEffect(() => {
@@ -55,82 +75,106 @@ export function App() {
       .catch(() => setModel(undefined))
   }, [signedIn])
 
-  if (!signedIn) return <SignIn onSignedIn={() => setSignedIn(true)} />
+  const signIn = (
+    <SignIn
+      over={opened.length > 0}
+      onSignedIn={() => {
+        // Of an account that cannot be read it is not known that it is the same one.
+        const holder = sessionHolder()
+        if (holder === undefined || holder !== who.current) forget()
+        who.current = holder
+        setSignedIn(true)
+      }}
+    />
+  )
+  if (!signedIn && opened.length === 0) return signIn
 
   return (
-    <div className="wb-app">
-      <nav className="wb-nav">
-        <div className="wb-brand">
-          <h1>
-            <Mark />
-            formancy.ai
-          </h1>
-          <span className="wb-badge">admin</span>
-        </div>
-        <button
-          className="wb-quiet"
-          onClick={() => {
-            setToken(null)
-            setSignedIn(false)
-          }}
-        >
-          Sign out
-        </button>
-        <p className="wb-nav-heading" id="wb-forms-heading">
-          Forms
-        </p>
-        <ul aria-labelledby="wb-forms-heading">
-          {forms.map((form) => (
-            <li key={form.path}>
-              <button aria-current={typeof open === 'object' && form.path === open.form} onClick={() => openForm(form.path)}>
-                {form.title} <small>v{form.version}</small>
+    <>
+      {signedIn ? null : signIn}
+      <div className="wb-app" hidden={!signedIn}>
+        <nav className="wb-nav">
+          <div className="wb-brand">
+            <h1>
+              <Mark />
+              formancy.ai
+            </h1>
+            <span className="wb-badge">admin</span>
+          </div>
+          <button
+            className="wb-quiet"
+            onClick={() => {
+              setToken(null)
+              forget()
+              forgetDrafts()
+              setSignedIn(false)
+            }}
+          >
+            Sign out
+          </button>
+          <p className="wb-nav-heading" id="wb-forms-heading">
+            Forms
+          </p>
+          <ul aria-labelledby="wb-forms-heading">
+            {forms.map((form) => (
+              <li key={form.path}>
+                <button aria-current={typeof open === 'object' && form.path === open.form} onClick={() => openForm(form.path)}>
+                  {form.title} <small>v{form.version}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (creating !== '') {
+                openForm(creating)
+                setCreating('')
+              }
+            }}
+          >
+            <label>
+              New form path <input value={creating} onChange={(event) => setCreating(event.target.value)} placeholder="contact-us" />
+            </label>
+          </form>
+          <p className="wb-nav-heading wb-nav-server" id="wb-server-heading">
+            Server
+          </p>
+          <ul aria-labelledby="wb-server-heading">
+            <li>
+              <button aria-current={open === 'webhooks'} onClick={() => setOpen('webhooks')}>
+                Webhooks
               </button>
             </li>
-          ))}
-        </ul>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (creating !== '') {
-              openForm(creating)
-              setCreating('')
-            }
-          }}
-        >
-          <label>
-            New form path <input value={creating} onChange={(event) => setCreating(event.target.value)} placeholder="contact-us" />
-          </label>
-        </form>
-        <p className="wb-nav-heading wb-nav-server" id="wb-server-heading">
-          Server
-        </p>
-        <ul aria-labelledby="wb-server-heading">
-          <li>
-            <button aria-current={open === 'webhooks'} onClick={() => setOpen('webhooks')}>
-              Webhooks
-            </button>
-          </li>
-        </ul>
-      </nav>
-      <main>
-        {open === undefined ? (
-          <div className="wb-empty-state">
-            <p className="wb-empty-title">No form open</p>
-            <p>Pick a form, or type a new path on the left.</p>
-          </div>
-        ) : null}
-        {open === 'webhooks' ? (
-          <div className="wb-main">
-            <div className="wb-titlebar">
-              <h2>Webhooks</h2>
+          </ul>
+        </nav>
+        <main>
+          {open === undefined ? (
+            <div className="wb-empty-state">
+              <p className="wb-empty-title">No form open</p>
+              <p>Pick a form, or type a new path on the left.</p>
             </div>
-            <WebhooksPane />
-          </div>
-        ) : null}
-        {opened.map((path) => (
-          <FormWorkspace key={path} path={path} shown={typeof open === 'object' && open.form === path} onPublished={reloadForms} model={model} />
-        ))}
-      </main>
-    </div>
+          ) : null}
+          {signedIn && open === 'webhooks' ? (
+            <div className="wb-main">
+              <div className="wb-titlebar">
+                <h2>Webhooks</h2>
+              </div>
+              <WebhooksPane />
+            </div>
+          ) : null}
+          {opened.map((path) => (
+            <FormWorkspace
+              key={path}
+              path={path}
+              session={signedIn}
+              shown={signedIn && typeof open === 'object' && open.form === path}
+              onPublished={reloadForms}
+              model={model}
+            />
+          ))}
+        </main>
+      </div>
+    </>
   )
 }

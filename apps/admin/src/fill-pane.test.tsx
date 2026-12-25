@@ -245,6 +245,31 @@ describe('filling in a published form', () => {
     expect(resume?.headers['x-formancy-draft-token']).toBe('t1')
   })
 
+  // The key of a half-written response opens it for whoever has it, and the browser keeps it for longer than a
+  // session: the next person to sign in was shown what the last one had typed.
+  test('for whoever began it, and nobody else who signs in at this browser', async () => {
+    const sessionOf = (who: string) => `e30.${btoa(JSON.stringify({ sub: who }))}.sig`
+    onTestFinished(() => setToken(null))
+    setToken(sessionOf('ada'))
+    replies['GET /api/f/contact/drafts/d1'] = {
+      body: { outcome: 'resumed', version: 3, schema, schemaHash: 'abc', data: { email: 'ada@example.ch' } },
+    }
+    const typed = async () => (await screen.findByLabelText<HTMLInputElement>('Email')).value
+    const first = render(<FillPane path="contact" quietMs={60} />)
+    await userEvent.setup().type(await screen.findByLabelText('Email'), 'ada@example.ch')
+    await waitFor(() => expect(window.localStorage.length).toBe(1))
+    first.unmount()
+
+    setToken(sessionOf('grace'))
+    const second = render(<FillPane path="contact" quietMs={60} />)
+    expect(await typed()).toBe('')
+    second.unmount()
+
+    setToken(sessionOf('ada'))
+    render(<FillPane path="contact" quietMs={60} />)
+    await waitFor(async () => expect(await typed()).toBe('ada@example.ch'))
+  })
+
   test('says what a republish set aside, rather than showing the answer as blank', async () => {
     window.localStorage.setItem('formancy.draft.contact', JSON.stringify({ id: 'd1', token: 't1' }))
     replies['GET /api/f/contact/drafts/d1'] = {
