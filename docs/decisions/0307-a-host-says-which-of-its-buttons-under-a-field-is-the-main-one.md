@@ -5,7 +5,8 @@
 - **Extends:** [0233](0233-a-host-may-add-content-under-a-field.md), by which a host draws content under a field and styles nothing there
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/host-buttons-browser-test.mjs`, in `pnpm test:browser`, which measures in Chromium, in every shipped theme, that
-  the marked button wears what the button that sends wears and the one beside it does not, and that two of them stand eight pixels apart.
+  the marked button has the fill and the ink of the button that sends and the one beside it has not, and that two of them stand eight
+  pixels apart.
   It failed in every theme before.
 
 ## Context

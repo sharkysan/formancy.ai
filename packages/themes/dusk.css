@@ -2049,9 +2049,13 @@
   margin-inline-end: 0.5rem;
 }
 
-/* And between a sentence and the button after it, where the sentence is an element of its own. */
+/* And between a sentence and the button after it, on its line or under it, where the sentence is an element of its own. */
 [data-formancy-theme='dusk'] [data-formancy-part='field-addition'] :not(button) + button {
+  margin-block-start: 0.5rem;
   margin-inline-start: 0.5rem;
+}
+[data-formancy-theme='dusk'] [data-formancy-part='field-addition'] :is(div, p) + button {
+  margin-inline-start: 0;
 }
 
 /* "Change" stands on a line of its own answer, one to a question, so it is lower than the others where there is a mouse to press it. */

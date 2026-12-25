@@ -19,13 +19,15 @@ function drawn(theme) {
     '<div data-formancy-part="field-addition"><p>Sent to the workshop.</p><p>Is it done?</p>' +
     '<button type="button">Not yet</button> <button type="button" data-formancy-action="main">Mark as shipped</button></div>' +
     '<div data-formancy-part="field-addition"><span>Marked as placed.</span> <button type="button">Take it back</button></div>' +
+    '<div data-formancy-part="field-addition"><div>Marked as placed.</div><button type="button">Take it back</button></div>' +
     '<dl data-formancy-part="review-answers"><div data-formancy-part="review-answer"><dt>Town</dt><dd>Bern</dd><dd><button type="button">Change</button></dd></div></dl>'
   // As wide as the form, whichever column the field stands in.
   host.style.cssText = 'grid-column: 1 / -1; inline-size: 24rem'
   field.after(host)
-  const [quiet, main, after, change] = host.querySelectorAll('button')
+  const [quiet, main, after, below, change] = host.querySelectorAll('button')
   const sentence = Math.round(after.getBoundingClientRect().left - host.querySelector('span').getBoundingClientRect().right)
   const box = (element) => element.getBoundingClientRect()
+  const underSentence = Math.round(box(below).top - box(below.previousElementSibling).bottom)
   const [first, second] = host.querySelectorAll('p')
   const beside = Math.round(box(main).left - box(quiet).right)
   const paragraphs = Math.round(box(second).top - box(first).bottom)
@@ -40,6 +42,7 @@ function drawn(theme) {
     beside,
     under,
     sentence,
+    underSentence,
     paragraphs,
     quiet: dress(quiet),
     main: dress(main),
@@ -65,15 +68,17 @@ export async function checkHostButtons(browser, url, check) {
       document.adoptedStyleSheets.push(still)
     })
     for (const theme of themeNames()) {
-      const { beside, under, sentence, paragraphs, quiet, main, change, submit, size } = await page.evaluate(drawn, theme)
+      const { beside, under, sentence, underSentence, paragraphs, quiet, main, change, submit, size } = await page.evaluate(drawn, theme)
       // Eight pixels: what a finger that lands between two of them needs to hit neither, and what the themes leave between their own.
       check(
         `${theme}: two buttons under a field stand apart, beside each other and one under the other, and from a sentence before them`,
-        beside >= 8 && under >= 8 && sentence >= 8 ? null : `${String(beside)} px beside, ${String(under)} px under, ${String(sentence)} px after a sentence`,
+        Math.min(beside, under, sentence, underSentence) >= 8
+          ? null
+          : `${String(beside)} px beside, ${String(under)} px under, ${String(sentence)} px after a sentence, ${String(underSentence)} px under one`,
       )
       check(`${theme}: and two paragraphs keep to each other`, paragraphs > 0 && paragraphs <= 12 ? null : `${String(paragraphs)} px apart`)
       check(
-        `${theme}: the main one is dressed as the button that sends, and the other is not`,
+        `${theme}: the main one has the fill and the ink of the button that sends, and the other has not`,
         main.background === submit.background && main.color === submit.color && quiet.background !== main.background
           ? null
           : JSON.stringify({ quiet, main, submit }),
