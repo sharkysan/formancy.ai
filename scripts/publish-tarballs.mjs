@@ -19,7 +19,7 @@ export function inOrder(all) {
     if (through.includes(name)) throw new Error(`${name} depends on itself, through ${through.join(', ')}`)
     const { version, dependencies = {}, peerDependencies = {} } = manifests.get(name)
     for (const needed of Object.keys({ ...dependencies, ...peerDependencies })) if (manifests.has(needed)) visit(needed, [...through, name])
-    ordered.push({ name, version, file: `${name.replace('@', '').replace('/', '-')}-${version}.tgz` })
+    ordered.push({ name, version, file: `${name.replaceAll('@', '').replaceAll('/', '-')}-${version}.tgz` })
   }
   for (const { name } of all) visit(name, [])
   return ordered
@@ -35,7 +35,7 @@ export function problems(packages, files) {
 }
 
 async function isPublished({ name, version }) {
-  const answer = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}/${version}`)
+  const answer = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`)
   if (answer.status === 200) return true
   if (answer.status === 404) return false
   throw new Error(`npm answered ${String(answer.status)} when asked for ${name}@${version}`)
