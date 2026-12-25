@@ -261,9 +261,17 @@ export function FormWorkspace({
         </div>
       ) : null}
       {place === 'Responses' ? (
-        shown && <ResponsesPane path={path} />
+        published === undefined ? (
+          <NoneBeforePublishing said="No responses yet. The form can be answered once it is published." />
+        ) : (
+          shown && <ResponsesPane path={path} />
+        )
       ) : place === 'History' ? (
-        shown && <HistoryPane path={path} />
+        published === undefined ? (
+          <NoneBeforePublishing said="Nothing published yet. The first publish is version 1." />
+        ) : (
+          shown && <HistoryPane path={path} />
+        )
       ) : view === 'Build' ? (
         <BuildPane
           source={source}
@@ -286,6 +294,15 @@ export function FormWorkspace({
         // has no backend and the marketing site must not depend on one.
         <FillPane path={path} behind={changed ? published.version : undefined} onSeeResponses={() => goTo('Responses')} />
       )}
+    </div>
+  )
+}
+
+/** What the server would have of the form, which knows of none: asked for it, it answers that there is no such form. */
+function NoneBeforePublishing({ said }: { said: string }) {
+  return (
+    <div className="wb-page">
+      <p className="wb-empty-note">{said}</p>
     </div>
   )
 }

@@ -12,13 +12,6 @@ export function HistoryPane({ path }: { path: string }) {
       </div>
     )
   }
-  if (versions.value.length === 0) {
-    return (
-      <div className="wb-page">
-        <p className="wb-empty-note">Nothing published yet. The first publish is version 1.</p>
-      </div>
-    )
-  }
   return (
     <div className="wb-page">
       <table className="wb-table">

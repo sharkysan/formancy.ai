@@ -425,6 +425,22 @@ describe('a new form', () => {
     expect(document.activeElement).toBe(move())
   })
 
+  // The server knows of no such form, and "could not be loaded" with a "Try again" would send its author looking
+  // for a fault. There is none: nobody can have answered it.
+  test('has no responses and no versions before it is published, and nobody is asked for them', async () => {
+    serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    await screen.findByText('Not published yet')
+    const asked = vi.mocked(fetch).mock.calls.length
+    await user.click(screen.getByRole('button', { name: 'Responses' }))
+    expect(screen.getByText(/No responses yet.*once it is published/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByText(/Nothing published yet/)).toBeTruthy()
+    expect(vi.mocked(fetch).mock.calls.length).toBe(asked)
+  })
+
   // "This form could not be loaded (404)", and a "Try again" that never could: the server has none to show.
   // Trying a form out before others get it is the order people do it in.
   test('can be tried before it is published, and nothing of that is sent', async () => {
