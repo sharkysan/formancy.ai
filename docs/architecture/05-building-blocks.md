@@ -45,7 +45,9 @@ L0  spec                         types · JSON Schema · diff · canonical hash
 renderer uses without importing: the renderers declare an interface and the HOST
 passes an implementation in, the same arrangement the `file` field uses for its
 uploader and the `scanner` widget for its camera
-([0071](../decisions/0071-a-scanner-is-supplied-not-built.md)). That inversion
+([0071](../decisions/0071-a-scanner-is-supplied-not-built.md)). What changes about
+the field afterwards, a renderer tells it through that interface too
+([0304](../decisions/0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)). That inversion
 is what keeps ProseMirror — larger than the renderer that would have held it —
 out of the default path for the forms that have no rich-text field, which is
 most of them

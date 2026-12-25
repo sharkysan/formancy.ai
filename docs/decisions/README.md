@@ -174,7 +174,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
 | [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
-| [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted |
+| [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted; the editor told what changes after it is made by 0304 |
 | [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted; the draft sweeper it named as the token's bound, which did not exist, delivered by 0271 — a bound on what the token reads, not on what it writes |
 | [0063](0063-a-compose-file-for-the-published-image.md) | A compose file for the published image, and no default version | accepted |
 | [0064](0064-an-object-store-behind-the-same-interface.md) | An object store behind the same interface, and our own signer | accepted |
@@ -404,3 +404,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0301](0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md) | The admin says what came of something where it was done, and asks before work is lost | accepted |
 | [0302](0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md) | Responses are read one by one first, and counted a press away | accepted |
 | [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md) | What a form does with somebody at it is held by one set of cases for every renderer | accepted |
+| [0304](0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md) | A host's editor is told what changes, by one call it may leave out | accepted |

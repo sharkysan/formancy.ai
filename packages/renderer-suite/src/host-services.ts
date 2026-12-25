@@ -13,14 +13,17 @@ export interface RichTextEditorHandle {
   setValue: (value: string) => void
   run: (command: RichCommand, href?: string) => void
   isActive: (command: RichCommand) => boolean
+  update?: (state: RichTextEditorState) => void
   destroy: () => void
 }
-export interface RichTextEditorMount {
+export interface RichTextEditorState {
+  readonly editable: boolean
+  readonly attributes: Readonly<Record<string, string>>
+}
+export interface RichTextEditorMount extends RichTextEditorState {
   readonly element: Element
   readonly value: string
   readonly onChange: (value: string) => void
-  readonly editable: boolean
-  readonly attributes: Readonly<Record<string, string>>
 }
 export type RichTextEditorFactory = (mount: RichTextEditorMount) => RichTextEditorHandle
 

@@ -39,20 +39,28 @@ export interface RichTextEditorHandle {
   run: (command: RichCommand, href?: string) => void
   /** Whether the command is on at the caret, for the toolbar's pressed state. */
   isActive: (command: RichCommand) => boolean
+  /**
+   * Take on what the form now says of the surface: that it is locked or open, that
+   * its answer was refused and which words describe it, that it is being checked.
+   *
+   * Called when one of them changes, never with a key. Optional, since editors were
+   * written before it was asked for: without it an editor keeps what it was made
+   * with, and a field a rule locks or opens later is not locked or opened in it.
+   */
+  update?: (state: RichTextEditorState) => void
   destroy: () => void
 }
 
-export interface RichTextEditorMount {
-  /** Where to mount. The host's factory owns what it puts inside. */
-  readonly element: Element
-  /** The stored answer to open with, in the grammar. */
-  readonly value: string
-  /** Called with the new stored answer, in the grammar. */
-  readonly onChange: (value: string) => void
+/** What the form says of the editing surface, which changes while somebody fills the form in. */
+export interface RichTextEditorState {
+  /** Whether an answer can be written: a rule may lock the field, and open it again. */
   readonly editable: boolean
   /**
    * Attributes for the editing surface itself, so the ENGINE keeps owning the
    * accessibility wiring.
+   *
+   * Always the whole set: one that is there no more, as `aria-invalid` once the
+   * answer is right, is to be taken off.
    *
    * The ids in here are minted by the engine and composed centrally, which is
    * what makes `aria-describedby` correct in both renderers rather than in
@@ -60,6 +68,15 @@ export interface RichTextEditorMount {
    * labelling would be the fourth implementation, and the one nobody tests.
    */
   readonly attributes: Readonly<Record<string, string>>
+}
+
+export interface RichTextEditorMount extends RichTextEditorState {
+  /** Where to mount. The host's factory owns what it puts inside. */
+  readonly element: Element
+  /** The stored answer to open with, in the grammar. */
+  readonly value: string
+  /** Called with the new stored answer, in the grammar. */
+  readonly onChange: (value: string) => void
 }
 
 export type RichTextEditorFactory = (mount: RichTextEditorMount) => RichTextEditorHandle

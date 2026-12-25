@@ -2040,6 +2040,15 @@ stroke on a disabled field and no more of a stroke under way when the rule lands
 signature a rule disables* in `packages/renderer-suite/src/behaviours/signature.ts`, run against each
 renderer, whose cases failed in both before the change.
 
+And an editor a host supplies for `richtext` was told once, when it was made, whether it could be written in. One whose field a
+rule locked afterwards went on taking what was typed, and it was stored. The other way round is no change of an answer but the
+want of one: a field that was locked when the form was drawn, and opened by an answer above it, could not be written in at all.
+In both renderers with `@formancy/tiptap`, from `0.2.0` through `0.17.0`; the plain box, drawn where no editor is supplied, was
+right. It is told whenever it changes now ([0304](../decisions/0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)),
+held by *is locked by a rule that comes to disable the field, and opened by one that no longer does* in
+`packages/renderer-suite/src/behaviours/rich-text.ts`, which failed in both before, and against a real ProseMirror in
+`packages/tiptap/src/rich-text-editor.test.ts`. An editor of a host's own without `update` is still told once.
+
 And the property is held over every control, not control by control
 ([0210](../decisions/0210-a-disabled-field-has-nothing-to-operate.md)): every type the spec has,
 as its default control and as each widget it allows, drawn under a `disabled` rule, has no form
@@ -3573,8 +3582,12 @@ the last word. Angular's file picker said neither that it was required nor
 that it was refused, from `0.2.0` on; both were drawn beside it, and the error described it. React's tag picker did not say a
 check either. Held by *says all that the engine composed for its control: required, refused, and being checked* in each renderer's
 `control-id.test`, over every type and widget drawn as one control, which failed on sixteen of Angular's and one of React's, and
-by *a … whose answer is being checked says that it is busy* in Material's `controls.test.ts`. Left: Material's checkbox takes no
-`aria-busy` for the box inside it, and an editor a host supplies for `richtext` is told nothing of a check. A group of radios or
+by *a … whose answer is being checked says that it is busy* in Material's `controls.test.ts`. An editor a host
+supplies for `richtext` said no more than it did when it was made, neither a refusal nor what describes it nor a check, from
+`0.2.0`, and in Angular leaving it did not count as having been in the field, so that what a `check` found waited for the submit. It
+is told now, held by *hears that its answer was refused, and what describes it then, as any control does* in the shared
+`behaviours/rich-text.ts`. Left: Material's checkbox takes no
+`aria-busy` for the box inside it, and an editor of a host's own that has no `update` is told nothing. A group of radios or
 ticks says nothing of its check on purpose, since a group that is busy may not be read out at all until it is not; the rating,
 which React marked, no longer is, held by *says nothing of a check that is under way, being a group* in each `control-id.test`.
 

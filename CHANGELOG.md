@@ -20,6 +20,16 @@ later.
   still says nothing: it hands no such thing on to the box inside it. In React the tag picker did not say it. A group of
   radios or ticks says nothing of it on purpose, since a busy one may not be read out; React's rating said it, and no
   longer does.
+- **Fixed: a rule that locks or opens a formatted text field does so in the host's editor as well.** The editor was told about its
+  field when it was made and never again. A field that was locked when the form was drawn stayed locked in it, and could not be
+  answered; one locked later went on taking what was typed. In both renderers, with `@formancy/tiptap`, in every release since
+  `0.2.0`. The plain box is not affected.
+- **Fixed: a host's editor says that its answer was refused, and names the words that say why.** They stood beside it only. It
+  says that it is being checked, too. And in Angular, leaving the editor counts as having been in the field, as with any other
+  control: what a `check` found wrong with its answer waited for the submit.
+- **Added: `update` on the editor a host supplies** (`RichTextEditorHandle`), optional, which is how it hears of all this
+  ([0304](./docs/decisions/0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)). An editor of your own
+  without it goes on as it did, with what is described above.
 - **Fixed: a field stops saying that it is being checked once its check is over.** Where a second answer was checked while the
   first was still out, or two fields were checked at once, `checking` could stay `true` until the answer changed again, and the
   control said `aria-busy` with it. `settle()` was not affected. In every release since `0.3.0`, in both renderers and in the

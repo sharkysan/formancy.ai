@@ -133,11 +133,14 @@ type RichTextEditorFactory = (mount: {
 }) => {
   value: () => string
   setValue: (value: string) => void
+  run: (command: RichCommand, href?: string) => void   // a button of the toolbar
+  isActive: (command: RichCommand) => boolean
+  update?: (state: { editable: boolean; attributes: Readonly<Record<string, string>> }) => void
   destroy: () => void
 }
 ```
 
-Three obligations, each of which caused a real bug before it was written down:
+Four obligations, each of which caused a real bug before it was written down:
 
 **Return the grammar, not markup.** `@formancy/spec` exports `toEditorDoc`,
 `fromEditorDoc` and `serialiseRichText` if you are building on a tree-shaped
@@ -147,6 +150,12 @@ editor; they are pure functions over JSON.
 `aria-describedby` composition that the engine mints centrally. That is what makes
 the wiring identical in React and Angular instead of correct in one of them, and
 an editor that labels its own surface is a third implementation nobody tests.
+
+**Take on what changes, with `update`.** A rule may lock the field or open it while somebody
+fills the form in, and an answer may be refused. `update` is called when that happens, with
+all of the attributes: set them, and take off one that is no longer among them. It is
+optional, and an editor without it keeps what it was made with: a field that was locked when
+the form was drawn stays locked in it, and an error is drawn beside it and not said by it.
 
 **Do not rebuild on every value change.** Mount once and use `setValue` only when
 the value came from somewhere other than your own editor — compare against
