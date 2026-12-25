@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CURRENT_SPEC_VERSION } from '@formancy/spec'
-import { fetchForm, publish } from './api.js'
+import { Unauthorized, fetchForm, publish } from './api.js'
 import type { PublishResult, ServerModel } from './api.js'
 import { BuildPane } from './build-pane.js'
 import { useKeptExamples } from './examples-pane.js'
@@ -40,11 +40,14 @@ const VIEWS = ['Build', 'Languages', 'Try it', 'JSON'] as const
 /** One open form. Not `shown`, it keeps what is being written in it and asks the server for nothing. */
 export function FormWorkspace({
   path,
+  session,
   shown,
   onPublished,
   model,
 }: {
   path: string
+  /** Whether somebody is signed in. The form stays while nobody is. */
+  session: boolean
   shown: boolean
   onPublished: () => Promise<void>
   model: ServerModel | undefined
@@ -63,11 +66,16 @@ export function FormWorkspace({
   const [published, setPublished] = useState<{ version: number; schemaHash: string } | undefined>(undefined)
   const [publishState, setPublishState] = useState<PublishResult | undefined>(undefined)
   // The form's examples are the server's, beside a form it has: none before the first publish (0166).
-  const kept = useKeptExamples(path, published !== undefined)
+  const kept = useKeptExamples(path, published !== undefined, session)
 
   const [problem, setProblem] = useState<string | undefined>(undefined)
   const loaded = source !== undefined
+  // One at a time, and none once it is there. A second answer was written over what somebody had typed since
+  // the first, and took the version their publish is compared with along to one they had never seen.
+  const asking = useRef(false)
   const load = useCallback(() => {
+    if (asking.current) return
+    asking.current = true
     setProblem(undefined)
     fetchForm(path)
       .then((form) => {
@@ -76,7 +84,10 @@ export function FormWorkspace({
       })
       // Not the template: the server may well have the form, and publishing over it would name no version
       // it was made from, which is what the server goes by to say that somebody else has been here.
-      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)))
+      .catch((error: unknown) => {
+        if (!(error instanceof Unauthorized)) setProblem(error instanceof Error ? error.message : String(error))
+      })
+      .finally(() => (asking.current = false))
   }, [path, write])
 
   // Once it is in sight, and again after a sign-in where the session had run out by then.
@@ -100,6 +111,8 @@ export function FormWorkspace({
         await onPublished()
       }
     } catch (error) {
+      // The sign-in says so, and once it is done there is nothing left to say.
+      if (error instanceof Unauthorized) return
       setPublishState({ ok: false, message: error instanceof Error ? error.message : String(error) })
     }
   }

@@ -158,6 +158,22 @@ export async function checkAdmin(browser, check) {
       return csv.includes('ada@example.com') ? null : `the file reads ${JSON.stringify(csv.slice(0, 80))}`
     })
 
+    await step('has nothing of a form in sight once the session has run out, and has it back with the next', async () => {
+      // The sign-in stands where the admin was, and what was open is kept under it. An attribute hides that, and
+      // a stylesheet that gives the same element a `display` shows it again, which only a browser says (0297).
+      const over = (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}' })
+      await page.route('**/versions*', over)
+      await page.getByRole('button', { name: 'History', exact: true }).click()
+      await page.getByText('What you were working on is still here').waitFor()
+      await page.unroute('**/versions*', over)
+      if (await page.locator('.wb-nav').isVisible()) return 'the admin stands under the sign-in'
+      await page.waitForFunction(() => document.activeElement?.id === 'admin-email', undefined, { timeout: 3_000 })
+      await page.getByLabel(/email/i).fill(WHO.email)
+      await page.getByLabel(/password/i).fill(WHO.password)
+      await page.getByRole('button', { name: /sign in/i }).click()
+      await page.getByRole('navigation', { name: 'contact' }).waitFor()
+      return (await page.getByRole('button', { name: 'History', exact: true }).getAttribute('aria-current')) === 'page' ? null : 'it came back somewhere else'
+    })
     await step('carries the licence of everything it is built of', async () => {
       const { dependencies } = JSON.parse(readFileSync(join(ROOT, 'apps', 'admin', 'package.json'), 'utf8'))
       const text = async (name) => {

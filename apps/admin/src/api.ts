@@ -68,6 +68,20 @@ export function setToken(token: string | null): void {
   }
 }
 
+/**
+ * Whose the session is, as the token says it: the server's name for the account, and nothing the page takes for
+ * proven. Nobody, where there is no session or none that can be read.
+ */
+export function sessionHolder(): string | undefined {
+  try {
+    const claims = (currentToken() ?? '').split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')
+    const { sub } = JSON.parse(atob(claims)) as { sub?: unknown }
+    return typeof sub === 'string' ? sub : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export class Unauthorized extends Error {
   constructor() {
     super('Not signed in')
@@ -88,6 +102,13 @@ export function onSessionEnded(listener: () => void): () => void {
   }
 }
 
+/** An answer may be to a session that has been followed by another, which it says nothing of. */
+function end(token: string | null): void {
+  if (currentToken() !== token) return
+  setToken(null)
+  sessionEnded?.()
+}
+
 /** Every management call goes through here, so none can forget the header. */
 export async function authed(input: string, init?: RequestInit): Promise<Response> {
   const token = currentToken()
@@ -99,8 +120,7 @@ export async function authed(input: string, init?: RequestInit): Promise<Respons
     },
   })
   if (response.status === 401) {
-    setToken(null)
-    sessionEnded?.()
+    end(token)
     throw new Unauthorized()
   }
   return response
@@ -130,12 +150,17 @@ export async function fetchForms(): Promise<FormListEntry[]> {
   return ((await response.json()) as { forms: FormListEntry[] }).forms
 }
 
-/** The form as it is published, or nothing where the server has none by that path. Anything else is a failure, and thrown. */
+/**
+ * The form as it is published, or nothing where the server says it has none by that path. Anything else is a
+ * failure, and thrown: a proxy answers 404 as well, for a server that is starting again or for a wrong address.
+ */
 export async function fetchForm(path: string): Promise<{ version: number; schemaHash: string; schema: FormSchema } | undefined> {
   const response = await authed(`${BASE}/f/${encodeURIComponent(path)}`)
-  if (response.status === 404) return undefined
-  if (!response.ok) throw new Error(`GET /f/${path} failed: ${response.status}`)
-  return (await response.json()) as { version: number; schemaHash: string; schema: FormSchema }
+  const body = (await response.json().catch(() => undefined)) as { error?: unknown; version?: number; schemaHash?: string; schema?: FormSchema } | undefined
+  if (response.status === 404 && body?.error === 'unknown_form') return undefined
+  if (!response.ok) throw new Error(`The server answered ${String(response.status)}.`)
+  if (body?.version === undefined || body.schemaHash === undefined || body.schema === undefined) throw new Error('What answered is not a formancy server.')
+  return { version: body.version, schemaHash: body.schemaHash, schema: body.schema }
 }
 
 export type PublishResult =
@@ -437,6 +462,7 @@ export async function fetchExport(path: string): Promise<Blob> {
  * instead of leaving somebody believing they attached something.
  */
 export async function uploadFile(path: string, file: File, { field, signal, onProgress }: UploadOptions): Promise<StoredFile> {
+  const token = currentToken()
   const offered = await authed(`${BASE}/f/${encodeURIComponent(path)}/files`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -458,8 +484,7 @@ export async function uploadFile(path: string, file: File, { field, signal, onPr
 
   const sent = await putBytes(`${BASE}${stored.uploadUrl}`, file, stored.contentType, signal, onProgress)
   if (sent.status === 401) {
-    setToken(null)
-    sessionEnded?.()
+    end(token)
     throw new Unauthorized()
   }
   if (sent.status < 200 || sent.status >= 300) {

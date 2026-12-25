@@ -8,7 +8,9 @@ import {
   fetchSubmissionPage,
   fetchVersions,
   login,
+  onSessionEnded,
   publish,
+  sessionHolder,
   setToken,
   uploadFile,
 } from './api.js'
@@ -427,9 +429,14 @@ describe('uploadFile', () => {
     // now, and must not be the one call that leaves a dead session in storage.
     answering(() => json(stored, 201))
     putStatus = 401
+    setToken('t_1')
+    const told = vi.fn<() => void>()
+    onSessionEnded(told)
 
     await expect(uploadFile('contact', pdf(), sending())).rejects.toThrow()
     expect(currentToken()).toBeNull()
+    // And asks for the sign-in, where the page went on as though there were one.
+    expect(told).toHaveBeenCalledTimes(1)
   })
 
   test('a file the browser cannot type still gets one', async () => {
@@ -442,5 +449,46 @@ describe('uploadFile', () => {
     expect(JSON.parse(fetched[0]?.init?.body as string)).toMatchObject({
       contentType: 'application/octet-stream',
     })
+  })
+})
+
+describe('the end of a session', () => {
+  const told = () => {
+    const listener = vi.fn<() => void>()
+    onSessionEnded(listener)
+    return listener
+  }
+
+  test('is told by whichever call finds out', async () => {
+    const listener = told()
+    setToken('t_1')
+    answering(() => json({ error: 'unauthorized' }, 401))
+    await expect(fetchVersions('contact')).rejects.toThrow(Unauthorized)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(currentToken()).toBeNull()
+  })
+
+  // Asked for before somebody signed in again and answered after, a call signed them out of the new session.
+  test('is not that of the next one', async () => {
+    const listener = told()
+    setToken('t_old')
+    let answer: (response: Response) => void = () => undefined
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (answer = resolve)))
+    const asked = fetchVersions('contact')
+    setToken('t_new')
+    answer(json({ error: 'unauthorized' }, 401))
+
+    await expect(asked).rejects.toThrow(Unauthorized)
+    expect(currentToken()).toBe('t_new')
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('and whose it was stands in its token, where it can be read', () => {
+    setToken(`e30.${btoa(JSON.stringify({ sub: 'user-1' })).replace(/=+$/, '')}.sig`)
+    expect(sessionHolder()).toBe('user-1')
+    for (const token of ['t_abc', 'a.b.c', null]) {
+      setToken(token)
+      expect(sessionHolder(), String(token)).toBeUndefined()
+    }
   })
 })

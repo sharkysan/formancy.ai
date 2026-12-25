@@ -49,13 +49,15 @@ export function WebhooksPane(): ReactElement {
   const replay = async (id: string): Promise<void> => {
     setBusy(id)
     setProblem(undefined)
-    const outcome = await replayDelivery(id)
-    setBusy(undefined)
-    if (outcome.ok) {
-      setReplayed((before) => new Set([...before, id]))
-      return
+    try {
+      const outcome = await replayDelivery(id)
+      if (outcome.ok) setReplayed((before) => new Set([...before, id]))
+      else setProblem(outcome.message ?? 'The replay was refused.')
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(undefined)
     }
-    setProblem(outcome.message ?? 'The replay was refused.')
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { WebhooksPane } from './webhooks-pane.js'
 import { SignIn } from './sign-in.js'
 import '@formancy/themes/workbench.css'
@@ -8,7 +8,8 @@ import '@formancy/themes/blueprint.css'
 import './admin.css'
 import { Mark } from './mark.js'
 import { FormWorkspace } from './workspace.js'
-import { currentToken, fetchForms, fetchModel, onSessionEnded, setToken } from './api.js'
+import { currentToken, fetchForms, fetchModel, onSessionEnded, sessionHolder, setToken } from './api.js'
+import { forgetDrafts } from './fill-pane.js'
 import type { FormListEntry, ServerModel } from './api.js'
 
 /**
@@ -24,8 +25,9 @@ export function App() {
   const [opened, setOpened] = useState<readonly string[]>([])
   const [creating, setCreating] = useState('')
   const [signedIn, setSignedIn] = useState(() => currentToken() !== null)
-  // Who signed in here. Unknown to a page that was opened with a session, which is this tab's own.
-  const [who, setWho] = useState<string | undefined>(undefined)
+  // Whose what is open is, and where they were in it when the session ran out.
+  const who = useRef(sessionHolder())
+  const wasAt = useRef<Element | null>(null)
   // Whether the server has a model for the builders, asked once per sign-in (0165).
   const [model, setModel] = useState<ServerModel | undefined>(undefined)
 
@@ -42,7 +44,18 @@ export function App() {
   }
 
   // Which leaves what is open as it is, under the sign-in: a session is a quarter of an hour.
-  useEffect(() => onSessionEnded(() => setSignedIn(false)), [])
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        wasAt.current = document.activeElement
+        setSignedIn(false)
+      }),
+    [],
+  )
+  useEffect(() => {
+    if (signedIn && wasAt.current instanceof HTMLElement) wasAt.current.focus()
+    if (signedIn) wasAt.current = null
+  }, [signedIn])
 
   const reloadForms = useCallback(async () => {
     setForms(await fetchForms())
@@ -64,9 +77,12 @@ export function App() {
 
   const signIn = (
     <SignIn
-      onSignedIn={(email) => {
-        if (who !== undefined && who !== email) forget()
-        setWho(email)
+      over={opened.length > 0}
+      onSignedIn={() => {
+        // Of an account that cannot be read it is not known that it is the same one.
+        const holder = sessionHolder()
+        if (holder === undefined || holder !== who.current) forget()
+        who.current = holder
         setSignedIn(true)
       }}
     />
@@ -90,6 +106,7 @@ export function App() {
             onClick={() => {
               setToken(null)
               forget()
+              forgetDrafts()
               setSignedIn(false)
             }}
           >
@@ -138,7 +155,7 @@ export function App() {
               <p>Pick a form, or type a new path on the left.</p>
             </div>
           ) : null}
-          {open === 'webhooks' ? (
+          {signedIn && open === 'webhooks' ? (
             <div className="wb-main">
               <div className="wb-titlebar">
                 <h2>Webhooks</h2>
@@ -147,7 +164,14 @@ export function App() {
             </div>
           ) : null}
           {opened.map((path) => (
-            <FormWorkspace key={path} path={path} shown={signedIn && typeof open === 'object' && open.form === path} onPublished={reloadForms} model={model} />
+            <FormWorkspace
+              key={path}
+              path={path}
+              session={signedIn}
+              shown={signedIn && typeof open === 'object' && open.form === path}
+              onPublished={reloadForms}
+              model={model}
+            />
           ))}
         </main>
       </div>

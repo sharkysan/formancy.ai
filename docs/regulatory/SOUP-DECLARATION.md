@@ -788,6 +788,14 @@ since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
 `@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;
 `0.16.2` asks for `^3.4.11`, and its image carries it.
 
+**In the admin of `0.17.0`'s image a form that does not load opens as a new one, and publishing that replaces the form.**
+It happens after a fault of the server's, a lost connection or a "not found" from a proxy in front of it. The page says
+"Not published yet" over a form of one question, and the server takes the publish without an objection, since it names no
+version it was made from. The version before stays, under Versions, and no response is changed; whoever opens the form
+from then on is asked the one question. A host can tell by the list on the left, which has the form. Read from the
+code of `0.17.0`, and run on 2026-12-25 against the server's own app with the admin of a few changes later, which
+loads and publishes a form in the same way. Fixed in the release after `0.17.0`. Hazard E4.
+
 **Every release through `0.16.2` can take a server minutes to check a small form.** From `0.2.0` the time grows
 about threefold with each level an arrangement is nested: a valid form of 792 bytes, 17 levels deep, took 68 seconds,
 and one of 426 bytes with a mistake 8 levels deep 66. In every release it also grows with the square of the

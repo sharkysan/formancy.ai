@@ -38,7 +38,7 @@ stands beside it as the address it is part of, and History has the start of each
 
 **The names changed, for whoever wrote them down.** Nothing in a form or in the API did.
 
-**The builder forgets its undo when somebody goes to the answers and comes back**, as as it did between tabs. The
+**The builder forgets its undo when somebody goes to the answers and comes back**, as it did between tabs. The
 document is kept, and its history is not. Going to another form and back keeps both.
 
 **Nothing asks before the page itself is closed.** What is written in the forms that are open goes with it, as before.
