@@ -215,7 +215,7 @@ const ARGUMENT_METERED_CALLS: ReadonlySet<string> = new Set(['size', 'int', 'dou
 export function instrumentForMetering(root: MeteredNode, environment: Registry): void {
   // A genuine call node to steal the `call` operator functions from: nodes can
   // only be built through clone(), and the operator table is not exported.
-  const template = environment.parse(`${STEP_FUNCTION}(true)`).ast as unknown as MeteredNode
+  const template = environment.parse(`${STEP_FUNCTION}(true)`).ast as MeteredNode
   const callOp: OperatorHandle = {
     name: 'call',
     check: template.meta.check,
