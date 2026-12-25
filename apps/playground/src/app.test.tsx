@@ -300,7 +300,7 @@ describe('the switchers', () => {
     render(<App />)
 
     const options = [...screen.getByLabelText<HTMLSelectElement>('Theme').options].map((option) => option.value)
-    expect(options).toEqual(['blueprint', 'dusk', 'pop', 'paper'])
+    expect(options).toEqual(['blueprint', 'blueprint-compact', 'dusk', 'pop', 'paper'])
   })
 
   // On both sheets, or the two renderers would not be shown in one dress; and on no other theme's, which has none.
@@ -309,12 +309,12 @@ describe('the switchers', () => {
     const { container } = render(<App />)
     const dense = () => container.querySelectorAll('.sheet[data-formancy-density="compact"]').length
     expect(dense()).toBe(0)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Density' }), 'compact')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'blueprint-compact')
     expect(dense()).toBe(2)
+    expect(container.querySelectorAll('.sheet[data-formancy-theme="blueprint"]').length).toBe(2)
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'dusk')
     expect(dense()).toBe(0)
-    expect(screen.queryByRole('combobox', { name: 'Density' })).toBeNull()
   })
 
   test('a theme change touches the sheet, not the markup', async () => {

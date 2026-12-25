@@ -279,13 +279,6 @@ body {
   color: var(--muted);
 }
 
-/* The density is for a mouse or a touchpad, and does nothing on a phone. */
-@media not all and (pointer: fine) {
-  .switcher-density {
-    display: none;
-  }
-}
-
 /* One select, wherever the page draws one: the header's, the viewer's over the form and the
    builder's chooser, which is smaller and otherwise the same. */
 .switcher select,

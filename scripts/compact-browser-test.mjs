@@ -163,11 +163,12 @@ export async function checkCompact(browser, url, check) {
     await editor.getByRole('button', { name: 'Theme', exact: true }).click()
     const size = editor.getByRole('textbox', { name: 'control size' })
     const before = await size.inputValue()
-    await mouse.page.getByRole('combobox', { name: 'Density' }).selectOption('compact')
+    const themes = (page) => page.getByRole('combobox', { name: 'Theme', exact: true })
+    await themes(mouse.page).selectOption('blueprint-compact')
     await mouse.page.waitForTimeout(200)
     const sizes = `${before}, then ${await size.inputValue()}`
     check('the playground’s theme editor shows the measures of the density that is chosen', sizes === '2.625rem, then 2rem' ? null : sizes)
-    await mouse.page.getByRole('combobox', { name: 'Density' }).selectOption('normal')
+    await themes(mouse.page).selectOption('blueprint')
 
     // Every required question wrong, so that errors are among what is laid out.
     for (const button of await mouse.page.locator(':is([data-formancy-part="check-answers"], [data-formancy-part="submit"])').all()) await button.click()
@@ -300,7 +301,7 @@ export async function checkCompact(browser, url, check) {
   try {
     check(
       'for a finger the playground offers no density, which would do nothing',
-      (await finger.page.getByRole('combobox', { name: 'Density' }).count()) === 0 ? null : 'it does',
+      (await finger.page.locator('option[value="blueprint-compact"]').count()) === 0 ? null : 'it does',
     )
     for (const [at, { questions }] of (await finger.page.evaluate(lay, { width: 640 })).entries()) {
       const on = `${whose(at)}, for a finger`

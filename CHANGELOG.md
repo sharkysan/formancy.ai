@@ -38,7 +38,7 @@ later.
 - **Added: Blueprint can be dense, for a form somebody fills in all day.** `data-formancy-density="compact"` beside the
   theme's name: lower boxes, the labels before them, one question to a line. The playground's form is three tenths shorter.
   On a phone or a tablet nothing gets smaller, and on a narrow sheet the labels stay above their boxes. Without the
-  attribute nothing changes. The playground has it beside the theme
+  attribute nothing changes. The playground has it among the themes
   ([0299](docs/decisions/0299-blueprint-has-a-compact-density-that-a-host-chooses.md)).
 - **Fixed: in Blueprint a file picker is as high as the box beside it**, where it was a pixel and a half higher, and the
   questions of a matrix and the choices of a tag picker have the form's text size, where they took the page's.
