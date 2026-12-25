@@ -9,11 +9,14 @@ import { SubmissionAnswers } from './submission-answers.js'
 
 /** The ways to read what people answered. The first is what somebody has come for. */
 const WAYS = ['One by one', 'Together'] as const
+type Way = (typeof WAYS)[number]
 
 type Page = Awaited<ReturnType<typeof fetchSubmissionPage>>
 
 /** What people answered. */
 export function ResponsesPane({ path }: { path: string }) {
+  // Kept here, where it outlasts what is asked for again.
+  const [way, setWay] = useState<Way>('One by one')
   // A page at a time, the next when the person asks for more (0222): the listing was every
   // submission of the form.
   const [first, again] = useAsked(useCallback(() => fetchSubmissionPage(path), [path]))
@@ -31,7 +34,7 @@ export function ResponsesPane({ path }: { path: string }) {
               </p>
             </>
           ) : (
-            <Responses path={path} first={page} onRefresh={askAgain} />
+            <Responses path={path} first={page} way={way} onWay={setWay} onRefresh={askAgain} />
           )
         }
       </WhenThere>
@@ -40,8 +43,7 @@ export function ResponsesPane({ path }: { path: string }) {
 }
 
 /** One by one, and counted together. */
-function Responses({ path, first, onRefresh }: { path: string; first: Page; onRefresh: () => void }) {
-  const [way, setWay] = useState<(typeof WAYS)[number]>('One by one')
+function Responses({ path, first, way, onWay, onRefresh }: { path: string; first: Page; way: Way; onWay: (way: Way) => void; onRefresh: () => void }) {
   // What the responses say together, counted by the server per version (0223), where the pane
   // counted the submissions it had listed.
   const [summaries, countAgain] = useAsked(useCallback(() => fetchSummary(path), [path]))
@@ -51,7 +53,7 @@ function Responses({ path, first, onRefresh }: { path: string; first: Page; onRe
       <div className="wb-responses-bar">
         <div className="wb-tabs" role="group" aria-label="Ways to read them">
           {WAYS.map((candidate) => (
-            <button key={candidate} type="button" onClick={() => setWay(candidate)} aria-pressed={way === candidate}>
+            <button key={candidate} type="button" onClick={() => onWay(candidate)} aria-pressed={way === candidate}>
               {candidate}
             </button>
           ))}

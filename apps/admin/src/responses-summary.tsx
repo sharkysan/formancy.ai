@@ -24,7 +24,8 @@ export function ResponsesSummary({ summary }: { summary: VersionSummary }): Reac
       {uncounted.length === 0 ? null : (
         <div className="wb-summary-question">
           <h3>Other questions</h3>
-          <ul>
+          {/* As the responses are: a list drawn without its marks is none to WebKit. */}
+          <ul role="list">
             {uncounted.map(({ field, label, answered }) => (
               <li key={field}>
                 {label} <span className="wb-summary-answered">{answered} answered</span>
