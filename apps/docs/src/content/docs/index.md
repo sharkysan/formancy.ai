@@ -3,7 +3,7 @@ title: What is formancy?
 description: A visual form builder whose forms run in React, Angular and Vue. Conditional fields, validation and your own styling, with one engine running in the browser and on the server. Open source, with an optional self-hosted backend.
 ---
 
-:::caution[Status: beta, version 0.17.0]
+:::caution[Status: beta, version 0.18.0]
 formancy is beta software: **every spec version is frozen; the package APIs are not.**
 :::
 

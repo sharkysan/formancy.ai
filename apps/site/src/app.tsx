@@ -56,8 +56,8 @@ export function App(): ReactElement {
               <span className="glow">Build the form.</span> <span className="hero-payoff">Ship your product.</span>
             </h1>
             <p className="lede">
-              From a simple signup to a multi-step application: build it visually, add rules, and make it yours. Embed your form in Angular or React with your
-              own design system. Conditional questions, live validation and calculated totals are already part of the toolkit.
+              From a simple signup to a multi-step application: build it visually, add rules, and make it yours. Embed your form in React, Angular or Vue with
+              your own design system. Conditional questions, live validation and calculated totals are already part of the toolkit.
             </p>
             <div className="actions">
               <a className="action primary" href={PLAYGROUND}>
@@ -81,7 +81,7 @@ export function App(): ReactElement {
           </a>
           <a href="#stack">
             <span>02 / CONNECT</span>
-            <strong>Angular or React. Your style.</strong>
+            <strong>React, Angular or Vue. Your style.</strong>
             <i aria-hidden="true">↘</i>
           </a>
           <a href="#run">
@@ -101,8 +101,8 @@ export function App(): ReactElement {
           <h2>Your next form starts in an editor.</h2>
           <p className="lede">
             Build a registration form, an application or an internal workflow. Choose the fields, arrange them into sections and pages, and decide when a
-            question appears or becomes required. Your form is saved as JSON and rendered by native Angular or React components. With the formancy backend, the
-            same rules also check incoming submissions.
+            question appears or becomes required. Your form is saved as JSON and rendered by native React, Angular or Vue components. With the formancy backend,
+            the same rules also check incoming submissions.
           </p>
 
           <div className="mirror">
@@ -125,7 +125,7 @@ export function App(): ReactElement {
             <div className="side">
               <h3>Guide people as they fill in the form</h3>
               <p>
-                Show relevant questions, calculate totals and explain validation errors as people type. Define the rules once and use them in either framework.
+                Show relevant questions, calculate totals and explain validation errors as people type. Define the rules once and use them in any of the three.
               </p>
             </div>
             <div className="side server">
@@ -178,14 +178,14 @@ export function App(): ReactElement {
 
         <Section id="stack" className="wide" journey={journey} section="stack">
           <h2>
-            Native Angular and React components. Your design system.
+            Native React, Angular and Vue components. Your design system.
             <span className="depth" aria-hidden="true">
               <i />
             </span>
           </h2>
           <p className="lede">
-            Use the same form definition in either framework. Start with a supplied theme or connect your own components and styles. React hooks and Angular
-            signals integrate the form with your application; the shared engine handles its rules.
+            Use the same form definition in any of the three. Start with a supplied theme or connect your own components and styles. React hooks, Angular
+            signals and Vue refs integrate the form with your application; the shared engine handles its rules.
           </p>
 
           {/* One list, not a diagram beside a list. The planes below ARE these
@@ -208,8 +208,8 @@ export function App(): ReactElement {
               <span>The engine: visibility, requiredness, calculation, validation, ARIA ids.</span>
             </li>
             <li className="stratum" data-plane="split">
-              <b>@formancy/react · @formancy/angular</b>
-              <span>Hooks on one side, signals on the other. Neither wraps the other.</span>
+              <b>@formancy/react · @formancy/angular · @formancy/vue</b>
+              <span>Hooks, signals and refs. None wraps another.</span>
             </li>
             <li className="stratum" data-plane="optional">
               <b>@formancy/themes</b>
@@ -222,8 +222,8 @@ export function App(): ReactElement {
           </ol>
 
           <p className="note">
-            The server imports the same three bottom layers the browser does — the identical build, not a port of it. Both renderers are held to one published
-            conformance suite, and a renderer that behaves differently fails it, including one somebody else writes.
+            The server imports the same three bottom layers the browser does — the identical build, not a port of it. The three renderers are held to one
+            published conformance suite, and a renderer that behaves differently fails it, including one somebody else writes.
           </p>
         </Section>
 
@@ -235,7 +235,7 @@ export function App(): ReactElement {
             <h2>Edit forms with a mouse or a keyboard.</h2>
             <p className="lede">
               Add, move and arrange fields without dragging. The editor offers keyboard controls and undo, while the rendered forms connect labels, descriptions
-              and validation errors for assistive technology. Both renderers are checked by the same accessibility tests.
+              and validation errors for assistive technology. The renderers for React, Angular and Vue are checked by the same accessibility tests.
             </p>
 
             <div className="keys">
@@ -495,7 +495,7 @@ function Features(): ReactElement {
   const cards: ReadonlyArray<{ title: string; body: string; icon: ReactNode }> = [
     {
       title: 'The builder is open source, too.',
-      body: 'The visual editor, Angular and React renderers, and optional backend are all Apache-2.0. Build on the whole stack, with source code you can inspect, adapt and host yourself.',
+      body: 'The visual editor, the renderers for React, Angular and Vue, and the optional backend are all Apache-2.0. Build on the whole stack, with source code you can inspect, adapt and host yourself.',
       icon: <IconFile />,
     },
     {
@@ -504,8 +504,8 @@ function Features(): ReactElement {
       icon: <IconLayers />,
     },
     {
-      title: 'Two frameworks. One tested contract.',
-      body: 'Use the same form definition in Angular and React. Both native renderers run through the same behaviour and accessibility test suite, so support for both is continuously checked.',
+      title: 'Three frameworks. One tested contract.',
+      body: 'Use the same form definition in React, Angular and Vue. The three native renderers run through the same behaviour and accessibility test suite, so support for each is continuously checked. The visual editor is built for React and Angular.',
       icon: <IconBranch />,
     },
     {
@@ -520,7 +520,7 @@ function Features(): ReactElement {
     },
     {
       title: 'Accessibility built in. Continuously checked.',
-      body: 'Designed with WCAG 2.2 in mind: keyboard editing, connected labels, help text and error messages. Both renderers undergo automated accessibility checks. Your finished form still needs review with its own components, colours and content.',
+      body: 'Designed with WCAG 2.2 in mind: keyboard editing, connected labels, help text and error messages. All three renderers undergo automated accessibility checks. Your finished form still needs review with its own components, colours and content.',
       icon: <IconEye />,
     },
   ]

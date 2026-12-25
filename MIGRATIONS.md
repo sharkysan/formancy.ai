@@ -510,7 +510,7 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
-## A challenge is asked for and solved for one form (after 0.17.0)
+## A challenge is asked for and solved for one form (0.18.0)
 
 Nothing to do for a page that asks `GET /f/:path/challenge` and sends the solution with its response to the same path. One that asked at
 another form's path is refused with `challenge_forged`. A challenge given out before the upgrade is refused after it, for the ten minutes one is
@@ -518,18 +518,18 @@ good for: ask for another.
 
 If you call `@formancy/challenge` yourself: `mintChallenge` takes `form`, any name for what is solved for, and `verifySolution` takes the same
 name as its fourth argument ([0310](docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md)).
-## A form is nested 100 levels at most (after 0.17.0)
+## A form is nested 100 levels at most (0.18.0)
 
 `validateSchema` refuses a form that is nested deeper, counting each list and each object, with the code `document.tooDeep`. That is more than 48
 groups inside one another. If you caught a `RangeError` there, you need not any more. What is published stays published
 ([0311](docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
-## A picture's address does not begin with `/\` (after 0.17.0)
+## A picture's address does not begin with `/\` (0.18.0)
 
 `/\example.org/cat.png` was taken for a path on your own site, and a browser reads it as an address on `example.org`. A form with one is refused at
 publish now, and the renderers draw the option without the picture. Write `https://example.org/cat.png` if you meant that, or `/cat.png`
 ([0126](docs/decisions/0126-an-option-may-carry-a-picture.md)).
 
-## A list holds at most 1000 rows, a rule writes its pattern out, and rules share a budget (after 0.17.0)
+## A list holds at most 1000 rows, a rule writes its pattern out, and rules share a budget (0.18.0)
 
 **A list without `maxItems` holds 1000 rows**, where it held any number. `maxItems` cannot say more. A response with a longer list is refused with
 `maxItems` at the list, in a browser and on the server. What is stored stays as it is. If one of your forms takes more, take them as a file
@@ -554,7 +554,7 @@ list ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)
 characters, refuses the answer it is about. The renderers have the sentence, in English, German and French. If you word the codes yourself, add
 it. If a rule reads a field for long texts, a `maxLength` of 16,384 or less on the field says so while it is written
 ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
-## A response is stored as the answers to its form (after 0.17.0)
+## A response is stored as the answers to its form (0.18.0)
 
 **What no field asks for is not stored**, nor sent to a webhook, nor in the reply of `POST /f/:path/submissions`. If your page adds something of its own,
 a campaign or a customer number, add a field for it. The layout need not show it. The reply names what was left out, in `leftOut`: look at it once if you send responses from a program
@@ -566,7 +566,7 @@ responses from people who are signed in, send the session with it. Saving and re
 **The MCP tool `list_submissions` answers twenty responses at a time**, and says how to ask for the next ones
 ([0315](docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)).
 
-## A check decides whether a form is sent (after 0.17.0)
+## A check decides whether a form is sent (0.18.0)
 
 A rule of the kind `check` names a validator the deployment answers. Through `0.17.0` its answer was shown and decided nothing, in
 the browser and on the server. From the release after, it does what

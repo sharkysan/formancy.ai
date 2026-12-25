@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.17.0`.** Everything below is true of that
+**This document describes version `0.18.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.17.0`, published to npm under the `@formancy` scope |
+| Package version | `0.18.0`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.17.0 read and write version 7 as 0.15.0 does, so the five read each other's documents |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.18.0 read and write version 7 as 0.15.0 does, so the six read each other's documents, save one of the kinds 0.18.0 refuses (*new since 0.17.0*, below) |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -73,7 +73,7 @@ What it does **not** do, and must not be assumed to do:
 | Runtime (server) | Node.js `>=22.19.0`; tested on 22.19.0, 24 and 26, the engine and the server's integration tests included ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)). **On Node 26, 26.15.1 or newer**: every 26 before it has CVE-2026-143945, under *Known anomalies*. The run on 26 asks for 26.15.1 or a later 26 since 2026-12-23. Before that it asked for 26 and was given what the runner had: `0.15.0`, `0.16.0` and `0.16.1` were each tested on 26.15.0, read from their runs, though `0.16.1`'s image runs 26.15.1. 22.19.0 is the highest Node any package the engine and the server install declares, undici's, and a test fails when one declares more ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)). `0.14.0` declared `>=22.12.0` and was tested on 22.12.0, which its image runs; installed afresh from npm it does not start below 22.15, under *Known anomalies*. The published image runs Node 26.15.1 on Alpine 3.25 at the digest of its tag's index, in both stages, held by a test to an exact release inside that range, of a major the `node` job runs the server's suites on ([0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)); `0.14.0`'s runs 22.12.0 |
 | Renderer (React) | React `^19.0.0` (peer dependency) |
 | Renderer (Angular) | `@angular/core` and `@angular/common` `^22.0.0` (peer dependencies of the renderer and of `@formancy/builder-angular`; `@angular/common` declared from `0.16.0`, under *Known anomalies*), zoneless change detection. **Under a strict `style-src` Content Security Policy this package needs Angular's `ngCspNonce`**: it ships one component stylesheet, `:host { display: contents }`, which takes the recursing layout component's host element out of the box tree so a consumer's grid sees the same children it sees in React ([0073](../decisions/0073-a-host-element-is-not-a-layout.md)). Without it a table layout collapses to one column. `@formancy/angular/material` additionally needs `@angular/material` and `@angular/cdk` `^22.0.0` — optional peers, tested against 22.3.3 — and a Material theme of the application's choosing ([0132](../decisions/0132-material-draws-what-it-has-an-equivalent-for.md)) |
-| Renderer (Vue), from the release after 0.17.0 | Vue `^3.5.2` (peer dependency), and not Vue's compiler: the templates are compiled before the package is published, so a policy that makes no code from text does not concern it. A host whose bundler does not set Vue's own build flags is told so by Vue on the console. Drawing on a server and taking that over in the browser are tested in jsdom, and no framework round it is ([0305](../decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)) |
+| Renderer (Vue), from `0.18.0` | Vue `^3.5.2` (peer dependency), and not Vue's compiler: the templates are compiled before the package is published, so a policy that makes no code from text does not concern it. A host whose bundler does not set Vue's own build flags is told so by Vue on the console. Drawing on a server and taking that over in the browser are tested in jsdom, and no framework round it is ([0305](../decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)) |
 | Database (server only) | PostgreSQL 17 or 18, its sessions at any default isolation level: every connection the server writes on asks for `READ COMMITTED` as it starts, which PostgreSQL ranks above a `default_transaction_isolation` set on the server, the database or the role, before or after the server started — measured on 17.11, not on 18 ([0267](../decisions/0267-the-servers-connections-start-at-read-committed.md)). The parameter must reach PostgreSQL and nothing may set the level after it: the server asks one connection, once, at start, whether it started at `read committed`, and refuses to start if not, which is what a connection pooler that drops startup parameters it does not know, or a login event trigger that sets the level, leaves. A pooler that refuses such a parameter refuses the server's connections. No pooler was run; the database's or the role's own default kept at `READ COMMITTED` holds whatever a pooler does. A `DATABASE_URL` whose query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one the server's connections ask for is refused before the server connects, by the parameter's name: postgres.js lays an address's parameters over the ones the server's connections set (D19). `0.14.0` asks for the level on none of its connections and starts on either, under *Known anomalies*. Every start replaces the schema's two triggers with `CREATE OR REPLACE TRIGGER`, which PostgreSQL has from 14: a start on a database already made was run on 17.11 and, once and not in CI, on 18.6. A start also refuses a database first made by `0.1.0` whose `forms.access_submit` holds a value other than `authenticated` or `public`, written around the server, naming the forms by path and changing nothing, since it cannot give that column the check a newer database has until the value is corrected — run on 17.11 and, once and not in CI, on 18.6 ([0274](../decisions/0274-an-upgraded-database-checks-a-forms-access-as-a-new-one-does.md); SAFETY-ANALYSIS D23). From `0.16.0` every start makes the schema behind one advisory lock, on a connection it reserves, and a start begun meanwhile waits for it, so a start needs a session of its own: behind a pooler that hands out a server connection per transaction the lock can be taken on one server connection and released on another, and every later start then waits until the pooler closes the first — not run ([0272](../decisions/0272-starts-that-make-the-schema-at-once-take-turns.md); SAFETY-ANALYSIS D22) |
 | Deployment (server only) | Two compose files are supplied: `compose.yaml` builds from a checkout, `compose.published.yaml` runs the signed published image and requires `FORMANCY_VERSION` to be pinned, because no `latest` tag is published. Every variable `.env.example` documents is passed through by both, and following its object-store block leaves the server one store — the object store — rather than two, both checked by `packages/server/src/compose.test.ts`. Switching to the object store through compose sets `FORMANCY_FILES_DIR=""`, which only a server from `0.5.0` on reads as unset |
 | Who is filling the form in (optional, from `0.15.0`) | A document whose rules call `hasRole`, in spec 7, needs the roles of whoever is viewing it wherever its engine is built, and is refused when the engine is built without them: a host's `capabilities.roles`, and on `@formancy/server` a `senderRoles` function given to `createApp`, asked once a request and only about a form that asks. An answer that is not a list of strings, a function that throws, or one that has not answered within five seconds fails the request with a `500`, never read as no role. Without the option the server refuses to publish such a document, and the image sets none ([0261](../decisions/0261-a-rule-can-ask-who-is-filling-the-form-in.md), [0263](../decisions/0263-the-server-asks-the-deployment-for-the-senders-roles.md); hazard A18) |
@@ -105,7 +105,7 @@ not separately assessing `@formancy/spec`.
 | `@formancy/conformance` | none |
 | `@formancy/react` | `uqr ^0.1.3` (React is a peer) |
 | `@formancy/angular` | `tslib ^2.8.0`, `uqr ^0.1.3` (Angular Material and its CDK are optional peers, for `/material` only; Angular is a peer) |
-| `@formancy/vue` | `uqr ^0.1.3` (from the release after 0.17.0; Vue is a peer) |
+| `@formancy/vue` | `uqr ^0.1.3` (from `0.18.0`; Vue is a peer) |
 | `@formancy/server-core` | `@noble/hashes ^2.4.0`, `recheck ^4.5.0` |
 | `@formancy/server` | `@anthropic-ai/sdk ^0.132.1`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.11`, `undici ^8.14.1` |
 | `@formancy/mcp` | `@modelcontextprotocol/sdk ^1.30.1`, `zod ^4.6.5` |
@@ -302,8 +302,56 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.17.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.17.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.18.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.18.0` fix, so that one still running them knows what it is upgrading away from.
+
+**In every release through `0.17.0` one response can keep the server busy for seconds, minutes or longer.** The server works a response
+out in the thread that answers everybody else, so that nobody else is answered meanwhile, and whoever may send a form can send one, an anonymous
+respondent of a public form among them. It takes a form with a rule of one of these kinds:
+
+- a rule for a row, whatever it says. Each looked through the whole response, for each row, and a list was measured against its `maxItems` only
+  afterwards. A thousand rows of six fields with four rules, 44 KB, took nine seconds, and a request may have 256 KB;
+- a rule that calls `matches()`. Its pattern was not analysed when the form was published, as a field's `pattern` is from `0.2.0`, and could be taken
+  from an answer. One that backtracks doubles its time with each character;
+- a rule that hands an answer to `duration()`: a thousand digits took a second, two thousand six;
+- a rule for a row that looks for one answer in another, compares an answer, or reads a long amount: up to a minute for the responses found.
+
+And a pattern that `recheck` cannot read, `(?i:…)` for one, was let through at publish, a field's too: 28 letters took one 21 seconds.
+Measured on 2026-12-25 on Node 26.15.1 and a machine busy with other work, on the source a few changes after `0.17.0`; what each comes from
+is in the code of every release. Nothing stored is changed or lost, and the server goes on when it is through. Fixed in `0.18.0`, which bounds a list
+at 1000 rows and a pass over the form's rules by its steps ([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) to
+[0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)). **A form published by an earlier release is analysed for its patterns
+when it is published again**, and one whose rule works its pattern out is refused when it is opened. Hazards D2 and D3.
+
+**Through `0.17.0` whoever fills a form in can keep a `required` rule from asking.** A rule that reads a text of more than 16,384 characters,
+or that spends its budget over a long list, fails, and a `required` rule that fails asks for nothing. The response was stored without the answer, and
+nothing said so. A computed value that failed was not there, and what hung on it was decided without it. A field that is `required` in the document
+itself was asked for. Read in the code of every release from `0.1.0`, and run on the source a few changes after `0.17.0`. Fixed in `0.18.0`, which
+refuses such a response with `too_much`. Hazard A1.
+
+**Through `0.17.0` a response is stored with whatever its sender put beside the answers.** From `0.1.0`. Keys that no field has, up to the size of a request,
+were stored, sent to webhooks, exported and handed to an agent, and looked at by nothing. From `0.2.0` a file was stored with the name, the size, the kind and the
+storage key that the response said it had, and not with those it was uploaded with, and one offered for a field could be named in another that takes no
+such file. Fixed in `0.18.0` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). What was stored stays as it is: **a manufacturer
+who reads responses by their keys, or a file by the storage key in one, checks them against the form and against the server's record of the file.**
+
+**Through `0.17.0` a draft is taken from whoever may not send the form.** From `0.1.0`. `POST` and `PUT /f/:path/drafts` did not ask the form's access,
+so anybody could keep 256 KB for thirty days against a form that takes responses only from people who are signed in, or from one site. No draft of
+somebody else's could be read or changed. Fixed in `0.18.0`.
+
+**From `0.2.0` through `0.17.0` a solved challenge can be used for longer than the ten minutes it is good for, again, and for another form.** Only
+where `FORMANCY_CHALLENGE_SECRET` is set. The challenge costs a sender some work for each response, and the limit on requests held beside it. Fixed in `0.18.0`
+([0310](../decisions/0310-a-challenge-is-signed-whole-for-one-form.md)).
+
+**Through `0.17.0` a login takes longer for an email nobody has than for one somebody has**, by one password hash, so that whoever tries emails can tell
+which have an account. At most as often as the login's limit lets them. Fixed in `0.18.0`.
+
+**From `0.2.0` through `0.17.0` a webhook can be pointed at a private address written in one of the ways the server did not know**: an IPv4 address
+inside of an IPv6 one, `[::ffff:7f00:1]` for one, and the site-local range. Whoever sets a webhook up can do it, which is the deployment,
+in its storage: no route of the server takes one. Fixed in `0.18.0`.
+
+**From `0.8.0` through `0.17.0` a form's title can put code into the file `formancy types` writes.** It takes a title with `*/` in it, in a form somebody else
+wrote. Fixed in `0.18.0`.
 
 **Through `0.17.0` what a `check` rule finds wrong does not keep an answer from being stored, and the server does not ask it.** From
 `0.3.0`, which brought the rule. A `check` names a validator the deployment supplies, for what a document cannot know: whether a
@@ -312,8 +360,8 @@ the same, in the browser and in `createSubmission`; the server heeds none, and `
 repeater, of a field in its rows or of a group is called nowhere. An answer the check refuses, or that no check was there to judge, is stored like any
 other, without a sign of it. **A manufacturer whose device relies on such a rule has relied on nothing**, and assesses what was stored
 by asking the validator about it again. A document without a rule of this kind is not affected, nor is any other kind of rule. Run on
-2026-12-25 against the source a few changes after `0.17.0`, and read in the code of every release from `0.3.0`. Fixed in the release
-after `0.17.0`, which refuses every response with an answer to a check the server does not have, but for the answer of a hidden field that keeps it
+2026-12-25 against the source a few changes after `0.17.0`, and read in the code of every release from `0.3.0`. Fixed in
+`0.18.0`, which refuses every response with an answer to a check the server does not have, but for the answer of a hidden field that keeps it
 (`clearOnHide: false`), which is stored whatever a check says of it ([`MIGRATIONS.md`](../../MIGRATIONS.md)). Hazard A1.
 
 **The published images of `0.15.0` and `0.16.0` run Node 26.15.0, in which JSON somebody sends the
@@ -339,7 +387,7 @@ since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
 assessed. `0.15.0`'s image has them, on Node 26.15.0, and has the flaw above in their place; a
-host on an earlier image takes `0.17.0`, or builds the image from its checkout with the newer base
+host on an earlier image takes `0.18.0`, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -757,7 +805,7 @@ Read from the advisories and the server's code, not run:
   something: GHSA-xf8g-mcp2-r5vm, CVE-2026-133326, high. The server's one such hook waits for nothing, so it
   is not reached as far as reading shows.
 
-Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.17.0`.
+Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.18.0`.
 What else those images install was not asked for in this way.
 
 **Every published image through `0.16.0` carries semver 7.8.5, a release with a published
@@ -815,22 +863,22 @@ before the next key: `-0.5` is stored as `0.5`, the box shows `0.5`, and nothing
 stored wrong as well, `1e5` as 5. The controls for Angular Material lose the sign too. React's renderer is not affected,
 nor is a number pasted in whole, nor `-5`. **A host whose form asks for such numbers can give the field `decimals`**, from
 `0.15.0` on, which draws another box. Shown in Chromium on 2026-12-25 on the renderer's source a few changes after
-`0.17.0`; the binding is the same in every release, read from the code of each. Fixed in the release after
-`0.17.0`. Hazard A10a.
+`0.17.0`; the binding is the same in every release, read from the code of each. Fixed in
+`0.18.0`. Hazard A10a.
 
 **From `0.2.0` through `0.17.0` the Angular renderer shows formatted text with spaces nobody wrote.** Each run of text stands between
 two, so where something is bold, in italics or a link inside a word or a number it is torn apart: `1**0** mg` reads "1 0 mg". It is so in
 the preview under a `richtext` field, which is drawn where the host supplies no editor, and wherever a host shows an answer with
 `FormancyRichText` or `FormancyRichInline`. The answer itself is stored and sent as it was written, and React's renderer is not affected.
 **A host that shows such answers for somebody to act on** can show the text as it is stored. Read from the template of each release, and
-run on 2026-12-25 in the package's own tests on the source a few changes after `0.17.0`. Fixed in the release after `0.17.0`. Hazard A13.
+run on 2026-12-25 in the package's own tests on the source a few changes after `0.17.0`. Fixed in `0.18.0`. Hazard A13.
 
 **Through `0.17.0` the Angular renderer's controls do not say all that the engine says of them.** While a `check` rule waits for its
 answer, from `0.3.0` on, no control carries `aria-busy`, in the default ones and in Material's. From `0.2.0` on the picker of a `file`
 field carries neither `aria-required` nor `aria-invalid`; the error beside it describes it all the same. Nothing is stored
 otherwise for it: somebody who hears the page is not told what a stylesheet can show others. In React's
 renderer the tag picker alone does not say a check. Read from the code of each release, and run in the packages' own tests on
-2026-12-25. Fixed in the release after `0.17.0`, but for Material's checkbox. A group of
+2026-12-25. Fixed in `0.18.0`, but for Material's checkbox. A group of
 radios or ticks says nothing of its check, on purpose. Hazard D4.
 
 **Through `0.17.0` an editor a host supplies for a `richtext` field is told about the field once, when it is made.** From `0.2.0`
@@ -840,15 +888,15 @@ asks for it cannot be sent. A refusal is drawn beside the editor and not said by
 as having been in the field: `touched` stays `false`, and what a `check`, which came with `0.3.0`, found wrong is shown once the
 form is sent or its page left with Next. In React, an editor that takes the place of another while the form is drawn opens with what
 the form came with, and the next key in it writes that over the answer. A deployment that supplies no editor is not affected. Run in
-the renderers' own tests and against ProseMirror on 2026-12-25, and read in the code of `0.2.0` and `0.17.0`. Fixed in the release
-after `0.17.0`, for `@formancy/tiptap` and for an editor that takes `update`. Hazards B6a and D4.
+the renderers' own tests and against ProseMirror on 2026-12-25, and read in the code of `0.2.0` and `0.17.0`. Fixed in
+`0.18.0`, for `@formancy/tiptap` and for an editor that takes `update`. Hazards B6a and D4.
 
 **From `0.3.0` to `0.17.0` a field can go on saying that it is being checked after the check is over.** It happens where the answer
 about the value it holds comes before the answer about an older one, or while another field's check is still out. `checking` on the
 field's snapshot stays `true` until its answer changes again, and React's controls carry `aria-busy` with it. A host that keeps
 its own button back while a field is `checking` keeps it back for good; one that waits for `settle()` is not affected, nor are the
-errors. Run in the engine's own tests on 2026-12-25, and read in the code of every release from `0.3.0`. Fixed in the
-release after `0.17.0`. Hazard D4.
+errors. Run in the engine's own tests on 2026-12-25, and read in the code of every release from `0.3.0`. Fixed in
+`0.18.0`. Hazard D4.
 
 **In the admin of `0.17.0`'s image a form that does not load opens as a new one, and publishing that replaces the form.**
 It happens after a fault of the server's, a lost connection or a "not found" from a proxy in front of it. The page says
@@ -856,19 +904,19 @@ It happens after a fault of the server's, a lost connection or a "not found" fro
 version it was made from. The version before stays, under Versions, and no response is changed; whoever opens the form
 from then on is asked the one question. A host can tell by the list on the left, which has the form. Read from the
 code of `0.17.0`, and run on 2026-12-25 against the server's own app with the admin of a few changes later, which
-loads and publishes a form in the same way. Fixed in the release after `0.17.0`. Hazard E4.
+loads and publishes a form in the same way. Fixed in `0.18.0`. Hazard E4.
 
 **In the same admin a form begun at a path replaces one that somebody else has published there meanwhile.** The path was
 typed into "New form path", and until the first publish the page does not learn that another form has come to it. Neither
-person is told. The version before stays, and no response is changed. Run as the one above. Fixed in the release after
-`0.17.0`, whose admin declares that there was no form, and is refused. A publish over HTTP that declares nothing still goes
+person is told. The version before stays, and no response is changed. Run as the one above. Fixed in
+`0.18.0`, whose admin declares that there was no form, and is refused. A publish over HTTP that declares nothing still goes
 over what is there, by design ([0092](../decisions/0092-publishing-declares-what-it-opened.md)). Hazard E4.
 
 **In the same admin a form's responses that do not load are reported as none.** After a fault of the server's or a lost
 connection the page says "No submissions yet.", and it says so for a moment while they are on their way; of versions it says
 "Nothing published yet." Nothing stored is changed. Whoever doubts it can load the page again, or ask the server for
 `GET /f/:path/submissions`. Read from the code of `0.17.0`, and run on 2026-12-25 on the source a few changes later, which had
-the same lines. Fixed in the release after `0.17.0`. Hazard B17.
+the same lines. Fixed in `0.18.0`. Hazard B17.
 
 **Every release through `0.16.2` can take a server minutes to check a small form.** From `0.2.0` the time grows
 about threefold with each level an arrangement is nested: a valid form of 792 bytes, 17 levels deep, took 68 seconds,
@@ -1413,15 +1461,30 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
-**Found while making `0.17.0`, and not changed by it:**
+**Found while making `0.18.0`, and not changed by it:**
+
+- **What a response costs grows with the rules of its form.** A pass over the rules has a budget, and how many passes a form takes to settle is
+  up to its rules. The worst responses found in three rounds of looking for them took one to two seconds a pass on a busy machine, and three to four
+  where a rule fails for each element of a list that `exists` or `all` goes through. Hazard D2, and
+  [0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md).
+- **A rule that looks through its list for each of its rows is good for some three hundred rows**, three such rules for 175. Past that the
+  response is refused with `too_much`, though nothing is wrong with it. Hazard D2.
+- **An answer a program sends under a wrong key is not kept**, and `leftOut` in the reply, a `201`, is all that says so. Hazard A4, and
+  [0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md).
+- **What stands under `__orphaned` in a response is stored as it was sent**, with a draft or without one, and nothing judges it. Hazard A4.
+- **A pattern the analysis runs out of time over is let through**, as in every release. Hazard D3.
+- **An agent that reads responses through `@formancy/mcp` reads what strangers wrote**, and may take it for an instruction. A `viewer`'s key keeps it
+  from publishing. Hazard C8.
+
+**Found while making `0.17.0`, and not changed by it or by `0.18.0`:**
 
 - **The admin's session is in reach of any script on the server's address.** It is kept in `sessionStorage`, and the
   server serves the admin on its own origin, so a deployment that serves pages of its own there gives them the
   session. Hazard C4, arc42 §11, and [0291](../decisions/0291-the-server-serves-the-admin.md).
 - **The time to check a form is bounded for the causes above and not in general, and so is the size of its errors.**
   At 256 KB, what a request may have, 2,476 choices that read one another's answers in circles took fourteen to
-  eighteen seconds, and 124,000 nodes that are no nodes ended a process with 1 GB of heap. Some 180 groups inside one
-  another exceed the stack, and the check throws where it would have refused. All of it takes the role that may
+  eighteen seconds, and 124,000 nodes that are no nodes ended a process with 1 GB of heap. Through `0.17.0` some 180 groups inside
+  one another exceeded the stack, and the check threw where it would have refused; `0.18.0` refuses such a form. All of it takes the role that may
   publish. Hazard D3, and
   [0290](../decisions/0290-the-validator-is-compiled-from-the-schema-rewritten-to-be-checked-once.md).
 - **A text that is reworded leaves its translations saying what it said before.** The panel says so where it is
@@ -1713,7 +1776,32 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.16.2
+### Characterised by this document, and new since 0.17.0
+
+`0.18.0` adds a renderer, bounds what a response may cost, keeps of a response what its form asks for, and has the server ask the deployment's checks. One
+package is new, `@formancy/vue`, and one route, `POST /forms/preview`. No table or spec version is added or changed, nothing stored converts, and no published
+range of a dependency moves. **Some documents that earlier releases took are refused**: one nested more than 100 levels deep, a rule that works out the
+pattern of a `matches()` or a time zone, a pattern the analysis cannot read, and a picture whose address begins with `/\`
+([0042](../decisions/0042-freeze-the-spec.md) lists them). **Some responses are, too**: one with a list of more than 1000 rows or with more than 1000 files,
+and one a rule had too much to look at for.
+
+- **`@formancy/vue` renders a form in Vue 3.5.2 or later** (*Composition*; [0305](../decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)),
+  held to the same cases as React's and Angular's renderers, none skipped. There is no builder for it.
+- **What a response may cost has bounds**: 1000 rows a list, a million steps a pass, and the answers a rule reads instead of all there are. What a rule had too
+  much to look at for is refused, with the new code `too_much` (*Known anomalies*; hazards A1, D2 and D3;
+  [0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) to [0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
+- **A response is kept as the answers to its form**, files as they were uploaded, and what was left out is named in the reply (*Known anomalies*; hazards A4 and
+  B10; [0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). A draft is begun by whoever may send the form.
+- **What a `check` finds wrong refuses the response, on the server too** (*Known anomalies*; hazard A1;
+  [0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). A deployment hands its checks to `createApp`; the image has no way to be given any, and
+  refuses each response with an answer to one.
+- **The admin has three places for a form, keeps what is not published, and says what a publish would change** (hazards B17 and E4;
+  [0296](../decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md), [0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)). It is an authoring tool, and no
+  respondent is sent to it.
+- **The release is published by a job that runs nothing that came with a dependency**
+  ([0309](../decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md); LIFECYCLE).
+
+### Characterised by an earlier version of this document, and new in 0.17.0
 
 `0.17.0` serves the admin from the server, and corrects what the builders, a resumed draft and the check of a form
 did wrong. No package, table or spec version is added or changed, nothing stored converts, and no published range of

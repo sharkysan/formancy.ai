@@ -592,7 +592,7 @@ describe('the stack', () => {
       '@formancy/spec',
       '@formancy/expressions',
       '@formancy/core',
-      '@formancy/react · @formancy/angular',
+      '@formancy/react · @formancy/angular · @formancy/vue',
       '@formancy/themes',
       'your design system',
     ])

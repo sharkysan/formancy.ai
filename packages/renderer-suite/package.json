@@ -1,6 +1,6 @@
 {
   "name": "@formancy/renderer-suite",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "description": "What formancy's own renderers are tested with: one driver for a form drawn in a page. Not published.",
   "license": "Apache-2.0",

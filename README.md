@@ -62,7 +62,7 @@ separately in your UI and the formancy backend.
 
 ## Status
 
-> **Status: beta, version 0.17.0.** Once a version of the form format is released it is frozen,
+> **Status: beta, version 0.18.0.** Once a version of the form format is released it is frozen,
 > and later versions only add, so a form written today keeps working and its submissions keep
 > their shape ([0051](./docs/decisions/0051-spec-2-adds-types.md)). Upgrade the apps that render
 > forms before you publish forms in a newer version: an older release refuses a newer form rather
@@ -284,7 +284,7 @@ Install the renderer for your framework:
 ```bash
 npm install @formancy/react @formancy/core @formancy/spec    # React 19
 npm install @formancy/angular @formancy/core @formancy/spec  # Angular 22
-npm install @formancy/vue @formancy/core @formancy/spec      # Vue 3.5, not on npm yet
+npm install @formancy/vue @formancy/core @formancy/spec      # Vue 3.5
 ```
 
 ESM-only, Node >= 22.19. The framework's packages are peer dependencies, so you
