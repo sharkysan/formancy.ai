@@ -30,12 +30,13 @@ jobs:
     outputs:
       react: ${{ steps.read.outputs.react }}
       angular: ${{ steps.read.outputs.angular }}
+      vue: ${{ steps.read.outputs.vue }}
       node: ${{ steps.read.outputs.node }}
     steps:
       - uses: actions/checkout@v7
       - id: read
         run: |
-          for name in react angular node; do
+          for name in react angular vue node; do
             echo "$name=$(node -e "process.stdout.write(JSON.stringify(require('./compatibility.json').$name))")" >> "$GITHUB_OUTPUT"
           done
 
@@ -197,6 +198,43 @@ jobs:
       - run: pnpm test:e2e:angular
         env:
           FORMANCY_ANGULAR: ${{ matrix.angular }}
+
+  # The Vue package, installed into a Vue project at each version the matrix names, checked by
+  # that project's vue-tsc, built, and run in Chromium under a policy that makes no code from
+  # text. The first run of it found that the oldest Vue the package declared was not one it had
+  # the types for (0305).
+  vue:
+    name: vue (${{ matrix.vue }})
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        vue: ${{ fromJSON(needs.matrix.outputs.vue) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .github/node-version
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
+
+      - name: Get pnpm store directory
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e:vue
+        env:
+          FORMANCY_VUE: ${{ matrix.vue }}
 
   # The engine, the server and the two commands on each Node the matrix names: the lowest the
   # server says it runs on, 24, and 26, the newest LTS, an exact release of which the container

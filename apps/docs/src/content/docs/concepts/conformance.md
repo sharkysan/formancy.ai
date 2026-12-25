@@ -191,7 +191,7 @@ means it broke.
 
 The package is published for exactly this. Implement the driver, run
 `describeConformance`, and you have the same evidence the built-in renderers
-have — that a Vue, Svelte or Solid renderer really does behave like the others,
+have — that a Svelte or Solid renderer really does behave like the others,
 rather than merely looking like it does.
 
 Skips are deliberately loud: a skipped case either registers through the test

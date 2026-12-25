@@ -37,6 +37,18 @@ later.
 - **Removed from `@formancy/core`, since nothing called them and every form loaded them:** `arrayInsert`, `arrayRemove` and
   `arrayMove`, `dirtyClosure` of what `buildGraph` returns, and `reset` of `createInteractionState`. A row is added, removed and
   moved by the engine. The room is what the checks needed under the 20 kB the package allows itself.
+- **Added: `@formancy/vue`, the renderer for Vue 3.5.2 and later.** `FormancyProvider` and `FormancyForm` as single-file
+  components, `useField` and its like as composables, your own content in the slots `field-addition` and `field-beside`, and
+  what a form needs of you under injection keys. Every field type and widget, held to the same cases as React's and Angular's,
+  none skipped. A renderer and no builder: a form is made in either builder and is the same document. Its templates are
+  compiled before it is published, so it runs under a policy that makes no code from text. A form drawn on a server is
+  taken over in the browser as it is. Not tried: Nuxt
+  ([0305](./docs/decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)).
+  The playground's second form is drawn by Angular or by Vue, whichever you press, and the MCP server's `embed_a_form` explains it.
+- **Changed: the playground says what draws its second form, and brings you to it.** The choice stands over both forms, and an address
+  with `?with=vue` opens on Vue's. The Engine pane follows the form you are in, where it showed React's whatever you typed into. Submit
+  shows what a server would be handed. A question that shuffles its options shuffles them alike in both.
+- **Fixed: in Angular a chip of the tag picker has no space before its cross.** Seen where no theme dresses it.
 - **Fixed: in Angular a small negative number is stored as it was typed.** Typed a key at a time into a number field with no
   `grouping` and no `decimals`, `-0.5` was stored as `0.5`, with nothing said: the box was written with the answer so far
   before the next key, and minus nought is written "0". `1e5` became 5 in the same way. In every release so far, in the

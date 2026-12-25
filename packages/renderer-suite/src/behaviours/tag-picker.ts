@@ -190,6 +190,18 @@ export function describeTagPicker(renderer: PageRenderer): void {
       expect(parts).toContain('tagpicker-chip')
       expect(parts).toContain('tagpicker-remove')
     })
+
+    test('a chip is the answer’s name with its button after it, and nothing between', async () => {
+      // Where a page dresses the chip as a line of text, a space of the template's own stands before the cross, and the
+      // same form looks different in each framework.
+      await mount({ topics: ['a11y', 'forms'] })
+
+      const chips = [...document.querySelectorAll('[data-formancy-part="tagpicker-chip"]')]
+      expect(chips.map((chip) => [chip.firstChild?.textContent, chip.lastElementChild?.tagName])).toEqual([
+        ['Accessibility', 'BUTTON'],
+        ['Forms', 'BUTTON'],
+      ])
+    })
   })
 
   describe('a required tag picker', () => {

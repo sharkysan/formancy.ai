@@ -72,7 +72,7 @@ const namedControls = (): Array<[string, string]> =>
  * widget.
  */
 export function describeRowGrid(renderer: PageRenderer): void {
-  const { draw, clear } = pageOf(renderer)
+  const { draw, clear, settle } = pageOf(renderer)
   // Two rows by value rather than by `minItems`, so each has its remove button: a repeater at its minimum offers
   // none (0184).
   const mount = (widget?: 'datagrid') => draw(schema(widget), { initialValue: { items: [{}, {}] } })
@@ -111,6 +111,17 @@ export function describeRowGrid(renderer: PageRenderer): void {
       // Four field columns, and the actions track is NOT one of them: a theme sizes the
       // columns the document describes and adds its own track for the buttons.
       expect(parts('datagrid')[0]?.getAttribute('data-columns')).toBe('4')
+    })
+
+    test('has a box in every cell of a row somebody adds, and of the ones there were', async () => {
+      // Every other case starts with its rows. A renderer that asked once which fields there are drew the new row with its
+      // buttons and no boxes: a question with a required column could then not be answered, and the form not be sent.
+      await mount('datagrid')
+      await settle(() => screen.getByRole<HTMLButtonElement>('button', { name: 'Add item' }).click())
+
+      const rows = parts('datagrid-row')
+      expect(rows).toHaveLength(3)
+      expect(rows.map((row) => row.querySelectorAll('input').length)).toEqual([4, 4, 4])
     })
 
     test('carries the authored ratios where CSS can build tracks from them', async () => {

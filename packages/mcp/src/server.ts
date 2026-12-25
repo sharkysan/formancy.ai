@@ -208,6 +208,38 @@ const BASED_ON = z
   .optional()
   .describe('The schema hash this edit was based on, from propose_form_edit or get_form. Given, the ' + 'publish is refused if the form has changed since.')
 
+/** What `embed_a_form` says of one framework, before what holds in each. */
+const EMBEDDED_IN = {
+  react: [
+    'Render a formancy form in a React application.',
+    '',
+    '- Install `@formancy/react` and `@formancy/core`.',
+    '- Build the engine once with `createFormEngine({ schema })` and put it',
+    '  in `<FormancyProvider engine={engine}>`.',
+    '- Render `<FormancyForm />`. The engine is the state; there is nothing',
+    '  to copy into component state and nothing to memoise.',
+  ],
+  angular: [
+    'Render a formancy form in an Angular application.',
+    '',
+    '- Install `@formancy/angular` and `@formancy/core`.',
+    '- Build the engine once with `createFormEngine({ schema })` and provide',
+    '  it with `provideFormancy(engine)`.',
+    '- Render `<formancy-form />`. It is zoneless and OnPush, and the engine',
+    '  is the state — there is nothing to copy into a component.',
+  ],
+  vue: [
+    'Render a formancy form in a Vue application.',
+    '',
+    '- Install `@formancy/vue` and `@formancy/core`. It needs Vue 3.5.2 or later.',
+    '- Build the engine once with `createFormEngine({ schema })`, in `setup`,',
+    '  and put it in `<FormancyProvider :engine="engine">`.',
+    '- Render `<FormancyForm @submit="…" />` inside it, in an element of your',
+    '  own if it needs a class. The engine is the state: do not copy the',
+    '  answers into a `ref`, and read one with `useField(path)`.',
+  ],
+} as const
+
 export function createFormancyMcpServer(options: McpServerOptions = {}): McpServer {
   const server = new McpServer({ name: 'formancy', version: PACKAGE_VERSION })
   const { access } = options
@@ -383,9 +415,9 @@ export function createFormancyMcpServer(options: McpServerOptions = {}): McpServ
     'embed_a_form',
     {
       title: 'Embed a form in an application',
-      description: 'Render a formancy document in a React or Angular application.',
+      description: 'Render a formancy document in a React, Angular or Vue application.',
       argsSchema: {
-        framework: z.enum(['react', 'angular']).describe('Which renderer the application uses.'),
+        framework: z.enum(['react', 'angular', 'vue']).describe('Which renderer the application uses.'),
       },
     },
     ({ framework }) => ({
@@ -394,45 +426,20 @@ export function createFormancyMcpServer(options: McpServerOptions = {}): McpServ
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            // One framework's instructions, never both: a prompt that lists
-            // the alternative makes the model choose again, having just been
+            // One framework's instructions, never all: a prompt that lists
+            // the others makes the model choose again, having just been
             // told which one this application uses.
-            text:
-              framework === 'angular'
-                ? [
-                    'Render a formancy form in an Angular application.',
-                    '',
-                    '- Install `@formancy/angular` and `@formancy/core`.',
-                    '- Build the engine once with `createFormEngine({ schema })` and provide',
-                    '  it with `provideFormancy(engine)`.',
-                    '- Render `<formancy-form />`. It is zoneless and OnPush, and the engine',
-                    '  is the state — there is nothing to copy into a component.',
-                    '- Styling is yours: the renderer ships no CSS. A theme from',
-                    '  `@formancy/themes` is one stylesheet import and a',
-                    '  `data-formancy-theme` attribute, or write your own against the',
-                    '  `data-formancy-part` hooks.',
-                    '- The submitted value is `engine.value()`. Validate it on the server',
-                    '  too: the same engine runs there, so the two cannot disagree. Store',
-                    '  `engine.submission()` from that engine, which leaves out what a page',
-                    '  the answers walked past holds.',
-                  ].join('\n')
-                : [
-                    'Render a formancy form in a React application.',
-                    '',
-                    '- Install `@formancy/react` and `@formancy/core`.',
-                    '- Build the engine once with `createFormEngine({ schema })` and put it',
-                    '  in `<FormancyProvider engine={engine}>`.',
-                    '- Render `<FormancyForm />`. The engine is the state; there is nothing',
-                    '  to copy into component state and nothing to memoise.',
-                    '- Styling is yours: the renderer ships no CSS. A theme from',
-                    '  `@formancy/themes` is one stylesheet import and a',
-                    '  `data-formancy-theme` attribute, or write your own against the',
-                    '  `data-formancy-part` hooks.',
-                    '- The submitted value is `engine.value()`. Validate it on the server',
-                    '  too: the same engine runs there, so the two cannot disagree. Store',
-                    '  `engine.submission()` from that engine, which leaves out what a page',
-                    '  the answers walked past holds.',
-                  ].join('\n'),
+            text: [
+              ...EMBEDDED_IN[framework],
+              '- Styling is yours: the renderer ships no CSS. A theme from',
+              '  `@formancy/themes` is one stylesheet import and a',
+              '  `data-formancy-theme` attribute, or write your own against the',
+              '  `data-formancy-part` hooks.',
+              '- The submitted value is `engine.value()`. Validate it on the server',
+              '  too: the same engine runs there, so the two cannot disagree. Store',
+              '  `engine.submission()` from that engine, which leaves out what a page',
+              '  the answers walked past holds.',
+            ].join('\n'),
           },
         },
       ],

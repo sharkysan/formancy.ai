@@ -38,6 +38,8 @@ export default defineConfig({
         ),
     }),
   ],
+  // Vue leaves these to whoever bundles it, and says so on the console where they are not set.
+  define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false },
   test: {
     coverage,
     setupFiles: ['src/test-setup.ts'],

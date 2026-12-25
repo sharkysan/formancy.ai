@@ -113,6 +113,7 @@ pnpm check:pkg
 node scripts/verify-licenses.mjs
 pnpm test:e2e:install
 pnpm test:e2e:angular
+pnpm test:e2e:vue
 pnpm test:browser
 ```
 
@@ -212,6 +213,13 @@ Each gate exists for a reason that was paid for at least once:
   ([0134](../decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)), and a test
   holds the lowest to the Node every package they install declares, read from the lockfile
   ([0256](../decisions/0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md)).
+- **`test:e2e:vue`** — the Vue package's, once per Vue version in `compatibility.json`: the tarballs
+  installed into a Vue project at that version, read by that project's own `vue-tsc` with
+  `skipLibCheck` off, drawn to HTML where there is no document, built, and run in Chromium under a
+  content security policy that makes no code from text. It checks the components the documentation's
+  page on Vue shows as well, taken from the page. Its first run found that the package declared a
+  Vue its declarations do not fit
+  ([0305](../decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)).
 - **The contributor agreement**, in a workflow of its own rather than in the list
   above, because it is not a `pnpm` script and needs no install:
   `node scripts/check-cla.mjs` reads the commit authors of a pull request and

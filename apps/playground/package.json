@@ -28,10 +28,12 @@
     "@formancy/spec": "workspace:*",
     "@formancy/themes": "workspace:*",
     "@formancy/tiptap": "workspace:*",
+    "@formancy/vue": "workspace:*",
     "@monaco-editor/react": "^4.7.0",
     "monaco-editor": "^0.58.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.9.8",

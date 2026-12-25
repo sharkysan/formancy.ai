@@ -19,45 +19,15 @@
  * not run the conformance suite under that version: that runs against the workspace's
  * own Angular, and the gap is said in the compatibility page.
  */
-import { createServer } from 'node:http'
-import { cpSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, extname, join, normalize } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pack, publishable, run } from './pack.mjs'
+import { closure, pack, publishable, run } from './pack.mjs'
+import { serve } from './serve-page.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ANGULAR = process.env.FORMANCY_ANGULAR ?? '^22.1.7'
-
-/** `@formancy/angular` and every workspace package it needs, transitively. */
-function closure(all, start) {
-  const byName = new Map(all.map((entry) => [entry.name, entry]))
-  const needed = new Map()
-  const visit = (name) => {
-    if (needed.has(name)) return
-    const entry = byName.get(name)
-    if (entry === undefined) throw new Error(`${name} is not a publishable package`)
-    needed.set(name, entry)
-    const manifest = JSON.parse(readFileSync(join(entry.dir, 'package.json'), 'utf8'))
-    for (const [dependency, range] of Object.entries(manifest.dependencies ?? {})) {
-      if (String(range).startsWith('workspace:')) visit(dependency)
-    }
-  }
-  visit(start)
-  return [...needed.values()]
-}
-
-/** The built page over HTTP, on a port the system picks. */
-function serve(root) {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
-  const server = createServer((request, response) => {
-    const path = normalize(join(root, decodeURIComponent(new URL(request.url, 'http://x').pathname)))
-    const file = existsSync(path) && statSync(path).isFile() ? path : join(root, 'index.html')
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
-    createReadStream(file).pipe(response)
-  })
-  return new Promise((ready) => server.listen(0, '127.0.0.1', () => ready(server)))
-}
 
 // The real path, not the one tmpdir() gives: on Windows that can be an 8.3 short name
 // (DBACH~1.BLA), Vite resolves modules to the long one, and Analog's plugin then found no

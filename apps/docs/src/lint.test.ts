@@ -66,7 +66,7 @@ const SOURCE = 'packages/core/src/index.ts'
 const TEST = /\.(test|spec)(\.[cm]?[jt]sx?)$/
 
 /** The install fixtures, which import the packed tarballs and are linted without types. */
-const UNTYPED = ['scripts/install-fixture/', 'scripts/angular-install-fixture/']
+const UNTYPED = ['scripts/install-fixture/', 'scripts/angular-install-fixture/', 'scripts/vue-install-fixture/']
 
 /** What the shared rules relax in a test, and nothing else. */
 const RELAXED_IN_TESTS = [

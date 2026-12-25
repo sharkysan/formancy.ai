@@ -330,7 +330,7 @@ still binds to the version it was rendered against. Leave it out for the usual
 case of one form on a page and the form's own `id` is used.
 
 The [playground](https://formancy.ai/playground/) does exactly this to show one
-schema under the React and Angular renderers at once.
+schema under React and, beside it, under Angular or [Vue](/docs/start/vue/).
 
 ## Why `capabilities` is required
 

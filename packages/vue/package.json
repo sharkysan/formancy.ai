@@ -1,0 +1,62 @@
+{
+  "name": "@formancy/vue",
+  "version": "0.17.0",
+  "description": "Idiomatic Vue binding for the formancy form engine.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test:coverage": "vitest run --coverage",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit",
+    "check:pkg": "publint && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "@formancy/core": "workspace:*",
+    "@formancy/spec": "workspace:*",
+    "uqr": "^0.1.3"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.2"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
+    "@formancy/conformance": "workspace:*",
+    "@formancy/renderer-suite": "workspace:*",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/user-event": "^14.6.7",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "^30.1.0",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "unplugin-vue": "^8.1.0",
+    "unrun": "^0.3.1",
+    "vitest": "catalog:",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sharkysan/formancy.ai.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://github.com/sharkysan/formancy.ai",
+  "bugs": "https://github.com/sharkysan/formancy.ai/issues"
+}

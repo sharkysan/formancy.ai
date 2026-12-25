@@ -20,6 +20,13 @@ is a claim you can check. **Residual** says what is still possible, stated
 plainly. Where a constraint is a design decision, it links to the record that
 explains why it exists.
 
+**Which renderer.** *Both renderers*, in what follows, are React's and Angular's, the two there were through `0.17.0`. Vue's
+(`@formancy/vue`, [0305](../decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md))
+comes with the release after it. A constraint held by the conformance fixtures or by a case in `packages/renderer-suite`, run against
+each renderer, is held in Vue's as well, since every one of them runs there and none is skipped. One held by a test of React's or
+of Angular's own, or measured in a browser, says nothing of Vue's unless Vue is named. What the engine or the server constrains is the
+same under each.
+
 ---
 
 ## A — Wrong data is accepted

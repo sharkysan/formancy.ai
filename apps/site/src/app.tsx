@@ -149,8 +149,8 @@ export function App(): ReactElement {
 
           <p className="note">
             Nothing here is sent anywhere — the page is a static site, and a file you attach stays in this tab, which the submission says out loud rather than
-            pretending otherwise. <a href={PLAYGROUND}>Open the form builder</a> to add and arrange fields yourself, then preview your form in React and
-            Angular.
+            pretending otherwise. <a href={PLAYGROUND}>Open the form builder</a> to add and arrange fields yourself, then preview your form in React, Angular
+            and Vue.
           </p>
         </Section>
 

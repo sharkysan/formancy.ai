@@ -52,6 +52,7 @@ import { checkRatingStates } from './rating-browser-test.mjs'
 import { checkCompact } from './compact-browser-test.mjs'
 import { checkMeasures } from './measures-browser-test.mjs'
 import { checkTickBox } from './tick-box-browser-test.mjs'
+import { checkVueBeside } from './vue-beside-browser-test.mjs'
 import { checkSelectArrow } from './select-arrow-browser-test.mjs'
 import { checkToggleSwitch } from './toggle-browser-test.mjs'
 import { checkTemporalEntry } from './temporal-entry-browser-test.mjs'
@@ -253,6 +254,7 @@ async function run() {
     await checkMeasures(browser, url, check)
     await checkCompact(browser, url, check)
     await checkTickBox(browser, url, check)
+    await checkVueBeside(browser, url, check)
     await checkToggleSwitch(browser, url, check)
     await checkCheckedControls(browser, url, check)
     await checkRatingStates(browser, url, check)

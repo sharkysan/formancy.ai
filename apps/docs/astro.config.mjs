@@ -60,6 +60,7 @@ export default defineConfig({
             { label: 'What is formancy?', slug: 'index' },
             { label: 'Quickstart: React', slug: 'start/react' },
             { label: 'Quickstart: Angular', slug: 'start/angular' },
+            { label: 'Quickstart: Vue', slug: 'start/vue' },
             { label: 'Quickstart: self-hosting', slug: 'start/self-hosting' },
             { label: 'Quickstart: coding agents', slug: 'start/agents' },
             { label: 'Starter templates', slug: 'start/templates' },

@@ -406,18 +406,21 @@ describe('the prompts a client can see', () => {
     expect(instruction, 'nothing tells the model to publish with the hash').toBeDefined()
   })
 
-  test('and embedding one says which package, in which framework', async () => {
+  test.each([
+    ['react', '@formancy/react', '<FormancyProvider engine={engine}>'],
+    ['angular', '@formancy/angular', 'provideFormancy(engine)'],
+    ['vue', '@formancy/vue', '<FormancyProvider :engine="engine">'],
+  ])('and embedding one says which package, in %s and no other', async (framework, named, how) => {
+    // A prompt that names two makes the model choose again, having just been told which one the application uses. And what
+    // is the same for each, that the server validates too, is not to be left out of the one that was added last.
     const client = await connect()
 
-    const { messages } = await client.getPrompt({
-      name: 'embed_a_form',
-      arguments: { framework: 'angular' },
-    })
+    const { messages } = await client.getPrompt({ name: 'embed_a_form', arguments: { framework } })
 
     const said = promptText(messages)
-    expect(said).toContain('@formancy/angular')
-    // And not the other one: a prompt that lists both makes the model choose
-    // again, having just been told.
-    expect(said).not.toContain('@formancy/react')
+    expect(said).toContain(named)
+    expect(said).toContain(how)
+    for (const other of ['@formancy/react', '@formancy/angular', '@formancy/vue'].filter((name) => name !== named)) expect(said).not.toContain(other)
+    expect(said).toContain('Validate it on the server')
   })
 })

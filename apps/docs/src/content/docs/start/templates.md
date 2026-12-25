@@ -33,7 +33,7 @@ answers and behaviour cases are the same as a one-page form's would be.
 
 For a direct import, use the complete `*.form.json` document as the engine's
 `schema` or the builder session's starting document. The
-[React](/docs/start/react/) and [Angular](/docs/start/angular/) quickstarts show
+[React](/docs/start/react/), [Angular](/docs/start/angular/) and [Vue](/docs/start/vue/) quickstarts show
 the integration. Validate the JSON before constructing an engine, and choose a
 new form `id` for each independent form you create.
 

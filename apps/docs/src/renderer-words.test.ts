@@ -38,7 +38,7 @@ import type { FormWordId } from '@formancy/core/words'
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
 
-const ROOTS = ['packages/react/src', 'packages/angular/src', 'packages/angular/material/src']
+const ROOTS = ['packages/react/src', 'packages/angular/src', 'packages/angular/material/src', 'packages/vue/src']
 
 /** The attributes whose value a person reads or hears. */
 const TEXT_ATTRIBUTES = new Set(['aria-label', 'aria-valuetext', 'aria-roledescription', 'aria-placeholder', 'aria-description', 'title', 'alt', 'placeholder'])
@@ -155,8 +155,10 @@ function wordsIn(root: ts.Node, source: ts.SourceFile, offset = 0): Found[] {
     }
 
     if (ts.isPropertyAssignment(node)) {
-      // `{ 'aria-label': … }` spread onto an element is the attribute by another route.
+      // `{ 'aria-label': … }` spread onto an element is the attribute by another route, and `{ rel: … }` handed to Vue's `h`
+      // is one too, a value for the browser.
       const name = propertyName(node.name)
+      if (name === 'rel') return
       visit(node.initializer, name !== undefined && TEXT_ATTRIBUTES.has(name) ? 'screen' : place)
       return
     }
@@ -361,7 +363,8 @@ function tagWords(tag: string, line: number): Found[] {
     const name = match[1]!
     const value = match[3] ?? match[4] ?? ''
     const where = line + lineAt(tag, match.index)
-    const bound = /^\[(?:attr\.)?([\w-]+)\]$/.exec(name)?.[1]
+    // Angular's `[attr.title]="…"`, and Vue's `:title="…"`.
+    const bound = /^(?:\[(?:attr\.)?|:)([\w-]+)\]?$/.exec(name)?.[1]
     if (bound !== undefined) {
       if (TEXT_ATTRIBUTES.has(bound)) found.push(...expressionWords(value, 'screen', where))
       continue
@@ -466,21 +469,35 @@ function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name)
     if (entry.isDirectory()) return sourceFiles(path)
-    if (!/\.tsx?$/.test(entry.name)) return []
+    if (!/\.(tsx?|vue)$/.test(entry.name)) return []
     if (/\.(test|spec)\.tsx?$|\.d\.ts$|^test-setup\.ts$/.test(entry.name)) return []
     return [path]
   })
 }
 
+/** One block of a `.vue` file, with a line break for each line before it, so a word in it keeps its line. */
+function blockOf(source: string, tag: 'script' | 'template'): string {
+  const block = new RegExp(`^<${tag}\\b[^>]*>\\n([\\s\\S]*?)^</${tag}>`, 'm').exec(source)
+  if (block === null) return ''
+  const start = block.index + block[0].indexOf('\n') + 1
+  return '\n'.repeat(lineAt(source, start)) + block[1]!
+}
+
 function parse(path: string): ts.SourceFile {
-  return ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const text = readFileSync(path, 'utf8')
+  if (path.endsWith('.vue')) return ts.createSourceFile(`${path}.ts`, blockOf(text, 'script'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
 }
 
 /** Every word written into one file, as `file:line "text"`. */
 function literalWordsIn(path: string): string[] {
   const source = parse(path)
   const name = repoPath(path)
-  const found = [...wordsIn(source, source), ...templatesIn(source).flatMap(({ text, line }) => templateWords(text, line))]
+  const found = [
+    ...wordsIn(source, source),
+    ...templatesIn(source).flatMap(({ text, line }) => templateWords(text, line)),
+    ...(path.endsWith('.vue') ? templateWords(blockOf(readFileSync(path, 'utf8'), 'template')) : []),
+  ]
   return found.sort((a, b) => a.line - b.line).map(({ line, text }) => `${name}:${String(line)} ${JSON.stringify(text.slice(0, 60))}`)
 }
 
@@ -502,7 +519,12 @@ describe('a word a renderer shows', () => {
     // Back and Submit are drawn in each binding, and Material's group draws its own hint.
     const names = files.map(repoPath)
     expect(names).toEqual(
-      expect.arrayContaining(['packages/react/src/form.tsx', 'packages/angular/src/form.ts', 'packages/angular/material/src/choice-fields.ts']),
+      expect.arrayContaining([
+        'packages/react/src/form.tsx',
+        'packages/angular/src/form.ts',
+        'packages/angular/material/src/choice-fields.ts',
+        'packages/vue/src/form/submit-button.vue',
+      ]),
     )
     // Every Angular component's template is read, not only the first in a file.
     const templates = files.flatMap((path) => templatesIn(parse(path)))
@@ -522,6 +544,29 @@ describe('the rules the guard reads by', () => {
     expect(inSnippet("const tools = [{ command: 'strong', name: 'Bold' }]")).toEqual(['Bold'])
     expect(inSnippet("const name = 'Uploading ' + entry.name")).toEqual(['Uploading '])
     expect(inSnippet("const a = <p {...{ 'aria-label': 'Chosen' }} />")).toEqual(['Chosen'])
+  })
+
+  test('and a word in a Vue component, in its template and its script, on the line it stands on', () => {
+    // Each block is read by itself, so a reader that lost the lines before one would send somebody to the wrong place.
+    const component = [
+      '<script setup lang="ts">',
+      "const said = busy ? 'Searching…' : ''",
+      "const link = h('a', { href, rel: 'noreferrer noopener' })",
+      '</script>',
+      '',
+      '<template>',
+      '  <button type="button" :aria-label="\'Move \' + name">Next</button>',
+      "  <p>{{ text('form.next') }} {{ open ? 'Close' : '' }}</p>",
+      '</template>',
+    ].join('\n')
+    const script = ts.createSourceFile('snippet.ts', blockOf(component, 'script'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+
+    expect(wordsIn(script, script)).toEqual([{ line: 2, text: 'Searching…' }])
+    expect(templateWords(blockOf(component, 'template'))).toEqual([
+      { line: 7, text: 'Move ' },
+      { line: 7, text: 'Next' },
+      { line: 8, text: 'Close' },
+    ])
   })
 
   test('and a word in an Angular template, static, bound or interpolated', () => {

@@ -10,7 +10,7 @@ import type { Suggestion } from './suggestions.js'
 /**
  * The Angular builder, as a React component.
  *
- * The same shape as `AngularPane` and for the same reason, with one difference
+ * The same shape as `SecondPane` and for the same reason, with one difference
  * that matters: the renderers get an engine each, because element ids are minted
  * per engine and two engines over one schema collide
  * ([0095](../../../docs/decisions/0095-one-schema-two-renderers.md)). The

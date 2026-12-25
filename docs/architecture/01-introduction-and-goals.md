@@ -3,7 +3,7 @@
 ## What formancy is
 
 A form platform: a versioned schema, an engine that evaluates it, renderers for
-React and Angular, a builder, and a self-hostable backend that stores
+React, Angular and Vue, a builder for the first two, and a self-hostable backend that stores
 submissions bound to the exact form version that produced them.
 
 It exists because the architecture the category settled on is the reason for
@@ -41,7 +41,7 @@ users have production data.
 
 ## Scope
 
-**In v1.** The engine, both renderers, the builder, the self-hostable backend
+**In v1.** The engine, the renderers, the builder, the self-hostable backend
 with submissions, storage, server-side revalidation, webhooks and form
 versioning, deployable with Docker.
 

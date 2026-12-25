@@ -73,6 +73,7 @@ function emittedParts(): string[] {
   }
   walk(join(repo, 'packages', 'react', 'src'), ['.tsx', '.ts'])
   walk(join(repo, 'packages', 'angular', 'src'), ['.ts'])
+  walk(join(repo, 'packages', 'vue', 'src'), ['.ts', '.vue'])
 
   const parts = new Set<string>()
   for (const path of sources) {
@@ -517,7 +518,7 @@ describe('the theme contract', () => {
      * whoever forgot. A decorator counts as shipping CSS, which is the wording the first
      * version lacked.
      */
-    const BELOW_THE_KIT = ['core', 'spec', 'expressions', 'react', 'angular', 'builder-core', 'builder-react', 'server', 'server-core', 'conformance']
+    const BELOW_THE_KIT = ['core', 'spec', 'expressions', 'react', 'angular', 'vue', 'builder-core', 'builder-react', 'server', 'server-core', 'conformance']
 
     const offenders: string[] = []
     for (const name of BELOW_THE_KIT) {
@@ -535,8 +536,9 @@ describe('the theme contract', () => {
             offenders.push(`${name}/${entry.name}: a stylesheet`)
             continue
           }
-          if (entry.name.includes('.test.') || !/\.(ts|tsx)$/.test(entry.name)) continue
+          if (entry.name.includes('.test.') || !/\.(ts|tsx|vue)$/.test(entry.name)) continue
           const source = readFileSync(full, 'utf8')
+          if (entry.name.endsWith('.vue') && /^<style\b/m.test(source)) offenders.push(`${name}/${entry.name}: a <style> block`)
           // The decorator property, not the word: a comment explaining why there is no
           // stylesheet must not read as one.
           for (const property of ['styles', 'styleUrls']) {

@@ -593,8 +593,9 @@ engine's locale where the document has a catalogue for it, its default where it 
 and *Absenden* around its German questions, a reader who chose French on a form with no French
 reads its default language in both, and the playground's Language switch changes both. The browser's language never decides them; a host adds a
 language or changes a word through its renderer — see the
-[React](/docs/start/react/#the-forms-own-words-in-its-language) and
-[Angular](/docs/start/angular/#the-forms-own-words-in-its-language) quickstarts. What stays
+[React](/docs/start/react/#the-forms-own-words-in-its-language),
+[Angular](/docs/start/angular/#the-forms-own-words-in-its-language) and
+[Vue](/docs/start/vue/#the-forms-own-words-in-its-language) quickstarts. What stays
 in one language: a repeater's `addLabel` and `removeLabel` are plain strings, so a form that
 sets them says them as written
 ([0171](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0171-the-renderers-words-are-the-forms-language.md)).

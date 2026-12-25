@@ -1,6 +1,7 @@
 # 0007 — React and Angular first; Vue deferred
 
-- **Status:** accepted
+- **Status:** accepted; Vue's deferral ended by
+  [0305](0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)
 - **Date:** 2026-09-19
 - **Deciders:** Daniel Bacher
 - **Verified by:** The deferral itself is not mechanically enforced — nothing

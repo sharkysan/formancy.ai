@@ -139,6 +139,7 @@ export function describeErrorSummary(renderer: PageRenderer): void {
       await show(engine, { summary: true })
       await settle(() => engine.settle())
       await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
+      expect(document.activeElement).toBe(document.querySelector('[data-formancy-part="error-summary"]'))
       const customer = screen.getByLabelText('Customer')
       await settle(() => customer.focus())
 

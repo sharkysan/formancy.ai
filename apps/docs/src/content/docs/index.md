@@ -16,7 +16,8 @@ three things that are usually sold separately:
 - **Native renderers** for React (`@formancy/react`) and Angular
   (`@formancy/angular`), which are thin bindings over the same engine: hooks and
   `useSyncExternalStore` on one side, signals on the other, identical behaviour
-  on both.
+  on both. One for Vue, `@formancy/vue`, is beside them
+  ([Quickstart: Vue](/docs/start/vue/)).
 - **A self-hostable backend** (`@formancy/server`), a Fastify + Postgres service
   that publishes form versions, replays every submission through the same
   engine, and exports the results.
@@ -40,7 +41,7 @@ The release each spec version needs:
   `{ "const": "1" }`, so it does not merely ignore a newer document, it refuses it.
 
 Write the version your installed packages actually speak, which is what the
-[React](/docs/start/react/) and [Angular](/docs/start/angular/) quickstarts say.
+[React](/docs/start/react/), [Angular](/docs/start/angular/) and [Vue](/docs/start/vue/) quickstarts say.
 
 **Every version only adds**, so an older document still validates, save one that keys a field
 `__proto__`, which every release since `0.7.0` refuses because none could store an answer under it, and
@@ -75,12 +76,12 @@ hidden branches and stores the canonical result.
 ship zero CSS, and there are two levels of escape: swap individual field
 components through a registry (per-path entries beat per-type entries beat the
 unstyled built-ins), or drop to the engine's prop getters and render every
-element yourself. The prop getters are computed in the engine, so React and
-Angular ship byte-identical ARIA wiring.
+element yourself. The prop getters are computed in the engine, so React,
+Angular and Vue ship byte-identical ARIA wiring.
 
 **Apache-2.0, with no paywalled essentials.** The spec, engine, renderers,
 conformance suite and self-hostable backend are free forever. The conformance
-suite is itself published, so a third party building a Vue, Svelte or Solid
+suite is itself published, so a third party building a Svelte or Solid
 renderer can certify against the same behavioural contract. Formancy Data,
 Formancy Report and Formancy Health, modules built on formancy, are not part of
 this: each lives in a repository of its own under a source-available licence —
@@ -89,7 +90,7 @@ free to read, evaluate and develop with, and paid in production
 
 ## What keeps the renderers honest
 
-Both renderers pass the same [conformance suite](/docs/concepts/conformance/): its
+Every renderer passes the same [conformance suite](/docs/concepts/conformance/): its
 fixtures are written once as data and executed against each implementation. A driver
 may locate a control only by **accessible name and role** — never a test id or
 a CSS selector — so a renderer whose markup a screen reader cannot use cannot
@@ -99,6 +100,7 @@ pass the suite either.
 
 - [Quickstart: React](/docs/start/react/) — a working form in one component.
 - [Quickstart: Angular](/docs/start/angular/) — the same form over signals.
+- [Quickstart: Vue](/docs/start/vue/) — the same form as a single-file component.
 - [Quickstart: self-hosting](/docs/start/self-hosting/) — Postgres, the server, and
   the full HTTP surface.
 - [The schema](/docs/concepts/schema/) — why the model, the logic and the

@@ -24,7 +24,7 @@ import { pageOf } from './page.js'
  * remembering to write its case.
  */
 export function describeControlId(renderer: PageRenderer): void {
-  const { clear, settle, show } = pageOf(renderer)
+  const { clear, leave, settle, show } = pageOf(renderer)
 
   const options = [
     { value: 'yes', label: 'Yes' },
@@ -325,6 +325,23 @@ export function describeControlId(renderer: PageRenderer): void {
       await settle(() => renderer.focusControl(named[0] ?? null))
       expect(drawn?.contains(document.activeElement)).toBe(true)
     })
+
+    test.each(DRAWN.filter(({ field: { type } }) => type !== 'repeater' && type !== 'file'))(
+      '$name is touched once somebody has been in it and left',
+      async ({ field }) => {
+        // What a check found wrong is shown for a field somebody has been in, and a host reads the same to know what to ask
+        // about. Each control says it by itself, so one that forgets is a field that nobody was ever in: Angular's was, for
+        // an editor the host supplies. A repeater is its rows' fields, each held here as itself. And a file's picker takes the
+        // keyboard away as it opens, so its field is touched once a file has settled (0130).
+        const engine = createFormEngine({ schema: { specVersion: '5', id: 'one', title: 'One', model: { fields: [field] } } as unknown as FormSchema })
+        await show(engine, { uploader: upload })
+        await settle(() => renderer.focusControl(document.getElementById(engine.getFieldSnapshot(['f']).ids.control)))
+        expect(engine.getFieldSnapshot(['f']).touched).toBe(false)
+
+        await leave(document.activeElement!)
+        expect(engine.getFieldSnapshot(['f']).touched).toBe(true)
+      },
+    )
 
     test.each(DRAWN)('$name, under a rule that disables it, has nothing in it a person can operate', async ({ field }) => {
       // A rule's `disabled` keeps the answer and greys the field out, and the renderer is the only

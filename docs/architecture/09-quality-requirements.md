@@ -10,7 +10,7 @@ formancy
 ├── Correctness
 │   ├── client and server never disagree          ← goal 1
 │   ├── a submission joins to its exact schema    ← goal 2
-│   └── both renderers behave identically
+│   └── the renderers behave identically
 ├── Safety
 │   ├── a form that could loop is never saved,
 │   │   but for a pair of suggestions (0250)
@@ -33,7 +33,7 @@ formancy
 |---|---|---|---|
 | Q1 | A client is modified to skip validation and posts directly to the API | The submission is rejected with the same errors the client would have produced | Integration test against real PostgreSQL |
 | Q2 | A payload carries a value in a branch the server considers hidden | The stored row does not contain it | Integration test |
-| Q3 | The same fixture runs through React and Angular | Identical observable behaviour, **no framework-specific skips** | Conformance suite, both drivers |
+| Q3 | The same fixture runs through React, Angular and Vue | Identical observable behaviour, **no framework-specific skips** | Conformance suite, every driver |
 | Q4 | A form defines a dependency cycle | Refused at save time with a trace; never persisted — but for two suggestions reading each other, alone in their loop, which are a pair ([0250](../decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)) | Unit tests in `core` |
 | Q5 | A field is hidden and then shown again | The value returns if and only if `clearOnHide` is `false` | Property-based test, `fast-check` |
 | Q6 | A repeater row is added then removed | The value is identical to before | Property-based test |
