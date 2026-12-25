@@ -10,8 +10,8 @@
   *'and going back, which is where this is usually got wrong'* is the one that usually
   ships broken. That the answers stay out of the submission is held, since
   2026-11-27, by the tests [0246](0246-a-skipped-pages-answers-are-left-out-of-what-is-stored.md)
-  names — until then nothing held it, and nothing did it. Both renderers are held by the stepper cases in their `new-types` suites,
-  by role and accessible name.
+  names — until then nothing held it, and nothing did it. Both renderers are held by the stepper cases in
+  `packages/renderer-suite/src/behaviours/types.ts`, by role and accessible name.
 
 ## Context
 

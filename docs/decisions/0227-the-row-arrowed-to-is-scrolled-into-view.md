@@ -8,7 +8,7 @@
     after End and after Home, the row the box names lies inside the list's visible box, in each
     renderer. It failed on the site as built before the change, with the last of twelve languages
     168 px below the list in both.
-  - **Each renderer's `typeahead-widget.test`**, *scrolls the list only as far as the option arrowed
+  - **`packages/renderer-suite/src/behaviours/typeahead.ts`**, run against each renderer, *scrolls the list only as far as the option arrowed
     to, and only when it moves*: the row End goes to is asked to scroll with `block: 'nearest'`, and
     a keystroke asks for nothing. It failed in both before the change.
 

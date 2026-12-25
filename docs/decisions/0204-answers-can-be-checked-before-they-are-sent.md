@@ -10,13 +10,13 @@
   - **`packages/core/src/review.test.ts`.** `answersToReview` lists every answer in words in
     document order, with the page its question is on and the control a "Change" focuses, and leaves
     out a question nobody answered. Both cases failed against a stub.
-  - **Both renderers' `review.test`**, five cases each. On the last step, "Check your answers" stands
+  - **`packages/renderer-suite/src/behaviours/review.ts`**, run against each renderer. On the last step, "Check your answers" stands
     where sending would; pressing it moves focus to the heading and shows the answers in words — an
     option by its label — without sending, and the form is sent from there. With a problem on the
     page it shows the problem and no review. "Change Country" lands on that question's control, on
     its own page. A form with no pages reviews the same way. Without `review`, nothing changes. Four
     of the five failed before the change; the fifth holds today's behaviour.
-  - **Both `words.test`s** find the button, the heading, "Change" and the empty review in German;
+  - **`words.ts`** beside it finds the button, the heading, "Change" and the empty review in German;
     **`apps/docs/src/themes.test.ts`**, that every theme styles each part.
 
 ## Context

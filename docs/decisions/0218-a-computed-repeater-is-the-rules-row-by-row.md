@@ -18,7 +18,7 @@
     Each failed before the change, except *nor once it can*, which passed: the rule's next run
     wrote its rows back over the change. Without the ids, the case on ids threw `Row 0 of "lines"
     has no _id`.
-  - **`packages/react/src/control-id.test.tsx`, `packages/angular/src/control-id.test.ts` and
+  - **`packages/renderer-suite/src/behaviours/control-id.ts`**, run against each renderer, **and
     `packages/angular/material/src/controls.test.ts`**, *written by a computed rule, has nothing
     in it a person can change, and a read-only box to read*, now over the repeater too, as its
     default control and as a data grid. The rule writes it two rows. Against the engine before
@@ -27,7 +27,7 @@
   - **`packages/core/src/review.test.ts`**, *name no question left unanswered in the rows of a
     repeater a rule computes*, which failed before the change with the row's empty question
     listed.
-  - **Each renderer's `computed-field.test`**, *as a whole repeater is read-only in every row, with
+  - **`packages/renderer-suite/src/behaviours/computed-field.ts`**, run against each renderer, *as a whole repeater is read-only in every row, with
     nothing to add, remove or move one*: a text box reads *A* and *B*, a tick box *Yes* and *No*,
     all read-only, and no button adds, removes or moves a row. Against `0.10.0`'s engine and
     templates both threw `Row 0 of "doses" has no _id`.

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/dom'
 import axe from 'axe-core'
 import { createFormEngine, parsePath } from '@formancy/core'
-import type { FormEngine } from '@formancy/core'
+import type { FormEngine, ResumeMigration } from '@formancy/core'
 import { createFormText } from '@formancy/core/words'
 import type { FormText } from '@formancy/core/words'
 import { answerFromText, formatNumberForDisplay, parseNumberEntry, resolveText, resolvedLocale, showsNumberDisplay } from '@formancy/spec'
@@ -35,8 +35,19 @@ export interface SubmitOutcome {
   data?: unknown
 }
 
+/** What a host says to the form itself. */
+export interface FormProps {
+  readonly labels?: Record<string, string>
+  readonly submitLabel?: string
+  readonly review?: boolean
+}
+
 /** A form as the driver asks for it to be drawn. */
-export interface FormToDraw extends HostServices {
+export interface FormToDraw extends HostServices, FormProps {
+  /** Whether an error summary stands over it, which is a thing of its own. */
+  readonly summary?: boolean
+  /** What a draft that came back is told of over it, which is another. */
+  readonly notice?: ResumeMigration
   readonly engine: FormEngine
   /** The arrangement to draw it in, or in the order of its model. */
   readonly layout: string | undefined
@@ -51,7 +62,9 @@ export interface PageRenderer {
    */
   draw(this: void, form: FormToDraw): Promise<void> | void
   /** Does something to the page and waits until what follows from it is drawn: a promise of the wizard's as well, which moves the page later. */
-  settle(this: void, action: () => void): Promise<void>
+  settle(this: void, action: () => unknown): Promise<void>
+  /** The renderer's own way of taking the focus to a control its id names, as its summary and a refused submit do. */
+  focusControl(this: void, element: HTMLElement | null): unknown
   /** Takes the form away again, and all that was drawn. */
   clear(this: void): void
 }

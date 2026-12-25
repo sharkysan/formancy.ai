@@ -42,8 +42,8 @@
     which two engines over one prepared form agree on, and *two engines from one prepared form
     withdraw options by their own answers* failed with what the rules decided kept beside the
     compiled rules, shared by every engine built from them.
-  - **`packages/react/src/offered.test.tsx`** and **`packages/angular/src/offered.test.ts`**, one
-    case per control: React's select, typeahead, radio group, list of ticks and tag picker, the same
+  - **`packages/renderer-suite/src/behaviours/offered.ts`**, run against each renderer, and against Material by
+    **`packages/angular/material/src/offered.test.ts`**, one case per control: React's select, typeahead, radio group, list of ticks and tag picker, the same
     five of Angular's, and Material's select, radio group and group of ticks. Each *is not drawn
     while the rule's condition is false* case failed before the controls read `withdrawn`; each *the
     field already holds is drawn, chosen* case failed in React with `withoutWithdrawn` made to drop
@@ -51,8 +51,8 @@
     drawn beside it* and *hands it to the group when no box is left drawn*, the second with an axe
     pass by the conformance suite's rules, failed in React's list of ticks, Angular's and Material's
     while focus fell to the page, and *the conformance driver, asked what a choice offers, refuses a typeahead and a tag
-    picker* in both drivers while `optionsOf` answered an empty list. Each renderer's
-    **`selectboxes-source.test`**, *unticking a held row the source does not list hands the focus to
+    picker* in both drivers while `optionsOf` answered an empty list. In
+    **`sourced-ticks.ts`** beside it, *unticking a held row the source does not list hands the focus to
     a box still drawn*, failed in both before the same change.
   - **The conformance case `offered option`** — `packages/conformance/fixtures/offered-option.json`,
     named *an option a rule withdraws is not offered, and an answer that holds it keeps it* — run by
@@ -163,7 +163,7 @@ since focus on a box that goes would fall to the page (WCAG 2.4.3); a held row a
 lists, unticked, goes the same way and now does the same. A list whose source the deployment lacks
 also holds no box, but it draws the sentence saying so, and focus moved by the group's id lands on
 that sentence (0221), so the group is not made focusable while the sentence is there
-(*control-id.test.tsx*, which failed when it was).
+(`packages/renderer-suite/src/behaviours/control-id.ts`, which failed when it was).
 
 **The builders write it with the condition editor**, as "Offer an option when", with a second
 select for which option, holding nothing until the author picks one, and listing only the options

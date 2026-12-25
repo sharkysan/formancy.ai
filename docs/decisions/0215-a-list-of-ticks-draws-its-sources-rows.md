@@ -7,9 +7,8 @@
   source, and [0085](0085-a-tag-picker-is-a-widget-and-a-widget-has-a-version.md), which let a
   `selectboxes` name one and had the server check every value in it
 - **Verified by:**
-  - **`packages/react/src/selectboxes-source.test.tsx` and
-    `packages/angular/src/selectboxes-source.test.ts`**, by the same case names. A list of ticks
-    over a source:
+  - **`packages/renderer-suite/src/behaviours/sourced-ticks.ts`**, run against each renderer. A list of
+    ticks over a source:
     - draws a box for each row, named by its label;
     - stores every row ticked, in the order ticked;
     - ticks what the form already holds, named by the source, asked for in one request;
@@ -34,7 +33,7 @@
     order ticked*, which failed before the change.
   - **`packages/core/src/options-status.test.ts`**, *a list of ticks that failed says only that,
     since a button asks again*, which failed before the change.
-  - **Each renderer's `words.test`**: the failure and the button in German.
+  - **`words-announced.ts`** beside it: the failure and the button in German.
 
 ## Context
 

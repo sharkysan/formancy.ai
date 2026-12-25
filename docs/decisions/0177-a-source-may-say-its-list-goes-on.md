@@ -26,9 +26,9 @@
   number in every shipped language, failed on French written *Affichage du premier*, since
   French counts 0 as `one`. `packages/core/src/words.test.ts` now holds every form of a counted
   message to every placeholder but the count, which failed with a French `other` form that
-  dropped `{total}`. `packages/react/src/options-source.test.tsx` and
-  `packages/angular/src/options-source.test.ts`, deliberate near-copies with the same case
-  names: a page that goes on said with its count and no total; what the list leaves out said
+  dropped `{total}`. `packages/renderer-suite/src/behaviours/options-status.ts` and
+  `options-disabled.ts` beside it, run against each renderer (near-copies in two files until
+  [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)): a page that goes on said with its count and no total; what the list leaves out said
   only while the typeahead's list is open; a search that settles on the sentence already
   standing making no change to the region, counted by a `MutationObserver`; `withheld` said
   when nothing else is left out, and `more` over it; a page with an unknown key a failure; a
@@ -61,10 +61,10 @@
   `apps/docs/src/options-sources-page.test.ts` holds the concept page's table to the message
   `optionsStatus` chooses for each row and control, and failed with the old withheld sentence,
   with one row's two cells swapped and with a row taken out.
-  `packages/react/src/words.test.tsx` and `packages/angular/src/words.test.ts` say each new
+  `packages/renderer-suite/src/behaviours/words-announced.ts`, run against each renderer, says each new
   sentence on a German form, and
   `apps/docs/src/renderer-words.test.ts` (*is asked for by name*) failed naming the new ids
-  until both did. `apps/playground/src/demo-capabilities.test.ts`: the playground's source,
+  until it did. `apps/playground/src/demo-capabilities.test.ts`: the playground's source,
   opened, says `more`; `zür` narrows it to silence; `chur` withholds one point; that point is
   never offered; a stored point is named; and an aborted search stops — three of the six failed
   on the source that answered every point as a list, as `capped` with a total of 10 and as
@@ -237,7 +237,7 @@ blur.
 - **Conformance does not reach any of this.** Its driver cannot supply a source or read a status
   region, and widening a published driver interface was not this change. The two renderers are
   held to one behaviour the way 0077 and 0072 already are: shared functions in `@formancy/spec`
-  and `@formancy/core/words`, and near-copy test files with the same case names.
+  and `@formancy/core/words`, and one set of cases run against each.
 - **What it weighs, measured on 2026-10-16** as arc42 §9.3 measures, brotli: `@formancy/spec`
   grew 1.0 kB, and 0.3 kB with the comments the bundler keeps taken out of both builds;
   `@formancy/core/words` 1.4 kB, and 0.9 kB without them, for six sentences in three languages

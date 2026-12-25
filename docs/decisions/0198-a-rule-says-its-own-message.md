@@ -15,7 +15,7 @@
     code, resolved in the form's language, on every row's field for a row rule; `errorSentence`
     says the message for its code, a verdict from the server included, and still says a code
     with no message as itself. Four of the five cases failed before the change.
-  - **Both renderers' `rule-message.test`**: the message is said under the field and in the
+  - **`packages/renderer-suite/src/behaviours/rule-message.ts`**, run against each renderer: the message is said under the field and in the
     error summary, never the code, in English and in German. Angular's failed again with its two
     call sites put back.
   - **`packages/builder-core/src/logic.test.ts`**: a validate rule composed with a message carries

@@ -44,8 +44,7 @@
   - **`packages/core/src/number-entry.test.ts`**: the engine stores text handed to a number field as
     typed and reports it as `type`, and stores a number without places — the contract both boxes
     rest on. It passed before this change, which relies on it rather than adding it.
-  - **`packages/react/src/fields/number-field.test.tsx`** and **`packages/angular/src/number-field.test.ts`**,
-    near-copies by case name ([0033](0033-one-suite-n-drivers.md)): grouped blurred and plain
+  - **`packages/renderer-suite/src/behaviours/number-field.ts`**, run against each renderer: grouped blurred and plain
     focused; `1'234.5` typed stored as 1234.5; `12,5` stored as typed and refused; `1.05`, `-0.5`
     and `1'234'567` typed a character at a time; a value written into the focused box shown over
     the draft; an emptied box as no answer; `grouping: false` alone and neither property leaving the

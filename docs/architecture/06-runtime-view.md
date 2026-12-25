@@ -970,12 +970,12 @@ spec 3, and the server checks every value in its answer
   `labels` request, and every value the rows lack is offered first. A tick is stored in the order
   ticked, since a sourced field writes no order down.
 
-Held by each renderer's `selectboxes-source.test`, by the same case names
+Held by `packages/renderer-suite/src/behaviours/sourced-ticks.ts`, run against each renderer
 ([0215](../decisions/0215-a-list-of-ticks-draws-its-sources-rows.md)).
 
-The browser half is held by each renderer's `options-source.test`, near-copies with the same case
-names, since the conformance driver cannot supply a source, and the answers by each renderer's
-`options-reads.test`; the server half by `packages/server-core/src/options-membership.test.ts`, and
+The browser half is held by `options-source.ts`, `options-status.ts` and `options-disabled.ts`
+beside it, since the conformance driver cannot supply a source, and the answers by
+`options-reads.ts`; the server half by `packages/server-core/src/options-membership.test.ts`, and
 the publish refusal by its cases in `use-cases.test.ts`.
 
 ## 6.17 Checking the answers before they are sent

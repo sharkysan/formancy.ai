@@ -6,8 +6,7 @@
 - **Verified by:** `packages/spec/src/tagpicker.test.ts` — six cases, including the one this
   record is named for: *'is refused in a version 2 document, by name and with the version
   it needs'*, observed failing before the gate asked **which** widget. The control is held
-  by `packages/react/src/tagpicker.test.tsx` and the signature block in
-  `packages/angular/src/new-types.test.ts`, by role and accessible name in both; the
+  by `packages/renderer-suite/src/behaviours/tag-picker.ts`, run against each renderer, by role and accessible name; the
   server's half by *'a list answer from a source'* in
   `packages/server-core/src/options-membership.test.ts`.
 

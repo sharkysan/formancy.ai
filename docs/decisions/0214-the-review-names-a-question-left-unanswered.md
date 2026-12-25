@@ -12,10 +12,10 @@
     holds, a rule disables or computes, or a hidden field*: each of the four conditions removed in
     turn failed it. *Name an unanswered question in each row, and each unanswered row of a matrix.*
     All three failed before the change.
-  - **Each renderer's `review.test`**, *names a question left unanswered, and takes the person back
+  - **`packages/renderer-suite/src/behaviours/review.ts`**, run against each renderer, *names a question left unanswered, and takes the person back
     to answer it*: the line is drawn as the `review-unanswered` part and its Change lands on the
     question. Failed before the change in both.
-  - **Each renderer's `words.test`**: *Nicht beantwortet* in a German form, and the empty review on a
+  - **`words.ts`** beside it: *Nicht beantwortet* in a German form, and the empty review on a
     form that asks nothing.
   - **`apps/docs/src/themes.test.ts`**: every theme styles `review-unanswered`, which failed for
     each of the four before its rule.

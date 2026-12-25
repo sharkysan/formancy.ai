@@ -10,8 +10,8 @@
   means something ranked, the bounds bound it, and a repeated value, an unoffered value and
   a string are refused in client and server mode; it reads as a list in a rule.
   The conformance fixture *a ranking stores the order chosen, and starts with nothing in it*,
-  run by both renderers' drivers, Material included. `packages/react/src/ranking.test.tsx`
-  and `packages/angular/src/ranking.test.ts` — buttons named after their option, a run of
+  run by both renderers' drivers, Material included. `packages/renderer-suite/src/behaviours/ranking.ts`,
+  run against each renderer — buttons named after their option, a run of
   Enter ranks them all with focus moving on, a move keeps focus on the moved option, the
   first cannot go up without dropping focus, taking one out focuses it among the unranked.
   `packages/builder-core/src/palette.test.ts` — every palette entry inserts into a document

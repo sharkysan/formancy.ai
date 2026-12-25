@@ -108,10 +108,10 @@ with an empty actions `<th>`, and one with no actions `<th>` at all, both pass c
 **Neither is the conformance driver.** `@testing-library/dom` tests each label source
 separately, so `queryAllByLabelText('Quantity')` still matches an element whose computed
 name is `"Qty Quantity"`. "Every fixture still passes" is therefore not evidence that no
-name changed, which is exactly why the first case in each renderer file computes the name
+name changed, which is exactly why the first case in `row-grid.ts` computes the name
 directly.
 
-**A test-only dependency**, `dom-accessibility-api`, in two packages' `devDependencies`.
+**A test-only dependency**, `dom-accessibility-api`, of the packages whose tests compute a name.
 It is already in the tree as `@testing-library/dom`'s own, nothing ships it, and it needs
 a three-line ambient declaration because the package carries `.d.ts` files it does not
 advertise in `types` or in its `exports` map.

@@ -11,8 +11,8 @@
   source, both-list-and-source refused *in words an author can act on*, a name that is
   an address refused, only a `select`, the version-1 gate, and a listed select exactly
   as valid as before). `packages/spec/src/options-source.test.ts` (12 cases on what a
-  source is allowed to return). `packages/react/src/options-source.test.tsx` and
-  `packages/angular/src/options-source.test.ts` (13 and 11, deliberate near-copies).
+  source is allowed to return). `packages/renderer-suite/src/behaviours/options-source.ts`,
+  run against each renderer.
   `packages/server-core/src/options-membership.test.ts` (13 cases, including that a
   source which throws fails the submission **closed**).
   `packages/server-core/src/use-cases.test.ts`, *'a document naming a list this deployment

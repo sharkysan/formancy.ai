@@ -407,7 +407,7 @@ describe('a group of radios and a group of ticks, under the engine’s control i
    * submit found nothing to focus. The fieldset carries it now, as the default group's does,
    * and `focusControl` moves into Material's first option, whose host keeps its own
    * `<id>:<value>`. The signature has no Material control; the default one draws it, and
-   * `packages/angular/src/control-id.test.ts` holds it.
+   * `packages/renderer-suite/src/behaviours/control-id.ts` holds it.
    */
   @Component({
     selector: 'formancy-test-material-summary-host',
@@ -518,7 +518,7 @@ describe('every field, under Material, under the engine’s control id (0186)', 
    * The rule the two groups above were missed by, over every type and widget the spec has,
    * with Material's registry provided: whether Material draws the field or hands it back to
    * the default control, one element carries the engine's id and focus moved by it lands in
-   * the field. The table is the default renderer's, in `packages/angular/src/control-id.test.ts`,
+   * the field. The table is the default controls', in `packages/renderer-suite/src/behaviours/control-id.ts`,
    * so the two registries are held over the same fields; keyed by the spec's own type, so a
    * type added there without an entry here is a compile error.
    */
@@ -580,7 +580,7 @@ describe('every field, under Material, under the engine’s control id (0186)', 
     expect(drawn?.contains(document.activeElement)).toBe(true)
   })
 
-  // The cases the two renderers' `control-id.test` hold a field drawn with no control to (0221),
+  // The cases that hold a field drawn with no control in either renderer (0221),
   // with Material's registry provided: Material hands a sourced choice back to the default control.
   test.each([
     { name: 'a file field where the host takes no uploads', field: { key: 'f', type: 'file', label: 'F' }, uploads: false },
@@ -610,7 +610,7 @@ describe('every field, under Material, under the engine’s control id (0186)', 
   })
 
   test.each(DRAWN)('$name, under a rule that disables it, has nothing in it a person can operate', async ({ field }) => {
-    // The rule `packages/angular/src/control-id.test.ts` and React's hold their controls to, by
+    // The rule the default controls of each renderer are held to, by
     // the same function, with Material's registry provided: whatever draws the field, nothing in
     // it takes input under a `disabled` rule, since the engine takes a value set on a disabled
     // field (B6a, 0210). Material's radio group was disabled; the signature it hands back to the

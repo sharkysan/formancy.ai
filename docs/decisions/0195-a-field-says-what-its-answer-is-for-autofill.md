@@ -11,7 +11,7 @@
     in the list and `cc-number` is refused; a tick box carrying one is refused; a version 4 document
     carrying one is refused with `version.property`; and the schema's enum is exactly
     `AUTOCOMPLETE_TOKENS`, so the two lists cannot disagree.
-  - **Both renderers' `autocomplete.test`.** The attribute is on the text box, the long text box,
+  - **`packages/renderer-suite/src/behaviours/autocomplete.ts`**, run against each renderer. The attribute is on the text box, the long text box,
     the date, the number and the select, and absent from a field with no hint. React's failed for
     the number field until the default number control — `NumberFallback`, not the exported
     `NumberField` — set it too.

@@ -53,7 +53,7 @@ describe('the tests that the documents name', () => {
 
   test('are read as prose writes them, and one that is not there is found', () => {
     // A pattern that knew one spelling would pass over the others, and say that all is well.
-    expect(missing('Held by `packages/core/src/checks.test.ts`, `checks.test.ts`, and each renderer’s `control-id.test`.')).toEqual([])
+    expect(missing('Held by `packages/core/src/checks.test.ts`, `checks.test.ts`, and each renderer’s `conformance.test`.')).toEqual([])
     expect(missing('`packages/react/src/checks.test.ts`, `nowhere.test.tsx`, `nowhere.test`.')).toEqual([
       'packages/react/src/checks.test.ts',
       'nowhere.test.tsx',

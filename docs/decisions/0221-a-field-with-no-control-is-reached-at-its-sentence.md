@@ -7,7 +7,7 @@
   field's control id on its group or its control, and
   [0213](0213-a-host-can-take-a-person-to-a-question.md), whose `useGoToField` moves focus by it
 - **Verified by:**
-  - **Each renderer's `control-id.test`**, *every field drawn with no control*, by the same names:
+  - **`packages/renderer-suite/src/behaviours/control-id.ts`**, *every field drawn with no control*, run against each renderer:
     a file field where the host takes no uploads; a select, and one drawn as a typeahead, whose
     source the deployment lacks; and a list of ticks, and one drawn as a tag picker, whose source
     the deployment lacks. Each *is reached by its control id, and focus moved by it lands on the

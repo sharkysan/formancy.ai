@@ -13,11 +13,11 @@
     as the engine's `maxLength` check does — six emoji are two too many to both. The count's id is
     in `aria-describedby` after the description, and only where a count is shown. Every case failed
     against a stub.
-  - **Both renderers' `character-count.test`**: the limit under an empty box, which the box names;
+  - **`packages/renderer-suite/src/behaviours/character-count.ts`**, run against each renderer: the limit under an empty box, which the box names;
     what is left and how many too many as somebody types; the live region silent on load and while
     typing, and speaking once typing pauses; nothing for a box with no limit. **Material's case** in
-    `controls.test.ts`, which failed with its template put back. **Both `words.test`s** find the
-    three sentences in German.
+    `controls.test.ts`, which failed with its template put back. **`words.ts`** beside it finds
+    the three sentences in German.
   - **`apps/docs/src/themes.test.ts`** — the `count` part is styled by all four themes.
 
 ## Context
