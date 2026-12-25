@@ -385,7 +385,7 @@ describe('a check, asked on the server', () => {
   test.each([
     ['with more rows than the list takes', { maxItems: 5 }, people(6)],
     ['with an answer that is too long', {}, people(1, 'somebody@example.ch')],
-    ['with an answer of another kind', {}, people(1, { $ne: null })],
+    ['with an answer of another kind', {}, people(1, { $ne: 'x' })],
   ])('is not asked about a response the form refuses by itself, one %s', async (_which, bounds, data) => {
     const { asked, checks } = counted()
     expect(await submitting(inRows(bounds), checks, data)).toMatchObject({ ok: false, kind: 'invalid' })
