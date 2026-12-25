@@ -10,10 +10,10 @@ than the dev server — the dev server injects styles the build does not, and it
 `@monaco-editor/react` cancellation error the build has no trace of. And in an **`en-US`**
 browser locale: a date field is the platform's input and draws the browser's own format, so a
 German browser puts `04.05.2027` into an English page. The README's pictures were retaken for
-that at 0.5.0 and the social card at 0.6.0. The hero and the playground were taken
+that at 0.5.0 and the social card at 0.6.0. The hero was taken
 again on 2026-12-20, after 0.15.0, and the themes on 2026-12-21, once each theme drew the toggle as a
 switch, and again that day once Pop drew a chosen option's box in paper on its chip; the admin's was
-taken on 2026-12-24, light for the first time.
+taken on 2026-12-24, light for the first time, and the playground's on 2026-12-25, with one form in it.
 
 ```bash
 pnpm build:web
@@ -81,17 +81,15 @@ property panel has more than a group's three settings in it. Run it again whenev
 
 ## `readme/playground.png` — the playground
 
-`http://localhost:4399/playground/` at 2400×1350, wide enough that the form pane draws the
-React and the Angular renderer side by side — at 1600 it draws one — with the same few answers
-typed into each: *Mara*, *Lindqvist*, *mara@example.ch*, Switzerland as the country, which asks
-for the canton by a rule, and *Zürich* as the canton. Leave the builder on *Fields*, as the page
-opens.
+A script takes it, from the site served as above:
 
-Then clip to the form pane alone, the region named *Form*, from its top to 24 pixels above the
-React form's *What you want* heading, so the picture ends between two sections rather than
-through a field, and the canton the rule asked for is near its foot. The whole screen at README
-width made both forms too small to read, and the builder and the engine beside them are
-described in the README's words.
+```bash
+node scripts/readme-playground-picture.mjs http://localhost:4399/playground/
+```
+
+The page whole, at 1440×900 and a device scale of 2, with Vue chosen over the form, since with the renderer the page opens on the
+switch looks like a heading. It types a few answers in and chooses Switzerland, so the canton a rule asks for is there. Run it again whenever
+the playground looks different.
 
 ## `../../apps/site/public/og.png` — the social card
 

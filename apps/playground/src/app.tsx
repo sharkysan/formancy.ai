@@ -1,25 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useMonaco } from '@monaco-editor/react'
 import type { Scenario } from '@formancy/core/authoring'
 import { validateSchema } from '@formancy/spec/validate'
 import formancySchemaJson from '@formancy/spec/schema.json'
 import type { FormSchema } from '@formancy/spec'
-import { resolvedLocale } from '@formancy/spec'
-import {
-  ErrorSummary,
-  FormancyForm,
-  FormancyProvider,
-  RichTextEditorProvider,
-  OptionsSourcesProvider,
-  ScannerProvider,
-  UploaderProvider,
-} from '@formancy/react'
-import { createRichTextEditor } from '@formancy/tiptap'
-import { playgroundUploader } from './demo-uploader.js'
-import { DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
-import { pickupPointAddition } from './demo-addition.js'
-import { besideDemo } from './demo-beside.js'
 import { createBuilderSession, createDraftRun, createPromptRun, createRelay, createTranslationRun } from '@formancy/builder-core'
 import type { BuilderBlock, BuilderSession } from '@formancy/builder-core'
 import { FormancyArrangeSurface } from '@formancy/builder-react'
@@ -40,10 +25,9 @@ import { PLACEHOLDER_SESSION, builderTextFor } from './builder-pane.js'
 import { DEMO_BLOCKS } from './demo-blocks.js'
 import { Problem, SchemaProblems } from './problems.js'
 import { useFormPreviews } from './form-previews.js'
-import { SecondPane } from './second-pane.js'
-import { SECOND_RENDERERS, askedFor } from './second-renderers.js'
-import type { SecondRenderer } from './second-renderers.js'
-import { SentAnswers, useSentAnswers } from './sent-answers.js'
+import { DrawnForm } from './drawn-form.js'
+import { RendererChoice } from './renderer-choice.js'
+import { askedFor } from './renderers.js'
 import { FormSwitches } from './form-switches.js'
 
 /**
@@ -245,30 +229,7 @@ export function App() {
 
   const { built, viewer, readOnly, openReadOnly, viewAs } = useFormPreviews(validated?.valid === true ? validated.schema : undefined, locale)
 
-  const [second, setSecond] = useState(() => askedFor(window.location.search) ?? SECOND_RENDERERS[0])
-  const secondHeading = useRef<HTMLHeadingElement>(null)
-  /** The form somebody is in or was in last, which the Engine pane shows. */
-  const [used, setUsed] = useState<'react' | 'second'>('react')
-  const { sent, onSubmit } = useSentAnswers(built?.engine)
-  /** Whether somebody is on the way to the second form, which is there before it is drawn: an address that asks for one opens on it. */
-  const onTheWay = useRef(askedFor(window.location.search) !== undefined)
-  const goToSecond = (next: SecondRenderer): void => {
-    setSecond(next)
-    setUsed('second')
-    // Where the two forms stand side by side somebody has it before them, and keeps the button to press the other.
-    const heading = secondHeading.current
-    if (heading === null || isInView(heading)) return
-    bringTo(heading)
-    onTheWay.current = next !== second
-  }
-  // And once more when it is drawn: until then the page may be too short to have it at the top, or grow over it.
-  const secondDrawn = useCallback(() => {
-    const heading = secondHeading.current
-    if (!onTheWay.current || heading === null) return
-    onTheWay.current = false
-    setUsed('second')
-    if (heading === document.activeElement || !isInView(heading)) bringTo(heading)
-  }, [])
+  const [drawnBy, setDrawnBy] = useState(() => askedFor(window.location.search))
 
   return (
     <div className="app">
@@ -374,8 +335,7 @@ export function App() {
         style={{ '--pane-template': panes.template } as CSSProperties}
       >
         {/* A named region per pane, so the heading names it for a screen reader
-            moving by landmark and for a test asking by role — the same reason
-            the two renderers inside the form pane are named regions. */}
+            moving by landmark and for a test asking by role. */}
         <EditorPane
           mode={pane}
           onMode={setPane}
@@ -408,6 +368,7 @@ export function App() {
           <h2>
             <FoldPane pane="Form" folded={panes.folded.has('form')} onToggle={() => panes.foldPane('form')} />
             Form
+            <RendererChoice chosen={drawnBy} onChoose={setDrawnBy} />
           </h2>
           <div className="body">
             {parsed.parseError !== undefined ? (
@@ -423,90 +384,21 @@ export function App() {
               // disagree: the drop edits the document, the document rewrites
               // the JSON, and the JSON rebuilds this engine.
               <>
-                <FormSwitches
-                  locale={locale}
-                  readOnly={readOnly}
-                  onReadOnly={openReadOnly}
-                  viewer={viewer}
-                  onViewer={viewAs}
-                  second={second}
-                  onSecond={goToSecond}
-                />
+                <FormSwitches locale={locale} readOnly={readOnly} onReadOnly={openReadOnly} viewer={viewer} onViewer={viewAs} />
                 <FormancyArrangeSurface
                   session={session ?? PLACEHOLDER_SESSION}
                   layout="web"
                   enabled={session !== null && pane === 'build' && builderTab === 'arrangement'}
                 >
-                  <div className="renderers">
-                    {/* The playground provides the editor, so the richtext
-                      field here is the one a visitor would actually use rather
-                      than the textarea fallback. `createRichTextEditor` matches
-                      the factory interface exactly, which is the point of it
-                      being an interface. */}
-                    <RichTextEditorProvider value={createRichTextEditor}>
-                      {/* And an uploader, and a scanner, for the same reason in both cases:
-                        each control's real behaviour only exists where a host supplies the
-                        capability, so a playground without them would show the fallback and
-                        call it the feature. The uploader keeps the bytes in this tab and its
-                        storage key says so. */}
-                      <UploaderProvider value={playgroundUploader}>
-                        <ScannerProvider value={DEMO_SCANNER}>
-                          <OptionsSourcesProvider value={DEMO_OPTIONS_SOURCES}>
-                            {/* A region with an accessible name, so a test — and a
-                          screen reader moving by landmark — can say which
-                          renderer it means. Two forms on one page otherwise give
-                          every query two answers.
-
-                          The themed sheet is per pane rather than around both:
-                          the theme styles a FORM, and each renderer renders its
-                          own. One sheet around the pair also capped the two at
-                          the width written for one.
-
-                          And marked with the language the form is drawn in, which
-                          is the one chosen unless the document has no catalogue for
-                          it: then its default, as the renderer's own words fall back
-                          (WCAG 3.1.2). Named by the pane's heading, which is outside
-                          the mark and so read in the page's English: a name written
-                          on the sheet would be read in the form's language. */}
-                            <section className="react-pane" aria-labelledby="renderer-react" onFocus={() => setUsed('react')}>
-                              <h3 id="renderer-react">React</h3>
-                              <form
-                                className="sheet"
-                                aria-labelledby="renderer-react"
-                                lang={resolvedLocale(built.engine.schema(), built.engine.locale())}
-                                onSubmit={(event) => event.preventDefault()}
-                                noValidate
-                                data-formancy-theme={theme}
-                                data-formancy-density={density}
-                                ref={setThemeHost}
-                                style={overrides}
-                              >
-                                <FormancyProvider engine={built.engine} key={`${source}:${String(readOnly)}`}>
-                                  <ErrorSummary />
-                                  <FormancyForm layout="web" review fieldAddition={pickupPointAddition} fieldBeside={besideDemo} onSubmit={onSubmit} />
-                                </FormancyProvider>
-                              </form>
-                              <SentAnswers answers={sent} />
-                            </section>
-                            {/* The same document, under the other renderer. One engine
-                          build, two framework-native bindings, side by side —
-                          which is the project's central claim and was until now
-                          only ever asserted. */}
-                            <SecondPane
-                              engine={built.second}
-                              theme={theme}
-                              density={density}
-                              drawnBy={second}
-                              onDrawnBy={setSecond}
-                              heading={secondHeading}
-                              onUsed={() => setUsed('second')}
-                              onDrawn={secondDrawn}
-                            />
-                          </OptionsSourcesProvider>
-                        </ScannerProvider>
-                      </UploaderProvider>
-                    </RichTextEditorProvider>
-                  </div>
+                  <DrawnForm
+                    engine={built.engine}
+                    opening={`${source}:${String(readOnly)}`}
+                    drawnBy={drawnBy}
+                    theme={theme}
+                    density={density}
+                    overrides={overrides}
+                    onSheet={setThemeHost}
+                  />
                 </FormancyArrangeSurface>
               </>
             ) : null}
@@ -521,39 +413,13 @@ export function App() {
             Engine
           </h2>
           <div className="body inspect">
-            {built?.engine === undefined ? (
-              <p className="empty">No engine — fix the schema first.</p>
-            ) : (
-              <EngineInspector engine={used === 'react' ? built.engine : built.second} drawnBy={used === 'react' ? 'React' : second.name} />
-            )}
+            {built?.engine === undefined ? <p className="empty">No engine — fix the schema first.</p> : <EngineInspector engine={built.engine} />}
           </div>
         </section>
       </div>
     </div>
   )
 }
-
-/** Whether somebody sees an element now: inside the window, and inside the pane that scrolls it. */
-function isInView(element: HTMLElement): boolean {
-  const { top } = element.getBoundingClientRect()
-  const pane = element.closest('.body')?.getBoundingClientRect()
-  return top >= Math.max(0, pane?.top ?? 0) && top <= Math.min(window.innerHeight, pane?.bottom ?? window.innerHeight)
-}
-
-/**
- * Takes the keyboard and the eye to a heading. The pane is scrolled where it can be, and the page where it cannot, as on a phone.
- * `scrollIntoView` scrolls each box round it that has room, the pane's own frame among them, and took the pane's heading away with it.
- */
-function bringTo(heading: HTMLElement): void {
-  heading.focus({ preventScroll: true })
-  const { top } = heading.getBoundingClientRect()
-  const pane = heading.closest('.body')
-  if (pane !== null && pane.scrollHeight > pane.clientHeight) pane.scrollTop += top - pane.getBoundingClientRect().top - HEADING_MARGIN
-  else window.scrollBy(0, top - HEADING_MARGIN)
-}
-
-/** What stays free over a heading somebody is brought to. */
-const HEADING_MARGIN = 16
 
 /**
  * The mark — the same one as the favicon and the landing page's bar. Hidden

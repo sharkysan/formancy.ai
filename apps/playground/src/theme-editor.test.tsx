@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { BoundFunctions, queries } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { App } from './app.js'
+import { DRAWN_WITH, drawWith } from './testing/drawn-with.js'
 
 /**
  * The theme editor, as a visitor meets it.
@@ -26,7 +27,7 @@ import { App } from './app.js'
  *   `pnpm test:browser`, which reads the computed colour of a real control.
  */
 /*
- * This file mounts the WHOLE application per case — both renderers, the builder,
+ * This file mounts the WHOLE application per case — the form, the builder,
  * the editor — because the theme editor discovers its controls from the live
  * stylesheet and writes to the themed host, and neither exists without them.
  *
@@ -215,6 +216,15 @@ describe('the theme editor', () => {
     await user.paste('#ff0000')
 
     expect(host().style.getPropertyValue('--fm-ink')).toBe('#ff0000')
+  })
+
+  test('on whichever renderer’s form is there', async () => {
+    // Only React's sheet had the change. With one form on the page it was gone with the next press.
+    const { user, pane } = await openEditor()
+    const ink = pane.getByRole('textbox', { name: 'ink' })
+    await user.clear(ink)
+    await user.paste('#ff0000')
+    for (const name of DRAWN_WITH) expect((await drawWith(name)).style.getPropertyValue('--fm-ink'), name).toBe('#ff0000')
   })
 
   test('and shows the patch, which is only what was changed', async () => {

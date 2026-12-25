@@ -1,3 +1,5 @@
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
+
 /**
  * Dropping between two nodes on the preview (0146), picking things up again after a drop
  * (0148), and picking up what carried no path (0150).
@@ -8,7 +10,7 @@
  * there as over their container. Either one false, and the gap is a target nobody can
  * reach. Here Chromium lays out the playground, the pointer is put into the gap, and a
  * real drag is made into it — in both renderers' markup, since the playground's one
- * surface holds the React form and the Angular one.
+ * surface holds whichever renderer's form is chosen.
  */
 
 const NODE = '[data-formancy-layout-path],[data-formancy-field-path]'
@@ -70,15 +72,15 @@ async function settled(read, ready) {
 }
 
 /**
- * The playground, fresh, with the Arrangement tab open and the given renderer's preview
- * ready to be dragged in. Fresh for each drag, so each is the first on its page and a
+ * The playground, fresh, with the Arrangement tab open and the form the given renderer
+ * draws ready to be dragged in. Fresh for each drag, so each is the first on its page and a
  * check reads what one drop did rather than what a sequence of them left behind.
  */
 async function arranging(browser, url, renderer) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
-  await page.goto(url, { waitUntil: 'load' })
+  await openDrawnWith(page, url, renderer)
   await page.getByRole('button', { name: 'Arrangement', exact: true }).click()
-  const pane = page.getByRole('region', { name: renderer, exact: true })
+  const pane = page.getByRole('form', { name: renderer, exact: true })
   await pane.locator('[data-arrangeable="true"]').first().waitFor({ timeout: 10_000 })
 
   /** The section holding a field. */
@@ -91,7 +93,7 @@ async function arranging(browser, url, renderer) {
 }
 
 export async function checkArrangeGaps(browser, url, check) {
-  for (const renderer of ['React', 'Angular']) {
+  for (const renderer of RENDERERS) {
     console.log(`\ndropping between two nodes on the ${renderer} preview — 1600×1000`)
 
     // ── Inside a section: Country into the space between Email and Phone ────────────

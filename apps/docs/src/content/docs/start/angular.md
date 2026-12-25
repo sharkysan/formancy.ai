@@ -712,9 +712,9 @@ The Angular renderer passes the **same conformance fixtures** as the React one,
 driven only by accessible name and role. That suite is what keeps the two from
 drifting apart — see [Conformance](/docs/concepts/conformance/).
 
-And you can watch it: the [playground](https://formancy.ai/playground/) renders
-one schema under both renderers, side by side, over two engines built from the
-same document. Edit the JSON and both follow.
+And you can try it: the [playground](https://formancy.ai/playground/?with=angular) draws
+one form over one engine, and a switch has React, Angular or Vue draw it. What you
+typed stays where it is.
 
 ### Two of the same form on one page
 

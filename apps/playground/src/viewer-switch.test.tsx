@@ -3,13 +3,14 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { userEvent } from '@testing-library/user-event'
 import { computeAccessibleDescription } from 'dom-accessibility-api'
 import { App } from './app.js'
+import { DRAWN_WITH, drawWith, formOf } from './testing/drawn-with.js'
 
 /*
  * The playground's Viewing as switch: who is filling the form in, for the starter's rule asking
- * `hasRole("reviewer")` (0261). Queried by role and accessible name only (0034), in both regions.
+ * `hasRole("reviewer")` (0261). Queried by role and accessible name only (0034).
  *
  * A file of its own, as the Read-only switch's is, for the CI schedule that file explains: every
- * case here mounts the whole page and builds both engines more than once.
+ * case here mounts the whole page and builds its engine more than once.
  */
 vi.setConfig({ testTimeout: 60_000 })
 
@@ -20,102 +21,76 @@ vi.mock('@monaco-editor/react', () => ({
 
 afterEach(cleanup)
 
-const reactPane = (): HTMLElement => screen.getByRole('region', { name: 'React' })
-const angularPane = (): HTMLElement => screen.getByRole('region', { name: 'Angular' })
-const panes = (): HTMLElement[] => [reactPane(), angularPane()]
 const viewingAs = (): HTMLSelectElement => screen.getByRole('combobox', { name: 'Viewing as' })
 
-/** Mount the app and wait for the Angular half, which bootstraps asynchronously, to draw a field. */
-const mounted = async (): Promise<void> => {
-  render(<App />)
-  await waitFor(
-    () => {
-      const found = within(angularPane()).queryByRole('textbox', { name: 'First name' })
-      expect(found, 'the Angular renderer never rendered a field').not.toBeNull()
-    },
-    { timeout: 10_000 },
-  )
-}
-
-/** The internal note in each pane, or `null` where that pane draws none; Angular's arrives with its new application. */
-const notes = (): Array<HTMLElement | null> => panes().map((pane) => within(pane).queryByRole('textbox', { name: 'Internal note' }))
+/** The internal note in the form, or `null` where it draws none. */
+const noteIn = (name: (typeof DRAWN_WITH)[number]): HTMLTextAreaElement | null =>
+  within(formOf(name)).queryByRole<HTMLTextAreaElement>('textbox', { name: 'Internal note' })
 
 describe('the Viewing as switch', () => {
   // The rule asks who is viewing and an engine draws the roles once a pass, so a switch that only
-  // changed what `roles()` answers would show nothing until the next keystroke, and one that reached
-  // only the React engine would leave the Angular pane drawing another person's form beside it. The
-  // page opens as nobody, so the default form is the one it always was.
-  test('opens as nobody, and shows a reviewer the internal note, required, in both renderers', async () => {
+  // changed what `roles()` answers would show nothing until the next keystroke. The page opens as
+  // nobody, so the default form is the one it always was.
+  test.each(DRAWN_WITH)('opens as nobody, and shows a reviewer the internal note, required, in the form drawn with %s', async (name) => {
     const user = userEvent.setup()
-    await mounted()
+    render(<App />)
+    await drawWith(name)
     expect(viewingAs().selectedOptions[0]?.textContent).toBe('Nobody, with no role')
-    expect(notes()).toEqual([null, null])
+    expect(noteIn(name)).toBeNull()
 
     await user.selectOptions(viewingAs(), 'A reviewer')
 
-    await waitFor(
-      () => {
-        for (const note of notes()) {
-          expect(note, 'a pane drew no internal note for a reviewer').not.toBeNull()
-          expect(note?.getAttribute('aria-required')).toBe('true')
-        }
-      },
-      { timeout: 10_000 },
-    )
+    await waitFor(() => expect(noteIn(name)?.getAttribute('aria-required')).toBe('true'), { timeout: 10_000 })
   })
 
-  // A new viewer is a new pair of engines (0261), and an engine built from nothing is an empty form:
+  // A new viewer is a new engine (0261), and an engine built from nothing is an empty form:
   // switching would throw away everything a visitor had typed to see one field appear. Switched back,
   // the note goes again, which a switch rebuilding only on the way to a reviewer would not do, and
   // what was typed in it goes with it, as the starter says: a hidden answer is cleared (A4), and a
   // switch that kept it somewhere of its own would show a reviewer what the engine had thrown away.
-  test('and switched back, hides it again, keeping what was typed elsewhere both ways and not the note', async () => {
+  test.each(DRAWN_WITH)('and switched back, hides it again, keeping what was typed elsewhere both ways and not the note: %s', async (name) => {
     const user = userEvent.setup()
-    await mounted()
-    for (const pane of panes()) await user.type(within(pane).getByRole('textbox', { name: 'First name' }), 'Ada')
+    render(<App />)
+    const first = () => within(formOf(name)).getByRole('textbox', { name: 'First name' })
+    await drawWith(name)
+    await user.type(first(), 'Ada')
 
     await user.selectOptions(viewingAs(), 'A reviewer')
-    await waitFor(() => expect(notes().every((note) => note !== null)).toBe(true), { timeout: 10_000 })
-    for (const pane of panes()) expect(within(pane).getByRole('textbox', { name: 'First name' })).toHaveProperty('value', 'Ada')
-    await user.type(within(reactPane()).getByRole('textbox', { name: 'Internal note' }), 'Check the address')
+    await waitFor(() => expect(noteIn(name)).not.toBeNull(), { timeout: 10_000 })
+    expect(first()).toHaveProperty('value', 'Ada')
+    await user.type(noteIn(name)!, 'Check the address')
 
     await user.selectOptions(viewingAs(), 'Nobody, with no role')
-    await waitFor(() => expect(notes()).toEqual([null, null]), { timeout: 10_000 })
-    for (const pane of panes()) expect(within(pane).getByRole('textbox', { name: 'First name' })).toHaveProperty('value', 'Ada')
+    await waitFor(
+      () => {
+        expect(first()).toHaveProperty('value', 'Ada')
+        expect(noteIn(name)).toBeNull()
+      },
+      { timeout: 10_000 },
+    )
 
     await user.selectOptions(viewingAs(), 'A reviewer')
-    await waitFor(() => expect(notes().map((note) => (note === null ? null : (note as HTMLTextAreaElement).value))).toEqual(['', '']), { timeout: 10_000 })
+    await waitFor(() => expect(noteIn(name)?.value).toBe(''), { timeout: 10_000 })
   })
 
-  // What a switch carries is for the pair of engines it opens, and no other. Kept for the document
+  // What a switch carries is for the engine it opens, and no other. Kept for the document
   // instead, a later rebuild for the Language switch opened the answers held at the switch over
   // what had been typed since: Ada came back where Grace had been written, and Hopper went. The
   // Language switch empties a form being filled in, as it did before there was a viewer to switch.
   test('carries nothing it opened with into a form the Language switch opens later', async () => {
     const user = userEvent.setup()
-    await mounted()
-    for (const pane of panes()) await user.type(within(pane).getByRole('textbox', { name: 'First name' }), 'Ada')
+    render(<App />)
+    const box = (label: string) => within(formOf('React')).getByRole<HTMLInputElement>('textbox', { name: label })
+    await user.type(box('First name'), 'Ada')
     await user.selectOptions(viewingAs(), 'A reviewer')
-    await waitFor(() => expect(notes().every((note) => note !== null)).toBe(true), { timeout: 10_000 })
-    for (const pane of panes()) {
-      const first = within(pane).getByRole('textbox', { name: 'First name' })
-      await user.clear(first)
-      await user.type(first, 'Grace')
-      await user.type(within(pane).getByRole('textbox', { name: 'Last name' }), 'Hopper')
-    }
+    await waitFor(() => expect(noteIn('React')).not.toBeNull(), { timeout: 10_000 })
+    await user.clear(box('First name'))
+    await user.type(box('First name'), 'Grace')
+    await user.type(box('Last name'), 'Hopper')
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de')
 
-    const names = (): string[][] =>
-      panes().map((pane) => ['Vorname', 'Nachname'].map((name) => within(pane).getByRole<HTMLInputElement>('textbox', { name }).value))
-    await waitFor(
-      () =>
-        expect(names()).toEqual([
-          ['', ''],
-          ['', ''],
-        ]),
-      { timeout: 10_000 },
-    )
+    await waitFor(() => expect(['Vorname', 'Nachname'].map((label) => box(label).value)).toEqual(['', '']), { timeout: 10_000 })
   })
 
   // As a reviewer, the rules tab says the note is required while the scenarios and the translation
@@ -124,7 +99,7 @@ describe('the Viewing as switch', () => {
   // heard with it, and in the form's language, as the rules tab beside it speaks.
   test('says beside it which panes follow it, in the form’s language', async () => {
     const user = userEvent.setup()
-    await mounted()
+    render(<App />)
     expect(computeAccessibleDescription(viewingAs())).toBe('Form, Engine and Rules follow this; scenarios and translation previews still judge with no role.')
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de')
@@ -163,7 +138,7 @@ describe('the Viewing as switch', () => {
   // they are pressed (`scripts/viewer-browser-test.mjs`); here, it is named and next in the order.
   test('is named, and next in the keyboard order after Read-only', async () => {
     const user = userEvent.setup()
-    await mounted()
+    render(<App />)
 
     screen.getByRole('checkbox', { name: 'Read-only' }).focus()
     await user.tab()

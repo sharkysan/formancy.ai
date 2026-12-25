@@ -37,6 +37,7 @@ export default [
       'scripts/seen-in-pixels.mjs',
       'scripts/control-pictures.mjs',
       'scripts/readme-admin-picture.mjs',
+      'scripts/readme-playground-picture.mjs',
     ],
     react: [
       'packages/react/**/*.{ts,tsx}',

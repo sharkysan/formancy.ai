@@ -8,14 +8,10 @@ import { besideWords } from './demo-beside-words.js'
 import { CLEAR_GLYPH, OPEN_GLYPH } from './demo-glyphs.js'
 
 /**
- * The Angular renderer, mounted beside the React one.
+ * The form as `@formancy/angular` draws it, over the engine the page has.
  *
- * This is the project's central claim made visible rather than asserted: *one*
- * engine build, two framework-native renderers, and the same document on screen
- * twice with nothing between them but a binding. Until now that claim lived
- * entirely in jsdom — `@formancy/angular` and `@formancy/builder-angular` were
- * complete, published, and mounted by no application, so parity was a test
- * result and the v0.1 goal of showing both in one screenshot was not met.
+ * This is the project's central claim made visible rather than asserted: one engine, and renderers that are each native to their
+ * framework, with nothing between the two but a binding.
  *
  * Deliberately thin. Everything about how a field looks, what ARIA it carries
  * and when it appears comes from the engine and the package; what is here is a
@@ -33,14 +29,13 @@ import { CLEAR_GLYPH, OPEN_GLYPH } from './demo-glyphs.js'
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormancyErrorSummary, FormancyForm],
-  // The same layout name the React side renders, so the two are comparable. A
-  // different one would make every difference on screen a difference of
-  // arrangement rather than of renderer.
+  // The same layout name React's form has, so the two are comparable. With another
+  // every difference on screen would be one of arrangement rather than of renderer.
   //
-  // Under the pickup point, the point the answer holds, as the React pane draws it
+  // Under the pickup point, the point the answer holds, as React's form draws it
   // (`demo-addition.tsx`, 0233): the template is handed the field's binding, which is how a host
-  // reads the field there. Beside the pickup point an Open and beside the country a Clear, as the
-  // React pane draws them (`demo-beside.tsx`, 0237), each unavailable while its field is empty, the
+  // reads the field there. Beside the pickup point an Open and beside the country a Clear, as
+  // React's form draws them (`demo-beside.tsx`, 0237), each unavailable while its field is empty, the
   // Clear also while a rule disables the country, and each named in the form's language.
   template: `
     <formancy-error-summary />

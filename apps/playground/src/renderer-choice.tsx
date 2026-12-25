@@ -1,19 +1,28 @@
 import type { ReactElement } from 'react'
-import { SECOND_RENDERERS } from './second-renderers.js'
-import type { SecondRenderer } from './second-renderers.js'
+import { RENDERERS } from './renderers.js'
+import type { Renderer } from './renderers.js'
+
+/** The name of the form on the page, which is the button that is pressed: English as the page is, whatever language the form is in. */
+export const nameOf = ({ name }: Renderer): string => `drawn-with-${name}`
 
 /**
- * Which renderer draws the second form: over both forms, where somebody finds it, and at the form itself.
- *
- * Under React's form alone it stood four thousand pixels down the page on any screen the two do not fit on side by side, and nobody
- * who came to see Vue saw that word.
+ * What draws the form, in the pane's heading as the editor's modes are in theirs. The heading does not scroll, so somebody in the
+ * middle of a long form can change it there and compare that very question.
  */
-export function RendererChoice({ label, chosen, onChoose }: { label: string; chosen: SecondRenderer; onChoose: (next: SecondRenderer) => void }): ReactElement {
+export function RendererChoice({ chosen, onChoose }: { chosen: Renderer; onChoose: (next: Renderer) => void }): ReactElement {
   return (
-    <span className="renderer-choice" role="group" aria-label={label}>
-      <span aria-hidden="true">{label}</span>
-      {SECOND_RENDERERS.map((renderer) => (
-        <button key={renderer.name} type="button" className="mode" aria-pressed={renderer === chosen} onClick={() => onChoose(renderer)}>
+    <span className="renderer-choice" role="group" aria-label="Drawn with">
+      {RENDERERS.map((renderer) => (
+        <button
+          key={renderer.name}
+          id={nameOf(renderer)}
+          type="button"
+          className="mode"
+          aria-pressed={renderer === chosen}
+          onClick={() => {
+            if (renderer !== chosen) onChoose(renderer)
+          }}
+        >
           {renderer.name}
         </button>
       ))}

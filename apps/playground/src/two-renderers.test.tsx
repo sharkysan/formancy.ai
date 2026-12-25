@@ -4,27 +4,22 @@ import { userEvent } from '@testing-library/user-event'
 import { computeAccessibleName } from 'dom-accessibility-api'
 import { FORM_WORDS, FORM_WORDS_DE, FORM_WORDS_FR } from '@formancy/core/words'
 import { App } from './app.js'
+import { DRAWN_WITH, choiceOf, drawWith, formOf } from './testing/drawn-with.js'
 
 /**
- * One schema, two renderers side by side, on one page.
+ * One schema and one engine, drawn by whichever renderer somebody chooses.
  *
  * This is the project's founding claim — a headless engine that is genuinely
- * framework-neutral — and until now it was demonstrated nowhere. Both Angular
- * packages were complete, published and mounted by no application, so parity
- * was a test result in two jsdom suites that never saw each other.
- *
- * The danger with a demo like this is that it looks right while being inert.
- * A bootstrap that throws, a plugin that stops transforming, a provider that
- * goes missing — every one of those leaves the React half rendering perfectly
- * and the other half empty, and nothing in the rest of this suite would notice,
- * because every query in it is scoped to the React region. So the assertions
- * here are specifically that the OTHER region contains a form, that it
- * contains the same fields by role and accessible name, and that its logic runs:
- * once drawn by Angular, and once by Vue, which a visitor asks for.
+ * framework-neutral — and the danger with a demo of it is that it looks right while
+ * being inert. A bootstrap that throws, a plugin that stops transforming, a provider
+ * that goes missing — every one of those leaves React's form drawn perfectly and
+ * another empty, and nothing in the rest of this suite would notice, because it never
+ * leaves React's. So the assertions here are that EACH of them draws a form, that it
+ * contains the same fields by role and accessible name, and that its logic runs.
  *
  * Queried by role and accessible name only, which is the conformance rule
  * ([0034](../../../docs/decisions/0034-accessible-name-only.md)) and also the
- * only way to compare two renderers at all: the markup is deliberately each
+ * only way to compare renderers at all: the markup is deliberately each
  * package's own, so anything structural would be comparing the wrong thing.
  */
 // A mock that carries an edit to the page, as the builders' suite's does: a person adds a rule in the
@@ -38,40 +33,35 @@ vi.mock('@monaco-editor/react', () => ({
 
 afterEach(cleanup)
 
-describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
-  const reactPane = (): HTMLElement => screen.getByRole('region', { name: 'React' })
-  const secondPane = (): HTMLElement => screen.getByRole('region', { name: second })
+/** The accessible name of every visible control in the form, sorted. */
+const named = (form: HTMLElement): string[] =>
+  (['textbox', 'checkbox', 'combobox', 'spinbutton'] as const)
+    .flatMap((role) =>
+      within(form)
+        .queryAllByRole(role)
+        .map((control) => computeAccessibleName(control)),
+    )
+    .filter((name) => name !== '')
+    .sort()
 
-  /**
-   * Mount the app, ask for the renderer beside React's, and wait for its half to arrive.
-   *
-   * Angular bootstraps asynchronously and Vue is fetched when it is asked for, so there is a moment where the page has
-   * one form. Waited for by the thing that proves it mounted rather than by a timer.
-   */
+describe.each(DRAWN_WITH)('the form drawn with %s', (name) => {
+  /** The form as it is now: another element once it is opened again. */
+  const form = (): HTMLElement => formOf(name)
+
   const mounted = async (): Promise<void> => {
     render(<App />)
-    fireEvent.click(within(screen.getByRole('group', { name: 'Second form, drawn with' })).getByRole('button', { name: second }))
-    await waitFor(
-      () => {
-        const found = within(secondPane()).queryByRole('textbox', { name: 'First name' })
-        expect(found, `the ${second} renderer never rendered a field`).not.toBeNull()
-        // Angular's form is there at first, and stands under the other's name for a moment.
-        expect(document.querySelector('formancy-playground-angular') !== null).toBe(second === 'Angular')
-      },
-      { timeout: 10_000 },
-    )
+    await drawWith(name)
   }
 
-  describe('the same document under both renderers', () => {
-    test('the other half renders a real form, not an empty box', async () => {
+  describe('the same document as under the others', () => {
+    test('is a real form, not an empty box', async () => {
       await mounted()
 
       // The bootstrap reports its own failure in the pane, so a broken one shows
-      // up as this alert rather than as a mystery. Asserted absent, because the
-      // waitFor above would otherwise be the only thing standing between a failed
-      // bootstrap and a green suite.
-      expect(within(secondPane()).queryByRole('alert')).toBeNull()
-      expect(within(secondPane()).getByRole('textbox', { name: 'First name' })).toBeTruthy()
+      // up as this alert rather than as a mystery.
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(within(form()).getByRole('textbox', { name: 'First name' })).toBeTruthy()
+      expect(choiceOf(name).getAttribute('aria-pressed')).toBe('true')
     })
 
     test('and offers the same fields as React, by role and accessible name', async () => {
@@ -82,24 +72,11 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
        * exactly the right granularity, because the markup underneath is each
        * package's own on purpose.
        */
-      await mounted()
+      render(<App />)
+      const react = named(await drawWith('React'))
+      const other = named(await drawWith(name))
 
-      const CONTROL_ROLES = ['textbox', 'checkbox', 'combobox', 'spinbutton'] as const
-
-      /** The accessible name of every visible control in one pane, sorted. */
-      const named = (pane: HTMLElement): string[] =>
-        CONTROL_ROLES.flatMap((role) =>
-          within(pane)
-            .queryAllByRole(role)
-            .map((control) => computeAccessibleName(control)),
-        )
-          .filter((name) => name !== '')
-          .sort()
-
-      const react = named(reactPane())
-      const other = named(secondPane())
-
-      // Not vacuous: the demo is the form with every field type in it, so a pane
+      // Not vacuous: the demo is the form with every field type in it, so a form
       // offering three controls has not rendered.
       expect(react.length).toBeGreaterThan(3)
       /*
@@ -119,61 +96,36 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
        * The assertion that a bootstrap check cannot make. A renderer can mount,
        * paint every field and still be bound to nothing — the engine arrives
        * through the framework's own injection, and a missing provider throws where this
-       * suite would see an empty pane rather than an error.
+       * suite would see an empty sheet rather than an error.
        *
        * So: a conditional field. `canton` is hidden until `country` is CH, by a
-       * rule in the shared document, evaluated by the shared engine. If the
-       * other pane responds to typing, the engine is wired.
+       * rule in the document, evaluated by the engine. If the form responds
+       * to typing, the engine is wired.
        */
       await mounted()
 
-      const other = within(secondPane())
-      expect(other.queryByRole('textbox', { name: 'Canton' })).toBeNull()
+      expect(within(form()).queryByRole('textbox', { name: 'Canton' })).toBeNull()
 
-      await userEvent.selectOptions(other.getByRole('combobox', { name: 'Country' }), 'CH')
+      await userEvent.selectOptions(within(form()).getByRole('combobox', { name: 'Country' }), 'CH')
 
       await waitFor(() => {
-        expect(other.queryByRole('textbox', { name: 'Canton' })).not.toBeNull()
+        expect(within(form()).queryByRole('textbox', { name: 'Canton' })).not.toBeNull()
       })
-    })
-
-    test('and the two do not share element ids, which would break both of them', async () => {
-      /*
-       * Measured before it was fixed: two engines over one schema mint identical
-       * ids, because they are derived from the form id. Each renderer is correct
-       * about its own tree, so neither can see the collision.
-       *
-       * And the consequence is worse than "two elements share an id". Measured by
-       * giving both engines the same form id and running this file: every one of
-       * the four cases fails, because `label[for]` resolves to the FIRST matching
-       * control in the document — so the second renderer's fields lose their
-       * accessible names entirely and are unreachable by name, not merely
-       * duplicated.
-       *
-       * Asserted across the whole page rather than per pane, which is the only
-       * place the collision exists.
-       */
-      await mounted()
-
-      const ids = [...document.querySelectorAll('[id]')].map((element) => element.id)
-      const duplicated = ids.filter((id, at) => ids.indexOf(id) !== at)
-
-      expect([...new Set(duplicated)]).toEqual([])
     })
   })
 
   describe('the Language switch', () => {
-    test('changes both renderers’ own words, not only the form’s', async () => {
+    test('changes the renderer’s own words, not only the form’s', async () => {
       /*
-       * The switch rebuilt both engines in the chosen locale and the questions followed;
-       * the Submit button under them stayed English in both panes, because the renderers'
-       * own words were literals (0171). Read off the shipped catalogues rather than through
-       * the function the renderers ask, which could be wrong for both in the same way. The
-       * playground checks the answers before sending (0204), so the button is that one.
+       * The switch rebuilt the engine in the chosen locale and the questions followed;
+       * the Submit button under them stayed English, because the renderers' own words were
+       * literals (0171). Read off the shipped catalogues rather than through the function the
+       * renderers ask, which could be wrong for all in the same way. The playground checks the
+       * answers before sending (0204), so the button is that one.
        */
       const user = userEvent.setup()
       await mounted()
-      const end = (pane: HTMLElement, name: string) => within(pane).queryByRole('button', { name })
+      const end = (words: string) => within(form()).queryByRole('button', { name: words })
 
       for (const [locale, words] of [
         ['de', FORM_WORDS_DE],
@@ -181,15 +133,8 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
       ] as const) {
         await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), locale)
 
-        await waitFor(
-          () => {
-            expect(end(reactPane(), words['review.open']), `React in ${locale}`).not.toBeNull()
-            expect(end(secondPane(), words['review.open']), `${second} in ${locale}`).not.toBeNull()
-          },
-          { timeout: 10_000 },
-        )
-        expect(end(reactPane(), FORM_WORDS['review.open'])).toBeNull()
-        expect(end(secondPane(), FORM_WORDS['review.open'])).toBeNull()
+        await waitFor(() => expect(end(words['review.open']), locale).not.toBeNull(), { timeout: 10_000 })
+        expect(end(FORM_WORDS['review.open'])).toBeNull()
       }
     })
   })
@@ -197,20 +142,18 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
   describe('what the playground, as a host, draws under a field', () => {
     // Under the pickup point, the point the answer holds, by name and code (0233): in the field's
     // own wrapper, in each renderer, and empty until a point is chosen, which a theme gives no room.
-    test('is the chosen pickup point, under that field, in both renderers', async () => {
+    test('is the chosen pickup point, under that field', async () => {
       await mounted()
       const user = userEvent.setup()
 
-      for (const pane of [reactPane(), secondPane()]) {
-        const box = within(pane).getByRole('combobox', { name: 'Where to collect it' })
-        const addition = () => box.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]')
-        expect(addition()?.textContent?.trim() ?? '').toBe('')
+      const box = within(form()).getByRole('combobox', { name: 'Where to collect it' })
+      const addition = () => box.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]')
+      expect(addition()?.textContent?.trim() ?? '').toBe('')
 
-        await user.type(box, 'Bern')
-        await user.click(await within(pane).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
+      await user.type(box, 'Bern')
+      await user.click(await within(form()).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
 
-        await waitFor(() => expect(addition()?.textContent).toContain('Bern Bahnhof · p3'))
-      }
+      await waitFor(() => expect(addition()?.textContent).toContain('Bern Bahnhof · p3'))
     })
   })
 
@@ -218,46 +161,42 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
     // *Where to collect it* reads *Area to collect it in* (0252), and the demo's source narrows by
     // it. Without `optionsReads` in the starter the source is told no area and offers Bern beside
     // Genève; without the renderer telling it, the same. Either is the documented-but-inert demo.
-    test('offers only the points in the area chosen, in both renderers', async () => {
+    test('offers only the points in the area chosen', async () => {
       await mounted()
       const user = userEvent.setup()
 
-      for (const pane of [reactPane(), secondPane()]) {
-        await user.selectOptions(within(pane).getByRole('combobox', { name: 'Area to collect it in' }), 'French-speaking Switzerland')
-        await user.type(within(pane).getByRole('combobox', { name: 'Where to collect it' }), 'e')
+      await user.selectOptions(within(form()).getByRole('combobox', { name: 'Area to collect it in' }), 'French-speaking Switzerland')
+      await user.type(within(form()).getByRole('combobox', { name: 'Where to collect it' }), 'e')
 
-        await waitFor(
-          () => {
-            expect(within(pane).getByRole('option', { name: 'Genève Cornavin' })).toBeTruthy()
-            expect(within(pane).getByRole('option', { name: 'Lausanne Flon' })).toBeTruthy()
-            expect(within(pane).queryByRole('option', { name: 'Bern Bahnhof' })).toBeNull()
-          },
-          { timeout: 3_000 },
-        )
-      }
+      await waitFor(
+        () => {
+          expect(within(form()).getByRole('option', { name: 'Genève Cornavin' })).toBeTruthy()
+          expect(within(form()).getByRole('option', { name: 'Lausanne Flon' })).toBeTruthy()
+          expect(within(form()).queryByRole('option', { name: 'Bern Bahnhof' })).toBeNull()
+        },
+        { timeout: 3_000 },
+      )
     })
 
-    test('empties the point chosen when the area changes, in both renderers', async () => {
+    test('empties the point chosen when the area changes', async () => {
       // A point chosen in the German-speaking area stayed chosen under the French-speaking one, a
       // point the list no longer offered (0253). Without the clearing in the engine, either box
       // keeps Bern Bahnhof and the line under it keeps naming it.
       await mounted()
       const user = userEvent.setup()
 
-      for (const pane of [reactPane(), secondPane()]) {
-        const area = within(pane).getByRole('combobox', { name: 'Area to collect it in' })
-        const box = within(pane).getByRole<HTMLInputElement>('combobox', { name: 'Where to collect it' })
-        const addition = () => box.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]')
-        await user.selectOptions(area, 'German-speaking Switzerland')
-        await user.type(box, 'Bern')
-        await user.click(await within(pane).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
-        await waitFor(() => expect(addition()?.textContent).toContain('Bern Bahnhof · p3'))
+      const area = within(form()).getByRole('combobox', { name: 'Area to collect it in' })
+      const box = within(form()).getByRole<HTMLInputElement>('combobox', { name: 'Where to collect it' })
+      const addition = () => box.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]')
+      await user.selectOptions(area, 'German-speaking Switzerland')
+      await user.type(box, 'Bern')
+      await user.click(await within(form()).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
+      await waitFor(() => expect(addition()?.textContent).toContain('Bern Bahnhof · p3'))
 
-        await user.selectOptions(area, 'French-speaking Switzerland')
+      await user.selectOptions(area, 'French-speaking Switzerland')
 
-        await waitFor(() => expect(addition()?.textContent?.trim() ?? '').toBe(''))
-        expect(box.value).toBe('')
-      }
+      await waitFor(() => expect(addition()?.textContent?.trim() ?? '').toBe(''))
+      expect(box.value).toBe('')
     })
   })
 
@@ -282,50 +221,44 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
     // and seen nowhere; a row around something other than the box, or a button outside it, is the
     // place a theme cannot join to the box. And each button is unavailable while its field is empty,
     // not missing, so the box keeps its width when an answer is picked.
-    test('is a button joined to the pickup point’s box and to the country’s, in both renderers', async () => {
+    test('is a button joined to the pickup point’s box and to the country’s', async () => {
       await mounted()
       const user = userEvent.setup()
 
-      for (const pane of [reactPane(), secondPane()]) {
-        const where = pane === reactPane() ? 'React' : second
-        const point = within(pane).getByRole('combobox', { name: 'Where to collect it' })
-        const country = within(pane).getByRole('combobox', { name: 'Country' })
+      const point = within(form()).getByRole('combobox', { name: 'Where to collect it' })
+      const country = within(form()).getByRole('combobox', { name: 'Country' })
 
-        const open = within(pane).getByRole('button', { name: 'Open the pickup point' })
-        const clear = within(pane).getByRole('button', { name: 'Clear the country' })
-        expect(parts(rowHolding(open)), `${where}: the pickup point's row`).toEqual(['typeahead-anchor', 'field-beside'])
-        expect(rowHolding(open)?.firstElementChild, `${where}: the pickup point's box`).toBe(point.closest('[data-formancy-part="typeahead-anchor"]'))
-        expect(parts(rowHolding(clear)), `${where}: the country's row`).toEqual(['SELECT', 'field-beside'])
-        expect(rowHolding(clear)?.firstElementChild, `${where}: the country's box`).toBe(country)
-        expect([open.getAttribute('aria-disabled'), clear.getAttribute('aria-disabled')], `${where}: both while empty`).toEqual(['true', 'true'])
+      const open = within(form()).getByRole('button', { name: 'Open the pickup point' })
+      const clear = within(form()).getByRole('button', { name: 'Clear the country' })
+      expect(parts(rowHolding(open)), 'the pickup point’s row').toEqual(['typeahead-anchor', 'field-beside'])
+      expect(rowHolding(open)?.firstElementChild, 'the pickup point’s box').toBe(point.closest('[data-formancy-part="typeahead-anchor"]'))
+      expect(parts(rowHolding(clear)), 'the country’s row').toEqual(['SELECT', 'field-beside'])
+      expect(rowHolding(clear)?.firstElementChild, 'the country’s box').toBe(country)
+      expect([open.getAttribute('aria-disabled'), clear.getAttribute('aria-disabled')], 'both while empty').toEqual(['true', 'true'])
 
-        await user.type(point, 'Bern')
-        await user.click(await within(pane).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
-        const opened = await within(pane).findByRole('button', { name: 'Open Bern Bahnhof' })
-        expect(opened, `${where}: the same button, named for the point`).toBe(open)
-        expect(opened.hasAttribute('aria-disabled'), `${where}: available once a point is chosen`).toBe(false)
-      }
+      await user.type(point, 'Bern')
+      await user.click(await within(form()).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
+      const opened = await within(form()).findByRole('button', { name: 'Open Bern Bahnhof' })
+      expect(opened, 'the same button, named for the point').toBe(open)
+      expect(opened.hasAttribute('aria-disabled'), 'available once a point is chosen').toBe(false)
     })
 
     // A host names its own buttons, and names them in the form's language: a button still called
     // "Clear the country" beside a box labelled "Land" is a form half translated, which a host that
-    // copied the playground would ship. So, switched to German, both panes name both buttons in
+    // copied the playground would ship. So, switched to German, both buttons are named in
     // German, the Open by the point it opens once one is chosen.
-    test('names each button in the form’s language, in both renderers', async () => {
+    test('names each button in the form’s language', async () => {
       await mounted()
       const user = userEvent.setup()
       await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de')
 
-      for (const pane of [reactPane, secondPane]) {
-        const where = pane === reactPane ? 'React' : second
-        const point = await within(pane()).findByRole('combobox', { name: 'Wo abholen' }, { timeout: 10_000 })
-        expect(within(pane()).queryByRole('button', { name: 'Abholort öffnen' }), `${where}: the Open while no point is chosen`).not.toBeNull()
-        expect(within(pane()).queryByRole('button', { name: 'Land löschen' }), `${where}: the Clear`).not.toBeNull()
+      const point = await within(form()).findByRole('combobox', { name: 'Wo abholen' }, { timeout: 10_000 })
+      expect(within(form()).queryByRole('button', { name: 'Abholort öffnen' }), 'the Open while no point is chosen').not.toBeNull()
+      expect(within(form()).queryByRole('button', { name: 'Land löschen' }), 'the Clear').not.toBeNull()
 
-        await user.type(point, 'Bern')
-        await user.click(await within(pane()).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
-        expect(await within(pane()).findByRole('button', { name: 'Bern Bahnhof öffnen' }), `${where}: the Open once one is`).toBeTruthy()
-      }
+      await user.type(point, 'Bern')
+      await user.click(await within(form()).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
+      expect(await within(form()).findByRole('button', { name: 'Bern Bahnhof öffnen' }), 'the Open once one is').toBeTruthy()
     })
 
     // A button that did nothing once its field held an answer only looks like one: the Open moves the
@@ -333,33 +266,30 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
     // and the Clear takes the answer away, which the engine hears. And the Clear keeps the keyboard
     // as the field empties: a button that left the keyboard's order as it became unavailable would
     // drop the keyboard to the page.
-    test('does what it says once its field holds an answer, and keeps the keyboard, in both renderers', async () => {
+    test('does what it says once its field holds an answer, and keeps the keyboard', async () => {
       await mounted()
       const user = userEvent.setup()
 
-      for (const pane of [reactPane(), secondPane()]) {
-        const where = pane === reactPane() ? 'React' : second
-        const point = within(pane).getByRole('combobox', { name: 'Where to collect it' })
-        const country = within(pane).getByRole<HTMLSelectElement>('combobox', { name: 'Country' })
+      const point = within(form()).getByRole('combobox', { name: 'Where to collect it' })
+      const country = within(form()).getByRole<HTMLSelectElement>('combobox', { name: 'Country' })
 
-        await user.type(point, 'Bern')
-        await user.click(await within(pane).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
-        await user.click(await within(pane).findByRole('button', { name: 'Open Bern Bahnhof' }))
-        await waitFor(() => expect(document.activeElement?.textContent, `${where}: the Open moves the keyboard to the point`).toBe('Bern Bahnhof · p3'))
-        expect(document.activeElement?.closest('[data-formancy-part="field-addition"]'), `${where}: under the field`).toBe(
-          point.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]'),
-        )
+      await user.type(point, 'Bern')
+      await user.click(await within(form()).findByRole('option', { name: 'Bern Bahnhof' }, { timeout: 3_000 }))
+      await user.click(await within(form()).findByRole('button', { name: 'Open Bern Bahnhof' }))
+      await waitFor(() => expect(document.activeElement?.textContent, 'the Open moves the keyboard to the point').toBe('Bern Bahnhof · p3'))
+      expect(document.activeElement?.closest('[data-formancy-part="field-addition"]'), 'under the field').toBe(
+        point.closest('[data-formancy-part="field"]')?.querySelector('[data-formancy-part="field-addition"]'),
+      )
 
-        const clear = within(pane).getByRole('button', { name: 'Clear the country' })
-        await user.selectOptions(country, 'CH')
-        await waitFor(() => expect(clear.hasAttribute('aria-disabled'), `${where}: available once a country is chosen`).toBe(false))
-        expect(within(pane).queryByRole('textbox', { name: 'Canton' })).not.toBeNull()
-        await user.click(clear)
-        await waitFor(() => expect(country.value, `${where}: the Clear empties the country`).toBe(''))
-        await waitFor(() => expect(within(pane).queryByRole('textbox', { name: 'Canton' }), `${where}: and the engine heard it`).toBeNull())
-        expect(clear.getAttribute('aria-disabled'), `${where}: unavailable again`).toBe('true')
-        expect(document.activeElement, `${where}: the keyboard stays on the Clear`).toBe(clear)
-      }
+      const clear = within(form()).getByRole('button', { name: 'Clear the country' })
+      await user.selectOptions(country, 'CH')
+      await waitFor(() => expect(clear.hasAttribute('aria-disabled'), 'available once a country is chosen').toBe(false))
+      expect(within(form()).queryByRole('textbox', { name: 'Canton' })).not.toBeNull()
+      await user.click(clear)
+      await waitFor(() => expect(country.value, 'the Clear empties the country').toBe(''))
+      await waitFor(() => expect(within(form()).queryByRole('textbox', { name: 'Canton' }), 'and the engine heard it').toBeNull())
+      expect(clear.getAttribute('aria-disabled'), 'unavailable again').toBe('true')
+      expect(document.activeElement, 'the keyboard stays on the Clear').toBe(clear)
     })
 
     // The row is no fieldset, so a rule that disables the country leaves the Clear beside it
@@ -369,7 +299,7 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
     // with a rule a person can add in the Schema view, the Clear is available while the country
     // holds an answer and is enabled, unavailable once the rule disables it, and a press then
     // leaves the answer as it was.
-    test('is unavailable beside a field a rule disables, and a press leaves its answer, in both renderers', async () => {
+    test('is unavailable beside a field a rule disables, and a press leaves its answer', async () => {
       await mounted()
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'Schema' }))
@@ -381,123 +311,111 @@ describe.each(['Angular', 'Vue'])('React and, beside it, %s', (second) => {
       schema.logic.rules.push({ target: 'country', kind: 'disabled', cel: 'firstName == "Locked"' })
       fireEvent.change(editor, { target: { value: JSON.stringify(schema, null, 2) } })
 
-      for (const pane of [reactPane, secondPane]) {
-        const where = pane === reactPane ? 'React' : second
-        const country = () => within(pane()).getByRole<HTMLSelectElement>('combobox', { name: 'Country' })
-        const clear = () => within(pane()).getByRole('button', { name: 'Clear the country' })
-        // The edited form starts in Switzerland, which tells the pane drawn from it from the one before.
-        await waitFor(() => expect(country().value, `${where}: the edited form never arrived`).toBe('CH'), { timeout: 10_000 })
-        expect(clear().hasAttribute('aria-disabled'), `${where}: available while the country is enabled`).toBe(false)
+      const country = () => within(form()).getByRole<HTMLSelectElement>('combobox', { name: 'Country' })
+      const clear = () => within(form()).getByRole('button', { name: 'Clear the country' })
+      // The edited form starts in Switzerland, which tells the pane drawn from it from the one before.
+      await waitFor(() => expect(country().value, 'the edited form never arrived').toBe('CH'), { timeout: 10_000 })
+      expect(clear().hasAttribute('aria-disabled'), 'available while the country is enabled').toBe(false)
 
-        await user.type(within(pane()).getByRole('textbox', { name: 'First name' }), 'Locked')
-        await waitFor(() => expect(country().disabled, `${where}: the rule disables the country`).toBe(true))
-        expect(clear().getAttribute('aria-disabled'), `${where}: unavailable beside a disabled country`).toBe('true')
-        await user.click(clear())
-        expect(country().value, `${where}: a press leaves the answer`).toBe('CH')
-        expect(within(pane()).queryByRole('textbox', { name: 'Canton' }), `${where}: and the engine heard nothing`).not.toBeNull()
-      }
+      await user.type(within(form()).getByRole('textbox', { name: 'First name' }), 'Locked')
+      await waitFor(() => expect(country().disabled, 'the rule disables the country').toBe(true))
+      expect(clear().getAttribute('aria-disabled'), 'unavailable beside a disabled country').toBe('true')
+      await user.click(clear())
+      expect(country().value, 'a press leaves the answer').toBe('CH')
+      expect(within(form()).queryByRole('textbox', { name: 'Canton' }), 'and the engine heard nothing').not.toBeNull()
     })
   })
 })
 
-describe('going from Angular to Vue', () => {
-  test('keeps the answers, since both draw one engine, and leaves one form behind', async () => {
-    // A second engine for Vue would show an empty form where the visitor had typed, which says the opposite of what the
-    // pane is for. And an application nobody took down would go on drawing under the new one.
+describe('going from one renderer to another', () => {
+  const box = (form: HTMLElement, name = 'First name') => within(form).getByRole<HTMLInputElement>('textbox', { name })
+
+  test('keeps the answers and what is wrong with them, since all three draw one engine, and leaves one form behind', async () => {
+    // An engine for each would show an empty form where somebody had typed, which says the opposite of what the page is for. And an
+    // application nobody took down would go on drawing under the new one.
     render(<App />)
-    const other = (name: string) => screen.getByRole('region', { name })
-    await waitFor(() => expect(within(other('Angular')).queryByRole('textbox', { name: 'First name' })).not.toBeNull(), { timeout: 10_000 })
-    await userEvent.type(within(other('Angular')).getByRole('textbox', { name: 'First name' }), 'Ada')
-
-    await userEvent.click(within(other('Angular')).getByRole('button', { name: 'Vue' }))
-    await waitFor(
-      () => {
-        // Angular's form stands under Vue's name until it is taken down.
-        expect(document.querySelector('formancy-playground-angular')).toBeNull()
-        expect(within(other('Vue')).queryByRole('textbox', { name: 'First name' })).not.toBeNull()
-      },
-      { timeout: 10_000 },
-    )
-
-    expect(within(other('Vue')).getByRole<HTMLInputElement>('textbox', { name: 'First name' }).value).toBe('Ada')
-    expect(within(other('Vue')).getAllByRole('textbox', { name: 'First name' })).toHaveLength(1)
-    // Pressed in both places it can be chosen in, over the forms and at the form.
-    for (const button of screen.getAllByRole('button', { name: 'Vue' })) expect(button.getAttribute('aria-pressed')).toBe('true')
-  })
-})
-
-describe('finding the second form', () => {
-  const byVue = () => screen.findByRole('region', { name: 'Vue' })
-  const heading = async () => within(await byVue()).getByRole('heading', { name: 'Vue' })
-  /** Where the page has put the heading, as jsdom lays nothing out: 4,000 pixels down, or beside React's form. */
-  const at = (top: number) =>
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return new DOMRect(0, this.tagName === 'H3' ? top : 0, 100, this.classList.contains('body') ? 700 : 30)
+    const user = userEvent.setup()
+    await user.type(box(formOf('React')), 'Ada')
+    await user.click(within(formOf('React')).getByRole('button', { name: /check your answers/i }))
+    const missing = await waitFor(() => {
+      const last = box(formOf('React'), 'Last name')
+      expect(last.getAttribute('aria-invalid')).toBe('true')
+      return last
     })
-  afterEach(() => {
-    vi.restoreAllMocks()
-    window.history.replaceState(null, '', '/')
-  })
+    expect(missing.value).toBe('')
 
-  test('is one press over both forms, which brings somebody to it where it is out of sight', async () => {
-    // It stood under React's form, eight swipes down on a phone, and the word Vue nowhere before it.
-    at(3_900)
-    render(<App />)
-    await userEvent.click(within(screen.getByRole('group', { name: 'Second form, drawn with' })).getByRole('button', { name: 'Vue' }))
-    expect(document.activeElement).toBe(await heading())
-  })
-
-  test('and leaves the keyboard at the button where the two stand side by side', async () => {
-    at(200)
-    render(<App />)
-    const button = within(screen.getByRole('group', { name: 'Second form, drawn with' })).getByRole('button', { name: 'Vue' })
-    await userEvent.click(button)
-    await byVue()
-    expect(document.activeElement).toBe(button)
-  })
-
-  test('or an address, which is how the documentation shows it', async () => {
-    at(3_900)
-    window.history.replaceState(null, '', '/?with=vue')
-    render(<App />)
-    await waitFor(async () => expect(document.activeElement).toBe(await heading()))
-  })
-})
-
-describe('what a visitor sees of either form', () => {
-  const pane = (name: string) => within(screen.getByRole('region', { name }))
-  const ready = async (name: string) => {
-    render(<App />)
-    if (name === 'Vue') fireEvent.click(pane('Angular').getByRole('button', { name: 'Vue' }))
-    await waitFor(() => expect(within(screen.getByRole('region', { name })).queryByRole('textbox', { name: 'First name' })).not.toBeNull(), { timeout: 10_000 })
-  }
-
-  test.each(['React', 'Angular', 'Vue'])('is in the Engine pane, for the form of %s they are in', async (name) => {
-    // It followed React's alone. Whoever typed into another form saw nothing move, in the pane that is there to show it.
-    await ready(name)
-    await userEvent.type(pane(name).getByRole('textbox', { name: 'First name' }), 'Ada')
-    const engine = screen.getByRole('region', { name: 'Engine' })
-    expect(within(engine).getByText(new RegExp(`^Of ${name}’s form`))).toBeTruthy()
-    expect(engine.querySelector('pre')?.textContent).toContain('"Ada"')
-  })
-
-  test.each(['Angular', 'Vue'])('is the same order of a shuffled question under React and under %s', async (name) => {
-    // Each engine drew its own, so the two forms differed just where somebody compares them.
-    await ready(name)
-    const order = (of: string) =>
-      within(pane(of).getByRole('group', { name: /Add to your order/ }))
-        .getAllByRole('checkbox')
-        .map((box) => computeAccessibleName(box))
-    expect(order(name)).toEqual(order('React'))
-    expect(order(name).length).toBeGreaterThan(1)
-  })
-
-  test.each(['React', 'Angular', 'Vue'])('is the list of what is wrong, in the form of %s, though another form has one', async (name) => {
-    await ready(name)
-    for (const of of ['React', name]) {
-      await userEvent.click(pane(of).getByRole('button', { name: /check your answers/i }))
-      await waitFor(() => expect(document.activeElement?.getAttribute('data-formancy-part')).toBe('error-summary'))
-      expect(screen.getByRole('region', { name: of }).contains(document.activeElement)).toBe(true)
+    for (const name of ['Angular', 'Vue', 'React', 'Vue', 'Angular', 'React'] as const) {
+      const form = await drawWith(name)
+      expect(box(form).value, name).toBe('Ada')
+      expect(box(form, 'Last name').getAttribute('aria-invalid'), name).toBe('true')
+      expect(document.querySelectorAll('.sheet'), name).toHaveLength(1)
+      expect(screen.getAllByRole('textbox', { name: 'First name' }), name).toHaveLength(1)
+      expect(document.querySelector('formancy-playground-angular') !== null, name).toBe(name === 'Angular')
     }
+  })
+
+  test('keeps the options of a shuffled question where they stand', async () => {
+    render(<App />)
+    const order = (form: HTMLElement) =>
+      within(within(form).getByRole('group', { name: /Add to your order/ }))
+        .getAllByRole('checkbox')
+        .map((option) => computeAccessibleName(option))
+    const first = order(await drawWith('React'))
+    expect(first.length).toBeGreaterThan(1)
+    for (const name of ['Angular', 'Vue'] as const) expect(order(await drawWith(name)), name).toEqual(first)
+  })
+
+  test('leaves the keyboard on the button that was pressed', async () => {
+    // Whoever compares goes back and forth, and a button that is drawn anew with each form drops the keyboard to the page.
+    render(<App />)
+    await userEvent.click(choiceOf('Vue'))
+    await waitFor(() => expect(within(formOf('Vue')).queryByLabelText('First name')).not.toBeNull(), { timeout: 10_000 })
+    expect(document.activeElement).toBe(choiceOf('Vue'))
+  })
+})
+
+describe('the address', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  test.each([
+    ['?with=vue', 'Vue'],
+    ['?with=angular', 'Angular'],
+    ['?with=react', 'React'],
+    ['?with=something', 'React'],
+    ['', 'React'],
+  ] as const)('says what the page opens with, which is how the documentation shows it: "%s"', async (search, name) => {
+    window.history.replaceState(null, '', `/${search}`)
+    render(<App />)
+    await waitFor(() => expect(within(formOf(name)).queryByLabelText('First name')).not.toBeNull(), { timeout: 10_000 })
+    for (const other of DRAWN_WITH) expect(choiceOf(other).getAttribute('aria-pressed'), other).toBe(String(other === name))
+  })
+})
+
+describe('what a visitor sees of the form', () => {
+  test.each(DRAWN_WITH)('is in the Engine pane, drawn with %s', async (name) => {
+    render(<App />)
+    await userEvent.type(within(await drawWith(name)).getByRole('textbox', { name: 'First name' }), 'Ada')
+    expect(screen.getByRole('region', { name: 'Engine' }).querySelector('pre')?.textContent).toContain('"Ada"')
+  })
+
+  test.each(DRAWN_WITH)('is what a server would be handed, once it is sent, drawn with %s', async (name) => {
+    // There is no server on this page. A renderer that was not told whom to tell sent a form, and nothing one could see happened.
+    render(<App />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Schema' }))
+    const document_ = { specVersion: '1', id: 'one', title: 'One', model: { fields: [{ key: 'town', type: 'text', label: 'Town' }] } }
+    fireEvent.change(screen.getByRole('textbox', { name: 'Schema' }), { target: { value: JSON.stringify(document_) } })
+    const form = within(await drawWith(name, 'Town'))
+    await user.type(form.getByRole('textbox', { name: 'Town' }), 'Bern')
+    await user.click(form.getByRole('button', { name: /check your answers/i }))
+    await user.click(await form.findByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(screen.getByText(/A server would be handed this/).parentElement?.textContent).toContain('"town": "Bern"'))
+  })
+
+  test.each(DRAWN_WITH)('is the list of what is wrong, drawn with %s', async (name) => {
+    render(<App />)
+    await userEvent.click(within(await drawWith(name)).getByRole('button', { name: /check your answers/i }))
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-formancy-part')).toBe('error-summary'))
+    expect(formOf(name).contains(document.activeElement)).toBe(true)
   })
 })

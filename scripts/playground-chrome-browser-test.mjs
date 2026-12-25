@@ -117,18 +117,18 @@ export async function checkPlaygroundChrome(browser, url, check) {
     await page.evaluate(() => document.fonts.ready)
 
     /*
-     * One small uppercase label. The pane's heading is the pattern; the inspector's headings, the
-     * renderers' names and the builder's chooser are each compared with it, and the editor's mode
-     * buttons, which stand where the other panes' headings stand, in type alone, since their colour
-     * says which is pressed. In the face the page's text is in: a label is not code.
+     * One small uppercase label. The pane's heading is the pattern; the inspector's headings and
+     * the builder's chooser are each compared with it, and the editor's mode buttons and the form's
+     * renderers, which stand in the headings, in type alone, since their colour says which is
+     * pressed. In the face the page's text is in: a label is not code.
      */
     const heading = await look(page.locator('.pane.preview > h2'), LABEL)
     const body = await look(page.locator('body'), ['font-family'])
     const labels = [
       ['the inspector’s heading', page.locator('.inspect h3').first(), LABEL],
-      ['the renderer’s name', page.locator('.renderers h3').first(), LABEL],
       ['the builder’s chooser', page.locator('.built-with'), LABEL],
       ['the editor’s mode', page.locator('.pane.editor > h2 .mode').first(), TYPE],
+      ['the form’s renderer', page.locator('.renderer-choice .mode').first(), TYPE],
     ]
     const apart = []
     for (const [name, locator, properties] of labels) {
@@ -170,6 +170,7 @@ export async function checkPlaygroundChrome(browser, url, check) {
     const pressable = [
       ['a pane’s fold', page.locator('.pane.preview .fold')],
       ['the editor’s mode', page.locator('.pane.editor > h2 .mode').nth(1)],
+      ['the form’s renderer', page.locator('.renderer-choice .mode').nth(1)],
       ['a builder’s tab', page.locator('.builder-tabs button').nth(1)],
       ['a suggestion', page.locator('.suggestions button').first()],
     ]
@@ -201,6 +202,7 @@ export async function checkPlaygroundChrome(browser, url, check) {
     }
     await ask('a header select', page.locator('.bar select').first())
     await ask('a pane’s fold', page.locator('.pane.preview .fold'))
+    await ask('a renderer', page.locator('.renderer-choice .mode').nth(1))
     await ask('a splitter', page.locator('.split').first())
     await ask('the builder’s tab', page.locator('.builder-tabs button').nth(1))
     await ask('a suggestion', page.locator('.suggestions button').first())
@@ -211,6 +213,30 @@ export async function checkPlaygroundChrome(browser, url, check) {
     check(`the playground’s own controls draw one ring with the keyboard on them, ${ring}`, rings.length === 0 ? null : rings.join('; '))
   } finally {
     await page.close()
+  }
+
+  // Under forced colours a fill is taken away, and which renderer draws the form is said by nothing else on the page.
+  const forced = await browser.newPage({ viewport: { width: 1440, height: 900 }, forcedColors: 'active' })
+  try {
+    await forced.goto(url, { waitUntil: 'load' })
+    const buttons = forced.locator('.renderer-choice .mode')
+    await buttons.first().waitFor({ timeout: 30_000 })
+    // Against the system's own colour: the page's fill computes to its own there, and is not painted.
+    const [pressed, other] = await Promise.all([0, 1].map(async (at) => (await look(buttons.nth(at), ['background-color']))['background-color']))
+    const highlight = await forced.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.backgroundColor = 'Highlight'
+      document.body.append(probe)
+      const { backgroundColor } = getComputedStyle(probe)
+      probe.remove()
+      return backgroundColor
+    })
+    check(
+      'under forced colours the renderer that is chosen is in the colour of what is chosen, and the others are not',
+      pressed === highlight && other !== highlight ? null : `it is ${pressed}, the next ${other}, and what is chosen ${highlight}`,
+    )
+  } finally {
+    await forced.close()
   }
 
   /*
@@ -315,6 +341,14 @@ export async function checkPlaygroundChrome(browser, url, check) {
       const at = `at ${String(width)}px with the text at ${root}`
       check(`the row is three panes wide ${at}`, row.columns === 5 ? null : `${String(row.columns)} columns`)
       check(`and the page does not scroll sideways ${at}`, row.slid > 0 ? `${String(row.slid)}px of horizontal overflow` : null)
+      // The buttons in the headings: the last of them lay outside its pane, where nothing scrolls to it.
+      const outside = await sized.locator('.pane > h2 button').evaluateAll((all) =>
+        all.flatMap((button) => {
+          const [mine, pane] = [button, button.closest('.pane')].map((element) => element.getBoundingClientRect())
+          return mine.left >= pane.left && mine.right <= pane.right ? [] : [button.textContent.trim()]
+        }),
+      )
+      check(`and every button of the panes’ headings lies in its pane ${at}`, outside.length === 0 ? null : `outside: ${outside.join(', ')}`)
     } finally {
       await sized.close()
     }

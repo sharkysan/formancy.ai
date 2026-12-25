@@ -132,7 +132,7 @@ export function playgroundBuilder(session: BuilderSession, tab: BuilderTab, from
  * One session, two builders. That is the demonstration, and it is stronger than
  * the renderers' one: `BuilderSession` is framework-neutral and takes more than
  * one subscriber, so an edit made here appears in the React tree, in the JSON,
- * and in both rendered forms — without either builder knowing the other exists.
+ * and in the form — without either builder knowing the other exists.
  * Switching between them keeps the document *and* the undo stack, because there
  * is only one of each.
  *

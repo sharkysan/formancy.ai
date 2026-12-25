@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { App } from './app.js'
+import { DRAWN_WITH, drawWith, formOf } from './testing/drawn-with.js'
 
 vi.mock('@monaco-editor/react', () => ({
   default: ({ value }: { value?: string }) => <textarea readOnly aria-label="Schema" value={value ?? ''} />,
@@ -9,31 +10,29 @@ vi.mock('@monaco-editor/react', () => ({
 }))
 afterEach(cleanup)
 
-test('an imported template reaches both renderers, including its translated conditional', async () => {
+test('an imported template reaches every renderer, including its translated conditional, and the answers stay from one to the next', async () => {
   // A catalogue in the repository is not a demonstration. Loading it must replace
-  // the actual document, and both renderers must observe the same rules and labels.
+  // the actual document, and every renderer must observe the same rules and labels.
   const user = userEvent.setup()
   render(<App />)
   await user.selectOptions(screen.getByRole('combobox', { name: 'Demo' }), 'sales-lead-enquiry')
   await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de')
-  for (const name of ['React', 'Angular']) {
-    const form = within(screen.getByRole('region', { name }))
-    await waitFor(() => expect(form.getByRole('textbox', { name: 'Vor- und Nachname' })).toBeTruthy())
-    expect(form.queryByRole('textbox', { name: 'Telefonnummer' })).toBeNull()
+  for (const name of DRAWN_WITH) {
+    const form = within(await drawWith(name, 'Vor- und Nachname'))
+    // The one before left it on the telephone, which is the answer this one starts from.
+    if (name !== 'React') {
+      expect(form.getByRole<HTMLInputElement>('radio', { name: 'Telefon' }).checked, name).toBe(true)
+      expect(form.queryByRole('textbox', { name: 'Telefonnummer' }), name).not.toBeNull()
+      await user.click(form.getByRole('radio', { name: 'E-Mail' }))
+    }
+    await waitFor(() => expect(form.queryByRole('textbox', { name: 'Telefonnummer' })).toBeNull())
     await user.click(form.getByRole('radio', { name: 'Telefon' }))
     await waitFor(() => expect(form.getByRole('textbox', { name: 'Telefonnummer' })).toBeTruthy())
-  }
-  // Native radio selection must not uncheck the other renderer's answer.
-  const react = within(screen.getByRole('region', { name: 'React' }))
-  const angular = within(screen.getByRole('region', { name: 'Angular' }))
-  await user.click(angular.getByRole('radio', { name: 'E-Mail' }))
-  expect(react.getByRole<HTMLInputElement>('radio', { name: 'Telefon' }).checked).toBe(true)
-  expect(angular.getByRole<HTMLInputElement>('radio', { name: 'E-Mail' }).checked).toBe(true)
-  // Previewing must not turn Enter or an implicit submit into a page navigation.
-  for (const name of ['React', 'Angular']) {
+
+    // Previewing must not turn Enter or an implicit submit into a page navigation.
     const event = new Event('submit', { bubbles: true, cancelable: true })
-    screen.getByRole('form', { name }).dispatchEvent(event)
-    expect(event.defaultPrevented).toBe(true)
+    formOf(name).dispatchEvent(event)
+    expect(event.defaultPrevented, name).toBe(true)
   }
 })
 
@@ -42,7 +41,7 @@ test('loading a template starts blank instead of submitting the example person',
   const user = userEvent.setup()
   render(<App />)
   await user.selectOptions(screen.getByRole('combobox', { name: 'Demo' }), 'hr-job-application')
-  const form = within(screen.getByRole('region', { name: 'React' }))
+  const form = within(screen.getByRole('form', { name: 'React' }))
   await waitFor(() => expect(form.getByRole('textbox', { name: 'Full name' })).toBeTruthy())
   expect(form.getByRole<HTMLInputElement>('textbox', { name: 'Full name' }).value).toBe('')
   expect(screen.getAllByRole('option').some((option) => option.textContent === 'HR — Job application')).toBe(true)
@@ -54,7 +53,7 @@ test('a gallery link opens its template and language on first load', async () =>
   window.history.replaceState({}, '', '?template=hr-job-application&locale=fr')
   try {
     render(<App />)
-    const form = within(screen.getByRole('region', { name: 'React' }))
+    const form = within(screen.getByRole('form', { name: 'React' }))
     await waitFor(() => expect(form.getByRole('textbox', { name: 'Prénom et nom' })).toBeTruthy())
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Demo' }).value).toBe('hr-job-application')
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Language' }).value).toBe('fr')

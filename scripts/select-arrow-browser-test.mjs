@@ -1,3 +1,4 @@
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
@@ -21,7 +22,7 @@ import { themeNames } from './shipped-themes.mjs'
  * Chromium on the stylesheets of every release from 0.2.0, the first with a typeahead, through 0.15.0
  * (hazard D7a). Paper draws none on purpose, and is named below.
  *
- * So, on the playground's form, with each theme in turn on both renderers' sheets, left to right
+ * So, on the playground's form as each renderer draws it, with each theme in turn, left to right
  * and then right to left: every enabled single select and every enabled typeahead has a background
  * image, and each of its layers lies inside the padding at the control's end. Where a layer lies is
  * resolved by the browser, not read from the stylesheet's wording.
@@ -36,15 +37,15 @@ const NO_TYPEAHEAD_ARROW = {
   paper: 'a control is a line to write on, and the list a footnote under it',
 }
 
-/** Each theme put on every sheet in turn, in each reading order, and where each control's arrow lies. Runs in the page. */
+/** Each theme put on the sheet in turn, in each reading order, and where each control's arrow lies. Runs in the page. */
 function measure(themes) {
   const selects = [
     ...document.querySelectorAll(
       '[data-formancy-theme] [data-formancy-part="field"] :is(select:not([multiple]), [data-formancy-part="typeahead"]):not(:disabled)',
     ),
   ]
-  const sheets = [...new Set(selects.map((select) => select.closest('[data-formancy-theme]')))]
-  const was = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
+  const sheet = document.querySelector('[data-formancy-theme]')
+  const was = sheet.getAttribute('data-formancy-theme')
 
   /*
    * A layer's horizontal position, resolved as the browser resolves it: a percentage of the box
@@ -67,7 +68,7 @@ function measure(themes) {
   for (const direction of ['ltr', 'rtl']) {
     document.documentElement.setAttribute('dir', direction)
     for (const theme of themes) {
-      for (const sheet of sheets) sheet.setAttribute('data-formancy-theme', theme)
+      sheet.setAttribute('data-formancy-theme', theme)
       for (const select of selects) {
         const style = getComputedStyle(select)
         // The padding box, where a background is placed.
@@ -84,7 +85,6 @@ function measure(themes) {
           direction,
           theme,
           kind: select.localName === 'select' ? 'select' : 'typeahead',
-          sheet: sheets.indexOf(select.closest('[data-formancy-theme]')),
           label: select.labels?.[0]?.textContent?.trim() || select.name,
           image: style.backgroundImage,
           room,
@@ -95,9 +95,9 @@ function measure(themes) {
   }
 
   document.documentElement.removeAttribute('dir')
-  sheets.forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', was[at] ?? ''))
+  sheet.setAttribute('data-formancy-theme', was)
   box.remove()
-  return { sheets: sheets.length, measured }
+  return { sheets: document.querySelectorAll('[data-formancy-theme]').length, measured }
 }
 
 /** Half a pixel either way: a resolved position is fractional, and the comparison is not about rounding. */
@@ -107,51 +107,48 @@ export async function checkSelectArrow(browser, url, check) {
   console.log('\na select’s and a typeahead’s arrow in every theme, both reading orders — 1180×820')
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    await page.waitForSelector('[data-formancy-part="field"] select', { timeout: 30_000 })
-    const { sheets, measured } = await page.evaluate(measure, themes)
-    // One sheet per renderer, in the order the page draws them, as the signature case reads them.
-    check(
-      'the playground’s selects and typeaheads lie on two sheets, one per renderer',
-      sheets === 2 ? null : `${String(sheets)} sheets hold one, expected one per renderer`,
-    )
-    // Each kind on each sheet: a sheet that holds only a typeahead holds two sheets up and asks a
-    // select nothing.
-    for (const sheet of [0, 1]) {
+  const unknown = Object.keys(NO_TYPEAHEAD_ARROW).filter((theme) => !themes.includes(theme))
+  check('every theme named as drawing no typeahead arrow is one measured', unknown.length === 0 ? null : `${unknown.join(', ')} named and not measured`)
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      const { sheets, measured } = await page.evaluate(measure, themes)
+      check(
+        `the playground’s selects and typeaheads lie on one sheet, ${renderer}’s`,
+        sheets === 1 ? null : `${String(sheets)} sheets on the page, expected one`,
+      )
+      // Each kind: a sheet that holds only a typeahead asks a select nothing.
       for (const kind of ['select', 'typeahead']) {
         check(
-          `${sheet === 0 ? 'React' : 'Angular'} draws a ${kind} on the playground`,
-          measured.some((entry) => entry.kind === kind && entry.sheet === sheet) ? null : `no enabled single ${kind} in a field on its sheet`,
+          `${renderer} draws a ${kind} on the playground`,
+          measured.some((entry) => entry.kind === kind) ? null : `no enabled single ${kind} in a field on its sheet`,
         )
       }
-    }
-    const unknown = Object.keys(NO_TYPEAHEAD_ARROW).filter((theme) => !themes.includes(theme))
-    check('every theme named as drawing no typeahead arrow is one measured', unknown.length === 0 ? null : `${unknown.join(', ')} named and not measured`)
-    for (const { direction, theme, kind, sheet, label, image, room, layers } of measured) {
-      const where = `${theme}, ${direction}, ${sheet === 0 ? 'React' : 'Angular'}’s ${kind} “${label}”`
-      if (kind === 'typeahead' && Object.hasOwn(NO_TYPEAHEAD_ARROW, theme)) {
+      for (const { direction, theme, kind, label, image, room, layers } of measured) {
+        const where = `${theme}, ${direction}, ${renderer}’s ${kind} “${label}”`
+        if (kind === 'typeahead' && Object.hasOwn(NO_TYPEAHEAD_ARROW, theme)) {
+          check(
+            `${where} draws no arrow, by design`,
+            image === 'none' ? null : `it draws one, where it is named as drawing none (${NO_TYPEAHEAD_ARROW[theme]}): take it off that list`,
+          )
+          continue
+        }
+        if (image === 'none') {
+          check(`${where} draws its arrow`, kind === 'select' ? 'background-image is none, and the platform’s arrow is off' : 'background-image is none')
+          continue
+        }
+        const [from, to] = room
+        const outside = layers.filter(([left, right]) => !(left >= from - SLACK && right <= to + SLACK))
         check(
-          `${where} draws no arrow, by design`,
-          image === 'none' ? null : `it draws one, where it is named as drawing none (${NO_TYPEAHEAD_ARROW[theme]}): take it off that list`,
+          `${where} draws its arrow inside the room it keeps for it`,
+          outside.length === 0
+            ? null
+            : `the room is ${from.toFixed(1)}–${to.toFixed(1)}px and the arrow lies at ${outside.map(([left, right]) => `${left.toFixed(1)}–${right.toFixed(1)}px`).join(' and ')}`,
         )
-        continue
       }
-      if (image === 'none') {
-        check(`${where} draws its arrow`, kind === 'select' ? 'background-image is none, and the platform’s arrow is off' : 'background-image is none')
-        continue
-      }
-      const [from, to] = room
-      const outside = layers.filter(([left, right]) => !(left >= from - SLACK && right <= to + SLACK))
-      check(
-        `${where} draws its arrow inside the room it keeps for it`,
-        outside.length === 0
-          ? null
-          : `the room is ${from.toFixed(1)}–${to.toFixed(1)}px and the arrow lies at ${outside.map(([left, right]) => `${left.toFixed(1)}–${right.toFixed(1)}px`).join(' and ')}`,
-      )
+    } finally {
+      await page.close()
     }
-  } finally {
-    await page.close()
   }
 }

@@ -26,11 +26,11 @@ import type { RelayChat } from '@formancy/builder-core'
  * and without a scanner a code field is an ordinary text input. A playground
  * missing them would show the fallback and call it the feature.
  *
- * **Its own module because the page has two renderers**, and these were local to
- * the React component. The Angular half was therefore bootstrapped without them
+ * **Its own module because the page has more than one renderer**, and these were local to
+ * the React component. Angular's form was therefore bootstrapped without them
  * and quietly rendered one control fewer — `deliveryPoint`, a typeahead over
- * `pickup-points`, which had no list to resolve. Found by comparing the two panes
- * by accessible name rather than by looking at them; the pane was not empty, and
+ * `pickup-points`, which had no list to resolve. Found by comparing the two
+ * by accessible name rather than by looking at them; the form was not empty, and
  * one missing control out of twenty-three is not something an eye catches.
  *
  * So the capabilities belong to the DEPLOYMENT rather than to a renderer, and
@@ -165,10 +165,10 @@ export type ViewerId = 'nobody' | 'reviewer'
 export interface Viewer {
   readonly id: ViewerId
   /**
-   * The clock and their roles, for both renderers' engines and the rules tab's explanation alike,
+   * The clock and their roles, for the form's engine and the rules tab's explanation alike,
    * so a rule is explained by the date and the viewer the form beside it used. Made once per
    * viewer, and `roles()` closes over a list that never changes, as 0261 asks of a host: another
-   * viewer is another source, and so another pair of engines, rather than this one answering otherwise.
+   * viewer is another source, and so another engine, rather than this one answering otherwise.
    */
   readonly capabilities: CapabilitySource
 }

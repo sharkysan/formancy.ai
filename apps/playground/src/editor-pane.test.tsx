@@ -168,8 +168,8 @@ describe('a document that asks who is viewing', () => {
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Schema' }), { target: { value: reviewed } })
 
-    const react = screen.getByRole('region', { name: 'React' })
-    expect(within(react).getByRole('textbox', { name: 'Verdict' })).toHaveProperty('disabled', true)
+    const form = screen.getByRole('form', { name: 'React' })
+    expect(within(form).getByRole('textbox', { name: 'Verdict' })).toHaveProperty('disabled', true)
     await user.click(screen.getByRole('button', { name: 'Build' }))
     await user.click(screen.getByRole('button', { name: 'Rules' }))
     const overview = screen.getByRole('region', { name: 'Every rule in this form' })

@@ -20,8 +20,8 @@ export async function checkPaneSwitchClear(browser, url, check) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   try {
     await page.goto(url, { waitUntil: 'load' })
-    const before = page.getByRole('textbox', { name: 'Dispatched at', exact: true }).first()
-    const target = page.getByRole('textbox', { name: 'Pickup time', exact: true }).first()
+    const before = page.getByRole('textbox', { name: 'Dispatched at', exact: true })
+    const target = page.getByRole('textbox', { name: 'Pickup time', exact: true })
     await target.waitFor({ timeout: 30_000 })
     const pane = page.getByRole('navigation', { name: 'Pane', exact: true })
 

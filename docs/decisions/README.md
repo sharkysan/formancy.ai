@@ -208,7 +208,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0092](0092-publishing-declares-what-it-opened.md) | Publishing declares what it opened, and declaring is optional | accepted; its comparison, made before the write rather than in it, made good by the write in 0266 |
 | [0093](0093-a-rule-follows-the-path-it-reads.md) | A rule follows the path it reads, by splicing spans the parser reports | accepted |
 | [0094](0094-the-second-builder-reaches-parity.md) | The second builder reaches parity, and the drop geometry is shared rather than copied | accepted |
-| [0095](0095-one-schema-two-renderers.md) | One schema, two renderers, on one page — and an engine may be told its id namespace | accepted |
+| [0095](0095-one-schema-two-renderers.md) | One schema, two renderers, on one page — and an engine may be told its id namespace | accepted; the playground showing both renderers at once superseded in part by 0308 |
 | [0096](0096-two-builders-one-session.md) | Two builders over one session, and a package that could not be imported | accepted |
 | [0097](0097-a-publish-may-warn.md) | A publish may warn, because refusing would break the reader contract | accepted; extended by 0236 |
 | [0098](0098-the-cla-is-checked-in-the-repository.md) | The CLA is checked in the repository, not by a bot with a token | accepted; extended by 0284, which adds Dependabot to the machines |
@@ -368,7 +368,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0262](0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md) | A rule can withdraw an option, and a value already chosen stays | accepted; `@formancy/server` refusing such a document for want of roles, and the admin's fill pane building its engine with none, superseded in part by 0263 |
 | [0263](0263-the-server-asks-the-deployment-for-the-senders-roles.md) | The server asks the deployment for the sender's roles, and hands the browser the same list | accepted |
 | [0264](0264-mcps-server-tools-are-tested-against-the-real-server.md) | MCP's server tools are tested against the real server, and send the key, and the version an edit was based on, where the server reads them | accepted; the server's window it left open closed by 0266 |
-| [0265](0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md) | The playground is viewed as somebody, and another viewer is another pair of engines | accepted |
+| [0265](0265-the-playground-is-viewed-as-somebody-and-another-viewer-is-another-pair-of-engines.md) | The playground is viewed as somebody, and another viewer is another pair of engines | accepted; the pair of engines superseded in part by 0308 |
 | [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md) | A publish moves a form only from the version it read, and one overtaken starts again from a fresh read | accepted; its level, named on the publish's transaction alone, superseded in part by 0267, which has every connection the server writes on ask for it as it starts — held now only where that request reaches PostgreSQL and nothing sets the level after it |
 | [0267](0267-the-servers-connections-start-at-read-committed.md) | The server's connections start at `READ COMMITTED`, so a database's default level changes no answer | accepted |
 | [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md) | What the server runs beside its routes is started by one function, which the image and a host both call | accepted |
@@ -408,3 +408,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0305](0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md) | The Vue renderer is single-file components, bound to the engine by computed refs | accepted |
 | [0306](0306-publishing-says-first-what-it-comes-to.md) | Publishing says first what it comes to | accepted |
 | [0307](0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md) | A host says which of its buttons under a field is the main one | accepted |
+| [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md) | The playground draws one form, and a switch says with what | accepted |

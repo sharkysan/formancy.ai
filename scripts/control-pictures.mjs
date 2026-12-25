@@ -9,7 +9,7 @@ import { COUNTED, FOCUS, INK, STATE, installReader } from './seen-in-pixels.mjs'
  * here.
  *
  * Each check puts what it knows about its controls on the page under a name of its own, `api`, and
- * these functions find it there: `controlsOf()`, each renderer's sheet's controls by name;
+ * these functions find it there: `controlsOf()`, the controls on the form's sheet by name;
  * `targetOf(control, name)`, what is pictured, the control unless the check says otherwise;
  * `textOf(control, name)`, where the check reads a text in the picture, the element holding it;
  * `set(name, control, cell, all)`, which puts one control in one cell, a theme, a state and a value;
@@ -27,14 +27,14 @@ export const ATTEMPTS = 3
  * renderer that draws the control again while the page waits puts its `checked` back. Runs in the
  * page.
  */
-async function put({ api, at, name, cell, AROUND, names }) {
+async function put({ api, name, cell, AROUND, names }) {
   const { controlsOf, targetOf, textOf, set } = globalThis[api]
   const found = controlsOf()
-  const control = found[at][name]
+  const control = found[name]
   const target = targetOf?.(control, name) ?? control
-  const all = found.flatMap((sheet) => names.map((each) => sheet[each]))
+  const all = names.map((each) => found[each])
   for (const sibling of target.parentElement.children) sibling.style.visibility = sibling === target ? '' : 'hidden'
-  for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', cell.theme)
+  document.querySelector('[data-formancy-theme]').setAttribute('data-formancy-theme', cell.theme)
   void target.getBoundingClientRect()
   await document.fonts.ready
   set(name, control, cell, all)
@@ -65,9 +65,9 @@ async function put({ api, at, name, cell, AROUND, names }) {
  * Whether the control is still in the cell its picture was taken in, and where it was: a picture
  * that missed it is caught here rather than read as a control that changed nothing. Runs in the page.
  */
-function still({ api, at, name, cell, box }) {
+function still({ api, name, cell, box }) {
   const { controlsOf, targetOf, premisesOf } = globalThis[api]
-  const control = controlsOf()[at][name]
+  const control = controlsOf()[name]
   const { x, y } = (targetOf?.(control, name) ?? control).getBoundingClientRect()
   const moved =
     Math.abs(x - box.x) > 0.5 || Math.abs(y - box.y) > 0.5
@@ -97,13 +97,13 @@ export function innerBox({ left, top, right, bottom }, clip) {
  * its model holds, at a moment the page does not choose. So a picture whose premises were lost while
  * it was taken is taken again, a few times at most, and only the last is kept, with what it lost.
  */
-export async function shoot(page, { api, at, name, cell, names, around }) {
+export async function shoot(page, { api, name, cell, names, around }) {
   let box, clip, lost, shot
   for (let attempt = 0; attempt < ATTEMPTS && (lost === undefined || lost.length > 0); attempt++) {
-    box = await page.evaluate(put, { api, at, name, cell, AROUND: around, names })
+    box = await page.evaluate(put, { api, name, cell, AROUND: around, names })
     clip = wholeClip(box, around)
     shot = (await page.screenshot({ clip })).toString('base64')
-    lost = await page.evaluate(still, { api, at, name, cell, box })
+    lost = await page.evaluate(still, { api, name, cell, box })
     if (!box.shown) lost.push('something else is drawn where it is, so its picture is not of it')
   }
   const origin = { x: box.x - clip.x, y: box.y - clip.y }

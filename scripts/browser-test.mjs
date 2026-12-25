@@ -37,6 +37,7 @@ import { createServer } from 'node:http'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 import { checkAdmin } from './admin-browser-test.mjs'
 import { checkTemplateGallery } from './template-browser-test.mjs'
 import { checkAngularPage } from './angular-page-browser-test.mjs'
@@ -138,10 +139,10 @@ function serve(directory) {
 
 /** Widths worth asking about, and why each one is in the list. */
 const WIDTHS = [
-  // The narrowest phone, and the width WCAG 1.4.10 asks a page to reflow to. The two renderers'
-  // column minimum, 22rem, was wider than the form pane's body below 390px, so the document was
-  // 381px wide at 320 and at 375; and the builder's tabs, which did not wrap, held the Editor pane
-  // at 343px. Both passed at 390, which was the narrowest width here.
+  // The narrowest phone, and the width WCAG 1.4.10 asks a page to reflow to. The minimum of the
+  // columns two renderers' forms once stood in, 22rem, was wider than the form pane's body below
+  // 390px, so the document was 381px wide at 320 and at 375; and the builder's tabs, which did not
+  // wrap, held the Editor pane at 343px. Both passed at 390, which was the narrowest width here.
   { label: 'narrowest phone', width: 320, height: 800 },
   // A phone. The pane row demanded 992px here, which is 602px of sideways scroll.
   { label: 'phone', width: 390, height: 844 },
@@ -272,13 +273,11 @@ async function run() {
     await checkBuilderFits(browser, url, check)
     await checkPlaygroundChrome(browser, url, check)
     await checkAdmin(browser, check)
-    for (const { label, width, height } of WIDTHS) {
+    // Each width with each renderer's form on the page, since how wide a page is depends on what is drawn on it.
+    for (const { label, width, height, renderer } of WIDTHS.flatMap((size) => RENDERERS.map((renderer) => ({ ...size, renderer })))) {
       const page = await browser.newPage({ viewport: { width, height } })
-      await page.goto(url, { waitUntil: 'load' })
-      // The React and Angular previews both mount on load; the signature is in
-      // the demo schema, so its presence is also the signal that the form rendered.
-      await page.waitForSelector('[data-formancy-part="signature-surface"]', { timeout: 30_000 })
-      console.log(`\n${label} — ${String(width)}×${String(height)}`)
+      await openDrawnWith(page, url, renderer)
+      console.log(`\n${label} — ${String(width)}×${String(height)}, ${renderer}’s form`)
 
       /*
        * Nothing scrolls sideways.
@@ -289,7 +288,7 @@ async function run() {
        */
       const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       const overflow = await sideways()
-      check('the page does not scroll sideways', overflow > 0 ? `${String(overflow)}px of horizontal overflow` : null)
+      check(`the page does not scroll sideways with ${renderer}’s form`, overflow > 0 ? `${String(overflow)}px of horizontal overflow` : null)
 
       /*
        * Nor with any other pane on screen.
@@ -306,7 +305,10 @@ async function run() {
           const slid = await sideways()
           if (slid > 0) wide.push(`${pane} ${String(slid)}px`)
         }
-        check('and none of the other panes the switch shows does either', wide.length === 0 ? null : `horizontal overflow with ${wide.join(', ')}`)
+        check(
+          `and with ${renderer}’s form none of the other panes the switch shows does either`,
+          wide.length === 0 ? null : `horizontal overflow with ${wide.join(', ')}`,
+        )
       }
 
       /*
@@ -366,45 +368,36 @@ async function run() {
        * The whole of defect 2. The second half is the one that matters: the
        * property lived in the themes, so reading it with a theme applied was the
        * measurement that said everything was fine for weeks.
+       *
+       * In each renderer's form, not React's alone: the two controls are written
+       * by hand in each framework's idiom and are exactly the kind of pair that
+       * can disagree without anybody finding out.
        */
-      const touch = await page.evaluate(() => {
-        /*
-         * Every surface on the page, not the first one.
-         *
-         * The playground renders one schema twice -- once by React and once by
-         * Angular -- so there are two, and `querySelector` checked React alone.
-         * The two controls are written by hand in each framework's idiom and are
-         * exactly the kind of pair that can disagree without anybody finding out.
-         */
-        const surfaces = [...document.querySelectorAll('[data-formancy-part="signature-surface"]')]
+      const signature = page.locator('[data-formancy-part="signature-surface"]')
+      const surfaces = await signature.count()
+      check(`${renderer} puts a signature on the page`, surfaces === 1 ? null : `${String(surfaces)} signature surfaces, expected one`)
 
-        return surfaces.map((surface) => {
-          const host = surface.closest('[data-formancy-theme]')
-          const theme = host?.getAttribute('data-formancy-theme') ?? null
-          const read = () => getComputedStyle(surface).touchAction
+      const touch = await signature.evaluate((surface) => {
+        const host = surface.closest('[data-formancy-theme]')
+        const theme = host?.getAttribute('data-formancy-theme') ?? null
+        const read = () => getComputedStyle(surface).touchAction
 
-          const themed = read()
-          if (host !== null) host.removeAttribute('data-formancy-theme')
-          const unthemed = read()
-          if (host !== null && theme !== null) host.setAttribute('data-formancy-theme', theme)
+        const themed = read()
+        if (host !== null) host.removeAttribute('data-formancy-theme')
+        const unthemed = read()
+        if (host !== null && theme !== null) host.setAttribute('data-formancy-theme', theme)
 
-          const onSurface = new Event('touchmove', { bubbles: true, cancelable: true })
-          surface.dispatchEvent(onSurface)
+        const onSurface = new Event('touchmove', { bubbles: true, cancelable: true })
+        surface.dispatchEvent(onSurface)
 
-          return { themed, unthemed, cancelled: onSurface.defaultPrevented }
-        })
+        return { themed, unthemed, cancelled: onSurface.defaultPrevented }
       })
-
-      check('both renderers put a signature on the page', touch.length === 2 ? null : `${String(touch.length)} signature surfaces, expected one per renderer`)
-      touch.forEach((surface, at) => {
-        const which = at === 0 ? 'React' : 'Angular'
-        check(`the ${which} signature surface refuses to be panned`, surface.themed === 'none' ? null : `touch-action is ${surface.themed}`)
-        check(
-          `and refuses it with no theme applied, which is where ${which} was broken`,
-          surface.unthemed === 'none' ? null : `touch-action is ${surface.unthemed} without a theme`,
-        )
-        check(`and cancels a touch on itself (${which})`, surface.cancelled ? null : 'a touchmove on the surface was left to scroll')
-      })
+      check(`the ${renderer} signature surface refuses to be panned`, touch.themed === 'none' ? null : `touch-action is ${touch.themed}`)
+      check(
+        `and refuses it with no theme applied, which is where ${renderer} was broken`,
+        touch.unthemed === 'none' ? null : `touch-action is ${touch.unthemed} without a theme`,
+      )
+      check(`and cancels a touch on itself (${renderer})`, touch.cancelled ? null : 'a touchmove on the surface was left to scroll')
 
       const elsewhere = await page.evaluate(() => {
         // The form has to stay scrollable with a finger; cancelling everything
@@ -414,7 +407,7 @@ async function run() {
         typed.dispatchEvent(event)
         return event.defaultPrevented
       })
-      check('while leaving the rest of the form scrollable', elsewhere ? 'a touchmove on the text input beside it was cancelled too' : null)
+      check(`while leaving the rest of ${renderer}’s form scrollable`, elsewhere ? 'a touchmove on the text input beside it was cancelled too' : null)
 
       /*
        * And it actually records a stroke.
@@ -443,7 +436,7 @@ async function run() {
         return { strokes: strokes.length, points: (strokes[0]?.getAttribute('d') ?? '').split(/[ML]/).filter(Boolean).length }
       })
       check(
-        'and records one stroke of the points it was given',
+        `and ${renderer}’s records one stroke of the points it was given`,
         drawn.strokes === 1 && drawn.points === 9 ? null : `${String(drawn.strokes)} strokes and ${String(drawn.points)} points, expected 1 and 9`,
       )
 
@@ -543,15 +536,15 @@ async function run() {
         )
 
         check(
-          'the theme editor finds the tokens the applied theme declares',
+          `the theme editor finds the tokens the theme applied to ${renderer}’s form declares`,
           theming.error === undefined && theming.controls > 8 ? null : `${theming.error ?? `${String(theming.controls)} controls`}`,
         )
         check(
-          'and an override reaches the rendered form',
+          `and an override reaches the form ${renderer} renders`,
           theming.before !== theming.overridden ? null : `the checkbox stayed ${String(theming.before)} after the signal colour changed`,
         )
         check(
-          'and resetting gives the theme back',
+          `and resetting gives ${renderer}’s form the theme back`,
           theming.afterReset === theming.before ? null : `${String(theming.afterReset)} after reset, was ${String(theming.before)}`,
         )
       }
@@ -573,11 +566,10 @@ async function run() {
      * jsdom cannot answer either half: it resolves no logical property to a
      * physical one, because it performs no layout at all.
      */
-    {
+    for (const renderer of RENDERERS) {
       const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-      await page.goto(url, { waitUntil: 'load' })
-      await page.waitForSelector('[data-formancy-part="signature-surface"]', { timeout: 30_000 })
-      console.log('\nright to left — 1180×820')
+      await openDrawnWith(page, url, renderer)
+      console.log(`\nright to left — 1180×820, ${renderer}’s form`)
 
       const flipped = await page.evaluate(async () => {
         const wait = () => new Promise((done) => setTimeout(done, 150))
@@ -665,20 +657,20 @@ async function run() {
        * fail here and nowhere else.
        */
       check(
-        'the rendered form responds to the reading order, and none of its layout stays pinned',
+        `the form ${renderer} renders responds to the reading order, and none of its layout stays pinned`,
         flipped.error ??
           (flipped.stuck.length === 0 ? null : `${String(flipped.stuck.length)} of ${String(flipped.measured)} did not flip — ${flipped.stuck.join('; ')}`),
       )
 
       check(
-        'and there was something to measure, which is the guard on that one',
+        `and there was something to measure in ${renderer}’s, which is the guard on that one`,
         flipped.error !== undefined || flipped.measured >= 3
           ? null
           : `only ${String(flipped.measured)} asymmetries found; the case above would pass on a form that lays out nothing`,
       )
 
       check(
-        'and the page does not scroll sideways once it is mirrored',
+        `and the page does not scroll sideways once ${renderer}’s form is mirrored`,
         flipped.error !== undefined || flipped.slack <= 0 ? null : `${String(flipped.slack)}px of horizontal overflow in right-to-left`,
       )
 
@@ -800,11 +792,10 @@ async function run() {
      * `data:image/svg+xml` addresses, and a page that blocked or mis-encoded them would
      * show a broken image in both renderers while every other gate passed (0126).
      */
-    {
+    console.log('\npictures on options — 1180×820')
+    for (const renderer of RENDERERS) {
       const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-      await page.goto(url, { waitUntil: 'load' })
-      await page.waitForSelector('[data-formancy-part="option-image"]', { timeout: 30_000 })
-      console.log('\npictures on options — 1180×820')
+      await openDrawnWith(page, url, renderer)
 
       const pictures = await page.evaluate(async () => {
         const images = [...document.querySelectorAll('[data-formancy-part="option-image"]')]
@@ -820,9 +811,9 @@ async function run() {
       })
 
       check(
-        'the starter’s pictured options load in both renderers',
-        pictures.length < 4
-          ? `only ${String(pictures.length)} pictures on the page; the starter has two in each renderer`
+        `the starter’s pictured options load in ${renderer}’s form`,
+        pictures.length < 2
+          ? `only ${String(pictures.length)} pictures on the page; the starter has two`
           : pictures.every((picture) => picture.loaded)
             ? null
             : `${String(pictures.filter((picture) => !picture.loaded).length)} of ${String(pictures.length)} did not load`,

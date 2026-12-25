@@ -50,7 +50,7 @@ export async function checkTemplateGallery(browser, origin, check) {
       // Whether Monaco arrives is the request gate's question (0154), not this
       // gallery's; the template and locale must initialise whether or not it has.
       await page.getByRole('link', { name: 'Edit Verkaufsanfrage in playground' }).click()
-      await page.getByRole('region', { name: 'React', exact: true }).getByRole('textbox', { name: 'Vor- und Nachname' }).waitFor()
+      await page.getByRole('form', { name: 'React', exact: true }).getByRole('textbox', { name: 'Vor- und Nachname' }).waitFor()
       check(
         `templates at ${width}px: edit opens the chosen document and language`,
         (await page.getByRole('combobox', { name: 'Demo', exact: true }).inputValue()) === 'sales-lead-enquiry' &&

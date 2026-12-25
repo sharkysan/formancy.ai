@@ -1,3 +1,5 @@
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
+
 /**
  * formancy.ai asks no other site for anything (0154).
  *
@@ -29,7 +31,7 @@
  * editor is Monaco. The playground, which renders documents other people wrote, is also
  * asked whether its content security policy refuses what such a document could ask for.
  *
- * And the playground is opened a second time to describe a change and carry the model's
+ * And the playground is opened afresh to describe a change and carry the model's
  * turn by hand (0160), once in each builder: the request copied, an answer pasted back, the
  * review read and applied. Its model is a person because the site may call none, so the round trip is the
  * one flow on the page that exists to take something elsewhere — and the person does
@@ -117,7 +119,9 @@ async function openTheStarter(page) {
 }
 
 /**
- * The playground with its schema editor open.
+ * The playground with its schema editor open, once each renderer's form has been drawn: what draws
+ * one is fetched only where it is asked for, and a page opened on React's alone would say nothing
+ * of what the others ask for.
  *
  * The editor is only drawn in Schema mode, but Monaco is asked for when the page mounts —
  * so the request happens either way, and opening the mode is what lets the case below see
@@ -125,7 +129,7 @@ async function openTheStarter(page) {
  * and the case says so rather than hanging the gate.
  */
 async function openTheSchemaEditor(page) {
-  await page.waitForSelector('[data-formancy-part="signature-surface"]', { timeout: 30_000 })
+  for (const renderer of [...RENDERERS, 'Vue']) await openDrawnWith(page, page.url(), renderer)
   await page.getByRole('button', { name: 'Schema', exact: true }).click()
   await page.waitForSelector('.monaco-editor', { timeout: 15_000 }).catch(() => undefined)
 }

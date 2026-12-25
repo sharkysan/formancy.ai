@@ -56,9 +56,8 @@ describe('the rules tab', () => {
       [...note.querySelectorAll('[data-formancy-part="rules-overview-rows"] [data-formancy-part="rules-overview-now"] > p')].map((line) => line.textContent)
     expect(rows()).toEqual(['Row 1 Not required now.'])
 
-    // The React preview's first recipient; the Angular one's comes after it.
-    const react = screen.getByRole('region', { name: 'React' })
-    const [amount] = within(react).getAllByRole('spinbutton', { name: /Amount|CHF/ })
+    const form = screen.getByRole('form', { name: 'React' })
+    const [amount] = within(form).getAllByRole('spinbutton', { name: /Amount|CHF/ })
     await user.type(amount!, '1200')
 
     expect(rows()).toEqual(['Row 1 Required now.'])

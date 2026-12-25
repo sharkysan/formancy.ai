@@ -7,7 +7,7 @@ description: Render a working formancy form in Vue with createFormEngine, Forman
 
 :::caution[Not on npm yet]
 `@formancy/vue` comes with the next release. Until then, look at it in the
-[playground, where Vue draws the second form](https://formancy.ai/playground/?with=vue), or run it from the repository.
+[playground, drawn with Vue](https://formancy.ai/playground/?with=vue), or run it from the repository.
 :::
 
 From the repository, with the Node 26 that `.github/node-version` names or a later 26:

@@ -789,8 +789,8 @@ scanner read is the exception: the scanner's own handler catches it, keeps the c
 field untouched and says scanning did not work, giving the refusal as the reason. Close over the
 list the session started with rather than reading a session that may be reloading, and build a new
 engine when the viewer changes. The [playground](https://formancy.ai/playground/) does that: its
-starter shows an internal note only to a reviewer, and *Viewing as* above the form builds both
-previews' engines again for the viewer chosen, with the answers each held.
+starter shows an internal note only to a reviewer, and *Viewing as* above the form builds its
+engine again for the viewer chosen, with the answers it held.
 
 What checks or shows a document with nobody filling it in says no role: `runScenarios` unless its
 caller hands capabilities of its own, and so the builders' example panels, MCP's `check_scenarios`

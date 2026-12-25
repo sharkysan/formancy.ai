@@ -1,11 +1,12 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
 import { FIELD_QUESTIONS, FIELD_STATES, asked, bothChecks } from './disabled-and-invalid.mjs'
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 import { chosenProblems, faintOf, focusProblems, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
  * A checkbox or radio, chosen and not, shows that it is disabled, that it is invalid, that it is both
- * at once, and that the keyboard is on it, in every shipped theme, on both renderers' sheets.
+ * at once, and that the keyboard is on it, in every shipped theme, on each renderer's sheet.
  *
  * Each theme draws the two itself (`appearance: none`). Pop, Blueprint and Dusk say chosen on the box
  * with a rule of their own, `input:is([type='checkbox'], [type='radio']):checked`, which weighs a
@@ -80,7 +81,7 @@ const QUESTIONS = [...FIELD_QUESTIONS, { state: 'with the keyboard on it', again
 /** Whether a question is the keyboard's. */
 const keyboard = ({ state }) => state === 'with the keyboard on it'
 
-/** The controls read on each sheet, by name, in the order they are read. */
+/** The controls read on the sheet, by name, in the order they are read. */
 const CONTROLS = ['checkbox', 'checkbox option', 'radio option']
 
 /** The room around a control drawn with it: Pop's shadow, Dusk's ring, an outline and its offset. */
@@ -115,34 +116,28 @@ const FAINT = {
  * Runs in the page.
  */
 function install() {
+  const sheet = document.querySelector('[data-formancy-theme]')
+
   /**
-   * Each sheet's controls, by name: the first checkbox and radio options of the playground's lists,
+   * The sheet's controls, by name: the first checkbox and radio options of the playground's lists,
    * and the toggle, whose part name `set` takes off so it is the checkbox field both renderers draw.
    * Found once and kept, since that name is what finds the toggle: the first checkbox that is a
    * field's own child is not it, but the repeater grid's, out of sight in its scroller.
    */
-  let found = null
-  function controlsOf() {
-    found ??= [...document.querySelectorAll('[data-formancy-theme]')]
-      .filter((sheet) => sheet.querySelector('[data-formancy-part="field"] input[type="radio"]'))
-      .map((sheet) => ({
-        sheet,
-        checkbox: sheet.querySelector('[data-formancy-part="field"] > input[type="checkbox"][data-formancy-part="toggle"]'),
-        'checkbox option': sheet.querySelector('[data-formancy-part="field"] [data-formancy-part="checkbox-option"] input[type="checkbox"]'),
-        'radio option': sheet.querySelector('[data-formancy-part="field"] [data-formancy-part="radio-option"] input[type="radio"]'),
-      }))
-    return found
+  const controls = {
+    checkbox: sheet.querySelector('[data-formancy-part="field"] > input[type="checkbox"][data-formancy-part="toggle"]'),
+    'checkbox option': sheet.querySelector('[data-formancy-part="field"] [data-formancy-part="checkbox-option"] input[type="checkbox"]'),
+    'radio option': sheet.querySelector('[data-formancy-part="field"] [data-formancy-part="radio-option"] input[type="radio"]'),
   }
 
   /**
    * Everything the measurement changes, as it was, and a function that puts it back.
    */
-  function hold(found, names) {
-    const all = [...document.querySelectorAll('[data-formancy-theme]')]
-    const themes = all.map((sheet) => sheet.getAttribute('data-formancy-theme'))
+  function hold() {
+    const theme = sheet.getAttribute('data-formancy-theme')
     const order = document.documentElement.getAttribute('dir')
-    const controls = found.flatMap((sheet) => names.map((name) => sheet[name]).filter((control) => control !== null))
-    const held = controls.map((control) => {
+    const drawn = Object.values(controls).filter((control) => control !== null)
+    const held = drawn.map((control) => {
       const field = control.closest('[data-formancy-part="field"]')
       return {
         control,
@@ -154,7 +149,7 @@ function install() {
       }
     })
     return () => {
-      if (controls.includes(document.activeElement)) document.activeElement.blur()
+      if (drawn.includes(document.activeElement)) document.activeElement.blur()
       for (const { control, field, checked, disabled, part, state } of held) {
         control.checked = checked
         control.disabled = disabled
@@ -163,7 +158,7 @@ function install() {
         else field.setAttribute('data-state', state)
         for (const sibling of control.parentElement.children) sibling.style.visibility = ''
       }
-      all.forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', themes[at] ?? ''))
+      sheet.setAttribute('data-formancy-theme', theme)
       if (order === null) document.documentElement.removeAttribute('dir')
       else document.documentElement.setAttribute('dir', order)
     }
@@ -178,7 +173,7 @@ function install() {
    * `data-state`, its `disabled` and `checked`, and the keyboard on it only in the keyboard state.
    */
   function set(_name, control, { theme, state, checked }, focusables) {
-    for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
+    sheet.setAttribute('data-formancy-theme', theme)
     control.removeAttribute('data-formancy-part')
     control.disabled = disabledIn(state)
     control.closest('[data-formancy-part="field"]').setAttribute('data-state', invalidIn(state) ? 'invalid' : 'valid')
@@ -216,37 +211,35 @@ function install() {
     }
   }
 
+  const controlsOf = () => controls
   globalThis.checkedControls = { controlsOf, hold, set, lookOf, premisesOf: (control, cell) => lookOf(control, cell).premises }
 }
 
 /** Each control read in each theme, state and value. Runs in the page. */
 function measure({ themes, states, names }) {
   const { controlsOf, hold, set, lookOf } = globalThis.checkedControls
-  const found = controlsOf()
-  const putBack = hold(found, names)
-  const focusables = found.flatMap((sheet) => names.map((name) => sheet[name]))
+  const controls = controlsOf()
+  const found = names.filter((name) => controls[name] !== null)
+  const putBack = hold()
+  const focusables = found.map((name) => controls[name])
   const measured = []
   try {
     for (const theme of themes) {
-      found.forEach((sheet, at) => {
-        for (const name of names) {
-          const control = sheet[name]
-          if (control === null) continue
-          const readings = {}
-          for (const state of states) {
-            for (const checked of [false, true]) {
-              set(name, control, { theme, state, checked }, focusables)
-              readings[`${state} ${checked ? 'on' : 'off'}`] = lookOf(control, { state, checked })
-            }
+      for (const name of found) {
+        const readings = {}
+        for (const state of states) {
+          for (const checked of [false, true]) {
+            set(name, controls[name], { theme, state, checked }, focusables)
+            readings[`${state} ${checked ? 'on' : 'off'}`] = lookOf(controls[name], { state, checked })
           }
-          measured.push({ theme, sheet: at, name, readings })
         }
-      })
+        measured.push({ theme, name, readings })
+      }
     }
   } finally {
     putBack()
   }
-  return { found: found.map((sheet) => names.filter((name) => sheet[name] !== null)), measured }
+  return { sheets: document.querySelectorAll('[data-formancy-theme]').length, found, measured }
 }
 
 /** What is wrong with one control's paint in one theme, in a question's state against what it is read against, or nothing. */
@@ -274,39 +267,33 @@ function paintProblems(readings, question) {
 }
 
 /**
- * A matrix's first option, chosen, in each theme on each sheet: what fills its box and what fills
- * the option it is drawn in. The third kind of option a theme may draw as a chip, beside the
- * checkbox and radio options `measure` reads; a matrix option is not in `CONTROLS`, since nothing
- * else here is asked of it. Put back as it was. Runs in the page.
+ * A matrix's first option, chosen, in each theme: what fills its box and what fills the option it is
+ * drawn in, or nothing where the sheet draws no matrix. The third kind of option a theme may draw as
+ * a chip, beside the checkbox and radio options `measure` reads; a matrix option is not in
+ * `CONTROLS`, since nothing else here is asked of it. Put back as it was. Runs in the page.
  */
 function matrixChips({ themes }) {
-  const all = [...document.querySelectorAll('[data-formancy-theme]')]
-  const names = all.map((sheet) => sheet.getAttribute('data-formancy-theme'))
-  const inputs = all.flatMap((sheet) => {
-    const input = sheet.querySelector('[data-formancy-part="field"] [data-formancy-part="matrix-option"] input')
-    return input === null ? [] : [{ input }]
-  })
+  const sheet = document.querySelector('[data-formancy-theme]')
+  const input = sheet.querySelector('[data-formancy-part="field"] [data-formancy-part="matrix-option"] input')
+  if (input === null) return []
+  const chip = input.closest('[data-formancy-part="matrix-option"]')
+  const was = sheet.getAttribute('data-formancy-theme')
   // Choosing one radio of a row takes the choice from the others, so the whole row is held.
-  const held = inputs.flatMap(({ input }) =>
-    [...input.closest('[data-formancy-part="matrix-row"]').querySelectorAll('input')].map((radio) => ({ radio, checked: radio.checked })),
-  )
+  const held = [...input.closest('[data-formancy-part="matrix-row"]').querySelectorAll('input')].map((radio) => ({ radio, checked: radio.checked }))
   const read = []
   try {
     for (const theme of themes) {
-      for (const sheet of all) sheet.setAttribute('data-formancy-theme', theme)
-      inputs.forEach(({ input }, at) => {
-        input.checked = true
-        // A chip eases into its fill: read as it settles, not from the theme before.
-        for (const animation of document.getAnimations()) animation.finish()
-        const chip = input.closest('[data-formancy-part="matrix-option"]')
-        read.push({ theme, sheet: at, name: 'matrix option', chip: getComputedStyle(chip).backgroundColor, fill: getComputedStyle(input).backgroundColor })
-      })
+      sheet.setAttribute('data-formancy-theme', theme)
+      input.checked = true
+      // A chip eases into its fill: read as it settles, not from the theme before.
+      for (const animation of document.getAnimations()) animation.finish()
+      read.push({ theme, name: 'matrix option', chip: getComputedStyle(chip).backgroundColor, fill: getComputedStyle(input).backgroundColor })
     }
   } finally {
     for (const { radio, checked } of held) radio.checked = checked
-    all.forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', names[at] ?? ''))
+    sheet.setAttribute('data-formancy-theme', was)
   }
-  return { sheets: inputs.length, read }
+  return read
 }
 
 /** Whether a colour paints nothing: no colour at all, or one with no alpha. */
@@ -323,16 +310,13 @@ const unpainted = (colour) => colour === 'transparent' || /^rgba\(.*,\s*0\)$/.te
  */
 function chipChecks(options, { check, renderer }) {
   let asked = 0
-  for (const { theme, sheet, name, chip, fill } of options) {
+  for (const { theme, name, chip, fill } of options) {
     if (chip === null || unpainted(chip)) continue
     asked++
-    check(
-      `${theme}, ${renderer(sheet)}’s ${name}, chosen, is filled otherwise than its chip`,
-      fill === chip ? `its box is filled ${fill}, the chip’s own fill` : null,
-    )
+    check(`${theme}, ${renderer}’s ${name}, chosen, is filled otherwise than its chip`, fill === chip ? `its box is filled ${fill}, the chip’s own fill` : null)
   }
   // Guards the check above against passing because no theme draws a chip any more.
-  check('some theme draws an option as a chip with a fill of its own, so a chosen box is asked about it', asked > 0 ? null : 'no option has a fill')
+  check(`some theme draws ${renderer}’s option as a chip with a fill of its own, so a chosen box is asked about it`, asked > 0 ? null : 'no option has a fill')
 }
 
 /**
@@ -340,44 +324,38 @@ function chipChecks(options, { check, renderer }) {
  * how long a line along each of its sides is. Every control is put back as it was.
  */
 async function draw(page, { themes, found }) {
-  const putBack = await page.evaluateHandle((names) => {
-    const { controlsOf, hold } = globalThis.checkedControls
-    return hold(controlsOf(), names)
-  }, CONTROLS)
+  const putBack = await page.evaluateHandle(() => globalThis.checkedControls.hold())
   const shots = {}
   const jobs = []
   const premises = new Map()
   try {
-    for (const [at, names] of found.entries()) {
-      for (const name of names) {
-        for (const theme of themes) {
-          const where = (state, value) => `${theme} ${String(at)} ${name} ${state} ${value}`
-          const drawn = new Map()
-          for (const state of STATES) {
-            for (const checked of [false, true]) {
-              const key = where(state, checked ? 'on' : 'off')
-              const { shot, lost, size, box } = await shoot(page, {
-                api: 'checkedControls',
-                at,
-                name,
-                cell: { theme, state, checked },
-                names: CONTROLS,
-                around: AROUND,
-              })
-              shots[key] = shot
-              if (lost.length > 0) premises.set(key, lost)
-              drawn.set(key, { shape: 'box', box, line: lineAlong('box', size) })
-            }
+    for (const name of found) {
+      for (const theme of themes) {
+        const where = (state, value) => `${theme} ${name} ${state} ${value}`
+        const drawn = new Map()
+        for (const state of STATES) {
+          for (const checked of [false, true]) {
+            const key = where(state, checked ? 'on' : 'off')
+            const { shot, lost, size, box } = await shoot(page, {
+              api: 'checkedControls',
+              name,
+              cell: { theme, state, checked },
+              names: CONTROLS,
+              around: AROUND,
+            })
+            shots[key] = shot
+            if (lost.length > 0) premises.set(key, lost)
+            drawn.set(key, { shape: 'box', box, line: lineAlong('box', size) })
           }
-          for (const { state, against } of QUESTIONS) {
-            for (const value of ['off', 'on']) {
-              const shot = where(state, value)
-              jobs.push({ key: `${shot} against ${against}`, shot, against: where(against, value), ...drawn.get(shot) })
-            }
-          }
-          for (const state of FIELD_STATES)
-            jobs.push({ key: `${where(state, 'on')} chosen`, shot: where(state, 'on'), against: where(state, 'off'), ...drawn.get(where(state, 'on')) })
         }
+        for (const { state, against } of QUESTIONS) {
+          for (const value of ['off', 'on']) {
+            const shot = where(state, value)
+            jobs.push({ key: `${shot} against ${against}`, shot, against: where(against, value), ...drawn.get(shot) })
+          }
+        }
+        for (const state of FIELD_STATES)
+          jobs.push({ key: `${where(state, 'on')} chosen`, shot: where(state, 'on'), against: where(state, 'off'), ...drawn.get(where(state, 'on')) })
       }
     }
   } finally {
@@ -420,63 +398,55 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const results = await readPictures(browser, { shots, jobs })
   const byKey = new Map(jobs.map((job) => [job.key, job]))
   const margins = { focus: [], seen: [], plainly: [], chosen: [], decisive: [], faint: [] }
-  for (const [at, names] of found.entries()) {
-    for (const name of names) {
-      for (const theme of themes) {
-        const where = (cell) => `${theme} ${String(at)} ${name} ${cell}`
-        for (const each of QUESTIONS) {
-          const key = (value) => `${where(`${each.state} ${value}`)} against ${each.against}`
-          const reading = { off: results[key('off')], on: results[key('on')] }
-          const { asks, faint } = question(theme, each)
-          const cells = ['off', 'on'].flatMap((value) => [`${each.state} ${value}`, `${each.against} ${value}`])
-          const problems = premiseProblems(premises, reading, { where, cells })
-          const line = (value) => byKey.get(key(value)).line
-          const margin = where(asked(each))
-          if (problems.length === 0) {
-            problems.push(
-              ...(keyboard(each)
-                ? focusProblems(reading, { off: line('off'), on: line('on') }, margins, margin)
-                : seenProblems(reading, { off: line('off').top, on: line('on').top }, margins, { where: margin, shows: each.shows, faint })),
-            )
-          }
-          const named = `${theme}, ${renderer(at)}’s ${name}, ${asked(each)}, as drawn,`
-          printFaint(named, faint, reading)
-          check(`${named} ${asks}`, problems.length === 0 ? null : problems.join('; '))
+  for (const name of found) {
+    for (const theme of themes) {
+      const where = (cell) => `${theme} ${name} ${cell}`
+      for (const each of QUESTIONS) {
+        const key = (value) => `${where(`${each.state} ${value}`)} against ${each.against}`
+        const reading = { off: results[key('off')], on: results[key('on')] }
+        const { asks, faint } = question(theme, each)
+        const cells = ['off', 'on'].flatMap((value) => [`${each.state} ${value}`, `${each.against} ${value}`])
+        const problems = premiseProblems(premises, reading, { where, cells })
+        const line = (value) => byKey.get(key(value)).line
+        const margin = where(asked(each))
+        if (problems.length === 0) {
+          problems.push(
+            ...(keyboard(each)
+              ? focusProblems(reading, { off: line('off'), on: line('on') }, margins, margin)
+              : seenProblems(reading, { off: line('off').top, on: line('on').top }, margins, { where: margin, shows: each.shows, faint })),
+          )
         }
-        for (const state of FIELD_STATES) {
-          const key = `${where(`${state} on`)} chosen`
-          const problems = premiseProblems(premises, { chosen: results[key] }, { where, cells: [`${state} on`, `${state} off`] })
-          if (problems.length === 0)
-            problems.push(
-              ...chosenProblems(results[key], byKey.get(key).line.top, margins, { where: where(state), why: `being ${state} hides that it is chosen` }),
-            )
-          check(`${theme}, ${renderer(at)}’s ${name}, ${state}, as drawn, still shows that it is chosen`, problems.length === 0 ? null : problems.join('; '))
-        }
+        const named = `${theme}, ${renderer}’s ${name}, ${asked(each)}, as drawn,`
+        printFaint(named, faint, reading)
+        check(`${named} ${asks}`, problems.length === 0 ? null : problems.join('; '))
+      }
+      for (const state of FIELD_STATES) {
+        const key = `${where(`${state} on`)} chosen`
+        const problems = premiseProblems(premises, { chosen: results[key] }, { where, cells: [`${state} on`, `${state} off`] })
+        if (problems.length === 0)
+          problems.push(
+            ...chosenProblems(results[key], byKey.get(key).line.top, margins, { where: where(state), why: `being ${state} hides that it is chosen` }),
+          )
+        check(`${theme}, ${renderer}’s ${name}, ${state}, as drawn, still shows that it is chosen`, problems.length === 0 ? null : problems.join('; '))
       }
     }
   }
-  // A cell named for a theme, a question or a value nobody measures any more is a name kept for nothing.
-  const stale = staleFaint(
-    FAINT,
-    themes.flatMap((theme) => QUESTIONS.filter((each) => !keyboard(each)).flatMap((each) => ['off', 'on'].map((value) => `${theme} ${asked(each)} ${value}`))),
-  )
-  check('every cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
-  console.log(`  smallest margins: ${smallestMargins(margins)}`)
+  console.log(`  ${renderer}, smallest margins: ${smallestMargins(margins)}`)
 }
 
 /** The computed half: each control's paint in each theme and state, off and on, against itself at rest. */
 async function computedChecks(page, { themes, check, renderer }) {
   await page.evaluate(install)
-  const { found, measured } = await page.evaluate(measure, { themes, states: STATES, names: CONTROLS })
-  // One sheet per renderer, in the order the page draws them, each with every control read.
+  const { sheets, found, measured } = await page.evaluate(measure, { themes, states: STATES, names: CONTROLS })
+  // One sheet, so the one read is this renderer's, with every control read.
   check(
-    'both renderers draw a checkbox field, a checkbox option and a radio option on the playground',
-    found.length === 2 && found.every((names) => names.length === CONTROLS.length)
+    `${renderer} draws a checkbox field, a checkbox option and a radio option on the playground`,
+    sheets === 1 && found.length === CONTROLS.length
       ? null
-      : `${found.map((names, at) => `sheet ${String(at)}: ${names.join(', ') || 'none'}`).join('; ') || 'no sheet'}, expected ${CONTROLS.join(', ')} on each of two`,
+      : `${found.join(', ') || 'none'} on the first of ${String(sheets)} sheet(s), expected ${CONTROLS.join(', ')} on the only one`,
   )
-  for (const { theme, sheet, name, readings } of measured) {
-    const named = `${theme}, ${renderer(sheet)}’s ${name}`
+  for (const { theme, name, readings } of measured) {
+    const named = `${theme}, ${renderer}’s ${name}`
     for (const question of QUESTIONS) {
       const found = paintProblems(readings, question)
       check(`${named}, ${asked(question)}, is painted so, off and on`, found.length === 0 ? null : found.join('; '))
@@ -484,16 +454,15 @@ async function computedChecks(page, { themes, check, renderer }) {
     bothChecks((state, value) => readings[`${state} ${value}`].look, named, check)
   }
   const matrix = await page.evaluate(matrixChips, { themes })
-  // A matrix option is asked about only where the playground draws one: so it must, on both sheets.
-  check('both renderers draw a matrix option on the playground', matrix.sheets === 2 ? null : `${String(matrix.sheets)} of 2 sheets have one`)
-  const options = measured.map(({ theme, sheet, name, readings }) => ({
+  // A matrix option is asked about only where the playground draws one: so it must, with each renderer.
+  check(`${renderer} draws a matrix option on the playground`, matrix.length > 0 ? null : 'its sheet has none')
+  const options = measured.map(({ theme, name, readings }) => ({
     theme,
-    sheet,
     name,
     chip: readings['at rest on'].chip,
     fill: readings['at rest on'].look.fill,
   }))
-  chipChecks([...options, ...matrix.read], { check, renderer })
+  chipChecks([...options, ...matrix], { check, renderer })
   return found
 }
 
@@ -501,19 +470,20 @@ export async function checkCheckedControls(browser, url, check) {
   console.log('\na checkbox and radio, chosen and not, show disabled, invalid, both and the keyboard in every theme — 1180×820')
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    // Both renderers' radio sets, not the first: Angular mounts from an effect after React's commit.
-    await page
-      .waitForFunction(() => document.querySelectorAll('[data-formancy-theme] [data-formancy-part="field"] input[type="radio"]').length >= 2, null, {
-        timeout: 30_000,
-      })
-      .catch(() => undefined)
-    const renderer = (sheet) => (sheet === 0 ? 'React' : 'Angular')
-    const found = await computedChecks(page, { themes, check, renderer })
-    await drawnChecks(browser, page, { themes, found, check, renderer })
-  } finally {
-    await page.close()
+  // A cell named for a theme, a question or a value nobody measures any more is a name kept for nothing.
+  const stale = staleFaint(
+    FAINT,
+    themes.flatMap((theme) => QUESTIONS.filter((each) => !keyboard(each)).flatMap((each) => ['off', 'on'].map((value) => `${theme} ${asked(each)} ${value}`))),
+  )
+  check('every cell named as drawn fainter is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      const found = await computedChecks(page, { themes, check, renderer })
+      await drawnChecks(browser, page, { themes, found, check, renderer })
+    } finally {
+      await page.close()
+    }
   }
 }

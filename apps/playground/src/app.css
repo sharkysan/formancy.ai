@@ -474,7 +474,8 @@ body {
 
 /* The mode switch has no room on a strip, and nothing on it can be reached
    while the body is hidden anyway. */
-.pane[data-folded] > h2 > .mode {
+.pane[data-folded] > h2 > .mode,
+.pane[data-folded] > h2 > .renderer-choice {
   display: none;
 }
 
@@ -524,21 +525,21 @@ body {
   box-shadow:
     0 1px 0 rgb(255 255 255 / 5%) inset,
     0 30px 70px -40px rgb(0 0 0 / 90%);
-  overflow: hidden;
+  /* Clipped and not hidden, which can still be scrolled: as somebody went from field to field the browser moved the pane's content up in
+     its frame, and the heading out of sight. */
+  overflow: clip;
 }
 
 /*
  * One small uppercase label, wherever the page names a part of itself: a pane's heading,
- * the editor's modes standing where the other panes' headings stand, the inspector's
- * headings, the renderers' names and the builder's chooser. It had four spellings, in two
+ * the editor's modes and the form's renderers standing in theirs, the inspector's
+ * headings and the builder's chooser. It had four spellings, in two
  * faces, three spacings and two greys. In the face the page's text is in: monospace is for
  * code and data, and a label is neither. `playground-chrome-browser-test.mjs` compares them.
  */
 .pane > h2,
-.pane.editor > h2 .mode,
+.pane > h2 .mode,
 .inspect h3,
-.renderers > * > h3,
-.second-head > h3,
 .built-with {
   font-family: var(--sans);
   font-size: 0.6875rem;
@@ -552,6 +553,8 @@ body {
    fold — so their rules line up across the row. The width of a folded strip, turned. */
 .pane > h2 {
   display: flex;
+  /* The buttons in it go under one another where a reader's text is large: beside each other the last of them lay outside the pane. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -567,6 +570,7 @@ body {
 .pane.preview > h2::before,
 .pane.engine > h2::before {
   content: '';
+  flex: none;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
@@ -603,35 +607,7 @@ body {
   background-size: 18px 18px;
 }
 
-/*
- * The two renderers, side by side.
- *
- * `auto-fit` rather than a column count, because the number of columns is the
- * thing that goes stale: the header's controls were a `repeat(2, …)` and then an
- * `auto-fit` that made three, and the rule learned the hard way is to say how
- * narrow a column may get and let the browser count. Below about 2× 22rem the
- * two stack, which is right — comparing renderers needs them beside each other,
- * and on a phone nothing is beside anything.
- *
- * `min-width: 0` on the children: a grid item defaults to `min-width: auto`, so
- * a wide control inside one pane sets a floor on the whole page and the layout
- * stops reflowing at 320px (WCAG 1.4.10). This has bitten the header once
- * already.
- */
-.renderers {
-  display: grid;
-  /* `min(…, 100%)`, or a column is never narrower than 22rem: the pane's body is 262px at a
-     320px window, and the one column it could fit held the page at 381px, sideways (1.4.10). */
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.renderers > * {
-  min-width: 0;
-}
-
-/* How both previews are opened: read-only or to edit (0258), and for whom (0261). Wrapping, so
+/* How the form is opened: read-only or to edit (0258), and for whom (0261). Wrapping, so
    where the two do not fit on one line the viewer's goes under the tick box whole. */
 .form-switches {
   display: flex;
@@ -642,7 +618,7 @@ body {
 }
 
 /*
- * The two switches over the previews. The viewer's select wears the header's look and not its
+ * The two switches over the form. The viewer's select wears the header's look and not its
  * class: the header's narrow-screen rules let a select shrink to share a line, and here that drew
  * "Nobody, with no role" as "Nobod" beside the tick box at 320px. Without them it is as wide as its
  * longest viewer, and the row above wraps it.
@@ -665,97 +641,59 @@ body {
   color: var(--muted);
 }
 
-/* One height for both, as one is a word and the other has two buttons beside it, so the forms under them start on one line. */
-.renderers > * > h3,
-.second-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 2rem;
-  margin: 0 0 var(--space-2);
-}
-
-.second-head > h3 {
-  margin: 0;
-}
-
-/* What draws the second form: over both forms and at the form itself. Words to press and not labels, so in the size and case of
-   the switches beside them, and high enough for a finger. */
+/* What draws the form, at the end of its pane's heading. Words to press, in the look the editor's modes have in theirs. */
 .renderer-choice {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
-  color: var(--soft);
+  gap: var(--space-1);
+  margin-inline-start: auto;
 }
 
-.renderer-choice > .mode,
-.second-pane .problem .mode {
-  min-height: 2rem;
-  font: inherit;
-  color: var(--soft);
-}
-
-/* An edge on the one that is not pressed as well: a word beside a button does not look like another. */
-.form-switches .renderer-choice > .mode:not([aria-pressed='true']),
-.second-head .renderer-choice > .mode:not([aria-pressed='true']),
-.second-pane .problem > button.mode {
-  border-color: var(--edge-strong);
-}
-
-/* On a line of its own over the forms it is about. */
-.form-switches > .renderer-choice {
-  flex-basis: 100%;
-}
-
+/* Nearly as high as the strip they stand in, for a finger. */
 @media (pointer: coarse) {
-  .renderer-choice > .mode,
-  .second-pane .problem .mode {
-    min-height: 2.75rem;
+  .pane > h2 .mode {
+    min-height: 2.5rem;
     min-width: 2.75rem;
   }
 }
 
-/* The renderer's own failure, where the form would have been. */
-.second-pane .problem {
-  padding: var(--space-3) var(--space-3-5);
-  border-radius: var(--radius-m);
-  background: rgb(255 107 107 / 12%);
-  color: #ff9d9d;
+/*
+ * That another renderer is being fetched, or that it did not come. In sight wherever somebody is in the form, and with no height of its
+ * own: over the sheet it was out of sight for whoever was in the middle of the form, and as it went the form moved up by a line.
+ */
+.loading,
+.undrawn {
+  position: sticky;
+  inset-block-start: var(--space-4);
+  z-index: 1;
+  height: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.loading > span {
+  display: inline-block;
+  margin-block-start: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--wb-surface);
+  color: var(--text);
   font-size: 0.875rem;
 }
 
-.second-pane .problem p {
-  margin: 0;
+.undrawn > .problem {
+  margin: var(--space-4) auto;
+  background: var(--wb-surface);
 }
 
-.second-pane .problem .mode {
-  margin-block: var(--space-2);
-}
-
-.second-pane .problem .detail {
+.problem .detail {
   font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
-.second-pane .loading {
-  margin: 0 0 var(--space-2);
-  font-size: 0.875rem;
-  color: var(--soft);
-}
-
-/* As high as the beginning of a form while one is fetched, so the page does not jump twice, and none at all where there is none. */
-.second-pane .sheet[data-state='loading'] {
+/* As high as the beginning of a form while the first one is fetched. One that takes the place of another is as high as that was. */
+.sheet[data-state] {
   min-height: 24rem;
-}
-
-.second-pane .sheet[data-state='failed'] {
-  display: none;
 }
 
 /* What Submit gave, under its form: there is no server here to take it. */
@@ -779,18 +717,9 @@ body {
   font-size: 0.75rem;
 }
 
-/* Which form the Engine pane shows. */
-.of-form {
-  margin: 0 0 var(--space-3);
-  font-size: 0.8125rem;
-  color: var(--soft);
-}
-
 .sheet {
   margin-inline: auto;
-  /* 38rem is the width a form reads well at, and there are two of them now, so
-     the cap is per pane rather than around the pair. The grid above decides how
-     many panes fit; this decides how wide one gets. */
+  /* The width a form reads well at. */
   max-width: 38rem;
   padding: var(--space-7) var(--space-7) var(--space-8);
   border-radius: var(--radius-l);
@@ -961,9 +890,8 @@ body {
   font: inherit;
 }
 
-.pane.editor > h2 .mode,
-.renderer-choice > .mode,
-.second-pane .problem .mode,
+.pane > h2 .mode,
+.problem .mode,
 .show button,
 .builder-tools button {
   cursor: pointer;
@@ -973,25 +901,41 @@ body {
     border-color 160ms ease;
 }
 
-.pane.editor > h2 .mode,
-.second-pane .problem .mode,
-.renderer-choice > .mode {
+.pane > h2 .mode,
+.problem .mode {
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
 }
 
-.pane.editor > h2 .mode:hover,
-.renderer-choice > .mode:hover {
+.problem .mode {
+  min-height: 2.75rem;
+  margin-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-color: var(--edge-strong);
+  font: inherit;
   color: var(--text);
 }
 
-.pane.editor > h2 .mode[aria-pressed='true'],
-.renderer-choice > .mode[aria-pressed='true'] {
+.pane > h2 .mode:hover {
+  color: var(--text);
+}
+
+.pane > h2 .mode[aria-pressed='true'] {
   color: var(--text);
   background: rgb(139 123 255 / 18%);
   border-color: rgb(139 123 255 / 45%);
+}
+
+/* A fill is taken away under forced colours, and which of them is pressed is said by nothing else on the page. */
+@media (forced-colors: active) {
+  .pane > h2 .mode[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* The builder inside the playground's left pane: one column rather than the
@@ -1158,7 +1102,7 @@ formancy-playground-suggestions {
 
 /* And one that is being pressed, which said nothing until the press was over. */
 .fold:active,
-.pane.editor > h2 .mode:active,
+.pane > h2 .mode:active,
 .show button:active,
 .builder-tools button:active:not(:disabled),
 .suggestions button:active:not(:disabled),
@@ -1260,8 +1204,30 @@ formancy-playground-suggestions {
      the keyboard reaches lands is `pane-switch-browser-test.mjs`'s. */
   html {
     --pane-switch-height: calc(2.5rem + 2 * var(--space-1) + 2px);
+    --pane-folded: 2.75rem;
 
-    scroll-padding-top: calc(var(--pane-switch-height) + var(--space-3));
+    scroll-padding-top: calc(var(--pane-switch-height) + var(--pane-folded) + var(--space-3));
+  }
+
+  /* The heading of the form stays under the switch of the panes, or what draws the form could be changed at its top only. */
+  .pane.preview > h2 {
+    position: sticky;
+    top: calc(var(--pane-switch-height) + var(--space-1));
+    z-index: 4;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    background: var(--wb-panel);
+  }
+
+  .loading,
+  .undrawn {
+    inset-block-start: calc(var(--pane-switch-height) + var(--pane-folded) + var(--space-4));
+  }
+
+  /* What sticks is in sight, and lies in the band the page keeps free for it: with the keyboard on one of these buttons the browser
+     scrolled the page up by half a screen to bring it there. */
+  .show button,
+  .pane.preview > h2 button {
+    scroll-margin-block-start: calc(-1 * (var(--pane-switch-height) + var(--pane-folded) + var(--space-3)));
   }
 
   .show {

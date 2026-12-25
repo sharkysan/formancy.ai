@@ -42,7 +42,7 @@ a running page.
 
 **This section once said no application in the repository rendered the Angular bindings,
 and named an Angular app, rendered and measured, as the remedy.** Both exist now. The
-playground mounts the Angular renderer and the Angular builder beside the React ones over the
+playground mounts the Angular renderer and the Angular builder in the place of the React ones over the
 same document ([0095](../decisions/0095-one-schema-two-renderers.md),
 [0096](../decisions/0096-two-builders-one-session.md)); `apps/angular-starter` is an Angular
 application, which `test:browser` loads where the site embeds it and measures in Chromium

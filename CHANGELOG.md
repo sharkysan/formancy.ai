@@ -61,10 +61,14 @@ later.
   compiled before it is published, so it runs under a policy that makes no code from text. A form drawn on a server is
   taken over in the browser as it is. Not tried: Nuxt
   ([0305](./docs/decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)).
-  The playground's second form is drawn by Angular or by Vue, whichever you press, and the MCP server's `embed_a_form` explains it.
-- **Changed: the playground says what draws its second form, and brings you to it.** The choice stands over both forms, and an address
-  with `?with=vue` opens on Vue's. The Engine pane follows the form you are in, where it showed React's whatever you typed into. Submit
-  shows what a server would be handed. A question that shuffles its options shuffles them alike in both.
+  The playground draws its form with it, if you press Vue, and the MCP server's `embed_a_form` explains it.
+- **Changed: the playground draws one form, and a switch over it says with what: React, Angular or Vue.** It drew two, side by side
+  where there was room, and on a laptop the second was four thousand pixels under the first. There is one engine now, so what you have
+  typed stays from one renderer to the next, with what is wrong with it, and you stay at the question you were at, on a phone too. An address with
+  `?with=vue` opens on Vue's. Submit shows what a server would be handed
+  ([0308](./docs/decisions/0308-the-playground-draws-one-form-and-a-switch-says-with-what.md)).
+- **Fixed: the headings of the playground's panes stay where they are as you go from field to field.** The browser moved them half out
+  of sight, as it scrolled a field into view.
 - **Fixed: in Angular a chip of the tag picker has no space before its cross.** Seen where no theme dresses it.
 - **Fixed: in Angular a small negative number is stored as it was typed.** Typed a key at a time into a number field with no
   `grouping` and no `decimals`, `-0.5` was stored as `0.5`, with nothing said: the box was written with the answer so far

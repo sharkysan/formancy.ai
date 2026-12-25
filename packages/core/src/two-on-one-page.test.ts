@@ -18,9 +18,8 @@ import type { FormSchema } from '@formancy/spec'
  * announces nothing. The renderers cannot see this, because each one is correct
  * about the tree it rendered.
  *
- * The case that found it is the playground showing React and Angular side by
- * side, which is the project's own v0.1 goal. But a host has the same problem
- * for an ordinary reason: two of the same form on one page, one per applicant.
+ * The case that found it was the playground, as it showed React and Angular side
+ * by side. A host has the same problem for an ordinary reason: two of the same form on one page, one per applicant.
  */
 const schema: FormSchema = {
   specVersion: '1',

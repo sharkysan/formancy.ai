@@ -318,8 +318,8 @@ Each gate exists for a reason that was paid for at least once:
   ([0243](../decisions/0243-every-page-of-the-sites-own-build-is-sent-as-static-html-and-taken-over-as-sent.md)).
   Since 2026-12-16 it also opens the playground at 320 pixels and works its *Viewing as* switch
   from the keyboard: the switch lies inside the form pane and shows all of the viewer it names,
-  ArrowDown chooses a reviewer and both previews draw the note only a reviewer is shown, and
-  ArrowUp takes it away, with the keyboard left in the switch while both previews are built again
+  ArrowDown chooses a reviewer and the form, drawn with React and with Angular, shows the note only a reviewer is shown, and
+  ArrowUp takes it away, with the keyboard left in the switch while the form is built again
   and the line describing it inside the pane. The width check failed on a select squeezed to 40 of
   the 120 pixels its words need, the keyboard checks with the switch's handler emptied, and the
   focus check with the switch remounted on every choice

@@ -1,4 +1,5 @@
 import { innerBox, readPictures, wholeClip } from './control-pictures.mjs'
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 import { legibility } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
@@ -47,16 +48,15 @@ async function settled(read) {
 
 export async function checkActiveOptionInView(browser, url, check) {
   console.log('\nthe row a typeahead’s list is arrowed to — 1440×1000')
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    const boxes = page.getByRole('combobox', { name: NAME, exact: true })
-    await boxes.nth(1).waitFor({ timeout: 30_000 })
-    const count = await boxes.count()
-    check('both renderers draw the card language as a typeahead', count === 2 ? null : `${String(count)} boxes named “${NAME}”, expected one per renderer`)
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      const box = page.getByRole('combobox', { name: NAME, exact: true })
+      const count = await box.count()
+      check(`${renderer} draws the card language as a typeahead`, count === 1 ? null : `${String(count)} boxes named “${NAME}”, expected one`)
+      if (count !== 1) continue
 
-    for (const [at, renderer] of ['React', 'Angular'].entries()) {
-      const box = boxes.nth(at)
       await box.scrollIntoViewIfNeeded()
       await box.focus()
       await box.press('ArrowDown')
@@ -76,9 +76,9 @@ export async function checkActiveOptionInView(browser, url, check) {
         check(`${renderer}: after ${key}, the row the box names is inside the list’s visible box`, await settled(() => box.evaluate(problem, key)))
       }
       await box.press('Escape')
+    } finally {
+      await page.close()
     }
-  } finally {
-    await page.close()
   }
 }
 
@@ -110,7 +110,7 @@ function secondRow(combobox, presses) {
 }
 
 /**
- * One renderer's second row pictured not arrowed to and then arrowed to, `off` and `on`, each with
+ * The list's second row pictured not arrowed to and then arrowed to, `off` and `on`, each with
  * its text's box in the picture, or null where it has none; or what went wrong.
  */
 async function shootSecondRow(page, box) {
@@ -141,21 +141,13 @@ async function shootSecondRow(page, box) {
   }
 }
 
-/** Each renderer's second row pictured in every theme, each sheet's own theme put back after. */
-async function shootEveryTheme(page, boxes) {
-  const sheets = await page.evaluate(() => [...document.querySelectorAll('[data-formancy-theme]')].map((sheet) => sheet.getAttribute('data-formancy-theme')))
+/** The second row `renderer` draws, pictured in every theme. */
+async function shootEveryTheme(page, renderer) {
+  const box = page.getByRole('combobox', { name: NAME, exact: true })
   const read = []
-  try {
-    for (const theme of themeNames()) {
-      await page.evaluate((theme) => {
-        for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
-      }, theme)
-      for (const [at, renderer] of ['React', 'Angular'].entries()) read.push({ where: `${theme}, ${renderer}`, row: await shootSecondRow(page, boxes.nth(at)) })
-    }
-  } finally {
-    await page.evaluate((themes) => {
-      document.querySelectorAll('[data-formancy-theme]').forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', themes[at] ?? ''))
-    }, sheets)
+  for (const theme of themeNames()) {
+    await page.locator('[data-formancy-theme]').evaluate((sheet, theme) => sheet.setAttribute('data-formancy-theme', theme), theme)
+    read.push({ where: `${theme}, ${renderer}`, row: await shootSecondRow(page, box) })
   }
   return read
 }
@@ -206,33 +198,33 @@ function legibleRowChecks(read, results, system, check) {
  */
 export async function checkActiveOptionLegible(browser, url, check) {
   console.log('\nthe row a typeahead’s list is arrowed to, under forced colours in every theme — 1440×1000')
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    const boxes = page.getByRole('combobox', { name: NAME, exact: true })
-    await boxes.nth(1).waitFor({ timeout: 30_000 })
-    await page.emulateMedia({ forcedColors: 'active' })
-    const system = await page.evaluate(() =>
-      Object.fromEntries(
-        ['Highlight', 'HighlightText'].map((colour) => {
-          const probe = document.createElement('i')
-          probe.style.backgroundColor = colour
-          document.body.append(probe)
-          const resolved = getComputedStyle(probe).backgroundColor
-          probe.remove()
-          return [colour, resolved]
-        }),
-      ),
-    )
-    const read = await shootEveryTheme(page, boxes)
-    const pictures = read.flatMap(({ where, row }) =>
-      row.problem === undefined ? ['on', 'off'].map((value) => ({ key: `${where} ${value}`, ...row[value] })) : [],
-    )
-    const shots = Object.fromEntries(pictures.map(({ key, shot }) => [key, shot]))
-    // A picture whose text has no box has no job, and `legibility` fails the reading it lacks.
-    const jobs = pictures.flatMap(({ key, text }) => (text === null ? [] : [{ key, text }]))
-    legibleRowChecks(read, await readPictures(browser, { shots, jobs }), system, check)
-  } finally {
-    await page.close()
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      await page.emulateMedia({ forcedColors: 'active' })
+      const system = await page.evaluate(() =>
+        Object.fromEntries(
+          ['Highlight', 'HighlightText'].map((colour) => {
+            const probe = document.createElement('i')
+            probe.style.backgroundColor = colour
+            document.body.append(probe)
+            const resolved = getComputedStyle(probe).backgroundColor
+            probe.remove()
+            return [colour, resolved]
+          }),
+        ),
+      )
+      const read = await shootEveryTheme(page, renderer)
+      const pictures = read.flatMap(({ where, row }) =>
+        row.problem === undefined ? ['on', 'off'].map((value) => ({ key: `${where} ${value}`, ...row[value] })) : [],
+      )
+      const shots = Object.fromEntries(pictures.map(({ key, shot }) => [key, shot]))
+      // A picture whose text has no box has no job, and `legibility` fails the reading it lacks.
+      const jobs = pictures.flatMap(({ key, text }) => (text === null ? [] : [{ key, text }]))
+      legibleRowChecks(read, await readPictures(browser, { shots, jobs }), system, check)
+    } finally {
+      await page.close()
+    }
   }
 }

@@ -1,10 +1,11 @@
 import { readPictures, shoot, smallestMargins } from './control-pictures.mjs'
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 import { chosenProblems, focusProblems, legibility, lineAlong, printFaint, seenProblems, staleFaint } from './seen-in-pixels.mjs'
 import { themeNames } from './shipped-themes.mjs'
 
 /**
- * Under forced colours a chosen control is seen as chosen, in every shipped theme, on both
- * renderers' sheets; a chosen rating step's number can still be read; and with the keyboard on it,
+ * Under forced colours a chosen control is seen as chosen, in every shipped theme, on each
+ * renderer's sheet; a chosen rating step's number can still be read; and with the keyboard on it,
  * or disabled, a chosen control shows that too.
  *
  * Forced colours draw a page in a palette its reader chose. The browser replaces every colour an
@@ -116,70 +117,60 @@ const EDGED = ['blueprint']
  * How the functions run in the page find the controls and hold what they change, put on it once as
  * `forcedChosen`; what puts a control in a cell is added by `installCells`, what reads its paint by
  * `installPaint`, and each control's own knowledge under `kinds` by the install for it, below. A
- * kind says how its control is found on a sheet, `find`, and chosen, `choose` and `chosen`; and
+ * kind says how its control is found on the sheet, `find`, and chosen, `choose` and `chosen`; and
  * where it differs from an input pictured alone, what is pictured, `target`, the text read, `text`,
  * what `set` changes first, `prepare`, and what else it must put back, `hold`. Runs in the page.
  */
 function installForm() {
+  const sheet = document.querySelector('[data-formancy-theme]')
   const kinds = {}
   const fieldOf = (control) => control.closest('[data-formancy-part="field"]')
   const targetOf = (control, name) => kinds[name].target?.(control) ?? control
   const textOf = (control, name) => kinds[name].text?.(control) ?? null
 
-  /** Each sheet's controls, by name, found once and kept: `set` changes the name that finds one. */
+  /**
+   * The sheet's controls, by name, found once and kept: `set` changes the name that finds one.
+   */
   let found = null
   function controlsOf() {
-    found ??= [...document.querySelectorAll('[data-formancy-theme]')]
-      .filter((sheet) => sheet.querySelector('[data-formancy-part="rating-step"]'))
-      .map((sheet) => Object.fromEntries(Object.entries(kinds).map(([name, kind]) => [name, kind.find(sheet)])))
+    found ??= Object.fromEntries(Object.entries(kinds).map(([name, kind]) => [name, kind.find(sheet)]))
     return found
   }
 
   /** Everything `set` changes, as it was, and a function that puts it back. */
   function hold(names) {
-    const sheets = [...document.querySelectorAll('[data-formancy-theme]')]
-    const themes = sheets.map((sheet) => sheet.getAttribute('data-formancy-theme'))
-    const controls = []
-    const held = controlsOf().flatMap((sheet) =>
-      names.flatMap((name) => {
-        const control = sheet[name]
-        if (control === null) return []
-        controls.push(control)
-        const [field, target] = [fieldOf(control), targetOf(control, name)]
-        const [checked, disabled, part, state] = [
-          control.checked,
-          control.disabled,
-          control.getAttribute('data-formancy-part'),
-          field.getAttribute('data-state'),
-        ]
-        const own = kinds[name].hold?.(control)
-        return [
-          () => {
-            control.checked = checked
-            control.disabled = disabled
-            if (part === null) control.removeAttribute('data-formancy-part')
-            else control.setAttribute('data-formancy-part', part)
-            if (state === null) field.removeAttribute('data-state')
-            else field.setAttribute('data-state', state)
-            for (const sibling of target.parentElement.children) sibling.style.visibility = ''
-            own?.()
-          },
-        ]
-      }),
-    )
+    const theme = sheet.getAttribute('data-formancy-theme')
+    const controls = controlsOf()
+    const drawn = names.filter((name) => controls[name] !== null)
+    const held = drawn.map((name) => {
+      const control = controls[name]
+      const [field, target] = [fieldOf(control), targetOf(control, name)]
+      const [checked, disabled, part, state] = [control.checked, control.disabled, control.getAttribute('data-formancy-part'), field.getAttribute('data-state')]
+      const own = kinds[name].hold?.(control)
+      return () => {
+        control.checked = checked
+        control.disabled = disabled
+        if (part === null) control.removeAttribute('data-formancy-part')
+        else control.setAttribute('data-formancy-part', part)
+        if (state === null) field.removeAttribute('data-state')
+        else field.setAttribute('data-state', state)
+        for (const sibling of target.parentElement.children) sibling.style.visibility = ''
+        own?.()
+      }
+    })
     return () => {
-      if (controls.includes(document.activeElement)) document.activeElement.blur()
+      if (drawn.some((name) => controls[name] === document.activeElement)) document.activeElement.blur()
       for (const putBack of held) putBack()
-      sheets.forEach((sheet, at) => sheet.setAttribute('data-formancy-theme', themes[at] ?? ''))
+      sheet.setAttribute('data-formancy-theme', theme)
     }
   }
 
-  globalThis.forcedChosen = { kinds, fieldOf, controlsOf, targetOf, textOf, hold }
+  globalThis.forcedChosen = { sheet, kinds, fieldOf, controlsOf, targetOf, textOf, hold }
 }
 
 /** Adds what puts a control in a cell, and says whether it is in it, to `forcedChosen`. Runs in the page. */
 function installCells() {
-  const { kinds, fieldOf } = globalThis.forcedChosen
+  const { sheet, kinds, fieldOf } = globalThis.forcedChosen
 
   /** Whether a state is disabled, and whether it is invalid: the two together are both. */
   const disabledIn = (state) => state === 'disabled' || state === 'disabled and invalid'
@@ -187,7 +178,7 @@ function installCells() {
 
   /** One control in one theme, state and value, as a theme reads them, the keyboard on it only in the keyboard state. */
   function set(name, control, { theme, state, chosen }, all) {
-    for (const sheet of document.querySelectorAll('[data-formancy-theme]')) sheet.setAttribute('data-formancy-theme', theme)
+    sheet.setAttribute('data-formancy-theme', theme)
     kinds[name].prepare?.(control)
     control.disabled = disabledIn(state)
     fieldOf(control).setAttribute('data-state', invalidIn(state) ? 'invalid' : 'valid')
@@ -334,35 +325,33 @@ function measure({ themes, names }) {
     }),
   )
   const ground = [system.Canvas, system.Field]
-  const found = controlsOf()
+  const controls = controlsOf()
+  const found = names.filter((name) => controls[name] !== null)
   const putBack = hold(names)
-  const all = found.flatMap((sheet) => names.map((name) => sheet[name]))
+  const all = found.map((name) => controls[name])
   const measured = []
   try {
     for (const theme of themes) {
-      found.forEach((sheet, at) => {
-        for (const name of names) {
-          const control = sheet[name]
-          if (control === null) continue
-          const readings = {}
-          for (const state of ['at rest', 'disabled', 'invalid', 'disabled and invalid']) {
-            for (const chosen of [false, true]) {
-              set(name, control, { theme, state, chosen }, all)
-              readings[`${state} ${chosen ? 'on' : 'off'}`] = {
-                paint: paintOf(control, name, ground),
-                field: fieldEdgesOf(control, ground),
-                premises: premisesOf(control, { state, chosen }, name),
-              }
+      for (const name of found) {
+        const control = controls[name]
+        const readings = {}
+        for (const state of ['at rest', 'disabled', 'invalid', 'disabled and invalid']) {
+          for (const chosen of [false, true]) {
+            set(name, control, { theme, state, chosen }, all)
+            readings[`${state} ${chosen ? 'on' : 'off'}`] = {
+              paint: paintOf(control, name, ground),
+              field: fieldEdgesOf(control, ground),
+              premises: premisesOf(control, { state, chosen }, name),
             }
           }
-          measured.push({ theme, sheet: at, name, readings })
         }
-      })
+        measured.push({ theme, name, readings })
+      }
     }
   } finally {
     putBack()
   }
-  return { found: found.map((sheet) => names.filter((name) => sheet[name] !== null)), measured, system }
+  return { sheets: document.querySelectorAll('[data-formancy-theme]').length, found, measured, system }
 }
 
 /** The pictures each control is drawn in: chosen and not at rest, and, but for the switch, in each state. */
@@ -379,28 +368,26 @@ async function draw(page, { themes, found }) {
   const jobs = []
   const premises = new Map()
   try {
-    for (const [at, names] of found.entries()) {
-      for (const name of names) {
-        for (const theme of themes) {
-          for (const { state, chosen } of cellsOf(name)) {
-            const key = `${theme} ${String(at)} ${name} ${state} ${chosen ? 'on' : 'off'}`
-            const shape = name === 'toggle' ? 'pill' : 'box'
-            const cell = { theme, state, chosen }
-            const { shot, lost, size, box, text } = await shoot(page, { api: 'forcedChosen', at, name, cell, names: CONTROLS, around: AROUND })
-            shots[key] = shot
-            if (lost.length > 0) premises.set(key, lost)
-            // The number's ink, chosen and not, in the pictures at rest.
-            if (state === 'at rest' && text) jobs.push({ key: `${key} ink`, shot: key, text })
-            if (state === 'at rest' && !chosen) continue
-            jobs.push({
-              key,
-              // Chosen at rest against not chosen; a state against chosen, or not, at rest.
-              against: `${theme} ${String(at)} ${name} at rest ${state === 'at rest' ? 'off' : chosen ? 'on' : 'off'}`,
-              shape,
-              box,
-              line: lineAlong(shape, size),
-            })
-          }
+    for (const name of found) {
+      for (const theme of themes) {
+        for (const { state, chosen } of cellsOf(name)) {
+          const key = `${theme} ${name} ${state} ${chosen ? 'on' : 'off'}`
+          const shape = name === 'toggle' ? 'pill' : 'box'
+          const cell = { theme, state, chosen }
+          const { shot, lost, size, box, text } = await shoot(page, { api: 'forcedChosen', name, cell, names: CONTROLS, around: AROUND })
+          shots[key] = shot
+          if (lost.length > 0) premises.set(key, lost)
+          // The number's ink, chosen and not, in the pictures at rest.
+          if (state === 'at rest' && text) jobs.push({ key: `${key} ink`, shot: key, text })
+          if (state === 'at rest' && !chosen) continue
+          jobs.push({
+            key,
+            // Chosen at rest against not chosen; a state against chosen, or not, at rest.
+            against: `${theme} ${name} at rest ${state === 'at rest' ? 'off' : chosen ? 'on' : 'off'}`,
+            shape,
+            box,
+            line: lineAlong(shape, size),
+          })
         }
       }
     }
@@ -444,43 +431,28 @@ async function drawnChecks(browser, page, { themes, found, check, renderer }) {
   const { shots, jobs, premises } = await draw(page, { themes, found })
   const results = await readPictures(browser, { shots, jobs: [...jobs.values()] })
   const margins = { chosen: [], legible: [], focus: [], seen: [], plainly: [], decisive: [], faint: [] }
-  for (const [at, names] of found.entries()) {
-    for (const name of names) {
-      for (const theme of themes) {
-        const where = `${theme} ${String(at)} ${name}`
-        const named = `${theme}, ${renderer(at)}’s ${name}, under forced colours, as drawn,`
-        const chosen = jobs.get(`${where} at rest on`)
-        const lost = premiseProblems(premises, chosen, results[chosen.key])
-        check(
-          `${named} is seen chosen`,
-          (lost.length > 0 ? lost : chosenProblems(results[chosen.key], chosen.line.top, margins, { where: chosen.key, why: 'chosen is not seen' })).join(
-            '; ',
-          ) || null,
-        )
-        if (LEGIBLE.includes(name)) {
-          const [on, off] = ['on', 'off'].map((value) => jobs.get(`${where} at rest ${value} ink`))
-          const lost = [on, off].flatMap((job) => (job === undefined ? [] : premiseProblems(premises, job)))
-          const { problems, margin } = lost.length > 0 ? { problems: lost } : legibility({ on: on && results[on.key], off: off && results[off.key] })
-          if (margin !== undefined) margins.legible.push({ value: margin, where: `${where} at rest` })
-          check(`${named} chosen, its text can be read`, problems.join('; ') || null)
-        }
-        if (name !== 'toggle') stateChecks({ results, jobs, premises, margins, check }, { where, named, name, theme })
+  for (const name of found) {
+    for (const theme of themes) {
+      const where = `${theme} ${name}`
+      const named = `${theme}, ${renderer}’s ${name}, under forced colours, as drawn,`
+      const chosen = jobs.get(`${where} at rest on`)
+      const lost = premiseProblems(premises, chosen, results[chosen.key])
+      check(
+        `${named} is seen chosen`,
+        (lost.length > 0 ? lost : chosenProblems(results[chosen.key], chosen.line.top, margins, { where: chosen.key, why: 'chosen is not seen' })).join('; ') ||
+          null,
+      )
+      if (LEGIBLE.includes(name)) {
+        const [on, off] = ['on', 'off'].map((value) => jobs.get(`${where} at rest ${value} ink`))
+        const lost = [on, off].flatMap((job) => (job === undefined ? [] : premiseProblems(premises, job)))
+        const { problems, margin } = lost.length > 0 ? { problems: lost } : legibility({ on: on && results[on.key], off: off && results[off.key] })
+        if (margin !== undefined) margins.legible.push({ value: margin, where: `${where} at rest` })
+        check(`${named} chosen, its text can be read`, problems.join('; ') || null)
       }
+      if (name !== 'toggle') stateChecks({ results, jobs, premises, margins, check }, { where, named, name, theme })
     }
   }
-  // A name kept for a theme, a control or a state nobody measures any more is kept for nothing.
-  const stale = [
-    ...staleFaint(
-      FAINT,
-      themes.flatMap((theme) => STATES.map((state) => `${theme} ${state}`)),
-    ),
-    ...staleFaint(
-      UNDRAWN,
-      STATED.flatMap((name) => STATES.map((state) => `${name} ${state}`)),
-    ),
-  ]
-  check('every cell named as drawn fainter under forced colours is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
-  console.log(`  smallest margins: ${smallestMargins(margins)}`)
+  console.log(`  ${renderer}, smallest margins: ${smallestMargins(margins)}`)
 }
 
 /** What of a chosen control's fill and text is not the system's pair, asked by name: another pair drawn legibly passes the rest. */
@@ -528,23 +500,24 @@ function computedProblems({ readings, name }, system) {
 /** The computed half: chosen paints what not chosen does not, disabled is GrayText, and a field says invalid on its edge where named. */
 async function computedChecks(page, { themes, check, renderer }) {
   for (const install of [installForm, installCells, installPaint, installOptions, installSwitch, installRating]) await page.evaluate(install)
-  const { found, measured, system } = await page.evaluate(measure, { themes, names: CONTROLS })
+  const { sheets, found, measured, system } = await page.evaluate(measure, { themes, names: CONTROLS })
+  // One sheet, so the one read is this renderer's, with every control read.
   check(
-    `both renderers draw ${CONTROLS.join(', ')} on the playground`,
-    found.length === 2 && found.every((names) => names.length === CONTROLS.length)
+    `${renderer} draws ${CONTROLS.join(', ')} on the playground`,
+    sheets === 1 && found.length === CONTROLS.length
       ? null
-      : `${found.map((names, at) => `sheet ${String(at)}: ${names.join(', ') || 'none'}`).join('; ') || 'no sheet'}, expected all of them on each of two`,
+      : `${found.join(', ') || 'none'} on the first of ${String(sheets)} sheet(s), expected all of them on the only one`,
   )
   for (const entry of measured) {
-    const { theme, sheet, name, readings } = entry
-    const named = `${theme}, ${renderer(sheet)}’s ${name}, under forced colours,`
+    const { theme, name, readings } = entry
+    const named = `${theme}, ${renderer}’s ${name}, under forced colours,`
     const { chosen, grey } = computedProblems(entry, system)
     check(`${named} is painted chosen`, chosen.join('; ') || null)
     for (const [state, found] of Object.entries(grey))
       check(`${named} is painted disabled in GrayText${state === 'disabled' ? '' : ', invalid as well'}, chosen and not`, found.join('; ') || null)
     if (LEGIBLE.includes(name))
       check(`${named} chosen, is the system's Highlight with its text in HighlightText`, pairProblems(readings['at rest on'].paint, system))
-    // Once a sheet, by the field of its radio option: whether the field says invalid on its edge.
+    // Once a theme, by the field of its radio option: whether the field says invalid on its edge.
     if (name !== CONTROLS[0]) continue
     const [rest, invalid] = [readings['at rest off'].field, readings['invalid off'].field]
     const edges = Object.entries(invalid).filter(([part, paint]) => part.endsWith('edge') && rest[part] !== paint)
@@ -565,18 +538,27 @@ export async function checkForcedChosen(browser, url, check) {
   console.log('\na chosen control under forced colours in every theme, its text, the keyboard on it, disabled and both — 1180×820')
   const themes = themeNames()
   check('the themes are found, so there is something to put on the form', themes.length > 1 ? null : `${String(themes.length)} themes found`)
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    // Both renderers' ratings, not the first: Angular mounts from an effect after React's commit.
-    await page
-      .waitForFunction(() => document.querySelectorAll('[data-formancy-theme] [data-formancy-part="rating-step"]').length >= 2 * 11, null, { timeout: 30_000 })
-      .catch(() => undefined)
-    await page.emulateMedia({ forcedColors: 'active' })
-    const renderer = (sheet) => (sheet === 0 ? 'React' : 'Angular')
-    const found = await computedChecks(page, { themes, check, renderer })
-    await drawnChecks(browser, page, { themes, found, check, renderer })
-  } finally {
-    await page.close()
+  // A name kept for a theme, a control or a state nobody measures any more is kept for nothing.
+  const stale = [
+    ...staleFaint(
+      FAINT,
+      themes.flatMap((theme) => STATES.map((state) => `${theme} ${state}`)),
+    ),
+    ...staleFaint(
+      UNDRAWN,
+      STATED.flatMap((name) => STATES.map((state) => `${name} ${state}`)),
+    ),
+  ]
+  check('every cell named as drawn fainter under forced colours is one measured', stale.length === 0 ? null : `${stale.join(', ')} named and not measured`)
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      await page.emulateMedia({ forcedColors: 'active' })
+      const found = await computedChecks(page, { themes, check, renderer })
+      await drawnChecks(browser, page, { themes, found, check, renderer })
+    } finally {
+      await page.close()
+    }
   }
 }

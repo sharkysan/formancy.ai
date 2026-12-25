@@ -1,4 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib'
+import { RENDERERS, openDrawnWith } from './drawn-with.mjs'
 
 /**
  * A PNG made here rather than read from a fixture: opaque red, of a known size, so the
@@ -39,18 +40,17 @@ function redPng(width, height) {
  * the image's own shape, and what is shown no larger than the theme's 2rem.
  */
 export async function checkUploadThumbnails(browser, url, check) {
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
-  try {
-    await page.goto(url, { waitUntil: 'load' })
-    console.log('\na picked image, drawn — 1180×820')
-
-    for (const renderer of ['React', 'Angular']) {
-      const region = page.getByRole('region', { name: renderer, exact: true })
+  console.log('\na picked image, drawn — 1180×820')
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      const form = page.getByRole('form', { name: renderer, exact: true })
       // The artwork field is shown once gift wrapping is chosen: a rule in the starter.
-      await region.getByRole('checkbox', { name: 'Gift wrapping' }).check()
-      await region.getByLabel('Artwork for the gift wrap').setInputFiles({ name: 'swatch.png', mimeType: 'image/png', buffer: redPng(40, 20) })
+      await form.getByRole('checkbox', { name: 'Gift wrapping' }).check()
+      await form.getByLabel('Artwork for the gift wrap').setInputFiles({ name: 'swatch.png', mimeType: 'image/png', buffer: redPng(40, 20) })
 
-      const thumbnail = region.locator('[data-formancy-part="file-thumbnail"]')
+      const thumbnail = form.locator('[data-formancy-part="file-thumbnail"]')
       await thumbnail.waitFor({ timeout: 10_000 })
       await thumbnail.evaluate(
         (canvas) =>
@@ -80,8 +80,8 @@ export async function checkUploadThumbnails(browser, url, check) {
           ? null
           : `drawn ${seen.drawn.join('×')}, shown ${seen.shown.join('×')}`,
       )
+    } finally {
+      await page.close()
     }
-  } finally {
-    await page.close()
   }
 }
