@@ -1146,23 +1146,17 @@ describe('patterns that backtrack are refused at publish', () => {
   })
 
   test('a pattern the analysis cannot read is refused, in a field and in a rule', async () => {
-    // Read as undecided it was let through, and it is undecided each time: the analysis knows no `(?i:`, which Node runs.
-    const unread = '^(?i:[a-z]+)+$'
-    const complexity = 'unread'
-    expect(await publishForm(deps, { path: 'reg', schema: withPattern(unread) })).toMatchObject({
-      ok: false,
-      kind: 'unsafe_pattern',
-      patterns: [{ path: 'code', pattern: unread, complexity }],
-    })
+    // Read as undecided it was let through, and it is undecided each time. Two that a current Node runs and the analysis does not know: a script
+    // that came with Unicode 15, and a flag for a part of the pattern, which Node 22 knows no more than it does.
+    const refused = (pattern: string) => ({ ok: false, kind: 'unsafe_pattern', patterns: [{ path: 'code', pattern, complexity: 'unread' }] })
+    const script = String.raw`\p{Script=Kawi}+`
+    expect(await publishForm(deps, { path: 'reg', schema: withPattern(script) })).toMatchObject(refused(script))
+    const flagged = '^(?i:[a-z]+)+$'
     const ruled = {
       ...(withPattern('[a-z]+') as object),
-      logic: { rules: [{ target: 'code', kind: 'validate', cel: `code == null || code.matches("${unread}")`, code: 'x' }] },
+      logic: { rules: [{ target: 'code', kind: 'validate', cel: `code == null || code.matches("${flagged}")`, code: 'x' }] },
     }
-    expect(await publishForm(deps, { path: 'reg', schema: ruled })).toMatchObject({
-      ok: false,
-      kind: 'unsafe_pattern',
-      patterns: [{ path: 'code', pattern: unread, complexity }],
-    })
+    expect(await publishForm(deps, { path: 'reg', schema: ruled })).toMatchObject(refused(flagged))
     expect(await deps.storage.getFormByPath('reg')).toBeUndefined()
   })
 

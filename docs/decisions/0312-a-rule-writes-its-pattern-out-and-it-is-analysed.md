@@ -31,7 +31,7 @@ pattern out is refused by the engine that is asked to run it.
 
 An analysis that runs out of time lets a pattern through, for the reason 0045 gives. A pattern it cannot read is refused, in a field as in a
 rule, with the complexity `unread`: it is the same each time, so nothing about the publish depends on the moment, and there is another way to
-write it. `(?i:…)` is one that a current Node runs and the analysis does not know.
+write it. `(?i:…)` is one that a current Node runs and the analysis does not know, and so is `\p{Script=…}` of a script newer than Unicode 14.
 
 ## Alternatives considered
 
