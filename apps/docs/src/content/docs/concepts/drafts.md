@@ -32,6 +32,10 @@ X-Formancy-Draft-Token: 8f2c…
 { "version": 3 }
 ```
 
+Whoever may send the form may start a draft of it, and nobody else: where a response would be answered
+`403 forbidden`, so is this call. If your form takes responses from people who are signed in, send the session with it. Saving
+takes the token alone, so that a draft goes on being saved when a session has run out ([0315](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)).
+
 Each save keeps the draft for its lifetime from now — thirty days unless the deployment says
 otherwise ([how long a draft is kept](#how-long-a-draft-is-kept)) — and holds the files its
 answers name, so they are not collected while it is kept. A file it names and cannot hold — one

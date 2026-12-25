@@ -548,6 +548,17 @@ list ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)
 characters, refuses the answer it is about. The renderers have the sentence, in English, German and French. If you word the codes yourself, add
 it. If a rule reads a field for long texts, a `maxLength` of 16,384 or less on the field says so while it is written
 ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
+## A response is stored as the answers to its form (after 0.17.0)
+
+**What no field asks for is not stored**, nor sent to a webhook, nor in the reply of `POST /f/:path/submissions`. If your page adds something of its own,
+a campaign or a customer number, add a field for it. The layout need not show it. The reply names what was left out, in `leftOut`: look at it once if you send responses from a program
+of your own, since an answer under a wrong key is among it. What is stored already stays as it is.
+
+**Beginning a draft asks who may send the form.** `POST /f/:path/drafts` answers `403 forbidden` where a response would be. If your form takes
+responses from people who are signed in, send the session with it. Saving and resuming take the draft's key, as before.
+
+**The MCP tool `list_submissions` answers twenty responses at a time**, and says how to ask for the next ones
+([0315](docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)).
 
 ## A check decides whether a form is sent (after 0.17.0)
 

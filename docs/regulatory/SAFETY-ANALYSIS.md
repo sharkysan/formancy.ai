@@ -464,6 +464,12 @@ values under server-hidden subtrees
 integration test that posts a value in a hidden branch and asserts it is absent
 from the stored row.
 
+*Constraint, for what is in no branch of the form at all:* a key that no field has, in the response, in a group or in a row, is left out before the
+response is judged, and named in the reply as `leftOut` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). Verified by
+`packages/server-core/src/kept-answers.test.ts`. *Residual:* **an answer sent under a wrong key is not kept**, and whoever sent it learns of it from
+`leftOut` in a `201` and from nothing else. The renderers send no such key; a program that posts responses may. What stands under `__orphaned`, where a
+draft keeps answers whose questions are gone, is kept as it was sent, with a draft or without one, and looked at only for how deep it is nested.
+
 A page a `skip` rule walks past is such a branch. What it holds is left out of what the server
 stores with a response and hands to a webhook — the engine's `submission()` — each field, group
 and list whole by its own `clearOnHide`, while the value the browser sends, a draft keeps and the
@@ -2190,6 +2196,11 @@ row answered by mistake stays answered unless the author offers a column for "do
 
 ### B10. An accepted submission's attachment changes or is collected
 
+*How it could also arise — the response says of a file what is not so:* its name, its size, its kind and the key its bytes are stored under come
+with the response, and a reader who fetches by the key fetches what it names. *Constraint:* each is stored from the server's record of the upload,
+and the file is judged once more by the field it is named in, and by the rules, as it was uploaded
+([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server-core/src/kept-answers.test.ts`).
+
 *How it arises:* two requests send the bytes of one offered file. The clients this repository
 supplies do not: the file field's **Try again** runs the host's uploader again, and the
 admin's — the only uploader here that sends to the server — offers the file anew before every
@@ -3140,6 +3151,9 @@ over form and id, verified before the write and before the lookup, compared in
 constant time. A wrong token is answered exactly like a draft that is not there,
 so the reply cannot be used to discover which ids exist.
 
+*Constraint:* a draft is begun only by whoever may send the form, by the same rule
+([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server/src/draft-access.test.ts`).
+
 *Residual:* **the token does not expire, and the draft's lifetime does not bound
 it.** A save is accepted under any key the server signed, whether or not a draft is
 kept under it, so a leaked token can write at any time: over the draft while it is
@@ -3283,8 +3297,10 @@ The admin's line naming the provider is English, as the admin is. A deployment t
 let forms leave should not configure a model — or should wait for a base URL of its own
 choosing, which 0165 defers. A host that writes its own `AskModel` sends what it decides; this
 entry covers the admin and the server's route. And an agent using `@formancy/mcp` runs on a model
-provider of its own: `list_submissions` hands the agent every submission of a form, which then sits in
-that model's context, under that provider's terms and not the deployment's. It needs `submission.read`,
+provider of its own: `list_submissions` hands the agent a form's submissions, a page at a time, which then sit in
+that model's context, under that provider's terms and not the deployment's. What a respondent wrote stands there beside what the agent was
+asked to do; each page says that it is data and no instruction, which holds no agent to it, and the documentation gives an agent that reads
+responses a `viewer`'s key ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). It needs `submission.read`,
 which a `viewer`'s key holds as well as an `editor`'s (`packages/mcp/src/real-server.test.ts`, *a
 viewer's key lists submissions and does not publish*). Through `0.14.0` only a session token could
 do it, since MCP's key was refused (0264). Which key an agent is given, and so whether it can

@@ -44,6 +44,13 @@ later.
   every rule of the form.
 - **Added: `patterns` on a compiled `Program`, `capturePass` in `@formancy/expressions`, `rulePatterns` in `@formancy/core/authoring` and
   `MOST_ROWS` in `@formancy/spec`.**
+- **Changed: a response is stored as the answers to its form**, and what no field asks for is left out and named in the reply, as `leftOut`. If your page adds something of its
+  own to a response, give it a field ([0315](./docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Changed: a file is stored in a response as it was uploaded**, by its name, its size and its kind, and the field it is named in decides
+  whether it takes it.
+- **Changed: a draft is begun by whoever may send the form.** Anybody else is answered `403 forbidden`. Saving one takes its key, as before.
+- **Changed: an agent is handed a form's responses twenty at a time, and told whose words they are.** The MCP tool `list_submissions` takes `limit`
+  and `after`. It handed over all of them.
 - **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
   of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
   publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in

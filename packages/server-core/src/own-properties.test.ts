@@ -178,7 +178,7 @@ describe('a walk from the schema over what was submitted', () => {
     const attached = form([{ key: 'attachments', type: 'file', label: 'Attachments' }])
 
     await withInherited('attachments', [{ id: 'planted' }], async () => {
-      expect(await filesToClaim(deps.storage, { schema: attached, formId: 'works', data: {} })).toEqual({
+      expect(await filesToClaim(deps.storage, { schema: attached, formId: 'works', data: {} })).toMatchObject({
         ok: true,
         ids: [],
       })

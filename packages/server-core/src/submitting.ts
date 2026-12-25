@@ -1,6 +1,8 @@
+import { canonicalize } from '@formancy/spec'
 import { checkMembership } from './options-membership.js'
 import { maySubmit } from './access.js'
-import { filesToClaim } from './uploads.js'
+import { declaredAnswers, withFilesAsUploaded } from './declared-answers.js'
+import { filesToClaim, namedFileIds, uploadedFiles } from './uploads.js'
 import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { submissionToken, submissionTokenId } from './signing.js'
@@ -17,7 +19,8 @@ import type { ResolveSenderRoles } from './who-is-filling.js'
  */
 
 export type SubmissionOutcome =
-  | { ok: true; id: string; canonicalData: unknown }
+  /** `leftOut` where something stood in it that no field asks for: where, and it is not kept (0315). */
+  | { ok: true; id: string; canonicalData: unknown; leftOut?: readonly string[] }
   | { ok: false; kind: 'unknown_form' }
   | { ok: false; kind: 'version_changed'; current?: ResolvedForm }
   /** With the names of the checks the document has asked that this deployment does not have, which refuses it for good (0086). */
@@ -145,26 +148,24 @@ export async function createSubmission(
 
   // Here, where nothing but the replay is left to refuse it, and the document is known.
   const sender = await rolesFor(current, input.senderRoles)
-  const replayed = await replay(deps, current.schema, input.data, sender)
-  if (!replayed.ok) return replayed
-  const { engine } = replayed
-
-  // What is kept: the replay judged what the client sent, as the browser did, and keeps it without
-  // what a page the answers walk past holds (0246).
-  const canonical = engine.submission()
-
-  // Asked AFTER the engine and BEFORE anything is written, so a refusal stores
-  // nothing. The engine cannot do this itself: a `optionsSource` field has no
-  // document options to compare against, which is exactly what naming a source
-  // means.
-  // Against what was judged rather than what is kept: an answer on a page the answers walk past is
-  // not stored, but the rules read it, so one its list does not offer is refused as on every release.
-  const membership = await checkMembership(current.schema, engine.value(), deps.optionsSources)
-  if (!membership.ok) {
-    return membership.kind === 'invalid'
-      ? { ok: false, kind: 'invalid', errors: membership.errors }
-      : { ok: false, kind: 'source_unavailable', source: membership.source }
+  const { answers, leftOut } = declaredAnswers(current.schema, input.data)
+  let judged = await judge(deps, current, answers, sender)
+  if (!judged.ok) return judged
+  // The rules read a file's name and size from the answers, on a page the answers walk past too. Where the response says another than was uploaded,
+  // or names a file nobody uploaded, they are asked again about what is there: a page that sends what the upload was answered with, as the
+  // renderers do, is judged once.
+  const files = await uploadedFiles(deps.storage, current.formId, namedFileIds(current.schema, answers))
+  // One that was there a moment ago and is a response's by now is refused as the claim below refuses it, and not left out: as sent already where
+  // that response is this one, sent twice at once.
+  const gone = judged.ids.filter((file) => !files.has(file))
+  if (gone.length > 0) return (await deps.storage.hasSubmission(id)) ? { ok: false, kind: 'token_spent', id } : unknownFiles(gone)
+  const uploaded = withFilesAsUploaded(current.schema, answers, files)
+  if (canonicalize(uploaded) !== canonicalize(answers)) {
+    judged = await judge(deps, current, uploaded, sender)
+    if (!judged.ok) return judged
   }
+  const { ids } = judged
+  const canonical = withFilesAsUploaded(current.schema, judged.kept, files)
 
   // Queued in the SAME call that stores the submission, so one COMMIT decides
   // both. Posting after the insert returns gives the two failures a
@@ -188,15 +189,6 @@ export async function createSubmission(
     lastError: null,
   }))
 
-  // Checked before the insert and claimed inside it. A submission naming a
-  // file that is not hers is not a submission.
-  const claimable = await filesToClaim(deps.storage, {
-    schema: current.schema,
-    formId: current.formId,
-    data: canonical,
-  })
-  if (!claimable.ok) return unknownFiles(claimable.unknown)
-
   const at = deps.nowIso()
   const written = await deps.storage.insertSubmission(
     {
@@ -207,7 +199,7 @@ export async function createSubmission(
       submittedAt: at,
     },
     queued,
-    claimable.ids,
+    ids,
     // In the transaction, not after it: a submission that rolled back must
     // leave nothing behind saying it happened, and an audit row for a
     // submission nobody can find is worse than no row at all.
@@ -230,7 +222,7 @@ export async function createSubmission(
       },
     },
   )
-  if (written.stored) return { ok: true, id, canonicalData: canonical }
+  if (written.stored) return { ok: true, id, canonicalData: canonical, ...(leftOut.length === 0 ? {} : { leftOut }) }
   // Two sends of one response at once both found nothing stored above; the storage decided
   // which of them it is, and wrote nothing at all for the other.
   if (written.reason === 'id_taken') return { ok: false, kind: 'token_spent', id }
@@ -239,10 +231,56 @@ export async function createSubmission(
   return unknownFiles(written.files)
 }
 
+/** A response found fine: what is kept of it, and the files it names, for the storage to claim. */
+interface Accepted {
+  readonly ok: true
+  readonly kept: unknown
+  readonly ids: readonly string[]
+}
+
+/** Everything a response is refused for once it is known which form it answers: the document, the deployment's lists, and the files. */
+async function judge(
+  deps: ServerDeps,
+  current: ResolvedForm,
+  answers: unknown,
+  sender: readonly string[] | undefined,
+): Promise<Accepted | Extract<SubmissionOutcome, { ok: false }>> {
+  const replayed = await replay(deps, current.schema, answers, sender)
+  if (!replayed.ok) return replayed
+  const { engine } = replayed
+
+  // What is kept: the replay judged what the client sent, as the browser did, and keeps it without
+  // what a page the answers walk past holds (0246).
+  const kept = engine.submission()
+
+  // Asked AFTER the engine and BEFORE anything is written, so a refusal stores
+  // nothing. The engine cannot do this itself: a `optionsSource` field has no
+  // document options to compare against, which is exactly what naming a source
+  // means.
+  // Against what was judged rather than what is kept: an answer on a page the answers walk past is
+  // not stored, but the rules read it, so one its list does not offer is refused as on every release.
+  const membership = await checkMembership(current.schema, engine.value(), deps.optionsSources)
+  if (!membership.ok) {
+    return membership.kind === 'invalid'
+      ? { ok: false, kind: 'invalid', errors: membership.errors }
+      : { ok: false, kind: 'source_unavailable', source: membership.source }
+  }
+
+  // Checked before the insert and claimed inside it. A submission naming a
+  // file that is not hers is not a submission.
+  const claimable = await filesToClaim(deps.storage, {
+    schema: current.schema,
+    formId: current.formId,
+    data: kept,
+  })
+  if (!claimable.ok) return 'errors' in claimable ? { ok: false, kind: 'invalid', errors: claimable.errors } : unknownFiles(claimable.unknown)
+  return { ok: true, kept, ids: claimable.ids }
+}
+
 /**
  * The refusal for a response naming files it cannot claim — none there, another form's, or no
  * longer `stored` — whether the check finds them so or the claim does.
  */
-function unknownFiles(ids: readonly string[]): SubmissionOutcome {
+function unknownFiles(ids: readonly string[]): Extract<SubmissionOutcome, { ok: false }> {
   return { ok: false, kind: 'invalid', errors: { _files: [`unknown_file:${ids.join(',')}`] } }
 }

@@ -170,7 +170,8 @@ export async function submissionRoutes(
         ...(senderRoles === undefined ? {} : { senderRoles: () => rolesOfSender(senderRoles, { actor, request }) }),
       })
 
-      if (outcome.ok) return reply.code(201).send({ id: outcome.id, data: outcome.canonicalData })
+      if (outcome.ok)
+        return reply.code(201).send({ id: outcome.id, data: outcome.canonicalData, ...(outcome.leftOut === undefined ? {} : { leftOut: outcome.leftOut }) })
 
       switch (outcome.kind) {
         case 'unknown_form':
@@ -248,7 +249,12 @@ export async function submissionRoutes(
  * used — a correct solution stays correct, so without this one puzzle
  * would buy a thousand submissions.
  */
-async function checkChallenge(deps: ServerDeps, challengeSecret: string, path: string, request: FastifyRequest): Promise<{ error: string; message: string } | undefined> {
+async function checkChallenge(
+  deps: ServerDeps,
+  challengeSecret: string,
+  path: string,
+  request: FastifyRequest,
+): Promise<{ error: string; message: string } | undefined> {
   const header = request.headers[CHALLENGE_HEADER]
   if (typeof header !== 'string' || header === '') {
     return {

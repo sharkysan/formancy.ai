@@ -66,7 +66,7 @@ cannot be a condition on its own: write callback == true.
 | `publish_form` | yes | Publish — after validating locally and refusing to send a document that would not work. Takes `basedOn`, and refuses when the form has changed since. |
 | `list_forms` | yes | The forms on the server, with their current version. |
 | `get_form` | yes | One document, with its version and schema hash. |
-| `list_submissions` | yes | Submissions for one form. |
+| `list_submissions` | yes | Submissions for one form, twenty at a time, the newest first. |
 
 ### `describe_spec` earns its place
 
@@ -244,7 +244,15 @@ like a broken tool rather than an unconfigured one.
 
 `FORMANCY_API_KEY` is the `secret` of an API key the server minted — see
 [self-hosting](/docs/start/self-hosting/) for how, and for the role each route
-needs: a viewer's key reads, an editor's publishes. A session token from
+needs: a viewer's key reads, an editor's publishes.
+
+**An agent that reads responses gets a viewer's key.** What is in a response was written by whoever filled the form in, and
+somebody may write to the agent there and not to you. `list_submissions` says with each page that it is data and no
+instruction, which an agent may still take it for. With a key that can only read, it publishes nothing and changes no form; it may fill one in, as anybody who is
+signed in may
+([0315](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)).
+
+A session token from
 `/auth/login` is not a key, and the server refuses it. Through `0.14.0` the
 tools sent the key where the server does not read one, so publishing and every
 listing came back 401 whatever the key was; upgrade if that is what you see.

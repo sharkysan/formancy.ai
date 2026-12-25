@@ -4,10 +4,11 @@ import { BASE, authed } from './api.js'
 /*
  * The public plane: the routes a respondent's browser calls, which the fill-in pane calls the same
  * way on purpose, since a demonstration that quietly used the management plane would be
- * demonstrating something else. Reading the form, resuming a draft and sending the response are
- * signed in, as the admin is: sending skips the challenge, and a server naming its senders' roles
- * names the same person for all three, so the form drawn is the form judged (0263). Starting and
- * saving a draft take no session.
+ * demonstrating something else. Reading the form, starting and resuming a draft and sending the
+ * response are signed in, as the admin is: sending skips the challenge, a server naming its senders'
+ * roles names the same person for the form, its draft and its response, so the form drawn is the form
+ * judged (0263), and a form that only takes responses from somebody signed in lets nobody else begin a
+ * draft. Saving one takes its key and no session, so that it goes on when the session has run out.
  *
  * Apart from `api.ts`, the management plane's client, because these change with what a respondent
  * does and those with what an operator does. They left when `api.ts` had no line for paging.
@@ -38,7 +39,7 @@ export async function fetchPublicForm(path: string): Promise<PublicForm> {
  * the response is then sent with, which names the draft and is what a resume hands back.
  */
 export async function startDraft(path: string): Promise<{ id: string; token: string; submissionToken: string } | undefined> {
-  const response = await fetch(`${BASE}/f/${encodeURIComponent(path)}/drafts`, { method: 'POST' })
+  const response = await authed(`${BASE}/f/${encodeURIComponent(path)}/drafts`, { method: 'POST' })
   if (!response.ok) return undefined
   const body = (await response.json()) as { draftId: string; token: string; submissionToken: string }
   return { id: body.draftId, token: body.token, submissionToken: body.submissionToken }

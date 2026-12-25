@@ -1,4 +1,5 @@
 import { getAt } from '@formancy/core'
+import type { BuiltInErrorCode } from '@formancy/core'
 import { modelDataPaths } from '@formancy/spec'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { maySubmit } from './access.js'
@@ -146,7 +147,21 @@ export async function screenUpload(
   return verdict.clean ? { ok: true } : { ok: false, reason: 'refused', finding: verdict.finding }
 }
 
-export type ClaimOutcome = { ok: true; ids: readonly string[] } | { ok: false; unknown: readonly string[] }
+/** Of these ids, the files that are there for a response to this form to have: this form's, with their bytes, and nobody's yet. */
+export async function uploadedFiles(storage: Storage, formId: string, ids: readonly string[]): Promise<ReadonlyMap<string, FileRecord>> {
+  const files = new Map<string, FileRecord>()
+  for (const id of ids) {
+    const file = await storage.getFile(id)
+    if (file !== undefined && file.formId === formId && file.state === 'stored') files.set(id, file)
+  }
+  return files
+}
+
+export type ClaimOutcome =
+  | { ok: true; ids: readonly string[] }
+  | { ok: false; unknown: readonly string[] }
+  /** Files that are there, each named in a field that takes no such file: the codes the engine gives one, by the field's path. */
+  | { ok: false; errors: Record<string, string[]> }
 
 /**
  * Which files a submission may claim, checked but not yet claimed.
@@ -165,26 +180,25 @@ export type ClaimOutcome = { ok: true; ids: readonly string[] } | { ok: false; u
  * id from a form you may submit to would let you attach a file from one you
  * may not; the third would make deleting a submission either leak bytes or
  * break a different one.
+ *
+ * And a file is judged again by the field it is named in, as it was uploaded: it was offered for a
+ * field, which may have been another, and the engine judged what the response says of it.
  */
 export async function filesToClaim(storage: Storage, input: { schema: FormSchema; formId: string; data: unknown }): Promise<ClaimOutcome> {
-  const ids = namedFileIds(input.schema, input.data)
-  if (ids.length === 0) return { ok: true, ids: [] }
-
-  const unknown: string[] = []
-  const claimable: FileRecord[] = []
-
-  for (const id of ids) {
-    const file = await storage.getFile(id)
-    if (file === undefined || file.formId !== input.formId || file.state !== 'stored') {
-      unknown.push(id)
-      continue
-    }
-    claimable.push(file)
-  }
-
+  const named = namedFileIds(input.schema, input.data)
+  const files = await uploadedFiles(storage, input.formId, named)
+  const unknown = named.filter((id) => !files.has(id))
   if (unknown.length > 0) return { ok: false, unknown }
 
-  return { ok: true, ids: claimable.map((file) => file.id) }
+  const errors: Record<string, string[]> = {}
+  for (const { id, def, path } of referencedFiles(input.schema, input.data)) {
+    const { name, size, contentType } = files.get(id)!
+    const codes: BuiltInErrorCode[] = []
+    if (def.maxFileSize !== undefined && size > def.maxFileSize) codes.push('maxFileSize')
+    if (!accepted(def.accept, name, contentType)) codes.push('accept')
+    if (codes.length > 0) errors[path] = [...new Set([...(errors[path] ?? []), ...codes])]
+  }
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, ids: [...files.keys()] }
 }
 
 /**
@@ -250,11 +264,18 @@ function accepted(accept: readonly string[] | undefined, name: string, contentTy
  * file, and a refusal names it once.
  */
 export function namedFileIds(schema: FormSchema, data: unknown): string[] {
-  return [...new Set(referencedFileIds(schema, data))]
+  return [...new Set(referencedFiles(schema, data).map(({ id }) => id))]
+}
+
+/** A file as an answer names it: in which field, and where that is in the answers, `people[0].passport`. */
+interface NamedFile {
+  readonly id: string
+  readonly def: FieldDef
+  readonly path: string
 }
 
 /**
- * Every file id a submission references.
+ * Every file a submission references.
  *
  * Driven by the SCHEMA, not by the shape of the values. Recognising an
  * attachment by "an object with an id" would let a client omit a property and
@@ -267,10 +288,10 @@ export function namedFileIds(schema: FormSchema, data: unknown): string[] {
  * A repeater contributes rows the schema cannot know about, so the walk
  * expands over whatever rows the data actually has.
  */
-function referencedFileIds(schema: FormSchema, data: unknown): string[] {
-  const ids: string[] = []
+function referencedFiles(schema: FormSchema, data: unknown): NamedFile[] {
+  const found: NamedFile[] = []
 
-  const walk = (fields: readonly FieldDef[], value: unknown): void => {
+  const walk = (fields: readonly FieldDef[], value: unknown, prefix: string): void => {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return
 
     for (const field of flattenPages(fields)) {
@@ -282,24 +303,24 @@ function referencedFileIds(schema: FormSchema, data: unknown): string[] {
         if (!Array.isArray(held)) continue
         for (const entry of held) {
           const id = (entry as Record<string, unknown> | null)?.['id']
-          if (typeof id === 'string') ids.push(id)
+          if (typeof id === 'string') found.push({ id, def: field, path: `${prefix}${field.key}` })
         }
         continue
       }
 
       if (field.type === 'group') {
-        walk(field.fields ?? [], held)
+        walk(field.fields ?? [], held, `${prefix}${field.key}.`)
         continue
       }
 
       if (field.type === 'repeater' && Array.isArray(held)) {
-        for (const row of held) walk(field.fields ?? [], row)
+        held.forEach((row, index) => walk(field.fields ?? [], row, `${prefix}${field.key}[${String(index)}].`))
       }
     }
   }
 
-  walk(schema.model.fields, data)
-  return ids
+  walk(schema.model.fields, data, '')
+  return found
 }
 
 /** Re-exported so a host can see which paths a schema's file fields live at. */

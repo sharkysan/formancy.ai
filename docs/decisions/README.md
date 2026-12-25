@@ -415,3 +415,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0312](0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) | A rule writes its pattern out, and it is analysed | accepted |
 | [0313](0313-a-list-holds-at-most-a-thousand-rows.md) | A list holds at most a thousand rows | accepted |
 | [0314](0314-the-rules-of-a-form-share-one-budget-a-pass.md) | The rules of a form share one budget a pass | accepted |
+| [0315](0315-a-response-is-kept-as-the-answers-to-its-form.md) | A response is kept as the answers to its form | accepted |

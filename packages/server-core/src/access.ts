@@ -1,3 +1,4 @@
+import type { ServerDeps } from './deps.js'
 import type { FormAccess, FormRecord } from './ports.js'
 
 /**
@@ -20,6 +21,18 @@ export function maySubmit(form: FormRecord, actor: 'anonymous' | 'authenticated'
   // with the same characters as `example.ch` and must not pass, and
   // `https://example.ch:8443` is a different origin from `https://example.ch`.
   return allowed.includes(origin)
+}
+
+/**
+ * Whether this caller may keep a draft of the form at this path: whoever may send it, by the same function. True of a path with no form,
+ * which is another answer and is given by whoever looks for it.
+ */
+export async function mayDraft(
+  deps: Pick<ServerDeps, 'storage'>,
+  { path, actor, origin }: { path: string; actor: 'anonymous' | 'authenticated'; origin: string | undefined },
+): Promise<boolean> {
+  const form = await deps.storage.getFormByPath(path)
+  return form === undefined || maySubmit(form, actor, origin)
 }
 
 /**

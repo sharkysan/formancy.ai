@@ -197,9 +197,7 @@ describe('filesToClaim', () => {
 
     // The submission names something that does not exist, which is either a
     // bug or somebody guessing ids. Either way it is not a submission.
-    expect(outcome.ok).toBe(false)
-    if (outcome.ok) return
-    expect(outcome.unknown).toEqual(['ghost'])
+    expect(outcome).toEqual({ ok: false, unknown: ['ghost'] })
   })
 
   test('refuses a file belonging to another form', async () => {
@@ -245,7 +243,7 @@ describe('filesToClaim', () => {
     // read `unknown_file:a,a` and the ids handed to the claim carried the second naming too (0270).
     await storage.insertFile(file({ id: 'a' }))
 
-    expect(await filesToClaim(storage, { schema, formId: 'form1', data: { evidence: [{ id: 'a' }, { id: 'a' }] } })).toEqual({ ok: true, ids: ['a'] })
+    expect(await filesToClaim(storage, { schema, formId: 'form1', data: { evidence: [{ id: 'a' }, { id: 'a' }] } })).toMatchObject({ ok: true, ids: ['a'] })
     expect(await filesToClaim(storage, { schema, formId: 'form1', data: { evidence: [{ id: 'ghost' }, { id: 'ghost' }] } })).toEqual({
       ok: false,
       unknown: ['ghost'],

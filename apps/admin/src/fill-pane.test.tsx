@@ -783,6 +783,21 @@ describe('a form that asks who is filling it in', () => {
     expect(read?.headers['authorization']).toBe('Bearer a-session-token')
   })
 
+  test('begins a draft signed in, and saves it with its key alone', async () => {
+    // A form that takes responses from people who are signed in lets nobody else begin a draft, so one begun without the session is
+    // refused. And saved with it, a draft would stop being saved a quarter of an hour in, when the session has run out.
+    setToken('a-session-token')
+    onTestFinished(() => setToken(null))
+
+    render(<FillPane path="contact" quietMs={60} />)
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'jane@example.ch' } })
+
+    await waitFor(() => expect(saves()).not.toHaveLength(0))
+    expect(starts()[0]?.headers['authorization']).toBe('Bearer a-session-token')
+    expect(saves()[0]?.headers['x-formancy-draft-token']).toBe('t1')
+    expect(saves()[0]?.headers['authorization']).toBeUndefined()
+  })
+
   test('says why it cannot be opened when the server handed out no roles, rather than drawing nothing', async () => {
     // A server that stopped naming senders' roles after such a form was published hands it out
     // without them. The engine refuses it, and the pane says the engine's own sentence rather than

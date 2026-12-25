@@ -758,8 +758,10 @@ that what each is signed over can be read together and one cannot stand in for t
 The replay itself is `server-core/replaying.ts`: once with every check taken as passed, which is what
 the document says by itself, and once more with the deployment's, for a response that is fine by the
 document and asks about no more answers than `checksPerResponse`
-([0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). A response with a list longer than any
-list holds is refused before either, in `server-core/list-lengths.ts`
+([0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). What is judged and kept holds only answers
+to the form's fields, by `server-core/declared-answers.ts`
+([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)), and a response with a list longer than any
+list holds is refused before the replay, in `server-core/list-lengths.ts`
 ([0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). `server/deployment-checks.ts` is
 what the server puts round those checks: the bound each is waited for and the line in the log for one
 that throws or stalls, with the faults of one that is missing or would be asked too often.
