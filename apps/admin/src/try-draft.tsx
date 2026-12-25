@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { FormSheet, formOf } from './form-sheet.js'
 
@@ -12,6 +12,8 @@ import { FormSheet, formOf } from './form-sheet.js'
 export function TryDraft({ source }: { source: string }): ReactElement {
   const form = useMemo(() => formOf(source), [source])
   const [accepted, setAccepted] = useState(false)
+  // Of the answers as they were then, and no longer once one is another.
+  useEffect(() => ('engine' in form ? form.engine.subscribe(() => setAccepted(false)) : undefined), [form])
   if ('problems' in form) {
     return (
       <div className="wb-fill">
@@ -28,7 +30,7 @@ export function TryDraft({ source }: { source: string }): ReactElement {
       <p className="wb-hint">This form is not published yet. Fill it in as others will: nothing is sent or kept.</p>
       <FormSheet engine={form.engine} onSubmit={({ ok }) => setAccepted(ok)} />
       <p className="wb-fill-said" role="status">
-        {accepted ? 'These answers are complete. They can be sent once the form is published.' : null}
+        {accepted ? 'Everything it asks for is filled in. Publish the form to send real answers.' : null}
       </p>
     </div>
   )

@@ -5,6 +5,7 @@ import { FormancyForm, FormancyProvider } from '@formancy/react'
 import type { FormancyFormProps } from '@formancy/react'
 import type { FormSchema } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
+import { problemsIn } from './refusals.js'
 
 /** What a form is built with where nobody is filling it in. Throws the engine's own sentence for a document it refuses. */
 export function engineToLookAt(schema: FormSchema): FormEngine {
@@ -25,7 +26,7 @@ export function engineToLookAt(schema: FormSchema): FormEngine {
 export function problemsOf(source: string): readonly string[] {
   try {
     const checked = validateSchema(JSON.parse(source))
-    return checked.valid ? [] : checked.errors.map(({ path, message }) => `${path} — ${message}`)
+    return checked.valid ? [] : problemsIn(checked.errors)
   } catch (error) {
     return [`This is no JSON: ${error instanceof Error ? error.message : String(error)}`]
   }

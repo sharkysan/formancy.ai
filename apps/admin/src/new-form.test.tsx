@@ -207,8 +207,11 @@ describe('a new form', () => {
     await user.click(screen.getByRole('button', { name: 'Leave request new' }))
     expect(screen.getByText('Not published yet')).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Change its address' }))
+    // From wherever that was said, and with the box open: "below" there was nothing outside the form itself.
+    await user.click(screen.getByRole('button', { name: 'Responses' }))
+    await user.click(screen.getByRole('button', { name: 'Give it another address' }))
     const box = screen.getByRole('textbox', { name: 'Its address' })
+    expect(document.activeElement).toBe(box)
     await user.clear(box)
     await user.type(box, 'contact{Enter}')
     expect(await screen.findByText('There is a form at /f/contact already.')).toBeTruthy()
@@ -362,7 +365,11 @@ describe('a new form', () => {
     const { user, release } = await moving()
     await user.click(screen.getByRole('button', { name: off }))
     // A form that is not published is one more reason to be asked.
-    if (off === 'Sign out') await user.click(within(screen.getByRole('group', { name: 'Sign out?' })).getByRole('button', { name: off }))
+    if (off === 'Sign out') {
+      const asked = screen.getByRole('group', { name: 'Sign out?' })
+      expect(asked.textContent).toContain('“Parking” is not published yet. It will be gone.')
+      await user.click(within(asked).getByRole('button', { name: off }))
+    }
     release()
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByText('/f/bays')).toBeNull()
@@ -453,8 +460,11 @@ describe('a new form', () => {
     const asked = vi.mocked(fetch).mock.calls.length
     await user.type(screen.getByRole('textbox', { name: 'Email' }), 'ada@example.ch')
     await user.click(screen.getByRole('button', { name: 'Submit' }))
-    expect(await screen.findByText(/can be sent once the form is published/i)).toBeTruthy()
+    expect(await screen.findByText(/Everything it asks for is filled in/)).toBeTruthy()
     expect(vi.mocked(fetch).mock.calls.length).toBe(asked)
+    // It is not once an answer is taken out again.
+    await user.clear(screen.getByRole('textbox', { name: 'Email' }))
+    expect(screen.queryByText(/Everything it asks for is filled in/)).toBeNull()
 
     // And it is the real one as soon as there is one.
     await user.click(screen.getByRole('button', { name: 'Publish' }))

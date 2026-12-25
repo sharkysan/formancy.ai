@@ -146,7 +146,7 @@ export function App() {
             <span className="wb-badge">admin</span>
           </div>
           <SignOut
-            unpublished={unpublished.map(({ path, begun }) => begun?.title ?? titleAt(path) ?? path)}
+            unpublished={unpublished.map(({ path, begun }) => ({ title: begun?.title ?? titleAt(path) ?? path, begun: begun !== undefined }))}
             onSignOut={() => {
               setToken(null)
               forget()

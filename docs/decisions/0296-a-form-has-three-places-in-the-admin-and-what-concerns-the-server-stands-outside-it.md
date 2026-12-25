@@ -1,6 +1,7 @@
 # 0296 — A form has three places in the admin, and what concerns the server stands outside it
 
-- **Status:** accepted
+- **Status:** accepted; its *nothing asks before the page itself is closed*, and that Try it shows the form as it is published and no
+  other, superseded in part by [0301](0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md)
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/admin/src/workspace.test.tsx`, *the places of a form* and *what belongs to the server*.

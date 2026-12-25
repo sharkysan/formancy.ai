@@ -99,19 +99,21 @@ export interface FillPaneProps {
    * the code. A short interval and a real clock is deterministic.
    */
   quietMs?: number
-  /** The version it is, where what is being written differs from it. */
-  behind?: number | undefined
+  /** Whether the form is being changed, so that what is drawn here is not what is being written. */
+  changed?: boolean
   onSeeResponses?: () => void
 }
 
 type Status = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'ready' }
 
-export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: FillPaneProps): ReactElement {
+export function FillPane({ path, quietMs = QUIET_MS, changed = false, onSeeResponses }: FillPaneProps): ReactElement {
   // Whose session it was opened in, which a save may outlive: the draft's routes ask for none.
   const [of] = useState(sessionHolder)
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [schema, setSchema] = useState<FormSchema | undefined>(undefined)
   const [schemaHash, setSchemaHash] = useState<string | undefined>(undefined)
+  /** The version the server handed out, which somebody else may have published since the form was opened. */
+  const [version, setVersion] = useState<number | undefined>(undefined)
   /**
    * The roles the server handed out with the form or the draft, which its replay will judge the
    * response by (0263). Undefined from a server that names nobody's, and then the engine is given
@@ -127,6 +129,8 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
   const [refused, setRefused] = useState<string | undefined>(undefined)
   /** Bumped by "start over", so the engine and every control are built again. */
   const [generation, setGeneration] = useState(0)
+  /** The same, for an answer of the server's that comes later than the form it is about. */
+  const current = useRef(0)
 
   const draft = useRef<DraftKey | undefined>(undefined)
   /**
@@ -181,6 +185,7 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
           sendWith.current = resumed.submissionToken
           setSchema(resumed.schema)
           setSchemaHash(resumed.schemaHash)
+          setVersion(resumed.version)
           setRoles(resumed.roles)
           setInitialValue(resumed.data)
           setMigration(resumed.migration)
@@ -200,6 +205,7 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
         sendWith.current = published.submissionToken
         setSchema(published.schema)
         setSchemaHash(published.schemaHash)
+        setVersion(published.version)
         setRoles(published.roles)
         setInitialValue(undefined)
         setStatus({ kind: 'ready' })
@@ -272,16 +278,26 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
   useLayoutEffect(() => {
     if (engine === undefined || readOnly) return
     return engine.subscribe(() => {
+      // Of the answers as they were sent, and one is another now.
+      setRefused(undefined)
       clearTimeout(pending.current)
       pending.current = setTimeout(() => void save(engine.value()), quietMs)
     })
   }, [engine, readOnly, save, quietMs])
 
+  // Stays as what is in it goes, and keeps the focus of whoever pressed a button that goes with it.
+  const pane = useRef<HTMLDivElement>(null)
+  const again = (): void => {
+    pane.current?.focus()
+    current.current += 1
+    setGeneration(current.current)
+  }
+
   const startOver = (): void => {
     clearTimeout(pending.current)
     remember(path, of, undefined)
     draft.current = undefined
-    setGeneration((n) => n + 1)
+    again()
   }
 
   /**
@@ -299,16 +315,16 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
 
   if (status.kind === 'loading') {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-hint">Loading the published form…</p>
       </div>
     )
   }
   if (status.kind === 'failed') {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-hint">{status.message}</p>
-        <button type="button" className="wb-button" onClick={() => setGeneration((n) => n + 1)}>
+        <button type="button" className="wb-button" onClick={again}>
           Try again
         </button>
       </div>
@@ -316,14 +332,14 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
   }
   if (built !== undefined && 'refused' in built) {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-problem">{built.refused}</p>
       </div>
     )
   }
   if (engine === undefined || schemaHash === undefined) {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-hint">No form.</p>
       </div>
     )
@@ -333,7 +349,7 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
   // "Submitted." outside the window: people pressed again.
   if (sent) {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <section className="wb-sent">
           <h3 ref={focusOnArrival} tabIndex={-1}>
             Sent
@@ -353,10 +369,11 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
   }
 
   return (
-    <div className="wb-fill">
-      {behind === undefined ? null : (
-        <p className="wb-hint">{`This is version ${String(behind)}, as others fill it in. What you have changed since is not in it yet.`}</p>
-      )}
+    <div ref={pane} tabIndex={-1} className="wb-fill">
+      {/* Not of a draft that is shown as it was left: that is a version of its own, and says so. */}
+      {changed && !readOnly && version !== undefined ? (
+        <p className="wb-hint">{`This is version ${String(version)}, as others fill it in. What you have changed and not published is not in it.`}</p>
+      ) : null}
       <ResumeNotice {...(migration === undefined ? {} : { migration })} />
 
       {readOnly ? (
@@ -371,7 +388,10 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
         engine={engine}
         onSubmit={(pressed) => {
           if (!pressed.ok || readOnly || sendWith.current === undefined) return
+          const about = current.current
           void submitForm(path, schemaHash, sendWith.current, pressed.data).then((outcome) => {
+            // Of a response that was finished or left meanwhile, and not of the one that has been begun since.
+            if (current.current !== about) return
             // Refused as already sent is stored as surely as a 201: the first send of it was
             // (0169). The server's sentence says so, and the answers stay on the page.
             if (outcome.ok || outcome.error === 'submission_token_spent') finish()
@@ -395,7 +415,7 @@ export function FillPane({ path, quietMs = QUIET_MS, behind, onSeeResponses }: F
         }}
       />
 
-      <p className="wb-fill-said" role="status">
+      <p className="wb-fill-said" role="status" data-state={refused === undefined ? undefined : 'refused'}>
         {refused ?? saved ?? (readOnly ? 'This draft cannot be submitted.' : 'Saves two seconds after you stop typing.')}
       </p>
     </div>

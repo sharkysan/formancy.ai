@@ -74,6 +74,12 @@ interface Stub {
   pagedByOne?: boolean
   /** The signed-in person's role does not include exporting. */
   exportRefused?: boolean
+  /** Holds the answer to a publish back until the test lets it go. */
+  publishHeld?: Promise<void>
+  /** A publish whose answer is lost on its way. */
+  publishLost?: boolean
+  /** The current version, where it is another than the second, as it is once somebody has published. */
+  current?: { version: number; schema: object }
   /** The form's document, where it is not the usual one. */
   document?: object
   /** What the server cannot answer for: any address that ends so is a 500. */
@@ -114,7 +120,11 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
       const versionAsked = /\/versions\/(\d+)$/.exec(url)?.[1]
       if (versionAsked === '1') return Promise.resolve(json({ version: 1, schemaHash: '1111111111111111aaaa', schema: SCHEMA_V1 }))
       if (versionAsked === '2') return Promise.resolve(json({ version: 2, schemaHash: '2222222222222222bbbb', schema: SCHEMA }))
-      if (url.includes('/versions')) return Promise.resolve(json({ versions }))
+      if (url.includes('/versions')) {
+        return Promise.resolve(
+          json({ versions: stub.current === undefined ? versions : [{ version: 3, title: 'Contact us', schemaHash: '3333' }, ...versions] }),
+        )
+      }
       if (url.endsWith('/summary')) return Promise.resolve(json(summary))
       if (url.endsWith('/export.csv'))
         return Promise.resolve(stub.exportRefused === true ? json({ error: 'forbidden' }, 403) : new Response('id,email\ns1,ada@example.ch'))
@@ -136,11 +146,10 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
             ),
           )
         }
-        return Promise.resolve(
-          stub.publishFails === true
-            ? json({ error: 'schema_invalid', message: 'canton is not a field' }, 422)
-            : json({ version: 3, schemaHash: 'hash-published9999' }),
-        )
+        if (stub.publishLost === true) return Promise.reject(new TypeError('Failed to fetch'))
+        if (stub.publishFails === true) return Promise.resolve(json({ error: 'schema_invalid', message: 'canton is not a field' }, 422))
+        if (url.endsWith('/forms')) stub.current = { version: 3, schema: (body as { schema: object }).schema }
+        return (stub.publishHeld ?? Promise.resolve()).then(() => json({ version: 3, schemaHash: 'hash-published9999' }))
       }
       if (stub.heldBack !== undefined && url.endsWith('/f/contact')) {
         return new Promise((resolve) => {
@@ -154,7 +163,7 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
       return Promise.resolve(
         stub.formMissing === true
           ? json({ error: 'unknown_form' }, 404)
-          : json({ version: 2, schemaHash: 'hash-abcdef012345', schema: stub.document ?? SCHEMA }),
+          : json({ version: stub.current?.version ?? 2, schemaHash: 'hash-abcdef012345', schema: stub.current?.schema ?? stub.document ?? SCHEMA }),
       )
     }),
   )
@@ -489,7 +498,19 @@ describe('work that is not published', () => {
     expect(screen.queryByRole('group', { name: 'Sign out?' })).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sign out' }))
 
-    await write(user, SCHEMA)
+    // Escape is staying as well.
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('group', { name: 'Sign out?' })).toBeNull()
+
+    // Published while it stands, the question is none: "0 forms have changes", and it came back with the next one.
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Sign out?' })).toBeNull())
+    await write(user, { ...SCHEMA, title: 'Reach us here' })
+    expect(screen.queryByRole('group', { name: 'Sign out?' })).toBeNull()
+
+    await write(user, { ...SCHEMA, title: 'Reach us' })
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('textbox', { name: /email/i })).toBeTruthy()
   })
@@ -532,15 +553,49 @@ describe('what each shows', () => {
   })
 
   // It is what is published, and somebody who had just changed a question looked for the change in it.
-  test('and Try it says so where what is being written is not in it yet', async () => {
-    const user = await openForm({ calls: [] })
+  // And it is the version the server handed out, which was called the one the form was opened at.
+  test('and Try it says so where what is being written is not in it', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
     await user.click(await screen.findByRole('button', { name: 'Try it' }))
     await screen.findByLabelText(/Email/)
-    expect(screen.queryByText(/not in it yet/)).toBeNull()
+    expect(screen.queryByText(/not in it/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'JSON' }))
     fireEvent.change(await screen.findByLabelText('Schema'), { target: { value: JSON.stringify({ ...SCHEMA, title: 'Reach us' }) } })
     await user.click(screen.getByRole('button', { name: 'Try it' }))
-    expect(await screen.findByText(/This is version 2.*not in it yet/)).toBeTruthy()
+    expect(await screen.findByText(/This is version 2.*not in it/)).toBeTruthy()
+
+    // Somebody else has published since.
+    stub.current = { version: 5, schema: SCHEMA }
+    await user.click(screen.getByRole('button', { name: 'JSON' }))
+    await user.click(screen.getByRole('button', { name: 'Try it' }))
+    expect(await screen.findByText(/This is version 5.*not in it/)).toBeTruthy()
+  })
+
+  // Publish stands over them, and each had asked the server before it: the old form stood under "Version 3 is
+  // published.", and the server refused what was filled in there.
+  test('Try it and History are of the version that has just been published', async () => {
+    const user = await openForm({ calls: [] })
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
+    const wider = { ...SCHEMA, model: { fields: [...SCHEMA.model.fields, { key: 'phone', type: 'text', label: 'Phone' }] } }
+    fireEvent.change(await screen.findByLabelText('Schema'), { target: { value: JSON.stringify(wider) } })
+    await user.click(screen.getByRole('button', { name: 'Try it' }))
+    await screen.findByLabelText(/Email/)
+    expect(screen.queryByLabelText('Phone')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    expect(await screen.findByLabelText('Phone')).toBeTruthy()
+
+    cleanup()
+    const again = await openForm({ calls: [] })
+    await again.click(await screen.findByRole('button', { name: 'History' }))
+    const listed = async () =>
+      within(await screen.findByRole('table'))
+        .getAllByText(/^v\d$/)
+        .map(({ textContent }) => textContent)
+    expect(await listed()).toEqual(['v1', 'v2'])
+    await again.click(screen.getByRole('button', { name: 'Publish' }))
+    await screen.findByText('Version 3')
+    expect(await listed()).toEqual(['v3', 'v1', 'v2'])
   })
 
   // "No responses yet." stood over a form with answers while they were on their way, and for good where the
@@ -560,7 +615,10 @@ describe('what each shows', () => {
 
     stub.failing = []
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText(there)).toBeTruthy()
+    // The button goes, and the focus stays where the answer comes.
+    expect(document.activeElement).not.toBe(document.body)
+    const came = await screen.findByText(there)
+    expect(document.activeElement?.contains(came)).toBe(true)
     expect(screen.queryByText(failed)).toBeNull()
   })
 
@@ -572,6 +630,9 @@ describe('what each shows', () => {
     await user.click(screen.getByRole('button', { name: 'Responses' }))
     expect(await screen.findByText('ada@example.ch')).toBeTruthy()
     expect(await screen.findByText('The responses could not be counted.')).toBeTruthy()
+    stub.failing = []
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('region', { name: 'Summary of version 2' })).toBeTruthy()
 
     stub.failing = ['/submissions']
     await user.click(screen.getByRole('button', { name: 'Show more responses' }))
@@ -801,6 +862,51 @@ describe('publishing', () => {
     await user.click(screen.getByRole('button', { name: 'Publish' }))
     await screen.findByText('Version 3 is published.')
     fireEvent.change(await screen.findByLabelText('Schema'), { target: { value: JSON.stringify({ ...SCHEMA, title: 'Reach us' }) } })
+    expect(screen.queryByText('Version 3 is published.')).toBeNull()
+  })
+
+  // The list is asked for again after a publish. That it did not come was said as "It was not published", of a form
+  // that was.
+  test.each(['fails', 'finds the session over'])('worked, whatever the list does: it %s', async (how) => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await screen.findByText('Version 2')
+    let release = (): void => undefined
+    stub.publishHeld = new Promise((resolve) => (release = resolve))
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    // And it is seen that something is under way.
+    expect(screen.getByText('Publishing…')).toBeTruthy()
+    if (how === 'fails') stub.failing = ['/forms']
+    else stub.sessionOver = true
+    release()
+    expect(await screen.findByText('Version 3 is published.')).toBeTruthy()
+    expect(screen.queryByText(/not published/)).toBeNull()
+  })
+
+  // An answer can be lost when the form has been stored already, so that it was not is more than the page knows.
+  test('is not called refused where no answer came', async () => {
+    const user = await openForm({ calls: [], publishLost: true })
+    await user.click(await screen.findByRole('button', { name: 'Publish' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No answer came, so it is not known/)
+  })
+
+  // The form was another by the time the answer came, and the answer was not shown at all.
+  test('is said to whoever went on writing meanwhile, until the next change', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
+    let release = (): void => undefined
+    stub.publishHeld = new Promise((resolve) => (release = resolve))
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    const write = (title: string) => fireEvent.change(screen.getByLabelText('Schema'), { target: { value: JSON.stringify({ ...SCHEMA, title }) } })
+    write('Reach us')
+    release()
+    expect(await screen.findByText('Version 3 is published.')).toBeTruthy()
+    expect(screen.getByText('Version 3, with changes not published')).toBeTruthy()
+    write('Reach us here')
+    expect(screen.queryByText('Version 3 is published.')).toBeNull()
+    // Nor does it come back with the document that was published.
+    fireEvent.change(screen.getByLabelText('Schema'), { target: { value: JSON.stringify(SCHEMA) } })
     expect(screen.queryByText('Version 3 is published.')).toBeNull()
   })
 

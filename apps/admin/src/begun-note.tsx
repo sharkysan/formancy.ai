@@ -10,17 +10,20 @@ import type { BegunForm } from './new-form.js'
  */
 export function BegunNote({
   form,
+  moving = false,
   titleAt,
   onMove,
   onDiscard,
 }: {
   form: BegunForm
+  /** Whether somebody comes here to give it another address, and finds the box open. */
+  moving?: boolean
   titleAt: (path: string) => string | undefined
   onMove: (path: string) => void
   onDiscard: () => void
 }) {
   const ids = useId()
-  const [doing, setDoing] = useState<'moving' | 'discarding' | undefined>(undefined)
+  const [doing, setDoing] = useState<'moving' | 'discarding' | undefined>(moving ? 'moving' : undefined)
   // What was called off last, whose button is drawn anew and takes the focus back.
   const [left, setLeft] = useState<'moving' | 'discarding' | undefined>(undefined)
   const [written, setWritten] = useState(form.path)
@@ -110,7 +113,14 @@ export function BegunNote({
           )}
         </form>
       ) : doing === 'discarding' ? (
-        <div className="wb-adapt-do" role="group" aria-label="Discard this form">
+        <div
+          className="wb-adapt-do"
+          role="group"
+          aria-label="Discard this form"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') callOff()
+          }}
+        >
           <span>{`“${form.title}” and everything written in it will be gone.`}</span>
           {/* First, and with the focus: Enter pressed twice threw the form away. */}
           <button ref={focusOnArrival} type="button" className="wb-button" onClick={callOff}>

@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { canonicalize } from '@formancy/spec'
-import { Unauthorized, fetchForm, publish } from './api.js'
-import type { PublishResult, ServerModel } from './api.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Unauthorized, fetchForm } from './api.js'
+import type { ServerModel } from './api.js'
 import { BuildPane } from './build-pane.js'
 import { useKeptExamples } from './examples-pane.js'
 import { FillPane } from './fill-pane.js'
-import { problemsOf } from './form-sheet.js'
 import { BegunNote } from './begun-note.js'
 import type { BegunForm } from './new-form.js'
 import { HistoryPane } from './history-pane.js'
 import { JsonPane } from './json-pane.js'
 import { PublishNote } from './publish-note.js'
+import { documentOf, usePublishing } from './publishing.js'
 import { ResponsesPane } from './responses-pane.js'
 import { TranslationsTab } from './translations-tab.js'
 import { TryDraft } from './try-draft.js'
@@ -61,16 +60,17 @@ export function FormWorkspace({
   // The last title that could be read. In the middle of a word the JSON is no document, and the bar
   // over it changed its height with every other letter.
   const [title, setTitle] = useState(begun?.title ?? path)
-  // With the document it is, as anybody would write it down: the builder has an order and a spacing of its own.
-  const [published, setPublished] = useState<{ version: number; schemaHash: string; document: string } | undefined>(undefined)
-  const [publishState, setPublishState] = useState<PublishResult | undefined>(undefined)
-  const [publishing, setPublishing] = useState(false)
   const write = useCallback((next: string) => {
     setSource(next)
     setTitle((was) => titleOf(next) ?? was)
   }, [])
-  const document = useMemo(() => (source === undefined ? undefined : documentOf(source)), [source])
-  const changed = published !== undefined && document !== published.document
+  const { published, setPublished, changed, publishing, said, putAway, publishNow } = usePublishing({
+    path,
+    source,
+    begun: begun !== undefined,
+    onPublished,
+    onOvertaken,
+  })
   const tell = useRef(onChanged)
   useEffect(() => {
     tell.current = onChanged
@@ -94,8 +94,9 @@ export function FormWorkspace({
           setProblem('The server has no form at this address any more.')
           return
         }
-        write(JSON.stringify(form.schema, null, 2))
-        setPublished({ version: form.version, schemaHash: form.schemaHash, document: canonicalize(form.schema) })
+        const written = JSON.stringify(form.schema, null, 2)
+        write(written)
+        setPublished({ version: form.version, schemaHash: form.schemaHash, document: documentOf(written) })
       })
       // Not the template: the server may well have the form, and publishing over it would name no version
       // it was made from, which is what the server goes by to say that somebody else has been here.
@@ -103,7 +104,7 @@ export function FormWorkspace({
         if (!(error instanceof Unauthorized)) setProblem(error instanceof Error ? error.message : String(error))
       })
       .finally(() => (asking.current = false))
-  }, [path, write])
+  }, [path, write, setPublished])
 
   // Once it is in sight, and again after a sign-in where the session had run out by then.
   useEffect(() => {
@@ -128,55 +129,11 @@ export function FormWorkspace({
     setPlace(where === 'Responses' ? where : 'Form')
     if (where === 'Try it') setView(where)
     setTakenTo({ where })
-    setPublishState(undefined)
+    putAway()
   }
 
-  // One publish path for every view. Two copies is how the builder starts
-  // publishing something subtly different from the editor.
-  const publishSource = async (): Promise<void> => {
-    if (source === undefined || publishing) return
-    // Off first, so that the same refusal is a new one, and is read out again.
-    setPublishState(undefined)
-    const problems = problemsOf(source)
-    if (problems.length > 0) {
-      setPublishState({ ok: false, message: `It cannot be published as it is. ${problems.join(' ')}` })
-      return
-    }
-    setPublishing(true)
-    try {
-      const sent = JSON.parse(source) as unknown
-      // The hash of the version this workspace OPENED, which is what the
-      // server compares against — not the hash of what is being sent. Holding it
-      // and not sending it is how the second of two editors used to win in
-      // silence.
-      const outcome = await publish(path, sent, published?.schemaHash)
-      if (outcome.ok) {
-        setPublishState(outcome)
-        // As it was sent: somebody may have gone on writing meanwhile.
-        setPublished({ version: outcome.version, schemaHash: outcome.schemaHash, document: canonicalize(sent) })
-        await onPublished()
-      } else if (begun !== undefined && 'conflict' in outcome) {
-        // Not that somebody published *this* form: theirs is another, which came to the address first.
-        setPublishState({
-          ok: false,
-          message: `There is a form at this address now, “${outcome.conflict.schema.title}”. Yours was not published, and nothing you wrote was lost: change its address, below, and publish it there.`,
-        })
-        // The list is a help here, and what they have to do is said without it.
-        await onOvertaken().catch(() => undefined)
-      } else setPublishState(outcome)
-    } catch (error) {
-      // The sign-in says that the session is over. What it was in the way of is said once that is done.
-      setPublishState({
-        ok: false,
-        message:
-          error instanceof Unauthorized
-            ? 'It was not published, because your session had run out. Press Publish again.'
-            : `It was not published. ${error instanceof Error ? error.message : String(error)}`,
-      })
-    } finally {
-      setPublishing(false)
-    }
-  }
+  // How often somebody was sent to the box for the address by what a publish came to.
+  const [movings, setMovings] = useState(0)
 
   if (source === undefined) {
     if (!shown) return null
@@ -201,9 +158,6 @@ export function FormWorkspace({
     )
   }
 
-  // Not over a form that is another by now. With something to check it stays, to be worked through.
-  const said = publishState?.ok === true && changed && publishState.warnings.length === 0 ? undefined : publishState
-
   return (
     <div className="wb-main" hidden={!shown}>
       <div className="wb-titlebar wb-formbar">
@@ -227,14 +181,18 @@ export function FormWorkspace({
         </nav>
         <div className="wb-formbar-publish">
           <span className="wb-published" data-published={published !== undefined && !changed}>
-            {published === undefined ? 'Not published yet' : `Version ${String(published.version)}${changed ? ', with changes not published' : ''}`}
+            {publishing
+              ? 'Publishing…'
+              : published === undefined
+                ? 'Not published yet'
+                : `Version ${String(published.version)}${changed ? ', with changes not published' : ''}`}
           </span>
           {/* Never grey: one that cannot be published is told why. Filled where there is something to publish. */}
           <button
             ref={publishButton}
             type="button"
             className={published === undefined || changed ? 'wb-button wb-primary' : 'wb-button'}
-            onClick={() => void publishSource()}
+            onClick={() => void publishNow()}
             aria-disabled={publishing}
           >
             Publish
@@ -242,15 +200,21 @@ export function FormWorkspace({
         </div>
       </div>
       <PublishNote
-        state={said}
+        said={said}
         onTry={() => goTo('Try it')}
         onResponses={() => goTo('Responses')}
+        onMove={() => {
+          setPlace('Form')
+          setMovings((n) => n + 1)
+        }}
         onClose={() => {
-          setPublishState(undefined)
+          putAway()
           publishButton.current?.focus()
         }}
       />
-      {place === 'Form' && begun !== undefined ? <BegunNote form={begun} titleAt={titleAt} onMove={(to) => onMove(to, source)} onDiscard={onDiscard} /> : null}
+      {place === 'Form' && begun !== undefined ? (
+        <BegunNote key={movings} moving={movings > 0} form={begun} titleAt={titleAt} onMove={(to) => onMove(to, source)} onDiscard={onDiscard} />
+      ) : null}
       {place === 'Form' ? (
         <div className="wb-tabs" role="group" aria-label="Views of the form">
           {VIEWS.map((candidate) => (
@@ -270,7 +234,8 @@ export function FormWorkspace({
         published === undefined ? (
           <NoneBeforePublishing said="Nothing published yet. The first publish is version 1." />
         ) : (
-          shown && <HistoryPane path={path} />
+          // Anew with every version: Publish stands over it too.
+          shown && <HistoryPane key={published.version} path={path} />
         )
       ) : view === 'Build' ? (
         <BuildPane
@@ -292,7 +257,9 @@ export function FormWorkspace({
         // The published form, filled in against the server, with a draft behind
         // it. Here because this is where the server already is: the playground
         // has no backend and the marketing site must not depend on one.
-        <FillPane path={path} behind={changed ? published.version : undefined} onSeeResponses={() => goTo('Responses')} />
+        // Anew with every version, which is then the one to try. What was being filled in is a draft on the server, and
+        // comes back.
+        <FillPane key={published.version} path={path} changed={changed} onSeeResponses={() => goTo('Responses')} />
       )}
     </div>
   )
@@ -312,15 +279,6 @@ function titleOf(source: string): string | undefined {
   try {
     const { title } = JSON.parse(source) as { title?: unknown }
     return typeof title === 'string' && title.trim() !== '' ? title : undefined
-  } catch {
-    return undefined
-  }
-}
-
-/** The document in the one way of writing it down, and nothing for what is none. */
-function documentOf(source: string): string | undefined {
-  try {
-    return canonicalize(JSON.parse(source))
   } catch {
     return undefined
   }

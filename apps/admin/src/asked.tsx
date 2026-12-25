@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
 /** What the server was asked for: on its way, there, or not to be had. An empty list is an answer, and the other two are none. */
 export type Asked<T> = { readonly state: 'asking' } | { readonly state: 'failed' } | { readonly state: 'there'; readonly value: T }
@@ -26,15 +26,45 @@ export function useAsked<T>(ask: () => Promise<T>): readonly [Asked<T>, () => vo
   return [asked, useCallback(() => setTime((n) => n + 1), [])]
 }
 
-/** What stands where an answer will be, or why there is none. */
-export function NotThere({ state, what, onAgain }: { state: 'asking' | 'failed'; what: string; onAgain: () => void }): ReactElement {
-  if (state === 'asking') return <p className="wb-empty-note">Loading…</p>
+/**
+ * What stands where an answer will be, or why there is none.
+ *
+ * It keeps the focus of whoever presses "Try again", which takes itself away: from here Tab goes on into what comes.
+ */
+export function Awaited<T>({
+  asked,
+  failed,
+  onAgain,
+  children,
+}: {
+  asked: Asked<T>
+  /** The sentence for that. */
+  failed: string
+  onAgain: () => void
+  children: (value: T) => ReactNode
+}): ReactElement {
+  const place = useRef<HTMLDivElement>(null)
   return (
-    <div className="wb-not-there">
-      <p role="alert">{what} could not be loaded.</p>
-      <button type="button" className="wb-button" onClick={onAgain}>
-        Try again
-      </button>
+    <div ref={place} tabIndex={-1} className="wb-awaited">
+      {asked.state === 'asking' ? (
+        <p className="wb-empty-note">Loading…</p>
+      ) : asked.state === 'there' ? (
+        children(asked.value)
+      ) : (
+        <div className="wb-not-there">
+          <p role="alert">{failed}</p>
+          <button
+            type="button"
+            className="wb-button"
+            onClick={() => {
+              place.current?.focus()
+              onAgain()
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -19,7 +19,8 @@ later.
   box of a host's own; and `boxSays` in `@formancy/spec`, which decides when such a box is written.
 - **Changed: the admin says what a publish came to right under its bar**, in every view, with "Try it" and "See responses" beside
   it. It stood at the end of a column longer than the window, and a refusal with it, so people pressed again. Publish is one
-  button in the bar, and tells you what is wrong with a form that cannot be published, where it was grey
+  button in the bar, and tells you what is wrong with a form that cannot be published, where it was grey. Refusals the server
+  sends as a code, `unsafe_pattern` for one, are said in words
   ([0301](docs/decisions/0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md)).
 - **Added: the admin says that a form has changes that are not published**, in the bar and in the list, and asks before you sign
   out or, in the browser's words, before the page is closed. "Version 1" stood over a form that was no longer version 1, and a

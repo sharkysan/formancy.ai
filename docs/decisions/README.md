@@ -396,8 +396,8 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0293](0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md) | The server says which answered questions a form no longer asks, in their words | accepted |
 | [0294](0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md) | One match says which field is which, and a draft's answers follow it | accepted |
 | [0295](0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md) | The name is a trademark, and one page says what may be done with it | accepted |
-| [0296](0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md) | A form has three places in the admin, and what concerns the server stands outside it | accepted |
-| [0297](0297-what-was-begun-in-the-admin-outlives-the-session.md) | What was begun in the admin outlives the session it was begun in, and only for the same account | accepted |
+| [0296](0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md) | A form has three places in the admin, and what concerns the server stands outside it | accepted; its *nothing asks before the page itself is closed*, and that Try it shows the published form and no other, superseded in part by 0301 |
+| [0297](0297-what-was-begun-in-the-admin-outlives-the-session.md) | What was begun in the admin outlives the session it was begun in, and only for the same account | accepted; its *nothing holds the page back* superseded in part by 0301 |
 | [0298](0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md) | A new form in the admin is named, starts from a template, and replaces no other | accepted |
 | [0299](0299-blueprint-has-a-compact-density-that-a-host-chooses.md) | Blueprint has a compact density, that a host chooses and a form does not | accepted |
 | [0300](0300-the-renderers-are-driven-by-one-driver.md) | The renderers are driven through the shared suite by one driver | accepted |

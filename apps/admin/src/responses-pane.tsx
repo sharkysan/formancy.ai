@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormSchema } from '@formancy/spec'
 import { fetchSubmissionPage, fetchSummary, fetchVersion } from './api.js'
 import type { SubmissionEntry } from './api.js'
-import { NotThere, useAsked } from './asked.js'
+import { Awaited, useAsked } from './asked.js'
 import { CsvDownload } from './csv-download.js'
 import { ResponsesSummary } from './responses-summary.js'
 import { SubmissionAnswers } from './submission-answers.js'
@@ -14,21 +14,29 @@ export function ResponsesPane({ path }: { path: string }) {
   const [first, again] = useAsked(useCallback(() => fetchSubmissionPage(path), [path]))
   // What the responses say together, counted by the server per version (0223), where the pane
   // counted the submissions it had listed.
-  const [summaries] = useAsked(useCallback(() => fetchSummary(path), [path]))
+  const [summaries, countAgain] = useAsked(useCallback(() => fetchSummary(path), [path]))
   return (
     <div className="wb-page">
       <p className="wb-page-actions">
         <CsvDownload path={path} />
       </p>
       {summaries.state === 'there' ? summaries.value.map((summary) => <ResponsesSummary key={summary.version} summary={summary} />) : null}
-      {summaries.state === 'failed' && first.state === 'there' ? <p className="wb-empty-note">The responses could not be counted.</p> : null}
-      {first.state !== 'there' ? (
-        <NotThere state={first.state} what="The responses" onAgain={again} />
-      ) : first.value.submissions.length === 0 ? (
-        <p className="wb-empty-note">No responses yet.</p>
-      ) : (
-        <Responses path={path} first={first.value} />
-      )}
+      {/* Said for itself where the responses are there, and otherwise asked for again with them. */}
+      {summaries.state === 'failed' && first.state === 'there' ? (
+        <Awaited asked={summaries} failed="The responses could not be counted." onAgain={countAgain}>
+          {() => null}
+        </Awaited>
+      ) : null}
+      <Awaited
+        asked={first}
+        failed="The responses could not be loaded."
+        onAgain={() => {
+          again()
+          if (summaries.state === 'failed') countAgain()
+        }}
+      >
+        {(page) => (page.submissions.length === 0 ? <p className="wb-empty-note">No responses yet.</p> : <Responses path={path} first={page} />)}
+      </Awaited>
     </div>
   )
 }

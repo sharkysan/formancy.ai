@@ -195,7 +195,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  /* A word beside a long title goes under it, where it cut the title in the middle of one of its own. */
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
   padding: 0.5rem 0.625rem;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -403,6 +405,12 @@ body {
 
 .wb-said .wb-warnings p {
   padding: 0;
+}
+
+.wb-said [role='alert'] ul {
+  margin: 0 0 0.4375rem;
+  padding-inline-start: 1.125rem;
+  overflow-wrap: anywhere;
 }
 
 .wb-said-do {
@@ -782,6 +790,21 @@ body {
 
 .wb-fill-said:empty {
   padding: 0;
+}
+
+.wb-fill-said[data-state='refused'] {
+  color: var(--invalid);
+  font-weight: 550;
+}
+
+/* What somebody tabs to comes to stand over that line, and not under it. */
+.wb-fill {
+  scroll-padding-block-end: 3.5rem;
+}
+
+/* They hold the focus of a button that has gone, and are nothing to look at. */
+:is(.wb-fill, .wb-awaited):focus {
+  outline: none;
 }
 
 .wb-sent {
@@ -1204,8 +1227,21 @@ body {
     display: none;
   }
 
-  .wb-nav-server {
+  :is(.wb-nav-server, .wb-ask) {
     grid-column: 1 / -1;
+  }
+
+  /* The page scrolls here and not the pane, so the line at its end sticks to the window. */
+  .wb-fill {
+    overflow: visible;
+  }
+
+  .wb-fill-said {
+    inset-block-end: 0;
+  }
+
+  html {
+    scroll-padding-block-end: 3.5rem;
   }
 
   .wb-nav ul {
@@ -1217,6 +1253,7 @@ body {
   }
 
   .wb-nav li button {
+    flex-wrap: nowrap;
     white-space: nowrap;
   }
 
