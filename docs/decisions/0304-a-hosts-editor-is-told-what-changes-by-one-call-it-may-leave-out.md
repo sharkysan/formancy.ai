@@ -4,7 +4,7 @@
 - **Date:** 2026-12-25
 - **Extends:** [0061](0061-tiptap-over-the-closed-grammar.md), whose editor was told about its field once, when it was made
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/renderer-suite/src/behaviours/rich-text.ts`, run against each renderer: *is locked by a rule that comes to
+- **Verified by:** `packages/renderer-suite/src/behaviours/rich-text-editor.ts`, run against each renderer: *is locked by a rule that comes to
   disable the field, and opened by one that no longer does*, *hears that its answer was refused, and what describes it then, as any
   control does*, *hears that its answer is being checked*, *is told only what is new, and nothing for a key that changes none of it*,
   *that has no way to be told is drawn and fed all the same* and *left by somebody, leaves the field touched*. `packages/tiptap/src/rich-text-editor.test.ts`, *what the form says of the surface after it
