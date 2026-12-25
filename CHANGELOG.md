@@ -85,6 +85,9 @@ later.
   or a proxy's own "not found", the template stood there, "never published". Publishing it put it in the place of the
   real form, with no word that there was one; the version before is still under History. The admin says what went
   wrong now and offers to try again.
+- **Changed, on formancy.ai: Formancy Data's product page names 0.8.0**, released on 2026-12-25, and says what it brings: a
+  filter over several values of a column, a search as you type, and a record's next step as a button. Every other sentence
+  was read against it and stands. No `@formancy/*` package changes.
 
 ## 0.17.0 — 2026-12-24
 

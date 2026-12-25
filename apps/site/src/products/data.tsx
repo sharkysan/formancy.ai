@@ -7,8 +7,9 @@ import { github } from './product.js'
  * `/products/data/` (0242), read from formancy.ai-data on 2026-11-25 at 0.5.0's `main`, and
  * again on 2026-12-20 at `main` after 0.6.0, for its release, a file of records and a lookup
  * narrowed by another field (0273), on 2026-12-21 at 0.7.0, the release that brought those two,
- * for its release alone, and on 2026-12-23 at 0.7.1, which changed its images and no package's
- * code, every sentence again:
+ * for its release alone, on 2026-12-23 at 0.7.1, which changed its images and no package's
+ * code, every sentence again, and on 2026-12-25 at 0.8.0, every sentence once more, for its
+ * filter over several values, its search as somebody types and a record's next step:
  * each capability names what its README, `docs/guide/capabilities.md` and the files under
  * `packages/data-core/src` and `packages/data-server/src` do today. Each is said as a buyer
  * would ask it; the guide that `further` links says it in full. What it does not do yet its
@@ -62,8 +63,9 @@ export const DATA: Product = {
     {
       label: 'Lists, lookups and child records',
       detail:
-        'People page, search, sort and filter the records they may see, and keep views of their own. A lookup offers only the rows a person may ' +
-        'choose, such as active customers only, or the towns of the region already picked. Child rows sit in tabs beside their parent.',
+        'People page, sort and filter the records they may see, by one value of a column or several, find them as they type, and keep views of ' +
+        'their own. A lookup offers only the rows a person may choose, such as active customers only, or the towns of the region already picked. ' +
+        'Child rows sit in tabs beside their parent.',
     },
     {
       label: 'Saves that overwrite nobody',
@@ -112,7 +114,7 @@ export const DATA: Product = {
     'Customer master data kept by clerks, each tenant seeing only its own rows',
     'Back-office screens for a SaaS product’s own PostgreSQL, inside the product’s React or Angular app',
     'An order with its lines and deliveries, saved together in one transaction',
-    'Status workflows such as draft, placed, shipped, where each move is allowed only to named roles',
+    'Status workflows such as draft, placed, shipped, where each move is allowed only to named roles and the next is a button under the status',
     'An “approve” or “ship” button that runs a stored procedure your DBA already wrote',
     'A clerk downloading exactly the records they may see as CSV',
     'A supplier’s CSV file turned into records, each line checked first',
@@ -138,14 +140,14 @@ export const DATA: Product = {
     </>,
   ],
   release: {
-    version: '0.7.1',
-    date: '2026-12-23',
+    version: '0.8.0',
+    date: '2026-12-25',
     preview: false,
     said:
       'This page describes the repository’s main branch, which can hold work the next release will bring. The examples page and the live ' +
       'demo are deployed from it too.',
   },
-  readOn: '2026-12-23',
+  readOn: '2026-12-25',
   licence: {
     line: 'Formancy Data Source-Available Licence, Version 1.1, in force from 11 October 2026. Not reviewed by a lawyer.',
     rows: [
