@@ -194,7 +194,8 @@ export function App() {
               shown={signedIn && open === 'new'}
               titleAt={titleAt}
               onOpen={(path) => {
-                const mine = begun.find((form) => form.path === path)
+                // The one the button named, which is the server's where both are at the address.
+                const mine = forms.some((form) => form.path === path) ? undefined : begun.find((form) => form.path === path)
                 if (mine === undefined) arriveAt(openForm(path))
                 else {
                   setOpen(mine.key)
@@ -237,7 +238,7 @@ export function App() {
                 if (start === undefined) return
                 setOpened((held) => held.filter((form) => form.key !== key))
                 const moved = add({ path: to, begun: movedTo(start, to, source) })
-                setOpen(moved)
+                setOpen((now) => (now === key ? moved : now))
                 arriveAt(moved)
               }}
               onDiscard={() => {

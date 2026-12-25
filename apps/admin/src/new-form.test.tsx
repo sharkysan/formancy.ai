@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { CURRENT_SPEC_VERSION } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
@@ -25,7 +25,9 @@ vi.mock('./templates.js', async (original) => {
  * place a form is made did not know of them.
  */
 vi.mock('@monaco-editor/react', () => ({
-  default: ({ value }: { value?: string }) => <textarea readOnly aria-label="Schema" value={value ?? ''} />,
+  default: ({ value, onChange }: { value?: string; onChange?: (next: string) => void }) => (
+    <textarea aria-label="Schema" value={value ?? ''} onChange={(event) => onChange?.(event.target.value)} />
+  ),
 }))
 
 interface Sent {
@@ -36,10 +38,11 @@ interface Sent {
 }
 
 /** A server with one form, `contact`, that takes what is published where it is free. */
-function serve(): { published: Sent[]; publishedByOthers: (path: string, title: string) => void; hold: () => () => void } {
+function serve(): { published: Sent[]; publishedByOthers: (path: string, title: string) => void; hold: () => () => void; noList: () => void } {
   const published: Sent[] = []
   const forms = [{ path: 'contact', title: 'Contact us', version: 2, schemaHash: 'h2' }]
   let held: Promise<void> = Promise.resolve()
+  let listed = true
   const documentAt = (path: string, title: string) => ({
     specVersion: '1',
     id: path,
@@ -65,7 +68,7 @@ function serve(): { published: Sent[]; publishedByOthers: (path: string, title: 
         forms.push({ path, title: schema.title, version: 1, schemaHash: 'h1' })
         return json({ version: 1, schemaHash: 'h1' }, 201)
       }
-      if (url.endsWith('/forms')) return json({ forms })
+      if (url.endsWith('/forms')) return listed ? json({ forms }) : json({ error: 'internal' }, 500)
       const asked = /\/f\/([^/]+)$/.exec(url)?.[1]
       if (asked !== undefined) {
         await held
@@ -78,6 +81,9 @@ function serve(): { published: Sent[]; publishedByOthers: (path: string, title: 
   return {
     published,
     publishedByOthers: (path, title) => forms.push({ path, title, version: 1, schemaHash: 'theirs' }),
+    noList: () => {
+      listed = false
+    },
     hold: () => {
       let release = (): void => undefined
       held = new Promise((resolve) => (release = resolve))
@@ -298,6 +304,68 @@ describe('a new form', () => {
     expect(await screen.findByText('No form open')).toBeTruthy()
     await screen.findByRole('button', { name: /^Contact us/ })
     expect(screen.queryByRole('button', { name: /Parking/ })).toBeNull()
+  })
+
+  // Two forms are at the address then, this one and the other's, and the button names the other's.
+  test('and the other’s is what opens, where both are at the address', async () => {
+    const { publishedByOthers } = serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    publishedByOthers('parking', 'Parking, by Grace')
+    await user.click(await screen.findByRole('button', { name: 'Publish' }))
+    await screen.findByRole('button', { name: 'Parking, by Grace v1' })
+
+    await user.click(screen.getByRole('button', { name: 'New form' }))
+    await user.type(name(), 'Parking')
+    await user.click(screen.getByRole('button', { name: 'Open “Parking, by Grace”' }))
+    expect(await screen.findByText('Version 1')).toBeTruthy()
+  })
+
+  // What they have to do stood there and was replaced by "GET /forms failed", which is nothing they can do.
+  test('and is told so where the list cannot be had', async () => {
+    const { publishedByOthers, noList } = serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    publishedByOthers('parking', 'Parking, by Grace')
+    noList()
+    await user.click(await screen.findByRole('button', { name: 'Publish' }))
+    expect(await screen.findByText(/There is a form at this address now, “Parking, by Grace”/)).toBeTruthy()
+  })
+
+  const moving = async () => {
+    const server = serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
+    const release = server.hold()
+    await user.click(screen.getByRole('button', { name: 'Change its address' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Its address' }))
+    await user.type(screen.getByRole('textbox', { name: 'Its address' }), 'bays{Enter}')
+    return { user, release }
+  }
+
+  // The server takes its time to say that an address is free, and the form can be written in meanwhile.
+  test('moves with what was written in it while the server was asked', async () => {
+    const { user, release } = await moving()
+    const text = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Schema' })
+    fireEvent.change(text, { target: { value: text.value.replace('"Parking"', '"Parking bays"') } })
+    release()
+    expect(await screen.findByText('/f/bays')).toBeTruthy()
+    expect(await written(user)).toMatchObject({ id: 'bays', title: 'Parking bays' })
+  })
+
+  // An answer that comes after it was thrown away, or after its author signed out, brought it back.
+  test.each(['Leave it', 'Sign out'])('and does not when that was called off meanwhile: %s', async (off) => {
+    const { user, release } = await moving()
+    await user.click(screen.getByRole('button', { name: off }))
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText('/f/bays')).toBeNull()
+    if (off === 'Leave it') expect(screen.getByText('/f/parking')).toBeTruthy()
+    else expect(screen.queryByText(/still here/)).toBeNull()
   })
 
   // The server knows of neither, so it cannot say that the address is another's.

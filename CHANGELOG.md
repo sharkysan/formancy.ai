@@ -17,7 +17,8 @@ later.
   it was in none until it was published, and can be given another address or thrown away
   ([0298](docs/decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)).
 - **Added: a publish can say that there is no form yet**, with `x-formancy-schema-hash: none`, and is refused with
-  `FORM_VERSION_CHANGED` where there is one. `publishForm` takes `basedOnSchemaHash: null` for it. Without the header a
+  `FORM_VERSION_CHANGED` where there is another. The very document that is there is answered with its version, as it is to
+  any publish. `publishForm` takes `basedOnSchemaHash: null` for it. Without the header a
   publish goes over what is there, as before.
 - **Fixed: a form begun in the admin no longer replaces one that somebody else has published at its address meanwhile.**
   It became the next version of theirs, and neither was told. The version before is still under History.

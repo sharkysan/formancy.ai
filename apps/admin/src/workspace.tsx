@@ -119,7 +119,8 @@ export function FormWorkspace({
           ok: false,
           message: `There is a form at this address now, “${outcome.conflict.schema.title}”. Yours was not published, and nothing you wrote was lost: change its address, above, and publish it there.`,
         })
-        await onOvertaken()
+        // The list is a help here, and what they have to do is said without it.
+        await onOvertaken().catch(() => undefined)
       } else setPublishState(outcome)
     } catch (error) {
       // The sign-in says so, and once it is done there is nothing left to say.

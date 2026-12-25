@@ -35,7 +35,8 @@ becomes the form's own, and the other languages stay in it.
 only adds, so it is valid there, and at an older one the builder would refuse what came since.
 
 **A publish can say that there is no form yet**: `x-formancy-schema-hash: none`. It is refused with
-`FORM_VERSION_CHANGED` once there is one, as a version that has been replaced is. The admin says one or the other at every
+`FORM_VERSION_CHANGED` once there is another, as a version that has been replaced is; the very document that is there is
+answered with its version, as it is to any publish. The admin says one or the other at every
 publish. A script that says nothing publishes over what is there, as before.
 
 **A form that is begun is in the list**, marked as new, and over it stands what its template says to adapt. Until it is
