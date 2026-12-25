@@ -149,6 +149,7 @@ const WELL_FORMED: Record<string, () => Record<string, unknown>> = {
   'POST /users': () => ({ email: 'someone@test.ch', password: 'long-enough-password', role: 'viewer' }),
   'POST /api-keys': () => ({ name: 'ci', role: 'viewer' }),
   'POST /forms': () => ({ path: 'another-form', schema }),
+  'POST /forms/preview': () => ({ path: 'another-form', schema }),
   'PUT /f/:path/access': () => ({ submit: 'public', allowedOrigins: ['https://example.ch'] }),
   'PUT /f/:path/examples': () => ({
     scenarios: [{ name: 'Switzerland asks for a canton', changes: { country: 'CH' }, valid: true, visible: { canton: true } }],

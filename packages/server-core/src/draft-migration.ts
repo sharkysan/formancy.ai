@@ -31,14 +31,27 @@ export function migrateDraft(before: FormSchema, after: FormSchema, data: unknow
   if (!isRecord(data)) return { data, setAside: [] }
   const gone: Gone[] = []
   const matches = matchFields(before.model.fields, after.model.fields)
-  const moved = carryWithAside(matches, data, '', gone)
+  const moved = carryWithAside(matches, data, '', gone, keeps)
   return { data: moved, setAside: questionsSetAside(before, after, matches, gone) }
 }
 
+/**
+ * The answers of a response, each where `after` asks its question, as though somebody gave the same ones to it.
+ *
+ * An answer that does not fit what its question has become stays there, where a draft's is laid aside: the point is to see what the form
+ * makes of it, and laid aside it looks like a question that nobody has answered.
+ */
+export function answersGivenTo(before: FormSchema, after: FormSchema, data: unknown): unknown {
+  return isRecord(data) ? carryWithAside(matchFields(before.model.fields, after.model.fields), data, '', [], () => true) : data
+}
+
+/** Whether an answer is left with its question. */
+type Stays = (after: FieldDef, before: FieldDef, value: unknown) => boolean
+
 /** One draft, or one row: what stands in it, and beside it what has no place in it any more. */
-function carryWithAside(matches: readonly FieldMatch[], held: Held, told: string, gone: Gone[]): Held {
+function carryWithAside(matches: readonly FieldMatch[], held: Held, told: string, gone: Gone[], stay: Stays): Held {
   const aside = new Map<string, unknown>()
-  const next = carry(matches, held, { at: '', told }, aside, gone)
+  const next = carry(matches, held, { at: '', told }, aside, gone, stay)
   if (aside.size === 0) return next
 
   const kept = new Map(Object.entries(isRecord(next[ORPHANED]) ? next[ORPHANED] : {}))
@@ -53,7 +66,7 @@ function carryWithAside(matches: readonly FieldMatch[], held: Held, told: string
   return { ...next, [ORPHANED]: Object.fromEntries(kept) }
 }
 
-function carry(matches: readonly FieldMatch[], held: Held, scope: Scope, aside: Map<string, unknown>, gone: Gone[]): Held {
+function carry(matches: readonly FieldMatch[], held: Held, scope: Scope, aside: Map<string, unknown>, gone: Gone[], stay: Stays): Held {
   const read = new Set<string>()
   const next = new Map<string, unknown>()
 
@@ -67,8 +80,8 @@ function carry(matches: readonly FieldMatch[], held: Held, scope: Scope, aside: 
     const value = held[key]
     const at = scope.at + before.key
     const told = scope.told + before.key
-    const stays = after !== undefined && keeps(after, before, value)
-    if (stays) next.set(after.key, inside(after, within, value, { at, told }, aside, gone))
+    const stays = after !== undefined && stay(after, before, value)
+    if (stays) next.set(after.key, inside(after, within, value, { at, told }, aside, gone, stay))
     else if (value !== null && value !== undefined) aside.set(at, value)
 
     const askedStill = after !== undefined && ((stays && after.type === before.type) || (asks(before) && asks(after)))
@@ -88,10 +101,18 @@ function carry(matches: readonly FieldMatch[], held: Held, scope: Scope, aside: 
 }
 
 /** A group's answers and each row's of a list, carried in their turn. Any other answer as it is. */
-function inside(after: FieldDef, within: readonly FieldMatch[], value: unknown, { at, told }: Scope, aside: Map<string, unknown>, gone: Gone[]): unknown {
-  if (after.type === 'group' && isRecord(value)) return carry(within, value, { at: `${at}.`, told: `${told}.` }, aside, gone)
+function inside(
+  after: FieldDef,
+  within: readonly FieldMatch[],
+  value: unknown,
+  { at, told }: Scope,
+  aside: Map<string, unknown>,
+  gone: Gone[],
+  stay: Stays,
+): unknown {
+  if (after.type === 'group' && isRecord(value)) return carry(within, value, { at: `${at}.`, told: `${told}.` }, aside, gone, stay)
   if (after.type === 'repeater' && Array.isArray(value)) {
-    return value.map((row: unknown) => (isRecord(row) ? carryWithAside(within, row, `${told}[].`, gone) : row))
+    return value.map((row: unknown) => (isRecord(row) ? carryWithAside(within, row, `${told}[].`, gone, stay) : row))
   }
   return value
 }

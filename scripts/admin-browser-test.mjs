@@ -102,6 +102,32 @@ export async function checkAdmin(browser, check) {
       await page.setViewportSize({ width: 1440, height: 900 })
       return out.length === 0 ? null : out.join('; ')
     })
+    await step('says what the next version would change before it is one, where that is seen', async () => {
+      // Each of the windows has less room than the last, and the sentences and their button come between the bar and the form (0306).
+      const form = page.locator('.wb-main:not([hidden])')
+      await form.getByRole('treeitem').first().click()
+      await form.getByRole('checkbox', { name: 'Required' }).first().click()
+      await form.getByRole('button', { name: 'Publish', exact: true }).click()
+      const asked = form.getByRole('region', { name: 'Publish version 2?' })
+      await asked.waitFor()
+      const out = []
+      for (const [width, height] of [
+        [1440, 900],
+        [1280, 640],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height })
+        for (const part of [asked.getByRole('heading'), asked.getByRole('listitem').first(), asked.getByRole('button', { name: 'Publish version 2' })]) {
+          await part.scrollIntoViewIfNeeded()
+          const problem = await unseen(part)
+          if (problem !== null) out.push(`${String(width)}×${String(height)}: ${problem}`)
+        }
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await asked.getByRole('button', { name: 'Publish version 2' }).click()
+      await form.getByText('Version 2 is published.').waitFor()
+      return out.length === 0 ? null : out.join('; ')
+    })
     await step('begins one from a template, in German, and on a phone puts whoever did it at its head', async () => {
       // The page they were on is a list of templates several windows long, and the browser stayed as far down.
       await page.setViewportSize({ width: 390, height: 844 })

@@ -682,6 +682,7 @@ for lookup and a hash for verification. Present it as `x-formancy-api-key`.
 | `POST` | `/users` | management | `user.create` |
 | `POST` | `/api-keys` | management | `apiKey.create` |
 | `POST` | `/forms` | management | `form.publish` (optional `x-formancy-schema-hash`) |
+| `POST` | `/forms/preview` | management | `form.publish` (as `/forms`, and publishes nothing) |
 | `GET` | `/forms` | management | `form.read` |
 | `GET` | `/f/:path/versions` | management | `form.read` |
 | `GET` | `/f/:path/versions/:version` | management | `form.read` |

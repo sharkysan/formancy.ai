@@ -11,6 +11,7 @@ import { sourceNamesIn } from './options-membership.js'
 import { examplesThatStopHolding } from './examples.js'
 import type { AuditEntry } from './audit.js'
 import type { Actor } from './auth.js'
+import type { FormVersionRecord } from './ports.js'
 import { unsafePatterns } from './redos.js'
 import type { UnsafePattern } from './redos.js'
 
@@ -21,24 +22,27 @@ import type { UnsafePattern } from './redos.js'
  * and the size budget refused the next thing added to it — the entry already
  * said the seam was one use-case family per file, and this is the family.
  */
-export type PublishOutcome =
-  | {
-      ok: true
-      formId: string
-      versionId: string
-      version: number
-      schemaHash: string
-      /**
-       * Things worth telling the publisher that are not grounds to refuse.
-       *
-       * Always present, empty when there is nothing to say, so a caller reads a
-       * list rather than branching on whether there is one. Sentences rather
-       * than codes: the only consumers are a person reading a CLI, an admin
-       * screen or a log, and a code would need a catalogue nobody would write
-       * ([0097](../../../docs/decisions/0097-a-publish-may-warn.md)).
-       */
-      warnings: readonly string[]
-    }
+export type PublishOutcome = Published | PublishRefusal
+
+export interface Published {
+  ok: true
+  formId: string
+  versionId: string
+  version: number
+  schemaHash: string
+  /**
+   * Things worth telling the publisher that are not grounds to refuse.
+   *
+   * Always present, empty when there is nothing to say, so a caller reads a
+   * list rather than branching on whether there is one. Sentences rather
+   * than codes: the only consumers are a person reading a CLI, an admin
+   * screen or a log, and a code would need a catalogue nobody would write
+   * ([0097](../../../docs/decisions/0097-a-publish-may-warn.md)).
+   */
+  warnings: readonly string[]
+}
+
+export type PublishRefusal =
   | { ok: false; kind: 'invalid_schema'; errors?: SchemaError[] }
   | { ok: false; kind: 'invalid_logic'; message: string }
   | { ok: false; kind: 'unsafe_pattern'; patterns: UnsafePattern[] }
@@ -97,7 +101,46 @@ export async function publishForm(
     requestId?: string
   },
 ): Promise<PublishOutcome> {
-  const validated = validateSchema(input.schema)
+  const judged = await judgeDocument(deps, input.schema)
+  if (!judged.ok) return judged
+
+  /*
+   * Read optimistically, write conditionally (0266). An attempt decides from what it read and
+   * writes only while the form is still that, so another publish landing anywhere in between —
+   * while the versions are listed, the number taken, the examples run — leaves it unwritten, and
+   * it starts again from a fresh read. Answered as though the two had come one after the other:
+   * one that declared its base meets 0092's refusal, or the republish that changes nothing; one
+   * that declared nothing lands as the next version, as it would have a moment later.
+   */
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    const outcome = await attemptPublish(deps, input, judged)
+    if (outcome !== undefined) return outcome
+  }
+  return overtaken(deps, input.path)
+}
+
+/** Overtaken on every attempt: the form is being published faster than this publish completes, and what is current now is a better answer than holding the request for the next. */
+export async function overtaken(deps: ServerDeps, path: string): Promise<PublishRefusal> {
+  const current = await resolveForm(deps, path)
+  return { ok: false, kind: 'version_changed', ...(current === undefined ? {} : { current }) }
+}
+
+/** A document that may be published on this deployment, and what is worth saying of it all the same. */
+export interface PublishableDocument {
+  readonly ok: true
+  readonly schema: FormSchema
+  readonly hash: string
+  readonly warnings: readonly string[]
+}
+
+/**
+ * Whether a document may be published on this deployment, whatever form it is for.
+ *
+ * The save gate itself, asked by a publish and by the preview of one, so that a preview cannot say yes to what the publish
+ * then refuses.
+ */
+export async function judgeDocument(deps: ServerDeps, document: unknown): Promise<PublishableDocument | PublishRefusal> {
+  const validated = validateSchema(document)
   if (!validated.valid) return { ok: false, kind: 'invalid_schema', errors: validated.errors }
   const schema: FormSchema = validated.schema
 
@@ -181,23 +224,7 @@ export async function publishForm(
     if (unknown.length > 0) return { ok: false, kind: 'unknown_options_source', sources: unknown }
   }
 
-  /*
-   * Read optimistically, write conditionally (0266). An attempt decides from what it read and
-   * writes only while the form is still that, so another publish landing anywhere in between —
-   * while the versions are listed, the number taken, the examples run — leaves it unwritten, and
-   * it starts again from a fresh read. Answered as though the two had come one after the other:
-   * one that declared its base meets 0092's refusal, or the republish that changes nothing; one
-   * that declared nothing lands as the next version, as it would have a moment later.
-   */
-  const toPublish = { schema, hash: schemaHash(schema), warnings }
-  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const outcome = await attemptPublish(deps, input, toPublish)
-    if (outcome !== undefined) return outcome
-  }
-  // Overtaken on every attempt: the form is being published faster than this publish completes,
-  // and what is current now is a better answer than holding the request for the next.
-  const current = await resolveForm(deps, input.path)
-  return { ok: false, kind: 'version_changed', ...(current === undefined ? {} : { current }) }
+  return { ok: true, schema, hash: schemaHash(schema), warnings }
 }
 
 /**
@@ -227,6 +254,94 @@ function checksNobodyAnswers(schema: FormSchema, { checks }: ServerDeps): string
  */
 export const ATTEMPTS = 3
 
+/** What a publish would write: the form's next version, or a form of its own where there is none yet. */
+export interface NextVersion {
+  readonly kind: 'next'
+  /** The form it is the next version of, with what is current there. Absent for the first. */
+  readonly form?: { readonly id: string; readonly current?: FormVersionRecord; readonly replacing: string | null }
+  readonly version: number
+  /** Its warnings, and what stops holding among the examples the deployment keeps (0166). */
+  readonly warnings: readonly string[]
+}
+
+/** That there is nothing to write, since the document is the version that is out. */
+export interface AlreadyOut {
+  readonly kind: 'out'
+  readonly formId: string
+  readonly current: FormVersionRecord
+}
+
+/**
+ * What a publish of a document that may be published would come to, with the form as it is now.
+ *
+ * Reads and decides, and writes nothing: a publish writes what it says, and a preview shows it. `undefined` where the form
+ * moved while it was being read, and a fresh read is needed.
+ */
+export async function standingOf(
+  deps: ServerDeps,
+  input: { path: string; basedOnSchemaHash?: string | null },
+  { schema, hash, warnings }: PublishableDocument,
+): Promise<NextVersion | AlreadyOut | PublishRefusal | undefined> {
+  const existing = await deps.storage.getFormByPath(input.path)
+
+  if (existing === undefined) {
+    // A base declared for a form that has none is an editor working from something
+    // this deployment never published — a path that was deleted, or the wrong
+    // instance. Publishing anyway would make their document version 1 of a form
+    // they believe already has a history. One that declared there is none is right.
+    if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== null) return { ok: false, kind: 'version_changed' }
+    return { kind: 'next', version: 1, warnings }
+  }
+
+  // The version this publish replaces, as read: the write moves the form only from here.
+  const replacing = existing.currentVersionId
+  const current = replacing === null ? undefined : await deps.storage.getVersionById(replacing)
+  if (current !== undefined && current.schemaHash === hash) return { kind: 'out', formId: existing.id, current }
+
+  // AFTER the idempotent case on purpose. An editor whose document already
+  // matches what is published has nothing to merge — somebody else wrote
+  // exactly what they were going to write — and telling them to resolve a
+  // conflict with themselves would be a worse answer than silence.
+  if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== (current?.schemaHash ?? null)) {
+    return {
+      ok: false,
+      kind: 'version_changed',
+      ...(current === undefined
+        ? {}
+        : {
+            current: {
+              formId: existing.id,
+              versionId: current.id,
+              version: current.version,
+              schema: current.schema,
+              schemaHash: current.schemaHash,
+            },
+          }),
+    }
+  }
+
+  // An older version of this form already holds this exact document. The
+  // unique index would raise on the insert and the route answered 500 —
+  // reverting by republishing yesterday's document is a reasonable thing to
+  // try, and it crashed.
+  const already = (await deps.storage.listVersionsByForm(existing.id)).find((candidate) => candidate.schemaHash === hash)
+  if (already !== undefined) {
+    // A refusal writes nothing, so no write can say whether the form was still as read. One
+    // that has moved since may have moved to this very document, which a fresh read answers as
+    // the republish it is; refused, that would be "already published" of the current version.
+    const now = await deps.storage.getFormByPath(input.path)
+    if (now?.currentVersionId !== replacing) return undefined
+    return { ok: false, kind: 'already_published', version: already.version }
+  }
+
+  const version = (await deps.storage.latestVersionNumber(existing.id)) + 1
+  // The form's examples, against the version it has and this one: each that stops holding
+  // is said, and nothing is refused for it (0166). A first publish has none to run, since
+  // examples are kept beside a form the deployment already has.
+  const stopped = await examplesThatStopHolding(deps.storage, existing.id, current, { schema, version })
+  return { kind: 'next', form: { id: existing.id, replacing, ...(current === undefined ? {} : { current }) }, version, warnings: [...warnings, ...stopped] }
+}
+
 /**
  * One attempt at the storage half of a publish: read the form as it is now, decide, and write
  * only while it is still that. `undefined` when it was not — another publish moved it in between —
@@ -235,91 +350,29 @@ export const ATTEMPTS = 3
 async function attemptPublish(
   deps: ServerDeps,
   input: { path: string; actor?: Actor; basedOnSchemaHash?: string | null; requestId?: string },
-  { schema, hash, warnings }: { schema: FormSchema; hash: string; warnings: readonly string[] },
+  judged: PublishableDocument,
 ): Promise<PublishOutcome | undefined> {
-  const existing = await deps.storage.getFormByPath(input.path)
-
-  if (existing !== undefined) {
-    // The version this publish replaces, as read: the write moves the form only from here.
-    const replacing = existing.currentVersionId
-    const current = replacing === null ? undefined : await deps.storage.getVersionById(replacing)
-    if (current !== undefined && current.schemaHash === hash) {
-      return {
-        ok: true,
-        formId: existing.id,
-        versionId: current.id,
-        version: current.version,
-        schemaHash: hash,
-        warnings,
-      }
-    }
-
-    // AFTER the idempotent case on purpose. An editor whose document already
-    // matches what is published has nothing to merge — somebody else wrote
-    // exactly what they were going to write — and telling them to resolve a
-    // conflict with themselves would be a worse answer than silence.
-    if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== (current?.schemaHash ?? null)) {
-      return {
-        ok: false,
-        kind: 'version_changed',
-        ...(current === undefined
-          ? {}
-          : {
-              current: {
-                formId: existing.id,
-                versionId: current.id,
-                version: current.version,
-                schema: current.schema,
-                schemaHash: current.schemaHash,
-              },
-            }),
-      }
-    }
-
-    // An older version of this form already holds this exact document. The
-    // unique index would raise on the insert and the route answered 500 —
-    // reverting by republishing yesterday's document is a reasonable thing to
-    // try, and it crashed.
-    const already = (await deps.storage.listVersionsByForm(existing.id)).find((candidate) => candidate.schemaHash === hash)
-    if (already !== undefined) {
-      // A refusal writes nothing, so no write can say whether the form was still as read. One
-      // that has moved since may have moved to this very document, which a fresh read answers as
-      // the republish it is; refused, that would be "already published" of the current version.
-      const now = await deps.storage.getFormByPath(input.path)
-      if (now?.currentVersionId !== replacing) return undefined
-      return { ok: false, kind: 'already_published', version: already.version }
-    }
-
-    const version = (await deps.storage.latestVersionNumber(existing.id)) + 1
-    // The form's examples, against the version it has and this one: each that stops holding
-    // is said, and nothing is refused for it (0166). A first publish has none to run, since
-    // examples are kept beside a form the deployment already has.
-    const stopped = await examplesThatStopHolding(deps.storage, existing.id, current, { schema, version })
-    const versionId = deps.newId()
-    const written = await deps.storage.publishVersion({
-      replacing,
-      version: { id: versionId, formId: existing.id, version, schema, schemaHash: hash },
-      audit: publishAudit(deps, input, {
-        path: input.path,
-        version,
-        hash,
-        sources: sourceNamesIn(schema),
-      }),
-    })
-    if (!written) return undefined
-    return { ok: true, formId: existing.id, versionId, version, schemaHash: hash, warnings: [...warnings, ...stopped] }
+  const { schema, hash } = judged
+  const standing = await standingOf(deps, input, judged)
+  if (standing === undefined || 'ok' in standing) return standing
+  if (standing.kind === 'out') {
+    const { formId, current } = standing
+    return { ok: true, formId, versionId: current.id, version: current.version, schemaHash: hash, warnings: judged.warnings }
   }
 
-  // A base declared for a form that has none is an editor working from something
-  // this deployment never published — a path that was deleted, or the wrong
-  // instance. Publishing anyway would make their document version 1 of a form
-  // they believe already has a history. One that declared there is none is right.
-  if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== null) {
-    return { ok: false, kind: 'version_changed' }
+  const { form, version, warnings } = standing
+  const versionId = deps.newId()
+  const audit = publishAudit(deps, input, { path: input.path, version, hash, sources: sourceNamesIn(schema) })
+  if (form !== undefined) {
+    const written = await deps.storage.publishVersion({
+      replacing: form.replacing,
+      version: { id: versionId, formId: form.id, version, schema, schemaHash: hash },
+      audit,
+    })
+    return written ? { ok: true, formId: form.id, versionId, version, schemaHash: hash, warnings } : undefined
   }
 
   const formId = deps.newId()
-  const versionId = deps.newId()
   // Written only while no form holds the path: another first publish of it may have landed since
   // this one found none, and then this is its next version, from a fresh read.
   const written = await deps.storage.publishVersion({
@@ -331,16 +384,10 @@ async function attemptPublish(
       accessSubmit: 'authenticated',
       allowedOrigins: null,
     },
-    version: { id: versionId, formId, version: 1, schema, schemaHash: hash },
-    audit: publishAudit(deps, input, {
-      path: input.path,
-      version: 1,
-      hash,
-      sources: sourceNamesIn(schema),
-    }),
+    version: { id: versionId, formId, version, schema, schemaHash: hash },
+    audit,
   })
-  if (!written) return undefined
-  return { ok: true, formId, versionId, version: 1, schemaHash: hash, warnings }
+  return written ? { ok: true, formId, versionId, version, schemaHash: hash, warnings } : undefined
 }
 
 /**

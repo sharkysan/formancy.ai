@@ -105,7 +105,35 @@ answered `409 FORM_VERSION_CHANGED` with what is current, declared or not
 ([0266](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0266-a-publish-moves-a-form-only-from-the-version-it-read.md)).
 
 No merge is attempted. The refusal carries the other schema so you can see what
-changed; which parts to keep is a person's decision.
+changed; which parts to keep is a person's decision. The admin shows both, what they changed and
+what yours would change against theirs, and you publish yours over it or go on with theirs.
+
+### Asking first what a publish would come to
+
+`POST /forms/preview` takes what `POST /forms` takes, header and all, and publishes nothing. A document
+the publish would refuse is refused with the same status and body. Otherwise it answers:
+
+```json
+{
+  "version": 4,
+  "schemaHash": "9c1e…",
+  "warnings": [],
+  "changes": [{ "severity": "lossy", "kind": "field.requiredTightened", "path": "model.fields.phone", "detail": "Now required. …" }],
+  "answers": { "tried": 200, "more": true, "refused": 3, "refusedEitherWay": 0, "because": [{ "path": "phone", "code": "required", "responses": 3 }] }
+}
+```
+
+`answers` is how the newest 200 responses would fare if they were sent to this document today. `refused` counts those it would
+no longer accept for something the version they were sent to takes, and `because` says what for. They stay as they are; it says who would be
+stopped from now on. `refusedEitherWay` counts those that both versions refuse today, for a day that has gone by, say: the change
+makes no difference to them. Every [`check`](/docs/concepts/logic/#asking-somebody-else-check) is taken as passed and no list from a
+source is asked, so it is an estimate and no promise. It stops trying after a second, once the response it is at is done, so there are fewer than 200 where each takes long;
+`more` says that there are others it did not try. For a form's first version, and for the document that is out already, `answers` is
+absent, and `"alreadyOut": true` says the second.
+
+The admin asks it before it publishes changes to a form that is out, and says it in sentences. That the responses were
+read for it is in the audit log, as `submission.read` with their number
+([0306](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0306-publishing-says-first-what-it-comes-to.md)).
 
 ## 5. Drafts migrate lazily, never eagerly
 

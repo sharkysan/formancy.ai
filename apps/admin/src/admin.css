@@ -413,6 +413,61 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* What a publish would come to, before it is done: in the place where what it came to is said, and the wider part of it. */
+.wb-before {
+  background: var(--wb-surface);
+}
+
+.wb-before:is([data-state='overtaken'], [data-state='stops']) {
+  background: color-mix(in srgb, var(--warn) 9%, var(--wb-surface));
+}
+
+/* Heard and not seen: what is under way, which the bar shows beside its button. */
+.wb-heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wb-before-what {
+  flex: 1 1 24rem;
+}
+
+.wb-before h3 {
+  margin: 0;
+  padding-block: 0.4375rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.wb-before p {
+  font-weight: 400;
+}
+
+.wb-before strong {
+  font-weight: 600;
+}
+
+.wb-before :is(ul, details) {
+  margin: 0 0 0.4375rem;
+  max-width: 60rem;
+}
+
+.wb-before ul {
+  padding-inline-start: 1.125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.wb-before summary {
+  cursor: pointer;
+  padding-block: 0.25rem;
+}
+
 .wb-said-do {
   display: flex;
   flex-wrap: wrap;

@@ -26,6 +26,11 @@ export interface ServerDeps {
   checks?: Record<string, Check>
   /** How many answers of one response they are asked about at the most, 500 unless given. One that would ask more is refused whole. */
   checksPerResponse?: number
+  /**
+   * Lets whoever else is waiting have their turn, between two pieces of a long piece of work. A use case here has no timer to wait for,
+   * and one that goes through hundreds of responses holds up everybody the process serves. Absent, it does not stop.
+   */
+  othersFirst?: () => Promise<void>
   /** The clock/randomness the ENGINE sees during replay. */
   capabilities: CapabilitySource
   /**

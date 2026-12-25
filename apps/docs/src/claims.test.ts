@@ -747,7 +747,7 @@ describe('what the roadmap says is still to do', () => {
      * asking.
      */
     expect(kindsOf('SubmissionOutcome', 'submitting.ts')).toContain('version_changed')
-    expect(kindsOf('PublishOutcome', 'publishing.ts')).toContain('version_changed')
+    expect(kindsOf('PublishRefusal', 'publishing.ts')).toContain('version_changed')
 
     // The section that ASKS, not the whole document: written against the file it
     // also banned the phrase from the paragraph recording that it is done, which

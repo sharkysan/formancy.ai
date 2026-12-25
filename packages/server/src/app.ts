@@ -238,6 +238,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
     // token, which is what that key is already for, and a separate optional
     // secret would mean drafts are unprotected whenever nobody set one.
     draftSecret: options.authSecret,
+    othersFirst: () => new Promise((resolve) => setImmediate(resolve)),
     ...(options.optionsSources === undefined ? {} : { optionsSources: options.optionsSources }),
     ...(options.checks === undefined ? {} : { checks: askedInTime(options.checks, app.log) }),
     ...(checksPerResponse === undefined ? {} : { checksPerResponse }),
@@ -373,7 +374,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   // Fastify's own unit and what this file's size budget named as the seam. With the senders'
   // roles to give, its gate judges a document with nobody viewing, as every check of one does;
   // without them it keeps refusing one that asks, which nothing here could replay (0263).
-  await app.register(publishRoutes, { deps: options.senderRoles === undefined ? deps : judgedAs(deps, NOBODY), requires })
+  await app.register(publishRoutes, { deps: options.senderRoles === undefined ? deps : judgedAs(deps, NOBODY), requires, audit })
 
   // Who may submit a form, and what it is checked against: kept beside it rather than in
   // a version, each a route family of its own (0044, 0166).

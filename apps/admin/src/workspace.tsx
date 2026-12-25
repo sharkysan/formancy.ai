@@ -9,6 +9,7 @@ import type { BegunForm } from './new-form.js'
 import { HistoryPane } from './history-pane.js'
 import { JsonPane } from './json-pane.js'
 import { PublishNote } from './publish-note.js'
+import { PublishPreview, SetAsideNote } from './publish-preview.js'
 import { documentOf, usePublishing } from './publishing.js'
 import { ResponsesPane } from './responses-pane.js'
 import { TranslationsTab } from './translations-tab.js'
@@ -64,18 +65,32 @@ export function FormWorkspace({
     setSource(next)
     setTitle((was) => titleOf(next) ?? was)
   }, [])
-  const { published, setPublished, changed, publishing, said, putAway, publishNow } = usePublishing({
+  // How often another document was put in the place of the one that is open. The builder reads the document once and goes on with a
+  // session of its own, so it is opened anew over each.
+  const [replaced, setReplaced] = useState(0)
+  const replace = useCallback(
+    (next: string) => {
+      write(next)
+      setReplaced((n) => n + 1)
+    },
+    [write],
+  )
+  const publishing = usePublishing({
     path,
     source,
     begun: begun !== undefined,
+    onReplace: replace,
     onPublished,
     onOvertaken,
   })
+  const { published, setPublished, changed, busy, asked, asides, said, putAway } = publishing
+  // What is set aside is written nowhere else, so leaving asks for it as for what is open.
+  const unpublished = changed || asides.length > 0
   const tell = useRef(onChanged)
   useEffect(() => {
     tell.current = onChanged
   })
-  useEffect(() => tell.current(changed), [changed])
+  useEffect(() => tell.current(unpublished), [unpublished])
   // The form's examples are the server's, beside a form it has: none before the first publish (0166).
   const kept = useKeptExamples(path, published !== undefined, session)
 
@@ -181,24 +196,29 @@ export function FormWorkspace({
         </nav>
         <div className="wb-formbar-publish">
           <span className="wb-published" data-published={published !== undefined && !changed}>
-            {publishing
-              ? 'Publishing…'
+            {busy !== undefined
+              ? BUSY[busy]
               : published === undefined
                 ? 'Not published yet'
                 : `Version ${String(published.version)}${changed ? ', with changes not published' : ''}`}
           </span>
-          {/* Never grey: one that cannot be published is told why. Filled where there is something to publish. */}
+          {/* Never grey: one that cannot be published is told why. Filled where there is something to publish, and not beside
+              the one that does it. */}
           <button
             ref={publishButton}
             type="button"
-            className={published === undefined || changed ? 'wb-button wb-primary' : 'wb-button'}
-            onClick={() => void publishNow()}
-            aria-disabled={publishing}
+            className={(published === undefined || changed) && asked === undefined ? 'wb-button wb-primary' : 'wb-button'}
+            onClick={() => void publishing.askToPublish()}
+            aria-disabled={busy !== undefined}
           >
             Publish
           </button>
         </div>
       </div>
+      {/* Read out, where the bar shows the same: it takes a moment, and whoever does not see it has pressed a button and hears nothing. */}
+      <p className="wb-heard" role="status" aria-label="Under way">
+        {busy === undefined ? null : BUSY[busy]}
+      </p>
       <PublishNote
         said={said}
         onTry={() => goTo('Try it')}
@@ -212,6 +232,37 @@ export function FormWorkspace({
           publishButton.current?.focus()
         }}
       />
+      {asked === undefined ? null : (
+        <PublishPreview
+          asked={asked}
+          onPublish={() => {
+            publishButton.current?.focus()
+            void publishing.publishAsked()
+          }}
+          onTheirs={() => {
+            publishButton.current?.focus()
+            publishing.goOnWithTheirs()
+          }}
+          onNotYet={() => {
+            publishButton.current?.focus()
+            publishing.notYet()
+          }}
+        />
+      )}
+      {asides.map((aside) => (
+        <SetAsideNote
+          key={`aside ${String(aside.id)}`}
+          aside={aside}
+          onBringBack={() => {
+            publishButton.current?.focus()
+            publishing.bringBack(aside.id)
+          }}
+          onDrop={() => {
+            publishButton.current?.focus()
+            publishing.drop(aside.id)
+          }}
+        />
+      ))}
       {place === 'Form' && begun !== undefined ? (
         <BegunNote key={movings} moving={movings > 0} form={begun} titleAt={titleAt} onMove={(to) => onMove(to, source)} onDiscard={onDiscard} />
       ) : null}
@@ -239,6 +290,7 @@ export function FormWorkspace({
         )
       ) : view === 'Build' ? (
         <BuildPane
+          key={`build ${String(replaced)}`}
           source={source}
           onChange={write}
           // Nowhere to put a file for a form the server has not heard of.
@@ -248,7 +300,7 @@ export function FormWorkspace({
           published={published !== undefined}
         />
       ) : view === 'Languages' ? (
-        <TranslationsTab source={source} onChange={write} model={model} />
+        <TranslationsTab key={`languages ${String(replaced)}`} source={source} onChange={write} model={model} />
       ) : view !== 'Try it' ? (
         <JsonPane source={source} onChange={write} />
       ) : published === undefined ? (
@@ -264,6 +316,9 @@ export function FormWorkspace({
     </div>
   )
 }
+
+/** What the server is asked while somebody waits, in the place where the version stands. */
+const BUSY = { looking: 'Looking at what changes…', publishing: 'Publishing…' } as const
 
 /** What the server would have of the form, which knows of none: asked for it, it answers that there is no such form. */
 function NoneBeforePublishing({ said }: { said: string }) {

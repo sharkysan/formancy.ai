@@ -74,10 +74,14 @@ export type { DeliveryRecord, WebhookRecord } from './ports.js'
 export { collectAbandonedFiles, filesToClaim, fileFieldPaths, namedFileIds, offerUpload, screenUpload } from './uploads.js'
 export type { ClaimOutcome, OfferDeps, OfferInput, OfferOutcome, Scanner, ScanVerdict, ScreenOutcome } from './uploads.js'
 export { publishForm } from './publishing.js'
+// What a publish would come to, asked before it is done (0306).
+export { previewPublish } from './previewing.js'
+export type { PreviewOutcome } from './previewing.js'
+export type { ResponsesTried } from './responses-sent-to.js'
 // A form's examples, kept beside it and run at publish (0166).
 export { keepExamples, readExamples } from './examples.js'
 export type { ExamplesOutcome, FormExamples, KeepExamplesOutcome } from './examples.js'
 // The deployment's model, asked under the briefing formancy writes for each kind of request (0165).
 export { completeBuilderRequest } from './model.js'
 export type { BuilderRequest, BuilderRequestOutcome, Cancellation, Completer, Completion, CompletionPrompt } from './model.js'
-export type { PublishOutcome } from './publishing.js'
+export type { PublishOutcome, PublishRefusal } from './publishing.js'

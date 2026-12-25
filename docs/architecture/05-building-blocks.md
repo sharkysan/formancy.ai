@@ -808,7 +808,9 @@ moved to `db.ts` so both storage files write it one way, and `server/routes/exam
 authenticates and carries. The form's access route left `app.ts` for `server/routes/access.ts`
 to make room for registering it. In `apps/admin`, `app.tsx` is the list and what
 is open, `workspace.tsx` one form in its places and views, and `json-pane.tsx`, `responses-pane.tsx` and `history-pane.tsx`
-are three of those ([0296](../decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md)). `examples-pane.tsx` holds the form's
+are three of those ([0296](../decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md)).
+`publishing.ts` is the way from the button to the version, `publish-preview.tsx` what is shown on it, and `change-words.ts` the
+sentence for each kind of change `diffSchemas` gives ([0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)). `examples-pane.tsx` holds the form's
 examples for its workspace — read once a form is published, saved back one save after another,
 the server's list put back after a save that fails —
 and draws `ScenarioPane` over them in server mode, with drafting through the server's model when

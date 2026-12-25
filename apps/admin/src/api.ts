@@ -2,7 +2,7 @@ import { declinedAnswer, modelRequestKind } from '@formancy/builder-core'
 import type { AskModel } from '@formancy/builder-core'
 import type { Scenario } from '@formancy/core/authoring'
 import type { QuestionSummary } from '@formancy/core/summary'
-import type { FormSchema } from '@formancy/spec'
+import type { Change, FormSchema } from '@formancy/spec'
 import type { StoredFile, UploadOptions } from '@formancy/react'
 import { refusalOf } from './refusals.js'
 
@@ -201,14 +201,7 @@ export type PublishResult =
  * address since, and this one would have become its next version without a word (0298).
  */
 export async function publish(path: string, schema: unknown, basedOn?: string): Promise<PublishResult> {
-  const response = await authed(`${BASE}/forms`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-formancy-schema-hash': basedOn ?? 'none',
-    },
-    body: JSON.stringify({ path, schema }),
-  })
+  const response = await sendDocument('/forms', path, schema, basedOn)
   const body = (await response.json()) as Record<string, unknown>
   if (response.ok) {
     return {
@@ -218,13 +211,66 @@ export async function publish(path: string, schema: unknown, basedOn?: string): 
       warnings: Array.isArray(body['warnings']) ? (body['warnings'] as string[]) : [],
     }
   }
+  return refusedPublish(body)
+}
+
+const sendDocument = (route: string, path: string, schema: unknown, basedOn: string | undefined): Promise<Response> =>
+  authed(`${BASE}${route}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-formancy-schema-hash': basedOn ?? 'none',
+    },
+    body: JSON.stringify({ path, schema }),
+  })
+
+/** A document the server did not take, in a publish or in the preview of one. */
+function refusedPublish(body: Record<string, unknown>): Exclude<PublishResult, { ok: true }> {
   if (body['error'] === 'FORM_VERSION_CHANGED' && body['current'] !== undefined) {
-    return {
-      ok: false,
-      conflict: body['current'] as { version: number; schemaHash: string; schema: FormSchema },
-    }
+    return { ok: false, conflict: body['current'] as { version: number; schemaHash: string; schema: FormSchema } }
   }
   return { ok: false, ...refusalOf(body) }
+}
+
+/** What became of the newest responses, sent to a document in thought (0306). */
+export interface ResponsesTried {
+  readonly tried: number
+  readonly more: boolean
+  readonly refused: number
+  /** Those that the version they were sent to would refuse today as well, and for the same. */
+  readonly refusedEitherWay: number
+  readonly because: ReadonlyArray<{ readonly path: string; readonly code: string; readonly responses: number }>
+}
+
+/** What a publish would come to. */
+export interface PublishPreview {
+  readonly ok: true
+  readonly version: number
+  readonly schemaHash: string
+  /** The form is the version that is out, whoever put it there. */
+  readonly alreadyOut?: true
+  readonly warnings: readonly string[]
+  readonly changes: readonly Change[]
+  readonly answers?: ResponsesTried
+}
+
+/**
+ * What publishing would come to, asked before it is done.
+ *
+ * Nothing where it cannot be had: a server older than the question, a fault of its own, a proxy that waited no longer. A form can be
+ * published without it, so none of these may stand in the way of that.
+ */
+export async function previewPublish(
+  path: string,
+  schema: unknown,
+  basedOn: string,
+): Promise<PublishPreview | Exclude<PublishResult, { ok: true }> | undefined> {
+  const response = await sendDocument('/forms/preview', path, schema, basedOn)
+  if (response.status === 404 || response.status >= 500) return undefined
+  const body = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined
+  if (body === undefined) return undefined
+  if (!response.ok) return refusedPublish(body)
+  return Array.isArray(body['changes']) ? { ...(body as unknown as Omit<PublishPreview, 'ok'>), ok: true } : undefined
 }
 
 export async function fetchVersions(path: string): Promise<VersionEntry[]> {
