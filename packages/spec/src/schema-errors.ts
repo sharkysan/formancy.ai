@@ -14,6 +14,10 @@
  * code per sentence, so a translation is a sentence and not a fragment.
  */
 export const SCHEMA_ERRORS = {
+  // ------------------------------------------------------------ document
+  'document.tooDeep':
+    'This document is nested more than {most} levels deep, counting each list and each object. Put fewer groups or layout nodes inside one another.',
+
   // -------------------------------------------------------------- fields
   'repeater.nested': 'A repeater cannot sit inside another repeater. Move it out of the outer repeater, or make it a group.',
   'page.nested': 'A page can only sit at the top level of a form. Move it out of "{key}", or make it a group.',

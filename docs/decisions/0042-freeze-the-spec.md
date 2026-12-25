@@ -4,7 +4,12 @@
   which no release could store an answer under, narrowed by
   [0185](0185-an-answer-is-what-the-value-holds-as-its-own.md); a form written now that keeps
   working, for a version whose computed rules loop field by field where top-level names saw none,
-  which the engine no longer opens, narrowed by [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md)
+  which the engine no longer opens, narrowed by [0240](0240-a-computed-rule-depends-on-the-fields-it-reads.md);
+  and for one nested more than 100 levels deep ([0311](0311-a-document-is-nested-a-hundred-levels-at-most.md)), a rule
+  that works out its pattern ([0312](0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)) or its time zone
+  ([0314](0314-the-rules-of-a-form-share-one-budget-a-pass.md)), a list of more than 1000 rows
+  ([0313](0313-a-list-holds-at-most-a-thousand-rows.md)) and an option's picture at an address that begins with `/\`
+  ([0126](0126-an-option-may-carry-a-picture.md))
 - **Date:** 2026-09-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** `specVersion` is the literal type `'1'` in

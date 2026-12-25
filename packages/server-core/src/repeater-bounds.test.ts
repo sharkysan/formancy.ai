@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest'
+import { MOST_ROWS } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
 import { createSubmission } from './submitting.js'
 import { publishForm } from './publishing.js'
@@ -79,6 +80,55 @@ describe('a submission posted straight at the server', () => {
     // The rule was accepted at publish and evaluated nowhere: a fee over the limit was
     // stored under a form whose author had written the limit down.
     expect(await post(fees(100, 900))).toEqual({ ok: false, kind: 'invalid', errors: { fees: ['feeOverLimit'] } })
+  })
+
+  test('with more rows than any list holds is refused before a rule is worked out, in a group, on a page and in a list nobody sees too', async () => {
+    // Refused by the engine it would be refused as well, after the rules were worked out for every row of it. The rule here reads the
+    // clock, which is how it is seen that none was.
+    const lists = {
+      specVersion: '7',
+      id: 'lists',
+      title: 'Lists',
+      model: {
+        fields: [
+          { key: 'open', type: 'repeater', label: 'Open', fields: [{ key: 'on', type: 'date', label: 'On' }] },
+          {
+            key: 'inside',
+            type: 'group',
+            label: 'Inside',
+            fields: [{ key: 'list', type: 'repeater', label: 'List', fields: [{ key: 'a', type: 'text', label: 'A' }] }],
+          },
+          { key: 'unseen', type: 'repeater', label: 'Unseen', fields: [{ key: 'b', type: 'text', label: 'B' }] },
+          {
+            key: 'step',
+            type: 'page',
+            label: 'Step',
+            fields: [{ key: 'paged', type: 'repeater', label: 'Paged', fields: [{ key: 'c', type: 'text', label: 'C' }] }],
+          },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'open[].on', kind: 'computed', cel: 'string(today()).substring(0, 10)' },
+          { target: 'unseen', kind: 'visible', cel: 'false' },
+        ],
+      },
+    } as unknown as FormSchema
+    const published = await publishForm(deps, { path: 'lists', schema: lists })
+    if (!published.ok) throw new Error(`publish failed: ${JSON.stringify(published)}`)
+    let asked = 0
+    const counting = { ...deps, capabilities: { ...deps.capabilities, today: () => ((asked += 1), '2026-10-18') } }
+    const sent = (data: unknown) => createSubmission(counting, { path: 'lists', declaredSchemaHash: published.schemaHash, actor: 'authenticated', data })
+    const empty = (count: number) => Array.from({ length: count }, () => ({}))
+
+    const tooMany = empty(MOST_ROWS + 1)
+    expect(await sent({ open: tooMany, inside: { list: tooMany }, unseen: tooMany, paged: tooMany })).toEqual({
+      ok: false,
+      kind: 'invalid',
+      errors: { open: ['maxItems'], 'inside.list': ['maxItems'], unseen: ['maxItems'], paged: ['maxItems'] },
+    })
+    expect(asked).toBe(0)
+    expect(await sent({ open: empty(2), inside: { list: empty(2) } })).toMatchObject({ ok: true })
   })
 
   test('within every bound is stored', async () => {

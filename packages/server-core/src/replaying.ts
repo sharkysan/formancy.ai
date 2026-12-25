@@ -2,6 +2,7 @@ import { createFormEngine, prepareForm } from '@formancy/core'
 import type { Check, FormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
 import type { ServerDeps } from './deps.js'
+import { overlongLists } from './list-lengths.js'
 
 /**
  * How many answers of one response the deployment is asked about, unless it says otherwise.
@@ -11,7 +12,9 @@ import type { ServerDeps } from './deps.js'
  */
 export const CHECKS_PER_RESPONSE = 500
 
-type Judged = { readonly ok: true; readonly engine: FormEngine } | { readonly ok: false; readonly kind: 'invalid'; readonly errors: Record<string, string[]> }
+type Judged =
+  | { readonly ok: true; readonly engine: FormEngine; /** How many answers the deployment was asked about. */ readonly asked: number }
+  | { readonly ok: false; readonly kind: 'invalid'; readonly errors: Record<string, string[]> }
 
 export type Replayed =
   | Judged
@@ -32,6 +35,9 @@ export async function replay(
   data: unknown,
   roles: readonly string[] | undefined,
 ): Promise<Replayed> {
+  const overlong = overlongLists(schema, data)
+  if (overlong !== undefined) return { ok: false, kind: 'invalid', errors: overlong }
+
   const prepared = prepareForm(schema)
   // Drawn once for both judgings. A rule that reads the clock or a number of its own would else work out one answer as they are counted
   // and another as they are asked about.
@@ -64,7 +70,7 @@ export async function replay(
     // that happened to be quick.
     await engine.settle()
     const { ok, errors } = engine.submit()
-    return ok ? { ok, engine } : { ok, kind: 'invalid', errors }
+    return ok ? { ok, engine, asked: 0 } : { ok, kind: 'invalid', errors }
   }
 
   const asked: string[] = []
@@ -78,5 +84,6 @@ export async function replay(
   const checks = deps.checks ?? {}
   const judged = await judge(checks)
   const checksMissing = [...new Set(asked)].filter((name) => !Object.hasOwn(checks, name))
-  return judged.ok || checksMissing.length === 0 ? judged : { ...judged, checksMissing }
+  if (judged.ok) return { ...judged, asked: asked.length }
+  return checksMissing.length === 0 ? judged : { ...judged, checksMissing }
 }

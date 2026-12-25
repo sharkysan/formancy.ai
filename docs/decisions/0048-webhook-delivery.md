@@ -3,9 +3,9 @@
 - **Status:** accepted
 - **Date:** 2026-09-20
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/server-core/src/address.test.ts` (17 cases,
-  including ranges adjacent to the private ones, IPv4-mapped IPv6 and
-  unparseable input), `packages/server/src/deliver.test.ts` (12 cases, all the
+- **Verified by:** `packages/server-core/src/address.test.ts` (ranges
+  adjacent to the private ones, every way of writing an address, IPv4 inside IPv6
+  and unparseable input among them), `packages/server/src/deliver.test.ts` (12 cases, all the
   rebinding shapes, with an injected resolver so no network is needed),
   `packages/server-core/src/webhook.test.ts` (13, including an HMAC pinned
   against a value computed independently with Node's crypto), and `the webhook

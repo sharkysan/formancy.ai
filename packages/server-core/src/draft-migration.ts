@@ -4,7 +4,7 @@ import { asks, isRecord, questionsSetAside } from './set-aside.js'
 import type { Gone, QuestionSetAside } from './set-aside.js'
 
 /** Where answers are kept that no field of the form has a place for: the draft's own, and each row's of a list. */
-const ORPHANED = '__orphaned'
+export const ORPHANED = '__orphaned'
 
 /** What stands in a draft under a name of formancy's own, and is no answer a rename could bring along. */
 const OURS: ReadonlySet<string> = new Set([ROW_ID, ORPHANED])

@@ -103,7 +103,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0014](0014-presentation-sections.md) | Keep words and arrangement in optional sections | accepted |
 | [0015](0015-diff-before-server.md) | Build `diffSchemas` before there is data to corrupt | accepted |
 | [0041](0041-repeater-row-identity.md) | A repeater row carries its own identity | accepted |
-| [0042](0042-freeze-the-spec.md) | Freeze the spec at version 1 | accepted; a document valid today staying valid, for one holding the key `__proto__`, which no release could store an answer under, narrowed by 0185; a form written now that keeps working, for a version whose computed rules loop field by field where top-level names saw none, narrowed by 0240 |
+| [0042](0042-freeze-the-spec.md) | Freeze the spec at version 1 | accepted; a document valid today staying valid, for one holding the key `__proto__`, which no release could store an answer under, narrowed by 0185; a form written now that keeps working, for a version whose computed rules loop field by field where top-level names saw none, narrowed by 0240; and by 0311 to 0314 and 0126 |
 | [0043](0043-runs-on.md) | A validation rule says which side it runs on | accepted |
 
 ### The engine
@@ -111,7 +111,7 @@ record whose only enforcement is "we remember" says so plainly.
 | # | Decision | Status |
 |---|---|---|
 | [0016](0016-cel.md) | Use CEL for conditional logic and calculations | accepted |
-| [0017](0017-expression-facade.md) | Wrap the CEL implementation behind our own facade | accepted |
+| [0017](0017-expression-facade.md) | Wrap the CEL implementation behind our own facade | accepted; a pass has a budget too, by 0314 |
 | [0018](0018-static-dependencies.md) | Extract dependencies statically and reject cycles at save time | accepted; its graph's nodes made fields, and its "a path computed at run time cannot be expressed" corrected, by 0240; its "a form that can loop is never persisted", for two suggestions reading each other alone in their loop, superseded in part by 0250 |
 | [0019](0019-injected-capabilities.md) | Inject the clock and randomness; never read them ambiently | accepted |
 | [0020](0020-identity-stable-snapshots.md) | Make snapshot identity the reactivity contract | accepted |
@@ -137,7 +137,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0031](0031-enumeration-resistant-login.md) | Make a failed login indistinguishable from an unknown user | accepted |
 | [0032](0032-csv-formula-neutralisation.md) | Neutralise formulas in exported CSV | accepted |
 | [0044](0044-access-outside-the-document.md) | Who may submit is a property of the deployment, not of the document | accepted; its check on the access, which a database first made by `0.1.0` never had, given to every database by 0274 |
-| [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226 |
+| [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226; extended by 0312 |
 | [0046](0046-keyboard-before-drag.md) | Build the builder UI keyboard path before its drag surface | accepted |
 | [0047](0047-layouts-render.md) | Render layouts, with the DOM as the arrangement | accepted |
 | [0048](0048-webhook-delivery.md) | Deliver webhooks from a transactional outbox, to an address we checked | accepted |
@@ -172,7 +172,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted; extended by 0279, which made a change of access, appended after the fact and not named here, commit its row with it |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
-| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268 |
+| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268; signed whole and for one form, by 0310 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
 | [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted; the editor told what changes after it is made by 0304 |
 | [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted; the draft sweeper it named as the token's bound, which did not exist, delivered by 0271 — a bound on what the token reads, not on what it writes |
@@ -239,7 +239,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0123](0123-the-builder-reads-right-to-left.md) | The builder reads right to left, and the bundler is told the browsers it is for | accepted |
 | [0124](0124-a-theme-preset-is-the-patch-read-back.md) | A theme preset is the patch, read back through the editor's own rule | accepted |
 | [0125](0125-a-mask-stores-what-was-typed.md) | A mask stores what was typed, and one function decides where a character lands | accepted |
-| [0126](0126-an-option-may-carry-a-picture.md) | An option may carry a picture, shown only where it can be seen | accepted |
+| [0126](0126-an-option-may-carry-a-picture.md) | An option may carry a picture, shown only where it can be seen | accepted; an address with `/\` refused since 2026-12-26 |
 | [0127](0127-a-condition-nests-one-level.md) | A condition nests one level, compares by the field's kind, and asks before it reads | accepted |
 | [0128](0128-a-form-says-why-a-field-is-hidden.md) | A form says, rule by rule, why a field is hidden now | accepted; rows without a verdict superseded by 0147 |
 | [0129](0129-a-row-rule-is-written-in-the-row.md) | A rule on a field in a repeater row is written in the row's scope | accepted |
@@ -410,3 +410,9 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0307](0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md) | A host says which of its buttons under a field is the main one | accepted |
 | [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md) | The playground draws one form, and a switch says with what | accepted |
 | [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md) | A release is published by a job that runs nothing of a dependency's | accepted |
+| [0310](0310-a-challenge-is-signed-whole-for-one-form.md) | A challenge is signed whole, for one form | accepted |
+| [0311](0311-a-document-is-nested-a-hundred-levels-at-most.md) | A document is nested a hundred levels at most | accepted |
+| [0312](0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) | A rule writes its pattern out, and it is analysed | accepted |
+| [0313](0313-a-list-holds-at-most-a-thousand-rows.md) | A list holds at most a thousand rows | accepted |
+| [0314](0314-the-rules-of-a-form-share-one-budget-a-pass.md) | The rules of a form share one budget a pass | accepted |
+| [0315](0315-a-response-is-kept-as-the-answers-to-its-form.md) | A response is kept as the answers to its form | accepted |

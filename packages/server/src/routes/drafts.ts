@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { resumeDraft, saveDraft, startDraft } from '@formancy/server-core'
+import { mayDraft, resumeDraft, saveDraft, startDraft } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
@@ -32,6 +32,17 @@ export async function draftRoutes(
   },
 ): Promise<void> {
   /**
+   * A draft is a response begun, so whoever may not send the form may not begin one either, in the words a response is refused in. Saving
+   * asks for the draft's key alone, which says that somebody was let begin it: a session lasts a quarter of an hour and a form may take
+   * longer, and what is written meanwhile is not to be lost for it. Whether it may be sent is asked when it is.
+   */
+  const refused = async (request: FastifyRequest): Promise<boolean> => {
+    const { path } = request.params as { path: string }
+    const actor = (await actorOf(request)) === undefined ? 'anonymous' : 'authenticated'
+    return !(await mayDraft(deps, { path, actor, origin: request.headers.origin }))
+  }
+
+  /**
    * Start a draft, and get the only key to it.
    *
    * The public plane is anonymous, so a draft has no account behind it. It was
@@ -53,6 +64,7 @@ export async function draftRoutes(
       config: { rateLimit: limited(limit, 'admit') },
     },
     async (request, reply) => {
+      if (await refused(request)) return reply.code(403).send({ error: 'forbidden' })
       const { path } = request.params as { path: string }
       const started = await startDraft(deps, { path })
       if (started === undefined) return reply.code(404).send({ error: 'unknown_form' })

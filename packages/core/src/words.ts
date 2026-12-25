@@ -95,6 +95,8 @@ export const FORM_WORDS = {
   'error.required.files': 'Attach a file.',
   'error.invalid': 'This answer is not accepted.',
   'error.check_unavailable': 'This answer could not be checked just now. Try again in a moment.',
+  /** A rule that decides on this answer had too much to look at: a very long answer, or a great many rows (0314). */
+  'error.too_much': 'There is too much in this form to check this. Shorten long answers, or remove rows.',
   'error.type': 'This is not the kind of answer this question takes.',
   'error.option': 'Choose one of the options offered.',
   // An option chosen alone or not at all, ticked with others (0199).

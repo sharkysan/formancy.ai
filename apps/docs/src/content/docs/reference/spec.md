@@ -202,7 +202,7 @@ optional · integer · minimum 0 · maximum 1000
 
 optional · integer · minimum 1 · maximum 1000
 
-**Maximum rows.** How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused.
+**Maximum rows.** How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused. One that says nothing here holds 1000.
 
 ##### `addLabel`
 
@@ -964,7 +964,7 @@ required · array of Layout node
 
 ### Image address
 
-min length 1 · max length 65536 · pattern `^(https://[^\s]+|/[^/\s][^\s]*|data:image/(png|jpeg|gif|webp|avif|svg\+xml)[;,].+)$`
+min length 1 · max length 65536 · pattern `^(https://[^\s]+|/[^/\\\s][^\s]*|data:image/(png|jpeg|gif|webp|avif|svg\+xml)[;,].+)$`
 
 Where the picture comes from: an `https://` address, a path starting with `/` on the site that shows the form, or the picture itself as a `data:image/` address. Not `http://`, which a secure page blocks, and not a script. An address on another site tells that site who opened the form; a picture the form carries itself tells nobody.
 

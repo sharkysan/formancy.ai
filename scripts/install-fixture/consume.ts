@@ -336,7 +336,7 @@ if (ownBusy.ok || ownBusy.ended !== 'busy') throw new Error('the installed Model
  */
 const SECRET = 'a-secret-of-adequate-length'
 const NOW_SECONDS = 1_760_000_000
-const challenge = mintChallenge({ secret: SECRET, nowSeconds: NOW_SECONDS, maxNumber: 200 })
+const challenge = mintChallenge({ secret: SECRET, form: 'contact', nowSeconds: NOW_SECONDS, maxNumber: 200 })
 // `solveChallenge` returns the NUMBER it found; assembling the solution is the
 // client's half, so writing it out exercises both rather than one call.
 const found = await solveChallenge(challenge, {})
@@ -350,6 +350,7 @@ const verdict = verifySolution(
     signature: challenge.signature,
   },
   NOW_SECONDS,
+  'contact',
 )
 if (!verdict.ok) throw new Error('the installed challenge refused its own solution')
 

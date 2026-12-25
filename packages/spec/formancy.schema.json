@@ -221,7 +221,7 @@
        },
        "maxItems": {
         "title": "Maximum rows",
-        "description": "How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused.",
+        "description": "How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused. One that says nothing here holds 1000.",
         "type": "integer",
         "minimum": 1,
         "maximum": 1000
@@ -1879,7 +1879,7 @@
    "type": "string",
    "minLength": 1,
    "maxLength": 65536,
-   "pattern": "^(https://[^\\s]+|/[^/\\s][^\\s]*|data:image/(png|jpeg|gif|webp|avif|svg\\+xml)[;,].+)$"
+   "pattern": "^(https://[^\\s]+|/[^/\\\\\\s][^\\s]*|data:image/(png|jpeg|gif|webp|avif|svg\\+xml)[;,].+)$"
   },
   "matrixRow": {
    "title": "Row",

@@ -27,12 +27,12 @@ export function answersTypeScript(schema: FormSchema, options: AnswersTypeOption
 
   const printer = new Printer(schema)
   const body = printer.members(schema.model.fields, 1)
-  const title = JSON.stringify(schema.title)
+  const title = quoted(schema.title)
   const imports = [...printer.imports].sort()
 
   return [
     ...comment(
-      `What a submission of ${title} holds: generated from the form by formancy. Do not edit; generate it again when the form changes. Form ${JSON.stringify(schema.id)}, spec version ${schema.specVersion}, schema hash ${schemaHash(schema)}.`,
+      `What a submission of ${title} holds: generated from the form by formancy. Do not edit; generate it again when the form changes. Form ${quoted(schema.id)}, spec version ${schema.specVersion}, schema hash ${schemaHash(schema)}.`,
     ),
     '',
     ...(imports.length === 0 ? [] : [`import type { ${imports.join(', ')} } from '@formancy/spec'`, '']),
@@ -165,6 +165,13 @@ function offered(options: readonly FieldOption[] | undefined): string {
 /** A key as an object type writes it: bare when it is an identifier, quoted when not. */
 function property(key: string): string {
   return IDENTIFIER.test(key) ? key : JSON.stringify(key)
+}
+
+/** A text of the document's as a comment says it: in quotes, and with nothing in it that ends a comment, of either kind. */
+function quoted(text: string): string {
+  return JSON.stringify(text)
+    .replaceAll('*/', '*\\/')
+    .replace(/[\u2028\u2029]/g, ' ')
 }
 
 /** A `//` comment, wrapped to the width the repository writes. */

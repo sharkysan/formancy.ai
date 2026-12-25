@@ -692,7 +692,7 @@ for lookup and a hash for verification. Present it as `x-formancy-api-key`.
 | `GET` | `/f/:path` | public | — (hands out a `submissionToken`) |
 | `GET` | `/f/:path/challenge` | public | — (404 when `FORMANCY_CHALLENGE_SECRET` is unset) |
 | `POST` | `/f/:path/submissions` | public | — (anonymous: `x-formancy-submission-token`) |
-| `POST` | `/f/:path/drafts` | public | — (hands out a draft's key and its `submissionToken`) |
+| `POST` | `/f/:path/drafts` | public | — (same gate as submitting; hands out a draft's key and its `submissionToken`) |
 | `PUT` `GET` | `/f/:path/drafts/:draftId` | public | — (`x-formancy-draft-token`) |
 | `POST` | `/f/:path/files` | public | — (same gate as submitting) |
 | `PUT` | `/f/:path/files/:fileId` | public | — (the address the offer returned) |

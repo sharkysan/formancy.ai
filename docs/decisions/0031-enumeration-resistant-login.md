@@ -1,16 +1,16 @@
 # 0031 — Make a failed login indistinguishable from an unknown user
 
-- **Status:** accepted
+- **Status:** accepted; the decoy is made once and kept since 2026-12-25, so that the two paths do the same
 - **Date:** 2026-09-20
 - **Deciders:** Daniel Bacher
-- **Verified by:** Partly. `packages/server-core/src/auth.test.ts`
+- **Verified by:** `packages/server-core/src/auth.test.ts`
   ("authenticates with the right password, refuses the wrong one, same-shaped
   answers") and `packages/server/src/server.integration.test.ts` ("a wrong
   password and an unknown user are indistinguishable 401s") assert the two
-  answers are identical in shape and body. The equal-*work* property is not
-  mechanically enforced: an early return for an unknown user would still
-  produce the same body and still pass both tests. That half is held by the
-  decoy hash being written down in `authenticateLocal` and by review.
+  answers are identical in shape and body. That the *work* is equal is counted
+  since 2026-12-25 by *an email nobody has costs what a known one does* in
+  `auth.test.ts`: one verification for either, and nothing else. The time itself
+  is not measured.
 
 ## Context
 

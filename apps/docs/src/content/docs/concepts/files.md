@@ -175,6 +175,10 @@ the bytes themselves may hold NUL bytes like any others.
 The offered size is then binding: a different number of bytes is refused, or
 the size check was only a suggestion.
 
+**When the response comes, by the field the file is named in.** It is judged there as it was uploaded, by the server's record
+of its name, its size and its kind, and refused with `accept` or `maxFileSize`. The response is stored with what the record says,
+and not with what it said itself, and one that names more than 1000 files is refused ([0315](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)).
+
 **Not by its type, once it is offered.** The bytes are the body of a `PUT` to
 the offer's `uploadUrl`, under whatever type the file has, and they are kept as
 they arrive: a `.json` file is not parsed, a `.txt` file is not decoded, and

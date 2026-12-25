@@ -161,7 +161,7 @@ export function prepareForm(schema: FormSchema): PreparedForm {
   if (rules.some((rule) => rule.target.includes('[]'))) {
     for (const reserved of Object.keys(ROW_VARIABLES)) {
       if (reserved in declarations) {
-        throw new Error(`A top-level field is named "${reserved}", which row-scoped rules reserve for the current row. Rename the field.`)
+        throw new Error(`A top-level field is named "${reserved}", which a rule for a row reads the row by.`)
       }
     }
   }
@@ -245,10 +245,7 @@ export function prepareForm(schema: FormSchema): PreparedForm {
 export function preparationFor(schema: FormSchema, prepared: PreparedForm = prepareForm(schema)): Preparation {
   const preparation = preparations.get(prepared)
   if (preparation === undefined || prepared.schema !== schema) {
-    throw new Error(
-      `createFormEngine was handed a prepared form prepareForm did not make from this schema object, "${schema.id}", compared by identity: ` +
-        'pass prepared.schema, or prepare this one.',
-    )
+    throw new Error(`createFormEngine got a prepared form prepareForm did not make from this schema object: pass prepared.schema.`)
   }
   return preparation
 }

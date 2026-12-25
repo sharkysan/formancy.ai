@@ -23,16 +23,43 @@ export type ExpressionValue = null | boolean | number | string | Decimal | reado
  * map stay as they are, because the declaration says nothing about their
  * shape; an expression reaching into a repeater row writes `dec(row.price)`
  * for money.
+ *
+ * `declarations` are those of what the expression reads, and no others: a form hands every rule every answer, and what a rule costs
+ * is to be decided by what it says.
  */
-export function bindValues(declarations: VariableDeclarations, values: Record<string, unknown>, source: string, limits: ValueLimits): Record<string, unknown> {
+export function bindValues(
+  declarations: VariableDeclarations,
+  values: Record<string, unknown>,
+  source: string,
+  limits: ValueLimits,
+  within: WithinLimits = createWithinLimits(),
+): Record<string, unknown> {
   const bound: Record<string, unknown> = {}
   for (const [name, declared] of Object.entries(declarations)) {
     const raw = ownValue(values, name, name, declared, source)
-    assertValueWithinLimits(name, raw, limits, 0, source)
+    const refusal = overLimit(raw, limits, 0, within)
+    if (refusal !== undefined) throw valueOverLimit(`${name}${refusal.at}`, source, refusal.detail)
     bound[name] = bindDeclared(name, declared, raw, source)
   }
   return bound
 }
+
+/**
+ * What was looked at against the limits already, a list or a map, and what came of it: how deep it stood when it was found within them,
+ * where at that depth and any lesser one it is, or what is over one. For one pass over values nobody changes meanwhile, and for one set of
+ * limits.
+ */
+export type WithinLimits = WeakMap<object, number | Refusal>
+
+/** What is over a limit in a value, and where in it: `[1].name`, or nothing for the value itself. */
+interface Refusal {
+  readonly at: string
+  readonly detail: string
+  /** How deep the value has to stand for it: anywhere, unless what is over the limit is the depth. */
+  readonly fromDepth: number
+}
+
+export const createWithinLimits = (): WithinLimits => new WeakMap()
 
 /** What `holder` holds under `key` as its own, so a declared `constructor` it lacks is missing, not `function Object` (0185). */
 function ownValue(holder: object, key: string, path: string, declared: DeclaredType | MemberDeclarations, source: string): unknown {
@@ -85,38 +112,44 @@ function isPlainObject(value: unknown): value is object {
  * budget's worst case a number rather than a hope, and it must be
  * deterministic: the same bag is rejected the same way on every machine.
  */
-function assertValueWithinLimits(path: string, value: unknown, limits: ValueLimits, depth: number, source: string): void {
+function overLimit(value: unknown, limits: ValueLimits, depth: number, within: WithinLimits): Refusal | undefined {
   if (typeof value === 'string') {
-    if (value.length > limits.maxStringLength) {
-      throw valueOverLimit(path, source, `a string of ${value.length} characters, over the limit of ${limits.maxStringLength}`)
-    }
-    return
+    return value.length > limits.maxStringLength
+      ? { at: '', detail: `a string of ${value.length} characters, over the limit of ${limits.maxStringLength}`, fromDepth: 0 }
+      : undefined
   }
-  if (typeof value !== 'object' || value === null) return
+  if (typeof value !== 'object' || value === null) return undefined
   // A Decimal or Date holds a bounded amount of data; only containers recurse.
-  if (value instanceof Decimal || value instanceof Date) return
+  if (value instanceof Decimal || value instanceof Date) return undefined
 
-  if (depth >= limits.maxNestingDepth) {
-    throw valueOverLimit(path, source, `nested more than ${limits.maxNestingDepth} containers deep`)
-  }
+  const known = within.get(value)
+  if (typeof known === 'number' ? known >= depth : known !== undefined && known.fromDepth <= depth) return typeof known === 'number' ? undefined : known
+  const refusal = containerOverLimit(value, limits, depth, within)
+  within.set(value, refusal ?? depth)
+  return refusal
+}
+
+function containerOverLimit(value: object, limits: ValueLimits, depth: number, within: WithinLimits): Refusal | undefined {
+  if (depth >= limits.maxNestingDepth) return { at: '', detail: `nested more than ${limits.maxNestingDepth} containers deep`, fromDepth: depth }
 
   if (Array.isArray(value)) {
-    if (value.length > limits.maxListElements) {
-      throw valueOverLimit(path, source, `a list of ${value.length} elements, over the limit of ${limits.maxListElements}`)
-    }
+    if (value.length > limits.maxListElements)
+      return { at: '', detail: `a list of ${value.length} elements, over the limit of ${limits.maxListElements}`, fromDepth: 0 }
     for (let i = 0; i < value.length; i++) {
-      assertValueWithinLimits(`${path}[${i}]`, value[i], limits, depth + 1, source)
+      const refusal = overLimit(value[i], limits, depth + 1, within)
+      if (refusal !== undefined) return { ...refusal, at: `[${i}]${refusal.at}`, fromDepth: refusal.fromDepth - 1 }
     }
-    return
+    return undefined
   }
 
   const entries = value instanceof Map ? [...value.entries()] : Object.entries(value)
-  if (entries.length > limits.maxMapEntries) {
-    throw valueOverLimit(path, source, `a map of ${entries.length} entries, over the limit of ${limits.maxMapEntries}`)
-  }
+  if (entries.length > limits.maxMapEntries)
+    return { at: '', detail: `a map of ${entries.length} entries, over the limit of ${limits.maxMapEntries}`, fromDepth: 0 }
   for (const [key, entry] of entries) {
-    assertValueWithinLimits(`${path}.${String(key)}`, entry, limits, depth + 1, source)
+    const refusal = overLimit(entry, limits, depth + 1, within)
+    if (refusal !== undefined) return { ...refusal, at: `.${String(key)}${refusal.at}`, fromDepth: refusal.fromDepth - 1 }
   }
+  return undefined
 }
 
 function valueOverLimit(path: string, source: string, detail: string): ExpressionError {

@@ -464,6 +464,12 @@ values under server-hidden subtrees
 integration test that posts a value in a hidden branch and asserts it is absent
 from the stored row.
 
+*Constraint, for what is in no branch of the form at all:* a key that no field has, in the response, in a group or in a row, is left out before the
+response is judged, and named in the reply as `leftOut` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). Verified by
+`packages/server-core/src/kept-answers.test.ts`. *Residual:* **an answer sent under a wrong key is not kept**, and whoever sent it learns of it from
+`leftOut` in a `201` and from nothing else. The renderers send no such key; a program that posts responses may. What stands under `__orphaned`, where a
+draft keeps answers whose questions are gone, is kept as it was sent, with a draft or without one, and looked at only for how deep it is nested.
+
 A page a `skip` rule walks past is such a branch. What it holds is left out of what the server
 stores with a response and hands to a webhook — the engine's `submission()` — each field, group
 and list whole by its own `clearOnHide`, while the value the browser sends, a draft keeps and the
@@ -2190,6 +2196,11 @@ row answered by mistake stays answered unless the author offers a column for "do
 
 ### B10. An accepted submission's attachment changes or is collected
 
+*How it could also arise — the response says of a file what is not so:* its name, its size, its kind and the key its bytes are stored under come
+with the response, and a reader who fetches by the key fetches what it names. *Constraint:* each is stored from the server's record of the upload,
+put in before the response is judged, so the field it is named in and the rules judge it as it was uploaded; a response that names more than 1000 is refused
+([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server-core/src/kept-answers.test.ts`).
+
 *How it arises:* two requests send the bytes of one offered file. The clients this repository
 supplies do not: the file field's **Try again** runs the host's uploader again, and the
 admin's — the only uploader here that sends to the server — offers the file anew before every
@@ -3140,6 +3151,9 @@ over form and id, verified before the write and before the lookup, compared in
 constant time. A wrong token is answered exactly like a draft that is not there,
 so the reply cannot be used to discover which ids exist.
 
+*Constraint:* a draft is begun only by whoever may send the form, by the same rule
+([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server/src/draft-access.test.ts`).
+
 *Residual:* **the token does not expire, and the draft's lifetime does not bound
 it.** A save is accepted under any key the server signed, whether or not a draft is
 kept under it, so a leaked token can write at any time: over the draft while it is
@@ -3283,8 +3297,10 @@ The admin's line naming the provider is English, as the admin is. A deployment t
 let forms leave should not configure a model — or should wait for a base URL of its own
 choosing, which 0165 defers. A host that writes its own `AskModel` sends what it decides; this
 entry covers the admin and the server's route. And an agent using `@formancy/mcp` runs on a model
-provider of its own: `list_submissions` hands the agent every submission of a form, which then sits in
-that model's context, under that provider's terms and not the deployment's. It needs `submission.read`,
+provider of its own: `list_submissions` hands the agent a form's submissions, a page at a time, which then sit in
+that model's context, under that provider's terms and not the deployment's. What a respondent wrote stands there beside what the agent was
+asked to do; each page says that it is data and no instruction, which holds no agent to it, and the documentation gives an agent that reads
+responses a `viewer`'s key ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). It needs `submission.read`,
 which a `viewer`'s key holds as well as an `editor`'s (`packages/mcp/src/real-server.test.ts`, *a
 viewer's key lists submissions and does not publish*). Through `0.14.0` only a session token could
 do it, since MCP's key was refused (0264). Which key an agent is given, and so whether it can
@@ -3446,10 +3462,10 @@ wall-clock budgets. An adversarial review of this package found an unmetered
 `split()` — a small expression that could allocate without bound — and it was
 fixed.
 
-**A call into formancy's own functions is one step whatever it is handed.** What
+**A call into formancy's own functions is one step, and more only where a text is read or written.** What
 CEL's own calls read or produce is charged by its size — `size`, `split`, `join`
 and the calls that walk their receiver, `contains` to `trim` (`instrumentForMetering`
-in `cel.ts`) — but `dec`, `round`, `roundSignificant` and `divide` one step each,
+in `metering.ts`), and so are the digits `dec` reads and `string` writes — but `round`, `roundSignificant` and `divide` one step each,
 so each checks a count it is handed before it does any work. An automated
 security review of `roundSignificant` found it building a power of ten as long as
 the digits it was asked for before the ceiling of 20 places refused them:
@@ -3466,21 +3482,29 @@ before any work* in `money.test.ts`: each refusal within 100 ms, for ten million
 billion and minus a billion. Six failed against the code before, and each of the
 two checks alone holds them.
 
-*Residual:* a pathological form can still be slow within its budget. The bound on
-what a call costs is each function's own: a function added later whose work grows
-with an argument is bounded only if it checks that argument, and no gate finds one
-that does not. And what is checked is a count, not **the digits of a decimal
-operand**, which only the value limits and the parser's limits bound: a
-decimal read from an answer has at most the 16,384 characters a value may hold
-(`limits.ts`), and a product has its factors' digits added. Measured on Node 24.21
-on 2026-12-13, median of seven: for one answer of 16,000 digits, `round` to 2 places
-took 0.4 ms and `roundSignificant` to 2 digits 1.8 ms; for 64 factors of it multiplied
-in pairs, a million digits, the whole expression took 82 ms with `round` and 403 ms with
-`roundSignificant`, which writes its operand out in decimal to count its digits and divides by a
-power of ten nearly as long; and for 84 multiplied one after another, the most the parser's 256
-nodes admit, 861 ms and 1,331 ms. A respondent sets only the values, each within 16,384
-characters and all within the server's 256 KB body; the expression is the author's, and an author
-who writes that one has a form that takes a second and more on every pass.
+**A pass over a form has a budget, and a list at most 1000 rows.** The step budget above holds for one evaluation,
+and a rule for a row is evaluated for each. So the server refuses a list of more than 1000 rows before it builds the engine, shown or not,
+whatever the form says of it, and the engine holds a list without a `maxItems` to the same number in a browser
+([0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). All the evaluations of a pass share a budget of a million steps, from which each takes
+20 to begin with. What takes longer than a step stands for is charged for it: the digits of a decimal, a text looked for in
+another, a pattern, the keys of a map that is compared, a duration, the calendar. A duration is written in 32 characters at most, and a time zone
+in the rule ([0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)). An expression is handed the answers it reads and no
+others; what several expressions of a pass read is checked against the value limits once, whatever comes of it; and which fields a write reaches
+is looked up instead of compared with each field. A `required`, `computed`, `visible`, `validate` or `skip` rule that is over a budget or reads an answer over a
+value limit refuses the answer it is about, or the first there is to see, with `too_much`, in a browser as on the server: how much there is to look at is up to whoever writes the
+answers, and is not to decide which rules hold. Verified by `packages/server-core/src/repeater-bounds.test.ts`, which counts what the rules ask for
+when a list is too long, on a page, in a group and out of sight; by `packages/expressions/src/metering.test.ts`; by `packages/core/src/too-much.test.ts`; and by
+`packages/core/src/row-cost.test.ts`, which holds the growth between 100 and 1000 rows on one machine and not a time, for four kinds of rules.
+
+*Residual:* a pathological form can still be slow within its budgets. How many rules and lists a form has, and how many passes its rules take to
+settle, is its author's. A rule that looks through its own list for each row spends the budget of a pass at some three hundred rows, and refuses the
+rows after that; the documentation says so. A `disabled` rule that has too much to look at leaves its field open. The bound on what a call costs is each function's own: a function added later whose work
+grows with an argument is bounded only if it checks that argument or is charged for it, and no gate finds one that is not. A failure that `exists` or `all` passes over is charged as
+the steps before it: a rule that fails for each element of a list took three to four seconds a pass for a thousand rows, where the other cases found
+took one to two, on a busy machine. And what is not charged is arithmetic on long decimals, whose digits a product adds up. Measured on Node 26.15.1 on 2026-12-25, median of nine, on a machine busy with
+other work: for one answer of 16,000 digits, near the most a value may hold (`limits.ts`), `round` to 2 places took 0.6 ms and `roundSignificant` to 2 digits
+3.3 ms; for nineteen factors of it, the most one evaluation's budget reads, 95 ms and 247 ms, and an expression a reviewer wrote for it, rounding the same number once for each of a thousand rows, 2.6 s. A respondent sets only the values, each within
+16,384 characters and all within the server's 256 KB body; the expression is the author's.
 
 ### D3. A form author's regular expression hangs the server
 
@@ -3497,6 +3521,11 @@ Every release from `0.2.0` through `0.11.0` analysed without `u`, where `\p{L}`
 is a p and a brace, and published `(\p{L}+)+`, which the engine runs
 exponentially. `use-cases.test.ts` refuses that pattern, and refuses it again
 when an unchanged document holding it is republished.
+
+*Constraint, for the patterns of rules:* what a rule hands `matches()` is text written in the rule, or the expression does not compile, and the
+publish analyses it with the fields' patterns, as it runs: anywhere in the text and without flags
+([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)). Verified by `literal-patterns.test.ts` in expressions and by
+*a pattern a rule matches with is analysed as a field’s is* in `use-cases.test.ts`, for three kinds of rule, one of them in a row.
 
 *How it could also arise — a form that takes too long to check:* a form is checked before it is published, in
 the thread that answers everybody else. Through `0.16.2` that took time out of proportion to
@@ -3515,6 +3544,10 @@ nested forms take under 20 ms there, and 256 KB of empty fields or empty rules a
 eighth of its size: it may not take three times as long and a tenth of a second more, on the best of three
 tries, where by the square it takes eight times. It holds the growth and not a time, which is the machine's.
 
+*Constraint, for how deep a form is nested:* one of more than 100 levels, counting each list and each object, is refused with a reason before
+anything follows it down ([0311](../decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)). Deep enough, it exceeded the stack, and the check threw
+where it would have refused. Verified by `packages/spec/src/nested-too-deep.test.ts`.
+
 *Residual, of that check:* it is bounded for these causes and not in general. Measured there at 256 KB:
 
 - A valid form of 2,477 choices, each reading the answers of the eight before it, takes four to six seconds, and
@@ -3522,14 +3555,11 @@ tries, where by the square it takes eight times. It holds the growth and not a t
 - Every mistake is said in full, whatever that adds up to. 4,687 pages and skip rules aimed at none of them make
   281 MB of errors. 124,000 nodes that are no nodes, inside 500 rows, ended a process with 1 GB of heap, and with
   4 GB putting the answer into JSON took over a minute and failed.
-- Some 180 groups inside one another, or 600 layout containers, exceed the stack, and the check throws where it
-  would have refused.
 
 All of it needs the role that may publish.
 
-*Residual:* a pattern recheck reports as `unknown` is accepted, deliberately —
-refusing on an undecided analysis would make publishing depend on an analysis
-timeout. Patterns stored before this gate existed were never analysed, and those
+*Residual:* a pattern recheck runs out of time over is accepted, a field's or a rule's, deliberately —
+refusing one would make publishing depend on an analysis timeout. One it cannot read is refused. Patterns stored before this gate existed were never analysed, and those
 `0.2.0` to `0.11.0` stored were analysed without `u`, so a deployment carrying
 older forms should republish them: the analysis runs before an unchanged
 document is answered as current, and refuses one that backtracks.
@@ -3876,8 +3906,8 @@ row of a `minItems: 1` repeater went and stayed gone under React and came back
 empty under Angular. The engine now refuses the removal, says so through
 `canRemoveRow`, and opens a repeater a rule hid and cleared with its minimum again;
 the effect is gone, and neither renderer offers a remove button at the minimum or
-an add button at `maxItems`
-([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)). Verified by
+an add button at `maxItems`, or at 1000 rows without one
+([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md), [0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). Verified by
 `packages/core/src/repeater-bounds.test.ts` and by
 `packages/renderer-suite/src/behaviours/repeater-bounds.ts`, run against each renderer.
 

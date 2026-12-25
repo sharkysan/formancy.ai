@@ -1,6 +1,6 @@
 import { resolveText } from '@formancy/spec'
-import { captureCapabilities, evaluate } from '@formancy/expressions'
-import type { Capabilities } from '@formancy/expressions'
+import { capturePass, evaluate, wasTooMuch } from '@formancy/expressions'
+import type { PassBudget } from '@formancy/expressions'
 import type { FormEngine, FormEngineOptions } from './engine-contract.js'
 import { fieldIds } from './ids.js'
 import type { BuiltInErrorCode, ValidationReport } from './error-codes.js'
@@ -16,9 +16,10 @@ import { createValueStore } from './store.js'
 import { computedTargets, staticTargets, withinTarget, withoutValuesAt } from './computed-targets.js'
 import { computedWriter } from './computed-value.js'
 import { filled, putBack, refusedDefault, reopened } from './defaults.js'
-import { getAt, setAt } from './value.js'
+import { getAt } from './value.js'
 import { ruleMessages } from './rule-messages.js'
 import { optionOrders } from './option-order.js'
+import { createRuleRuns } from './rule-runs.js'
 import { createRows, pruneStale, repeaterViolations } from './rows.js'
 import type { FieldNode } from './rows.js'
 import { createSkips } from './skips.js'
@@ -162,7 +163,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   if (refusal !== undefined) throw new Error(refusal)
   // A new form starts with its defaults, anything handed in as handed (0197); a read-only one is never new and, computing nothing, holds what was stored (0258).
   const readOnly = Boolean(options.readOnly)
-  if (readOnly && mode === 'server') throw new Error('A form opened read-only cannot run on the server: a replay must clear what a hiding clears')
+  if (readOnly && mode === 'server') throw new Error('A read-only form cannot run on the server')
   const initialValue = readOnly ? (options.initialValue ?? {}) : options.initialValue
   const store = createValueStore(readOnly ? initialValue : withoutValuesAt(initialValue ?? filled(schema.model.fields, {}), unwritable))
   const interaction = createInteractionState()
@@ -230,39 +231,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return Object.fromEntries(Array.from(fieldsByKey.keys(), (key) => [key, readBack(key)]))
   }
 
-  /** A row bag follows the same convention as the top-level bag: every leaf
-   *  the template declares is PRESENT, with null standing in for the answer a
-   *  person has not typed yet — CEL errors on a missing map key, and a
-   *  fail-closed validate rule must not misfire on an untouched field. */
-  function rowBag(bag: Record<string, unknown>, repeater: FieldNode, index: number): Record<string, unknown> {
-    const members: FieldNode[] = []
-    walkTemplate(repeater.def.fields ?? [], [], repeater.page, members)
-    const row = rows.of(repeater)[index]
-    let item: unknown = row !== null && typeof row === 'object' ? row : {}
-    for (const member of members) {
-      if (getAt(item, member.path) === undefined) item = setAt(item, member.path, null)
-    }
-    return { ...bag, item, index }
-  }
-
   /** A computed result as its field stores it, or `undefined` when it does not fit (0189). */
   const storable = computedWriter(schema.model)
 
-  /** What a rule works out to in each place it runs: once for the form, and a row rule once for each row, in that row's bag. */
-  function eachPlace(
-    { program, targetPath, row: inRows }: CompiledRule,
-    bag: Record<string, unknown>,
-    capabilities: Capabilities,
-    use: (path: Path, outcome: ReturnType<typeof evaluate>) => void,
-  ): void {
-    if (inRows === undefined) use(targetPath, evaluate(program, bag, { capabilities }))
-    else {
-      const { repeater, memberPath } = inRows
-      rows.of(repeater).forEach((_row, index) => {
-        use([...repeater.path, index, ...memberPath], evaluate(program, rowBag(bag, repeater, index), { capabilities }))
-      })
-    }
-  }
+  const ruleRuns = createRuleRuns(rows)
 
   /** Where the rules run: a row rule once a row, so a chain down the rows settles; on the server once, since the rows are the client's to choose (0247). */
   const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined || mode === 'server' ? 1 : rows.count(entry.row.repeater)), 0)
@@ -278,15 +250,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     applyingRules = true
     let again = [...clearedWires].some((wire) => store.get(parsePath(wire)) !== undefined)
     try {
-      const capabilities: Capabilities = captureCapabilities(capabilitySource!)
+      const options = capturePass(capabilitySource!)
       const bag = buildBag()
       const metaChanged: string[] = []
       const shown: string[] = []
+      ruleRuns.tooMuch.clear()
 
       store.transact(() => {
         for (const entry of readOnly ? [] : computedInOrder) {
           if (!suggestions.writes(entry.rule)) continue
-          eachPlace(entry, bag, capabilities, (path, outcome) => {
+          ruleRuns.each(entry, bag, options, (path, outcome) => {
             // Not worked out, or not a value its field holds: a computed value is removed, as the replay holds none, and read back as a write is, or the rest of the pass reads it still there (0251). A suggestion keeps its last (0249), and none is the rule's in a row.
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
             if (stored !== undefined) store.set(path, stored.value)
@@ -297,7 +270,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         }
 
         for (const entry of metaRules) {
-          eachPlace(entry, bag, capabilities, (path, outcome) => {
+          ruleRuns.each(entry, bag, options, (path, outcome) => {
             const wire = formatPath(path)
             const active = outcome.ok && outcome.value === true
             if (entry.rule.kind === 'visible') {
@@ -337,7 +310,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           })
         }
         // What the offered rules withdraw, read off the values the rules above settled, in a form opened read-only too (0262).
-        metaChanged.push(...offered.apply(bag, capabilities))
+        metaChanged.push(...offered.apply(bag, options))
 
         // A repeater shown again opens as it opened the first time, with its minimum, not with the
         // rows its hiding cleared (0023); and the rows a rule wrote are given ids to be drawn by (0218).
@@ -365,9 +338,15 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   // ----------------------------------------------------------------- skipping
 
+  /** Of the last time the pages were decided, whose rules may have had too much to look at (0314). */
+  let skipBudget: PassBudget | undefined
+
   /** Which pages the answers walk past, recomputed whenever anything the expressions read changes (`skips.ts`). */
   function applySkips(): string[] {
-    return skips.any ? skips.apply(buildBag(), captureCapabilities(capabilitySource!)) : []
+    if (!skips.any) return []
+    const pass = capturePass(capabilitySource!)
+    skipBudget = pass.passBudget
+    return skips.apply(buildBag(), pass)
   }
 
   // ------------------------------------------------------------------ checks
@@ -440,17 +419,18 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   }
 
   function runValidation(): ValidationReport {
-    // A check's word is among the errors to be seen from here on, though nothing else has changed by it.
-    const changedWires: string[] = validatedOnce || checkRules.length === 0 ? [] : ['']
+    const changedWires: string[] = validatedOnce || checkRules.length === 0 ? [] : [''] // A check's word is among the errors to be seen from here on.
     validatedOnce = true
     const report: Record<string, string[]> = Object.fromEntries(storedShapeViolations(schema.model.fields, store.root(), hiddenAt))
-    const capabilities = capabilitySource === undefined ? undefined : captureCapabilities(capabilitySource)
+    const pass = capabilitySource === undefined ? undefined : capturePass(capabilitySource)
     const bag = compiledRules.length > 0 ? buildBag() : undefined
 
-    for (const node of activeNodes(true)) {
-      // A hidden field is not part of the conversation: not validated,
-      // required or otherwise — nor is anything inside a hidden group or a
-      // hidden repeater. The server applies the same reading.
+    const nodes = activeNodes(true)
+    const blamed = ruleRuns.blamed(skipBudget?.tooMuch === true, nodes, hiddenAt)
+    for (const wire of blamed) report[wire] = ['too_much' satisfies BuiltInErrorCode]
+    for (const node of nodes) {
+      // A hidden field is not part of the conversation: not validated, required or otherwise, nor is anything inside a hidden group or a hidden
+      // repeater. The server applies the same reading.
       if (hiddenAt(node.path)) {
         if (errorsByWire.delete(node.wire)) changedWires.push(node.wire)
         continue
@@ -458,18 +438,23 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
       const value = store.get(node.path)
       const codes = modelCodes(node, value)
+      if (blamed.has(node.wire)) codes.push('too_much' satisfies BuiltInErrorCode)
 
       // A rule aimed at the repeater itself reads the form's bag, as a field's does.
       const checks = validateByTemplateWire.get(templateWire(node.wire))
-      if (checks !== undefined && bag !== undefined && capabilities !== undefined) {
+      if (checks !== undefined && bag !== undefined && pass !== undefined) {
         const repeater = repeaterOf(node.path)
-        const evaluationBag = repeater === undefined ? bag : rowBag(bag, repeater, node.path[repeater.path.length] as number)
+        const evaluationBag = repeater === undefined ? bag : ruleRuns.rowBag(bag, repeater, node.path[repeater.path.length] as number)
         for (const entry of checks) {
-          const outcome = evaluate(entry.program, evaluationBag, { capabilities })
+          const outcome = evaluate(entry.program, evaluationBag, (entry.rule.runsOn ?? 'both') === 'both' ? pass : pass.apart)
           // Fail CLOSED: a validate rule that cannot evaluate cannot vouch for
           // the value; the author sees the broken rule instead of bad data.
-          if (!outcome.ok || outcome.value === false) codes.push(entry.rule.code ?? ('invalid' satisfies BuiltInErrorCode))
-          else if (typeof outcome.value === 'string' && outcome.value !== '') codes.push(outcome.value)
+          const code = wasTooMuch(outcome)
+            ? ('too_much' satisfies BuiltInErrorCode)
+            : !outcome.ok || outcome.value === false
+              ? (entry.rule.code ?? ('invalid' satisfies BuiltInErrorCode))
+              : outcome.value
+          if (typeof code === 'string' && code !== '') codes.push(code)
         }
       }
 
@@ -497,10 +482,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     // Pressing next must SHOW the page's problems, so the page gets touched
     // whether or not it validates; later pages stay pristine.
     interaction.touchMany(pageNodes.map((node) => node.path))
-    const report = runValidation()
-    const right = pageNodes.every((node) => !report.errors[node.wire])
+    const report = runValidation() // What was too much may be on another page, which nobody would come to (0314): the whole form is refused for it.
+    const right = pageNodes.every((node) => (report.errors[node.wire] ?? []).every((code) => code === 'too_much'))
     if (!right) refused()
     return right
+  }
+
+  function requireNode(path: Path): FieldNode {
+    const node = resolveNode(path) ?? repeaterByWire.get(formatPath(path))
+    if (!node) throw new Error(`Unknown field "${formatPath(path)}"`)
+    return node
   }
 
   function requireRepeater(path: Path): FieldNode {
@@ -552,9 +543,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     moveRow: (path, from, to) => rows.move(requireRepeater(path), from, to),
 
     pageOf(path) {
-      const node = resolveNode(path) ?? repeaterByWire.get(formatPath(path))
-      if (!node) throw new Error(`Unknown field "${formatPath(path)}"`)
-      return node.page
+      return requireNode(path).page
     },
 
     getFieldSnapshot(path) {
@@ -563,8 +552,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       if (cached) return cached
 
       // A repeater answers too: its bounds and its rules give it errors of its own (0184).
-      const node = resolveNode(path) ?? repeaterByWire.get(wire)
-      if (!node) throw new Error(`Unknown field "${wire}"`)
+      const node = requireNode(path)
 
       const required = node.def.required === true || requiredWires.has(wire)
       const disabled = disabledAt(node.path)

@@ -123,8 +123,8 @@ export const SCHEMA_WORDS_DE: SchemaWords = {
   'How many rows the form opens with and will not go below: no row is removed past it, and a repeater a rule hides opens with them when it is shown. A repeater that promises one row shows one empty row, not an add button and a shrug.':
     'Mit wie vielen Zeilen das Formular beginnt und unter wie viele es nicht fällt: Darunter wird keine Zeile entfernt, und eine Wiederholung, die eine Regel verbirgt, beginnt damit, sobald sie gezeigt wird. Eine Wiederholung, die eine Zeile verspricht, zeigt eine leere Zeile – nicht einen Hinzufügen-Knopf und ein Achselzucken.',
   'Maximum rows': 'Höchstanzahl Zeilen',
-  'How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused.':
-    'Wie viele Zeilen die Wiederholung haben darf. Darüber hinaus wird kein Hinzufügen-Knopf angeboten, und eine Einsendung mit mehr Zeilen wird abgewiesen.',
+  'How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused. One that says nothing here holds 1000.':
+    'Wie viele Zeilen die Wiederholung haben darf. Darüber hinaus wird kein Hinzufügen-Knopf angeboten, und eine Einsendung mit mehr Zeilen wird abgewiesen. Ohne Angabe sind es 1000.',
   'Add button label': 'Beschriftung des Hinzufügen-Knopfs',
   'The accessible name of the control that adds a row.': 'Der zugängliche Name des Bedienelements, das eine Zeile hinzufügt.',
   'Remove button label': 'Beschriftung des Entfernen-Knopfs',

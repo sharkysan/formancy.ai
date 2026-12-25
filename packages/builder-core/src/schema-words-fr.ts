@@ -118,8 +118,8 @@ export const SCHEMA_WORDS_FR: SchemaWords = {
   'How many rows the form opens with and will not go below: no row is removed past it, and a repeater a rule hides opens with them when it is shown. A repeater that promises one row shows one empty row, not an add button and a shrug.':
     'Avec combien de lignes le formulaire s’ouvre, et en dessous de combien il ne descend pas : aucune ligne n’est retirée au-delà, et une répétition qu’une règle masque s’ouvre avec ce nombre dès qu’elle est affichée. Une répétition qui promet une ligne affiche une ligne vide, pas un bouton d’ajout et un haussement d’épaules.',
   'Maximum rows': 'Lignes maximum',
-  'How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused.':
-    'Combien de lignes la répétition peut contenir. Au-delà, aucun bouton d’ajout n’est proposé, et un envoi avec plus de lignes est refusé.',
+  'How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused. One that says nothing here holds 1000.':
+    'Combien de lignes la répétition peut contenir. Au-delà, aucun bouton d’ajout n’est proposé, et un envoi avec plus de lignes est refusé. Sans indication, 1000.',
   'Add button label': 'Libellé du bouton d’ajout',
   'The accessible name of the control that adds a row.': 'Le nom accessible de la commande qui ajoute une ligne.',
   'Remove button label': 'Libellé du bouton de suppression',

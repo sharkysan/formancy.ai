@@ -592,9 +592,9 @@ describe('the replay of what the browser hands over, by random roads', () => {
           }),
           { numRuns: 300 },
         )
-        // Under coverage the slowest form takes most of vitest's default five seconds.
+        // Under coverage the slowest form took 25 seconds on a slow day of the machine CI runs on.
       },
-      30_000,
+      60_000,
     )
   }
 })
@@ -645,7 +645,7 @@ describe('a body whose rows carry no ids replays as the same body with them', ()
           { numRuns: 100 },
         )
       },
-      30_000,
+      60_000,
     )
   }
 })
@@ -738,7 +738,7 @@ describe('a record opened read-only holds what was stored', () => {
           { numRuns: 100 },
         )
       },
-      30_000,
+      60_000,
     )
   }
 })

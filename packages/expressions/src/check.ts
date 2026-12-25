@@ -7,6 +7,7 @@ import { ExpressionError, withHint } from './errors.js'
 import { KIND_POLICIES, UNREPRODUCIBLE, reproducibleOf } from './kinds.js'
 import type { ExpressionKind, KindPolicy } from './kinds.js'
 import type { ParsedExpression } from './parse.js'
+import { patternOf, timeZoneOf } from './program-facts.js'
 import type { ResultType } from './types.js'
 
 export interface CheckOptions {
@@ -61,6 +62,9 @@ export function check(ast: ExpressionAst, options: CheckOptions): CheckOutcome {
   const forbidden = findForbiddenCall(parsed.node, policy, { kind: options.kind, reproducible }, parsed.source)
   if (forbidden !== undefined) return { ok: false, error: forbidden }
 
+  const madeUp = findWorkedOut(parsed.node, parsed.source)
+  if (madeUp !== undefined) return { ok: false, error: madeUp }
+
   if (policy.resultTypes !== 'any' && !policy.resultTypes.has(outcome.type)) {
     return {
       ok: false,
@@ -110,6 +114,42 @@ function findForbiddenCall(node: CelNode, policy: KindPolicy, asked: AskedFor, s
   for (const child of childNodes(node)) {
     const forbidden = findForbiddenCall(child, policy, asked, source)
     if (forbidden !== undefined) return forbidden
+  }
+  return undefined
+}
+
+/**
+ * What has to be written in the expression and is worked out: the pattern of a `matches()` or the time zone of a calendar getter.
+ *
+ * How long either takes is decided by what it says. A regular expression can go on for ever, and asking the calendar for a zone there is none
+ * of takes it fifty milliseconds. Worked out from an answer, that would be up to whoever fills the form in, and nobody could look at it before.
+ */
+function findWorkedOut(node: CelNode, source: string): ExpressionError | undefined {
+  const isWritten = (handed: CelNode): boolean => handed.op === 'value' && typeof handed.args === 'string'
+  const refused = (handed: CelNode, code: string, message: string, hint: string): ExpressionError =>
+    new ExpressionError({ kind: 'policy', code, message, source, position: { start: handed.start, end: handed.end }, hint })
+
+  const pattern = patternOf(node)
+  if (pattern !== undefined && !isWritten(pattern)) {
+    return refused(
+      pattern,
+      'pattern_not_literal',
+      'matches() takes its pattern as text written in the expression, and this one is worked out.',
+      'Write the pattern in quotes, e.g. code.matches("^[A-Z]{2}$"). To look for an answer in another, use contains().',
+    )
+  }
+  const zone = timeZoneOf(node)
+  if (zone !== undefined && !isWritten(zone)) {
+    return refused(
+      zone,
+      'time_zone_not_literal',
+      'A time zone is text written in the expression, and this one is worked out.',
+      'Write the zone in quotes, e.g. at.getHours("Europe/Zurich").',
+    )
+  }
+  for (const child of childNodes(node)) {
+    const found = findWorkedOut(child, source)
+    if (found !== undefined) return found
   }
   return undefined
 }

@@ -7,11 +7,12 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
  * the server and solved by a browser.
  *
  * The server picks a secret number below a ceiling, publishes `sha256(salt + number)`
- * and the salt, and signs that hash with a key only it has. A browser searches upwards
+ * and the salt, and signs the two of them, and the form they are for, with a key only it has. A browser searches upwards
  * from zero until the hash matches. The server recomputes and checks its own signature.
  *
  * Verification is stateless: a challenge nobody minted cannot be solved into a valid
- * one, and the expiry rides in the salt so a stale one is refused without a lookup.
+ * one, one given out for a form is good for no other, and the expiry rides in the salt so a stale one is
+ * refused without a lookup.
  * **Replay is the caller's to handle** — a correct solution stays correct, and nothing
  * here remembers that it was used.
  *
@@ -29,7 +30,7 @@ export interface Challenge {
   readonly challenge: string
   /** The ceiling the secret number was drawn below. */
   readonly maxNumber: number
-  /** HMAC of `challenge` under the server's key. Proves we minted it. */
+  /** HMAC of the form, the salt and `challenge` under the server's key. Proves we minted it, for that form, as it stands. */
   readonly signature: string
 }
 
@@ -62,6 +63,8 @@ export function hashOf(salt: string, number: number): string {
 export interface MintOptions {
   /** The signing key. */
   readonly secret: string
+  /** What it is solved for, by whatever name the caller knows it: the same is asked for when it is verified. */
+  readonly form: string
   readonly nowSeconds: number
   readonly maxNumber?: number
   /** Injected only so a test can be deterministic; defaults to real entropy. */
@@ -71,7 +74,8 @@ export interface MintOptions {
 export function mintChallenge(options: MintOptions): Challenge {
   const maxNumber = options.maxNumber ?? DEFAULT_MAX_NUMBER
   const random = options.randomBytes ?? realRandomBytes
-  const expires = options.nowSeconds + CHALLENGE_TTL_SECONDS
+  // Whole seconds, as it is read again: a clock may well have fractions of one.
+  const expires = Math.floor(options.nowSeconds) + CHALLENGE_TTL_SECONDS
   const salt = `${bytesToHex(random(16))}.${String(expires)}`
 
   // From real entropy rather than `Math.random`, for the same reason the salt
@@ -84,7 +88,7 @@ export function mintChallenge(options: MintOptions): Challenge {
     salt,
     challenge,
     maxNumber,
-    signature: sign(options.secret, challenge),
+    signature: sign(options.secret, options.form, salt, challenge),
   }
 }
 
@@ -100,7 +104,7 @@ export type VerifyOutcome =
  * there is no reason to do that work for a submission that was never going to
  * be accepted.
  */
-export function verifySolution(secret: string, solution: Solution, nowSeconds: number): VerifyOutcome {
+export function verifySolution(secret: string, solution: Solution, nowSeconds: number, form: string): VerifyOutcome {
   if (
     typeof solution.salt !== 'string' ||
     typeof solution.challenge !== 'string' ||
@@ -111,8 +115,9 @@ export function verifySolution(secret: string, solution: Solution, nowSeconds: n
     return { ok: false, reason: 'malformed' }
   }
 
-  const expires = Number(solution.salt.split('.')[1])
-  if (!Number.isFinite(expires)) return { ok: false, reason: 'malformed' }
+  const written = /^[0-9a-f]+\.(\d+)$/.exec(solution.salt)?.[1]
+  if (written === undefined) return { ok: false, reason: 'malformed' }
+  const expires = Number(written)
   if (nowSeconds > expires) return { ok: false, reason: 'expired' }
 
   if (hashOf(solution.salt, solution.number) !== solution.challenge) {
@@ -121,7 +126,7 @@ export function verifySolution(secret: string, solution: Solution, nowSeconds: n
 
   // Last, and the one that matters: without it, anybody could invent a salt,
   // hash a number of their choosing and present the pair as a solution.
-  if (!timingSafeEqual(sign(secret, solution.challenge), solution.signature)) {
+  if (!timingSafeEqual(sign(secret, form, solution.salt, solution.challenge), solution.signature)) {
     return { ok: false, reason: 'forged' }
   }
 
@@ -183,8 +188,12 @@ export function decodeSolution(header: string): Solution | undefined {
   }
 }
 
-function sign(secret: string, challenge: string): string {
-  return bytesToHex(hmac(sha256, utf8ToBytes(secret), utf8ToBytes(challenge)))
+/**
+ * Over all that a solution is taken by, and as a list, so that where one part ends and the next begins is in what is signed. The hash has
+ * no such mark between the salt and the number, which a browser searches as they are: the salt is held by this.
+ */
+function sign(secret: string, form: string, salt: string, challenge: string): string {
+  return bytesToHex(hmac(sha256, utf8ToBytes(secret), utf8ToBytes(JSON.stringify([form, salt, challenge]))))
 }
 
 function realRandomBytes(length: number): Uint8Array {

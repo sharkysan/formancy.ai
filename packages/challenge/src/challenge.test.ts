@@ -13,6 +13,7 @@ import type { Solution } from './challenge.js'
  */
 const SECRET = 'a-signing-key-long-enough-to-be-real'
 const NOW = 1_800_000_000
+const FORM = 'contact'
 
 /** Deterministic bytes, so a test can mint the same challenge twice. */
 const bytesFrom =
@@ -22,7 +23,7 @@ const bytesFrom =
 
 // A small ceiling: the search here is exhaustive, and a hundred thousand
 // hashes per test would make the suite slow to prove nothing extra.
-const mint = (seed = 7, maxNumber = 400) => mintChallenge({ secret: SECRET, nowSeconds: NOW, maxNumber, randomBytes: bytesFrom(seed) })
+const mint = (seed = 7, maxNumber = 400) => mintChallenge({ secret: SECRET, form: FORM, nowSeconds: NOW, maxNumber, randomBytes: bytesFrom(seed) })
 
 describe('solving one', () => {
   test('the browser finds the number and the server accepts it', async () => {
@@ -31,7 +32,7 @@ describe('solving one', () => {
     const number = await solveChallenge(challenge)
     expect(number).toBeTypeOf('number')
 
-    expect(verifySolution(SECRET, { ...challenge, number: number as number }, NOW)).toMatchObject({ ok: true })
+    expect(verifySolution(SECRET, { ...challenge, number: number as number }, NOW, FORM)).toMatchObject({ ok: true })
   })
 
   test('the solver and the verifier agree, because there is one definition', async () => {
@@ -41,7 +42,7 @@ describe('solving one', () => {
     for (const seed of [1, 42, 99]) {
       const challenge = mint(seed)
       const number = await solveChallenge(challenge)
-      expect(verifySolution(SECRET, { ...challenge, number: number as number }, NOW).ok).toBe(true)
+      expect(verifySolution(SECRET, { ...challenge, number: number as number }, NOW, FORM).ok).toBe(true)
     }
   })
 
@@ -80,11 +81,11 @@ describe('the ways past it', () => {
       signature: 'f'.repeat(64),
     }
 
-    expect(verifySolution(SECRET, forged, NOW)).toMatchObject({ ok: false, reason: 'forged' })
+    expect(verifySolution(SECRET, forged, NOW, FORM)).toMatchObject({ ok: false, reason: 'forged' })
   })
 
   test('a solution signed with another key is refused', async () => {
-    expect(verifySolution('a-different-key', await valid(), NOW)).toMatchObject({
+    expect(verifySolution('a-different-key', await valid(), NOW, FORM)).toMatchObject({
       ok: false,
       reason: 'forged',
     })
@@ -93,7 +94,7 @@ describe('the ways past it', () => {
   test('the wrong number is refused before the key is consulted', async () => {
     const solution = await valid()
 
-    const outcome = verifySolution(SECRET, { ...solution, number: solution.number + 1 }, NOW)
+    const outcome = verifySolution(SECRET, { ...solution, number: solution.number + 1 }, NOW, FORM)
 
     // `wrong`, not `forged`: no reason to do the key's work for a submission
     // that was never going to be accepted.
@@ -101,14 +102,47 @@ describe('the ways past it', () => {
   })
 
   test('a stale challenge is refused without a lookup', async () => {
-    const outcome = verifySolution(SECRET, await valid(), NOW + CHALLENGE_TTL_SECONDS + 1)
+    const outcome = verifySolution(SECRET, await valid(), NOW + CHALLENGE_TTL_SECONDS + 1, FORM)
 
     // The expiry rides in the salt, so an old one costs nothing to reject.
     expect(outcome).toMatchObject({ ok: false, reason: 'expired' })
   })
 
   test('and is still good a second before it is not', async () => {
-    expect(verifySolution(SECRET, await valid(), NOW + CHALLENGE_TTL_SECONDS).ok).toBe(true)
+    expect(verifySolution(SECRET, await valid(), NOW + CHALLENGE_TTL_SECONDS, FORM).ok).toBe(true)
+  })
+
+  test('one solved for a form is good for that form', async () => {
+    // Good for any of them, the work is done once at the form that is asked least and spent where it hurts.
+    expect(verifySolution(SECRET, await valid(), NOW, 'another')).toMatchObject({ ok: false, reason: 'forged' })
+  })
+
+  test('the signature is over the salt, and so over how long it is good for', async () => {
+    // The hash runs the salt and the number together, so another salt with another number can come to the same hash. The solution is taken
+    // with the salt it was given out with, or not at all.
+    const challenge = mint(11)
+    const number = String(await solveChallenge(challenge))
+    const moved = { ...challenge, salt: `${challenge.salt}${number.slice(0, 1)}`, number: Number(number.slice(1)) }
+    // What makes the case one: a number of a single digit, or with a nought after the first, comes to another hash.
+    expect(hashOf(moved.salt, moved.number)).toBe(challenge.challenge)
+    expect(verifySolution(SECRET, moved, NOW, FORM)).toMatchObject({ ok: false, reason: 'forged' })
+  })
+
+  test('a clock that has fractions of a second gives out a challenge that can be solved', async () => {
+    // `Date.now() / 1000` is what a caller has at hand, and the expiry is read as whole seconds.
+    const challenge = mintChallenge({ secret: SECRET, form: FORM, nowSeconds: NOW + 0.7, maxNumber: 400 })
+    const number = (await solveChallenge(challenge)) as number
+    expect(verifySolution(SECRET, { ...challenge, number }, NOW + 1.2, FORM)).toMatchObject({ ok: true, expiresAtSeconds: NOW + CHALLENGE_TTL_SECONDS })
+  })
+
+  test('an expiry is read as it was written, and in no other way a number can be', () => {
+    // JavaScript reads both as numbers, and far off ones. Neither was ever given out, and each says so before anything is hashed.
+    for (const written of ['0x7fffffff', '1e12', '1800000600 ', '-1', '']) {
+      expect(verifySolution(SECRET, { salt: `ab.${written}`, number: 1, challenge: 'x', signature: 'y' }, NOW, FORM), written).toEqual({
+        ok: false,
+        reason: 'malformed',
+      })
+    }
   })
 
   test('rubbish is malformed rather than a crash', async () => {
@@ -120,7 +154,7 @@ describe('the ways past it', () => {
     ]
 
     for (const candidate of cases) {
-      expect(verifySolution(SECRET, candidate as Solution, NOW).ok).toBe(false)
+      expect(verifySolution(SECRET, candidate as Solution, NOW, FORM).ok).toBe(false)
     }
   })
 })
@@ -136,7 +170,7 @@ describe('minting', () => {
     const challenge = mint()
     const number = (await solveChallenge(challenge)) as number
 
-    const outcome = verifySolution(SECRET, { ...challenge, number }, NOW)
+    const outcome = verifySolution(SECRET, { ...challenge, number }, NOW, FORM)
 
     // Handed back so the caller can store the spend with the right lifetime
     // rather than inventing one.

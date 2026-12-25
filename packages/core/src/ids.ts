@@ -31,7 +31,7 @@ export function fieldIds(formId: string, path: Path): FieldIds {
 
   const wire = formatPath(path)
   if (/\s/.test(wire)) {
-    throw new Error(`Path "${wire}" must not contain whitespace: it becomes an HTML id`)
+    throw new Error(`Path "${wire}" must not contain whitespace`)
   }
 
   const base = `f:${formId}:${wire}`
@@ -56,10 +56,6 @@ export function fieldIds(formId: string, path: Path): FieldIds {
  * the classic double-announcement bug.
  */
 export function describedBy(ids: FieldIds, present: { hint?: boolean; description?: boolean; count?: boolean; error?: boolean }): string | undefined {
-  const parts: string[] = []
-  if (present.hint) parts.push(ids.hint)
-  if (present.description) parts.push(ids.description)
-  if (present.count) parts.push(ids.count)
-  if (present.error) parts.push(ids.error)
-  return parts.length > 0 ? parts.join(' ') : undefined
+  const parts = (['hint', 'description', 'count', 'error'] as const).filter((part) => present[part])
+  return parts.length > 0 ? parts.map((part) => ids[part]).join(' ') : undefined
 }

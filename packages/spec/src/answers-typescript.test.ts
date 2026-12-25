@@ -35,6 +35,15 @@ const contact: FormSchema = {
 }
 
 describe('the type of a form’s answers', () => {
+  test('says the form’s title in its comments, and the title ends none of them', () => {
+    // A title is anybody's text, and the module is compiled: one that ends the comment it stands in goes on as code.
+    const text = answersTypeScript({ ...contact, title: 'A */ export const taken = 1 /* \u2028export const also = 1' })
+    const code = text.replace(/\/\/[^\n\r\u2028\u2029]*|\/\*[\s\S]*?\*\//g, '')
+    expect(code).toContain('export interface ContactUsAnswers')
+    expect(code).not.toContain('taken')
+    expect(code).not.toContain('also')
+  })
+
   // The whole output once, so a change to the printer's shape is a change somebody reads.
   test('is a module exporting one interface, named after the form', () => {
     expect(answersTypeScript(contact)).toBe(

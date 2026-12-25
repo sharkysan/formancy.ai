@@ -1,6 +1,7 @@
 # 0126 — An option may carry a picture, shown only where it can be seen
 
-- **Status:** accepted
+- **Status:** accepted; since 2026-12-26 an address that begins with `/\` is refused with the other addresses of another site, since a
+  browser reads the backslash as a slash, in documents of every version that may carry a picture
 - **Date:** 2026-10-09
 - **Verified by:** `packages/spec/src/option-image.test.ts` — a picture may come from an
   `https://` address, a path on the same site or a `data:image/` address, and not from

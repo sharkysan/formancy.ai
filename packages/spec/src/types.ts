@@ -99,6 +99,9 @@ export interface FormModel {
  */
 export const ROW_ID = '_id'
 
+/** The most rows a list holds: the most its `maxItems` can say, and what one that says nothing holds. */
+export const MOST_ROWS = 1_000
+
 /** Minted ids are this prefix followed by a per-repeater counter. */
 export const ROW_ID_PREFIX = 'r'
 

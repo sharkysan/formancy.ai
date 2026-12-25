@@ -188,6 +188,7 @@ const BUILT_IN = {
   required: true,
   invalid: true,
   check_unavailable: true,
+  too_much: true,
   type: true,
   option: true,
   duplicate: true,

@@ -24,6 +24,27 @@ export interface EvaluationBudget {
 
 export const DEFAULT_BUDGET: EvaluationBudget = Object.freeze({ maxSteps: 20_000 })
 
+/**
+ * What all the evaluations of one pass over a form may spend together: `capturePass` hands it out, and each takes what it spent.
+ *
+ * One evaluation has its budget, and how many there are is up to the answers: a rule for a row is evaluated for each. A rule that looks
+ * through its own list costs some ten steps for each row there is, for a row, so a million is one such rule for some three hundred rows, or
+ * ten of them for a little under a hundred. A step is made to stand for about a microsecond of work, so a pass is over within a second or two.
+ */
+export const STEPS_PER_PASS = 1_000_000
+
+/** What an evaluation takes of a pass's budget before it does anything: it has to be set up, which costs about as much. */
+export const STEPS_PER_EVALUATION = 20
+
+/** What one that fails takes besides: the failure is written down, with where in the expression it was. */
+export const STEPS_PER_FAILURE = 50
+
+export interface PassBudget {
+  left: number
+  /** Whether one of the pass had too much to look at, see `wasTooMuch`. */
+  tooMuch?: boolean
+}
+
 export class BudgetExceeded extends Error {
   override readonly name = 'BudgetExceeded'
   readonly reason: 'steps' | 'time'
@@ -64,6 +85,12 @@ export interface Meter {
  * not matter when the budget is measured in milliseconds.
  */
 const CLOCK_INTERVAL = 256
+
+/**
+ * What it costs that a map is asked for its keys. The library asks each map it meets whether there is one, which is nothing for a row of a
+ * list, and goes through all of them where it compares two, which for a thousand keys is a thousandth of a second.
+ */
+const keysCost = (count: number): number => (count > 64 ? count : count >> 4)
 
 export function createMeter(budget: EvaluationBudget): Meter {
   const { maxSteps, maxDurationMs, monotonicMs } = budget
@@ -116,12 +143,18 @@ export function createMeter(budget: EvaluationBudget): Meter {
       const source = value as Record<string, unknown>
       let map = asMaps.get(source)
       if (map === undefined) asMaps.set(source, (map = new MeteredMap(Object.entries(source), read)))
+      charge(keysCost(map.size))
       return map
     }
     return new Proxy(value as object, {
       get(target, key, receiver) {
         charge()
         return measure(Reflect.get(target, key, receiver))
+      },
+      ownKeys(target) {
+        const keys = Reflect.ownKeys(target)
+        charge(keysCost(keys.length))
+        return keys
       },
     })
   }

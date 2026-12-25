@@ -1,7 +1,7 @@
 # 0045 — Refuse a pattern that can be made to backtrack
 
 - **Status:** accepted; analysed without the `u` the engine runs it with until
-  [0226](0226-a-pattern-is-analysed-as-it-runs.md)
+  [0226](0226-a-pattern-is-analysed-as-it-runs.md); extended to the patterns of rules, and to refuse one the analysis cannot read, by [0312](0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)
 - **Date:** 2026-09-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** the `patterns that backtrack are refused at publish` block in

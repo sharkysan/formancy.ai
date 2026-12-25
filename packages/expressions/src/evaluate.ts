@@ -1,13 +1,14 @@
-import { BudgetExceeded, DEFAULT_BUDGET, createMeter } from './budget.js'
-import type { EvaluationBudget } from './budget.js'
-import type { Capabilities } from './capabilities.js'
+import { BudgetExceeded, DEFAULT_BUDGET, STEPS_PER_EVALUATION, STEPS_PER_FAILURE, STEPS_PER_PASS, createMeter } from './budget.js'
+import type { EvaluationBudget, PassBudget } from './budget.js'
+import { captureCapabilities } from './capabilities.js'
+import type { Capabilities, CapabilitySource } from './capabilities.js'
 import { translateCelError } from './cel.js'
 import type { CompiledProgram, Program } from './compile.js'
 import { ExpressionError } from './errors.js'
 import { resolveValueLimits } from './limits.js'
 import type { ValueLimits } from './limits.js'
-import { bindValues, toExpressionValue } from './values.js'
-import type { ExpressionValue } from './values.js'
+import { bindValues, createWithinLimits, toExpressionValue } from './values.js'
+import type { ExpressionValue, WithinLimits } from './values.js'
 
 export interface EvaluateOptions {
   /** One frozen draw of everything impure; see `capabilities.ts`. */
@@ -15,6 +16,31 @@ export interface EvaluateOptions {
   readonly budget?: Partial<EvaluationBudget> | undefined
   /** Bounds on the values entering this pass; see `ValueLimits`. */
   readonly valueLimits?: Partial<ValueLimits> | undefined
+  /**
+   * What was found within the limits already, for a caller that evaluates many expressions over the same values; `capturePass` makes one.
+   */
+  readonly withinLimits?: WithinLimits | undefined
+  /** What this evaluation and the others of its pass may spend together; `capturePass` makes one. */
+  readonly passBudget?: PassBudget | undefined
+}
+
+/** What the expressions of one pass over a form are evaluated with. */
+export interface Pass extends EvaluateOptions {
+  readonly passBudget: PassBudget
+  /**
+   * The same with a budget of its own, for the expressions that one side alone evaluates. Out of one budget the server would lack, for those
+   * both sides have, what the browser still had, and the two would come to different ends (0314).
+   */
+  readonly apart: EvaluateOptions
+}
+
+/**
+ * One draw of everything impure, one look at each value, however many expressions read it, and one budget for all of them. For as long as
+ * nobody changes a value in place.
+ */
+export function capturePass(source: CapabilitySource): Pass {
+  const shared = { capabilities: captureCapabilities(source), withinLimits: createWithinLimits() }
+  return { ...shared, passBudget: { left: STEPS_PER_PASS }, apart: { ...shared, passBudget: { left: STEPS_PER_PASS } } }
 }
 
 export type EvaluationOutcome =
@@ -34,12 +60,24 @@ export type EvaluationOutcome =
  * the engine's normal control flow rather than an exceptional condition.
  */
 export function evaluate(program: Program, values: Record<string, unknown>, options: EvaluateOptions): EvaluationOutcome {
+  const outcome = evaluated(program, values, options)
+  if (options.passBudget !== undefined && wasTooMuch(outcome)) options.passBudget.tooMuch = true
+  return outcome
+}
+
+function evaluated(program: Program, values: Record<string, unknown>, options: EvaluateOptions): EvaluationOutcome {
   const compiled = program as CompiledProgram
-  const meter = createMeter(resolveBudget(options.budget))
+  const { passBudget } = options
+  if (passBudget !== undefined) passBudget.left -= STEPS_PER_EVALUATION
+  const left = passBudget?.left ?? Infinity
+  if (left < 0) return { ok: false, error: budgetError(passExceeded(0), compiled.source) }
+
+  const own = resolveBudget(options.budget)
+  const meter = createMeter(left < own.maxSteps ? { ...own, maxSteps: left } : own)
   const pass = { capabilities: options.capabilities, meter }
 
   try {
-    const bound = bindValues(compiled.variables, values, compiled.source, resolveValueLimits(options.valueLimits))
+    const bound = bindValues(compiled.reads, values, compiled.source, resolveValueLimits(options.valueLimits), options.withinLimits)
     const raw = compiled.parsed.program.run(meter.measure(bound) as Record<string, unknown>, pass)
     const value = toExpressionValue(raw, compiled.source)
 
@@ -51,9 +89,22 @@ export function evaluate(program: Program, values: Record<string, unknown>, opti
     }
     return { ok: true, value, steps: meter.steps }
   } catch (error) {
+    if (passBudget !== undefined) passBudget.left -= STEPS_PER_FAILURE
     return { ok: false, error: translateEvaluationError(error, compiled.source) }
+  } finally {
+    if (passBudget !== undefined) passBudget.left -= meter.steps
   }
 }
+
+const passExceeded = (steps: number): BudgetExceeded =>
+  new BudgetExceeded('steps', steps, `The expressions of one pass used more than ${STEPS_PER_PASS} steps together and were stopped.`)
+
+/**
+ * Whether an evaluation came to nothing because of how much there was to look at, a value over a limit or a budget that ran out, and not
+ * because of what the expression says. How much there is is up to whoever writes the answers.
+ */
+export const wasTooMuch = (outcome: EvaluationOutcome): boolean =>
+  !outcome.ok && (outcome.error.kind === 'budget' || outcome.error.code === 'value_limit_exceeded')
 
 function resolveBudget(overrides?: Partial<EvaluationBudget>): EvaluationBudget {
   if (overrides === undefined) return DEFAULT_BUDGET

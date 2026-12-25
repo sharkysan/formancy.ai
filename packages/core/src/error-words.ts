@@ -1,4 +1,4 @@
-import { formatMasked, temporalEntryMask, temporalExample } from '@formancy/spec'
+import { formatMasked, MOST_ROWS, temporalEntryMask, temporalExample } from '@formancy/spec'
 import type { FieldDef } from '@formancy/spec'
 import { numberInWords } from './answers-in-words.js'
 import type { BuiltInErrorCode } from './error-codes.js'
@@ -43,7 +43,7 @@ const counted =
   (bound: 'minItems' | 'maxItems'): Worded =>
   (def) => {
     const of = def?.type === 'repeater' ? 'rows' : def?.type === 'file' ? 'files' : 'choices'
-    return { id: `error.${bound}.${of}`, values: count(def?.[bound]) }
+    return { id: `error.${bound}.${of}`, values: count(def?.[bound] ?? (of === 'rows' && bound === 'maxItems' ? MOST_ROWS : undefined)) }
   }
 
 /** A `Record` over the engine's codes: one added without a sentence does not build. */
@@ -62,6 +62,7 @@ const WORDED: Record<BuiltInErrorCode, Worded> = {
   }),
   invalid: said('error.invalid'),
   check_unavailable: said('error.check_unavailable'),
+  too_much: said('error.too_much'),
   type: said('error.type'),
   option: said('error.option'),
   exclusive: said('error.exclusive'),

@@ -57,8 +57,49 @@ describe('isPrivateAddress', () => {
     expect(isPrivateAddress('::ffff:93.184.216.34')).toBe(false)
   })
 
+  test('the same address in each way IPv6 has of writing it', () => {
+    // `new URL` writes `[::ffff:127.0.0.1]` as `[::ffff:7f00:1]`, so a check that knows the dotted way alone never meets it.
+    for (const address of [
+      '[::ffff:7f00:1]',
+      '::FFFF:7F00:0001',
+      '0:0:0:0:0:ffff:a00:1',
+      '::ffff:a9fe:a9fe',
+      '0:0:0:0:0:0:0:1',
+      '0000:0000:0000:0000:0000:0000:0000:0000',
+    ]) {
+      expect(isPrivateAddress(address), address).toBe(true)
+    }
+    expect(isPrivateAddress('::ffff:5db8:d822')).toBe(false)
+  })
+
+  test('an IPv4 address carried inside an IPv6 one, by a translator or a tunnel', () => {
+    // A network with a translator takes the packet out of the wrapping and sends it to the address inside.
+    for (const address of ['64:ff9b::7f00:1', '64:ff9b::10.0.0.1', '64:ff9b:1::1', '2002:7f00:1::', '2002:c0a8:101::1', '::7f00:1', '2001:0:1:2:3:4:5:6']) {
+      expect(isPrivateAddress(address), address).toBe(true)
+    }
+    expect(isPrivateAddress('64:ff9b::5db8:d822')).toBe(false)
+  })
+
+  test('site-local, which is retired and still routed where it was set up, and the ranges kept for examples and for nothing', () => {
+    for (const address of ['fec0::1', 'feff::1', '100::1', '2001:db8::1']) {
+      expect(isPrivateAddress(address), address).toBe(true)
+    }
+  })
+
+  test('what is not eight groups is no address', () => {
+    for (const address of ['1::2::3', '1:2:3:4:5:6:7', '1:2:3:4:5:6:7:8:9', '12345::', 'g::1', '::1.2.3', ':', ':::']) {
+      expect(isPrivateAddress(address), address).toBe(true)
+    }
+  })
+
+  test('the ranges kept for the protocol and for examples, and not the ones beside them', () => {
+    // The whole of 192.0.0.0/16 was refused, and most of it is somebody's.
+    for (const address of ['192.0.0.8', '192.0.2.1']) expect(isPrivateAddress(address), address).toBe(true)
+    for (const address of ['192.0.1.1', '192.0.78.13', '192.0.255.1']) expect(isPrivateAddress(address), address).toBe(false)
+  })
+
   test('a real public address is allowed, or the feature does nothing', () => {
-    for (const address of ['93.184.216.34', '8.8.8.8', '2606:2800:220:1::1']) {
+    for (const address of ['93.184.216.34', '8.8.8.8', '2606:2800:220:1::1', '2001:4860:4860::8888', '2a00:1450:400a:0:0:0:0:200e']) {
       expect(isPrivateAddress(address), address).toBe(false)
     }
   })

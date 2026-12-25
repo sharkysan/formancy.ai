@@ -145,6 +145,25 @@ describe('a file taken between the check and the claim', () => {
     expect(await deps.storage.getFile(file.id)).toMatchObject({ state: 'collecting', submissionId: null })
   })
 
+  test('by the same response sent again, landing just before its file is looked for: it is told it was sent', async () => {
+    // The file is a response's by then, this one's. Told that it is unknown, somebody uploads it anew and sends the form a second time.
+    const mine = await aResponse()
+    let first = true
+    const { storage } = deps
+    const landingFirst: Storage = {
+      ...storage,
+      getFile: async (id) => {
+        if (first) {
+          first = false
+          await send(storage, mine.token)
+        }
+        return storage.getFile(id)
+      },
+    }
+    expect(await send(landingFirst, mine.token)).toEqual({ ok: false, kind: 'token_spent', id: mine.id })
+    expect(await created()).toHaveLength(1)
+  })
+
   test('by the same response sent again: it is told it was sent, not that its file is unknown', async () => {
     // The order of the storage's two refusals. Its first send took the file and the id at once, so
     // both are gone; a respondent told the file is unknown would upload it again, for a response

@@ -1,6 +1,7 @@
 # 0017 — Wrap the CEL implementation behind our own facade
 
-- **Status:** accepted
+- **Status:** accepted; a pass over a form has a budget beside each evaluation's, by
+  [0314](0314-the-rules-of-a-form-share-one-budget-a-pass.md)
 - **Date:** 2026-09-19
 - **Deciders:** Daniel Bacher
 - **Verified by:** `@marcbachmann/cel-js` is declared in exactly one manifest,

@@ -7,7 +7,7 @@ export interface RepeaterBinding {
   rowCount: number
   /** Stable per-row keys, in row order. Never key a row by its index. */
   rowIds: readonly string[]
-  /** Whether the engine would add a row: under the repeater's `maxItems`, or unbounded. */
+  /** Whether the engine would add a row: under the repeater's `maxItems`, or the most rows any list holds. */
   canAdd: boolean
   /** Whether the engine would remove a row: above the repeater's `minItems`. */
   canRemove: boolean

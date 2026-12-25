@@ -74,7 +74,7 @@ describe('a host that cannot say who is viewing', () => {
   // when it is built, once, rather than the rule failing each time it runs (0022, 0261).
   test('is refused when the engine is built, in words naming what to pass', () => {
     expect(() => createFormEngine({ schema: locked, capabilities: CLOCK })).toThrow(
-      'Schema "review" calls hasRole(), so createFormEngine needs capabilities.roles: a host that cannot say who is filling the form in must not guess.',
+      'Schema "review" calls hasRole(), so createFormEngine needs capabilities.roles.',
     )
   })
 
@@ -182,8 +182,7 @@ describe('a document that never calls hasRole', () => {
   // With no capabilities source at all, the refusal a host has always had comes first, word for word.
   test('nor does one that does, without a source at all, change the refusal that comes first', () => {
     expect(() => createFormEngine({ schema: locked })).toThrow(
-      'Schema "review" has logic rules, so createFormEngine needs a capabilities source: ' +
-        'now()/today()/random() are injected, never ambient, or the server could not replay a submission.',
+      'Schema "review" has logic rules, so createFormEngine needs capabilities with ' + 'now(), today() and random().',
     )
   })
 })

@@ -34,6 +34,43 @@ function ipv4Octets(address: string): [number, number, number, number] | undefin
   return octets as [number, number, number, number]
 }
 
+/** An IPv6 address as its eight groups, however it is written, or undefined for what is none. */
+function ipv6Groups(address: string): number[] | undefined {
+  // The last two groups may be written as an IPv4 address.
+  const dotted = /^(.*:)([^:]*\.[^:]*)$/.exec(address)
+  const octets = dotted === null ? undefined : ipv4Octets(dotted[2]!)
+  if (dotted !== null && octets === undefined) return undefined
+  const written = octets === undefined ? address : `${dotted![1]!}${(octets[0] * 256 + octets[1]).toString(16)}:${(octets[2] * 256 + octets[3]).toString(16)}`
+
+  const halves = written.split('::').map((half) => (half === '' ? [] : half.split(':')))
+  if (halves.length > 2 || halves.flat().some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return undefined
+  const [before = [], after] = halves
+  // `::` stands for the groups left out, of which there is at least one.
+  const left = 8 - before.length - (after?.length ?? 0)
+  if (after === undefined ? left !== 0 : left < 1) return undefined
+  return [...before, ...Array.from({ length: after === undefined ? 0 : left }, () => '0'), ...(after ?? [])].map((group) => Number.parseInt(group, 16))
+}
+
+/** The IPv4 address two groups of an IPv6 one are. */
+const asIpv4 = (high: number, low: number): string => [high >> 8, high & 255, low >> 8, low & 255].join('.')
+
+function isPrivateIpv6(groups: readonly number[]): boolean {
+  const [a, b, c, d, e, f, g, h] = groups as [number, number, number, number, number, number, number, number]
+  const nothingBefore = a === 0 && b === 0 && c === 0 && d === 0 && e === 0
+
+  // An IPv4 address in another spelling, or on its way through a translator or a tunnel, is judged as the one it is: `::ffff:127.0.0.1`,
+  // which `new URL` writes `::ffff:7f00:1`, the `::127.0.0.1` it replaced, `64:ff9b::/96` and `2002::/16`. `::` and `::1` are 0.0.0.0 and 0.0.0.1.
+  if (nothingBefore && (f === 0xffff || f === 0)) return isPrivateAddress(asIpv4(g, h))
+  if (a === 0x64 && b === 0xff9b && c === 0 && d === 0 && e === 0 && f === 0) return isPrivateAddress(asIpv4(g, h))
+  if (a === 0x2002) return isPrivateAddress(asIpv4(b, c))
+
+  // Teredo, which is an address in a tunnel, and the range kept for examples.
+  if (a === 0x2001 && (b === 0 || b === 0xdb8)) return true
+  // 2000::/3 is all of IPv6 that is given out for the public network. What is a network's own is outside it, fc00::/7, fe80::/10, the
+  // retired fec0::/10 and a translator's 64:ff9b:1::/48, and so is multicast and what nobody has been given.
+  return a < 0x2000 || a > 0x3fff
+}
+
 /**
  * Whether this address is one the server must not be pointed at.
  *
@@ -47,14 +84,9 @@ export function isPrivateAddress(address: string): boolean {
   // Strip a zone index (`fe80::1%eth0`) and brackets (`[::1]`).
   const bare = trimmed.replace(/^\[|\]$/g, '').split('%')[0] ?? ''
 
-  // ::ffff:127.0.0.1 is loopback wearing a hat. Unwrap before classifying, or
-  // every private range walks straight through the IPv6 branch.
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(bare)
-  if (mapped?.[1] !== undefined) return isPrivateAddress(mapped[1])
-
   const octets = ipv4Octets(bare)
   if (octets !== undefined) {
-    const [a, b] = octets
+    const [a, b, c] = octets
     if (a === 0) return true // "this network" — 0.0.0.0 is a local wildcard
     if (a === 10) return true // RFC1918
     if (a === 127) return true // loopback
@@ -62,20 +94,14 @@ export function isPrivateAddress(address: string): boolean {
     if (a === 172 && b >= 16 && b <= 31) return true // RFC1918
     if (a === 192 && b === 168) return true // RFC1918
     if (a === 100 && b >= 64 && b <= 127) return true // carrier-grade NAT
-    if (a === 192 && b === 0) return true // IETF protocol assignments / test nets
+    if (a === 192 && b === 0 && (c === 0 || c === 2)) return true // IETF protocol assignments, and the examples' range
     if (a === 198 && (b === 18 || b === 19)) return true // benchmarking
     if (a >= 224) return true // multicast and reserved, up to 255.255.255.255
     return false
   }
 
-  if (bare.includes(':')) {
-    if (bare === '::' || bare === '::1') return true
-    // fc00::/7 unique-local, fe80::/10 link-local.
-    if (/^f[cd]/.test(bare)) return true
-    if (/^fe[89ab]/.test(bare)) return true
-    if (/^ff/.test(bare)) return true // multicast
-    return false
-  }
+  const groups = ipv6Groups(bare)
+  if (groups !== undefined) return isPrivateIpv6(groups)
 
   // Not an address at all — a hostname, or nonsense. The caller resolves
   // hostnames and checks what comes back; anything else fails closed.
