@@ -301,7 +301,9 @@ export async function checkToggleSwitch(browser, url, check) {
       .evaluate((select) => [...select.options].map((option) => option.value), null, { timeout: 30_000 })
       // A chooser not found is reported below by name, as offering nothing, rather than ending the run.
       .catch(() => [])
-    const unmeasured = offered.filter((theme) => !themes.includes(theme))
+    // Blueprint's compact density is a choice there and no theme: the same stylesheet, whose rules for it say where
+    // a switch stands and nothing of how it is drawn (0299).
+    const unmeasured = offered.map((choice) => (choice === 'blueprint-compact' ? 'blueprint' : choice)).filter((theme) => !themes.includes(theme))
     check(
       'every theme the playground offers is measured',
       offered.length === 0 ? 'the playground offers no theme' : unmeasured.length === 0 ? null : `${unmeasured.join(', ')} offered and not measured`,

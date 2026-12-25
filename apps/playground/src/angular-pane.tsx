@@ -21,10 +21,12 @@ import { mountAngularPreview } from './angular-bootstrap.js'
 export function AngularPane({
   engine,
   theme,
+  density,
 }: {
   engine: FormEngine | undefined
   /** The same theme the React pane wears, so a difference on screen is the renderer. */
   theme: string
+  density: string | undefined
 }): ReactElement {
   const host = useRef<HTMLFormElement | null>(null)
   const [problem, setProblem] = useState<string | undefined>(undefined)
@@ -85,6 +87,7 @@ export function AngularPane({
         noValidate
         onSubmit={(event) => event.preventDefault()}
         data-formancy-theme={theme}
+        data-formancy-density={density}
         ref={host}
       />
     </section>

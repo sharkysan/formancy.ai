@@ -26,6 +26,7 @@ import { applied, classify, declarationsOf, describePreset, exportCss, pickerHex
 export function ThemePane({
   theme,
   host,
+  density,
   overrides,
   onChange,
 }: {
@@ -37,6 +38,8 @@ export function ThemePane({
    * *declares* and what the browser *resolved* are different questions.
    */
   host: Element | null
+  /** What the host is drawn in beside its theme, which has measures of its own (0299). */
+  density: string | undefined
   overrides: Readonly<Record<string, string>>
   onChange: (next: Record<string, string>) => void
 }) {
@@ -71,8 +74,8 @@ export function ThemePane({
     for (const [token, was] of lifted) (host as HTMLElement).style.setProperty(token, was)
     // `overrides` is deliberately not a dependency: it changes on every edit, and the
     // baseline read here is the theme's own value, which an edit does not change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- overrides changes on every edit; the baseline is read when the host or the token names change, not on each edit
-  }, [host, names])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- overrides changes on every edit; the baseline is read when the host, its density or the token names change, not on each edit
+  }, [host, names, density])
 
   // Whatever was typed, blank included. See `applied` for why the blank stays.
   const set = (token: string, value: string): void => onChange({ ...overrides, [token]: value })

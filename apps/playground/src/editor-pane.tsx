@@ -53,6 +53,7 @@ export function EditorPane({
   suggestions,
   theme,
   themeHost,
+  density,
   overrides,
   onThemeChange,
 }: {
@@ -83,6 +84,7 @@ export function EditorPane({
   suggestions: readonly Suggestion[] | undefined
   theme: string
   themeHost: HTMLElement | null
+  density: string | undefined
   overrides: Readonly<Record<string, string>>
   onThemeChange: (overrides: Record<string, string>) => void
 }) {
@@ -141,7 +143,9 @@ export function EditorPane({
         )}
       </div>
       <div className="body theme" hidden={mode !== 'theme'}>
-        {mode !== 'theme' ? null : <ThemePane theme={theme} host={themeHost} overrides={overrides} onChange={(next) => onThemeChange(next)} />}
+        {mode !== 'theme' ? null : (
+          <ThemePane theme={theme} host={themeHost} density={density} overrides={overrides} onChange={(next) => onThemeChange(next)} />
+        )}
       </div>
       <div className="body schema" hidden={mode !== 'schema'}>
         <Editor

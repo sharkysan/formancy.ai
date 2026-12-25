@@ -54,12 +54,18 @@ import { FormSwitches } from './form-switches.js'
  */
 const THEMES = [
   { id: 'blueprint', label: 'Blueprint — light, technical' },
+  // The same theme in its other density (0299). A choice among the themes and not beside them: one more control
+  // took the header a line of its own.
+  { id: 'blueprint-compact', label: 'Blueprint, compact — all day' },
   { id: 'dusk', label: 'Dusk — dark, rounded' },
   { id: 'pop', label: 'Pop — loud, playful' },
   { id: 'paper', label: 'Paper — quiet, editorial' },
 ] as const
 
 type ThemeId = (typeof THEMES)[number]['id']
+
+/** Whether the device has a mouse or a touchpad. The compact density is for those, and does nothing on a phone. */
+const POINTED = typeof window.matchMedia !== 'function' || window.matchMedia('(pointer: fine)').matches
 
 /**
  * The locales the starter schema carries. French is deliberately incomplete,
@@ -96,7 +102,9 @@ const DOCS = import.meta.env.DEV ? 'http://localhost:4321/docs/' : '/docs/'
 export function App() {
   const [demo, setDemo] = useState(() => initialDemo(window.location.search).id)
   const [source, setSource] = useState(() => JSON.stringify(initialDemo(window.location.search).schema, null, 2))
-  const [theme, setTheme] = useState<ThemeId>('blueprint')
+  const [chosen, setChosen] = useState<ThemeId>('blueprint')
+  const theme = chosen === 'blueprint-compact' ? 'blueprint' : chosen
+  const density = chosen === 'blueprint-compact' ? 'compact' : undefined
 
   /**
    * Theme tokens the visitor has changed, per theme.
@@ -301,8 +309,8 @@ export function App() {
           </label>
           <label className="switcher">
             Theme
-            <select value={theme} onChange={(event) => setTheme(event.target.value as ThemeId)}>
-              {THEMES.map((option) => (
+            <select value={chosen} onChange={(event) => setChosen(event.target.value as ThemeId)}>
+              {THEMES.filter(({ id }) => id !== 'blueprint-compact' || POINTED).map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
                 </option>
@@ -361,6 +369,7 @@ export function App() {
           suggestions={opened?.suggestions}
           theme={theme}
           themeHost={themeHost}
+          density={density}
           overrides={overrides}
           onThemeChange={(next) => setThemeEdits((current) => ({ ...current, [theme]: next }))}
         />
@@ -432,6 +441,7 @@ export function App() {
                                 onSubmit={(event) => event.preventDefault()}
                                 noValidate
                                 data-formancy-theme={theme}
+                                data-formancy-density={density}
                                 ref={setThemeHost}
                                 style={overrides}
                               >
@@ -445,7 +455,7 @@ export function App() {
                           build, two framework-native bindings, side by side —
                           which is the project's central claim and was until now
                           only ever asserted. */}
-                            <AngularPane engine={built.angular} theme={theme} />
+                            <AngularPane engine={built.angular} theme={theme} density={density} />
                           </OptionsSourcesProvider>
                         </ScannerProvider>
                       </UploaderProvider>
