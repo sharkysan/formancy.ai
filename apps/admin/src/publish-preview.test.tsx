@@ -394,6 +394,21 @@ describe('a form that somebody else has published meanwhile', () => {
     expect(screen.getAllByRole('region', { name: 'Set aside' })).toHaveLength(1)
   })
 
+  test('nor what is half written in the JSON view, which is no document yet', async () => {
+    // It was no form to compare, so nothing of it was kept, and the text was gone with one press.
+    const { server, user, asked } = await overtaken()
+    await user.click(within(asked).getByRole('button', { name: 'Go on with theirs' }))
+    for (const half of ['{ "title": "Half', '{ "title": "No questions" }']) {
+      fireEvent.change(source(), { target: { value: half } })
+      await user.click(screen.getByRole('button', { name: 'Bring it back' }))
+      expect(source().value).toContain('Note')
+      expect(lines(screen.getByRole('region', { name: 'Set aside' }))).toEqual(['What you had in the JSON view, which is not a form yet.'])
+      await user.click(screen.getByRole('button', { name: 'Bring it back' }))
+      expect(source().value).toBe(half)
+    }
+    expect(server.out.version).toBe(3)
+  })
+
   test('is shown for what it is to somebody who has changed nothing, or whose form was a version before', async () => {
     // "It is version 2 again, word for word", it said, and not that there was a version 3 of somebody else's.
     const server = serve()

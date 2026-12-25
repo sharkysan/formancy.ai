@@ -33,8 +33,8 @@ export async function publishRoutes(
     if (asked === undefined) return reply.code(400).send(NO_DOCUMENT)
     const outcome = await previewPublish(deps, asked)
     if (!outcome.ok) return refused(reply, outcome)
-    const { version, alreadyOut, schemaHash, warnings, changes, answers } = outcome
-    if (answers !== undefined) await audit(request, { action: 'submission.read', subject: asked.path, detail: { count: answers.tried, preview: true } })
+    const { version, alreadyOut, schemaHash, warnings, changes, answers, responsesRead } = outcome
+    if (responsesRead !== undefined) await audit(request, { action: 'submission.read', subject: asked.path, detail: { count: responsesRead, preview: true } })
     return reply.send({
       version,
       ...(alreadyOut === undefined ? {} : { alreadyOut }),

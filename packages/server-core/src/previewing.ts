@@ -21,6 +21,8 @@ export type PreviewOutcome =
       changes: Change[]
       /** Absent where there is nothing that could make a difference: a first version, or no change. */
       answers?: ResponsesTried
+      /** How many responses were read for it, for whoever keeps a log of who has read what. */
+      responsesRead?: number
     }
   | PublishRefusal
 
@@ -51,13 +53,14 @@ export async function previewPublish(
     const { hash: schemaHash, schema, warnings } = judged
     if (standing.kind === 'out') return { ok: true, version: standing.current.version, alreadyOut: true, schemaHash, warnings, changes: [] }
     const { form, version } = standing
+    const sent = form === undefined ? undefined : await sendResponsesTo(deps, form.id, schema, input.responses ?? RESPONSES)
     return {
       ok: true,
       version,
       schemaHash,
       warnings: standing.warnings,
       changes: form?.current === undefined ? [] : diffSchemas(form.current.schema, schema),
-      ...(form === undefined ? {} : { answers: await sendResponsesTo(deps, form.id, schema, input.responses ?? RESPONSES) }),
+      ...(sent === undefined ? {} : { answers: sent.answers, responsesRead: sent.read }),
     }
   }
   return overtaken(deps, input.path)

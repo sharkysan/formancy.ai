@@ -119,12 +119,42 @@ describe('a change in words', () => {
     // Nothing to an answer, so the comparison says nothing of them, and somebody who had moved a question read a heading and no change.
     ['questions in another order', (d) => void at(d, 0).reverse(), ['The questions are in another order.']],
     ['options in another order', (d) => void town(d).options!.reverse(), ['“Town” lists its options in another order.']],
-    ['pages in another order', (d) => void pages(d).reverse(), ['The pages are in another order.', 'The questions are in another order.']],
+    ['pages in another order', (d) => void pages(d).reverse(), ['The pages are in another order.']],
     ['another name for a page', (d) => void (pages(d)[0]!.label = 'About you'), ['The page “You” is called “About you” now.']],
     ['a question on another page', (d) => void at(d, 1).push(at(d, 0).pop()!), ['“Town” stands on the page “They” now.']],
+    [
+      'a question on another page, and those it leaves in another order',
+      (d) => (at(d, 0).push(field('street', 'Street')), at(d, 0).reverse(), void at(d, 1).push(at(d, 0).splice(1, 1)[0]!)),
+      ['New question: “Street”.', '“Town” stands on the page “They” now.'],
+    ],
+    [
+      'one moved away and two that change places',
+      (d) => (at(d, 1).push(at(d, 0).pop()!), void at(d, 1).unshift(at(d, 1).splice(1, 1)[0]!)),
+      ['“Town” stands on the page “They” now.', 'The questions are in another order.'],
+    ],
     ['no pages any more', (d) => void (d.model.fields = [...at(d, 0), ...at(d, 1)]), ['The form is no longer divided into pages.']],
   ])('is said by the name of the question: %s', (_what, edit, said) => {
     expect(after(edit)).toEqual(said)
+  })
+
+  test('says which question a rule is for, where a question in a group has the name of a kind of rule', () => {
+    // The path of the one begins as the path of the other, and the group was told to have a changed rule.
+    const grouped = (cel: string): FormSchema => ({
+      specVersion: '7',
+      id: 'g',
+      title: 'G',
+      model: { fields: [{ key: 'g', type: 'group', label: 'Lamp', fields: [{ key: 'visible', type: 'number', label: 'Seen from' }] }] },
+      logic: {
+        rules: [
+          { target: 'g', kind: 'visible', cel: 'true' },
+          { target: 'g.visible', kind: 'validate', cel, code: 'far' },
+        ],
+      },
+    })
+    const [one, other] = [grouped('g.visible > 1.0'), grouped('g.visible > 2.0')]
+    expect(changesInWords(diffSchemas(one, other), one, other).map(({ said }) => said)).toEqual([
+      '“Seen from” in “Lamp” has a changed rule: which answers are accepted.',
+    ])
   })
 
   test('says what may matter to the responses first', () => {

@@ -1,5 +1,5 @@
 import { createFormEngine, prepareForm } from '@formancy/core'
-import type { BuiltInErrorCode } from '@formancy/core'
+import type { BuiltInErrorCode, CapabilitySource } from '@formancy/core'
 import { checksThatPass } from '@formancy/core/authoring'
 import { matchFields } from '@formancy/spec'
 import type { FieldMatch, FormSchema } from '@formancy/spec'
@@ -25,7 +25,7 @@ export interface ResponsesTried {
 const PAGE = 20
 
 /**
- * How long it goes on, in milliseconds, before it says what it has.
+ * How long it goes on, in milliseconds, before it says what it has. Asked after each response, so the one it is at is finished.
  *
  * The engine takes longer over a list the more rows it has, and a form with long lists took over ten seconds for two hundred responses,
  * while somebody waited to press a button. Chosen: about as long as somebody waits without wondering.
@@ -44,8 +44,17 @@ const AT_MOST_MS = 1_000
  * hundreds of responses to draw a preview is not the preview's to do; whether a list from a source still has what was chosen is left
  * open; and who sent a response is not known, so a rule that asks finds nobody's roles, in either document.
  */
-export async function sendResponsesTo(deps: ServerDeps, formId: string, schema: FormSchema, atMost: number): Promise<ResponsesTried> {
-  const next = judgeOf(deps, schema)
+export async function sendResponsesTo(
+  deps: ServerDeps,
+  formId: string,
+  schema: FormSchema,
+  atMost: number,
+): Promise<{
+  readonly answers: ResponsesTried
+  /** How many were read for it, which is more than were tried where the time was over or a version could not be asked. */
+  readonly read: number
+}> {
+  const next = judgeOf(schema)
   const versions = new Map((await deps.storage.listVersionsByForm(formId)).map((version) => [version.id, version]))
   const sentTo = new Map<string, SentTo | undefined>()
   const until = deps.capabilities.now() + AT_MOST_MS
@@ -58,13 +67,14 @@ export async function sendResponsesTo(deps: ServerDeps, formId: string, schema: 
   const because = new Map<string, { path: string; code: string; responses: number }>()
   const tryOne = (was: SentTo, data: unknown): void => {
     tried += 1
-    const problems = next(answersGivenTo(was.version.schema, schema, data))
-    const already = problems.size === 0 ? problems : new Set([...was.judge(data)].map((reason) => was.now(reason)))
+    const given = atOneMoment(deps)
+    const problems = next(answersGivenTo(was.version.schema, schema, data), given)
+    const already = problems.size === 0 ? problems : new Set([...was.judge(data, given)].map((reason) => was.now(reason)))
     const fresh = [...problems].filter((reason) => !already.has(reason))
     if (fresh.length > 0) refused += 1
     else if (problems.size > 0) refusedEitherWay += 1
     for (const reason of fresh) {
-      const [path = '', code = ''] = reason.split(' ')
+      const { path, code } = partsOf(reason)
       because.set(reason, { path, code, responses: (because.get(reason)?.responses ?? 0) + 1 })
     }
   }
@@ -77,7 +87,7 @@ export async function sendResponsesTo(deps: ServerDeps, formId: string, schema: 
     ended = page.length === 0
     for (const { id, submittedAt, formVersionId, data } of page) {
       before = { submittedAt, id }
-      if (!sentTo.has(formVersionId)) sentTo.set(formVersionId, asSentTo(deps, versions.get(formVersionId), schema))
+      if (!sentTo.has(formVersionId)) sentTo.set(formVersionId, asSentTo(versions.get(formVersionId), schema))
       const was = sentTo.get(formVersionId)
       // A version that the engine refuses today cannot say what it took. Publishing over it is the way to mend that, so it stops nothing.
       if (was === undefined) left = true
@@ -91,7 +101,8 @@ export async function sendResponsesTo(deps: ServerDeps, formId: string, schema: 
     }
   }
 
-  return {
+  // Whether there is one more is asked of the storage, and nothing in it is looked at.
+  const answers = {
     tried,
     more: left || (before !== undefined && (await deps.storage.pageSubmissionsByForm(formId, 1, before)).length > 0),
     refused,
@@ -100,6 +111,19 @@ export async function sendResponsesTo(deps: ServerDeps, formId: string, schema: 
       (one, other) => other.responses - one.responses || one.path.localeCompare(other.path) || one.code.localeCompare(other.code),
     ),
   }
+  return { answers, read }
+}
+
+/** A reason, taken apart. A path has no space in it, and a code of the document's own may have several. */
+function partsOf(reason: string): { readonly path: string; readonly code: string } {
+  const at = reason.indexOf(' ')
+  return { path: reason.slice(0, at), code: reason.slice(at + 1) }
+}
+
+/** The clock and the dice for one response, the same for both versions: what differs between them is then the document's doing. */
+function atOneMoment({ capabilities }: ServerDeps): CapabilitySource {
+  const [now, today, random] = [capabilities.now(), capabilities.today(), capabilities.random()]
+  return { ...capabilities, now: () => now, today: () => today, random: () => random, roles: () => [] }
 }
 
 /** A version responses were sent to, asked today. */
@@ -110,15 +134,15 @@ interface SentTo {
   readonly now: (reason: string) => string
 }
 
-function asSentTo(deps: ServerDeps, version: FormVersionRecord | undefined, schema: FormSchema): SentTo | undefined {
+function asSentTo(version: FormVersionRecord | undefined, schema: FormSchema): SentTo | undefined {
   if (version === undefined) return undefined
   const paths = pathsAfter(matchFields(version.schema.model.fields, schema.model.fields), '', '')
   try {
     return {
       version,
-      judge: judgeOf(deps, version.schema),
+      judge: judgeOf(version.schema),
       now: (reason) => {
-        const [path = '', code = ''] = reason.split(' ')
+        const { path, code } = partsOf(reason)
         return `${paths.get(path) ?? path} ${code}`
       },
     }
@@ -139,15 +163,14 @@ function pathsAfter(matches: readonly FieldMatch[], before: string, after: strin
 }
 
 /** What a document would refuse a response for, each as its question's path and a code: a list's column once, whichever of its rows it is. */
-type Judge = (data: unknown) => ReadonlySet<string>
+type Judge = (data: unknown, given: CapabilitySource) => ReadonlySet<string>
 
-function judgeOf(deps: ServerDeps, schema: FormSchema): Judge {
+function judgeOf(schema: FormSchema): Judge {
   // Compiled once for all of the responses rather than for each (0260).
   const prepared = prepareForm(schema)
   const checks = checksThatPass(schema)
-  const capabilities = { ...deps.capabilities, roles: () => [] }
   const own = new Set(schema.logic?.rules?.flatMap(({ code }) => (code === undefined ? [] : [code])))
-  return (data) => {
+  return (data, capabilities) => {
     const outcome = createFormEngine({ schema, prepared, initialValue: data ?? {}, capabilities, mode: 'server', checks }).submit()
     return new Set(
       outcome.ok

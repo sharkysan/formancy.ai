@@ -11,6 +11,11 @@ export function arrangementInWords(before: FormSchema, after: FormSchema): strin
   const [was, now] = [places(before), places(after)]
   const both = [...now.keys()].filter((path) => was.has(path))
   const moved = both.filter((path) => was.get(path)!.page !== now.get(path)!.page)
+  // Page by page, over those that stayed on theirs: one moved away, or two pages that change places, put no question before another.
+  const stayed = (places: ReadonlyMap<string, Place>): string[] =>
+    [...places.keys()]
+      .filter((path) => both.includes(path) && !moved.includes(path))
+      .sort((one, other) => pageOf(places, one).localeCompare(pageOf(places, other)))
   const paged = [before, after].map((document) => document.model.fields.filter(({ type }) => type === 'page'))
   return [
     ...pages(paged[0]!, paged[1]!, before, after),
@@ -21,12 +26,7 @@ export function arrangementInWords(before: FormSchema, after: FormSchema): strin
         ? []
         : [`${now.get(path)!.name} stands on the page ${nameOf(page, after)} now.`]
     }),
-    ...(inOrder(
-      both,
-      [...was.keys()].filter((path) => now.has(path)),
-    ) || moved.length > 0
-      ? []
-      : ['The questions are in another order.']),
+    ...(inOrder(stayed(was), stayed(now)) ? [] : ['The questions are in another order.']),
     ...both.flatMap((path) => {
       const [old, fresh] = [was.get(path)!.options, now.get(path)!.options]
       return inOrder(
@@ -59,6 +59,8 @@ function pages(was: readonly FieldDef[], now: readonly FieldDef[], before: FormS
       : ['The pages are in another order.']),
   ]
 }
+
+const pageOf = (places: ReadonlyMap<string, Place>, path: string): string => places.get(path)?.page ?? ''
 
 interface Place {
   readonly page: string | undefined

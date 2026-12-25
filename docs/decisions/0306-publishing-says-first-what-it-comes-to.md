@@ -45,12 +45,12 @@ too. An answer that does not fit what its question has become is refused, as the
 question as a draft does. Every `check` is taken as passed, since a preview has no business asking another system about hundreds of
 people, and a list from a source is not asked either.
 
-**It takes a second and no longer**, and says how many it has tried. Between two responses whoever else the server has waiting gets
-their turn.
+**It stops trying after a second**, and says how many it has tried. The clock is asked after each response, so the one it is at is finished,
+and what the storage takes comes on top. Between two responses whoever else the server has waiting gets their turn.
 
 **`POST /forms/preview` answers it, and is asked with what the publish is sent.** It is judged by the publish's own two
 functions, so a preview cannot say yes to what the publish then refuses. It writes no version. That the responses were read for it
-goes into the audit log as their summary does, with how many. What refuses a response is named by a code of the format's or of the
+goes into the audit log as their summary does, with how many were read, which may be more than were tried. What refuses a response is named by a code of the format's or of the
 document's, never by a sentence a rule has made of the answers.
 
 **The look is a help and no condition.** Where the server cannot be asked, being older, at fault or out of reach, the admin compares the two

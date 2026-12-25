@@ -127,7 +127,7 @@ the publish would refuse is refused with the same status and body. Otherwise it 
 no longer accept for something the version they were sent to takes, and `because` says what for. They stay as they are; it says who would be
 stopped from now on. `refusedEitherWay` counts those that both versions refuse today, for a day that has gone by, say: the change
 makes no difference to them. Every [`check`](/docs/concepts/logic/#asking-somebody-else-check) is taken as passed and no list from a
-source is asked, so it is an estimate and no promise. It takes a second at the most, and fewer than 200 where each takes long;
+source is asked, so it is an estimate and no promise. It stops trying after a second, once the response it is at is done, so there are fewer than 200 where each takes long;
 `more` says that there are others it did not try. For a form's first version, and for the document that is out already, `answers` is
 absent, and `"alreadyOut": true` says the second.
 

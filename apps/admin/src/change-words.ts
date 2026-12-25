@@ -147,7 +147,8 @@ const DECIDES: Readonly<Record<string, string>> = {
 
 const ruleAt = (path: string, before: FormSchema, after: FormSchema) =>
   [...(after.logic?.rules ?? []), ...(before.logic?.rules ?? [])].find(
-    ({ target, kind }) => path === `logic.rules.${target}.${kind}` || path.startsWith(`logic.rules.${target}.${kind}.`),
+    // The whole path, as the comparison writes it. A group and the rule it has may read like the beginning of a question in it.
+    ({ target, kind, option }) => path === `logic.rules.${target}.${kind}${option === undefined ? '' : `.${option}`}`,
   )
 
 function aboutRule({ kind, path }: Change, before: FormSchema, after: FormSchema): string | undefined {

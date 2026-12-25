@@ -181,6 +181,34 @@ describe('the responses there are, sent to the form as it would be', () => {
     expect((await accepted(form([name], [known]))).answers?.because).toEqual([{ path: 'name', code: 'invalid', responses: 2 }])
   })
 
+  test('are judged by one draw and one moment in both versions, or chance is told as the change’s doing', async () => {
+    // Each judge drew for itself. With 0.25 in the new version and 0.75 in the old, a word changed in a label "refused" a response.
+    const drawn: LogicRule[] = [
+      { target: 'roll', kind: 'computed', cel: 'random()' },
+      { target: 'roll', kind: 'validate', cel: 'roll >= 0.5', code: 'unlucky' },
+    ]
+    const roll: FieldDef = { key: 'roll', type: 'number', label: 'Roll' }
+    await answered(form([name, roll], drawn), [{ name: 'Ada' }])
+    // However often an engine draws for one answer: the two are apart after one draw, after two, and so on.
+    for (const often of [1, 2, 3, 4, 5, 6]) {
+      let draws = 0
+      deps = { ...deps, capabilities: { ...deps.capabilities, random: () => (Math.floor(draws++ / often) % 2 === 0 ? 0.25 : 0.75) } }
+      const { answers } = await accepted(form([{ ...name, label: 'Your name' }, roll], drawn))
+      expect(answers, `apart after ${String(often)}`).toMatchObject({ tried: 1, refused: 0 })
+    }
+  })
+
+  test('are told of by the whole of a code, which may have spaces in it', async () => {
+    // Cut at the second space, "day in the past" was "day in" in one version and whole in the other, so a day gone by was the change’s doing.
+    const day: FieldDef = { key: 'day', type: 'date', label: 'Day' }
+    const past: LogicRule = { target: 'day', kind: 'validate', cel: 'timestamp(day + "T00:00:00Z") >= today()', code: 'in the past' }
+    await answered(form([name, day], [past]), [{ day: '2026-12-02' }])
+    expect((await accepted(form([{ ...name, label: 'Your name' }, day], [past]))).answers).toMatchObject({ refused: 0, refusedEitherWay: 1 })
+    await publish(form([name, day]))
+    await answered(form([day, name]), [{ day: '2026-12-03' }])
+    expect((await accepted(form([name, { ...day, label: 'When' }], [past]))).answers?.because).toEqual([{ path: 'day', code: 'in the past', responses: 1 }])
+  })
+
   test('are left out where the version they were sent to is one the engine refuses today, and it is said that there are more', async () => {
     // Publishing over it is how that is mended, and the preview ended in an error before the button was there to press.
     await answered(form([name]), [{ name: 'Ada' }])
@@ -212,6 +240,8 @@ describe('the responses there are, sent to the form as it would be', () => {
     const some = await previewPublish(deps, { path: 'order', schema: form([{ ...name, required: true }]), responses: 5 })
     expect(some).toMatchObject({ answers: { tried: 0, more: true } })
     expect([read, turns]).toEqual([5, 5])
+    // For the audit log: they were read, though nothing could be said of them.
+    expect(some).toMatchObject({ responsesRead: 5 })
   })
 
   test('are tried for a second, with others having their turn after each, and then it says what it has', async () => {

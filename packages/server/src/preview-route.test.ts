@@ -78,6 +78,11 @@ describe('POST /forms/preview', () => {
     expect(JSON.stringify(entries)).not.toContain('044 123')
   })
 
+  test('and does not hand out how many it has read, which is the log’s', async () => {
+    const { preview } = await serve()
+    expect(Object.keys((await preview(contact({ required: true }))).json<object>()).sort()).toEqual(['answers', 'changes', 'schemaHash', 'version', 'warnings'])
+  })
+
   test('refuses what the publish would refuse, in its words', async () => {
     // Two switches over the same refusals would come to say two things of one document.
     const { server, headers, preview } = await serve()

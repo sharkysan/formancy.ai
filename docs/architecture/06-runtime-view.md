@@ -259,7 +259,7 @@ one of its two fields at most and each once. A published version is never
 modified. The same reads and decisions, up to the version number and the examples, are the preview's
 (`server-core/previewing.ts`, `POST /forms/preview`): `judgeDocument` and `standingOf` are asked by both, and only the publish goes
 on to write. The preview goes on to send the form's newest responses to the document in thought
-(`server-core/responses-sent-to.ts`), against the version each was sent to, for a second at the most, and other requests have their turn after each (`othersFirst`)
+(`server-core/responses-sent-to.ts`), against the version each was sent to, until a second is over, asked after each, and other requests have their turn then too (`othersFirst`)
 ([0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)).
 **The republish of the current version comes before the declaration
 check**, and that order is the point: an editor whose document already matches

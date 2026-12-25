@@ -212,10 +212,13 @@ export function usePublishing({
   const nextAside = useRef(0)
   /** The form as it is, to be had back: nothing where it is what is out, which cannot be lost. */
   const asItIs = (): SetAside[] => {
-    if (source === undefined || published?.document === undefined || document === undefined || document === published.document) return []
-    const [out, mine] = [JSON.parse(published.document), JSON.parse(source)] as [FormSchema, FormSchema]
+    if (source === undefined || source.trim() === '' || published?.document === undefined || document === published.document) return []
     nextAside.current += 1
-    return [{ id: nextAside.current, source, had: changesInWords(diffSchemas(out, mine), out, mine) }]
+    const aside = { id: nextAside.current, source }
+    // Half written in the JSON view it is no form to compare, and is somebody's work all the same.
+    if (problemsOf(source).length > 0) return [{ ...aside, had: [{ said: 'What you had in the JSON view, which is not a form yet.', matters: true }] }]
+    const [out, mine] = [JSON.parse(published.document), JSON.parse(source)] as [FormSchema, FormSchema]
+    return [{ ...aside, had: changesInWords(diffSchemas(out, mine), out, mine) }]
   }
   const goOnWithTheirs = (): void => {
     if (asked?.theirs === undefined) return
