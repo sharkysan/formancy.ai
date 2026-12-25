@@ -60,10 +60,15 @@ export function describeSignature(renderer: PageRenderer): void {
       const engine = await draw(schema)
 
       await settle(() => fireEvent.pointerDown(surface(), { clientX: 10, clientY: 10 }))
-      await settle(() => fireEvent.pointerMove(surface(), { clientX: 20, clientY: 15 }))
+      let drawn: number[][][] = []
+      await settle(() => {
+        fireEvent.pointerMove(surface(), { clientX: 20, clientY: 15 })
+        // Read before anything is waited for: a mark stored a moment later is not in the form of somebody who signs and
+        // presses Submit at once.
+        drawn = answer(engine).drawn as number[][][]
+      })
       await settle(() => fireEvent.pointerUp(surface()))
 
-      const drawn = answer(engine).drawn as number[][][]
       expect(drawn).toHaveLength(1)
       expect(drawn[0]?.length).toBeGreaterThan(1)
       // Whole numbers: a submission is bound to a canonical hash, and that hash
@@ -113,6 +118,12 @@ export function describeSignature(renderer: PageRenderer): void {
     test('the name is the answer, and it replaces the mark', async () => {
       const user = userEvent.setup()
       const engine = await draw(schema)
+      // A mark first, since there is nothing to replace without one: an answer with both is refused when it is sent, and
+      // the person has no way to see why.
+      await settle(() => fireEvent.pointerDown(surface(), { clientX: 1, clientY: 1 }))
+      await settle(() => fireEvent.pointerMove(surface(), { clientX: 2, clientY: 2 }))
+      await settle(() => fireEvent.pointerUp(surface()))
+      expect(answer(engine).drawn).toBeDefined()
 
       await user.type(screen.getByRole('textbox', { name: /type your name/i }), 'Mara')
 
@@ -388,8 +399,7 @@ export function describeSignature(renderer: PageRenderer): void {
    * the label points at it (0186). It carried nothing else of the field's, so the field's error was
    * not read with it, a required signature did not say so on it, and its name was *Type your name*
    * under a visible label *Sign here* that the name did not contain — WCAG 2.5.3, Label in Name,
-   * which no axe rule reports (hazard D4, 0212). The Angular renderer is held to the same in its
-   * signature tests.
+   * which no axe rule reports (hazard D4, 0212).
    */
   describe('the box a name is typed into', () => {
     test('is named after the field, the visible label first', async () => {

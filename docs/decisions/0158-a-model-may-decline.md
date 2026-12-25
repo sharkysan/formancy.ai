@@ -28,7 +28,7 @@
   (`dangerouslySetInnerHTML`, `[innerHTML]`), the reason's text is not found. With the
   problem list left beside it, the list is. Both `language.test` cases fail with no
   reason on screen. `apps/docs/src/workbench.test.ts` failed on `prompt-declined` until the
-  workbench dressed it. `apps/playground/src/demo-model.test.ts` failed with three dialogs
+  workbench dressed it. `apps/playground/src/demo-model.test.ts`, gone since with the dialog it tested, failed with three dialogs
   without the line that shows how to decline. `scripts/install-fixture/consume.ts`, under
   `pnpm test:e2e:install`, declines through the packed packages. Against the packages
   before this change it did not compile.

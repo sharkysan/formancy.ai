@@ -28,16 +28,20 @@ takes the same three is checked by the types where it does.
 
 **What is done is waited for.** Each case says what it does and `settle` waits until it is drawn, as each framework has its own time.
 
-**A case stays with a renderer where it is about that renderer**: a hook, a directive, change detection. And one that compares what is
-drawn as markup is no case of either: the elements are the renderer's, the names and roles are everybody's.
+**A case stays with a renderer where it is about that renderer**: a hook, a directive, change detection. A shared case finds
+what it looks at by its role and name, by the part a theme dresses or by the engine's id. It asks for an element by its tag only where
+the element is the point: that the plain box is a `textarea`, that bold is `strong` and nothing more.
+
+**A case that says an answer is stored reads it before it waits**, in one case for each control that stores in a way of its own. What is
+read after `settle` may have been stored a task later, and somebody who types and presses Submit at once would send the form without it.
 
 ## Consequences
 
 **Eleven files are gone**, and with them the chance to look at one renderer's cases alone. A case that fails for one says which by the
 package it ran in.
 
-**A renderer is held to more than it was written for.** Angular was held to a file's row that moves while it is sent, and React to a style
-that is not written as an attribute. Both passed.
+**A renderer is held to more than it was written for.** Angular was held to a thumbnail that is never loaded from a URL and to a tap that
+is no stroke, and React to a style that is not written as an attribute. Both passed.
 
 **The package has vitest in it**, which `@formancy/conformance` avoids so that anybody can run it. It is not published.
 

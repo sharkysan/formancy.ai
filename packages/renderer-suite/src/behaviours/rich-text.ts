@@ -209,7 +209,9 @@ export function describeRichText(renderer: PageRenderer): void {
       await write(user, '**urgent**')
 
       expect(await screen.findByText('urgent')).toBeTruthy()
-      expect(screen.getByText('urgent').closest('strong')).not.toBeNull()
+      // Bold and nothing more: emphasis besides, which nobody asked for, is read out and printed as well.
+      expect(Array.from(document.querySelectorAll('strong, em'), ({ tagName }) => tagName)).toEqual(['STRONG'])
+      expect(document.querySelector('strong')?.textContent).toBe('urgent')
     })
 
     test('a script tag somebody types is text, and stays text', async () => {
@@ -309,7 +311,11 @@ export function describeRichText(renderer: PageRenderer): void {
 
     test('the engine’s ids and describedby reach the editing surface', async () => {
       const spy = fresh()
-      const engine = await mountForm(spyFactory(spy))
+      const described: FormSchema = {
+        ...SCHEMA,
+        model: { fields: [{ key: 'notes', type: 'richtext', label: 'Notes', description: 'What the next shift has to know.' }] },
+      }
+      const engine = await draw(described, { richTextEditor: spyFactory(spy) })
       const snapshot = engine.getFieldSnapshot(['notes'])
       const mount = spy.mounts[0]!
 
@@ -320,6 +326,9 @@ export function describeRichText(renderer: PageRenderer): void {
       // `aria-labelledby` and not a `<label for>`: the surface is a div, and
       // `for` does not reach one.
       expect(mount.attributes['aria-labelledby']).toBeTruthy()
+      // And what describes the field, or its help and its error are read out for every control but this one.
+      expect(snapshot.props.control['aria-describedby']).toBeTruthy()
+      expect(mount.attributes['aria-describedby']).toBe(snapshot.props.control['aria-describedby'])
     })
 
     test('names the editing surface so a theme can style it', async () => {
@@ -354,11 +363,15 @@ export function describeRichText(renderer: PageRenderer): void {
       const spy = fresh()
       const engine = await mountForm(spyFactory(spy))
 
+      let stored: unknown
       await settle(() => {
         typeInto(spy, spy.mounts[0]!, '*edited*')
+        // Read before anything is waited for: what is stored a moment later is not in the form of somebody who presses
+        // Submit at once.
+        stored = engine.getFieldSnapshot(['notes']).value
       })
 
-      expect(engine.getFieldSnapshot(['notes']).value).toBe('*edited*')
+      expect(stored).toBe('*edited*')
     })
 
     test('a value changed elsewhere is pushed in', async () => {

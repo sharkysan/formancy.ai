@@ -18,17 +18,17 @@ export function reactRenderer(): PageRenderer {
     clear: cleanup,
     draw: ({ engine, layout, onSubmit, uploader, scanner, richTextEditor }) =>
       settle(() => {
-        render(
-          <UploaderProvider value={uploader}>
-            <ScannerProvider value={scanner}>
-              <RichTextEditorProvider value={richTextEditor}>
-                <FormancyProvider engine={engine}>
-                  <FormancyForm onSubmit={onSubmit} {...(layout === undefined ? {} : { layout })} />
-                </FormancyProvider>
-              </RichTextEditorProvider>
-            </ScannerProvider>
-          </UploaderProvider>,
+        let page = (
+          <FormancyProvider engine={engine}>
+            <FormancyForm onSubmit={onSubmit} {...(layout === undefined ? {} : { layout })} />
+          </FormancyProvider>
         )
+        // Round the form only where the host supplies the service, as a host has it: with an empty provider always there,
+        // nothing would show that a control asks for one that most forms are drawn without.
+        if (richTextEditor !== undefined) page = <RichTextEditorProvider value={richTextEditor}>{page}</RichTextEditorProvider>
+        if (scanner !== undefined) page = <ScannerProvider value={scanner}>{page}</ScannerProvider>
+        if (uploader !== undefined) page = <UploaderProvider value={uploader}>{page}</UploaderProvider>
+        render(page)
       }),
   }
 }

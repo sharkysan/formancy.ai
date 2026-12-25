@@ -233,6 +233,8 @@ export function describeRowGrid(renderer: PageRenderer): void {
       const text = remove.querySelector('[data-formancy-part="row-action-text"]')
       expect(text?.textContent?.trim()).toBe('Remove item 1 of 2')
 
+      // The first row has nowhere up to go.
+      expect(screen.queryByRole('button', { name: 'Move Items 1 of 2 up' })).toBeNull()
       expect(screen.getByRole('button', { name: 'Move Items 1 of 2 down' }).getAttribute('data-formancy-part')).toBe('row-down')
       expect(screen.getByRole('button', { name: 'Move Items 2 of 2 up' }).getAttribute('data-formancy-part')).toBe('row-up')
     })

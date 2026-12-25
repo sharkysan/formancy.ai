@@ -2084,9 +2084,10 @@ is, and to none if the row was removed. A cancelled upload is not recorded even 
 uploader completes it, and its bytes are left to the collector
 ([0055](../decisions/0055-files-are-claimed.md),
 [0130](../decisions/0130-each-file-is-its-own-upload.md)). Held by
-`packages/core/src/uploads.test.ts` and by a case in each renderer's `file-upload.test`
-that moves the row mid-upload and asserts where the file landed, observed failing in the
-React binding before the change.
+`packages/core/src/uploads.test.ts` and by a case in
+`packages/renderer-suite/src/behaviours/files.ts`, run against each renderer, that moves the
+row mid-upload and asserts where the file landed, observed failing in the React binding
+before the change.
 
 *Residual:* an upload whose row was removed runs to its end; its result is dropped and its
 bytes collected, but the transfer is not stopped. And an uploader that ignores the cancel

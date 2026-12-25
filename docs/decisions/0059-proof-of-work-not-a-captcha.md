@@ -4,7 +4,7 @@
   [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md)
 - **Date:** 2026-09-25
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/server-core/src/challenge.test.ts` (14 cases: the
+- **Verified by:** `packages/challenge/src/challenge.test.ts` (14 cases: the
   happy path once, and then every way past it — a forged challenge, a stale
   one, the wrong number, a solution signed with another key, and malformed
   rubbish), plus `the proof-of-work challenge` in
