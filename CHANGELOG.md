@@ -17,7 +17,13 @@ later.
 - **Fixed: in Angular a date or a time keeps the rest when one part of it is taken out.** The whole box was emptied.
 - **Fixed: in Angular a control says that its answer is being checked.** A `check` rule that is out was said by no control,
   in the default ones nor in Material's, so one looked finished to a screen reader that was not. Material's checkbox
-  still says nothing: it hands no such thing on to the box inside it. In React the tag picker did not say it.
+  still says nothing: it hands no such thing on to the box inside it. In React the tag picker did not say it. A group of
+  radios or ticks says nothing of it on purpose, since a busy one may not be read out; React's rating said it, and no
+  longer does.
+- **Fixed: a field stops saying that it is being checked once its check is over.** Where a second answer was checked while the
+  first was still out, or two fields were checked at once, `checking` could stay `true` until the answer changed again, and the
+  control said `aria-busy` with it. `settle()` was not affected. In every release since `0.3.0`, in both renderers and in the
+  snapshot a host reads.
 - **Fixed: in Angular a file field's picker says that it is required, and that it was refused.** Both stood beside it only.
 - **Fixed: in Angular formatted text is shown with the spaces somebody wrote, and no others.** Each run of it stood between
   two: `1**0** mg` was read as "1 0 mg", and a word that is bold in the middle was three. In every release since `0.2.0`, in

@@ -809,7 +809,15 @@ answer, from `0.3.0` on, no control carries `aria-busy`, in the default ones and
 field carries neither `aria-required` nor `aria-invalid`; the error beside it describes it all the same. Nothing is stored
 otherwise for it: somebody who hears the page is not told what a stylesheet can show others. In React's
 renderer the tag picker alone does not say a check. Read from the code of each release, and run in the packages' own tests on
-2026-12-25. Fixed in the release after `0.17.0`, but for Material's checkbox. Hazard D4.
+2026-12-25. Fixed in the release after `0.17.0`, but for Material's checkbox and an editor a host supplies for `richtext`. A group of
+radios or ticks says nothing of its check, on purpose. Hazard D4.
+
+**From `0.3.0` to `0.17.0` a field can go on saying that it is being checked after the check is over.** It happens where the answer
+about the value it holds comes before the answer about an older one, or while another field's check is still out. `checking` on the
+field's snapshot stays `true` until its answer changes again, and React's controls carry `aria-busy` with it. A host that keeps
+its own button back while a field is `checking` keeps it back for good; one that waits for `settle()` is not affected, nor are the
+errors. Run in the engine's own tests on 2026-12-25, and read in the code of every release from `0.3.0`. Fixed in the
+release after `0.17.0`. Hazard D4.
 
 **In the admin of `0.17.0`'s image a form that does not load opens as a new one, and publishing that replaces the form.**
 It happens after a fault of the server's, a lost connection or a "not found" from a proxy in front of it. The page says

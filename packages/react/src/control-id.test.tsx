@@ -256,6 +256,15 @@ const SINGLE = DRAWN.filter(
   ({ field: { type, widget } }) => ANSWER[type] !== undefined && (type !== 'selectboxes' || widget === 'tagpicker') && widget !== 'rating',
 )
 
+/** Those drawn as a group round several controls, with an answer for a check to be asked about. */
+const GROUPS = DRAWN.flatMap((drawn) => {
+  const { type, widget } = drawn.field
+  if (type === 'number' && widget === 'rating') return [{ ...drawn, answer: 1 }]
+  if (type === 'radio') return [{ ...drawn, answer: 'yes' }]
+  if (type === 'ranking' || (type === 'selectboxes' && widget !== 'tagpicker')) return [{ ...drawn, answer: ['yes'] as unknown }]
+  return type === 'matrix' ? [{ ...drawn, answer: { yes: 'yes' } }] : []
+})
+
 describe('every field drawn with a control', () => {
   test.each(DRAWN)('$name has one element with its control id, and focus moved by it lands in the field', ({ field }) => {
     // The three fields above were missed because each group that carried the id carried it
@@ -350,6 +359,31 @@ describe('every field drawn with a control', () => {
 
     act(() => void engine.setValue(['f'], ANSWER[field.type]))
     expect(says()).toEqual({ 'aria-required': 'true', 'aria-busy': 'true' })
+  })
+
+  test.each(GROUPS)('$name says nothing of a check that is under way, being a group', ({ field, answer }) => {
+    // A group that is busy may not be read out at all until it is not, and a check can take as long as a network does:
+    // somebody would come to a question that is not there. The rating alone was marked, its group carrying what the
+    // engine composes for a control.
+    const engine = createFormEngine({
+      schema: {
+        specVersion: '5',
+        id: 'one',
+        title: 'One',
+        model: { fields: [field] },
+        logic: { rules: [{ target: 'f', kind: 'check', check: 'known', runsOn: 'both' }] },
+      } as unknown as FormSchema,
+      checks: { known: () => new Promise<undefined>(() => undefined) },
+    })
+    render(
+      <FormancyProvider engine={engine}>
+        <FormancyForm />
+      </FormancyProvider>,
+    )
+    act(() => void engine.setValue(['f'], answer))
+
+    expect(engine.getFieldSnapshot(['f']).checking).toBe(true)
+    expect(document.querySelectorAll('[aria-busy]')).toHaveLength(0)
   })
 
   test.each(DRAWN)('$name, required, described and sent empty, names no id that is not drawn', async ({ field }) => {

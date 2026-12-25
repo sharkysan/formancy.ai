@@ -3573,8 +3573,16 @@ that it was refused, from `0.2.0` on; both were drawn beside it, and the error d
 check either. Held by *says all that the engine composed for its control: required, refused, and being checked* in each renderer's
 `control-id.test`, over every type and widget drawn as one control, which failed on sixteen of Angular's and one of React's, and
 by *a … whose answer is being checked says that it is busy* in Material's `controls.test.ts`. Left: Material's checkbox takes no
-`aria-busy` for the box inside it, and a group of radios or ticks says nothing of its check, since a group that is busy may not be
-read out at all until it is not.
+`aria-busy` for the box inside it, and an editor a host supplies for `richtext` is told nothing of a check. A group of radios or
+ticks says nothing of its check on purpose, since a group that is busy may not be read out at all until it is not; the rating,
+which React marked, no longer is, held by *says nothing of a check that is under way, being a group* in each `control-id.test`.
+
+*And what a control says of a check ends with the check.* From `0.3.0` to `0.17.0` a field went on being `checking` where the
+answer about the value it holds came before an older one, or while another field was still being checked: the engine cleared the
+mark only when nothing in the whole form was out. It stood until the answer changed again, and a screen reader that leaves out
+what is busy left out a field with an answer in it. With two checks on one field, the first of them not supplied by the host,
+the mark was gone while the second was still out. The verdicts, the errors and `settle()` were right throughout. Counted for each
+field now, and held by three cases in `packages/core/src/checks.test.ts`.
 
 ### D4a. A form is laid out differently by the two renderers, and nothing reports it
 
