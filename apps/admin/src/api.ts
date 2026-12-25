@@ -210,13 +210,16 @@ export function publishProblem(result: Exclude<PublishResult, { ok: true }>): st
  * has been overtaken rather than quietly overwriting somebody — and it is
  * optional on the route precisely so that a script or an agent, which composed a
  * document rather than opening one, has nothing to declare.
+ *
+ * With none, the form is being begun, and that is declared as well: another may have come to its
+ * address since, and this one would have become its next version without a word (0298).
  */
 export async function publish(path: string, schema: unknown, basedOn?: string): Promise<PublishResult> {
   const response = await authed(`${BASE}/forms`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      ...(basedOn === undefined ? {} : { 'x-formancy-schema-hash': basedOn }),
+      'x-formancy-schema-hash': basedOn ?? 'none',
     },
     body: JSON.stringify({ path, schema }),
   })

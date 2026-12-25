@@ -78,6 +78,9 @@ export function BuildPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the session is opened on mount only; a keystroke in source must not throw the undo stack away
   }, [])
 
+  // Neither opened nor refused yet: every form was called one that cannot be opened, for as long as it took.
+  if (session === null && openError === null) return null
+
   if (session === null) {
     return (
       <div className="wb-pane wb-notice">

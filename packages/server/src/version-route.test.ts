@@ -66,3 +66,21 @@ describe('a version’s document over HTTP', () => {
     expect((await server.inject({ method: 'GET', url: '/f/contact/versions/1' })).statusCode).toBe(401)
   })
 })
+
+// The header has no way to say nothing but to be left out, which says that the client does not care. Whoever begins
+// a form does, and says `none` (0298).
+test('a publish that says there is none begins a form, and replaces no other', async () => {
+  const { server, admin } = await serve()
+  const begun = (path: string) =>
+    server.inject({
+      method: 'POST',
+      url: '/forms',
+      headers: { authorization: `Bearer ${admin}`, 'x-formancy-schema-hash': 'none' },
+      payload: { path, schema: contact('Contact, begun') },
+    })
+
+  expect((await begun('parking')).json()).toMatchObject({ version: 1 })
+  const refused = await begun('contact')
+  expect(refused.statusCode).toBe(409)
+  expect(refused.json()).toMatchObject({ error: 'FORM_VERSION_CHANGED', current: { version: 2, schema: { title: 'Contact, second' } } })
+})

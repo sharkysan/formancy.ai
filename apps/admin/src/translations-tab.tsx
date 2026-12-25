@@ -29,7 +29,7 @@ export function TranslationsTab({
   onChange: (next: string) => void
   /** The server's model, when it has one: the same ask Build's prompt pane uses (0165). */
   model?: ServerModel | undefined
-}): ReactElement {
+}): ReactElement | null {
   const [session, setSession] = useState<BuilderSession | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
 
@@ -45,6 +45,9 @@ export function TranslationsTab({
     // source would throw the undo stack away each time this pane edits it.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the session is opened on mount only; a keystroke in source must not throw the undo stack away
   }, [])
+
+  // Neither opened nor refused yet.
+  if (session === null && openError === null) return null
 
   if (session === null) {
     return (

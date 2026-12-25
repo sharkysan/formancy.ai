@@ -1,4 +1,3 @@
-import { CURRENT_SPEC_VERSION } from '@formancy/spec'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
@@ -190,16 +189,11 @@ describe('opening a form', () => {
     expect(await screen.findByText('Version 2')).toBeTruthy()
   })
 
-  test('a path the server has never heard of opens a template, not an error', async () => {
-    const stub: Stub = { calls: [], formMissing: true }
-    const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'JSON' }))
-
-    const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
-    expect(editor.value).toContain('"specVersion"')
-    // Typing a new path on the left is how a form is created here, so a 404 is
-    // the normal case rather than a failure.
-    expect(screen.getByText('Not published yet')).toBeTruthy()
+  // The list may be a while old. What is gone was opened as a new form, by the path of the old one.
+  test('one that is no longer there says so', async () => {
+    await openForm({ calls: [], formMissing: true })
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', expect.stringMatching(/no form at this address any more/))
+    expect(screen.queryByText('Not published yet')).toBeNull()
   })
 
   // It opened the template, "Not published yet", over a form that people were filling in. Publishing that
@@ -217,23 +211,6 @@ describe('opening a form', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Version 2')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
-  })
-
-  test('a new form starts at the spec version this build speaks', async () => {
-    const stub: Stub = { calls: [], formMissing: true }
-    const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'JSON' }))
-
-    // Not cosmetic, and it was wrong: a version 1 document may not hold a
-    // version 2 construct, so a form started at version 1 cannot be given
-    // tick boxes, a file field or formatted text. The builder refuses them
-    // by name — correct, and a dead end nobody asked to be in.
-    // Against the constant, not a literal: this is about a new form starting at
-    // the version this build speaks, and a literal has to be edited every time a
-    // version is added — which is the shape that teaches people to edit a test
-    // without reading it.
-    const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
-    expect(JSON.parse(editor.value)).toMatchObject({ specVersion: CURRENT_SPEC_VERSION })
   })
 })
 

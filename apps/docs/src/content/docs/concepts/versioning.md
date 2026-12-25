@@ -80,6 +80,11 @@ the current version first to satisfy a rule about editors. Send it when you
 opened a version and want to be told you have been overtaken; omit it and the
 publish is last-write-wins, as a deploy should be.
 
+A form you are **beginning** has no version to name. Say `x-formancy-schema-hash: none`, and
+the publish is refused in the same way if somebody has published another form at that path
+meanwhile, where it would have become the next version of theirs. The admin says one or the
+other at every publish.
+
 Two answers it will not give. Republishing a document **identical** to what is
 current is a no-op and returns that version, declared or not — there is nothing
 to merge with somebody who wrote exactly what you were going to write, and a

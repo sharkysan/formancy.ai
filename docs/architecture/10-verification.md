@@ -258,7 +258,8 @@ errors, visibility, recalculated values and removed answers. This covers the sta
 examples rather than proving all possible paths or domain suitability.
 
 The site and playground suites exercise discovery, translated previews and editor
-links. `scripts/template-browser-test.mjs`, called by `pnpm test:browser`, checks the
+links. The admin's (`apps/admin/src/new-form.test.tsx`) makes a form of every template in every
+language and validates it, and `scripts/admin-browser-test.mjs` begins and publishes one. `scripts/template-browser-test.mjs`, called by `pnpm test:browser`, checks the
 built `/templates/` page on phone and desktop widths, modal focus restoration, real
 JSON downloads and navigation into the selected template and locale. The composed
 build refuses a missing gallery HTML file or a sitemap that omits the page.

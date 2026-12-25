@@ -7,6 +7,7 @@
       "DOM.Iterable"
     ],
     "jsx": "react-jsx",
+    "resolveJsonModule": true,
     "noEmit": true,
     "module": "preserve",
     "moduleResolution": "bundler",

@@ -1,5 +1,5 @@
 {
-  "specVersion": "2",
+  "specVersion": "5",
   "id": "hr-leave-request",
   "title": "Leave request",
   "model": {
@@ -98,7 +98,10 @@
         "target": "endDate",
         "kind": "validate",
         "cel": "startDate == null || endDate == null || endDate >= startDate",
-        "code": "date_order"
+        "code": "date_order",
+        "message": {
+          "$t": "error.date_order"
+        }
       },
       {
         "target": "otherReason",
@@ -174,7 +177,8 @@
         "startDate": "First day",
         "endDate": "Last day",
         "otherReason": "Brief reason; no medical details",
-        "handover": "Handover arrangements (optional)"
+        "handover": "Handover arrangements (optional)",
+        "error.date_order": "The last day cannot be before the first."
       },
       "de": {
         "intro": "Beantragen Sie eine Abwesenheit; die Genehmigung erfolgt separat.",
@@ -188,7 +192,8 @@
         "startDate": "Erster Tag",
         "endDate": "Letzter Tag",
         "otherReason": "Kurze Begründung; keine medizinischen Angaben",
-        "handover": "Übergabe (optional)"
+        "handover": "Übergabe (optional)",
+        "error.date_order": "Der letzte Tag kann nicht vor dem ersten liegen."
       },
       "fr": {
         "intro": "Demandez une absence sur une période ; l’approbation est traitée séparément.",
@@ -202,7 +207,8 @@
         "startDate": "Premier jour",
         "endDate": "Dernier jour",
         "otherReason": "Motif bref ; aucune information médicale",
-        "handover": "Organisation du relais (facultatif)"
+        "handover": "Organisation du relais (facultatif)",
+        "error.date_order": "Le dernier jour ne peut pas précéder le premier."
       }
     }
   }

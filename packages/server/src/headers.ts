@@ -8,6 +8,9 @@
  */
 export const SCHEMA_HASH_HEADER = 'x-formancy-schema-hash'
 
+/** What that header says on a publish that begins a form: there was no version to open, and there must be none (0298). */
+export const NO_VERSION = 'none'
+
 /** A solved proof-of-work challenge, as base64 JSON: the shape an ALTCHA client already produces. */
 export const CHALLENGE_HEADER = 'x-formancy-challenge'
 

@@ -236,7 +236,7 @@
         "fr"
       ],
       "adaptBeforeUse": [
-        "The rating is a categorical 1–5 radio scale for compatibility with spec 2.",
+        "The rating is five choices to pick from, 1 to 5. Change it if you want another scale.",
         "No claim of anonymity is made; hosting and response metadata determine that."
       ]
     },
@@ -446,8 +446,7 @@
       ],
       "adaptBeforeUse": [
         "Review the identity and contact fields against the practice’s registration process.",
-        "A stated relationship does not establish legal authority to act for the patient.",
-        "today() must use the same captured date for client and server validation."
+        "A stated relationship does not establish legal authority to act for the patient."
       ]
     },
     {
