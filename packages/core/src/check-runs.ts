@@ -151,10 +151,11 @@ export function withGroups(wire: string): string[] {
  * By a list of what is still to be looked at, and not by calling itself: an answer comes as deep as whoever sent it liked.
  */
 function isNothing(answer: unknown): boolean {
-  const parts = [answer]
-  for (const part of parts) {
+  const parts = [{ part: answer, isRow: false }]
+  for (const { part, isRow } of parts) {
     if (part !== null && typeof part === 'object') {
-      for (const [key, inner] of Object.entries(part)) if (key !== ROW_ID) parts.push(inner)
+      // The engine's in a row, and in a table of choices the name of a line like any other.
+      for (const [key, inner] of Object.entries(part)) if (!isRow || key !== ROW_ID) parts.push({ part: inner, isRow: Array.isArray(part) })
     } else if (part !== undefined && part !== null && part !== '') return false
   }
   return true

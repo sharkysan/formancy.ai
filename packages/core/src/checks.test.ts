@@ -542,6 +542,26 @@ describe('a check of a group', () => {
     }
   })
 
+  test('is asked about an answer that goes by the name of a row’s id, where it is none', async () => {
+    // A table of choices may have a row of that name. Taken for the id the engine gives a row, its answer was nobody's, and stored unasked.
+    for (const target of ['grid', 'about']) {
+      const asked: unknown[] = []
+      const grid = { key: 'grid', type: 'matrix' as const, label: 'Grid', rows: [{ value: '_id', label: 'Id' }], options: [{ value: 'a', label: 'A' }] }
+      const engine = createFormEngine({
+        schema: {
+          ...schema,
+          specVersion: '7',
+          model: { fields: target === 'grid' ? [grid] : [{ key: 'about', type: 'group', label: 'About', fields: [grid] }] },
+          logic: { rules: [{ target, kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] },
+        },
+        checks: { known: ({ value }) => void asked.push(value) },
+        initialValue: target === 'grid' ? { grid: { _id: 'a' } } : { about: { grid: { _id: 'a' } } },
+      })
+      await engine.settle()
+      expect(asked).toHaveLength(1)
+    }
+  })
+
   test('is asked in each row', async () => {
     const { engine, asked } = address({ initialValue: { people: [{ address: { zip: '8000' } }, { address: { zip: '0000' } }] } }, true)
     await engine.settle()
