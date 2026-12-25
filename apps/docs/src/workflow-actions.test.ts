@@ -323,11 +323,14 @@ describe('a checkout in a job whose token can write', () => {
  * step sends to the registry. So what is built, tested and listed is built, tested and listed by jobs that can do nothing with it, and handed
  * over by its digest ([0309](../../../docs/decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)).
  */
-const commandsOf = (step: YAMLMap): string[] =>
-  String(step.get('run') ?? '')
+const commandsOf = (step: YAMLMap): string[] => {
+  const run = step.get('run')
+  if (typeof run !== 'string') return []
+  return run
     .replace(/\\\n\s*/g, ' ')
     .split('\n')
     .filter((line) => !/^\s*#/.test(line))
+}
 /* pnpm but for `pnpm publish` of a file, npx, and npm where it installs or runs anything but the pnpm this repository names. */
 const OF_A_DEPENDENCY =
   /\bpnpm\s+(?=[\w-])(?!publish\b|--version\b)|\b(?:npx|pnpx|corepack|yarn|bunx?)\s|\bnpm\s+(?:ci|exec|x|run|test|start)\b|\bnpm\s+(?:install|i|add)\b(?!.*packageManager)/
