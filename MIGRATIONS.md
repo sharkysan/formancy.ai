@@ -523,6 +523,31 @@ name as its fourth argument ([0310](docs/decisions/0310-a-challenge-is-signed-wh
 `validateSchema` refuses a form that is nested deeper, counting each list and each object, with the code `document.tooDeep`. That is more than 48
 groups inside one another. If you caught a `RangeError` there, you need not any more. What is published stays published
 ([0311](docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
+## A list holds at most 1000 rows, a rule writes its pattern out, and rules share a budget (after 0.17.0)
+
+**A list without `maxItems` holds 1000 rows**, where it held any number. `maxItems` cannot say more. A response with a longer list is refused with
+`maxItems` at the list, in a browser and on the server. What is stored stays as it is. If one of your forms takes more, take them as a file
+([0313](docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md)).
+
+**`matches()` takes a pattern in quotes.** `code.matches("^[A-Z]{2}$")` is as it was. `code.matches(other)`, or a pattern joined from two
+texts, does not compile any more: the engine refuses the form, with the code `pattern_not_literal`. A version that is published with such a rule
+is refused as well when it is opened. Write the pattern out and publish the form again, or use `contains()` if you look for one answer in
+another. The pattern is analysed at publish, so one that can be made to backtrack is refused there with `unsafe_pattern`, as in a field. So is
+one the analysis cannot read, in either: `(?i:[a-z]+)` is, `[A-Za-z]+` is not
+([0312](docs/decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)).
+
+**A time zone is written in the rule as well**: `at.getHours("Europe/Zurich")` is as it was, `at.getHours(zone)` is refused with
+`time_zone_not_literal`. And `duration()` takes 32 characters at most, room for a number of each unit
+([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
+
+**All rules of a form have a million steps together, each time they are worked out.** Look for a rule for a row that looks through its own list,
+"no two rows may be the same": from some three hundred rows on it has too much to look at, and three such rules from 175. Set `maxItems` on such a
+list ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
+
+**There is one more error code, `too_much`.** A `required`, `computed`, `visible`, `validate` or `skip` rule that spends its budget, or reads a text of more than 16,384
+characters, refuses the answer it is about. The renderers have the sentence, in English, German and French. If you word the codes yourself, add
+it. If a rule reads a field for long texts, a `maxLength` of 16,384 or less on the field says so while it is written
+([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
 
 ## A check decides whether a form is sent (after 0.17.0)
 

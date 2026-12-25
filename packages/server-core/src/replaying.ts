@@ -2,6 +2,7 @@ import { createFormEngine, prepareForm } from '@formancy/core'
 import type { Check, FormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
 import type { ServerDeps } from './deps.js'
+import { overlongLists } from './list-lengths.js'
 
 /**
  * How many answers of one response the deployment is asked about, unless it says otherwise.
@@ -32,6 +33,9 @@ export async function replay(
   data: unknown,
   roles: readonly string[] | undefined,
 ): Promise<Replayed> {
+  const overlong = overlongLists(schema, data)
+  if (overlong !== undefined) return { ok: false, kind: 'invalid', errors: overlong }
+
   const prepared = prepareForm(schema)
   // Drawn once for both judgings. A rule that reads the clock or a number of its own would else work out one answer as they are counted
   // and another as they are asked about.

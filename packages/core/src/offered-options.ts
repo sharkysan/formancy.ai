@@ -1,6 +1,6 @@
 import { sameList } from './same-list.js'
 import { evaluate } from '@formancy/expressions'
-import type { Capabilities } from '@formancy/expressions'
+import type { EvaluateOptions } from '@formancy/expressions'
 import type { CompiledRule } from './prepared-form.js'
 import type { FieldSnapshot } from './snapshot.js'
 
@@ -10,7 +10,7 @@ const NONE: readonly string[] = Object.freeze([])
 /** The options the `offered` rules withdraw, pass by pass. */
 export interface OfferedOptions {
   /** Evaluates every offered rule against this pass's values, and answers the targets whose withdrawn options changed. */
-  apply(bag: Readonly<Record<string, unknown>>, capabilities: Capabilities): string[]
+  apply(bag: Readonly<Record<string, unknown>>, pass: EvaluateOptions): string[]
   /** The option values withdrawn from the field at `wire` now. */
   withdrawn(wire: string): readonly string[]
 }
@@ -39,10 +39,10 @@ export function createOfferedOptions(rules: readonly CompiledRule[]): OfferedOpt
   let current = new Map<string, readonly string[]>()
 
   return {
-    apply(bag, capabilities) {
+    apply(bag, pass) {
       const next = new Map<string, string[]>()
       for (const { rule, program } of offered) {
-        const outcome = evaluate(program, bag, { capabilities })
+        const outcome = evaluate(program, bag, pass)
         if (outcome.ok && outcome.value === false) next.set(rule.target, [...(next.get(rule.target) ?? []), rule.option!])
       }
       const was = current

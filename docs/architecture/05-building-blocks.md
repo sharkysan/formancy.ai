@@ -162,6 +162,7 @@ comprehension would capture.
 | `error-codes.ts` | Types only: `BuiltInErrorCode`, every code the engine reports of its own accord, which the validators and the engine are typed against, and `ValidationReport` beside it. Nothing in the bundle ([0162](../decisions/0162-an-example-is-drafted-from-what-the-author-said.md)) |
 | `interaction.ts` | Touched state, which decides when a message is shown |
 | `wizard.ts` | Page navigation and per-page validation semantics |
+| `rule-runs.ts` | Where a rule runs, once for the form or once for each row, what it is handed there, and which rules had too much to look at ([0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)). The engine says when, and does with what comes of it what each kind asks for |
 | `rows.ts` | A repeater's rows: their identity ([0041](../decisions/0041-repeater-row-identity.md)), the seeding to `minItems`, each new row with its fields' defaults (0197), `addRow`, `removeRow` and `moveRow` refused past the bounds with `canAdd` and `canRemove` saying so first — and doing nothing to a computed list (0218) or to any list of a form opened read-only ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)), whose rows are held as given — `repeaterViolations`, what is wrong with the rows as a whole ([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)), and `pruneStale`, which drops a row rule's hidden, required or disabled state for a row that no longer exists |
 | `strip.ts` | `clearOnHide` pruning, applied identically on client and server |
 | `summary.ts` | `summariseAnswers`, **a third entry, `@formancy/core/summary`**, which no renderer imports: a set of submissions read together against one version's document — how many answered each question, how many chose each option, a number's range and mean — which the admin draws under "Together", beside its responses one by one ([0206](../decisions/0206-a-forms-responses-are-summarised-by-question.md)) |
@@ -248,6 +249,8 @@ caught.
 `core` also publishes `runScenarios`, from `@formancy/core/authoring` beside `expressionProblems`,
 `unknownReferences`, `misshapenTemporalLiterals` and `crossWidthComparisons` — the rules a publish refuses for comparing a
 time or an instant across widths ([0238](../decisions/0238-a-time-or-an-instant-declares-its-precision.md)) — and
+`rulePatterns`, in `rule-patterns.ts`, the regular expressions its rules match with, which a publish analyses
+([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)),
 `callVersionErrors`, in `call-versions.ts`, the validator's version errors for what a rule calls,
 which `@formancy/spec` cannot read: a call that does not compile alone for the document's version,
 handed the types the checker gave its arguments, as the engine compiles each rule for that version
@@ -755,7 +758,9 @@ that what each is signed over can be read together and one cannot stand in for t
 The replay itself is `server-core/replaying.ts`: once with every check taken as passed, which is what
 the document says by itself, and once more with the deployment's, for a response that is fine by the
 document and asks about no more answers than `checksPerResponse`
-([0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). `server/deployment-checks.ts` is
+([0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). A response with a list longer than any
+list holds is refused before either, in `server-core/list-lengths.ts`
+([0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). `server/deployment-checks.ts` is
 what the server puts round those checks: the bound each is waited for and the line in the log for one
 that throws or stalls, with the faults of one that is missing or would be asked too often.
 `server-core/response-summaries.ts` holds `summariseResponses`, a form's responses counted by

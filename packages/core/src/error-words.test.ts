@@ -24,6 +24,7 @@ const EVERY_CODE: Record<BuiltInErrorCode, FieldDef> = {
   required: text,
   invalid: text,
   check_unavailable: text,
+  too_much: text,
   type: text,
   option: { key: 'c', type: 'select' },
   duplicate: { key: 'r', type: 'ranking' },
@@ -107,6 +108,8 @@ describe('an error is said, not coded', () => {
   test('a list says what it is a list of', () => {
     expect(errorSentence(english, { key: 'f', type: 'file', minItems: 2 }, 'minItems')).toBe('Attach at least 2 files.')
     expect(errorSentence(english, { key: 'r', type: 'repeater', maxItems: 3 }, 'maxItems')).toBe('Add at most 3 rows.')
+    // One without a maxItems of its own holds as many as one can say, and the sentence has to say how many that is.
+    expect(errorSentence(english, { key: 'r', type: 'repeater' }, 'maxItems')).toBe('Add at most 1000 rows.')
   })
 
   // A required tick box is a consent gate: "needs an answer" is wrong when unticked IS an

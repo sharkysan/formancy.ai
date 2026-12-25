@@ -85,7 +85,7 @@ describe('a form opened read-only', () => {
   // because a replay that quietly kept them would look like one that worked.
   test('refuses to be built for the server', () => {
     expect(() => open(order, { readOnly: true, mode: 'server' })).toThrow(
-      'A form opened read-only cannot run on the server: a replay must clear what a hiding clears',
+      'A form opened read-only cannot run on the server',
     )
   })
 

@@ -1,6 +1,6 @@
 import type { FieldDef } from '@formancy/spec'
 import { evaluate } from '@formancy/expressions'
-import type { Capabilities, Program } from '@formancy/expressions'
+import type { EvaluateOptions, Program } from '@formancy/expressions'
 import { formatPath, withinAny } from './path.js'
 import type { Path } from './path.js'
 import { stripPaths } from './strip.js'
@@ -31,7 +31,7 @@ export interface Skips {
   /** Whether the document has a skip rule at all. */
   readonly any: boolean
   /** Decide every page again from the answers; the wires of the fields, groups and lists on the pages that changed. */
-  apply(bag: Record<string, unknown>, capabilities: Capabilities): string[]
+  apply(bag: Record<string, unknown>, pass: EvaluateOptions): string[]
   isSkipped(index: number): boolean
   /** On a page walked past: hidden, whatever a rule of its own says. */
   hides(path: Path): boolean
@@ -62,11 +62,11 @@ export function createSkips(
   return {
     any: compiled.length > 0,
 
-    apply(bag, capabilities) {
+    apply(bag, pass) {
       const changed: string[] = []
       for (const entry of compiled) {
         if (entry.index === -1) continue
-        const outcome = evaluate(entry.program, bag, { capabilities })
+        const outcome = evaluate(entry.program, bag, pass)
         // A rule that cannot evaluate does NOT skip. Failing open here is the one place it is
         // right: a page hidden by a broken expression takes its questions away silently, while
         // a page shown in error is visible and answerable ([0054] on what a rule that never

@@ -1,9 +1,10 @@
 import { check } from 'recheck'
+import { rulePatterns } from '@formancy/core/authoring'
 import { PATTERN_FLAGS, anchoredPattern } from '@formancy/spec'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 
 /**
- * Refuse a form whose `pattern` values can be made to backtrack.
+ * Refuse a form whose regular expressions can be made to backtrack: a field's `pattern`, and what a rule hands `matches()`.
  *
  * A form author supplies these, and the server runs them against whatever a
  * submitter typed. That makes a regular expression an author-side denial of
@@ -27,10 +28,10 @@ import type { FieldDef, FormSchema } from '@formancy/spec'
 // which reaches the same verdicts on every case in the test suite.
 
 export interface UnsafePattern {
-  /** Data path of the field carrying it, e.g. `contacts[].code`. */
+  /** Data path of the field carrying it, e.g. `contacts[].code`, or of the one a rule carrying it is for. */
   path: string
   pattern: string
-  /** `exponential` or `polynomial`, with the degree where there is one. */
+  /** `exponential` or `polynomial`, with the degree where there is one, or `unread` for one the analysis cannot read. */
   complexity: string
 }
 
@@ -63,19 +64,27 @@ function patternsIn(fields: readonly FieldDef[], prefix: string): Array<{ path: 
  * The patterns in this schema that an attacker could exploit, or an empty array
  * when there are none.
  *
- * A pattern `recheck` cannot decide about is ACCEPTED. Refusing on `unknown`
- * would make publishing depend on an analysis timeout, which is a worse failure
- * than the one being prevented — an author whose legitimate form stops
- * publishing intermittently has no way to act on that.
+ * A pattern `recheck` ran out of time over is ACCEPTED. Refusing one would make
+ * publishing depend on an analysis timeout, which is a worse failure than the
+ * one being prevented — an author whose legitimate form stops publishing
+ * intermittently has no way to act on that. One it cannot READ is refused:
+ * that is the same each time, and what nobody looked at is what is being
+ * prevented. Its complexity is `unread`.
  */
 export async function unsafePatterns(schema: FormSchema): Promise<UnsafePattern[]> {
   const unsafe: UnsafePattern[] = []
-
-  for (const { path, pattern } of patternsIn(schema.model.fields, '')) {
+  const found = [
     // Anchored and flagged as the engine runs it, from the definition the engine reads, so
     // what is analysed is what will run. An unanchored analysis can miss a case the anchors
     // create, and one without `u` read `\p{L}` as a p and passed `(\p{L}+)+` (0226).
-    const diagnostics = await check(anchoredPattern(pattern), PATTERN_FLAGS)
+    ...patternsIn(schema.model.fields, '').map(({ path, pattern }) => ({ path, pattern, source: anchoredPattern(pattern), flags: PATTERN_FLAGS })),
+    // A rule's is run as it stands, with no flags, anywhere in the text.
+    ...rulePatterns(schema).map(({ target, pattern }) => ({ path: target, pattern, source: pattern, flags: '' })),
+  ]
+
+  for (const { path, pattern, source, flags } of found) {
+    const diagnostics = await check(source, flags)
+    if (diagnostics.status === 'unknown' && diagnostics.error.kind !== 'timeout') unsafe.push({ path, pattern, complexity: 'unread' })
     if (diagnostics.status !== 'vulnerable') continue
 
     const complexity = diagnostics.complexity

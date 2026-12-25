@@ -40,10 +40,43 @@ export function calledFunctions(root: CelNode): readonly FunctionCall[] {
   return calls
 }
 
-/** What a call is handed, past its name and, for a method, its receiver: `[name, args]` or `[name, receiver, args]`. */
-function argumentTypes(call: CelNode): readonly string[] {
+/**
+ * The patterns an expression hands `matches()`, each as it is written there. `check` refuses one that is worked out, so these are all
+ * there are, and whoever runs the expression over what strangers type can look at each before it does.
+ */
+export function literalPatterns(root: CelNode): readonly string[] {
+  const patterns: string[] = []
+  const visit = (node: CelNode): void => {
+    const pattern = patternOf(node)
+    if (typeof pattern?.args === 'string') patterns.push(pattern.args)
+    for (const child of childNodes(node)) visit(child)
+  }
+  visit(root)
+  return patterns
+}
+
+/** The calls that take a time zone: the calendar's, `getHours("Europe/Zurich")`, which are handed that and nothing else. */
+export const ASKS_THE_CALENDAR = /^get[A-Z]/
+
+/** What a calendar getter is handed as its time zone, or undefined for any other node and for one that is handed none. */
+export function timeZoneOf(node: CelNode): CelNode | undefined {
+  return ASKS_THE_CALENDAR.test(calledFunctionName(node) ?? '') ? handedTo(node)[0] : undefined
+}
+
+/** What a call of `matches()` is handed as its pattern, or undefined for any other node. */
+export function patternOf(node: CelNode): CelNode | undefined {
+  return calledFunctionName(node) === 'matches' ? (handedTo(node).at(-1)) : undefined
+}
+
+/** The nodes a call is handed, past its name and, for a method, its receiver: `[name, args]` or `[name, receiver, args]`. */
+function handedTo(call: CelNode): readonly CelNode[] {
   const handed = (call.args as readonly unknown[]).at(-1)
-  return Array.isArray(handed) ? (handed as readonly CelNode[]).map((argument) => checkedTypeName(argument) ?? 'dyn') : []
+  return Array.isArray(handed) ? (handed as readonly CelNode[]) : []
+}
+
+/** The type of each of them, as the checker has it. */
+function argumentTypes(call: CelNode): readonly string[] {
+  return handedTo(call).map((argument) => checkedTypeName(argument) ?? 'dyn')
 }
 
 /**

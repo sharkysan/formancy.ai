@@ -111,7 +111,7 @@ record whose only enforcement is "we remember" says so plainly.
 | # | Decision | Status |
 |---|---|---|
 | [0016](0016-cel.md) | Use CEL for conditional logic and calculations | accepted |
-| [0017](0017-expression-facade.md) | Wrap the CEL implementation behind our own facade | accepted |
+| [0017](0017-expression-facade.md) | Wrap the CEL implementation behind our own facade | accepted; a pass has a budget too, by 0314 |
 | [0018](0018-static-dependencies.md) | Extract dependencies statically and reject cycles at save time | accepted; its graph's nodes made fields, and its "a path computed at run time cannot be expressed" corrected, by 0240; its "a form that can loop is never persisted", for two suggestions reading each other alone in their loop, superseded in part by 0250 |
 | [0019](0019-injected-capabilities.md) | Inject the clock and randomness; never read them ambiently | accepted |
 | [0020](0020-identity-stable-snapshots.md) | Make snapshot identity the reactivity contract | accepted |
@@ -137,7 +137,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0031](0031-enumeration-resistant-login.md) | Make a failed login indistinguishable from an unknown user | accepted |
 | [0032](0032-csv-formula-neutralisation.md) | Neutralise formulas in exported CSV | accepted |
 | [0044](0044-access-outside-the-document.md) | Who may submit is a property of the deployment, not of the document | accepted; its check on the access, which a database first made by `0.1.0` never had, given to every database by 0274 |
-| [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226 |
+| [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226; extended by 0312 |
 | [0046](0046-keyboard-before-drag.md) | Build the builder UI keyboard path before its drag surface | accepted |
 | [0047](0047-layouts-render.md) | Render layouts, with the DOM as the arrangement | accepted |
 | [0048](0048-webhook-delivery.md) | Deliver webhooks from a transactional outbox, to an address we checked | accepted |
@@ -412,3 +412,6 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md) | A release is published by a job that runs nothing of a dependency's | accepted |
 | [0310](0310-a-challenge-is-signed-whole-for-one-form.md) | A challenge is signed whole, for one form | accepted |
 | [0311](0311-a-document-is-nested-a-hundred-levels-at-most.md) | A document is nested a hundred levels at most | accepted |
+| [0312](0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) | A rule writes its pattern out, and it is analysed | accepted |
+| [0313](0313-a-list-holds-at-most-a-thousand-rows.md) | A list holds at most a thousand rows | accepted |
+| [0314](0314-the-rules-of-a-form-share-one-budget-a-pass.md) | The rules of a form share one budget a pass | accepted |

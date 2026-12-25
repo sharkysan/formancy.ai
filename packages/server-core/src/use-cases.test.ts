@@ -1119,6 +1119,53 @@ describe('patterns that backtrack are refused at publish', () => {
     expect(await publishForm(deps, { path: 'reg', schema })).toMatchObject({ ok: false, kind: 'unsafe_pattern' })
   })
 
+  test('a pattern a rule matches with is analysed as a field’s is, in each kind of rule and in a row', async () => {
+    // A gate that read the fields' patterns alone would let a rule run one that nobody looked at.
+    const nested = '^(?:[a-z]+)+$'
+    for (const [target, rule] of [
+      ['code', { kind: 'validate', cel: `code == null || code.matches("${nested}")`, code: 'x' }],
+      ['code', { kind: 'visible', cel: `other == null || other.matches("${nested}")` }],
+      ['rows[].cell', { kind: 'required', cel: `item.cell != null && item.cell.matches("${nested}")` }],
+    ] as const) {
+      const text = (key: string) => ({ key, type: 'text', label: key })
+      const schema = {
+        specVersion: '1',
+        id: 'reg',
+        title: 'Reg',
+        model: { fields: [text('code'), text('other'), { key: 'rows', type: 'repeater', label: 'Rows', fields: [text('cell')] }] },
+        logic: { rules: [{ target, ...rule }] },
+      }
+      const outcome = await publishForm(deps, { path: 'reg', schema })
+      expect(outcome, `${rule.kind} on ${target}`).toMatchObject({
+        ok: false,
+        kind: 'unsafe_pattern',
+        patterns: [{ path: target, pattern: nested, complexity: 'exponential' }],
+      })
+    }
+    expect(await deps.storage.getFormByPath('reg')).toBeUndefined()
+  })
+
+  test('a pattern the analysis cannot read is refused, in a field and in a rule', async () => {
+    // Read as undecided it was let through, and it is undecided each time: the analysis knows no `(?i:`, which Node runs.
+    const unread = '^(?i:[a-z]+)+$'
+    const complexity = 'unread'
+    expect(await publishForm(deps, { path: 'reg', schema: withPattern(unread) })).toMatchObject({
+      ok: false,
+      kind: 'unsafe_pattern',
+      patterns: [{ path: 'code', pattern: unread, complexity }],
+    })
+    const ruled = {
+      ...(withPattern('[a-z]+') as object),
+      logic: { rules: [{ target: 'code', kind: 'validate', cel: `code == null || code.matches("${unread}")`, code: 'x' }] },
+    }
+    expect(await publishForm(deps, { path: 'reg', schema: ruled })).toMatchObject({
+      ok: false,
+      kind: 'unsafe_pattern',
+      patterns: [{ path: 'code', pattern: unread, complexity }],
+    })
+    expect(await deps.storage.getFormByPath('reg')).toBeUndefined()
+  })
+
   test('an ordinary pattern publishes', async () => {
     expect(await publishForm(deps, { path: 'reg', schema: withPattern(String.raw`[A-Z]{2}-\d{4}`) })).toMatchObject({
       ok: true,

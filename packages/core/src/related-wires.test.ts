@@ -25,6 +25,15 @@ describe('relatedWires', () => {
     expect(relatedWires(nodes, new Set(['']))).toEqual(nodes.map(({ wire }) => wire))
   })
 
+  test('a write in one row reaches the list and that row, and not the row whose number begins alike', () => {
+    // Looked up by cutting the wire at each separator: cut anywhere else, `rows[1]` would reach `rows[10]`, and a list of ten rows
+    // would draw two of them again for every key pressed in one.
+    const rows = ['rows', 'rows[0].a', 'rows[1].a', 'rows[1].b', 'rows[10].a'].map((wire) => ({ wire }))
+    expect(relatedWires(rows, new Set(['rows[1]']))).toEqual(['rows', 'rows[1].a', 'rows[1].b'])
+    expect(relatedWires(rows, new Set(['rows[1].a']))).toEqual(['rows', 'rows[1].a'])
+    expect(relatedWires(rows, new Set(['nowhere']))).toEqual([])
+  })
+
   test('a field written twice over is named once', () => {
     // Named once per write rather than once per field, a check would be asked twice about one answer.
     expect(relatedWires(nodes, new Set(['stay', 'stay.board']))).toEqual(['stay', 'stay.board'])

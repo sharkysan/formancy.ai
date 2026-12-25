@@ -25,6 +25,8 @@ export type BuiltInErrorCode =
   | 'invalid'
   // A `check` rule whose check this deployment does not supply, or which failed to answer.
   | 'check_unavailable'
+  // A rule this answer hangs on that there was too much to look at for: an answer over a limit, or more rows than the budget is good for (0314).
+  | 'too_much'
   // An answer of a shape its type does not store (`ANSWER_KINDS`, 0189): an object for a text
   // field, a string for a number, a scalar where a list belongs.
   | 'type'

@@ -1,4 +1,4 @@
-import { ROW_ID, ROW_ID_PREFIX } from '@formancy/spec'
+import { MOST_ROWS, ROW_ID, ROW_ID_PREFIX } from '@formancy/spec'
 import type { FieldDef } from '@formancy/spec'
 import { filled } from './defaults.js'
 import type { BuiltInErrorCode } from './error-codes.js'
@@ -47,7 +47,7 @@ export interface Rows {
   topUp(repeater: FieldNode, opening?: boolean): boolean
   /** What each list topped up as the form opened held before, given back where its first pass hides it (0248). */
   readonly untopped: Map<Path, unknown>
-  /** Whether `add` would add a row rather than refuse: under `maxItems`, or unbounded. */
+  /** Whether `add` would add a row rather than refuse: under `maxItems`, or `MOST_ROWS` without one. */
   canAdd(repeater: FieldNode): boolean
   /** Whether `remove` of a row that exists would remove it: above `minItems`. */
   canRemove(repeater: FieldNode): boolean
@@ -121,7 +121,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, { w
    * without one is given a new one, or two ids in one list could be the same.
    */
   const held = (repeater: FieldNode): boolean => readOnly || written(repeater)
-  const canAdd = (repeater: FieldNode): boolean => !held(repeater) && (repeater.def.maxItems === undefined || count(repeater) < repeater.def.maxItems)
+  const canAdd = (repeater: FieldNode): boolean => !held(repeater) && count(repeater) < (repeater.def.maxItems ?? MOST_ROWS)
   const canRemove = (repeater: FieldNode): boolean => !held(repeater) && count(repeater) > (repeater.def.minItems ?? 0)
 
   /*
@@ -137,13 +137,12 @@ export function createRows(store: ValueStore, interaction: InteractionState, { w
     // `items[3].name` under `items`, and only directly under it: a nested repeater's
     // wires carry their own bracket and are remapped by their own call. The repeater's
     // own wire has no bracket after it and is left where it is.
-    const rowOf = new RegExp(`^${escapeForPattern(repeater.wire)}\\[(\\d+)\\]`)
+    const under = `${repeater.wire}[`
     interaction.remap((wire) => {
-      const match = rowOf.exec(wire)
-      if (match === null) return wire
-      const moved = newIndexOf(Number(match[1]))
-      if (moved === undefined) return undefined
-      return `${repeater.wire}[${String(moved)}]${wire.slice(match[0].length)}`
+      if (!wire.startsWith(under)) return wire
+      const end = wire.indexOf(']')
+      const moved = newIndexOf(Number(wire.slice(under.length, end)))
+      return moved === undefined ? undefined : `${under}${String(moved)}${wire.slice(end)}`
     })
   }
 
@@ -199,7 +198,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, { w
     add(repeater) {
       if (held(repeater)) return
       if (!canAdd(repeater)) {
-        throw new RangeError(`"${repeater.wire}" already holds the most rows it allows, ${String(repeater.def.maxItems)}`)
+        throw new RangeError(`"${repeater.wire}" holds no more than ${count(repeater)} rows`)
       }
       store.set(repeater.path, [...of(repeater), filled(repeater.def.fields ?? [], { [ROW_ID]: mint(repeater) })])
     },
@@ -223,7 +222,7 @@ export function createRows(store: ValueStore, interaction: InteractionState, { w
         throw new RangeError(`Cannot remove row ${index} of "${repeater.wire}"`)
       }
       if (!canRemove(repeater)) {
-        throw new RangeError(`"${repeater.wire}" already holds the fewest rows it allows, ${String(repeater.def.minItems)}`)
+        throw new RangeError(`"${repeater.wire}" holds no fewer than ${count(repeater)} rows`)
       }
       store.set(
         repeater.path,
@@ -282,16 +281,11 @@ export function repeaterViolations(def: FieldDef, value: unknown, required: bool
   const codes: BuiltInErrorCode[] = []
   if (required && count === 0) codes.push('required')
   if (def.minItems !== undefined && count < def.minItems) codes.push('minItems')
-  if (def.maxItems !== undefined && count > def.maxItems) codes.push('maxItems')
+  if (count > (def.maxItems ?? MOST_ROWS)) codes.push('maxItems')
   return codes
 }
 
 /* A row is an object unless something wrote the array by hand. */
 function isRowObject(row: unknown): row is Record<string, unknown> {
   return typeof row === 'object' && row !== null && !Array.isArray(row)
-}
-
-/* A wire is a literal here, not a pattern: `items[0].name` has brackets and a dot. */
-function escapeForPattern(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

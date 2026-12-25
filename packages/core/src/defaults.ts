@@ -112,13 +112,13 @@ export function refusedDefault(model: FormModel, computed: ReadonlySet<string>):
     // A computed field's value is the engine's (0181): the default would be overwritten
     // before anybody saw it.
     if (computed.has(path)) {
-      return `"${path}" has a default and is computed, so the default would never be seen. Remove one of them.`
+      return `"${path}" has a default and is computed, so nobody would see the default. Remove one.`
     }
     const codes = modelViolations(def, def.default)
     if (codes.length > 0) {
       return (
         `The default of "${path}", ${JSON.stringify(def.default)}, is not an answer the field accepts (${codes.join(', ')}). ` +
-        'A default is submitted unless somebody changes it, so it must pass every check the field makes of an answer.' +
+        'It is submitted unless somebody changes it.' +
         (codes.includes('shape') ? writtenAt(def) : '')
       )
     }

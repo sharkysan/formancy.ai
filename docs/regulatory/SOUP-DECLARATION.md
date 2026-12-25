@@ -210,6 +210,14 @@ that type anywhere but where a member is selected from it
 would let a whole read through unrefused; `declared-members.test.ts` fails if one does, measured
 by spelling the prefix otherwise, which failed ten of its cases.
 
+**Two of its functions are handed less than they take.** Version 8.0.0 reads a duration from its beginning again for each
+digit, so that the time grows with the cube of the text, and runs the pattern `matches()` is handed as a JavaScript regular
+expression, which cannot be stopped. `@formancy/expressions` hands `duration()` 32 characters at most and charges for it, and compiles a
+`matches()` only with its pattern written out, which a publish analyses
+([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md),
+[0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)); held by `metering.test.ts` and
+`literal-patterns.test.ts`.
+
 **Its `timestamp()` compares to the millisecond.** Version 8.0.0 reads a timestamp given nine digits
 after its seconds, keeps three of them, and cuts the rest rather than rounding them: measured on
 2026-11-16, on Node 24.21.0, through the built `@formancy/expressions` of the source that follows

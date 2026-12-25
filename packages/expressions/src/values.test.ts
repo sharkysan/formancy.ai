@@ -5,6 +5,7 @@ import { evaluate } from './evaluate.js'
 import { DEFAULT_VALUE_LIMITS } from './limits.js'
 import type { CompileOptions } from './compile.js'
 import type { EvaluateOptions } from './evaluate.js'
+import { createWithinLimits } from './values.js'
 
 const capabilities = fixedCapabilities({ nowMs: 0, today: '2026-09-19', random: 0 })
 
@@ -143,6 +144,59 @@ describe('bounding the values entering an evaluation', () => {
 
     expect(error.code).toBe('value_limit_exceeded')
     expect(error.message).toContain('2')
+  })
+
+  test('looks at what the expression reads and at nothing else', () => {
+    // Every rule of a form is handed every answer. Looking at all of them costs a rule for a row the whole form for each row, and fails
+    // each rule of the form for one answer over a limit, whether it has anything to do with it or not.
+    const two = { kind: 'visible', variables: { s: 'string', items: 'list' } } as const
+    let looks = 0
+    const items = [Object.defineProperty({}, 'n', { enumerable: true, get: () => ((looks += 1), 1) })]
+    expect(outcome('s.size() > 0', { s: 'a', items }, two).ok).toBe(true)
+    expect(looks).toBe(0)
+    expect(outcome('s.size() > 0', { s: 'a', items: Array.from({ length: DEFAULT_VALUE_LIMITS.maxListElements + 1 }, () => 1) }, two).ok).toBe(true)
+  })
+
+  test('looks at a value once for all the expressions of a pass, and at one nested deeper than before again', () => {
+    let looks = 0
+    const row = Object.defineProperty({}, 'n', { enumerable: true, get: () => ((looks += 1), 1) })
+    const items = [row]
+    const withinLimits = createWithinLimits()
+    const handed = { items }
+    expect(outcome('items.size() > 0', handed, withItems, { withinLimits }).ok).toBe(true)
+    const once = looks
+    expect(once).toBeGreaterThan(0)
+    expect(outcome('items.size() > 0', handed, withItems, { withinLimits }).ok).toBe(true)
+    // The evaluation itself reads the row as well, each time.
+    expect(looks - once).toBe(once - 1)
+    // Two containers further in, the same row is over a limit it was within.
+    const deeper = outcome('items.size() > 0', { items: [[row]] }, withItems, { withinLimits, valueLimits: { maxNestingDepth: 2 } })
+    expect(deeper.ok).toBe(false)
+  })
+
+  test('looks at a value over a limit once a pass too, and says each time where it is', () => {
+    // What is found once is not looked for again, whichever way it went: a value that is refused is refused to every rule that reads it.
+    let looks = 0
+    const wide = new Proxy(Object.fromEntries(Array.from({ length: 1_100 }, (_, at) => [`k${String(at)}`, 1])), {
+      ownKeys: (target) => ((looks += 1), Reflect.ownKeys(target)),
+    })
+    const withinLimits = createWithinLimits()
+    const inItems = limitFailure('items.size() > 0', { items: [{}, { wide }] }, withItems, { withinLimits })
+    expect(inItems.message).toContain('items[1].wide is a map of 1100 entries')
+    expect(looks).toBe(1)
+    const other = { kind: 'visible', variables: { s: 'dyn' } } as const
+    const alone = limitFailure('s != null', { s: wide }, other, { withinLimits })
+    expect(alone.message).toContain('value of s is a map of 1100 entries')
+    expect(alone.source).toBe('s != null')
+    expect(looks).toBe(1)
+  })
+
+  test('looks again at a value that was too deep where it stood, and stands higher now', () => {
+    const inner = [[1]]
+    const withinLimits = createWithinLimits()
+    const valueLimits = { maxNestingDepth: 3 }
+    expect(limitFailure('items.size() > 0', { items: [[inner]] }, withItems, { withinLimits, valueLimits }).message).toContain('nested more than 3')
+    expect(outcome('items.size() > 0', { items: [inner] }, withItems, { withinLimits, valueLimits }).ok).toBe(true)
   })
 
   test('accepts an ordinary bag under the defaults', () => {

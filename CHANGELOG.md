@@ -21,6 +21,29 @@ later.
 - **Changed: a login does the same work whether or not somebody has the email.**
 - **Fixed: a form's title is written into the types of `formancy types` as text**, whatever is in it.
 - **Fixed: `/\example.org/cat.png` is not taken for a picture on your own site**, since a browser reads the backslash as a slash.
+- **Changed: a list holds at most 1000 rows, also where its author sets no `maxItems`.** That is the most `maxItems` can say. The engine
+  offers no row past it, and the server refuses a longer list before it works out a rule, so what a list costs has a bound. A form that
+  took more in one list takes them no longer ([0313](./docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Changed: `matches()` in a rule takes a pattern written in the rule**, and publishing analyses it as it does a field's `pattern`. One
+  worked out from an answer no longer compiles; to look for one answer in another there is `contains()`
+  ([0312](./docs/decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Changed: the rules of a form share a budget of a million steps for each pass**, beside the 20,000 of each expression. A form filled in by
+  hand comes nowhere near. A rule that looks through its own list for each row does at some three hundred rows
+  ([0314](./docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Changed: `duration()` takes a text of 32 characters at most, and a time zone is written in the rule**, `at.getHours("Europe/Zurich")`.
+  One worked out from an answer no longer compiles.
+- **Changed: what takes longer than a step costs more than one**: a long text looked for in another, a pattern, a long amount.
+- **Changed: a pattern the analysis cannot read is refused at publish**, `(?i:…)` for one, in a field as in a rule, with the complexity `unread`.
+- **Fixed: a long list no longer makes a form slow out of proportion.** A rule is handed the answers it reads and not all there are, and
+  which fields a changed answer reaches is looked up.
+- **Changed: what a rule had too much to look at for is refused, with the new code `too_much`.** That is a `required`, `computed`,
+  `visible`, `validate` or `skip` rule that spends its budget, or that reads a text of more than 16,384 characters. Such a rule was taken for one
+  that says no. Your own
+  sentences for error codes want one more.
+- **Fixed: an answer too long for a rule stops the rules that read it**, and no others. One text of more than 16,384 characters stopped
+  every rule of the form.
+- **Added: `patterns` on a compiled `Program`, `capturePass` in `@formancy/expressions`, `rulePatterns` in `@formancy/core/authoring` and
+  `MOST_ROWS` in `@formancy/spec`.**
 - **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
   of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
   publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in

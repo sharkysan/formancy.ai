@@ -531,6 +531,11 @@ compile('[row].size()', { kind: 'computed', variables }) // variable_read_whole
 The engine does not declare a form's groups or rows this way: their members stay `dyn`, because
 refusing what that lets through would make documents that publish today invalid.
 
+**`matches` takes its pattern in quotes**, `code.matches("^[A-Z]{2}$")`, and nothing that is worked out: `code.matches(other)` is refused
+as `pattern_not_literal`. How long a regular expression runs is decided by what it says, so publishing looks at each of them, as it does at a
+field's `pattern`, and refuses one that can be made to backtrack, and one it cannot read, as `(?i:…)` ([0312](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)). It looks for the pattern anywhere in the
+text, where a field's `pattern` has to fit the whole answer. To look for one answer in another there is `contains`.
+
 A map an expression writes cannot hold the keys `constructor`, `prototype` or `__proto__`: the
 CEL library leaves them out of a literal, as a defence of its own, so `{"constructor": item.name}`
 is `{}`. A map it reads can — a group or a row with a field keyed `constructor` is read like any
@@ -936,18 +941,34 @@ Evaluation is metered by counting steps, never by a wall clock — a submission
 that passed in the browser must not fail its replay on a slower server. Values
 entering an expression are bounded too (string length, list and map size,
 nesting depth), so a large payload is refused at the boundary instead of being
-discovered to be expensive halfway through.
+discovered to be expensive halfway through. An expression is handed what it reads, so an answer over
+a bound stops the rules that read it and no others. And a list holds 1000 rows at most, with or without a
+`maxItems`: a rule for a row is worked out for each, and the server refuses a longer list before it
+begins ([0313](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md)).
+
+The expressions of one pass over a form share a budget as well, a million steps, because a rule for a row is worked out
+for each row ([0314](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)). It is more than a form filled in by hand comes near. **A
+rule that looks through its own list for each row** is the one to know about: `items.filter(x, x.code == item.code).size() <= 1`
+costs some ten steps for each row the list has, and that for every row, so one such rule is good for some three hundred rows, three for 175.
+After that the rows are refused with the code `too_much`. Set a `maxItems` on such a list.
+
+`too_much` is what the form says of an answer whose `required`, `computed`, `visible` or `validate` rule had more to look at than it is
+good for, or a page's `skip`: a budget is spent, or the rule reads a text of more than 16,384 characters. The sentence asks to shorten long answers or to
+remove rows. A `maxLength` on a field that a rule reads says so earlier.
 
 The meter charges what CEL's own calls read or produce by its size — `size`, `split`, `join` and
-the string calls that walk their receiver — but each of formancy's own functions one step,
-whatever it is handed. So a count handed to one — the places of `round` or `divide`, the digits of
+the string calls that walk their receiver — and the digits `dec` reads and `string` writes. Any other of formancy's own
+functions is one step, whatever it is handed. So a count handed to one — the places of `round` or `divide`, the digits of
 `dec` or `roundSignificant` — is checked by the function before it does any work:
 `roundSignificant(d, 1000000000)` is an error at once, where building the number it asks for took
-about twenty seconds on Node 24.21. What no check bounds is how many digits a decimal has: one read
-from an answer has at most the 16,384 characters a value may hold, and a product adds its factors'
-digits, so an expression multiplying many long answers is slow within its budget. Measured on Node
-24.21 on 2026-12-13, rounding an answer of 16,000 digits took 0.4 ms with `round` and 1.8 ms with
+about twenty seconds on Node 24.21. What is not charged is arithmetic on long
+decimals: an answer has at most the 16,384 characters a value may hold, and a product adds its factors'
+digits. Measured on Node 26.15.1 on 2026-12-25, rounding an answer of 16,000 digits took 0.6 ms with `round` and 3.3 ms with
 `roundSignificant`.
+
+A step stands for about a microsecond, and what takes longer is charged for it: a text looked for in another by the length of both, a
+pattern by the text it is held against, the calendar in a time zone with 200. `duration` takes a text of 32 characters at most. A
+time zone is written in the rule, `at.getHours("Europe/Zurich")`, and one that is worked out is refused as `time_zone_not_literal`.
 
 No expression ever reaches `eval` or `new Function`. formancy runs under a
 strict `script-src 'self'` policy with no `unsafe-eval` and no configuration.

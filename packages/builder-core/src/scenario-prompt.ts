@@ -35,6 +35,7 @@ export const BUILT_IN_ERROR_CODES = {
   required: true,
   invalid: true,
   check_unavailable: true,
+  too_much: true,
   type: true,
   option: true,
   duplicate: true,

@@ -30,8 +30,8 @@ export { compile } from './compile.js'
 export type { CompileOptions, CompileOutcome, Program } from './compile.js'
 export type { FunctionCall, InexactStep } from './program-facts.js'
 
-export { evaluate } from './evaluate.js'
-export type { EvaluateOptions, EvaluationOutcome } from './evaluate.js'
+export { capturePass, evaluate, wasTooMuch } from './evaluate.js'
+export type { EvaluateOptions, EvaluationOutcome, Pass } from './evaluate.js'
 
 export { ExpressionError } from './errors.js'
 export type { ExpressionErrorKind, ExpressionErrorInit, SourceSpan } from './errors.js'
@@ -44,7 +44,7 @@ export { DEFAULT_LIMITS, DEFAULT_VALUE_LIMITS } from './limits.js'
 export type { StructuralLimits, ValueLimits } from './limits.js'
 
 export { DEFAULT_BUDGET } from './budget.js'
-export type { EvaluationBudget } from './budget.js'
+export type { EvaluationBudget, PassBudget } from './budget.js'
 
 export { captureCapabilities, fixedCapabilities } from './capabilities.js'
 export type { Capabilities, CapabilitySource } from './capabilities.js'

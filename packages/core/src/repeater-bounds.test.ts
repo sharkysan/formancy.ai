@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { MOST_ROWS } from '@formancy/spec'
 import type { FormSchema } from '@formancy/spec'
 import { createFormEngine } from './engine.js'
 import type { FormEngine } from './engine-contract.js'
@@ -74,6 +75,18 @@ describe('a repeater is bounded by its own maxItems', () => {
     expect(engine.canAddRow(['fees'])).toBe(false)
     expect(() => engine.addRow(['fees'])).toThrow(RangeError)
     expect(engine.rowCount(['fees'])).toBe(2)
+  })
+})
+
+describe('a repeater without maxItems holds as many rows as maxItems can say', () => {
+  test('and one more is refused, by the engine and before by the button', () => {
+    // What a list costs is decided by its rows, so there is a most of them in every form, whether its author thought of one or not.
+    expect(replay(feeForm({}), { fees: rows(MOST_ROWS + 1) })).toEqual({ ok: false, errors: { fees: ['maxItems'] } })
+    expect(replay(feeForm({}), { fees: rows(MOST_ROWS) })).toEqual({ ok: true, errors: {} })
+
+    const engine = browser(feeForm({}), { fees: rows(MOST_ROWS) })
+    expect(engine.canAddRow(['fees'])).toBe(false)
+    expect(() => engine.addRow(['fees'])).toThrow('1000')
   })
 })
 

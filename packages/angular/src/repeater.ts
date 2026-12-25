@@ -10,7 +10,7 @@ export interface RepeaterBinding {
   rowCount: Signal<number>
   /** Stable per-row keys, in row order. Never track a row by its index. */
   rowIds: Signal<readonly string[]>
-  /** Whether the engine would add a row: under the repeater's `maxItems`, or unbounded. */
+  /** Whether the engine would add a row: under the repeater's `maxItems`, or the most rows any list holds. */
   canAdd: Signal<boolean>
   /** Whether the engine would remove a row: above the repeater's `minItems`. */
   canRemove: Signal<boolean>

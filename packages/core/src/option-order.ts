@@ -16,10 +16,7 @@ import type { CapabilitySource } from '@formancy/expressions'
 export function optionOrders(model: FormModel, capabilities: CapabilitySource | undefined): ReadonlyMap<string, readonly string[]> {
   const shuffled = modelDataFields(model).filter(({ def }) => def.shuffle === true)
   if (shuffled.length > 0 && capabilities === undefined) {
-    throw new Error(
-      `"${shuffled[0]!.path}" shows its options in a shuffled order, so createFormEngine needs a capabilities source: ` +
-        'random() is injected, never ambient.',
-    )
+    throw new Error(`"${shuffled[0]!.path}" shows its options in a shuffled order, so createFormEngine needs a capabilities source: random() is injected.`)
   }
   return new Map(shuffled.map(({ path, def }) => [path, Object.freeze(shuffle(def, () => capabilities!.random()))]))
 }

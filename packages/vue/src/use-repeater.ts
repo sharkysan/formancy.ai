@@ -9,7 +9,7 @@ import { fromEngine } from './from-engine.js'
 export interface RepeaterRows {
   /** A key for each row that stays with it, in row order. Never key a row by its index. */
   readonly ids: readonly string[]
-  /** Whether the engine would add a row: under the repeater's `maxItems`, or unbounded. */
+  /** Whether the engine would add a row: under the repeater's `maxItems`, or the most rows any list holds. */
   readonly canAdd: boolean
   /** Whether the engine would remove a row: above the repeater's `minItems`. */
   readonly canRemove: boolean

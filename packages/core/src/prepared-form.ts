@@ -246,7 +246,7 @@ export function preparationFor(schema: FormSchema, prepared: PreparedForm = prep
   const preparation = preparations.get(prepared)
   if (preparation === undefined || prepared.schema !== schema) {
     throw new Error(
-      `createFormEngine was handed a prepared form prepareForm did not make from this schema object, "${schema.id}", compared by identity: ` +
+      `createFormEngine was handed a prepared form prepareForm did not make from this schema object, "${schema.id}": ` +
         'pass prepared.schema, or prepare this one.',
     )
   }

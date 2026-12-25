@@ -32,6 +32,7 @@ import { ExpressionError } from './errors.js'
 import type { ExpressionErrorKind, SourceSpan } from './errors.js'
 import { parserLimits } from './limits.js'
 import type { StructuralLimits } from './limits.js'
+import { ASKS_THE_CALENDAR } from './program-facts.js'
 import type { DeclaredType, MemberDeclarations, ResultType, VariableDeclarations } from './types.js'
 import { timestampToString } from './values.js'
 
@@ -210,7 +211,7 @@ function registerDecimal(environment: Environment, current: PassAccessor, since:
   environment.registerType('decimal', { ctor: Decimal, fields: {} })
 
   environment.registerFunction('dec(string): decimal', (text: string) => {
-    current('dec')
+    current('dec').meter.charge(digitCost(text))
     return decimalFromString(text)
   })
   // The int form is the sanctioned way to bring a counted quantity into money
@@ -254,8 +255,9 @@ function registerDecimal(environment: Environment, current: PassAccessor, since:
     return divideDecimal(a, b, Number(places))
   })
   environment.registerFunction('string(decimal): string', (value: Decimal) => {
-    current('string')
-    return decimalToString(value)
+    const written = decimalToString(value)
+    current('string').meter.charge(digitCost(written) * 2)
+    return written
   })
 
   environment.registerOperator('decimal + decimal', addDecimal)
@@ -302,6 +304,11 @@ function registerDecimal(environment: Environment, current: PassAccessor, since:
  */
 const STEP_FUNCTION = '__it'
 const SIZE_FUNCTION = '__sz'
+const DURATION_FUNCTION = '__du'
+const TIME_ZONE_FUNCTION = '__tz'
+const SEARCHED_FUNCTION = '__se'
+const NEEDLE_FUNCTION = '__ne'
+const MATCHED_FUNCTION = '__ma'
 
 /**
  * One step buys this many characters of internal string production. Charging
@@ -310,6 +317,43 @@ const SIZE_FUNCTION = '__sz'
  * legal 16 KiB field worth a few hundred steps.
  */
 const STRING_CHUNK = 64
+
+/** Steps a number written out costs to be read, which is more work for a digit than for a letter that is only passed over. */
+const digitCost = (digits: string): number => Math.floor(digits.length / 16)
+
+/**
+ * The longest text `duration()` is handed, and what reading one costs. The library reads one from its beginning again for each digit, so
+ * that a thousand digits take a second. The longest that holds a number of each unit is `2562047h47m16s854ms775us807ns`.
+ */
+const LONGEST_DURATION = 32
+const DURATION_COST = 50
+
+/** What the hour, the day or the month in a time zone costs: it is asked of the host's calendar, some hundreds of times slower than a read. */
+const TIME_ZONE_COST = 200
+
+/**
+ * Whether the host's calendar knows a time zone, each asked for once: for one it does not know it looks fifty milliseconds. As many are kept
+ * as expressions name, since a zone is written in the expression (`check.ts`).
+ */
+const knownZones = new Map<string, boolean>()
+function isTimeZone(zone: string): boolean {
+  const known = knownZones.get(zone)
+  if (known !== undefined) return known
+  let there = true
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone })
+  } catch {
+    there = false
+  }
+  knownZones.set(zone, there)
+  return there
+}
+
+/**
+ * What looking for one text in another costs beyond going through the other: at worst every place of the one is compared with all of the
+ * other, some two thousand characters in the time of a step.
+ */
+const searchCost = (within: number, needle: number): number => Math.floor((within * needle) / 2_048)
 
 /** Steps a produced value costs beyond the call itself, by its SIZE. */
 function sizeCost(value: unknown): number {
@@ -341,6 +385,33 @@ function registerMetering(environment: Environment, current: PassAccessor): void
     current(SIZE_FUNCTION).meter.charge(sizeCost(value))
     return value
   })
+  const charged = (name: string, cost: (value: unknown) => number): void => {
+    environment.registerFunction(`${name}(T): T`, (value: unknown) => {
+      current(name).meter.charge(cost(value))
+      return value
+    })
+  }
+  charged(DURATION_FUNCTION, (text) => {
+    if (typeof text === 'string' && text.length > LONGEST_DURATION) {
+      throw new RangeError(`A duration is written in ${LONGEST_DURATION} characters at most, and this is ${text.length}`)
+    }
+    return DURATION_COST
+  })
+  charged(TIME_ZONE_FUNCTION, (zone) => {
+    if (typeof zone === 'string' && !isTimeZone(zone)) throw new RangeError(`There is no time zone ${JSON.stringify(zone)}`)
+    return TIME_ZONE_COST
+  })
+  // A regular expression goes back over what it has read, a bounded number of times in one that a publish lets through.
+  charged(MATCHED_FUNCTION, (text) => (typeof text === 'string' ? Math.floor(text.length / 4) : 0))
+
+  // The library works out the last argument of a method first and what it is called on last, so the text that is looked for is there before
+  // the one that is looked through, which may itself be the outcome of a search.
+  const lookedFor: number[] = []
+  charged(NEEDLE_FUNCTION, (text) => {
+    lookedFor.push(typeof text === 'string' ? text.length : 0)
+    return sizeCost(text)
+  })
+  charged(SEARCHED_FUNCTION, (text) => sizeCost(text) + searchCost(typeof text === 'string' ? text.length : 0, lookedFor.pop() ?? 0))
 }
 
 /**
@@ -402,6 +473,12 @@ const RECEIVER_METERED_CALLS: ReadonlySet<string> = new Set([
   'join',
 ])
 
+/** The calls that look for their first argument in their receiver. */
+const SEARCHING_CALLS: ReadonlySet<string> = new Set(['contains', 'indexOf', 'lastIndexOf', 'split'])
+
+/** The functions that go through a text they are handed, written `size(s)` where a method is written `s.size()`. */
+const ARGUMENT_METERED_CALLS: ReadonlySet<string> = new Set(['size', 'int', 'double', 'bool', 'timestamp', 'string'])
+
 /**
  * Splice the metering calls into a freshly parsed tree, before its first check.
  *
@@ -435,15 +512,16 @@ function instrumentForMetering(root: SurgicalNode, environment: Environment): vo
    * into a clone. Parents, captured macro expansions and AST walkers keep
    * their references; only check and evaluation follow the detour.
    */
-  function wrapInPlace(node: SurgicalNode): void {
-    if (sizeCharged.has(node)) return
+  function wrapInPlace(node: SurgicalNode, name = SIZE_FUNCTION): boolean {
+    if (sizeCharged.has(node)) return false
     // A macro object reads its arguments positionally rather than as
     // expressions; nothing wrapped here is one, but a guard beats a corrupted
     // tree if the implementation ever grows a macro named like these calls.
-    if (node.meta.macro !== undefined) return
+    if (node.meta.macro !== undefined) return false
     sizeCharged.add(node)
     const inner = node.meta.alternate ?? node.clone({ name: node.op, check: node.meta.check, evaluate: node.meta.evaluate }, node.args)
-    node.setMeta('alternate', wrapCall(SIZE_FUNCTION, inner))
+    node.setMeta('alternate', wrapCall(name, inner))
+    return true
   }
 
   /**
@@ -468,8 +546,15 @@ function instrumentForMetering(root: SurgicalNode, environment: Environment): vo
 
   /** Second pass: everything that produces or rescans by size. */
   function walkProducers(node: SurgicalNode): void {
-    if (node.op === 'rcall') {
-      const [name, receiver] = node.args as [string, SurgicalNode, ...unknown[]]
+    if (node.op === 'call') {
+      const [name, handed] = node.args as [string, SurgicalNode[]]
+      if (handed[0] !== undefined && name === 'duration') wrapInPlace(handed[0], DURATION_FUNCTION)
+      if (handed[0] !== undefined && ARGUMENT_METERED_CALLS.has(name)) wrapInPlace(handed[0])
+    } else if (node.op === 'rcall') {
+      const [name, receiver, handed] = node.args as [string, SurgicalNode, SurgicalNode[]]
+      if (ASKS_THE_CALENDAR.test(name) && handed[0] !== undefined) wrapInPlace(handed[0], TIME_ZONE_FUNCTION)
+      if (name === 'matches') wrapInPlace(receiver, MATCHED_FUNCTION)
+      if (SEARCHING_CALLS.has(name) && handed[0] !== undefined && wrapInPlace(receiver, SEARCHED_FUNCTION)) wrapInPlace(handed[0], NEEDLE_FUNCTION)
       if (SIZE_METERED_CALLS.has(name)) wrapInPlace(node)
       if (RECEIVER_METERED_CALLS.has(name) && receiver !== undefined) wrapInPlace(receiver)
     } else if (node.op === '+') {

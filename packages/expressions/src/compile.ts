@@ -4,7 +4,7 @@ import type { ExpressionKind } from './kinds.js'
 import type { StructuralLimits } from './limits.js'
 import { parse } from './parse.js'
 import type { ParsedExpression } from './parse.js'
-import { calledFunctions, inexactSteps } from './program-facts.js'
+import { calledFunctions, inexactSteps, literalPatterns } from './program-facts.js'
 import type { FunctionCall, InexactStep } from './program-facts.js'
 import { referencedPaths } from './references.js'
 import type { ResultType, VariableDeclarations } from './types.js'
@@ -36,12 +36,15 @@ export interface Program {
   readonly calls: readonly FunctionCall[]
   /** Where it computes through a double or divides integers; see `inexactSteps`. */
   readonly inexact: readonly InexactStep[]
+  /** The regular expressions it matches with, each as it is written; see `literalPatterns`. */
+  readonly patterns: readonly string[]
 }
 
 /** The internal view of a program; see `Program`. */
 export interface CompiledProgram extends Program {
   readonly parsed: ParsedExpression
-  readonly variables: VariableDeclarations
+  /** The declarations of the variables it reads, which are all it is handed. */
+  readonly reads: VariableDeclarations
 }
 
 export type CompileOutcome = { readonly ok: true; readonly program: Program } | { readonly ok: false; readonly error: ExpressionError }
@@ -65,16 +68,20 @@ export function compile(source: string, options: CompileOptions): CompileOutcome
   if (!checked.ok) return checked
 
   const ast = parsed.ast as ParsedExpression
+  const references = referencedPaths(ast)
+  // A path begins with the variable it is read from.
+  const read = new Set(references.map((path) => /^[^.[]+/.exec(path)?.[0]))
   const program: CompiledProgram = {
     source,
     kind: options.kind,
     resultType: checked.type,
-    references: referencedPaths(ast),
+    references,
     // After the check, which writes the types `inexactSteps` reads onto the nodes.
     calls: calledFunctions(ast.node),
     inexact: inexactSteps(ast.node),
+    patterns: literalPatterns(ast.node),
     parsed: ast,
-    variables: options.variables,
+    reads: Object.fromEntries(Object.entries(options.variables).filter(([name]) => read.has(name))),
   }
   return { ok: true, program }
 }

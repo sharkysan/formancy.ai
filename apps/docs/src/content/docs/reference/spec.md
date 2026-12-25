@@ -202,7 +202,7 @@ optional · integer · minimum 0 · maximum 1000
 
 optional · integer · minimum 1 · maximum 1000
 
-**Maximum rows.** How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused.
+**Maximum rows.** How many rows the repeater may hold. No add button is offered past it, and a submission with more rows is refused. One that says nothing here holds 1000.
 
 ##### `addLabel`
 

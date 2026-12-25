@@ -3446,10 +3446,10 @@ wall-clock budgets. An adversarial review of this package found an unmetered
 `split()` — a small expression that could allocate without bound — and it was
 fixed.
 
-**A call into formancy's own functions is one step whatever it is handed.** What
+**A call into formancy's own functions is one step, and more only where a text is read or written.** What
 CEL's own calls read or produce is charged by its size — `size`, `split`, `join`
 and the calls that walk their receiver, `contains` to `trim` (`instrumentForMetering`
-in `cel.ts`) — but `dec`, `round`, `roundSignificant` and `divide` one step each,
+in `cel.ts`), and so are the digits `dec` reads and `string` writes — but `round`, `roundSignificant` and `divide` one step each,
 so each checks a count it is handed before it does any work. An automated
 security review of `roundSignificant` found it building a power of ten as long as
 the digits it was asked for before the ceiling of 20 places refused them:
@@ -3466,21 +3466,29 @@ before any work* in `money.test.ts`: each refusal within 100 ms, for ten million
 billion and minus a billion. Six failed against the code before, and each of the
 two checks alone holds them.
 
-*Residual:* a pathological form can still be slow within its budget. The bound on
-what a call costs is each function's own: a function added later whose work grows
-with an argument is bounded only if it checks that argument, and no gate finds one
-that does not. And what is checked is a count, not **the digits of a decimal
-operand**, which only the value limits and the parser's limits bound: a
-decimal read from an answer has at most the 16,384 characters a value may hold
-(`limits.ts`), and a product has its factors' digits added. Measured on Node 24.21
-on 2026-12-13, median of seven: for one answer of 16,000 digits, `round` to 2 places
-took 0.4 ms and `roundSignificant` to 2 digits 1.8 ms; for 64 factors of it multiplied
-in pairs, a million digits, the whole expression took 82 ms with `round` and 403 ms with
-`roundSignificant`, which writes its operand out in decimal to count its digits and divides by a
-power of ten nearly as long; and for 84 multiplied one after another, the most the parser's 256
-nodes admit, 861 ms and 1,331 ms. A respondent sets only the values, each within 16,384
-characters and all within the server's 256 KB body; the expression is the author's, and an author
-who writes that one has a form that takes a second and more on every pass.
+**A pass over a form has a budget, and a list at most 1000 rows.** The step budget above holds for one evaluation,
+and a rule for a row is evaluated for each. So the server refuses a list of more than 1000 rows before it builds the engine, shown or not,
+whatever the form says of it, and the engine holds a list without a `maxItems` to the same number in a browser
+([0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). All the evaluations of a pass share a budget of a million steps, from which each takes
+20 to begin with. What takes longer than a step stands for is charged for it: the digits of a decimal, a text looked for in
+another, a pattern, the keys of a map that is compared, a duration, the calendar. A duration is written in 32 characters at most, and a time zone
+in the rule ([0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)). An expression is handed the answers it reads and no
+others; what several expressions of a pass read is checked against the value limits once, whatever comes of it; and which fields a write reaches
+is looked up instead of compared with each field. A `required`, `computed`, `visible`, `validate` or `skip` rule that is over a budget or reads an answer over a
+value limit refuses the answer it is about, or the first there is to see, with `too_much`, in a browser as on the server: how much there is to look at is up to whoever writes the
+answers, and is not to decide which rules hold. Verified by `packages/server-core/src/repeater-bounds.test.ts`, which counts what the rules ask for
+when a list is too long, on a page, in a group and out of sight; by `packages/expressions/src/metering.test.ts`; by `packages/core/src/too-much.test.ts`; and by
+`packages/core/src/row-cost.test.ts`, which holds the growth between 100 and 1000 rows on one machine and not a time, for four kinds of rules.
+
+*Residual:* a pathological form can still be slow within its budgets. How many rules and lists a form has, and how many passes its rules take to
+settle, is its author's. A rule that looks through its own list for each row spends the budget of a pass at some three hundred rows, and refuses the
+rows after that; the documentation says so. A `disabled` rule that has too much to look at leaves its field open. The bound on what a call costs is each function's own: a function added later whose work
+grows with an argument is bounded only if it checks that argument or is charged for it, and no gate finds one that is not. A failure that `exists` or `all` passes over is charged as
+the steps before it: a rule that fails for each element of a list took three to four seconds a pass for a thousand rows, where the other cases found
+took one to two, on a busy machine. And what is not charged is arithmetic on long decimals, whose digits a product adds up. Measured on Node 26.15.1 on 2026-12-25, median of nine, on a machine busy with
+other work: for one answer of 16,000 digits, near the most a value may hold (`limits.ts`), `round` to 2 places took 0.6 ms and `roundSignificant` to 2 digits
+3.3 ms; for nineteen factors of it, the most one evaluation's budget reads, 95 ms and 247 ms, and an expression a reviewer wrote for it, rounding the same number once for each of a thousand rows, 2.6 s. A respondent sets only the values, each within
+16,384 characters and all within the server's 256 KB body; the expression is the author's.
 
 ### D3. A form author's regular expression hangs the server
 
@@ -3497,6 +3505,11 @@ Every release from `0.2.0` through `0.11.0` analysed without `u`, where `\p{L}`
 is a p and a brace, and published `(\p{L}+)+`, which the engine runs
 exponentially. `use-cases.test.ts` refuses that pattern, and refuses it again
 when an unchanged document holding it is republished.
+
+*Constraint, for the patterns of rules:* what a rule hands `matches()` is text written in the rule, or the expression does not compile, and the
+publish analyses it with the fields' patterns, as it runs: anywhere in the text and without flags
+([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)). Verified by `literal-patterns.test.ts` in expressions and by
+*a pattern a rule matches with is analysed as a field’s is* in `use-cases.test.ts`, for three kinds of rule, one of them in a row.
 
 *How it could also arise — a form that takes too long to check:* a form is checked before it is published, in
 the thread that answers everybody else. Through `0.16.2` that took time out of proportion to
@@ -3529,9 +3542,8 @@ where it would have refused. Verified by `packages/spec/src/nested-too-deep.test
 
 All of it needs the role that may publish.
 
-*Residual:* a pattern recheck reports as `unknown` is accepted, deliberately —
-refusing on an undecided analysis would make publishing depend on an analysis
-timeout. Patterns stored before this gate existed were never analysed, and those
+*Residual:* a pattern recheck runs out of time over is accepted, a field's or a rule's, deliberately —
+refusing one would make publishing depend on an analysis timeout. One it cannot read is refused. Patterns stored before this gate existed were never analysed, and those
 `0.2.0` to `0.11.0` stored were analysed without `u`, so a deployment carrying
 older forms should republish them: the analysis runs before an unchanged
 document is answered as current, and refuses one that backtracks.
@@ -3878,8 +3890,8 @@ row of a `minItems: 1` repeater went and stayed gone under React and came back
 empty under Angular. The engine now refuses the removal, says so through
 `canRemoveRow`, and opens a repeater a rule hid and cleared with its minimum again;
 the effect is gone, and neither renderer offers a remove button at the minimum or
-an add button at `maxItems`
-([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)). Verified by
+an add button at `maxItems`, or at 1000 rows without one
+([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md), [0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). Verified by
 `packages/core/src/repeater-bounds.test.ts` and by
 `packages/renderer-suite/src/behaviours/repeater-bounds.ts`, run against each renderer.
 

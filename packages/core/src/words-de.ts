@@ -33,6 +33,7 @@ export const FORM_WORDS_DE = {
   'error.required.files': 'Hängen Sie eine Datei an.',
   'error.invalid': 'Diese Antwort wird nicht angenommen.',
   'error.check_unavailable': 'Diese Antwort konnte gerade nicht geprüft werden. Versuchen Sie es gleich noch einmal.',
+  'error.too_much': 'In diesem Formular steht zu viel, um das hier zu prüfen. Kürzen Sie lange Antworten oder entfernen Sie Zeilen.',
   'error.type': 'Diese Art von Antwort passt nicht zu dieser Frage.',
   'error.option': 'Wählen Sie eine der angebotenen Optionen.',
   'error.exclusive': 'Eine der angekreuzten Antworten kann nur allein gewählt werden.',

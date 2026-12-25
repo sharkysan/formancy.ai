@@ -40,6 +40,8 @@ export function describeAnnouncedWords(renderer: PageRenderer): void {
       'error.required.files': { field: { type: 'file', required: true }, value: [] },
       'error.invalid': { field: { type: 'text' }, value: 'x' },
       'error.check_unavailable': { field: { type: 'text' }, value: 'x' },
+      // More than any rule is handed, and a rule that reads it.
+      'error.too_much': { field: { type: 'text' }, value: 'x'.repeat(20_000) },
       'error.type': { field: { type: 'text' }, value: { x: 1 } },
       'error.option': { field: { type: 'select', options }, value: 'z' },
       'error.duplicate': { field: { type: 'ranking', options }, value: ['a', 'a'] },
@@ -108,6 +110,7 @@ export function describeAnnouncedWords(renderer: PageRenderer): void {
           logic: {
             rules: [
               { kind: 'validate', target: keyOf('error.invalid'), cel: 'false' },
+              { kind: 'validate', target: keyOf('error.too_much'), cel: `${keyOf('error.too_much')} != 'y'` },
               // A check runs on the server unless it says otherwise, and this one is asked in the browser.
               { kind: 'check', target: keyOf('error.check_unavailable'), check: 'lookup', runsOn: 'both' },
             ],
