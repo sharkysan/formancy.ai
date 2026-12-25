@@ -24,7 +24,7 @@ export interface RuleRuns {
    * The questions it is said at, given whether a page's rule had too much as well: at the rule's place, and where nobody would read it there, at the
    * first question there is to see. Seen or not, there is one, as a rule has a target: what is said nowhere refuses nothing.
    */
-  blamed(pages: boolean, nodes: readonly FieldNode[], hiddenAt: (path: Path) => boolean): readonly string[]
+  blamed(pages: boolean, nodes: readonly FieldNode[], hiddenAt: (path: Path) => boolean): ReadonlySet<string>
 }
 
 /* Where the rules of a form run, over the rows there are. Apart from the engine, which says when and does with it what each kind asks for. */
@@ -55,10 +55,10 @@ export function createRuleRuns(rows: Rows): RuleRuns {
     rowBag,
     tooMuch,
     blamed(pages, nodes, hiddenAt) {
-      if (tooMuch.size === 0 && !pages) return []
+      if (tooMuch.size === 0 && !pages) return new Set()
       const seen = nodes.filter(({ path, def }) => !hiddenAt(path) && def.type !== 'static' && def.type !== 'hidden')
       const places = seen.filter(({ path }) => withinAny(tooMuch, path)).map(({ wire }) => wire)
-      return places.length > 0 ? places : [(seen[0] ?? nodes[0]!).wire]
+      return new Set(places.length > 0 ? places : [(seen[0] ?? nodes[0]!).wire])
     },
     each({ program, targetPath, row, rule: { kind } }, bag, pass, use) {
       const at = (path: Path, values: Bag): void => {

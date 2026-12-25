@@ -438,7 +438,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
       const value = store.get(node.path)
       const codes = modelCodes(node, value)
-      if (blamed.includes(node.wire)) codes.push('too_much' satisfies BuiltInErrorCode)
+      if (blamed.has(node.wire)) codes.push('too_much' satisfies BuiltInErrorCode)
 
       // A rule aimed at the repeater itself reads the form's bag, as a field's does.
       const checks = validateByTemplateWire.get(templateWire(node.wire))
