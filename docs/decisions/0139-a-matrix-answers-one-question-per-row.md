@@ -13,7 +13,7 @@
   are refused in client and server mode, and it reads as a map in a rule — `{}` untouched, so
   `has()` answers. The conformance fixture *a matrix answers one question per row, and a
   required one needs every row*, run by both renderers' drivers, Material included.
-  `packages/react/src/matrix.test.tsx` and `packages/angular/src/matrix.test.ts` — a group per
+  `packages/renderer-suite/src/behaviours/matrix.ts`, run against each renderer — a group per
   row named by the row, radios named by the column, and each row its own radio group.
   `packages/builder-core/src/properties.test.ts` — no list-of-object property is offered as a
   line of text, and a matrix's rows get the options editor without pictures;

@@ -61,8 +61,7 @@
     writes them, in the order written*: the country then the canton keeps the canton, and the canton
     then the country does not. It passed against the runner before, which writes in the order
     written, and fails against one that writes them in the order of their keys.
-  - **`packages/react/src/options-reads.test.tsx`** and **`packages/angular/src/options-reads.test.ts`**,
-    deliberate near-copies by case name ([0033](0033-one-suite-n-drivers.md)), *empties the answer
+  - **`packages/renderer-suite/src/behaviours/options-reads.ts`**, run against each renderer, *empties the answer
     chosen when a person changes an answer its list reads, and asks with the new one*: a country
     chosen, a canton chosen from its list, the country changed, and the canton's control shows
     nothing chosen while the next search is told the new country. Each failed against the engine
@@ -74,8 +73,8 @@
     named under the box.
   - **Not in `@formancy/conformance`.** A fixture is JSON, and a source is a deployment's function a
     fixture cannot carry; the drivers mount no sources, and a sourced control with none draws a
-    sentence where its control would be. The engine's cases above and the near-copies hold the
-    renderers instead.
+    sentence where its control would be. The engine's cases above and those of
+    `options-reads.ts` hold the renderers instead.
 
 ## Context
 

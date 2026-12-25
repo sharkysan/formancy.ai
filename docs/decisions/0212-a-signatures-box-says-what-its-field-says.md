@@ -9,7 +9,7 @@
     *Sign here: type your name* under the field labelled *Sign here*; and a required signature sent
     empty has a box with `aria-required` and `aria-invalid`, described by the field's error, which
     is drawn. Each case watched failing in both renderers before the change.
-  - **`packages/react/src/words.test.tsx` and `packages/angular/src/words.test.ts`**: a German
+  - **`packages/renderer-suite/src/behaviours/words.ts`**, run against each renderer: a German
     form names the box by the German word with the field's label in it.
 
 ## Context

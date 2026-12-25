@@ -3,9 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-09-20
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/layout.test.tsx` and
-  `packages/angular/src/layout.test.ts` — the same assertions, written twice on
-  purpose. Each checks the declared order in the DOM, that a row carries no
+- **Verified by:** `packages/renderer-suite/src/behaviours/layout.ts`, run against each renderer. It
+  checks the declared order in the DOM, that a row carries no
   `role`, that a labelled section is a `group` with an accessible name, that an
   unlabelled one adds no bare group, and that the row element carries no inline
   style, so nothing about the reflow depends on JavaScript having run.

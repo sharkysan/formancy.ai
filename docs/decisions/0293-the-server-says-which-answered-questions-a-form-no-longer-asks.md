@@ -5,7 +5,7 @@
 - **Extends:** [0027](0027-lazy-draft-migration.md), whose report of a rebind this adds to
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server-core/src/set-aside.test.ts` — which questions are told, and which are not, over
-  documents the validator accepts. `resume-notice.test` in both renderers — what the notice names, from what `diffSchemas`
+  documents the validator accepts. `packages/renderer-suite/src/behaviours/resume-notice.ts`, run against each renderer — what the notice names, from what `diffSchemas`
   reports, which failed on the notices before.
 
 ## Context

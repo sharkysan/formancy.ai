@@ -3,9 +3,8 @@
 - **Status:** accepted; the renderers' own words, left English here, decided by [0171](0171-the-renderers-words-are-the-forms-language.md)
 - **Date:** 2026-10-07
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/layout.test.tsx` and
-  `packages/angular/src/layout.test.ts`, which each mount a document whose section
-  headings are message references in a locale that is not the default and require the
+- **Verified by:** `packages/renderer-suite/src/behaviours/layout.ts`, which mounts against each renderer a document whose section
+  headings are message references in a locale that is not the default and requires the
   translated heading by role and accessible name, **and the absence of the
   source-language one**. Both were observed failing before the change, in both
   renderers. Underneath them,
@@ -109,8 +108,10 @@ second of the "it passed because two wrong things agreed" kind.
 is by accessible name, which covers field labels, option labels and messages — real
 coverage, and not the thing that was reported. Layout text is exposed to a driver only
 through `ariaSnapshot()`, and there is no fixture step that asserts against one. So the
-headings are held by the two renderer tests, written twice, and **a third renderer would
-not inherit them**. That is stated here rather than left to be discovered.
+headings are held by a case beside the fixtures, which this repository's renderers run
+([0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)), and **a renderer
+elsewhere would not inherit it**, since that set is not published. That is stated here rather than
+left to be discovered.
 
 **A fixture step for the accessibility tree was rejected, not forgotten.** It would close
 the gap above, and it is a snapshot: a file somebody updates when it goes red, which is

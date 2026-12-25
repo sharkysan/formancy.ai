@@ -53,9 +53,9 @@
 - **Verified by:** `packages/spec/src/qrcode.test.ts` (9 cases: the leaf-kind list and
   `layoutChildren`, the node validating, a path that names nothing refused, children
   refused, the version 1 gate by name, and an assertion that the model gains no field).
-  `packages/react/src/new-types.test.tsx` and `packages/angular/src/new-types.test.ts`
-  (4 and 3 cases: the value shown as text, one control on the page rather than two, the
-  empty/ready state, and in React that a code alone does not count as placing the field).
+  `packages/renderer-suite/src/behaviours/types.ts`, run against each renderer
+  (the value shown as text, one control on the page rather than two, the
+  empty/ready state, and that a code alone does not count as placing the field).
   Removing `qrcode` from `LAYOUT_LEAF_KINDS` fails the first file; making the renderers
   read the snapshot without subscribing fails the state cases, which is how that bug was
   found in both.

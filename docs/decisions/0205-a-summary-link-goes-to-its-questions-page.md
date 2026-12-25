@@ -5,7 +5,7 @@
 - **Extends:** [0186](0186-a-fields-control-id-names-its-group-or-its-control.md), which made every
   field draw an element with its control id so a summary link has something to focus
 - **Deciders:** Daniel Bacher
-- **Verified by:** each renderer's `summary-across-pages.test` — on a paged form whose failed send
+- **Verified by:** `packages/renderer-suite/src/behaviours/summary-across-pages.ts`, run against each renderer — on a paged form whose failed send
   lists a problem on each of two pages, the link to the question on the page not shown lands focus
   on that question, and the link back lands on the first. Both failed before the change: the
   question was not on the page, and focus stayed on the link.

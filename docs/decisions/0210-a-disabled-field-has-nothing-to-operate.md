@@ -4,7 +4,7 @@
 - **Date:** 2026-10-28
 - **Deciders:** Daniel Bacher
 - **Verified by:**
-  - **`packages/react/src/control-id.test.tsx`, `packages/angular/src/control-id.test.ts` and
+  - **`packages/renderer-suite/src/behaviours/control-id.ts`**, run against each renderer, **and
     `packages/angular/material/src/controls.test.ts`**, *under a rule that disables it, has nothing in
     it a person can operate*: every type the spec has, as its default control and as each widget
     it allows, drawn alone under a `disabled` rule, has no form control inside it that is not
@@ -71,13 +71,14 @@ disabled radio group and found the answer changed now finds it unchanged, which 
   added later that draws one is held by whoever writes its tests.
 - **It sees what is drawn, not what is drawn later.** A list a typeahead or a tag picker opens is
   not drawn when the field is mounted disabled; their own cases hold a list open when the rule
-  lands — the typeahead's in each renderer's `options-source` test (0177), the tag picker's in
-  React's `tagpicker.test.tsx` and Angular's `new-types.test.ts`.
+  lands — the typeahead's in `packages/renderer-suite/src/behaviours/options-disabled.ts` (0177), the tag
+  picker's in `tag-picker.ts` beside it.
 - **The engine still takes a value set on a disabled field**, so a host's `setValue` changes one.
   That is the spec's meaning — greyed out, keeping its answer — and the renderer is the guard for
   the person, not for the host.
-- **jsdom dispatches a click to a disabled button's listener**, which no browser does, so the
-  Angular cases assert the disabled elements and do not click them, as the tag picker's do.
+- **jsdom dispatches a click to a disabled button's listener**, which no browser does, so a
+  case asserts the disabled element, and presses it as a person would, through `user-event`, which
+  fires nothing on one.
 
 ## Alternatives considered
 

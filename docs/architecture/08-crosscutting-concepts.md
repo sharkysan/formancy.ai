@@ -213,9 +213,9 @@ when the field is answered by several — the rating's `role="radiogroup"`, and 
 radio group, a set of tick boxes, a ranking, a matrix and a repeater, in Material's groups too.
 A group takes no focus, so `focusControl` moves it to the first control inside. Each option
 keeps its own `<control id>:<value>`, and a signature carries the id on the box its name is
-typed into, the one part of it a keyboard can use. Each renderer's tests, and Material's, hold
-the rule over every type the spec has and every widget it allows each, so the next group is held
-to it without a case of its own
+typed into, the one part of it a keyboard can use. `packages/renderer-suite/src/behaviours/control-id.ts`,
+run against each renderer, and Material's `controls.test.ts` hold the rule over every type the spec
+has and every widget it allows each, so the next group is held to it without a case of its own
 ([0186](../decisions/0186-a-fields-control-id-names-its-group-or-its-control.md)).
 
 The verification side of this is

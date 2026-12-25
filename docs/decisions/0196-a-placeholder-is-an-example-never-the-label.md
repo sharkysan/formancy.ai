@@ -9,7 +9,7 @@
   - **`packages/spec/src/placeholder.test.ts`.** A placeholder on a text, long text and number
     field validates, as text or a catalogue reference; one on a date or a tick box is refused; a
     version 4 document carrying one is refused with `version.property` at its path.
-  - **Both renderers' `placeholder.test`** — the same three cases in React and Angular. The
+  - **`packages/renderer-suite/src/behaviours/placeholder.ts`**, run against each renderer. The
     attribute is on the text box, the long text box and the number box while each is still found
     by its label; it is read in the form's language; and on a masked field it replaces the
     `+41 __ ___ __ __` shape, which is still drawn when there is no placeholder. React's number

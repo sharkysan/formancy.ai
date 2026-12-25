@@ -43,6 +43,12 @@ server's revalidation endpoint
 and verified in five places, and a renderer that deviates fails a test nobody
 wrote against it specifically.
 
+What a fixture has no words for — a key at a time in a number, a file on its
+way, where the focus goes — is one set of cases as well, in
+`packages/renderer-suite`, which the React and the Angular renderer each run
+([0303](../decisions/0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)).
+A test stays with a renderer only where it is about that renderer.
+
 The driver interface deliberately restricts element lookup to role and
 accessible name ([0034](../decisions/0034-accessible-name-only.md)), which makes
 accessibility a structural property of passing the suite rather than a separate

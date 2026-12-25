@@ -7,8 +7,8 @@
   in both directions, a move forwards and backwards, touched-ness travelling with the
   row, ids travelling with the row, a no-op move notifying nothing, an out-of-range
   index throwing, and a move being visible as a value change).
-  `packages/react/src/row-order.test.tsx` and `packages/angular/src/row-order.test.ts`
-  (6 and 6 cases: the buttons' accessible names carry the position, they are absent at
+  `packages/renderer-suite/src/behaviours/row-order.ts`, run against each renderer
+  (the buttons' accessible names carry the position, they are absent at
   the ends, they reorder, and a move made outside the form still redraws). Reverting the
   row-id subscription in either renderer fails the redraw case; reverting `remap` fails
   the removal cases.

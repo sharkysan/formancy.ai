@@ -53,8 +53,9 @@
     answer there is written*: it failed before the refusal named the width, and a field without a
     precision keeps 0.13.0's sentence. `packages/core/src/error-words.test.ts`, *an instant of the
     wrong shape, on a field with a precision, is asked for as it is typed*, and the `error.shape.day`
-    case of both renderers' `words` tests: the error under the control gives its example on the
-    person's clock, `2026-10-08 09:30:00.000`, and each failed while it gave the stored form.
+    case of `packages/renderer-suite/src/behaviours/words-announced.ts`, run against each renderer: the
+    error under the control gives its example on the person's clock, `2026-10-08 09:30:00.000`, and
+    each failed while it gave the stored form.
   - `packages/expressions/src/evaluate.test.ts`, *compares timestamps to the millisecond, cutting
     the rest, as the documents say*: a cel-js release that compared finer, or rounded, would fail
     it.
@@ -62,8 +63,7 @@
     clock and the stored instant with the fraction copied digit for digit, an incomplete entry held
     as typed, the night the clocks go back, a year before 100, and `pasteOutcome` against each
     paste the reviews found read wrongly.
-  - `packages/react/src/fields/typed-temporal-field.test.tsx`,
-    `packages/angular/src/typed-temporal-field.test.ts` and
+  - `packages/renderer-suite/src/behaviours/typed-temporal.ts`, run against each renderer, and
     `packages/angular/material/src/controls.test.ts`: the typed control in each renderer, Material's
     being the default control's; in React and Angular, *a dropped UTC instant is stored as that
     instant, in Zurich*, which failed an hour off while a drop reached the mask as typing.

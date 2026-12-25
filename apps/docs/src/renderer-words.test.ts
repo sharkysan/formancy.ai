@@ -558,7 +558,7 @@ describe('the rules the guard reads by', () => {
 
 describe('every word in the catalogue', () => {
   /**
-   * Words a binding's `words.test` cannot find by their German, and why. Only a word German
+   * Words the German forms' cases cannot find by their German, and why. Only a word German
    * says exactly as English does belongs here: found by that name, it proves nothing about
    * which language is on screen, so it is found by where it stands instead.
    */
@@ -577,12 +577,13 @@ describe('every word in the catalogue', () => {
     return found
   }
 
-  test.each(['packages/react/src/words.test.tsx', 'packages/angular/src/words.test.ts'])('is asked for by name in %s', (path) => {
-    // The safety analysis says each binding's words test finds every surface of a German
-    // form by its German words. Three were in no case — a queued file's "Waiting" and two
-    // of the three sentences of the resume notice — so a literal written back there was
-    // caught by the source guard above and by nothing that looks at a German form.
-    const named = literalsIn(join(repo, path))
+  test('is asked for by name on a German form, in the cases each renderer runs', () => {
+    // The safety analysis says they find every surface of a German form by its German words.
+    // Three were in no case — a queued file's "Waiting" and two of the three sentences of the
+    // resume notice — so a literal written back there was caught by the source guard above and
+    // by nothing that looks at a German form.
+    const cases = 'packages/renderer-suite/src/behaviours'
+    const named = new Set(['words.ts', 'words-announced.ts'].flatMap((file) => [...literalsIn(join(repo, cases, file))]))
     // `answer.*` say an answer read back — afterwards, by `answersInWords` (0193), or in a
     // review before sending (0204), where only the answers given draw any of them — so no one
     // form's test is sure to find each; `answers-in-words.test.ts` in core reads them in German

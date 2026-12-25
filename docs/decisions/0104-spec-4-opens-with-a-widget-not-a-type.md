@@ -5,9 +5,8 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/spec/src/rating-slider.test.ts` for the version line and
   where the widgets may go; `packages/core/src/engine-validators.test.ts` for the
-  `step` check, including the floating-point tolerance; `packages/react/src/rating-slider.test.tsx`
-  and the parity block in `packages/angular/src/new-types.test.ts` for the two
-  controls; `apps/playground/src/starter.test.ts` for the demo using both; and
+  `step` check, including the floating-point tolerance; `packages/renderer-suite/src/behaviours/scales.ts`,
+  run against each renderer, for the two controls; `apps/playground/src/starter.test.ts` for the demo using both; and
   `apps/docs/src/claims.test.ts` for `MIGRATIONS.md` naming each addition and saying
   that version 4 is **open**. `pnpm test:browser` renders them in Chromium in all four
   themes.

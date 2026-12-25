@@ -57,18 +57,17 @@
     second row its list asks for. The first failed under Angular before that binding's change,
     under each binding with its end of the form put back or its driver's `readOnly` dropped, and
     under React against the engine that worked the total out again, which showed 12.
-  - **`packages/react/src/read-only-form.test.tsx` and `packages/angular/src/read-only-form.test.ts`**,
-    case for case: no check-answers step where the host asks for one, a wizard's pages read through
+  - **`packages/renderer-suite/src/behaviours/read-only.ts`**, run against each renderer: no check-answers step where the host asks for one, a wizard's pages read through
     to a last page with no submit, no control in a list of two rows, and a sourced choice said by
     the source's name, asking once for names and never searching, or said as stored where the
     source names nothing. Four of the five failed before the change; the list's passed on arrival,
     held by the engine's rows. Reverted alone, each part failed its case: React's flat end of the
     form and its wizard's, Angular's one end of the form, the search left on for a read-only field
     and the source's names left unused in each binding, and React's move buttons drawn on a
-    read-only list. React's *closes the review when a read-only engine replaces the one it
+    read-only list. In `packages/react/src/read-only-form.test.tsx`, *closes the review when a read-only engine replaces the one it
     checked*, flat and paged, failed while the review was a flag that outlived the swap and ended
     in a Submit that threw; Angular is handed its engine once, by `provideFormancy`, and has no swap.
-    React's *says a sourced choice by its name under StrictMode* failed while a value was marked as
+    Beside it, *says a sourced choice by its name under StrictMode* failed while a value was marked as
     asked before its request: StrictMode's rehearsal aborted it, and the box said `de` for good.
     *Asking for a name while what it names changes*, in `packages/react/src/options-source.test.tsx`,
     rendered by React's own scheduler with real timers and a source that answers late, ignores its
@@ -77,8 +76,8 @@
     set a new map of names, which asked again. *Says the name its own request gave* failed with that
     answer read, an older name said over the newer.
   - **`packages/conformance/fixtures/read-only-hidden-and-static.json` and `computed-hidden.json`**,
-    under every driver, and *draws static text as its words and a hidden field as nothing* in each
-    binding's `read-only-form` test: a hidden field draws nothing and static text its words, read
+    under every driver, and *draws static text as its words and a hidden field as nothing* in
+    `packages/renderer-suite/src/behaviours/read-only.ts`, run against each renderer: a hidden field draws nothing and static text its words, read
     only or computed, never an answer box. `packages/core/src/computed-answer.test.ts` holds
     `hasReadOnlyControl` answering so for both types. Every case failed before the fix, in both
     bindings and under Material: the first version of this change drew a hidden field's value and

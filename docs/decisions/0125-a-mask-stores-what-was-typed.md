@@ -11,8 +11,8 @@
   tightening. Removing the neighbour-deletion, the whole-paste reading, the length check
   and the caret each fails a named case. `packages/core/src/engine-validators.test.ts` —
   the engine refuses an incomplete answer, the formatted text and a non-string, and leaves
-  emptiness to `required`. `packages/react/src/masked-text.test.tsx` and
-  `packages/angular/src/masked-text.test.ts` — each binding shows the shape while the
+  emptiness to `required`. `packages/renderer-suite/src/behaviours/masked-text.ts`,
+  run against each renderer — it shows the shape while the
   engine holds the digits, keeps the caret where the person types, deletes on the right
   side, and drops a refused character; removing the write to the control, the caret and
   the direction each fails a case in each. `masked-answer.json` in the conformance suite

@@ -7,7 +7,7 @@
   a repeater's `maxItems`, and [0219](0219-focus-follows-a-row-a-person-adds-removes-or-moves.md),
   which takes focus into the row a person adds
 - **Verified by:**
-  - **Each renderer's `repeater-bounds.test`**, by the same names:
+  - **`packages/renderer-suite/src/behaviours/repeater-bounds.ts`**, run against each renderer:
     - *a repeater at its maxItems says so where its add button was, in a region drawn before it
       filled*: the status region is drawn, empty, with one row of two. After Add it is the same
       element and says *No more can be added: 2 at most.* After a removal it is empty again. This
@@ -15,7 +15,7 @@
     - *a repeater with no maxItems, or one a rule computes, says nothing of one*: written with the
       change to keep the region off repeaters with no maximum to report. It passed before, when
       no repeater drew one.
-  - **Each renderer's `words.test`**, *says a full repeater is full in German*: written after the
+  - **`words.ts`** beside it, *says a full repeater is full in German*: written after the
     change, and seen failing in both with the German word set to the English sentence.
   - **`apps/docs/src/themes.test.ts`**: every theme styles `repeater-status`, which failed for each
     of the four before its rule.

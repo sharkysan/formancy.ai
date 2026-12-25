@@ -16,7 +16,7 @@
     same in every row; a field shown as written has none; a shuffled form without a capabilities
     source is refused, naming `random()`; and `ticked` stores in the written order whatever order
     the list was shown in. The order, the refusal and the stored order failed before the change.
-  - **Both renderers' `shuffle.test`** — a radio group and a list of ticks drawn in the engine's
+  - **`packages/renderer-suite/src/behaviours/shuffle.ts`**, run against each renderer — a radio group and a list of ticks drawn in the engine's
     order with the anchored option last, and ticks stored in the written order — and Material's
     case in `controls.test.ts`, which failed with its control put back.
   - **Both builders' `property-panel.test`**: "Keeps its place when shuffled" is offered where the

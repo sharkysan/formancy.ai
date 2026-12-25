@@ -7,10 +7,10 @@
   - **`packages/core/src/props.test.ts`**, *a list of ticks drawn as a tag picker*: required, it
     carries `aria-required` and names no hint; drawn as boxes, it is a group, and names its hint
     instead. The first case failed before the change.
-  - **`packages/react/src/tagpicker.test.tsx` and `packages/angular/src/new-types.test.ts`**, *a
+  - **`packages/renderer-suite/src/behaviours/tag-picker.ts`**, run against each renderer, *a
     required tag picker*: sent empty, its box says `aria-required="true"` and every id its
     `aria-describedby` names is on the page. Each failed against the engine before the change.
-  - **`packages/react/src/control-id.test.tsx`, `packages/angular/src/control-id.test.ts` and
+  - **`packages/renderer-suite/src/behaviours/control-id.ts`**, run against each renderer, **and
     `packages/angular/material/src/controls.test.ts`**, *required, described and sent empty, names
     no id that is not drawn*: every type the spec has, as its default control and as each widget
     it allows, made required, given a description and sent empty, has no element inside it whose

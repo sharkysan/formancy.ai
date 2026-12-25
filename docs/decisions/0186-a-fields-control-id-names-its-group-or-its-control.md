@@ -9,8 +9,7 @@
   [0132](0132-material-draws-what-it-has-an-equivalent-for.md), whose `focusControl` moves focus
   into a host that cannot take it
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/control-id.test.tsx` and
-  `packages/angular/src/control-id.test.ts`, near-copies with the same case names, nine of them
+- **Verified by:** `packages/renderer-suite/src/behaviours/control-id.ts`, run against each renderer, first
   on the three fields: the element `ids.control` names is the radio group's group and the tick boxes' group, each found by
   its legend, while each option keeps `<control id>:<value>`, and a signature's box its name is
   typed into, which the field's label points at; the error summary's link to each of the three,
@@ -25,7 +24,7 @@
   the radios' own ids catches; and the radio group's fieldset made focusable with
   `tabindex="-1"` in each renderer.
   The rule itself is held beyond the three, over the spec's own lists: *every field drawn with a
-  control* in each renderer's `control-id.test`, and *every field, under Material, under the
+  control* in the same file, and *every field, under Material, under the
   engine's control id* in Material's `controls.test.ts`, draw each type in `FIELD_TYPES` that has
   a control, as its default control and as each widget `WIDGETS_BY_FIELD_TYPE` allows it, and
   hold that exactly one element carries the id and that `focusControl`, given that element, puts
