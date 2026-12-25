@@ -77,7 +77,9 @@ describe('a pull request of Dependabot’s', () => {
 
     // The upload is one, so the search finds what it is for.
     expect(secret.map(({ where }) => where)).toContain('ci.yml: verify: Upload coverage to Codecov')
-    expect(secret.filter(({ runsIf }) => runsIf !== "github.actor != 'dependabot[bot]'").map(({ where }) => where)).toEqual([])
+    // Kept from the bot, or from every pull request: `release.yml` rehearses on one that changes it, but for the jobs that publish (0309).
+    const kept = ["github.actor != 'dependabot[bot]'", "github.event_name == 'push'"]
+    expect(secret.filter(({ runsIf }) => runsIf === undefined || !kept.includes(runsIf)).map(({ where }) => where)).toEqual([])
   })
 })
 
