@@ -117,6 +117,10 @@ component_management:
       name: packages/tiptap
       paths:
         - packages/tiptap/**
+    - component_id: vue
+      name: packages/vue
+      paths:
+        - packages/vue/**
     - component_id: app-admin
       name: apps/admin
       paths:

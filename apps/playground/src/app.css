@@ -289,10 +289,8 @@ body {
   font-size: 0.8125rem;
   color: var(--text);
   background:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 15px) 55% / 5px 5px
-      no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--muted) 50%) calc(100% - 10px) 55% / 5px 5px
-      no-repeat,
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 15px) 55% / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%) calc(100% - 10px) 55% / 5px 5px no-repeat,
     rgb(255 255 255 / 5%);
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius-pill);
@@ -364,8 +362,7 @@ body {
    */
   grid-template-columns: var(
     --pane-template,
-    minmax(min(19rem, (100% - var(--pane-gutters)) * 19 / 59), 1fr)
-      minmax(min(24rem, (100% - var(--pane-gutters)) * 24 / 59), 1.25fr)
+    minmax(min(19rem, (100% - var(--pane-gutters)) * 19 / 59), 1fr) minmax(min(24rem, (100% - var(--pane-gutters)) * 24 / 59), 1.25fr)
       minmax(min(16rem, (100% - var(--pane-gutters)) * 16 / 59), 0.8fr)
   );
   gap: var(--pane-gap);
@@ -419,13 +416,25 @@ body {
   /* The line is drawn, not the target. A 2px rule centred in a 12px hit area is
      the shape every editor uses, and it reads as a boundary rather than a
      control until you reach for it. */
-  background-image: linear-gradient(to right, transparent calc(50% - 1px), var(--edge-strong) calc(50% - 1px), var(--edge-strong) calc(50% + 1px), transparent calc(50% + 1px));
+  background-image: linear-gradient(
+    to right,
+    transparent calc(50% - 1px),
+    var(--edge-strong) calc(50% - 1px),
+    var(--edge-strong) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
   transition: background-image 120ms ease;
 }
 
 .split:hover,
 .split:focus-visible {
-  background-image: linear-gradient(to right, transparent calc(50% - 2px), var(--client) calc(50% - 2px), var(--client) calc(50% + 2px), transparent calc(50% + 2px));
+  background-image: linear-gradient(
+    to right,
+    transparent calc(50% - 2px),
+    var(--client) calc(50% - 2px),
+    var(--client) calc(50% + 2px),
+    transparent calc(50% + 2px)
+  );
 }
 
 /*
@@ -529,6 +538,7 @@ body {
 .pane.editor > h2 .mode,
 .inspect h3,
 .renderers > * > h3,
+.second-head > h3,
 .built-with {
   font-family: var(--sans);
   font-size: 0.6875rem;
@@ -655,18 +665,125 @@ body {
   color: var(--muted);
 }
 
-.renderers > * > h3 {
+/* One height for both, as one is a word and the other has two buttons beside it, so the forms under them start on one line. */
+.renderers > * > h3,
+.second-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2rem;
   margin: 0 0 var(--space-2);
 }
 
-/* The bootstrap's own failure, where the form would have been. */
-.angular-pane .problem {
+.second-head > h3 {
   margin: 0;
+}
+
+/* What draws the second form: over both forms and at the form itself. Words to press and not labels, so in the size and case of
+   the switches beside them, and high enough for a finger. */
+.renderer-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--soft);
+}
+
+.renderer-choice > .mode,
+.second-pane .problem .mode {
+  min-height: 2rem;
+  font: inherit;
+  color: var(--soft);
+}
+
+/* An edge on the one that is not pressed as well: a word beside a button does not look like another. */
+.form-switches .renderer-choice > .mode:not([aria-pressed='true']),
+.second-head .renderer-choice > .mode:not([aria-pressed='true']),
+.second-pane .problem > button.mode {
+  border-color: var(--edge-strong);
+}
+
+/* On a line of its own over the forms it is about. */
+.form-switches > .renderer-choice {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse) {
+  .renderer-choice > .mode,
+  .second-pane .problem .mode {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* The renderer's own failure, where the form would have been. */
+.second-pane .problem {
   padding: var(--space-3) var(--space-3-5);
   border-radius: var(--radius-m);
   background: rgb(255 107 107 / 12%);
   color: #ff9d9d;
   font-size: 0.875rem;
+}
+
+.second-pane .problem p {
+  margin: 0;
+}
+
+.second-pane .problem .mode {
+  margin-block: var(--space-2);
+}
+
+.second-pane .problem .detail {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.second-pane .loading {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+/* As high as the beginning of a form while one is fetched, so the page does not jump twice, and none at all where there is none. */
+.second-pane .sheet[data-state='loading'] {
+  min-height: 24rem;
+}
+
+.second-pane .sheet[data-state='failed'] {
+  display: none;
+}
+
+/* What Submit gave, under its form: there is no server here to take it. */
+.sent:not(:empty) {
+  margin: var(--space-3) auto 0;
+  max-width: 38rem;
+  padding: var(--space-3) var(--space-3-5);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-m);
+  font-size: 0.875rem;
+}
+
+.sent p {
+  margin: 0 0 var(--space-2);
+}
+
+.sent pre {
+  margin: 0;
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 0.75rem;
+}
+
+/* Which form the Engine pane shows. */
+.of-form {
+  margin: 0 0 var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--soft);
 }
 
 .sheet {
@@ -845,6 +962,8 @@ body {
 }
 
 .pane.editor > h2 .mode,
+.renderer-choice > .mode,
+.second-pane .problem .mode,
 .show button,
 .builder-tools button {
   cursor: pointer;
@@ -854,18 +973,22 @@ body {
     border-color 160ms ease;
 }
 
-.pane.editor > h2 .mode {
+.pane.editor > h2 .mode,
+.second-pane .problem .mode,
+.renderer-choice > .mode {
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
 }
 
-.pane.editor > h2 .mode:hover {
+.pane.editor > h2 .mode:hover,
+.renderer-choice > .mode:hover {
   color: var(--text);
 }
 
-.pane.editor > h2 .mode[aria-pressed='true'] {
+.pane.editor > h2 .mode[aria-pressed='true'],
+.renderer-choice > .mode[aria-pressed='true'] {
   color: var(--text);
   background: rgb(139 123 255 / 18%);
   border-color: rgb(139 123 255 / 45%);

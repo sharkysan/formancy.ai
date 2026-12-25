@@ -1,6 +1,6 @@
 ---
 title: Compatibility
-description: The React, Angular and Node.js versions formancy is tested with, what each run proves, and what is not tested.
+description: The React, Angular, Vue and Node.js versions formancy is tested with, what each run proves, and what is not tested.
 ---
 
 Each version below is a run in CI, on every pull request. They come from one file,
@@ -14,12 +14,13 @@ its new bound
 | --- | --- | --- | --- |
 | React | `^19.0.0` (peer) | 19.0.0 | the newest 19 |
 | Angular | `^22.0.0` (peer) | 22.0.0 | the newest 22 |
+| Vue | `^3.5.2` (peer) | 3.5.2 | the newest 3.5 or later 3 |
 | Node.js | `>=22.19.0` | 22.19.0 | 24, and 26 from 26.15.1 |
 
 **Angular Material** follows Angular: `@formancy/angular/material` needs `@angular/material`
 and `@angular/cdk` at the same version as Angular, and each Angular run installs them at it.
 **TypeScript** is tested at `~6.0`, which is what Angular 22 requires (`>=6.0 <6.1`). A React
-project on another TypeScript is not tested.
+or a Vue project on another TypeScript is not tested.
 
 ## What each run proves
 
@@ -32,6 +33,13 @@ bundle with Vite, stylesheet included.
 Material, are linked and built by that project's own Angular, and **run in Chromium**: a field
 drawn with Material, a file drawn by the default control, and a submit that reaches the engine
 and comes back.
+
+**Vue.** The packed package installs into a Vue project with that Vue. The project's own checker reads its
+declarations with `skipLibCheck` off, and the components the [quickstart](/docs/start/vue/) shows. A form is
+**drawn to HTML with that Vue**, and the built page **runs in Chromium** under a content security policy that
+makes no code from text: a control of the project's own, content in a slot, a file sent through the host, a
+submit that is refused and one that comes back. 3.5.0 and 3.5.1 are not taken: the code runs there, and they lack
+a type its declarations name.
 
 **Node.js.** The engine, the expression language, the spec, the MCP server and the server —
 its integration tests against real PostgreSQL and Garage included — on that Node. 22.19 is the
@@ -52,9 +60,10 @@ has the flaw.
 ## What is not tested
 
 - **The conformance suite under the lowest versions.** It runs against the workspace's own
-  React and Angular; the runs above prove the packages install, build and work, not every
+  React, Angular and Vue; the runs above prove the packages install, build and work, not every
   behaviour the fixtures specify.
-- **Server-side rendering in Angular**, and **React Server Components**.
+- **Server-side rendering in Angular**, and **React Server Components**. In Vue a form drawn to HTML is taken over in jsdom, and
+  **Nuxt** is not tried.
 - **Browsers other than Chromium.** The stylesheets are built for Chrome and Edge 120, Firefox
   113 and Safari 16.4 — the first with both `:dir()` and `color-mix()` — and a bundler targeting
   older browsers rewrites `:dir()` wrongly. Layout and gestures are checked in Chromium only.

@@ -49,7 +49,13 @@ import { describe, expect, test } from 'vitest'
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
 
-const SOURCE = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/
+const SOURCE = /\.(?:ts|tsx|mts|cts|js|mjs|cjs|vue)$/
+
+/** What of a file is a module: all of it, or the scripts of a `.vue` file, whose template imports nothing by itself. */
+function moduleTextOf(name: string, text: string): string {
+  if (!name.endsWith('.vue')) return text
+  return [...text.matchAll(/^<script\b[^>]*>\n(.*?)^<\/script>/gms)].map(([, script]) => script).join('\n')
+}
 
 /** Every module specifier `text` names, in every import form, comments and strings excluded. */
 function specifiersOf(text: string): string[] {
@@ -128,7 +134,7 @@ function sourcesUnder(directory: string): Map<string, string> {
       if (entry.isDirectory()) {
         if (!['node_modules', 'dist', 'coverage', 'out-tsc'].includes(entry.name) && !entry.name.startsWith('.')) walk(full)
       } else if (SOURCE.test(entry.name)) {
-        found.set(relativeToRepo(full), readFileSync(full, 'utf8'))
+        found.set(relativeToRepo(full), moduleTextOf(entry.name, readFileSync(full, 'utf8')))
       }
     }
   }
@@ -339,6 +345,29 @@ describe('what a published package’s shipped source imports', () => {
     ])
 
     expect([...reached(['p/src/index.ts'], sources)].sort()).toEqual(['p/src/deeper/index.ts', 'p/src/index.ts', 'p/src/shared.ts'])
+  })
+
+  test('reads the script of a Vue component, and nothing its template says', () => {
+    // A renderer of `.vue` files is reached through them alone: read as nothing, what the whole package imports would ship
+    // unread, and read as text, a word in a template would be taken for an import.
+    const component = [
+      '<script setup lang="ts">',
+      "import { h } from 'vue'",
+      "import Other from './other.vue'",
+      '</script>',
+      '',
+      '<template>',
+      "  <p>import x from '@formancy/in-a-template'</p>",
+      '</template>',
+    ].join('\n')
+    const sources = new Map([
+      ['p/src/index.ts', "export { default as Form } from './form.vue'"],
+      ['p/src/form.vue', moduleTextOf('form.vue', component)],
+      ['p/src/other.vue', moduleTextOf('other.vue', component.replace("import Other from './other.vue'", ''))],
+    ])
+
+    expect(specifiersOf(sources.get('p/src/form.vue')!)).toEqual(['vue', './other.vue'])
+    expect([...reached(['p/src/index.ts'], sources)].sort()).toEqual(['p/src/form.vue', 'p/src/index.ts', 'p/src/other.vue'])
   })
 
   test('reads the declarations written beside a JavaScript file it reaches, and what they import', () => {

@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react'
 import { parsePath } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 
-export function EngineInspector({ engine }: { engine: FormEngine }) {
+export function EngineInspector({ engine, drawnBy }: { engine: FormEngine; drawnBy: string }) {
   const value = useSyncExternalStore(
     (onChange) => engine.subscribe(onChange),
     () => JSON.stringify(engine.value(), null, 2),
@@ -24,6 +24,8 @@ export function EngineInspector({ engine }: { engine: FormEngine }) {
 
   return (
     <div>
+      {/* Two forms and one pane: each has an engine of its own, and without a word this one looked dead beside the form it was not of. */}
+      <p className="of-form">Of {drawnBy}’s form, the one last used.</p>
       <h3>Submission value</h3>
       <pre>{value}</pre>
 

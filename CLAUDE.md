@@ -272,8 +272,8 @@ exactly that reason.
 ## Checks before pushing
 
 CI runs `pnpm build`, `pnpm build:web`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`,
-`pnpm test:coverage`, `pnpm check:pkg`, `pnpm test:e2e:install`, `pnpm test:e2e:angular` and
-`pnpm test:browser` — the two install tests once per React and Angular version in
+`pnpm test:coverage`, `pnpm check:pkg`, `pnpm test:e2e:install`, `pnpm test:e2e:angular`,
+`pnpm test:e2e:vue` and `pnpm test:browser` — the three install tests once per React, Angular and Vue version in
 `compatibility.json`, and the engine and server once per Node version there. Run the ones
 for the packages you changed.
 

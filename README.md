@@ -196,7 +196,7 @@ it lands.
   each proves.
 - **Accessibility built in. Continuously checked.** Designed with WCAG 2.2 in
   mind: keyboard editing, connected labels, help text and error messages, plus
-  automated accessibility checks in both renderers. Your finished form still
+  automated accessibility checks in every renderer. Your finished form still
   needs review with its own components, colours and content; automated tests
   alone do not establish WCAG conformance.
 
@@ -217,7 +217,7 @@ it lands.
 - **Validation in the browser and on the server.** Give immediate feedback,
   then check submissions again with the same rules in the formancy backend.
 - **Keyboard controls and accessibility checks.** The engine connects labels,
-  descriptions and errors. Both renderers are checked with axe-core in the
+  descriptions and errors. Every renderer is checked with axe-core in the
   shared conformance suite.
 - **Form versions and submission history.** Each submission keeps the form
   version used to collect it. Review changes before publishing an update.
@@ -234,7 +234,7 @@ it lands.
   the option's name. Never on a dropdown, which cannot show one.
 - **Input masks that store the number, not its spelling.** `(999) 999-9999` shapes how
   a phone number is typed and stores `5551234567`. Where a typed, deleted or pasted
-  character lands is decided once for both renderers, and the server refuses an answer
+  character lands is decided once for every renderer, and the server refuses an answer
   that does not fill the mask, because the engine does.
 - **Numbers shown as their readers write them, and stored as numbers.** A price can be shown
   `1'234.50`, `1.234,50` or `1,234.50`, in the reader's separators or yours, and stored as
@@ -273,7 +273,7 @@ events, operations and healthcare administration. Each template is a plain JSON
 form with English, Swiss High German and French text, a fictional sample and
 executable behaviour cases. Browse [Templates](https://formancy.ai/templates/)
 to preview or download a form, then open it in the playground to edit it and
-try both renderers. You can also copy its `*.form.json` straight into your app.
+try the renderers. You can also copy its `*.form.json` straight into your app.
 The forms use frozen spec version 2 and need no external services.
 
 ## Integrate a form into your app
@@ -283,10 +283,11 @@ Install the renderer for your framework:
 ```bash
 npm install @formancy/react @formancy/core @formancy/spec    # React 19
 npm install @formancy/angular @formancy/core @formancy/spec  # Angular 22
+npm install @formancy/vue @formancy/core @formancy/spec      # Vue 3.5, not on npm yet
 ```
 
 ESM-only, Node >= 22.19. The framework's packages are peer dependencies, so you
-keep the React or Angular version you already have. The backend is a container
+keep the React, Angular or Vue version you already have. The backend is a container
 rather than a dependency — see [running the stack](#run-the-stack-locally).
 
 The builder ships as two packages over one core — `@formancy/builder-react`
@@ -455,7 +456,7 @@ drive ([0034](./docs/decisions/0034-accessible-name-only.md)). axe-core runs
 after every mount and every DOM-mutating change.
 
 **The engine owns ids and ARIA composition**
-([0021](./docs/decisions/0021-engine-owns-aria.md)), so both renderers wire
+([0021](./docs/decisions/0021-engine-owns-aria.md)), so the renderers wire
 them identically rather than each getting it slightly wrong: `aria-invalid`
 only when validated *and* invalid, `aria-required` reactive because
 requiredness can be expression-driven, real `fieldset`/`legend` for groups,
@@ -524,7 +525,7 @@ tested to a floor", not "conformant".
 Two sets, for two different questions.
 
 **How to use it** — [`apps/docs`](./apps/docs), an Astro Starlight site with
-quickstarts for React and Angular, the concepts, and a spec reference generated
+quickstarts for React, Angular and Vue, the concepts, and a spec reference generated
 from the JSON Schema.
 
 **Why it is built this way** — [`docs/`](./docs):
@@ -605,6 +606,7 @@ packages/core           the headless reactive engine (rules, rows, wizard, a11y 
                         and the renderers' words in each language (core/words)
 packages/react          React binding: hooks, unstyled components, error summary
 packages/angular        Angular binding: signals over the same protocol, zoneless
+packages/vue            Vue binding: single-file components, composables and slots
 packages/conformance    the behaviour + accessibility contract, published so another
                         renderer can be held to it
 packages/renderer-suite what our own renderers are tested with in a page; not published

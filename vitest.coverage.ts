@@ -31,7 +31,7 @@ import type { ViteUserConfig } from 'vitest/config'
 export const coverage: NonNullable<NonNullable<ViteUserConfig['test']>['coverage']> = {
   provider: 'v8',
   reporter: ['text', ['lcov', { projectRoot: '../..' }]],
-  include: ['src/**/*.{ts,tsx}'],
+  include: ['src/**/*.{ts,tsx,vue}'],
   exclude: [
     'src/**/*.test.{ts,tsx}',
     'src/**/*.spec.{ts,tsx}',

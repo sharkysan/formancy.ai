@@ -59,8 +59,9 @@ import { FormancyErrorText } from './error-text.js'
           <ul data-formancy-part="tagpicker-chips" [attr.aria-label]="'tagpicker.chosen' | formancyText: { label: context.label }">
             @for (value of chosen(); track value) {
               <li data-formancy-part="tagpicker-chip">
-                {{ labelFor(value) }}
-                <button
+                <!-- In a container, or the template's own space stands between the name and the cross. -->
+                <ng-container>{{ labelFor(value) }}</ng-container
+                ><button
                   type="button"
                   data-formancy-part="tagpicker-remove"
                   [attr.aria-label]="'tagpicker.remove' | formancyText: { option: labelFor(value) }"

@@ -69,7 +69,7 @@ function sources(): Array<{ path: string; lines: number }> {
         continue
       }
       if (!dirent.isFile()) continue
-      if (!/\.tsx?$/.test(entry) || /\.(test|spec)\.tsx?$/.test(entry)) continue
+      if (!/\.(tsx?|vue)$/.test(entry) || /\.(test|spec)\.tsx?$/.test(entry)) continue
       if (/\.d\.ts$/.test(entry)) continue
       found.push({
         path: relative(repo, full).replaceAll('\\', '/'),

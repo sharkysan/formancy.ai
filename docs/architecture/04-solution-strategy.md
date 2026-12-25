@@ -52,13 +52,13 @@ Designing for both at once is why Angular was built second rather than last.
 ## 5. Specify behaviour once, as data
 
 Correctness is a set of JSON fixtures executed against every implementation —
-the engine in Node, the engine in a browser, both renderers, and the server
+the engine in Node, the engine in a browser, the renderers, and the server
 ([0033](../decisions/0033-one-suite-n-drivers.md)). The driver may find
 elements only by role and accessible name
 ([0034](../decisions/0034-accessible-name-only.md)).
 
 This is the answer to the chosen architecture's largest risk, which is that the
-two renderers drift. It also makes accessibility structural: markup that a
+renderers drift. It also makes accessibility structural: markup that a
 screen reader cannot navigate is markup the test suite cannot drive.
 
 ---
@@ -67,7 +67,7 @@ screen reader cannot navigate is markup the test suite cannot drive.
 
 **If a property describes what the data must be, the engine enforces it; if it
 describes how something looks, the renderer decides.** A property enforced in
-two renderers will eventually be enforced differently in two renderers
+each renderer will eventually be enforced differently in each
 ([0023](../decisions/0023-model-properties-in-engine.md)). This is why `minItems`
 seeding, label resolution, id generation and ARIA composition all live in the
 engine.

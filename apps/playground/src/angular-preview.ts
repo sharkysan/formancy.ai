@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core'
+import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core'
 import type { TemplateRef } from '@angular/core'
-import { FormancyForm, injectEngine } from '@formancy/angular'
+import { FormancyErrorSummary, FormancyForm, injectEngine } from '@formancy/angular'
 import type { FieldBinding, FormancyFieldAddition, FormancyFieldAdditionContext, FormancyFieldBeside, FormancyFieldBesideContext } from '@formancy/angular'
+import { ON_SENT } from './angular-sent.js'
 import { PICKUP_POINTS } from './demo-capabilities.js'
 import { besideWords } from './demo-beside-words.js'
 import { CLEAR_GLYPH, OPEN_GLYPH } from './demo-glyphs.js'
@@ -31,7 +32,7 @@ import { CLEAR_GLYPH, OPEN_GLYPH } from './demo-glyphs.js'
   selector: 'formancy-playground-angular',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyForm],
+  imports: [FormancyErrorSummary, FormancyForm],
   // The same layout name the React side renders, so the two are comparable. A
   // different one would make every difference on screen a difference of
   // arrangement rather than of renderer.
@@ -42,7 +43,8 @@ import { CLEAR_GLYPH, OPEN_GLYPH } from './demo-glyphs.js'
   // React pane draws them (`demo-beside.tsx`, 0237), each unavailable while its field is empty, the
   // Clear also while a rule disables the country, and each named in the form's language.
   template: `
-    <formancy-form layout="web" [review]="true" [fieldAddition]="addition" [fieldBeside]="beside" />
+    <formancy-error-summary />
+    <formancy-form layout="web" [review]="true" [fieldAddition]="addition" [fieldBeside]="beside" (submitted)="sent($event)" />
     <ng-template #chosenPoint let-field="field">
       @if (pointOf(field.snapshot().value); as point) {
         <span class="chosen-point" tabindex="-1">{{ point.label }} · <code>{{ point.value }}</code></span>
@@ -73,6 +75,7 @@ export class AngularPreview {
   private readonly openPoint = viewChild<TemplateRef<FormancyFieldBesideContext>>('openPoint')
   private readonly clearCountry = viewChild<TemplateRef<FormancyFieldBesideContext>>('clearCountry')
 
+  protected readonly sent = inject(ON_SENT)
   protected readonly openGlyph = OPEN_GLYPH
   protected readonly clearGlyph = CLEAR_GLYPH
   /** In the engine's language, which is fixed for its lifetime, as this application is bootstrapped per engine. */

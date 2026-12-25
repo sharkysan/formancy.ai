@@ -30,9 +30,11 @@ Node: the reactive graph, conditional visibility, computed values, row-scoped
 rules inside repeaters, model validators, wizard semantics, identity-stable
 snapshots, and engine-minted accessibility ids.
 
-**Two renderers** — `@formancy/react` (hooks, unstyled components, error
-summary) and `@formancy/angular` (signals, zoneless, DI registry). Both pass the
-same conformance fixtures. `@formancy/angular/material` draws with Angular Material what
+**Three renderers** — `@formancy/react` (hooks, unstyled components, error
+summary), `@formancy/angular` (signals, zoneless, DI registry) and `@formancy/vue`
+(single-file components, composables, slots). All pass the same conformance fixtures, and the
+same cases over what a form does with somebody at it
+([0305](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)). `@formancy/angular/material` draws with Angular Material what
 Material has an equivalent for, held to the same fixtures
 ([0132](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0132-material-draws-what-it-has-an-equivalent-for.md)).
 
@@ -234,8 +236,8 @@ holding only what was typed ([0125](https://github.com/sharkysan/formancy.ai/blo
   `docker compose up -d` for some time, and `compose.published.yaml` now does it
   from the signed image without a checkout.)
 - **Multi-tenancy, PDF output, e-signatures, analytics.**
-- **A Vue renderer.** The engine protocol is designed for one; it is not a
-  commitment yet.
+- ~~**A Vue renderer.**~~ **Built**, from the engine protocol that was designed for one. **A builder for Vue
+  is not**, and is not planned: a form is made in either builder and drawn in Vue.
 - ~~**A command-line tool.**~~ **Built, with one command, and the way this said it would
   have to be.** The type is derived from a form's model by `answersTypeScript` in
   `@formancy/spec`, and `@formancy/cli` declares a `formancy` bin that calls it, so a build

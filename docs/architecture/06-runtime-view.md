@@ -884,7 +884,7 @@ POST /f/:path/submissions ──────────────────
 handed `OptionsSourcesProvider` or `provideFormancyOptionsSources`, synchronously, so a name the
 host lacks is a sentence where the chooser would be rather than an empty chooser, and nothing is
 asked. Nothing in formancy makes a request: `resolve` is a call into whatever already holds the
-list ([0077](../decisions/0077-options-may-come-from-a-named-source.md)). The two renderers write
+list ([0077](../decisions/0077-options-may-come-from-a-named-source.md)). The renderers write
 this lifecycle out each in its own primitives — an effect for each kind of request in
 `packages/react/src/use-sourced-options.ts`, an `effect` over signals for each in
 `packages/angular/src/sourced-options.ts` — and read one decision for everything a source's answer
@@ -939,7 +939,7 @@ receives is stored with no source asked about it. A deployment wanting the check
 
 **A list may be narrowed by other answers, and both sides are told the same ones.** A field's
 `optionsReads` names the answers its source is told; `optionsAnswers` in `@formancy/spec` works them
-out, in the field's own row, and both renderers and `sourcedAnswers` on the server call it, so the
+out, in the field's own row, and the renderers and `sourcedAnswers` on the server call it, so the
 search the person saw and the check the server makes ask the source one question
 ([0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md)). Each
 renderer subscribes to exactly the fields read — `useSyncExternalStore` over `engine.subscribeField`
@@ -952,7 +952,7 @@ them. The server groups the sourced
 answers by source and by the answers' canonical form, and asks `members(values, answers)` once for
 each group; an adapter that ignores the answers checks its whole list. A person's change of an
 answer a list reads clears the value chosen from it in the same write, and what was chosen from that
-in turn, in the engine for both renderers, whether or not the list is on screen; a change a rule
+in turn, in the engine for the renderers, whether or not the list is on screen; a change a rule
 makes, a value handed over and the server's replay clear nothing, so the server checks what the
 browser sent against the list for the answers submitted. Lists that read one another would clear
 one another, and the validator refuses the loop

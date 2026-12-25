@@ -70,6 +70,8 @@ export default defineConfig(({ command }) => ({
       transformFilter: (_code, id) => ANGULAR_SOURCES.some((part) => id.includes(part)),
     }),
   ],
+  // Vue leaves these to whoever bundles it, and says so on the console where they are not set.
+  define: { __VUE_OPTIONS_API__: false, __VUE_PROD_DEVTOOLS__: false, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false },
   // Fail rather than wander: CONTRIBUTING.md writes this port down, and Vite's
   // default of taking the next free one turns a stale dev server from an
   // error into a page at an address nobody was told about.

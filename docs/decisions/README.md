@@ -88,7 +88,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0004](0004-headless-core.md) | A headless isomorphic core with framework-native bindings | accepted |
 | [0005](0005-not-web-components.md) | Do not distribute the renderers as Web Components | accepted |
 | [0006](0006-one-engine-build.md) | One engine build runs in the browser and on the server | accepted |
-| [0007](0007-react-and-angular-first.md) | React and Angular first; Vue deferred | accepted |
+| [0007](0007-react-and-angular-first.md) | React and Angular first; Vue deferred | accepted; Vue's deferral ended by 0301 |
 | [0008](0008-layered-packages.md) | Layer the packages and enforce the dependency direction | accepted; its "no linter at all" made untrue by 0225, which adds no boundary rule; who declares `@types/node` corrected in a dated note, 2026-12-16 |
 
 ### The spec
@@ -405,3 +405,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0302](0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md) | Responses are read one by one first, and counted a press away | accepted |
 | [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md) | What a form does with somebody at it is held by one set of cases for every renderer | accepted |
 | [0304](0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md) | A host's editor is told what changes, by one call it may leave out | accepted |
+| [0305](0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md) | The Vue renderer is single-file components, bound to the engine by computed refs | accepted |

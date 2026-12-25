@@ -27,7 +27,7 @@ interface Manifest {
   peerDependencies?: Record<string, string>
 }
 
-const tested = json<Record<'react' | 'angular' | 'node', string[]>>('compatibility.json')
+const tested = json<Record<'react' | 'angular' | 'vue' | 'node', string[]>>('compatibility.json')
 
 /** Every manifest of a publishable package, by directory. */
 const published = (): Manifest[] =>
@@ -147,6 +147,7 @@ function installedBy(names: string[]): Map<string, string | undefined> {
 const declared = () => ({
   react: declaredPeer('react'),
   angular: declaredPeer('@angular/core'),
+  vue: declaredPeer('vue'),
   node: json<Manifest>('package.json').engines?.node ?? '',
 })
 
@@ -160,7 +161,7 @@ describe('the versions formancy says it supports', () => {
   test('start at the lowest each declared range admits, so the bound has a run', () => {
     // A range widened to ^19.0.0 without a run at 19.0.0 is a promise nothing checked.
     const ranges = declared()
-    for (const name of ['react', 'angular', 'node'] as const) {
+    for (const name of ['react', 'angular', 'vue', 'node'] as const) {
       expect(tested[name][0], name).toBe(lowestOf(ranges[name]))
     }
   })
@@ -277,7 +278,7 @@ describe('the versions formancy says it supports', () => {
     const workflow = read('.github/workflows/ci.yml')
 
     expect(workflow).toContain("require('./compatibility.json')")
-    for (const name of ['react', 'angular', 'node'] as const) {
+    for (const name of ['react', 'angular', 'vue', 'node'] as const) {
       expect(workflow, name).toContain(`fromJSON(needs.matrix.outputs.${name})`)
     }
   })
@@ -291,10 +292,10 @@ describe('the versions formancy says it supports', () => {
         .filter((cells) => cells.length === 6)
         .map(([, label, range, lowest, others]) => [label, { range, lowest, others }]),
     )
-    const labels = { react: 'React', angular: 'Angular', node: 'Node.js' } as const
+    const labels = { react: 'React', angular: 'Angular', vue: 'Vue', node: 'Node.js' } as const
     const ranges = declared()
 
-    for (const name of ['react', 'angular', 'node'] as const) {
+    for (const name of ['react', 'angular', 'vue', 'node'] as const) {
       const row = rows.get(labels[name])
       expect(row, `no ${labels[name]} row`).toBeDefined()
       expect(row?.lowest, name).toBe(tested[name][0])

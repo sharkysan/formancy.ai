@@ -103,6 +103,7 @@ describe('the SOUP composition table', () => {
       15: 'Fifteen',
       16: 'Sixteen',
       17: 'Seventeen',
+      18: 'Eighteen',
     }
     const count = manifests().length
     const word = WORDS[count]

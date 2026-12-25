@@ -2,10 +2,10 @@
  * Packing the publishable packages, for the tests that install them somewhere else
  * and for the release's SBOM.
  *
- * Shared by `install-test.mjs` (the React and isomorphic packages) and
- * `angular-install-test.mjs` (the Angular ones), which used to be one script: the
- * second needs the same tarballs and a different project, and two copies of how a
- * package is packed would be two answers to what a release pushes. The release
+ * Shared by `install-test.mjs` (the React and isomorphic packages),
+ * `angular-install-test.mjs` and `vue-install-test.mjs`: each needs the same tarballs
+ * and a different project, and two copies of how a package is packed would be two
+ * answers to what a release pushes. The release
  * workflow runs it as well, `node scripts/pack.mjs <directory>`, and makes its SBOM
  * from what it packs (0187); `apps/docs/src/sbom.test.ts` fails when what it finds is
  * not what `pnpm publish -r` publishes.
@@ -33,6 +33,24 @@ export function publishable() {
       if (manifest.private === true || manifest.name === undefined) return []
       return [{ name: manifest.name, dir: join(root, entry.name) }]
     })
+}
+
+/** The named package and every workspace package it needs, transitively: what a consumer of that one installs. */
+export function closure(all, start) {
+  const byName = new Map(all.map((entry) => [entry.name, entry]))
+  const needed = new Map()
+  const visit = (name) => {
+    if (needed.has(name)) return
+    const entry = byName.get(name)
+    if (entry === undefined) throw new Error(`${name} is not a publishable package`)
+    needed.set(name, entry)
+    const manifest = JSON.parse(readFileSync(join(entry.dir, 'package.json'), 'utf8'))
+    for (const [dependency, range] of Object.entries(manifest.dependencies ?? {})) {
+      if (String(range).startsWith('workspace:')) visit(dependency)
+    }
+  }
+  visit(start)
+  return [...needed.values()]
 }
 
 /**

@@ -653,23 +653,25 @@ describe('what the landing page promises the playground does', () => {
   // `\s+` between the words: the source is formatted, so Prettier may wrap this
   // sentence across lines, and JSX collapses that whitespace, so the page shows
   // the same words either way.
-  const BOTH_RENDERERS = /preview\s+your\s+form\s+in\s+React\s+and\s+Angular/
+  const EVERY_RENDERER = /preview\s+your\s+form\s+in\s+React,\s+Angular\s+and\s+Vue/
 
   test('is a sentence that is actually there, which is a guard on this guard', () => {
-    expect(read('apps', 'site', 'src', 'app.tsx')).toMatch(BOTH_RENDERERS)
+    expect(read('apps', 'site', 'src', 'app.tsx')).toMatch(EVERY_RENDERER)
   })
 
-  test('and the playground mounts both renderers, not only the one it used to', () => {
+  test('and the playground mounts each renderer, not only the one it used to', () => {
     /*
      * Derived from what the page MOUNTS rather than from anything it says about
-     * itself. `FormancyForm` is the React renderer and `AngularPane` is the
-     * Angular one bootstrapped into a host; losing either makes the landing
-     * page's sentence false, and this is where that is noticed.
+     * itself. `FormancyForm` is the React renderer, and `SecondPane` draws
+     * the form beside it with what its list of renderers names; losing one makes the
+     * landing page's sentence false, and this is where that is noticed.
      */
     const playground = playgroundSources()
 
     expect(playground, 'the playground stopped rendering the React form').toMatch(/<FormancyForm\s/)
-    expect(playground, 'the playground stopped mounting the Angular renderer').toMatch(/<AngularPane\s/)
+    expect(playground, 'the playground stopped drawing a second form').toMatch(/<SecondPane\s/)
+    expect(playground, 'the playground stopped mounting the Angular renderer').toMatch(/name: 'Angular', mount: mountAngularPreview\b/)
+    expect(playground, 'the playground stopped mounting the Vue renderer').toMatch(/name: 'Vue', mount: [^\n]*mountVuePreview\(/)
   })
 
   test('and mounts the Angular BUILDER too, over the same session as the React one', () => {

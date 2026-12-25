@@ -8,11 +8,13 @@ import {
   provideFormancyScanner,
   provideFormancyUploader,
 } from '@formancy/angular'
+import type { SubmitOutcome } from '@formancy/angular'
 import type { FormEngine } from '@formancy/core'
 import { createRichTextEditor } from '@formancy/tiptap'
 import { DEMO_OPTIONS_SOURCES, DEMO_SCANNER } from './demo-capabilities.js'
 import { playgroundUploader } from './demo-uploader.js'
 import { AngularPreview } from './angular-preview.js'
+import { ON_SENT } from './angular-sent.js'
 
 /**
  * Put the Angular renderer in `host`, over `engine`, and return how to remove it.
@@ -32,7 +34,7 @@ import { AngularPreview } from './angular-preview.js'
  * Separate from `angular-preview.ts` because the Angular compiler drops a plain
  * export that sits beside a component — see the note there.
  */
-export async function mountAngularPreview(host: HTMLElement, engine: FormEngine): Promise<() => void> {
+export async function mountAngularPreview(host: HTMLElement, engine: FormEngine, onSubmit: (outcome: SubmitOutcome) => void): Promise<() => void> {
   // Angular bootstraps into an element matching the component's selector and
   // will not create one. Made here rather than asked of the caller, so the React
   // side does not have to know the selector.
@@ -45,6 +47,7 @@ export async function mountAngularPreview(host: HTMLElement, engine: FormEngine)
       providers: [
         provideZonelessChangeDetection(),
         provideFormancy(engine),
+        { provide: ON_SENT, useValue: onSubmit },
         /*
          * The same four capabilities the React half is given, and they are not
          * decoration.

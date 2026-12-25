@@ -182,8 +182,8 @@ A specified behaviour, not an emergent one
 
 ## 8.6 Accessibility
 
-Owned centrally, because accessibility implemented separately in two renderers
-is accessibility implemented differently in two renderers
+Owned centrally, because accessibility implemented separately in each renderer
+is accessibility implemented differently in each
 ([0021](../decisions/0021-engine-owns-aria.md)).
 
 `engine.ids(path)` mints deterministic ids from the form id and the path, so
@@ -360,7 +360,7 @@ sentence of its own, and a regular-expression engine's reason
 **The renderers' own words are a fifth, and follow the form, not the builder.** Next, Back,
 Submit, a row's buttons, the error summary's heading and every live region's sentence are
 `@formancy/core/words`, an entry of `core` the engine never imports, in English, German and
-French. Both renderers and Material draw them from one function, made from the locale the
+French. The renderers and Material draw them from one function, made from the locale the
 document is read in — the engine's, the language the reader chose, where the document has a
 catalogue for it, and the document's default where it has not, never the browser's — so a host
 that builds a German engine has German buttons without saying so twice, and a reader who chose
@@ -373,7 +373,7 @@ its message is written in. No literal word is
 left in a renderer's source, which a test reads the compiler's tree and every template for
 ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)). Which sentence a
 control over an options source says, and when, is decided once beside those words, by
-`optionsStatus`, for both renderers: they hand it what only they know — whether a typeahead's
+`optionsStatus`, for the renderers: they hand it what only they know — whether a typeahead's
 list is open, whether the field is disabled — and draw what it returns
 ([0177](../decisions/0177-a-source-may-say-its-list-goes-on.md)); [§6.16](06-runtime-view.md) draws
 where that sentence comes in the flow.
@@ -399,7 +399,7 @@ they are cleared per field on edit.
 
 Error codes, not sentences, are what the engine produces and the API returns. What a person
 reads is the renderers' catalogue's: `errorSentence` in `@formancy/core/words` says each code
-in the form's language with the field's own limit in it, both renderers call it, and each
+in the form's language with the field's own limit in it, the renderers call it, and each
 sentence carries its code as `data-formancy-code`, which is where the conformance drivers
 read it ([0191](../decisions/0191-an-error-is-said-not-coded.md)). A `validate` rule's own
 code, or the message its expression returns, is the author's word and is said as itself.
@@ -551,14 +551,14 @@ not among them:
 - **One set of separators per form**, carried on the form's words as `FormText.separators`: the
   host's — `numberSeparators` on `FormancyProvider`, `provideFormancyNumberSeparators` in Angular —
   or those of the locale the form is read in. A field's box, its errors, the review and a
-  submission read back all read them, so none writes a number another way, and both renderers read
+  submission read back all read them, so none writes a number another way, and the renderers read
   an entry by one function, `parseNumberEntry`: strictly, so that a group separator stands only in
   a field that groups and only before a group of three, never after a leading zero, and text that
   is no number is handed over as typed rather than guessed at. Outside a form — the admin's
   read-back and summary — the document's default language's separators.
 - **Taking focus rewrites the text, and the selection is carried over**, by the digits on either
   side of each end (`plainSelection`), from where the browser put it: a keyboard's select-all as
-  focus arrives, a press's caret once the press ends. Both renderers put it back after the
+  focus arrives, a press's caret once the press ends. The renderers put it back after the
   rewrite is drawn, React in a layout effect, Angular after render.
 - **A number in a sentence is grouped**, as `Intl` grouped one, unless its field says otherwise; a
   field that says either property is said in its own look, so its box and its line in the review

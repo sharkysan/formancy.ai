@@ -16,10 +16,10 @@ export interface FormPreview {
   readonly capabilities: CapabilitySource
 }
 
-/** Both previews' engines, one per renderer, or what the engine said when it refused the document. */
+/** Both previews' engines, React's and the one beside it, which Angular or Vue draws, or what the engine said when it refused the document. */
 export type BuiltPreviews =
-  | (FormPreview & { readonly angular: FormEngine; readonly engineError?: undefined })
-  | { readonly engineError: string; readonly engine?: undefined; readonly angular?: undefined }
+  | (FormPreview & { readonly second: FormEngine; readonly engineError?: undefined })
+  | { readonly engineError: string; readonly engine?: undefined; readonly second?: undefined }
 
 /** What a pair of engines is opened with: to be looked at or to edit (0258), and each renderer's answers by form id. */
 interface Opening {
@@ -91,6 +91,7 @@ export function useFormPreviews(schema: FormSchema | undefined, locale: string):
      * renderers, which is shown by filling the same field in each and getting
      * the same validation — not by one typing into the other.
      */
+    const seed = Math.random()
     const forRenderer = (formId: string): FormEngine =>
       createFormEngine({
         schema,
@@ -100,7 +101,8 @@ export function useFormPreviews(schema: FormSchema | undefined, locale: string):
         // are identity-stable and a locale moving under them would leave
         // every cached one stale.
         locale,
-        capabilities: viewer.capabilities,
+        // The same draws for both, or a question that shuffles its options differs just where the two are compared.
+        capabilities: { ...viewer.capabilities, random: drawsFrom(seed) },
         // This tab is the deployment. A `check` names a validator and carries no
         // expression, so with nothing here a document naming one fails CLOSED:
         // the field shows an error the visitor cannot clear and nothing says that
@@ -112,7 +114,7 @@ export function useFormPreviews(schema: FormSchema | undefined, locale: string):
     try {
       // With what both were built with, which the rules tab explains by: read from here, it cannot
       // explain one viewer's form beside another's.
-      return { engine: forRenderer('react'), angular: forRenderer('angular'), capabilities: viewer.capabilities }
+      return { engine: forRenderer('react'), second: forRenderer('second'), capabilities: viewer.capabilities }
     } catch (error) {
       // validateSchema passed but the engine refused: an expression error or a
       // dependency cycle. Exactly what a form author needs to see verbatim.
@@ -122,7 +124,7 @@ export function useFormPreviews(schema: FormSchema | undefined, locale: string):
 
   const openReadOnly = (readOnly: boolean): void => {
     if (built?.engine === undefined) return
-    setOpening({ readOnly, answers: { react: built.engine.value(), angular: built.angular.value() } })
+    setOpening({ readOnly, answers: { react: built.engine.value(), second: built.second.value() } })
   }
 
   /*
@@ -137,4 +139,15 @@ export function useFormPreviews(schema: FormSchema | undefined, locale: string):
   }
 
   return { built, viewer, readOnly: opened?.readOnly === true, openReadOnly, viewAs }
+}
+
+/** Numbers between 0 and 1 that look drawn and are the same for the same start (mulberry32). */
+function drawsFrom(start: number): () => number {
+  let state = Math.floor(start * 0x1_0000_0000)
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 0x1_0000_0000
+  }
 }

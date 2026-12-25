@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useMonaco } from '@monaco-editor/react'
 import type { Scenario } from '@formancy/core/authoring'
@@ -30,7 +30,6 @@ import '@formancy/themes/paper.css'
 import '@formancy/themes/workbench.css'
 import './app.css'
 import { DEMOS, initialDemo, initialLocale } from './demos.js'
-import { AngularPane } from './angular-pane.js'
 import { EngineInspector } from './engine-inspector.js'
 import { FoldPane, PANES, PaneBoundary, usePaneLayout } from './panes.js'
 import { EditorPane } from './editor-pane.js'
@@ -41,6 +40,10 @@ import { PLACEHOLDER_SESSION, builderTextFor } from './builder-pane.js'
 import { DEMO_BLOCKS } from './demo-blocks.js'
 import { Problem, SchemaProblems } from './problems.js'
 import { useFormPreviews } from './form-previews.js'
+import { SecondPane } from './second-pane.js'
+import { SECOND_RENDERERS, askedFor } from './second-renderers.js'
+import type { SecondRenderer } from './second-renderers.js'
+import { SentAnswers, useSentAnswers } from './sent-answers.js'
 import { FormSwitches } from './form-switches.js'
 
 /**
@@ -242,6 +245,31 @@ export function App() {
 
   const { built, viewer, readOnly, openReadOnly, viewAs } = useFormPreviews(validated?.valid === true ? validated.schema : undefined, locale)
 
+  const [second, setSecond] = useState(() => askedFor(window.location.search) ?? SECOND_RENDERERS[0])
+  const secondHeading = useRef<HTMLHeadingElement>(null)
+  /** The form somebody is in or was in last, which the Engine pane shows. */
+  const [used, setUsed] = useState<'react' | 'second'>('react')
+  const { sent, onSubmit } = useSentAnswers(built?.engine)
+  /** Whether somebody is on the way to the second form, which is there before it is drawn: an address that asks for one opens on it. */
+  const onTheWay = useRef(askedFor(window.location.search) !== undefined)
+  const goToSecond = (next: SecondRenderer): void => {
+    setSecond(next)
+    setUsed('second')
+    // Where the two forms stand side by side somebody has it before them, and keeps the button to press the other.
+    const heading = secondHeading.current
+    if (heading === null || isInView(heading)) return
+    bringTo(heading)
+    onTheWay.current = next !== second
+  }
+  // And once more when it is drawn: until then the page may be too short to have it at the top, or grow over it.
+  const secondDrawn = useCallback(() => {
+    const heading = secondHeading.current
+    if (!onTheWay.current || heading === null) return
+    onTheWay.current = false
+    setUsed('second')
+    if (heading === document.activeElement || !isInView(heading)) bringTo(heading)
+  }, [])
+
   return (
     <div className="app">
       <div className="glow" aria-hidden="true" />
@@ -395,7 +423,15 @@ export function App() {
               // disagree: the drop edits the document, the document rewrites
               // the JSON, and the JSON rebuilds this engine.
               <>
-                <FormSwitches locale={locale} readOnly={readOnly} onReadOnly={openReadOnly} viewer={viewer} onViewer={viewAs} />
+                <FormSwitches
+                  locale={locale}
+                  readOnly={readOnly}
+                  onReadOnly={openReadOnly}
+                  viewer={viewer}
+                  onViewer={viewAs}
+                  second={second}
+                  onSecond={goToSecond}
+                />
                 <FormancyArrangeSurface
                   session={session ?? PLACEHOLDER_SESSION}
                   layout="web"
@@ -432,7 +468,7 @@ export function App() {
                           (WCAG 3.1.2). Named by the pane's heading, which is outside
                           the mark and so read in the page's English: a name written
                           on the sheet would be read in the form's language. */}
-                            <section className="react-pane" aria-labelledby="renderer-react">
+                            <section className="react-pane" aria-labelledby="renderer-react" onFocus={() => setUsed('react')}>
                               <h3 id="renderer-react">React</h3>
                               <form
                                 className="sheet"
@@ -447,15 +483,25 @@ export function App() {
                               >
                                 <FormancyProvider engine={built.engine} key={`${source}:${String(readOnly)}`}>
                                   <ErrorSummary />
-                                  <FormancyForm layout="web" review fieldAddition={pickupPointAddition} fieldBeside={besideDemo} />
+                                  <FormancyForm layout="web" review fieldAddition={pickupPointAddition} fieldBeside={besideDemo} onSubmit={onSubmit} />
                                 </FormancyProvider>
                               </form>
+                              <SentAnswers answers={sent} />
                             </section>
                             {/* The same document, under the other renderer. One engine
                           build, two framework-native bindings, side by side —
                           which is the project's central claim and was until now
                           only ever asserted. */}
-                            <AngularPane engine={built.angular} theme={theme} density={density} />
+                            <SecondPane
+                              engine={built.second}
+                              theme={theme}
+                              density={density}
+                              drawnBy={second}
+                              onDrawnBy={setSecond}
+                              heading={secondHeading}
+                              onUsed={() => setUsed('second')}
+                              onDrawn={secondDrawn}
+                            />
                           </OptionsSourcesProvider>
                         </ScannerProvider>
                       </UploaderProvider>
@@ -475,13 +521,39 @@ export function App() {
             Engine
           </h2>
           <div className="body inspect">
-            {built?.engine !== undefined ? <EngineInspector engine={built.engine} /> : <p className="empty">No engine — fix the schema first.</p>}
+            {built?.engine === undefined ? (
+              <p className="empty">No engine — fix the schema first.</p>
+            ) : (
+              <EngineInspector engine={used === 'react' ? built.engine : built.second} drawnBy={used === 'react' ? 'React' : second.name} />
+            )}
           </div>
         </section>
       </div>
     </div>
   )
 }
+
+/** Whether somebody sees an element now: inside the window, and inside the pane that scrolls it. */
+function isInView(element: HTMLElement): boolean {
+  const { top } = element.getBoundingClientRect()
+  const pane = element.closest('.body')?.getBoundingClientRect()
+  return top >= Math.max(0, pane?.top ?? 0) && top <= Math.min(window.innerHeight, pane?.bottom ?? window.innerHeight)
+}
+
+/**
+ * Takes the keyboard and the eye to a heading. The pane is scrolled where it can be, and the page where it cannot, as on a phone.
+ * `scrollIntoView` scrolls each box round it that has room, the pane's own frame among them, and took the pane's heading away with it.
+ */
+function bringTo(heading: HTMLElement): void {
+  heading.focus({ preventScroll: true })
+  const { top } = heading.getBoundingClientRect()
+  const pane = heading.closest('.body')
+  if (pane !== null && pane.scrollHeight > pane.clientHeight) pane.scrollTop += top - pane.getBoundingClientRect().top - HEADING_MARGIN
+  else window.scrollBy(0, top - HEADING_MARGIN)
+}
+
+/** What stays free over a heading somebody is brought to. */
+const HEADING_MARGIN = 16
 
 /**
  * The mark — the same one as the favicon and the landing page's bar. Hidden

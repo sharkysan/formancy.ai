@@ -71,7 +71,7 @@ const statusOf = (label: string): string =>
  * camera saw and leave the field silently empty.
  */
 export function describeScanner(renderer: PageRenderer): void {
-  const { draw, clear } = pageOf(renderer)
+  const { draw, clear, settle } = pageOf(renderer)
   const mount = (scanner?: Scanner, widget: 'scanner' | undefined = 'scanner'): Promise<FormEngine> =>
     draw(schema(widget), scanner === undefined ? {} : { scanner })
 
@@ -236,6 +236,18 @@ export function describeScanner(renderer: PageRenderer): void {
       })
       expect(statusOf('Serial number')).toBe('')
       expect(engine.value()).toEqual({})
+    })
+
+    test('stores what was read though the form has been put away meanwhile, as for a camera drawn in its place', async () => {
+      // On a phone the camera takes the page, and a host draws it instead of the form. What it read came to a control that
+      // was gone, and was lost without a word: the person comes back to an empty box and scans again.
+      let read: ((text: string) => void) | undefined
+      const engine = await mount(() => new Promise((resolve) => (read = resolve)))
+      await settle(() => screen.getAllByRole<HTMLButtonElement>('button', { name: /^Scan/ })[0]!.click())
+      clear()
+      await settle(() => read?.('4006381333931'))
+
+      expect(Object.values(engine.value() as Record<string, unknown>)).toContain('4006381333931')
     })
 
     test('refuses to store anything that is not text', async () => {
