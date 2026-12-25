@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import type { FieldDef, FormSchema, LogicRule } from '@formancy/spec'
 import { createFormEngine } from './index.js'
 
@@ -9,6 +9,9 @@ import { createFormEngine } from './index.js'
  * answers for it. How much there is to look at is up to whoever fills the form in. With a long enough note, or enough rows, they would
  * decide which of the rules hold.
  */
+// Several of these spend a budget of a million steps, each of them counted once more where coverage is measured: ten seconds on CI's machine.
+vi.setConfig({ testTimeout: 60_000 })
+
 const field = (key: string, type = 'text'): FieldDef => ({ key, type, label: key }) as FieldDef
 const form = (fields: FieldDef[], rules: LogicRule[]): FormSchema => ({ specVersion: '7', id: 'much', title: 'Much', model: { fields }, logic: { rules } })
 const sent = (schema: FormSchema, initialValue: unknown, mode: 'client' | 'server' = 'server') =>
@@ -50,8 +53,7 @@ describe('too much for a rule', () => {
     expect(sent(listed, { items: items(1_000) })).toEqual({ ok: false, errors: { reason: ['too_much'] } })
     expect(sent(listed, { items: items(50) })).toEqual({ ok: false, errors: { reason: ['required'] } })
     expect(sent(listed, { items: items(50), agreed: true })).toEqual({ ok: true, errors: {} })
-    // A million steps, each of them counted once more where coverage is measured.
-  }, 60_000)
+  })
 
   test('a rule that runs on one side alone takes nothing from the ones that run on both, or the two sides would not agree', () => {
     // It spends on the server what the browser still has, and the server refuses for want of it what the browser has let through.
