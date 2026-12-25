@@ -54,6 +54,39 @@ describe('local users', () => {
     expect(ghost).toEqual({ ok: false })
   })
 
+  test('an email nobody has costs what a known one does', async () => {
+    // One hashes and one does not, and how long an answer takes says whether somebody has an account here.
+    await createLocalUser(deps, { email: 'admin@b.ch', password: 'correct horse', role: 'admin' })
+    let work: string[] = []
+    const { hashSecret, verifySecret } = deps
+    deps = {
+      ...deps,
+      hashSecret: (secret) => (work.push('hash'), hashSecret(secret)),
+      verifySecret: (secret, hash) => (work.push('verify'), verifySecret(secret, hash)),
+    }
+    const workOf = async (email: string) => {
+      work = []
+      expect(await authenticateLocal(deps, { email, password: 'wrong' })).toEqual({ ok: false })
+      return work
+    }
+    // What a decoy costs to make is paid by the first login there is, whoever's it is.
+    expect(await workOf('admin@b.ch')).toEqual(['hash', 'verify'])
+    expect(await workOf('ghost@b.ch')).toEqual(['verify'])
+    expect(await workOf('admin@b.ch')).toEqual(['verify'])
+    expect(await workOf('another@b.ch')).toEqual(['verify'])
+  })
+
+  test('a decoy that could not be made is made the next time', async () => {
+    // Kept as it failed, one moment without memory would refuse every login until the server is started again.
+    await createLocalUser(deps, { email: 'admin@b.ch', password: 'correct horse', role: 'admin' })
+    const { hashSecret } = deps
+    let failing = true
+    deps = { ...deps, hashSecret: (secret) => (failing ? Promise.reject(new Error('no memory')) : hashSecret(secret)) }
+    await expect(authenticateLocal(deps, { email: 'admin@b.ch', password: 'correct horse' })).rejects.toThrow('no memory')
+    failing = false
+    expect(await authenticateLocal(deps, { email: 'admin@b.ch', password: 'correct horse' })).toMatchObject({ ok: true })
+  })
+
   test('a second user with the same email is refused', async () => {
     await createLocalUser(deps, { email: 'a@b.ch', password: 'x'.repeat(12), role: 'editor' })
     const second = await createLocalUser(deps, { email: 'a@b.ch', password: 'y'.repeat(12), role: 'viewer' })

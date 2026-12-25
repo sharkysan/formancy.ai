@@ -11,6 +11,8 @@ import type { SchemaErrorSentences } from './messages.js'
  */
 export const SCHEMA_ERRORS_FR: SchemaErrorSentences = {
   // -------------------------------------------------------------- fields
+  'document.tooDeep':
+    'Ce document est imbriqué sur plus de {most} niveaux, chaque liste et chaque objet comptant pour un. Placez moins de groupes ou d’éléments de mise en page les uns dans les autres.',
   'repeater.nested': 'Une répétition ne peut pas se trouver dans une autre répétition. Sortez-la de la répétition extérieure, ou faites-en un groupe.',
   'page.nested': 'Une page ne peut se trouver qu’au premier niveau d’un formulaire. Sortez-la de « {key} », ou faites-en un groupe.',
   'grid.rowNotFlat':

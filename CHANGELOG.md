@@ -13,6 +13,14 @@ later.
 - **Changed: a solved challenge is good for the form it was asked for, and is signed with its expiry.** `mintChallenge` takes `form`, and
   `verifySolution` takes it last. What a browser gets and sends is unchanged
   ([0310](./docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Changed: a form nested more than 100 levels deep is refused with a reason**, `document.tooDeep`, counting each list and each object: 49
+  groups inside one another. `validateSchema` threw a `RangeError` at some depth, and which one was up to the machine
+  ([0311](./docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
+- **Changed: which addresses a webhook may be sent to is decided from the address and not from how it is written**, and an IPv6 address
+  outside the public range is refused. Those from `192.0.1.0` to `192.0.255.255` are taken now, but for the examples' range. A receiver on a private address needs `FORMANCY_WEBHOOK_ALLOW_PRIVATE`, as before.
+- **Changed: a login does the same work whether or not somebody has the email.**
+- **Fixed: a form's title is written into the types of `formancy types` as text**, whatever is in it.
+- **Fixed: `/\example.org/cat.png` is not taken for a picture on your own site**, since a browser reads the backslash as a slash.
 - **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
   of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
   publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in

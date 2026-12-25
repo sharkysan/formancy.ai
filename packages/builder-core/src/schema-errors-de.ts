@@ -12,6 +12,8 @@ import type { SchemaErrorSentences } from './messages.js'
  */
 export const SCHEMA_ERRORS_DE: SchemaErrorSentences = {
   // -------------------------------------------------------------- fields
+  'document.tooDeep':
+    'Dieses Dokument ist mehr als {most} Ebenen tief verschachtelt, jede Liste und jedes Objekt gezählt. Legen Sie weniger Gruppen oder Anordnungen ineinander.',
   'repeater.nested':
     'Eine Wiederholung kann nicht in einer anderen Wiederholung stehen. Nimm sie aus der äußeren Wiederholung heraus oder mach sie zu einer Gruppe.',
   'page.nested': 'Eine Seite kann nur auf der obersten Ebene eines Formulars stehen. Nimm sie aus „{key}“ heraus oder mach sie zu einer Gruppe.',

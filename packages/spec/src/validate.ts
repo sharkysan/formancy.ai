@@ -1,5 +1,6 @@
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 import documentValidatorFn from './generated/document-validator.js'
+import { DEEPEST_DOCUMENT, isTooDeep } from './depth.js'
 import { modelDataPaths } from './paths.js'
 import { collectFieldPaths, isMessageRef, modelPathsForLayout } from './presentation.js'
 import { ROW_ID, UNSTORABLE_KEY } from './types.js'
@@ -33,6 +34,9 @@ export type ValidationResult = { valid: true; schema: FormSchema } | { valid: fa
  * a validator they never call.
  */
 export function validateSchema(document: unknown): ValidationResult {
+  // Before anything follows it down, which a document deep enough makes impossible.
+  if (isTooDeep(document)) return { valid: false, errors: [schemaError('', 'document.tooDeep', { most: String(DEEPEST_DOCUMENT) })] }
+
   const validate = documentValidator()
 
   if (!validate(document)) {

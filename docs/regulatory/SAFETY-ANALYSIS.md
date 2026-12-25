@@ -3515,6 +3515,10 @@ nested forms take under 20 ms there, and 256 KB of empty fields or empty rules a
 eighth of its size: it may not take three times as long and a tenth of a second more, on the best of three
 tries, where by the square it takes eight times. It holds the growth and not a time, which is the machine's.
 
+*Constraint, for how deep a form is nested:* one of more than 100 levels, counting each list and each object, is refused with a reason before
+anything follows it down ([0311](../decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)). Deep enough, it exceeded the stack, and the check threw
+where it would have refused. Verified by `packages/spec/src/nested-too-deep.test.ts`.
+
 *Residual, of that check:* it is bounded for these causes and not in general. Measured there at 256 KB:
 
 - A valid form of 2,477 choices, each reading the answers of the eight before it, takes four to six seconds, and
@@ -3522,8 +3526,6 @@ tries, where by the square it takes eight times. It holds the growth and not a t
 - Every mistake is said in full, whatever that adds up to. 4,687 pages and skip rules aimed at none of them make
   281 MB of errors. 124,000 nodes that are no nodes, inside 500 rows, ended a process with 1 GB of heap, and with
   4 GB putting the answer into JSON took over a minute and failed.
-- Some 180 groups inside one another, or 600 layout containers, exceed the stack, and the check throws where it
-  would have refused.
 
 All of it needs the role that may publish.
 

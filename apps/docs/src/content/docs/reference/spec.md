@@ -964,7 +964,7 @@ required · array of Layout node
 
 ### Image address
 
-min length 1 · max length 65536 · pattern `^(https://[^\s]+|/[^/\s][^\s]*|data:image/(png|jpeg|gif|webp|avif|svg\+xml)[;,].+)$`
+min length 1 · max length 65536 · pattern `^(https://[^\s]+|/[^/\\\s][^\s]*|data:image/(png|jpeg|gif|webp|avif|svg\+xml)[;,].+)$`
 
 Where the picture comes from: an `https://` address, a path starting with `/` on the site that shows the form, or the picture itself as a `data:image/` address. Not `http://`, which a secure page blocks, and not a script. An address on another site tells that site who opened the form; a picture the form carries itself tells nobody.
 

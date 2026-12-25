@@ -518,6 +518,11 @@ good for: ask for another.
 
 If you call `@formancy/challenge` yourself: `mintChallenge` takes `form`, any name for what is solved for, and `verifySolution` takes the same
 name as its fourth argument ([0310](docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md)).
+## A form is nested 100 levels at most (after 0.17.0)
+
+`validateSchema` refuses a form that is nested deeper, counting each list and each object, with the code `document.tooDeep`. That is more than 48
+groups inside one another. If you caught a `RangeError` there, you need not any more. What is published stays published
+([0311](docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
 
 ## A check decides whether a form is sent (after 0.17.0)
 

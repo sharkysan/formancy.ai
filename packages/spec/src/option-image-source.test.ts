@@ -15,5 +15,8 @@ describe('where a renderer may load an option’s picture from', () => {
     expect(isImageSource('data:image/svg+xml,<svg/>')).toBe(true)
     expect(isImageSource('http://example.org/cat.png')).toBe(false)
     expect(isImageSource('javascript:alert(1)')).toBe(false)
+    // A browser reads a backslash as a slash, so these two are another host's and not a path on this one.
+    expect(isImageSource('//example.org/cat.png')).toBe(false)
+    expect(isImageSource('/\\example.org/cat.png')).toBe(false)
   })
 })

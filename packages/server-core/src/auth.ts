@@ -52,14 +52,33 @@ export async function createLocalUser(deps: AuthDeps, input: { email: string; pa
 export type AuthOutcome = { ok: true; actor: Actor } | { ok: false }
 
 /**
- * A wrong password and an unknown email answer identically, and BOTH run a
- * hash verification — the difference in shape or timing would be a
- * user-enumeration oracle.
+ * What an email nobody has is checked against: a hash no password was made into, made once for each way of hashing.
+ *
+ * Made for each such login instead, it costs a hash more than a known email does, and the time an answer takes tells the two apart.
+ */
+const decoys = new WeakMap<AuthDeps['hashSecret'], Promise<string>>()
+
+function decoyOf(deps: AuthDeps): Promise<string> {
+  const { hashSecret } = deps
+  const made = decoys.get(hashSecret)
+  if (made !== undefined) return made
+  const making = hashSecret(`decoy:${deps.randomToken()}`)
+  decoys.set(hashSecret, making)
+  // One that failed is not kept, or every login after it fails with it.
+  making.catch(() => decoys.delete(hashSecret))
+  return making
+}
+
+/**
+ * A wrong password and an unknown email answer identically, and BOTH run one
+ * hash verification and nothing else — the difference in shape or timing would
+ * be a user-enumeration oracle. The decoy is asked for before anybody is looked
+ * up, so the login that makes it is the first one, whoever's it is.
  */
 export async function authenticateLocal(deps: AuthDeps, input: { email: string; password: string }): Promise<AuthOutcome> {
+  const decoy = await decoyOf(deps)
   const user = await deps.storage.getUserByEmail(input.email)
-  const hash = user?.passwordHash ?? (await deps.hashSecret(`decoy:${deps.newId()}`))
-  const verified = await deps.verifySecret(input.password, hash)
+  const verified = await deps.verifySecret(input.password, user?.passwordHash ?? decoy)
   if (user === undefined || !verified) return { ok: false }
   return { ok: true, actor: { kind: 'user', id: user.id, role: user.role } }
 }

@@ -411,3 +411,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md) | The playground draws one form, and a switch says with what | accepted |
 | [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md) | A release is published by a job that runs nothing of a dependency's | accepted |
 | [0310](0310-a-challenge-is-signed-whole-for-one-form.md) | A challenge is signed whole, for one form | accepted |
+| [0311](0311-a-document-is-nested-a-hundred-levels-at-most.md) | A document is nested a hundred levels at most | accepted |

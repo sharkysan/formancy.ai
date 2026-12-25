@@ -1,8 +1,7 @@
 import { afterEach, expect, test } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { createMemoryStorage } from '@formancy/server-core'
-import { solveChallenge } from '@formancy/challenge'
-import type { Challenge } from '@formancy/challenge'
+import { createMemoryStorage, solveChallenge } from '@formancy/server-core'
+import type { Challenge } from '@formancy/server-core'
 import { createApp, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from './app.js'
 
 /**
