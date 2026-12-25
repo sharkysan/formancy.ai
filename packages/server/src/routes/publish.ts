@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify'
 import { publishForm } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
-import { SCHEMA_HASH_HEADER } from '../headers.js'
+import { NO_VERSION, SCHEMA_HASH_HEADER } from '../headers.js'
 
 /**
  * Publishing a form, as a plugin of its own.
@@ -35,7 +35,7 @@ export async function publishRoutes(
       // row names the request log's line for this request (0168).
       actor: (request as FastifyRequest & { actor: Actor }).actor,
       requestId: request.id,
-      ...(typeof basedOn === 'string' && basedOn !== '' ? { basedOnSchemaHash: basedOn } : {}),
+      ...(typeof basedOn === 'string' && basedOn !== '' ? { basedOnSchemaHash: basedOn === NO_VERSION ? null : basedOn } : {}),
     })
     if (!outcome.ok) {
       // A switch rather than a ternary chain, so adding a refusal kind to

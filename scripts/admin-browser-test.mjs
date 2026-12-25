@@ -68,10 +68,26 @@ export async function checkAdmin(browser, check) {
       await page.getByText('No form open').waitFor()
     })
     await step('publishes a form', async () => {
-      await page.getByLabel(/New form path/).fill('contact')
+      await page.getByRole('button', { name: 'New form' }).click()
+      await page.getByLabel('What is it called?').fill('contact')
       await page.keyboard.press('Enter')
       await page.getByRole('button', { name: 'Publish', exact: true }).click()
       await page.locator('.wb-published[data-published="true"]').waitFor()
+    })
+    await step('begins one from a template, in German, and on a phone puts whoever did it at its head', async () => {
+      // The page they were on is a list of templates several windows long, and the browser stayed as far down.
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.getByRole('button', { name: 'New form', exact: true }).click()
+      await page.getByRole('radio', { name: /^Expense claim/ }).check()
+      await page.getByLabel('In which language?').selectOption('Deutsch')
+      await page.getByRole('button', { name: 'Create', exact: true }).click()
+      await page.getByRole('complementary', { name: 'Before you publish' }).waitFor()
+      await page.waitForFunction(() => document.activeElement?.localName === 'h2')
+      const top = await page.evaluate(() => document.activeElement.getBoundingClientRect().top)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      if (top < 0 || top > 844) return `its name stands ${String(Math.round(top))} px from the top of a window of 844`
+      await page.getByRole('button', { name: 'Publish', exact: true }).click()
+      await page.locator('.wb-main:not([hidden]) .wb-published[data-published="true"]').waitFor()
     })
     await step('draws the JSON editor, with its colours, which its worker and its styles bring', async () => {
       await page.getByRole('button', { name: 'JSON', exact: true }).click()

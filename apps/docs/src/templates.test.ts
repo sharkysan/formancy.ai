@@ -1,11 +1,11 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { validateSchema } from '@formancy/spec/validate'
 import type { FormSchema } from '@formancy/spec'
 import { createFormEngine, engineRefusal } from '@formancy/core'
-import { expressionProblems, runScenarios } from '@formancy/core/authoring'
+import { expressionProblems, misshapenTemporalLiterals, runScenarios, unknownReferences } from '@formancy/core/authoring'
 import type { Scenario } from '@formancy/core/authoring'
 
 const root = fileURLToPath(new URL('../../../templates/', import.meta.url))
@@ -60,6 +60,10 @@ describe('starter template collection', () => {
       expect(schema.id).toBe(entry.id)
       expect(engineRefusal(schema)).toBeUndefined()
       expect(expressionProblems(schema)).toEqual([])
+      // Nor anything the server would warn of at every publish, to somebody who wrote none of it.
+      expect([...unknownReferences(schema), ...misshapenTemporalLiterals(schema)].map(({ message }) => message)).toEqual([])
+      // A rule without words of its own says its code to whoever fills the form in: "date_order".
+      expect(schema.logic?.rules?.filter((rule) => rule.kind === 'validate' && rule.message === undefined).map(({ code }) => code) ?? []).toEqual([])
       const refs = [...JSON.stringify(schema).matchAll(/"\$t":"([^"]+)"/g)].map((m) => m[1]!)
       expect(refs.length).toBeGreaterThan(0)
       for (const locale of ['en', 'de', 'fr']) {
@@ -102,5 +106,26 @@ describe('starter template collection', () => {
         expect(results).toHaveLength(scenarios.length)
       })
     }
+  }
+})
+
+// They are files of the repository and of no package, so turbo hashes them for nobody: a build of the admin, and a
+// test of it, came from the cache as they were before a template was changed.
+test('whichever app is built with them is built again when one changes', () => {
+  const apps = join(root, '..', 'apps')
+  const built = readdirSync(apps).filter((app) => {
+    const sources = join(apps, app, 'src')
+    return (
+      app !== 'docs' &&
+      existsSync(sources) &&
+      readdirSync(sources).some(
+        (name) => /\.tsx?$/.test(name) && !name.includes('.test.') && readFileSync(join(sources, name), 'utf8').includes('../../../templates/'),
+      )
+    )
+  })
+  expect(built).toContain('admin')
+  for (const app of built) {
+    const { tasks } = read<{ tasks: Record<string, { inputs?: string[] }> }>(`../apps/${app}/turbo.json`)
+    expect(tasks['build']?.inputs, app).toContain('$TURBO_ROOT$/templates/**')
   }
 })

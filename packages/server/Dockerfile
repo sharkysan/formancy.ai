@@ -59,6 +59,8 @@ COPY packages/themes/      packages/themes/
 COPY packages/react/       packages/react/
 COPY packages/builder-react/ packages/builder-react/
 COPY apps/admin/           apps/admin/
+# What a new form can start from there (0298).
+COPY templates/            templates/
 
 RUN pnpm --filter @formancy/server... --filter @formancy/admin... build
 

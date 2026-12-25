@@ -328,6 +328,181 @@ body {
   }
 }
 
+/* Beginning a form: what it is called on the left, and what it can start from beside it. */
+.wb-new {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 1.25rem 2.5rem;
+  align-items: start;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.wb-new-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.wb-new-do {
+  display: grid;
+  grid-column: 1;
+  gap: 0.75rem;
+}
+
+.wb-new-do .wb-primary {
+  min-height: 2.5rem;
+  font-size: 0.9375rem;
+}
+
+.wb-new-do .wb-problem {
+  margin: 0;
+}
+
+.wb-new-form label {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wb-new-form :is(input, select) {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  background: var(--wb-surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.wb-new-form .wb-hint {
+  margin: -0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-new-starts,
+.wb-new-starts section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 0.625rem;
+}
+
+.wb-new > .wb-new-starts {
+  grid-area: 1 / 2 / span 2 / auto;
+}
+
+.wb-new-starts section,
+.wb-new-starts :is(h3, h4) {
+  grid-column: 1 / -1;
+}
+
+.wb-new-starts h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.wb-new-starts h4 {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.wb-start {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  cursor: pointer;
+}
+
+.wb-start:hover {
+  border-color: var(--text);
+}
+
+.wb-start:has(input:checked) {
+  border-color: var(--client);
+  background: var(--chosen);
+}
+
+.wb-start:has(input:focus-visible) {
+  outline: 2px solid var(--client);
+  outline-offset: 2px;
+}
+
+.wb-start input {
+  align-self: start;
+  margin: 0.1875rem 0 0;
+  accent-color: var(--client);
+}
+
+.wb-start small {
+  display: block;
+  margin-block-start: 0.125rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.wb-new-button {
+  min-height: 2.25rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  background: var(--wb-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wb-new-button:hover,
+.wb-new-button[aria-current='true'] {
+  border-color: var(--client);
+}
+
+/* What a template says to change, over the form it made. */
+.wb-adapt {
+  margin: 0.75rem 1rem 0;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.wb-adapt ul {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.125rem;
+}
+
+.wb-adapt-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.625rem;
+}
+
+.wb-adapt-do input {
+  flex: 0 1 18rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: 8px;
+  background: var(--wb-surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.wb-adapt-do .wb-problem {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* The ways to look at the form: one ground, and the open one a sheet on it. */
 .wb-tabs {
   align-self: flex-start;
@@ -894,6 +1069,8 @@ body {
 
   .wb-app > main {
     min-height: 70dvh;
+    /* Cut off as before, and no window of its own: the page scrolls here, and what sticks sticks to it. */
+    overflow: clip;
   }
 
   .wb {
@@ -919,6 +1096,28 @@ body {
 
   .wb-main > :last-child {
     flex: none;
+  }
+
+  .wb-new {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    overflow: visible;
+  }
+
+  .wb-new > .wb-new-starts {
+    grid-area: auto;
+  }
+
+  /* In reach from every template, which on a phone stand between it and the name. */
+  .wb-new-do {
+    position: sticky;
+    inset-block-end: 0;
+    padding-block: 0.75rem;
+    background: var(--wb-surface);
+  }
+
+  .wb-new-button {
+    grid-column: 1 / -1;
   }
 
   .wb-places {

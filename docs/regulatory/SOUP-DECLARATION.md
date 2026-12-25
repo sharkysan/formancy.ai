@@ -796,6 +796,12 @@ from then on is asked the one question. A host can tell by the list on the left,
 code of `0.17.0`, and run on 2026-12-25 against the server's own app with the admin of a few changes later, which
 loads and publishes a form in the same way. Fixed in the release after `0.17.0`. Hazard E4.
 
+**In the same admin a form begun at a path replaces one that somebody else has published there meanwhile.** The path was
+typed into "New form path", and until the first publish the page does not learn that another form has come to it. Neither
+person is told. The version before stays, and no response is changed. Run as the one above. Fixed in the release after
+`0.17.0`, whose admin declares that there was no form, and is refused. A publish over HTTP that declares nothing still goes
+over what is there, by design ([0092](../decisions/0092-publishing-declares-what-it-opened.md)). Hazard E4.
+
 **Every release through `0.16.2` can take a server minutes to check a small form.** From `0.2.0` the time grows
 about threefold with each level an arrangement is nested: a valid form of 792 bytes, 17 levels deep, took 68 seconds,
 and one of 426 bytes with a mistake 8 levels deep 66. In every release it also grows with the square of the

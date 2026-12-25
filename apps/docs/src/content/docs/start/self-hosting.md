@@ -45,8 +45,10 @@ FORMANCY_VERSION=v0.17.0 docker compose -f compose.published.yaml up -d
 ```
 
 Then open `http://localhost:4380/admin/` and sign in with the address and the password you put in
-`.env`: that is [the admin](#the-admin-app), where you build a form and read its answers. It is in the
-image from `v0.17.0` on.
+`.env`: that is [the admin](#the-admin-app), where you build a form and read its answers. **New form** asks what
+it is called and what it starts with, an empty form or a template, and **Publish** puts it on the server. The server draws no
+page of its own: a page of yours [reads the form](#read-the-form-public) and sends the answers. The admin is in the
+image from `v0.17.0` on, and the templates in it from the release after that.
 
 :::danger[Do not expose v0.15.0 or v0.16.0]
 Their images run Node 26.15.0, which has

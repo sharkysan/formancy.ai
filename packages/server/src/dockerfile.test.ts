@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
@@ -88,6 +88,18 @@ describe('the container build', () => {
     })
 
     expect(leftOut).toEqual([])
+  })
+
+  // The admin's templates are files of the repository and no package's, so no manifest names them (0298). Left
+  // out, their catalogue fails the build in CI's container job; what is found by a pattern is only missing.
+  test('copies what the admin takes from outside itself', () => {
+    const sources = join(repo, 'apps', 'admin', 'src')
+    const outside = readdirSync(sources)
+      .filter((name) => /\.tsx?$/.test(name) && !name.includes('.test.'))
+      .flatMap((name) => [...readFileSync(join(sources, name), 'utf8').matchAll(/['"`](?:\.\.\/){3}([\w-]+)\//g)].map(([, directory]) => directory!))
+
+    expect(new Set(outside)).toContain('templates')
+    expect([...new Set(outside)].filter((directory) => !new RegExp(`^COPY ${directory}/ `, 'm').test(dockerfile))).toEqual([])
   })
 
   test('the closure is actually being computed, not empty', () => {

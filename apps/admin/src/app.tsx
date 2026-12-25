@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NewForm, movedTo } from './new-form.js'
+import type { BegunForm } from './new-form.js'
 import { WebhooksPane } from './webhooks-pane.js'
 import { SignIn } from './sign-in.js'
 import '@formancy/themes/workbench.css'
@@ -16,14 +18,25 @@ import type { FormListEntry, ServerModel } from './api.js'
  * The self-hosted admin. On the left what the server has: its forms, and under them what concerns all of
  * them. Beside it the one form that is open, in its places (`workspace.tsx`).
  */
+/** A form that is open, and stays so out of sight: closed, it took along what somebody had written in it. */
+interface OpenForm {
+  /** Not its path, which a form that is being begun shares with one that somebody else published meanwhile. */
+  readonly key: number
+  readonly path: string
+  /** Where it was begun here, and is in no list of the server's yet. */
+  readonly begun?: BegunForm
+}
+
 export function App() {
   const [forms, setForms] = useState<FormListEntry[]>([])
-  /** The form that is open, by its path, or what belongs to the server and to no form. */
-  const [open, setOpen] = useState<{ form: string } | 'webhooks' | undefined>(undefined)
-  // Each form that was opened stays, out of sight: closed, it took along what somebody had written in it and
-  // not published.
-  const [opened, setOpened] = useState<readonly string[]>([])
-  const [creating, setCreating] = useState('')
+  /** The form that is open, by its key, or what is no form: one that is being begun, or the server's own. */
+  const [open, setOpen] = useState<number | 'new' | 'webhooks' | undefined>(undefined)
+  const [opened, setOpened] = useState<readonly OpenForm[]>([])
+  const keys = useRef(0)
+  // Whether a new form is being thought of, which stays as well when somebody looks at another one meanwhile.
+  const [beginning, setBeginning] = useState(false)
+  // Where somebody was last brought by what they pressed in the page, and not in the list.
+  const [arrival, setArrival] = useState({ key: 0, count: 0 })
   const [signedIn, setSignedIn] = useState(() => currentToken() !== null)
   // Whose what is open is, and where they were in it when the session ran out.
   const who = useRef(sessionHolder())
@@ -31,16 +44,30 @@ export function App() {
   // Whether the server has a model for the builders, asked once per sign-in (0165).
   const [model, setModel] = useState<ServerModel | undefined>(undefined)
 
-  const openForm = (path: string): void => {
-    setOpen({ form: path })
-    setOpened((held) => (held.includes(path) ? held : [...held, path]))
+  const add = (form: Omit<OpenForm, 'key'>): number => {
+    keys.current += 1
+    const key = keys.current
+    setOpened((held) => [...held, { key, ...form }])
+    return key
   }
+
+  const openForm = (path: string): number => {
+    const key = opened.find((form) => form.path === path && form.begun === undefined)?.key ?? add({ path })
+    setOpen(key)
+    return key
+  }
+
+  const arriveAt = (key: number): void => setArrival(({ count }) => ({ key, count: count + 1 }))
+
+  const begun = opened.flatMap((form) => (form.begun === undefined ? [] : [{ key: form.key, ...form.begun }]))
+  const titleAt = (path: string): string | undefined => [...forms, ...begun].find((form) => form.path === path)?.title
 
   /** Nothing of what was being written is left for whoever comes next. */
   const forget = (): void => {
     setForms([])
     setOpen(undefined)
     setOpened([])
+    setBeginning(false)
   }
 
   // Which leaves what is open as it is, under the sign-in: a session is a quarter of an hour.
@@ -77,7 +104,7 @@ export function App() {
 
   const signIn = (
     <SignIn
-      over={opened.length > 0}
+      over={opened.length > 0 || beginning}
       onSignedIn={() => {
         // Of an account that cannot be read it is not known that it is the same one.
         const holder = sessionHolder()
@@ -87,7 +114,7 @@ export function App() {
       }}
     />
   )
-  if (!signedIn && opened.length === 0) return signIn
+  if (!signedIn && opened.length === 0 && !beginning) return signIn
 
   return (
     <>
@@ -118,25 +145,32 @@ export function App() {
           <ul aria-labelledby="wb-forms-heading">
             {forms.map((form) => (
               <li key={form.path}>
-                <button aria-current={typeof open === 'object' && form.path === open.form} onClick={() => openForm(form.path)}>
+                <button
+                  aria-current={opened.some(({ key, path, begun }) => key === open && path === form.path && begun === undefined)}
+                  onClick={() => openForm(form.path)}
+                >
                   {form.title} <small>v{form.version}</small>
                 </button>
               </li>
             ))}
+            {begun.map((form) => (
+              <li key={form.key}>
+                <button aria-current={form.key === open} onClick={() => setOpen(form.key)}>
+                  {form.title} <small>new</small>
+                </button>
+              </li>
+            ))}
           </ul>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (creating !== '') {
-                openForm(creating)
-                setCreating('')
-              }
+          <button
+            className="wb-new-button"
+            aria-current={open === 'new'}
+            onClick={() => {
+              setBeginning(true)
+              setOpen('new')
             }}
           >
-            <label>
-              New form path <input value={creating} onChange={(event) => setCreating(event.target.value)} placeholder="contact-us" />
-            </label>
-          </form>
+            New form
+          </button>
           <p className="wb-nav-heading wb-nav-server" id="wb-server-heading">
             Server
           </p>
@@ -152,8 +186,30 @@ export function App() {
           {open === undefined ? (
             <div className="wb-empty-state">
               <p className="wb-empty-title">No form open</p>
-              <p>Pick a form, or type a new path on the left.</p>
+              <p>Pick a form on the left, or begin a new one.</p>
             </div>
+          ) : null}
+          {beginning ? (
+            <NewForm
+              shown={signedIn && open === 'new'}
+              titleAt={titleAt}
+              onOpen={(path) => {
+                const mine = begun.find((form) => form.path === path)
+                if (mine === undefined) arriveAt(openForm(path))
+                else {
+                  setOpen(mine.key)
+                  arriveAt(mine.key)
+                }
+                void reloadForms().catch(() => undefined)
+              }}
+              onCreate={(form) => {
+                const key = add({ path: form.path, begun: form })
+                setBeginning(false)
+                // Whoever has gone elsewhere meanwhile stays there, and finds it in the list.
+                setOpen((now) => (now === 'new' ? key : now))
+                arriveAt(key)
+              }}
+            />
           ) : null}
           {signedIn && open === 'webhooks' ? (
             <div className="wb-main">
@@ -163,13 +219,31 @@ export function App() {
               <WebhooksPane />
             </div>
           ) : null}
-          {opened.map((path) => (
+          {opened.map(({ key, path, begun: start }) => (
             <FormWorkspace
-              key={path}
+              key={key}
               path={path}
               session={signedIn}
-              shown={signedIn && typeof open === 'object' && open.form === path}
-              onPublished={reloadForms}
+              begun={start}
+              shown={signedIn && open === key}
+              arrived={arrival.key === key ? arrival.count : 0}
+              titleAt={titleAt}
+              onPublished={async () => {
+                setOpened((held) => held.map((form) => (form.key === key ? { key, path } : form)))
+                await reloadForms()
+              }}
+              onOvertaken={reloadForms}
+              onMove={(to, source) => {
+                if (start === undefined) return
+                setOpened((held) => held.filter((form) => form.key !== key))
+                const moved = add({ path: to, begun: movedTo(start, to, source) })
+                setOpen(moved)
+                arriveAt(moved)
+              }}
+              onDiscard={() => {
+                setOpened((held) => held.filter((form) => form.key !== key))
+                setOpen(undefined)
+              }}
               model={model}
             />
           ))}

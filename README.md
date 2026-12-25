@@ -406,7 +406,8 @@ workspace.
 
 ### The admin
 
-The admin has a form in three places. **Form** is where it is made: **Build**, the keyboard-driven builder in a
+"New form" asks for a name and starts from an empty form or one of the
+[templates](./templates/README.md), in English, German or French. The admin has a form in three places. **Form** is where it is made: **Build**, the keyboard-driven builder in a
 three-pane inspector beside a live preview, which switches between the structure and the arrangement; **Languages**;
 **Try it**, which fills the published form in against the server as a respondent would; and **JSON**, the document as it
 is written. **Responses** has the answers and a CSV export whose columns are unioned across schema versions, and

@@ -1,5 +1,5 @@
 {
-  "specVersion": "2",
+  "specVersion": "5",
   "id": "healthcare-administration-patient-registration",
   "title": "Patient registration",
   "model": {
@@ -120,8 +120,11 @@
       {
         "target": "dateOfBirth",
         "kind": "validate",
-        "cel": "dateOfBirth == null || dateOfBirth == \"\" || timestamp(dateOfBirth + \"T00:00:00Z\") <= today()",
-        "code": "future_birth_date"
+        "cel": "dateOfBirth == null || timestamp(dateOfBirth + \"T00:00:00Z\") <= today()",
+        "code": "future_birth_date",
+        "message": {
+          "$t": "error.future_birth_date"
+        }
       },
       {
         "target": "representativeName",
@@ -223,7 +226,8 @@
         "completedBy.self": "The patient",
         "completedBy.representative": "Another person",
         "representativeName": "Name of the person completing the form",
-        "relationship": "Relationship to the patient"
+        "relationship": "Relationship to the patient",
+        "error.future_birth_date": "A date of birth cannot be in the future."
       },
       "de": {
         "intro": "Erfassen Sie administrative Angaben für die Registrierung. Geben Sie keine Symptome oder medizinischen Akten an.",
@@ -241,7 +245,8 @@
         "completedBy.self": "Die Patientin oder der Patient",
         "completedBy.representative": "Eine andere Person",
         "representativeName": "Name der ausfüllenden Person",
-        "relationship": "Beziehung zur Patientin oder zum Patienten"
+        "relationship": "Beziehung zur Patientin oder zum Patienten",
+        "error.future_birth_date": "Ein Geburtsdatum kann nicht in der Zukunft liegen."
       },
       "fr": {
         "intro": "Fournissez les renseignements administratifs pour l’enregistrement, sans symptômes ni dossier médical.",
@@ -259,7 +264,8 @@
         "completedBy.self": "Le patient ou la patiente",
         "completedBy.representative": "Une autre personne",
         "representativeName": "Nom de la personne remplissant le formulaire",
-        "relationship": "Lien avec le patient"
+        "relationship": "Lien avec le patient",
+        "error.future_birth_date": "Une date de naissance ne peut pas être dans le futur."
       }
     }
   }

@@ -189,7 +189,8 @@ async function open(path = 'Contact us'): Promise<ReturnType<typeof userEvent.se
   if (path === 'Contact us') {
     await user.click(await screen.findByRole('button', { name: /Contact us/ }, { timeout: 5000 }))
   } else {
-    await user.type(await screen.findByLabelText(/New form path/), `${path}{Enter}`)
+    await user.click(await screen.findByRole('button', { name: 'New form' }))
+    await user.type(screen.getByLabelText('What is it called?'), `${path}{Enter}`)
   }
   await screen.findByRole('button', { name: 'Publish' })
   return user

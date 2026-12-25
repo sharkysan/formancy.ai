@@ -88,8 +88,11 @@ export async function publishForm(
      * current version first to satisfy a rule about editors. What declares is
      * the thing that OPENED a version — the builder — and declaring is how it
      * asks to be told it has been overtaken.
+     *
+     * `null` declares that there was none: the form is being begun, and a form that has come to this path
+     * since is somebody else's (0298).
      */
-    basedOnSchemaHash?: string
+    basedOnSchemaHash?: string | null
     /** The request this publish is answering, which its audit row names (`AuditEntry.requestId`). */
     requestId?: string
   },
@@ -215,7 +218,7 @@ export const ATTEMPTS = 3
  */
 async function attemptPublish(
   deps: ServerDeps,
-  input: { path: string; actor?: Actor; basedOnSchemaHash?: string; requestId?: string },
+  input: { path: string; actor?: Actor; basedOnSchemaHash?: string | null; requestId?: string },
   { schema, hash, warnings }: { schema: FormSchema; hash: string; warnings: readonly string[] },
 ): Promise<PublishOutcome | undefined> {
   const existing = await deps.storage.getFormByPath(input.path)
@@ -239,7 +242,7 @@ async function attemptPublish(
     // matches what is published has nothing to merge — somebody else wrote
     // exactly what they were going to write — and telling them to resolve a
     // conflict with themselves would be a worse answer than silence.
-    if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== current?.schemaHash) {
+    if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== (current?.schemaHash ?? null)) {
       return {
         ok: false,
         kind: 'version_changed',
@@ -294,8 +297,8 @@ async function attemptPublish(
   // A base declared for a form that has none is an editor working from something
   // this deployment never published — a path that was deleted, or the wrong
   // instance. Publishing anyway would make their document version 1 of a form
-  // they believe already has a history.
-  if (input.basedOnSchemaHash !== undefined) {
+  // they believe already has a history. One that declared there is none is right.
+  if (input.basedOnSchemaHash !== undefined && input.basedOnSchemaHash !== null) {
     return { ok: false, kind: 'version_changed' }
   }
 

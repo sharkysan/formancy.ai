@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
 import { BuildPane } from './build-pane.js'
+import { TranslationsTab } from './translations-tab.js'
 
 afterEach(cleanup)
 
@@ -11,7 +13,7 @@ afterEach(cleanup)
  *
  * What is worth testing here is only what this file decides, since the panes
  * themselves are tested in `@formancy/builder-react`: that the JSON text
- * follows the document so the editor tab and Publish cannot see something
+ * follows the document so the JSON view and Publish cannot see something
  * different from the builder, that Publish is refused while the document is,
  * and that the preview renders through the arrangement — without which moving
  * two fields into a row changes nothing anybody can see.
@@ -57,6 +59,14 @@ describe('opening', () => {
     // ambiguous: you cannot tell whether your command broke the form or
     // merely failed to fix it.
     expect(screen.getByRole('heading', { name: /cannot be opened in the builder/ })).toBeTruthy()
+  })
+
+  // Every form was called one that cannot be opened until the builder had it, which somebody with many
+  // questions could read.
+  test('and nothing is said of one before the builder has looked at it', () => {
+    const before = { source: JSON.stringify(schema), onChange: () => undefined }
+    expect(renderToString(<BuildPane {...before} publishState={undefined} onPublish={() => undefined} />)).not.toContain('cannot be opened')
+    expect(renderToString(<TranslationsTab {...before} model={undefined} />)).not.toContain('cannot be opened')
   })
 
   test('a valid one gives the three panes', () => {

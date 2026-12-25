@@ -1,35 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CURRENT_SPEC_VERSION } from '@formancy/spec'
 import { Unauthorized, fetchForm, publish } from './api.js'
 import type { PublishResult, ServerModel } from './api.js'
 import { BuildPane } from './build-pane.js'
 import { useKeptExamples } from './examples-pane.js'
 import { FillPane } from './fill-pane.js'
+import { BegunNote } from './begun-note.js'
+import type { BegunForm } from './new-form.js'
 import { HistoryPane } from './history-pane.js'
 import { JsonPane } from './json-pane.js'
 import { ResponsesPane } from './responses-pane.js'
 import { TranslationsTab } from './translations-tab.js'
-
-/**
- * What a brand new form starts as.
- *
- * Version 2, not 1. A version 1 document may not contain a version 2
- * construct, so a form started at version 1 cannot be given tick boxes, a file
- * field or formatted text — the builder refuses them by name and offers to
- * move the document, which is correct and is also a dead end nobody asked to
- * be in. A form created today should start at the version this package speaks.
- */
-const NEW_FORM_TEMPLATE = (path: string) =>
-  JSON.stringify(
-    {
-      specVersion: CURRENT_SPEC_VERSION,
-      id: path,
-      title: path,
-      model: { fields: [{ key: 'email', type: 'text', label: 'Email', required: true }] },
-    },
-    null,
-    2,
-  )
 
 /** Where somebody is with a form: at the form itself, at what came back, or at what it was. */
 const PLACES = ['Form', 'Responses', 'History'] as const
@@ -41,24 +21,39 @@ const VIEWS = ['Build', 'Languages', 'Try it', 'JSON'] as const
 export function FormWorkspace({
   path,
   session,
+  begun,
   shown,
+  arrived,
+  titleAt,
   onPublished,
+  onOvertaken,
+  onMove,
+  onDiscard,
   model,
 }: {
   path: string
   /** Whether somebody is signed in. The form stays while nobody is. */
   session: boolean
+  /** What it starts from, where it was begun here and is not published yet. */
+  begun: BegunForm | undefined
   shown: boolean
+  /** Counts how often somebody was brought here by what they pressed elsewhere, and so has to be put here. */
+  arrived: number
+  titleAt: (path: string) => string | undefined
   onPublished: () => Promise<void>
+  /** Somebody else published at this address, which the list may not have yet. */
+  onOvertaken: () => Promise<void>
+  onMove: (path: string, source: string) => void
+  onDiscard: () => void
   model: ServerModel | undefined
 }) {
   const [place, setPlace] = useState<(typeof PLACES)[number]>('Form')
   // Beside the place and not in it, so that somebody who looks at an answer comes back to the view they left.
   const [view, setView] = useState<(typeof VIEWS)[number]>('Build')
-  const [source, setSource] = useState<string | undefined>(undefined)
+  const [source, setSource] = useState<string | undefined>(begun?.source)
   // The last title that could be read. In the middle of a word the JSON is no document, and the bar
   // over it changed its height with every other letter.
-  const [title, setTitle] = useState(path)
+  const [title, setTitle] = useState(begun?.title ?? path)
   const write = useCallback((next: string) => {
     setSource(next)
     setTitle((was) => titleOf(next) ?? was)
@@ -79,8 +74,12 @@ export function FormWorkspace({
     setProblem(undefined)
     fetchForm(path)
       .then((form) => {
-        write(form === undefined ? NEW_FORM_TEMPLATE(path) : JSON.stringify(form.schema, null, 2))
-        if (form !== undefined) setPublished({ version: form.version, schemaHash: form.schemaHash })
+        if (form === undefined) {
+          setProblem('The server has no form at this address any more.')
+          return
+        }
+        write(JSON.stringify(form.schema, null, 2))
+        setPublished({ version: form.version, schemaHash: form.schemaHash })
       })
       // Not the template: the server may well have the form, and publishing over it would name no version
       // it was made from, which is what the server goes by to say that somebody else has been here.
@@ -95,6 +94,11 @@ export function FormWorkspace({
     if (shown && !loaded) load()
   }, [shown, loaded, load])
 
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (arrived > 0 && loaded) heading.current?.focus()
+  }, [arrived, loaded])
+
   // One publish path for every view. Two copies is how the builder starts
   // publishing something subtly different from the editor.
   const publishSource = async (): Promise<void> => {
@@ -105,11 +109,18 @@ export function FormWorkspace({
       // and not sending it is how the second of two editors used to win in
       // silence.
       const outcome = await publish(path, JSON.parse(source), published?.schemaHash)
-      setPublishState(outcome)
       if (outcome.ok) {
+        setPublishState(outcome)
         setPublished(outcome)
         await onPublished()
-      }
+      } else if (begun !== undefined && 'conflict' in outcome) {
+        // Not that somebody published *this* form: theirs is another, which came to the address first.
+        setPublishState({
+          ok: false,
+          message: `There is a form at this address now, “${outcome.conflict.schema.title}”. Yours was not published, and nothing you wrote was lost: change its address, above, and publish it there.`,
+        })
+        await onOvertaken()
+      } else setPublishState(outcome)
     } catch (error) {
       // The sign-in says so, and once it is done there is nothing left to say.
       if (error instanceof Unauthorized) return
@@ -138,7 +149,9 @@ export function FormWorkspace({
   return (
     <div className="wb-main" hidden={!shown}>
       <div className="wb-titlebar">
-        <h2>{title}</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          {title}
+        </h2>
         <code className="wb-path" dir="ltr">{`/f/${path}`}</code>
         <nav className="wb-places" aria-label={title}>
           {PLACES.map((candidate) => (
@@ -151,6 +164,7 @@ export function FormWorkspace({
           {published === undefined ? 'Not published yet' : `Version ${String(published.version)}`}
         </span>
       </div>
+      {place === 'Form' && begun !== undefined ? <BegunNote form={begun} titleAt={titleAt} onMove={(to) => onMove(to, source)} onDiscard={onDiscard} /> : null}
       {place === 'Form' ? (
         <div className="wb-tabs" role="group" aria-label="Views of the form">
           {VIEWS.map((candidate) => (

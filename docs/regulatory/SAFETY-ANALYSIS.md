@@ -5544,11 +5544,19 @@ does.
 load opened as a new one, with the template in it and "never published" over it: after a fault of the server's, a lost
 connection, or a "not found" from a proxy whose server was starting again. Publishing that declared no version, since none
 had been opened, and the server put it in the place of the form people were filling in. The admin of the release after
-says that the form could not be loaded and offers nothing to publish; a new one opens only on the server's own answer that
-it has no such form. It also asks for a form once, however often somebody goes away and comes back before the answer is
+says that the form could not be loaded and offers nothing to publish. It also asks for a form once, however often somebody goes away and comes back before the answer is
 there, since a second answer would replace what they had typed since the first and the version it declares. Verified by
 *a form that does not load is no new form* and *is loaded once, whatever is pressed meanwhile* in
 `apps/admin/src/workspace.test.tsx`; the first failed before.
+
+**A form that is begun has opened no version, and says that.** Two people who begin a form at one path are the same hazard:
+in `0.17.0` the second to publish declared nothing, and their form became the next version of the first one's. A publish can
+declare that there is no form yet, and is refused once there is one
+([0298](../decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)); the admin of the release after
+declares that or a version at every publish. A script that declares neither still publishes over what is there. Verified by
+*a form that is begun says that there is none, and is refused once there is* in
+`packages/server-core/src/use-cases.test.ts` and *nor does it replace one that came there first, and it can go elsewhere* in
+`apps/admin/src/new-form.test.tsx`; both failed before.
 
 Two more clients declare now, and both are ones where the author is not
 watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and sends it

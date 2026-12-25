@@ -9,8 +9,9 @@ text authored in these forms.
 
 These are general-purpose starting points, not official industry standards or
 approved organisational procedures. Each catalogue entry lists what to adapt.
-They use the frozen **spec version 2**, so they do not require version 3 or 4 or
-their newer constructs. The repository's Apache-2.0 licence applies.
+They use the frozen **spec version 2** and none of the newer constructs, but for
+the leave request and the patient registration: those say in words what is wrong
+with a date, which takes **version 5**. The repository's Apache-2.0 licence applies.
 
 ## Try one
 
@@ -22,6 +23,8 @@ their newer constructs. The repository's Apache-2.0 licence applies.
    development also run `pnpm --filter @formancy/playground dev`. Both Angular
    and React render it, initially blank. Use **Build** to adapt it or **Schema**
    to copy the JSON. The playground's **Demo** selector also lists the collection.
+
+In the admin a server serves, **New form** offers the same collection.
 
 To import directly, copy a `*.form.json` file and pass the parsed, validated
 object as the `schema` to `createFormEngine`, or to `createBuilderSession`.

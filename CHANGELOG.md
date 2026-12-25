@@ -10,6 +10,22 @@ later.
 
 ## Unreleased
 
+- **Added: a new form in the admin starts from a template.** "New form" asks what it is called, makes its address from that,
+  and offers an empty form or one of the templates, which were on the website alone: a leave request, an expense claim, a
+  registration, in English, German or French. What a template says to adapt stands over the form until it is published.
+  It took a path typed into a box, and gave one question. And a form that is begun is in the list, marked as new, where
+  it was in none until it was published, and can be given another address or thrown away
+  ([0298](docs/decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)).
+- **Added: a publish can say that there is no form yet**, with `x-formancy-schema-hash: none`, and is refused with
+  `FORM_VERSION_CHANGED` where there is one. `publishForm` takes `basedOnSchemaHash: null` for it. Without the header a
+  publish goes over what is there, as before.
+- **Fixed: a form begun in the admin no longer replaces one that somebody else has published at its address meanwhile.**
+  It became the next version of theirs, and neither was told. The version before is still under History.
+- **Fixed: the leave request and the patient registration say in words what is wrong with a date**, where whoever filled
+  one in read `date_order`. They are written at spec version 5 for it. The patient registration also no longer warns at
+  every publish.
+- **Fixed: the admin no longer says of every form, for a moment, that it cannot be opened**, while Build or Languages opens
+  it.
 - **Added: `TRADEMARK.md`, on whose the name is and what you may do with it without asking.** Say what you use, name a theme
   of yours as being for formancy, pass formancy on as it is. A fork takes a name of its own. The README and the site's
   footer say it in a sentence. Nothing changes for the code, which stays under Apache-2.0

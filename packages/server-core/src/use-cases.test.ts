@@ -1323,6 +1323,18 @@ describe('two people editing one form', () => {
 
     expect(outcome).toMatchObject({ ok: false, kind: 'version_changed' })
   })
+
+  // Two people begin the same form, and the second to publish it had nothing to declare: their document became
+  // version 2 of the first one's, and nobody was told (0298).
+  test('a form that is begun says that there is none, and is refused once there is', async () => {
+    const first = await publishForm(deps, { path: 'brand-new', schema, basedOnSchemaHash: null })
+    expect(first).toMatchObject({ ok: true, version: 1 })
+
+    const second = await publishForm(deps, { path: 'brand-new', schema: other, basedOnSchemaHash: null })
+    expect(second).toMatchObject({ ok: false, kind: 'version_changed', current: { version: 1, schema: { title: schema.title } } })
+    // Whoever began the very same document has nothing to be told.
+    expect(await publishForm(deps, { path: 'brand-new', schema, basedOnSchemaHash: null })).toMatchObject({ ok: true, version: 1 })
+  })
 })
 
 describe('a rule that reads a path no field provides', () => {
