@@ -1105,6 +1105,29 @@ a value handed over first settles* in `packages/core/src/suggest.test.ts`.
   wrote* in `packages/core/src/suggest.test.ts`, which fails against an engine that clears the field
   instead.
 
+### A10a. A number is stored as another than the one typed
+
+*How it arises:* every key pressed in a number box makes another answer, and a renderer draws the answer. Written back into
+the box while somebody is still typing, it takes away what was on the way to being a number: `-0` is minus nought, which
+is written `0`, so the minus is gone and `-0.5` is stored as `0.5`. The box shows the wrong number and nothing is said.
+
+*Severity:* a temperature, a correction or a balance with its sign lost is a plausible answer, so no rule and no reader has
+a reason to doubt it. Until the release after `0.17.0` the Angular renderer did this in every release, `0.1.0` included,
+in a number field with neither `grouping` nor `decimals`: for a number between minus one and nought typed a key at a
+time, and for one typed with an exponent, where `1e5` became 5. The adapter for Angular Material lost the sign too.
+React's own number box leaves a text alone that means the same number, so its renderer did not. A field with `grouping` or
+`decimals` is a text box of its own (A13) and was not affected, and neither was a number pasted in whole.
+
+*Constraint:* a box is written only where it does not already say the answer, decided in one place, `boxSays` in
+`packages/core/src/box-says.ts`. Verified by its test, by *keeps the sign of a negative decimal* in
+`packages/angular/src/number-field.test.ts` and its twin in `packages/angular/material/src/controls.test.ts`, and by
+`checkTypedAtPace` in `scripts/number-entry-browser-test.mjs`, which types into both renderers in Chromium at the pace of
+a person. Each failed before.
+
+*Residual, and it is the general one:* the cases that existed typed a number at once, or asked only for the end of it. The
+box was right again whenever the next key came before the renderer had drawn, which a test's always does. A control that a
+host writes itself has the same trap, and `[formancyBoxValue]` in place of `[value]` is the way round it.
+
 ### A11. A condition the builder wrote compares another moment than the one its author chose
 
 *How it arises:* an author compares a date-and-time field in the builder's condition editor.

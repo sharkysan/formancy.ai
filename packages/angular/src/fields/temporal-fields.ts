@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
+import { FormancyBoxValue } from './box-value.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 import { FormancyTypedTemporalField } from './typed-temporal-field.js'
 
@@ -13,7 +14,7 @@ import { FormancyTypedTemporalField } from './typed-temporal-field.js'
 @Component({
   selector: 'formancy-date-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyFieldShell],
+  imports: [FormancyBoxValue, FormancyFieldShell],
   template: `
     <formancy-field-shell [field]="field" [label]="context.label" [path]="context.path">
       <input
@@ -26,7 +27,7 @@ import { FormancyTypedTemporalField } from './typed-temporal-field.js'
         [attr.aria-describedby]="control()['aria-describedby']"
         [disabled]="control().disabled === true"
         [readOnly]="field.snapshot().readOnly"
-        [value]="text()"
+        [formancyBoxValue]="text()"
         (input)="onInput($event)"
         (blur)="field.touch()"
       />
@@ -48,7 +49,7 @@ export class FormancyDateField extends FieldComponentBase {
 @Component({
   selector: 'formancy-time-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyFieldShell, NgComponentOutlet],
+  imports: [FormancyBoxValue, FormancyFieldShell, NgComponentOutlet],
   template: `
     @if (typed()) {
       <ng-container *ngComponentOutlet="typedControl" />
@@ -65,7 +66,7 @@ export class FormancyDateField extends FieldComponentBase {
           [attr.max]="latest()"
           [disabled]="control().disabled === true"
           [readOnly]="field.snapshot().readOnly"
-          [value]="text()"
+          [formancyBoxValue]="text()"
           (input)="onInput($event)"
           (blur)="field.touch()"
         />
@@ -117,7 +118,7 @@ export class FormancyTimeField extends FieldComponentBase {
 @Component({
   selector: 'formancy-datetime-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyFieldShell, NgComponentOutlet],
+  imports: [FormancyBoxValue, FormancyFieldShell, NgComponentOutlet],
   template: `
     @if (typed()) {
       <ng-container *ngComponentOutlet="typedControl" />
@@ -132,7 +133,7 @@ export class FormancyTimeField extends FieldComponentBase {
           [attr.aria-describedby]="control()['aria-describedby']"
           [disabled]="control().disabled === true"
           [readOnly]="field.snapshot().readOnly"
-          [value]="localText()"
+          [formancyBoxValue]="localText()"
           (input)="onInput($event)"
           (blur)="field.touch()"
         />

@@ -4,7 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
 import { showsNumberDisplay } from '@formancy/spec'
 import { MaterialFieldBase } from './base.js'
-import { FormancyCharacterCount, FormancyErrorText } from '@formancy/angular'
+import { FormancyBoxValue, FormancyCharacterCount, FormancyErrorText } from '@formancy/angular'
 
 /**
  * The answers typed into a box, drawn in Material's form field: text, a paragraph, a
@@ -129,7 +129,7 @@ export class FormancyMaterialTextareaField extends MaterialFieldBase {
 @Component({
   selector: 'formancy-material-number-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyErrorText, MatFormFieldModule, MatInputModule, NgComponentOutlet],
+  imports: [FormancyBoxValue, FormancyErrorText, MatFormFieldModule, MatInputModule, NgComponentOutlet],
   template: `
     @if (plain()) {
       <mat-form-field [attr.data-formancy-field-path]="context.path">
@@ -146,7 +146,7 @@ export class FormancyMaterialTextareaField extends MaterialFieldBase {
           [readonly]="field.snapshot().readOnly"
           [errorStateMatcher]="matcher"
           [aria-describedby]="describedBy() ?? ''"
-          [value]="text()"
+          [formancyBoxValue]="text()"
           (input)="onInput($event)"
           (blur)="field.touch()"
         />
@@ -194,7 +194,7 @@ export class FormancyMaterialNumberField extends MaterialFieldBase {
 @Component({
   selector: 'formancy-material-date-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyErrorText, MatFormFieldModule, MatInputModule],
+  imports: [FormancyBoxValue, FormancyErrorText, MatFormFieldModule, MatInputModule],
   template: `
     <mat-form-field [attr.data-formancy-field-path]="context.path">
       <mat-label>{{ context.label }}</mat-label>
@@ -209,7 +209,7 @@ export class FormancyMaterialNumberField extends MaterialFieldBase {
         [readonly]="field.snapshot().readOnly"
         [errorStateMatcher]="matcher"
         [aria-describedby]="describedBy() ?? ''"
-        [value]="text()"
+        [formancyBoxValue]="text()"
         (input)="onInput($event)"
         (blur)="field.touch()"
       />
@@ -238,7 +238,7 @@ export class FormancyMaterialDateField extends MaterialFieldBase {
 @Component({
   selector: 'formancy-material-time-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyErrorText, MatFormFieldModule, MatInputModule, NgComponentOutlet],
+  imports: [FormancyBoxValue, FormancyErrorText, MatFormFieldModule, MatInputModule, NgComponentOutlet],
   template: `
     @if (plain()) {
       <mat-form-field [attr.data-formancy-field-path]="context.path">
@@ -255,7 +255,7 @@ export class FormancyMaterialDateField extends MaterialFieldBase {
           [readonly]="field.snapshot().readOnly"
           [errorStateMatcher]="matcher"
           [aria-describedby]="describedBy() ?? ''"
-          [value]="text()"
+          [formancyBoxValue]="text()"
           (input)="onInput($event)"
           (blur)="field.touch()"
         />
