@@ -52,20 +52,19 @@ export async function createLocalUser(deps: AuthDeps, input: { email: string; pa
 export type AuthOutcome = { ok: true; actor: Actor } | { ok: false }
 
 /**
- * What an email nobody has is checked against: a hash no password was made into, made once for each way of hashing.
+ * What an email nobody has is checked against: a hash no password was made into, made once for the deployment's dependencies, which a server has one of.
  *
  * Made for each such login instead, it costs a hash more than a known email does, and the time an answer takes tells the two apart.
  */
-const decoys = new WeakMap<AuthDeps['hashSecret'], Promise<string>>()
+const decoys = new WeakMap<AuthDeps, Promise<string>>()
 
 function decoyOf(deps: AuthDeps): Promise<string> {
-  const { hashSecret } = deps
-  const made = decoys.get(hashSecret)
+  const made = decoys.get(deps)
   if (made !== undefined) return made
-  const making = hashSecret(`decoy:${deps.randomToken()}`)
-  decoys.set(hashSecret, making)
+  const making = deps.hashSecret(`decoy:${deps.randomToken()}`)
+  decoys.set(deps, making)
   // One that failed is not kept, or every login after it fails with it.
-  making.catch(() => decoys.delete(hashSecret))
+  making.catch(() => decoys.delete(deps))
   return making
 }
 
