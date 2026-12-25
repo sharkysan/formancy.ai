@@ -510,6 +510,15 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A challenge is asked for and solved for one form (after 0.17.0)
+
+Nothing to do for a page that asks `GET /f/:path/challenge` and sends the solution with its response to the same path. One that asked at
+another form's path is refused with `challenge_forged`. A challenge given out before the upgrade is refused after it, for the ten minutes one is
+good for: ask for another.
+
+If you call `@formancy/challenge` yourself: `mintChallenge` takes `form`, any name for what is solved for, and `verifySolution` takes the same
+name as its fourth argument ([0310](docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md)).
+
 ## A check decides whether a form is sent (after 0.17.0)
 
 A rule of the kind `check` names a validator the deployment answers. Through `0.17.0` its answer was shown and decided nothing, in

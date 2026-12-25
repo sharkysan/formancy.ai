@@ -109,6 +109,7 @@ export async function submissionRoutes(
       return reply.send(
         mintChallenge({
           secret: challengeSecret,
+          form: path,
           nowSeconds: Math.floor(new Date(deps.nowIso()).getTime() / 1000),
         }),
       )
@@ -148,7 +149,7 @@ export async function submissionRoutes(
       // ceremony — while an anonymous submission is the surface this exists
       // to protect.
       if (challengeSecret !== undefined && actor === undefined) {
-        const refusal = await checkChallenge(deps, challengeSecret, request)
+        const refusal = await checkChallenge(deps, challengeSecret, path, request)
         if (refusal !== undefined) return reply.code(400).send(refusal)
       }
 
@@ -247,7 +248,7 @@ export async function submissionRoutes(
  * used — a correct solution stays correct, so without this one puzzle
  * would buy a thousand submissions.
  */
-async function checkChallenge(deps: ServerDeps, challengeSecret: string, request: FastifyRequest): Promise<{ error: string; message: string } | undefined> {
+async function checkChallenge(deps: ServerDeps, challengeSecret: string, path: string, request: FastifyRequest): Promise<{ error: string; message: string } | undefined> {
   const header = request.headers[CHALLENGE_HEADER]
   if (typeof header !== 'string' || header === '') {
     return {
@@ -262,7 +263,7 @@ async function checkChallenge(deps: ServerDeps, challengeSecret: string, request
   }
 
   const nowSeconds = Math.floor(new Date(deps.nowIso()).getTime() / 1000)
-  const verified = verifySolution(challengeSecret, solution, nowSeconds)
+  const verified = verifySolution(challengeSecret, solution, nowSeconds, path)
   if (!verified.ok) {
     return {
       error: `challenge_${verified.reason}`,

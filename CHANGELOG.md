@@ -10,6 +10,9 @@ later.
 
 ## Unreleased
 
+- **Changed: a solved challenge is good for the form it was asked for, and is signed with its expiry.** `mintChallenge` takes `form`, and
+  `verifySolution` takes it last. What a browser gets and sends is unchanged
+  ([0310](./docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
 - **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
   of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
   publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in

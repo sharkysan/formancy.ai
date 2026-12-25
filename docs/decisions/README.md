@@ -172,7 +172,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted; extended by 0279, which made a change of access, appended after the fact and not named here, commit its row with it |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
-| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268 |
+| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268; signed whole and for one form, by 0310 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
 | [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted; the editor told what changes after it is made by 0304 |
 | [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted; the draft sweeper it named as the token's bound, which did not exist, delivered by 0271 — a bound on what the token reads, not on what it writes |
@@ -410,3 +410,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0307](0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md) | A host says which of its buttons under a field is the main one | accepted |
 | [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md) | The playground draws one form, and a switch says with what | accepted |
 | [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md) | A release is published by a job that runs nothing of a dependency's | accepted |
+| [0310](0310-a-challenge-is-signed-whole-for-one-form.md) | A challenge is signed whole, for one form | accepted |
