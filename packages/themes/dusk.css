@@ -538,8 +538,9 @@
 }
 
 
-/* A checkbox field is a two-column grid; its error belongs under both. */
-[data-formancy-theme='dusk'] [data-formancy-part='field']:has(> input[type='checkbox']) [data-formancy-part='error'] {
+/* A checkbox field is a two-column grid; its help and its error belong under both, or the help
+   makes the box's column as wide as a sentence. */
+[data-formancy-theme='dusk'] [data-formancy-part='field']:has(> input[type='checkbox']) > :is([data-formancy-part='description'], [data-formancy-part='error']) {
   grid-column: 1 / -1;
 }
 

@@ -40,6 +40,8 @@ later.
   On a phone or a tablet nothing gets smaller, and on a narrow sheet the labels stay above their boxes. Without the
   attribute nothing changes. The playground has it among the themes
   ([0299](docs/decisions/0299-blueprint-has-a-compact-density-that-a-host-chooses.md)).
+- **Fixed: in the four themes a single box to tick that has help keeps its label beside it.** The label stood at the end of
+  the help, far from its box.
 - **Fixed: in Blueprint a file picker is as high as the box beside it**, where it was a pixel and a half higher, and the
   questions of a matrix and the choices of a tag picker have the form's text size, where they took the page's.
 - **Changed: the admin shows a form in three places, Form, Responses and History**, where it had seven tabs. Form has the
