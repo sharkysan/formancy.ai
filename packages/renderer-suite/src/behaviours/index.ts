@@ -1,6 +1,7 @@
 import type { PageRenderer } from '../page-driver.js'
 import { describeFiles } from './files.js'
 import { describeRichText } from './rich-text.js'
+import { describeRichTextEditor } from './rich-text-editor.js'
 import { describeRowFocus } from './row-focus.js'
 import { describeRowGrid } from './row-grid.js'
 import { describeScanner } from './scanner.js'
@@ -14,6 +15,7 @@ export function describeBehaviours(renderer: PageRenderer): void {
   describeFiles(renderer)
   describeSignature(renderer)
   describeRichText(renderer)
+  describeRichTextEditor(renderer)
   describeScanner(renderer)
   describeRowGrid(renderer)
   describeRowFocus(renderer)

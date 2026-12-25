@@ -103,6 +103,11 @@ export interface RichTextEditor {
   run: (command: RichCommand, href?: string) => void
   /** Whether the command is on at the caret, for the toolbar's pressed state. */
   isActive: (command: RichCommand) => boolean
+  /**
+   * What the form now says of the surface: whether it can be written in, and all of its attributes, so that one which is
+   * not among them any more is taken off. No edit: nothing is reported, and the caret stays where it is.
+   */
+  update: (state: { readonly editable: boolean; readonly attributes: Readonly<Record<string, string>> }) => void
   destroy: () => void
 }
 
@@ -136,16 +141,7 @@ export function createRichTextEditor(options: RichTextEditorOptions): RichTextEd
     onMount: ({ editor: mounted }) => keepWhiteSpace(mounted.view.dom),
     editable: options.editable ?? true,
     content: contentOf(options.value),
-    editorProps: {
-      attributes: {
-        // A contenteditable is a textbox to assistive technology only if it says
-        // so. `aria-multiline` is not optional here: without it the surface is
-        // announced as a single-line field, and somebody using a screen reader
-        // is told the wrong thing about what Enter will do.
-        'aria-multiline': 'true',
-        ...(options.attributes ?? {}),
-      },
-    },
+    editorProps: { attributes: surfaceAttributes(options.attributes) },
     ...(options.onChange === undefined
       ? {}
       : {
@@ -184,8 +180,24 @@ export function createRichTextEditor(options: RichTextEditorOptions): RichTextEd
       // having edited it, which would mark a pristine form dirty.
       editor.commands.setContent(contentOf(value), { emitUpdate: false })
     },
+    update: ({ editable, attributes }) => editor.setOptions({ editable, editorProps: { attributes: surfaceAttributes(attributes) } }),
     destroy: () => editor.destroy(),
   }
+}
+
+/**
+ * What the surface says of itself, with what the form says of it.
+ *
+ * A contenteditable is a textbox to assistive technology only if it says so. TipTap
+ * gives the surface that role itself, and 3.31.3, the oldest we take, loses it with
+ * the first `setOptions`: tried on 2026-12-25. So it is among what we say.
+ *
+ * `aria-multiline` is not optional either: without it the surface is announced as a
+ * single-line field, and somebody using a screen reader is told the wrong thing
+ * about what Enter will do.
+ */
+function surfaceAttributes(attributes: Readonly<Record<string, string>> = {}): Record<string, string> {
+  return { role: 'textbox', 'aria-multiline': 'true', ...attributes }
 }
 
 /**

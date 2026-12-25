@@ -365,6 +365,83 @@ describe('the toolbar commands the host actually calls', () => {
   })
 })
 
+describe('what the form says of the surface after it is mounted', () => {
+  const mounted = (options: { editable: boolean; onChange?: (value: string) => void }) => {
+    const element = document.createElement('div')
+    document.body.append(element)
+    const handle = createRichTextEditor({ value: 'Ada', element, attributes: { id: 'notes', 'aria-labelledby': 'label' }, ...options })
+    return {
+      handle,
+      surface: handle.editor.view.dom,
+      done: () => {
+        handle.destroy()
+        element.remove()
+      },
+    }
+  }
+
+  test('a surface that was locked is opened, and one that was open is locked', () => {
+    // Told once, when it was made, a field that a rule opened later could never be written in, and one locked later went
+    // on taking what was typed.
+    const { handle, surface, done } = mounted({ editable: false })
+    expect(surface.getAttribute('contenteditable')).toBe('false')
+
+    handle.update({ editable: true, attributes: { id: 'notes', 'aria-labelledby': 'label' } })
+    expect(surface.getAttribute('contenteditable')).toBe('true')
+
+    handle.update({ editable: false, attributes: { id: 'notes', 'aria-labelledby': 'label', 'aria-disabled': 'true' } })
+    expect(surface.getAttribute('contenteditable')).toBe('false')
+    expect(surface.getAttribute('aria-disabled')).toBe('true')
+    done()
+  })
+
+  test('takes on an attribute that is new, lets one go that is not there any more, and stays the box it was', () => {
+    const { handle, surface, done } = mounted({ editable: true })
+
+    handle.update({ editable: true, attributes: { id: 'notes', 'aria-labelledby': 'label', 'aria-invalid': 'true', 'aria-describedby': 'error' } })
+    expect(surface.getAttribute('aria-invalid')).toBe('true')
+    expect(surface.getAttribute('aria-describedby')).toBe('error')
+
+    handle.update({ editable: true, attributes: { id: 'notes', 'aria-labelledby': 'label' } })
+    expect(surface.hasAttribute('aria-invalid')).toBe(false)
+    expect(surface.hasAttribute('aria-describedby')).toBe(false)
+    // What the editor says of itself is not the form's to give, and is not lost with it.
+    expect(surface.getAttribute('role')).toBe('textbox')
+    expect(surface.getAttribute('aria-multiline')).toBe('true')
+    expect(surface.style.whiteSpace).not.toBe('')
+    expect(surface.isConnected).toBe(true)
+    done()
+  })
+
+  test('is a textbox by our own word, whatever the editor library says of its surface', () => {
+    // The oldest TipTap the package admits says `role` when it makes the surface and not when it is told something, so the
+    // first refusal took it away: a box that is none to whoever hears the page.
+    const { handle, done } = mounted({ editable: true })
+    const said = () => (handle.editor.options.editorProps.attributes as Record<string, string>).role
+
+    expect(said()).toBe('textbox')
+    handle.update({ editable: true, attributes: { id: 'notes' } })
+    expect(said()).toBe('textbox')
+    done()
+  })
+
+  test('is no edit: the answer and the caret are as they were, and nothing is reported', () => {
+    // Reported as one, a refusal would mark an answer changed that nobody touched, and be taken back for it.
+    const seen: string[] = []
+    const { handle, done } = mounted({ editable: true, onChange: (value) => seen.push(value) })
+    handle.editor.commands.insertContentAt(4, ' L')
+    handle.editor.commands.setTextSelection(3)
+    seen.length = 0
+
+    handle.update({ editable: true, attributes: { id: 'notes', 'aria-invalid': 'true' } })
+
+    expect(seen).toEqual([])
+    expect(handle.value()).toBe('Ada L')
+    expect(handle.editor.state.selection.from).toBe(3)
+    done()
+  })
+})
+
 describe('under a content security policy with no inline styles', () => {
   test('mounting writes no stylesheet into the document, which such a policy refuses', () => {
     // TipTap's default writes ProseMirror's base rules into a `<style>` through

@@ -1,6 +1,7 @@
 # 0061 — A TipTap editor over the closed grammar, not instead of it
 
-- **Status:** accepted
+- **Status:** accepted; the editor told what changes after it is made by
+  [0304](0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)
 - **Date:** 2026-09-26
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/tiptap/src/rich-text-editor.test.ts` (19 cases against a real

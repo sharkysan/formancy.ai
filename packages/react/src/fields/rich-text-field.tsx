@@ -5,7 +5,7 @@ import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import { RichText } from '../rich-text.js'
 import { useRichTextEditorFactory } from '../rich-text-editor.js'
-import type { RichTextEditorFactory, RichTextEditorHandle } from '../rich-text-editor.js'
+import type { RichTextEditorFactory, RichTextEditorHandle, RichTextEditorState } from '../rich-text-editor.js'
 import { FieldShell } from './internals.js'
 import type { FieldComponentProps } from './internals.js'
 
@@ -130,6 +130,28 @@ export function RichTextToolbar({
 }
 
 /**
+ * What the engine composed for the field's control, for a surface that is none.
+ *
+ * All of it, rather than each by its name: `aria-invalid` and `aria-busy` come and go, and one that is not on a list here
+ * would be said by every control but this one. By `aria-labelledby`, since a label's `for` does not reach a div, and with
+ * `aria-disabled`, since a div has no `disabled`.
+ */
+function surfaceState({ controlProps, labelProps, disabled }: ReturnType<typeof useField>): RichTextEditorState {
+  const attributes: Record<string, string> = {
+    id: controlProps.id,
+    'aria-labelledby': labelProps.id,
+    // The editing surface is a CHILD of the mount point, so it is the element a theme has to style. Named here rather than
+    // left as the editor library's own class, so a theme is not coupled to TipTap.
+    'data-formancy-part': 'richtext-surface',
+  }
+  for (const [name, value] of Object.entries(controlProps)) {
+    if (name.startsWith('aria-') && value !== undefined) attributes[name] = String(value)
+  }
+  if (disabled) attributes['aria-disabled'] = 'true'
+  return { editable: !disabled, attributes }
+}
+
+/**
  * The host's editor, mounted over the same value the textarea would have edited.
  *
  * Mounted once and fed afterwards, rather than re-created when the value
@@ -153,11 +175,14 @@ export function MountedRichText({
 }) {
   const host = useRef<HTMLDivElement | null>(null)
   const handle = useRef<RichTextEditorHandle | undefined>(undefined)
-  // The value at mount time, read through a ref so the mount effect does not
-  // depend on it and therefore does not re-run when it changes.
+  // Read through a ref, so the mount effect does not depend on it and therefore does not re-run when it changes. The answer as
+  // it is now, for the editor of another factory: opened with the first one, its next key would write that over what was typed.
   const opening = useRef(value)
+  opening.current = value
   const commit = useRef(field.setValue)
   commit.current = field.setValue
+  const state = surfaceState(field)
+  const told = useRef('')
 
   useEffect(() => {
     const element = host.current
@@ -167,24 +192,11 @@ export function MountedRichText({
       element,
       value: opening.current,
       onChange: (next) => commit.current(next),
-      editable: field.disabled !== true,
-      // The engine owns the ids and the describedby composition, so they are
-      // passed in rather than invented here. `aria-labelledby` rather than a
-      // `<label for>`: the surface is a div, and `for` does not reach one.
-      attributes: {
-        ...(field.controlProps['aria-describedby'] === undefined ? {} : { 'aria-describedby': field.controlProps['aria-describedby'] }),
-        ...(field.controlProps['aria-invalid'] === undefined ? {} : { 'aria-invalid': 'true' }),
-        ...(field.controlProps['aria-required'] === undefined ? {} : { 'aria-required': 'true' }),
-        'aria-labelledby': field.labelProps.id,
-        id: field.controlProps.id,
-        // The editing surface is a CHILD of the mount point, so it is the
-        // element a theme has to style. Named here rather than left as the
-        // editor library's own class, so a theme is not coupled to TipTap.
-        'data-formancy-part': 'richtext-surface',
-      },
+      ...state,
     })
 
     handle.current = editor
+    told.current = JSON.stringify(state)
     onReady(editor)
     return () => {
       editor.destroy()
@@ -194,6 +206,15 @@ export function MountedRichText({
     // Mount once. Everything that changes afterwards is pushed in below.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the editor is made once per factory; what changes afterwards is pushed into it below
   }, [make])
+
+  // What the form says of the surface, whenever that is something else than it was, and not for a key that changes none of it: an
+  // editor works through its own document to take it on.
+  useEffect(() => {
+    const now = JSON.stringify(state)
+    if (handle.current === undefined || told.current === now) return
+    told.current = now
+    handle.current.update?.(state)
+  })
 
   useEffect(() => {
     const editor = handle.current

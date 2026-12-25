@@ -1,13 +1,36 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild, viewChildren } from '@angular/core'
 import type { ElementRef } from '@angular/core'
+import type { FieldSnapshot } from '@formancy/core'
 import { applyRichCommand } from '@formancy/spec'
 import type { RichCommand } from '@formancy/spec'
 import { FormancyRichText } from '../rich-text.js'
 import { injectRichTextEditorFactory } from '../rich-text-editor.js'
-import type { RichTextEditorHandle } from '../rich-text-editor.js'
+import type { RichTextEditorHandle, RichTextEditorState } from '../rich-text-editor.js'
 import type { FormWordId } from '@formancy/core/words'
 import { FormancyTextPipe, injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
+
+/**
+ * What the engine composed for the field's control, for a surface that is none.
+ *
+ * All of it, rather than each by its name: `aria-invalid` and `aria-busy` come and go, and one that is not on a list here
+ * would be said by every control but this one. By `aria-labelledby`, since a label's `for` does not reach a div, and with
+ * `aria-disabled`, since a div has no `disabled`.
+ */
+function surfaceState({ props: { control, label }, disabled }: FieldSnapshot): RichTextEditorState {
+  const attributes: Record<string, string> = {
+    id: control.id,
+    'aria-labelledby': label.id,
+    // The editing surface is a CHILD of the mount point, so it is the element a theme has to style. Named here rather than
+    // left as the editor library's own class, so a theme is not coupled to TipTap.
+    'data-formancy-part': 'richtext-surface',
+  }
+  for (const [name, value] of Object.entries(control)) {
+    if (name.startsWith('aria-') && value !== undefined) attributes[name] = String(value)
+  }
+  if (disabled) attributes['aria-disabled'] = 'true'
+  return { editable: !disabled, attributes }
+}
 
 /**
  * The rich text control, over a stored grammar rather than HTML.
@@ -66,7 +89,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
             </button>
           }
         </div>
-        <div #editorHost data-formancy-part="richtext-editor" (blur)="field.touch()"></div>
+        <div #editorHost data-formancy-part="richtext-editor" (focusout)="field.touch()"></div>
       } @else {
       <!-- The ARIA toolbar pattern: ONE tab stop for the row, arrows within
            it. Five buttons that each took a tab press would put five stops
@@ -145,6 +168,16 @@ export class FormancyRichTextField extends FieldComponentBase {
   private handle: RichTextEditorHandle | undefined
 
   /**
+   * What the form says of the surface: a rule that locks the field or opens it, a refusal, a check. An editor works through
+   * its own document to take it on, so it is told when something is new and not for a key that changes none of it, and the
+   * signal is the same one until then.
+   */
+  private readonly surface = computed<RichTextEditorState>(() => surfaceState(this.field.snapshot()), {
+    equal: (one, other) => JSON.stringify(one) === JSON.stringify(other),
+  })
+  private told: RichTextEditorState | undefined
+
+  /**
    * Mount once, then feed.
    *
    * A contenteditable rebuilt when the value changes loses the caret, the
@@ -161,15 +194,17 @@ export class FormancyRichTextField extends FieldComponentBase {
     if (element === undefined || make === null) return
 
     if (this.handle === undefined) {
+      // As it is now: an editor may report an answer while it is being made, and what comes of that is news to it.
+      const made = untracked(this.surface)
       this.handle = make({
         element,
         value: next,
         onChange: (value) => {
           this.field.setValue(value)
         },
-        editable: this.field.snapshot().disabled !== true,
-        attributes: this.editorAttributes(),
+        ...made,
       })
+      this.told = made
       return
     }
 
@@ -192,39 +227,19 @@ export class FormancyRichTextField extends FieldComponentBase {
     this.handle.setValue(next)
   })
 
+  private readonly telling = effect(() => {
+    const state = this.surface()
+    if (this.handle === undefined || this.told === state) return
+    this.told = state
+    this.handle.update?.(state)
+  })
+
   private readonly cleanup = inject(DestroyRef).onDestroy(() => {
     // ProseMirror holds DOM listeners and a plugin state. One left per mounted
     // form is a leak that only shows up in a long-lived admin app.
     this.handle?.destroy()
     this.handle = undefined
   })
-
-  /**
-   * The engine's wiring, passed to the surface rather than invented on it.
-   *
-   * Byte-identical to what the React binding passes, which is the point: the ids
-   * and the describedby composition are computed once in `@formancy/core`, and a
-   * renderer that assembled its own would be the implementation that drifts.
-   * `aria-labelledby` rather than a `<label for>` because the surface is a div,
-   * and `for` does not reach one.
-   */
-  private editorAttributes(): Record<string, string> {
-    const control = this.control()
-    const props = this.field.snapshot().props
-    const attributes: Record<string, string> = {
-      id: control.id,
-      'aria-labelledby': props.label.id,
-      // The editing surface is a CHILD of the mount point, so it is the element
-      // a theme has to style. Named here rather than left as the editor
-      // library's own class, so a theme is not coupled to TipTap.
-      'data-formancy-part': 'richtext-surface',
-    }
-    const describedby = control['aria-describedby']
-    if (describedby !== undefined) attributes['aria-describedby'] = describedby
-    if (control['aria-invalid'] !== undefined) attributes['aria-invalid'] = 'true'
-    if (control['aria-required'] !== undefined) attributes['aria-required'] = 'true'
-    return attributes
-  }
 
   /** Named with the field: a form may have several of these, and "toolbar"
    *  five times says nothing about which question is being answered. */
