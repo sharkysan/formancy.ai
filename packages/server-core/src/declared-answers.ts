@@ -47,24 +47,20 @@ export function declaredAnswers(schema: FormSchema, data: unknown): DeclaredAnsw
 }
 
 /**
- * The same answers with each file as it was uploaded: its name, its size, its kind and where its bytes are. One that is not there to have is
- * not among them.
+ * The same answers with each file as it was uploaded: its name, its size, its kind and where its bytes are.
  *
- * A response says all of that of a file as well, and was believed. What is stored is what a receiver fetches the bytes by.
+ * A response says all of that of a file as well, and was believed. What is stored is what a receiver fetches the bytes by. One that is not among
+ * `files` is left as the response has it, for the claim to refuse, or taken out.
  */
-export function withFilesAsUploaded(schema: FormSchema, data: unknown, files: ReadonlyMap<string, FileRecord>): unknown {
+export function withFilesAsUploaded(schema: FormSchema, data: unknown, files: ReadonlyMap<string, FileRecord>, others: 'left' | 'taken out'): unknown {
   if (!isRecord(data)) return data
-  return declared(schema.model.fields, data, [ORPHANED], ({ type }, value) =>
-    type === 'file' && Array.isArray(value)
-      ? value.flatMap((entry: unknown) => (isRecord(entry) ? asUploaded(files.get(String(entry['id']))) : [entry]))
-      : value,
-  )
-}
-
-function asUploaded(file: FileRecord | undefined): StoredFile[] {
-  if (file === undefined) return []
-  const { id, name, size, contentType, storageKey } = file
-  return [{ id, name, size, contentType, storageKey }]
+  const asUploaded = (entry: unknown): unknown[] => {
+    const file = isRecord(entry) ? files.get(String(entry['id'])) : undefined
+    if (file === undefined) return others === 'left' ? [entry] : []
+    const { id, name, size, contentType, storageKey } = file
+    return [{ id, name, size, contentType, storageKey } satisfies StoredFile]
+  }
+  return declared(schema.model.fields, data, [ORPHANED], ({ type }, value) => (type === 'file' && Array.isArray(value) ? value.flatMap(asUploaded) : value))
 }
 
 /** Where a set of answers stands in the response, and where to note what is left out of it. */

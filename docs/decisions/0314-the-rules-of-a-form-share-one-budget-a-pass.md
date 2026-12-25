@@ -19,7 +19,8 @@ An evaluation has a budget of steps. How many evaluations there are is not the a
   one up takes 20 of them. Where it is spent, the remaining expressions fail as one over its own budget does.
 - **What a rule had too much to look at for is refused**, with the code `too_much` at the answer the rule is about: a `required`, a `computed`, a
   `visible`, a `validate` or a `skip` that is over a budget, or reads an answer over a limit of the expression language. Where that place is out of
-  sight, as a helper is that a rule hides, or a page, it is said at the first field there is to see. A rule that fails for a reason of its own does what
+  sight, as a helper is that a rule hides, or a page, it is said at the first field there is to see, and in a form that shows none, at its first field, so that the response is refused either way.
+  It keeps nobody on a page: the long answer may be on another, and the whole form is refused for it when it is sent. A rule that fails for a reason of its own does what
   it did, which is its author's to mend. How much there is to look at is up to whoever writes the answers, and taken for a
   rule that says no it would let them decide which rules hold.
 - **A step stands for about a microsecond of work, so what takes longer is charged for it.** Reading a decimal takes a step for every sixteen digits,

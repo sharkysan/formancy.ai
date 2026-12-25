@@ -419,8 +419,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   }
 
   function runValidation(): ValidationReport {
-    // A check's word is among the errors to be seen from here on, though nothing else has changed by it.
-    const changedWires: string[] = validatedOnce || checkRules.length === 0 ? [] : ['']
+    const changedWires: string[] = validatedOnce || checkRules.length === 0 ? [] : [''] // A check's word is among the errors to be seen from here on.
     validatedOnce = true
     const report: Record<string, string[]> = Object.fromEntries(storedShapeViolations(schema.model.fields, store.root(), hiddenAt))
     const pass = capabilitySource === undefined ? undefined : capturePass(capabilitySource)
@@ -428,10 +427,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
     const nodes = activeNodes(true)
     const blamed = ruleRuns.blamed(skipBudget?.tooMuch === true, nodes, hiddenAt)
+    for (const wire of blamed) report[wire] = ['too_much' satisfies BuiltInErrorCode]
     for (const node of nodes) {
-      // A hidden field is not part of the conversation: not validated,
-      // required or otherwise — nor is anything inside a hidden group or a
-      // hidden repeater. The server applies the same reading.
+      // A hidden field is not part of the conversation: not validated, required or otherwise, nor is anything inside a hidden group or a hidden
+      // repeater. The server applies the same reading.
       if (hiddenAt(node.path)) {
         if (errorsByWire.delete(node.wire)) changedWires.push(node.wire)
         continue
@@ -439,7 +438,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
       const value = store.get(node.path)
       const codes = modelCodes(node, value)
-      if (blamed.has(node)) codes.push('too_much' satisfies BuiltInErrorCode)
+      if (blamed.includes(node.wire)) codes.push('too_much' satisfies BuiltInErrorCode)
 
       // A rule aimed at the repeater itself reads the form's bag, as a field's does.
       const checks = validateByTemplateWire.get(templateWire(node.wire))

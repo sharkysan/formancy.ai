@@ -19,10 +19,10 @@ kind and where the bytes are.
   that the engine, the storage, a webhook and the reply hold the same. **The reply names it**, `leftOut: ["utm", "people[0].note"]`, the first twenty.
   Two names are formancy's own and stay: a row's `_id`, and `__orphaned`, in which a draft keeps an answer whose question is gone
   ([0027](0027-lazy-draft-migration.md)).
-- **A file is kept as it was uploaded.** Its name, size, kind and storage key are the server's record of it. It is judged once more by the field it
-  is named in, by its record: refused there with `accept` or `maxFileSize`. Where the response says another name, size or kind than the record, the
-  rules are asked once more about the record's, so that what is judged is what is kept. That goes for a page the answers walk past too, which is not kept
-  and whose answers the rules read: a file named there that nobody uploaded is not there for them.
+- **A file is kept as it was uploaded.** Its name, size, kind and storage key are the server's record of it, put in before the response is judged, so
+  that what is judged is what is kept. The field it is named in refuses it by that record, with `accept` or `maxFileSize`. A response names at most 1000
+  files, as many as a field can be made to hold, since each is a question to the storage; one with more is refused, with `maxItems` at `_files`. On a page the
+  answers walk past, which is not kept and whose answers the rules read, a file nobody uploaded is not there for them.
 - **A draft is begun by whoever may send the form**, by the rule a response is held to
   ([0044](0044-access-outside-the-document.md)). Anybody else is answered `403 forbidden`. Saving and resuming one ask for its key, as before: a session
   lasts a quarter of an hour and a form may take longer, and what is written meanwhile is not to be lost for it.

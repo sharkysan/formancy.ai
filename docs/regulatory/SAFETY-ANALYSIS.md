@@ -2198,7 +2198,7 @@ row answered by mistake stays answered unless the author offers a column for "do
 
 *How it could also arise — the response says of a file what is not so:* its name, its size, its kind and the key its bytes are stored under come
 with the response, and a reader who fetches by the key fetches what it names. *Constraint:* each is stored from the server's record of the upload,
-and the file is judged once more by the field it is named in, and by the rules, as it was uploaded
+put in before the response is judged, so the field it is named in and the rules judge it as it was uploaded; a response that names more than 1000 is refused
 ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server-core/src/kept-answers.test.ts`).
 
 *How it arises:* two requests send the bytes of one offered file. The clients this repository

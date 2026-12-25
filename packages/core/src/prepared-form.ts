@@ -245,7 +245,7 @@ export function prepareForm(schema: FormSchema): PreparedForm {
 export function preparationFor(schema: FormSchema, prepared: PreparedForm = prepareForm(schema)): Preparation {
   const preparation = preparations.get(prepared)
   if (preparation === undefined || prepared.schema !== schema) {
-    throw new Error(`createFormEngine was handed a prepared form prepareForm did not make from this schema object, "${schema.id}": ` + 'pass prepared.schema.')
+    throw new Error(`createFormEngine got a prepared form prepareForm did not make from this schema object: pass prepared.schema.`)
   }
   return preparation
 }

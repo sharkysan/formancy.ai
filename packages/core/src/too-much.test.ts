@@ -116,7 +116,7 @@ describe('too much for a rule', () => {
   })
 
   test('keeps nobody on a page: whoever is told on the first can go to the one where the long answer is', async () => {
-    const page = (key: string, ...fields: FieldDef[]): FieldDef => ({ key, type: 'page', label: key, fields }) as FieldDef
+    const page = (key: string, ...fields: FieldDef[]): FieldDef => ({ key, type: 'page', label: key, fields })
     const paged = form(
       [page('one', field('name')), page('two', field('note')), page('three', field('reason'))],
       [
@@ -139,7 +139,7 @@ describe('too much for a rule', () => {
   test('is not said where nothing is asked and nobody would read it: at a text of the form, or a field that is kept out of sight', () => {
     const intro = [{ key: 'intro', type: 'static', label: 'Welcome' }, field('source', 'hidden')] as unknown as FieldDef[]
     const schema = form(
-      [...intro, field('note'), { key: 'aside', type: 'group', label: 'Aside', fields: [field('a')] } as FieldDef],
+      [...intro, field('note'), { key: 'aside', type: 'group', label: 'Aside', fields: [field('a')] }],
       [
         // Shown for want of a limit, with nothing in it to be seen: the group has no place to say it.
         { target: 'aside', kind: 'visible', cel: 'note == null || note == ""' },
@@ -148,6 +148,19 @@ describe('too much for a rule', () => {
     )
     expect(sent(schema, { note: 'x'.repeat(20_000) })).toEqual({ ok: false, errors: { note: ['too_much'] } })
     expect(sent(schema, { note: 'x' })).toEqual({ ok: true, errors: {} })
+  })
+
+  test('refuses the response even where the form has no question anybody sees', () => {
+    // A host fills in such a form for somebody. With no place to say it at, the refusal itself was lost, and the response went through.
+    const unseen = (rules: LogicRule[]) => form([field('note', 'hidden'), field('reason', 'hidden')], rules)
+    const needed: LogicRule = { target: 'reason', kind: 'required', cel: 'note != null && note != ""' }
+    expect(sent(unseen([needed]), { note: 'x'.repeat(20_000) })).toEqual({ ok: false, errors: { note: ['too_much'] } })
+    // Nor where every page is walked past: what is on one is still there for the rules to read.
+    const page = (key: string, inside: FieldDef): FieldDef => ({ key, type: 'page', label: key, fields: [inside] })
+    const past: LogicRule[] = ['one', 'two'].map((target) => ({ target, kind: 'skip', cel: 'true' }))
+    const paged = form([page('one', field('note')), page('two', field('reason'))], [needed, ...past])
+    expect(sent(paged, { note: 'x'.repeat(20_000) })).toEqual({ ok: false, errors: { note: ['too_much'] } })
+    expect(sent(paged, { note: 'x' })).toEqual({ ok: true, errors: {} })
   })
 
   test('and a rule that fails for a reason of its own is as it was', () => {

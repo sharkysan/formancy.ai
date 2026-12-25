@@ -1,4 +1,5 @@
-import { canonicalize } from '@formancy/spec'
+import type { BuiltInErrorCode } from '@formancy/core'
+import { MOST_ROWS } from '@formancy/spec'
 import { checkMembership } from './options-membership.js'
 import { maySubmit } from './access.js'
 import { declaredAnswers, withFilesAsUploaded } from './declared-answers.js'
@@ -7,7 +8,7 @@ import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { submissionToken, submissionTokenId } from './signing.js'
 import type { ServerDeps } from './deps.js'
-import { replay } from './replaying.js'
+import { CHECKS_PER_RESPONSE, replay } from './replaying.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
 
@@ -149,23 +150,25 @@ export async function createSubmission(
   // Here, where nothing but the replay is left to refuse it, and the document is known.
   const sender = await rolesFor(current, input.senderRoles)
   const { answers, leftOut } = declaredAnswers(current.schema, input.data)
-  let judged = await judge(deps, current, answers, sender)
-  if (!judged.ok) return judged
-  // The rules read a file's name and size from the answers, on a page the answers walk past too. Where the response says another than was uploaded,
-  // or names a file nobody uploaded, they are asked again about what is there: a page that sends what the upload was answered with, as the
-  // renderers do, is judged once.
-  const files = await uploadedFiles(deps.storage, current.formId, namedFileIds(current.schema, answers))
-  // One that was there a moment ago and is a response's by now is refused as the claim below refuses it, and not left out: as sent already where
-  // that response is this one, sent twice at once.
-  const gone = judged.ids.filter((file) => !files.has(file))
-  if (gone.length > 0) return (await deps.storage.hasSubmission(id)) ? { ok: false, kind: 'token_spent', id } : unknownFiles(gone)
-  const uploaded = withFilesAsUploaded(current.schema, answers, files)
-  if (canonicalize(uploaded) !== canonicalize(answers)) {
-    judged = await judge(deps, current, uploaded, sender)
-    if (!judged.ok) return judged
+  const named = namedFileIds(current.schema, answers)
+  // More than a field can hold, and each is a question to the storage.
+  if (named.length > MOST_FILES) return { ok: false, kind: 'invalid', errors: { _files: ['maxItems' satisfies BuiltInErrorCode] } }
+  const files = await uploadedFiles(deps.storage, current.formId, named)
+  // As uploaded before anything is judged: a rule may read a file's size, and what is judged is what is stored.
+  const given = withFilesAsUploaded(current.schema, answers, files, 'left')
+  let judged = await judge(deps, current, given, sender)
+  // On a page the answers walk past, whose files are not kept and not claimed, one that nobody uploaded is not there for the rules either. Asked
+  // about once more, within what the deployment is to be asked in all.
+  if (judged.ok && namedFileIds(current.schema, judged.read).some((id) => !files.has(id))) {
+    const left = { ...deps, checksPerResponse: (deps.checksPerResponse ?? CHECKS_PER_RESPONSE) - judged.asked }
+    judged = await judge(left, current, withFilesAsUploaded(current.schema, given, files, 'taken out'), sender)
   }
-  const { ids } = judged
-  const canonical = withFilesAsUploaded(current.schema, judged.kept, files)
+  if (!judged.ok) {
+    if (judged.kind !== 'unknown_files') return judged
+    // A file that is a response's by now: this one's, where it was sent twice at once.
+    return (await deps.storage.hasSubmission(id)) ? { ok: false, kind: 'token_spent', id } : unknownFiles(judged.ids)
+  }
+  const { ids, kept: canonical } = judged
 
   // Queued in the SAME call that stores the submission, so one COMMIT decides
   // both. Posting after the insert returns gives the two failures a
@@ -231,20 +234,22 @@ export async function createSubmission(
   return unknownFiles(written.files)
 }
 
-/** A response found fine: what is kept of it, and the files it names, for the storage to claim. */
+/** The most files a response names: as many as the `maxItems` of a file field can say. */
+const MOST_FILES = MOST_ROWS
+
+/** A response found fine: what is kept of it, what the rules read, and the files it names, for the storage to claim. */
 interface Accepted {
   readonly ok: true
   readonly kept: unknown
+  readonly read: unknown
   readonly ids: readonly string[]
+  readonly asked: number
 }
 
+type Refused = Extract<SubmissionOutcome, { ok: false }> | { readonly ok: false; readonly kind: 'unknown_files'; readonly ids: readonly string[] }
+
 /** Everything a response is refused for once it is known which form it answers: the document, the deployment's lists, and the files. */
-async function judge(
-  deps: ServerDeps,
-  current: ResolvedForm,
-  answers: unknown,
-  sender: readonly string[] | undefined,
-): Promise<Accepted | Extract<SubmissionOutcome, { ok: false }>> {
+async function judge(deps: ServerDeps, current: ResolvedForm, answers: unknown, sender: readonly string[] | undefined): Promise<Accepted | Refused> {
   const replayed = await replay(deps, current.schema, answers, sender)
   if (!replayed.ok) return replayed
   const { engine } = replayed
@@ -273,8 +278,9 @@ async function judge(
     formId: current.formId,
     data: kept,
   })
-  if (!claimable.ok) return 'errors' in claimable ? { ok: false, kind: 'invalid', errors: claimable.errors } : unknownFiles(claimable.unknown)
-  return { ok: true, kept, ids: claimable.ids }
+  if (!claimable.ok)
+    return 'errors' in claimable ? { ok: false, kind: 'invalid', errors: claimable.errors } : { ok: false, kind: 'unknown_files', ids: claimable.unknown }
+  return { ok: true, kept, read: engine.value(), ids: claimable.ids, asked: replayed.asked }
 }
 
 /**

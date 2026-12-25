@@ -42,6 +42,9 @@ const uploaded: FileRecord = {
   receivingUntil: null,
 }
 
+/** The same as a response names it, by what the upload was answered with. */
+const asUploaded = { id: 'f1', name: 'report.pdf', size: 1_024, contentType: 'application/pdf', storageKey: 'claim/f1' }
+
 let deps: ServerDeps
 let rules: LogicRule[] = []
 beforeEach(() => {
@@ -155,6 +158,55 @@ describe('a file in a response', () => {
     expect(await sent(said('f1'), [{}], paged)).toEqual(refused)
     expect(await sent(said('f9'), [], paged)).toEqual(refused)
     expect(await sent(said('f3'), [{ id: 'f3', name: 'a.pdf', size: 1, storageKey: 'claim/f3' }], paged)).toMatchObject({ ok: true, canonicalData: {} })
+  })
+
+  test('beside an answer nobody sees and no field could hold leaves the rest as it is', async () => {
+    // What a rule hides is judged by nobody, so it can be anything: not a number, or nested past the end of the stack.
+    rules = [{ target: 'signed', kind: 'visible', cel: 'false' }]
+    let deep: unknown = 1
+    for (let at = 0; at < 50_000; at += 1) deep = [deep]
+    for (const signed of [Number.POSITIVE_INFINITY, deep, { typed: deep }]) {
+      deps = { ...deps, storage: createMemoryStorage() }
+      expect(await sent({ evidence: [asUploaded], signed }, [{}])).toMatchObject({ ok: true, canonicalData: { evidence: [asUploaded] } })
+    }
+  })
+
+  test('is asked of the storage once, and a response that names a great many is refused before one is', async () => {
+    // Each is a question to the database, and a response can name fifteen thousand.
+    let asked = 0
+    const { storage } = deps
+    deps = { ...deps, storage: { ...storage, getFile: (id) => ((asked += 1), storage.getFile(id)) } }
+    const many = Array.from({ length: 1_001 }, (_, at) => ({ id: `n${String(at)}` }))
+    expect(await sent({ evidence: many })).toEqual({ ok: false, kind: 'invalid', errors: { _files: ['maxItems'] } })
+    expect(asked).toBe(0)
+  })
+
+  test('that is not there and on no page anybody sees does not ask the deployment more than it lets itself be asked', async () => {
+    const checked = {
+      ...schema,
+      model: {
+        fields: [
+          {
+            key: 'one',
+            type: 'page',
+            label: 'One',
+            fields: [{ key: 'people', type: 'repeater', label: 'People', fields: [{ key: 'first', type: 'text', label: 'First' }] }],
+          },
+          { key: 'two', type: 'page', label: 'Two', fields: [{ key: 'evidence', type: 'file', label: 'Evidence' }] },
+        ],
+      },
+      logic: {
+        rules: [
+          { target: 'two', kind: 'skip', cel: 'true' },
+          { target: 'people[].first', kind: 'check', check: 'known' },
+        ],
+      },
+    } as unknown as FormSchema
+    let asked = 0
+    deps = { ...deps, checks: { known: () => void (asked += 1) }, checksPerResponse: 10 }
+    const people = Array.from({ length: 8 }, (_, at) => ({ first: `p${String(at)}` }))
+    await sent({ people, evidence: [{ ...asUploaded, id: 'nobody' }] }, [], checked)
+    expect(asked).toBeLessThanOrEqual(10)
   })
 
   test('is refused by the field it is named in, for what it is and not for what it is said to be', async () => {
