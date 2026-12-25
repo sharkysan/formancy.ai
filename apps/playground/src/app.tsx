@@ -97,6 +97,9 @@ export function App() {
   const [demo, setDemo] = useState(() => initialDemo(window.location.search).id)
   const [source, setSource] = useState(() => JSON.stringify(initialDemo(window.location.search).schema, null, 2))
   const [theme, setTheme] = useState<ThemeId>('blueprint')
+  /** Blueprint's alone (0299), so it is offered with that theme and said to no other. */
+  const [compact, setCompact] = useState(false)
+  const density = theme === 'blueprint' && compact ? 'compact' : undefined
 
   /**
    * Theme tokens the visitor has changed, per theme.
@@ -309,6 +312,15 @@ export function App() {
               ))}
             </select>
           </label>
+          {theme === 'blueprint' ? (
+            <label className="switcher switcher-density">
+              Density
+              <select value={compact ? 'compact' : 'normal'} onChange={(event) => setCompact(event.target.value === 'compact')}>
+                <option value="normal">As it comes</option>
+                <option value="compact">Compact, for a form filled in all day</option>
+              </select>
+            </label>
+          ) : null}
         </div>
       </header>
 
@@ -361,6 +373,7 @@ export function App() {
           suggestions={opened?.suggestions}
           theme={theme}
           themeHost={themeHost}
+          density={density}
           overrides={overrides}
           onThemeChange={(next) => setThemeEdits((current) => ({ ...current, [theme]: next }))}
         />
@@ -432,6 +445,7 @@ export function App() {
                                 onSubmit={(event) => event.preventDefault()}
                                 noValidate
                                 data-formancy-theme={theme}
+                                data-formancy-density={density}
                                 ref={setThemeHost}
                                 style={overrides}
                               >
@@ -445,7 +459,7 @@ export function App() {
                           build, two framework-native bindings, side by side —
                           which is the project's central claim and was until now
                           only ever asserted. */}
-                            <AngularPane engine={built.angular} theme={theme} />
+                            <AngularPane engine={built.angular} theme={theme} density={density} />
                           </OptionsSourcesProvider>
                         </ScannerProvider>
                       </UploaderProvider>

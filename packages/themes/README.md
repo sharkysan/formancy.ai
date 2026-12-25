@@ -48,7 +48,23 @@ subtree, so it does not depend on the host page's reset. It does not paint the
 page behind the form: Pop and Paper look best on the ground colour they
 declare as `--fm-ground`, and fine on white.
 
-Blueprint's measures are variables, for forms somebody fills in all day. What you leave out stays as it is:
+Blueprint has a second density, for a form somebody fills in all day:
+
+```html
+<div data-formancy-theme="blueprint" data-formancy-density="compact">…your form…</div>
+```
+
+The boxes are lower, the labels stand before them in a column of their own, one question to a line, and the choices of a
+group in a line. What the form puts side by side stands one under the other. All of it is for a device whose pointer is a
+mouse or a touchpad: on a phone or a tablet everything keeps its size. Where the element has less than `24rem` inside its
+padding the labels stay above their boxes, and only the boxes are lower.
+
+Give the element a width, or something round it that does. In a dialog, which is as wide as what is in it, it takes
+`30rem` or what room there is, and nothing at all in Safari before 17. It is a CSS container, so it takes no `container` of
+your own. `--fm-label-size` is the width of the labels, three tenths of the element's unless you set it, and at most
+`10rem`. The other three themes have no such density.
+
+Blueprint's measures are variables, where you want others than either. What you leave out stays as it is:
 
 | Variable | What it measures | As it comes |
 |---|---|---|

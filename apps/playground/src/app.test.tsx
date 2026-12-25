@@ -303,6 +303,20 @@ describe('the switchers', () => {
     expect(options).toEqual(['blueprint', 'dusk', 'pop', 'paper'])
   })
 
+  // On both sheets, or the two renderers would not be shown in one dress; and on no other theme's, which has none.
+  test('and Blueprint in a density for forms filled in all day', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    const dense = () => container.querySelectorAll('.sheet[data-formancy-density="compact"]').length
+    expect(dense()).toBe(0)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Density' }), 'compact')
+    expect(dense()).toBe(2)
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'dusk')
+    expect(dense()).toBe(0)
+    expect(screen.queryByRole('combobox', { name: 'Density' })).toBeNull()
+  })
+
   test('a theme change touches the sheet, not the markup', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
