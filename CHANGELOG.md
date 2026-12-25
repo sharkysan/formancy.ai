@@ -15,6 +15,10 @@ later.
   before the next key, and minus nought is written "0". `1e5` became 5 in the same way. In every release so far, in the
   default controls and, for the sign, in Material's. React is not affected. A number pasted in was stored as it is.
 - **Fixed: in Angular a date or a time keeps the rest when one part of it is taken out.** The whole box was emptied.
+- **Fixed: in Angular formatted text is shown with the spaces somebody wrote, and no others.** Each run of it stood between
+  two: `1**0** mg` was read as "1 0 mg", and a word that is bold in the middle was three. In every release since `0.2.0`, in
+  the preview under the box and wherever a host shows an answer with `FormancyRichText`. What is stored is not affected, nor
+  is React.
 - **Added: `FormancyBoxValue` in `@formancy/angular`**, `[formancyBoxValue]` in place of `[value]`, for a number, date or time
   box of a host's own; and `boxSays` in `@formancy/spec`, which decides when such a box is written.
 - **Changed: the admin says what a publish came to right under its bar**, in every view, with "Try it" and "See responses" beside
