@@ -22,8 +22,10 @@ import type { RichBlock, RichInline } from '@formancy/spec'
       @switch (node.kind) {
         @case ('text') {
           <!-- Interpolated. This is the line that makes the whole design safe,
-               so it is the one worth pointing at. -->
-          {{ asText(node) }}
+               so it is the one worth pointing at. In a container, because the
+               space round it in this file would be drawn: one is what a
+               template makes of any number, and it tore words apart. -->
+          <ng-container>{{ asText(node) }}</ng-container>
         }
         @case ('strong') {
           <strong><formancy-rich-inline [nodes]="childrenOf(node)" /></strong>

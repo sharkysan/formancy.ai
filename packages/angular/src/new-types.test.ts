@@ -206,7 +206,18 @@ describe('richtext', () => {
 
     // No [innerHTML] anywhere on this path, so there is no element to find.
     expect(document.querySelector('img')).toBeNull()
-    expect(document.querySelector('[data-formancy-part="richtext"]')?.textContent?.trim()).toBe(typed)
+    expect(document.querySelector('[data-formancy-part="richtext"]')?.textContent).toBe(typed)
+  })
+
+  // Every run of text stood between two spaces nobody had written: what is bold in the middle of a word tore it apart,
+  // and "1**0** mg" read "1 0 mg". The case above cut them off before it compared.
+  test('is shown with the spaces that were written, and no others', async () => {
+    const view = await renderForm(engineFor(schema))
+    fireEvent.input(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Give 1**0** mg, *not*\n\n- [mo](https://example.ch)re' } })
+    await view.fixture.whenStable()
+
+    const shown = document.querySelector('[data-formancy-part="richtext"]')
+    expect([...shown!.querySelectorAll('p, li')].map((block) => block.textContent)).toEqual(['Give 10 mg, not', 'more'])
   })
 
   test('a javascript: link renders as text, an https one as a link', async () => {

@@ -1326,6 +1326,12 @@ against a computed value shown unrounded; and by its read-only variant, `number-
 with *of a form opened read-only, rounds only what a rule computes* in `review.test.ts`, which
 failed under every binding and in the review while they rounded by `readOnly`.
 
+**A number in formatted text was torn apart in Angular.** Not by a formatter: the template that draws a `richtext` answer had a
+space on each side of every run of text, so `1**0** mg` was read as "1 0 mg", and "0.**5**" as "0. 5". In every release from
+`0.2.0` to `0.17.0`, in the preview under the box and wherever a host shows an answer with `FormancyRichText`; the answer is stored
+as it was written, and React drew it as it was. Verified by *is shown with the spaces that were written, and no others* in
+`packages/angular/src/new-types.test.ts`, which failed before. The case beside it had cut the spaces off before it compared.
+
 *Residual:*
 
 - **A computed value is shown rounded.** A reader sees 333.33 where the form sends

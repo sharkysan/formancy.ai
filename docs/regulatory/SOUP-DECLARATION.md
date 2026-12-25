@@ -797,6 +797,13 @@ nor is a number pasted in whole, nor `-5`. **A host whose form asks for such num
 `0.17.0`; the binding is the same in every release, read from the code of each. Fixed in the release after
 `0.17.0`. Hazard A10a.
 
+**From `0.2.0` through `0.17.0` the Angular renderer shows formatted text with spaces nobody wrote.** Each run of text stands between
+two, so where something is bold, in italics or a link inside a word or a number it is torn apart: `1**0** mg` reads "1 0 mg". It is so in
+the preview under a `richtext` field, which is drawn where the host supplies no editor, and wherever a host shows an answer with
+`FormancyRichText` or `FormancyRichInline`. The answer itself is stored and sent as it was written, and React's renderer is not affected.
+**A host that shows such answers for somebody to act on** can show the text as it is stored. Read from the template of each release, and
+run on 2026-12-25 in the package's own tests on the source a few changes after `0.17.0`. Fixed in the release after `0.17.0`. Hazard A13.
+
 **In the admin of `0.17.0`'s image a form that does not load opens as a new one, and publishing that replaces the form.**
 It happens after a fault of the server's, a lost connection or a "not found" from a proxy in front of it. The page says
 "Not published yet" over a form of one question, and the server takes the publish without an objection, since it names no
