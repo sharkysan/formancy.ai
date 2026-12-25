@@ -99,7 +99,7 @@ fails. A driver for your own renderer reads whatever words your renderer draws
 `expectValue` reads an answer back through its control, as a person reads it, and compares
 the answer. That cannot tell two looks of one number apart: a number field that groups and
 shows places holds 1234.5 whether its box shows `1.234,50` or `1234.5`. `expectShown` compares
-the text itself, read by the driver's `shownOf`, so React and Angular are held to the same
+the text itself, read by the driver's `shownOf`, so React, Angular and Vue are held to the same
 text and not only the same number
 ([0254](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
 

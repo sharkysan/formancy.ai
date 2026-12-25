@@ -329,8 +329,8 @@ export class EmailField {
 
 Note what you did **not** have to get right: the `id`, the `for`, the
 `aria-describedby` chain, when `aria-invalid` may appear. The engine mints those
-(`snapshot().ids`, `snapshot().props`) so that React and Angular emit identical
-accessibility wiring — the correctness lives in one place instead of two.
+(`snapshot().ids`, `snapshot().props`) so that every renderer emits identical
+accessibility wiring — the correctness lives in one place instead of three.
 
 A field a `computed` rule writes has `snapshot().readOnly` set, and `setValue` on
 it does nothing: its value is the rule's. Bind `[readOnly]` to it as the built-in

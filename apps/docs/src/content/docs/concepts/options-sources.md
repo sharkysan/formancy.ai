@@ -108,7 +108,7 @@ resolve: ({ kind, query, values, answers, limit, signal }) => {
   cascading selects do
   ([0253](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md)):
   the country changed, the canton goes, and a town chosen from the canton's list goes with it, in
-  the same write. The engine does it, for both renderers, when `setValue` changes what the source is
+  the same write. The engine does it, for every renderer, when `setValue` changes what the source is
   told; the same value written again clears nothing. A canton the new country's list would still
   offer is cleared too, since nothing asks the source. So is one the person cannot see: on another
   page, hidden by a rule that keeps what it hides, or disabled by a rule — a required canton a rule
@@ -145,7 +145,8 @@ const sources: OptionsSources = {
 </OptionsSourcesProvider>
 ```
 
-Angular takes the same map through `provideFormancyOptionsSources(sources)`.
+Angular takes the same map through `provideFormancyOptionsSources(sources)`, and Vue with
+`provide(optionsSourcesKey, sources)`, the key from `@formancy/vue`.
 
 A map rather than one function, because the control has to know before it draws whether it can
 offer a chooser at all. A field whose source is not in the map says so where the chooser would
@@ -222,7 +223,7 @@ French-speaking Switzerland and it offers Genève and Lausanne alone.
 ## What is refused whole
 
 What a source answers is unchecked input from a system nobody here has seen, so it is checked
-once, in `acceptRemoteAnswer` in `@formancy/spec`, which both renderers read. It refuses the
+once, in `acceptRemoteAnswer` in `@formancy/spec`, which every renderer reads. It refuses the
 **whole answer**, never part of it, when:
 
 - a row has an empty value or one longer than 200 characters, a label that is not a non-empty

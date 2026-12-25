@@ -232,8 +232,8 @@ does not fit, is kept: it moves to `data.__orphaned`, or to the `__orphaned` of 
 and is sent with the form. But it is **not on the form any more**.
 
 If you do not show this, somebody resumes, sees fields they know they filled in
-now empty, and submits believing everything they typed is included. Both
-renderers ship the notice:
+now empty, and submits believing everything they typed is included. Every
+renderer ships the notice. In React:
 
 ```tsx
 import { FormancyForm, FormancyProvider, ResumeNotice } from '@formancy/react'
@@ -244,8 +244,19 @@ import { FormancyForm, FormancyProvider, ResumeNotice } from '@formancy/react'
 </FormancyProvider>
 ```
 
+In Angular, beside `<formancy-form />`:
+
 ```html
 <formancy-resume-notice [migration]="resumed.migration" />
+```
+
+And in Vue, with `ResumeNotice` from `@formancy/vue`:
+
+```html
+<FormancyProvider :engine="engine">
+  <ResumeNotice :migration="resumed.migration" />
+  <FormancyForm />
+</FormancyProvider>
 ```
 
 It renders nothing when there is nothing to report. It names the questions the person had

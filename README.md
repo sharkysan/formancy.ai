@@ -13,10 +13,10 @@
 
 ## Build the form. Ship your product.
 
-**The open-source visual form builder for Angular and React.**
+**The open-source visual form builder whose forms run in React, Angular and Vue.**
 
 From a simple signup to a multi-step application: build it visually, add rules,
-and make it yours. Embed your form in Angular or React with your own design
+and make it yours. Embed your form in React, Angular or Vue with your own design
 system. Conditional questions, live validation and calculated totals are already
 part of the toolkit.
 
@@ -44,7 +44,7 @@ Apache-2.0 throughout.
    and preview the result. Use drag and drop or keyboard controls, with undo.
 2. **Set the rules.** Show follow-up questions based on previous answers,
    make fields required when relevant, and calculate values such as totals.
-3. **Use it in Angular or React.** Save the form definition as JSON and render
+3. **Use it in React, Angular or Vue.** Save the form definition as JSON and render
    it with the native framework components. Start with a theme or connect your
    own design system.
 4. **Collect answers on your infrastructure.** The optional backend checks
@@ -54,7 +54,8 @@ Apache-2.0 throughout.
 
 The visual editor is built in **both Angular and React**, over one shared core
 that decides what any edit may do — so the two cannot offer different answers
-for the same document — and the forms it creates render in either. You can also
+for the same document — and the forms it creates render in either, and in Vue, which has a renderer and
+no builder. You can also
 author the JSON directly or use a coding agent through MCP. The shared engine
 handles validation and calculations, so you do not need to implement each rule
 separately in your UI and the formancy backend.
@@ -171,15 +172,15 @@ it lands.
 
 ### Reasons to build with formancy
 
-- **The builder is open source, too.** The visual editor, Angular and React
-  renderers, and optional backend are all Apache-2.0. Inspect, adapt and host
+- **The builder is open source, too.** The visual editor, the React, Angular and Vue
+  renderers, and the optional backend are all Apache-2.0. Inspect, adapt and host
   the whole stack yourself.
 - **Your forms evolve. Answers keep their context.** Each submission keeps
   the exact form version used to collect it. Review compatibility, potential
   information loss and breaking changes before publishing an update.
-- **Two frameworks. One tested contract.** Angular and React render the same
+- **Three frameworks. One tested contract.** React, Angular and Vue render the same
   form definition and run through the same behaviour and accessibility test
-  suite. Support for both is continuously checked.
+  suite. Support for all three is continuously checked.
 - **Catch broken rules before your users do.** Publishing checks form structure
   and expressions, including invalid references, cycles and supported type
   errors. The same checks help validate forms written by coding agents.

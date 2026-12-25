@@ -76,6 +76,16 @@ import { createRichTextEditor } from '@formancy/tiptap'
 providers: [provideFormancy(engine), provideFormancyRichTextEditor(createRichTextEditor)]
 ```
 
+Vue, under its key:
+
+```ts
+import { provide } from 'vue'
+import { richTextEditorKey } from '@formancy/vue'
+import { createRichTextEditor } from '@formancy/tiptap'
+
+provide(richTextEditorKey, createRichTextEditor)
+```
+
 That is the whole integration. The field switches surface; nothing else changes.
 
 ### Why you have to ask for it
@@ -120,7 +130,7 @@ configuration is a defence against accidents, not against a person.
 
 ## Writing your own editor
 
-`RichTextEditorProvider` takes any factory matching the interface, so
+Each of the three takes any factory matching the interface, so
 `@formancy/tiptap` is one implementation rather than the only one:
 
 ```ts
@@ -148,8 +158,8 @@ editor; they are pure functions over JSON.
 
 **Apply `attributes` to the editing surface itself.** They carry the ids and the
 `aria-describedby` composition that the engine mints centrally. That is what makes
-the wiring identical in React and Angular instead of correct in one of them, and
-an editor that labels its own surface is a third implementation nobody tests.
+the wiring identical in every renderer instead of correct in one of them, and
+an editor that labels its own surface is one more implementation nobody tests.
 
 **Take on what changes, with `update`.** A rule may lock the field or open it while somebody
 fills the form in, and an answer may be refused. `update` is called when that happens, with

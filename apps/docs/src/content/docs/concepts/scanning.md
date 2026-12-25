@@ -52,7 +52,8 @@ const scan: Scanner = async ({ label, path }) => {
 </ScannerProvider>
 ```
 
-Angular takes the same function through `provideFormancyScanner(scan)`.
+Angular takes the same function through `provideFormancyScanner(scan)`, and Vue with
+`provide(scannerKey, scan)`, the key from `@formancy/vue`.
 
 `label` is the field's resolved label, so your sheet can say what it is looking for;
 `path` is the field's data path, so a host can log or meter one field's scans.

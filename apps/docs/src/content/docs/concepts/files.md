@@ -245,7 +245,17 @@ const upload: Uploader = async (file, { field, signal, onProgress }) => {
 }
 ```
 
-Angular takes the same function through `provideFormancyUploader(upload)`.
+Angular takes the same function through `provideFormancyUploader(upload)`, and Vue under a key, for the form in the
+component that provides it:
+
+```vue
+<script setup lang="ts">
+import { provide } from 'vue'
+import { uploaderKey } from '@formancy/vue'
+
+provide(uploaderKey, upload)
+</script>
+```
 
 **The second argument is optional to read.** `field` is the data path of the field the
 file is for, as a server looks it up — `items[].receipt` for a file field in any row of a
@@ -280,7 +290,7 @@ not allow `blob:` images still shows it. A file stored before the page was opene
 its bytes are not in the browser, and the renderer knows no address to fetch them from.
 Without `createImageBitmap` there is no thumbnail, and the name is shown alone.
 
-What happens to each file is decided once, in `@formancy/core`, and both renderers draw it
+What happens to each file is decided once, in `@formancy/core`, and every renderer draws it
 ([0130](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0130-each-file-is-its-own-upload.md)).
 
 **Rejecting is a real answer.** Throw, and the field says so out loud rather
@@ -341,7 +351,7 @@ above quotes ClamAV's configuration rather than a measurement
   largest single file.
 - **A presigned upload path.** Bytes go through the server on their way to the
   object store. Removing it from the data path changes the upload flow end to
-  end, including both renderers, and is what would lift the request-body ceiling.
+  end, including every renderer, and is what would lift the request-body ceiling.
 - **Garage in the supplied compose files.** They pass the settings through, and
   neither runs a store: a fresh Garage node accepts no data until a layout is
   assigned, which is four commands after the container starts rather than

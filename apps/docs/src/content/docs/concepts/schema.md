@@ -245,8 +245,8 @@ field, rounded the same way, and a person's answer there keeps every digit as an
 **The separators are the reader's, or the host's.** By default, those of the locale the form is read
 in — `1,234.50` in English, `1.234,50` in German, and in Swiss German with the apostrophe the
 browser's locale data gives — in Latin digits. A
-host whose readers write numbers otherwise gives them once, for the whole form: see the React and
-Angular guides. The errors under the field and every number the form says in words use the same
+host whose readers write numbers otherwise gives them once, for the whole form: see the React,
+Angular and Vue guides. The errors under the field and every number the form says in words use the same
 ones.
 
 **The control.** With either property the field is a text box, not the browser's number input:
