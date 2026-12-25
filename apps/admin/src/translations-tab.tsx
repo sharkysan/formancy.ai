@@ -11,11 +11,11 @@ import { ModelNote } from './model-note.js'
 /**
  * The translations pane, with a session under it.
  *
- * The same arrangement the build tab uses and for the same reason: a session is
+ * The same arrangement Build uses and for the same reason: a session is
  * opened from the JSON the workspace holds, and the JSON follows the document
- * back, so the editor tab and the publish button see what was translated.
+ * back, so the JSON view and the publish button see what was translated.
  *
- * Its own session rather than one shared with the build tab, because the build
+ * Its own session rather than one shared with Build, because the build
  * tab opens its own on mount and keeps an undo stack that belongs to structural
  * editing. Sharing one would mean a translator's Ctrl+Z reaching back into
  * somebody's field edits.
@@ -27,7 +27,7 @@ export function TranslationsTab({
 }: {
   source: string
   onChange: (next: string) => void
-  /** The server's model, when it has one: the same ask the build tab's prompt pane uses (0165). */
+  /** The server's model, when it has one: the same ask Build's prompt pane uses (0165). */
   model?: ServerModel | undefined
 }): ReactElement {
   const [session, setSession] = useState<BuilderSession | null>(null)
@@ -41,7 +41,7 @@ export function TranslationsTab({
       setSession(null)
       setOpenError(error instanceof Error ? error.message : String(error))
     }
-    // On mount only, like the build tab: re-opening on every keystroke of the
+    // On mount only, like Build: re-opening on every keystroke of the
     // source would throw the undo stack away each time this pane edits it.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the session is opened on mount only; a keystroke in source must not throw the undo stack away
   }, [])
@@ -51,7 +51,7 @@ export function TranslationsTab({
       <div className="wb-pane wb-notice">
         <h2>This form cannot be opened</h2>
         <p className="wb-problem">{openError}</p>
-        <p className="wb-hint">Fix it in the editor tab, then come back.</p>
+        <p className="wb-hint">Fix it under JSON, then come back.</p>
       </div>
     )
   }
@@ -77,7 +77,7 @@ function Translating({
 
   return (
     <div className="wb-pane">
-      <header>Translations</header>
+      <header>Languages</header>
       <div className="wb-body">
         {model === undefined ? null : <ModelNote model={model} sends="this form’s words" />}
         <TranslationsPane session={session} ask={model === undefined ? undefined : askServerModel} />

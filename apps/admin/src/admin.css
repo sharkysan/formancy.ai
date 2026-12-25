@@ -157,6 +157,23 @@ body {
   gap: 0.25rem;
 }
 
+/* However many forms there are, what is under them stays in sight. */
+.wb-nav {
+  overflow: hidden;
+}
+
+.wb-nav > ul:first-of-type {
+  /* No wider than the list, whatever one is called: its version stands at the end of the line. */
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.wb-nav li button {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .wb-nav li button {
   display: flex;
   align-items: center;
@@ -183,6 +200,7 @@ body {
 }
 
 .wb-nav small {
+  flex: none;
   padding: 0.0625rem 0.4375rem;
   border-radius: 6px;
   background: var(--ground);
@@ -233,15 +251,87 @@ body {
   border-block-end: 1px solid var(--edge);
 }
 
-.wb-titlebar strong {
-  font-size: 0.9375rem;
+/* The bar, the views of the form where it has them, and the open one in what is left. */
+.wb-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.wb-main[hidden] {
+  display: none;
+}
+
+.wb-main > :last-child {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.wb-titlebar h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
   color: var(--text);
 }
 
-/* Which of a form's pages is open: one ground, and the open one a sheet on it. */
+.wb-path {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* The places of a form, in the middle of the bar, and a line under the one somebody is in. */
+.wb-places {
+  display: flex;
+  align-self: stretch;
+  gap: 1.5rem;
+  margin-block: -0.5rem;
+  margin-inline: auto;
+}
+
+.wb-places button {
+  min-height: 2.75rem;
+  padding: 0 0.125rem;
+  border: 0;
+  border-block: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.wb-places button:hover {
+  color: var(--text);
+}
+
+/* Inside: the button is as high as the bar, and what is round it is cut off there. */
+.wb-places button:focus-visible {
+  outline-offset: -2px;
+}
+
+.wb-places button[aria-current='page'] {
+  border-block-end-color: var(--client);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Where the system draws its own colours, a border nobody sees is drawn like one that says something. */
+@media (forced-colors: active) {
+  .wb-places button {
+    border-color: Canvas;
+  }
+
+  .wb-places button[aria-current='page'] {
+    border-block-end-color: Highlight;
+  }
+}
+
+/* The ways to look at the form: one ground, and the open one a sheet on it. */
 .wb-tabs {
+  align-self: flex-start;
   gap: 0.125rem;
-  margin-inline-start: 0.25rem;
+  margin: 0.75rem 1rem;
   padding: 0.1875rem;
   border-radius: 9px;
   background: var(--ground);
@@ -256,7 +346,7 @@ body {
   color: var(--muted);
   font: inherit;
   font-size: 0.8125rem;
-  text-transform: capitalize;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -774,8 +864,12 @@ body {
     gap: 0.75rem;
   }
 
-  .wb-nav-heading {
+  .wb-nav-heading:not(.wb-nav-server) {
     display: none;
+  }
+
+  .wb-nav-server {
+    grid-column: 1 / -1;
   }
 
   .wb-nav ul {
@@ -822,10 +916,18 @@ body {
     border-block-end: 1px solid var(--edge);
   }
 
-  .wb-tabs {
+  .wb-main > :last-child {
+    flex: none;
+  }
+
+  .wb-places {
     order: 1;
     width: 100%;
-    margin-inline-start: 0;
+    margin-block: 0 -0.5rem;
+  }
+
+  .wb-tabs {
+    max-width: calc(100% - 2rem);
     overflow-x: auto;
   }
 
@@ -896,3 +998,17 @@ body {
   vertical-align: middle;
 }
 
+/* On paper there is no window to scroll in: everything, one page after another. */
+@media print {
+  .wb-app {
+    height: auto;
+  }
+
+  .wb-app > main {
+    overflow: visible;
+  }
+
+  .wb-main > :last-child {
+    flex: none;
+  }
+}

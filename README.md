@@ -406,19 +406,19 @@ workspace.
 
 ### The admin
 
-The admin has a **build** tab — the keyboard-driven builder in a three-pane
-inspector, beside a live preview, switching between the structure and the
-arrangement in the pane header — plus the raw schema editor, translations, a tab
-to fill the published form in against the server as a respondent would, publish, version history, submissions
-with a CSV export whose columns are unioned across schema versions, and webhooks.
+The admin has a form in three places. **Form** is where it is made: **Build**, the keyboard-driven builder in a
+three-pane inspector beside a live preview, which switches between the structure and the arrangement; **Languages**;
+**Try it**, which fills the published form in against the server as a respondent would; and **JSON**, the document as it
+is written. **Responses** has the answers and a CSV export whose columns are unioned across schema versions, and
+**History** the versions. Webhooks, which are the server's, are in the list on the left.
 A published form's examples are kept by the server beside it:
-the build tab runs them after every edit, and every publish runs them against
+Build runs them after every edit, and every publish runs them against
 the version it replaces and names, on the `201`, each one that stops holding —
 a warning, never a refusal
 ([0166](./docs/decisions/0166-a-deployment-keeps-a-forms-examples-and-runs-them-at-publish.md)).
 When the operator names a model — Anthropic's, OpenAI's or xAI's, with its key on the
-server — the build tab can describe a change in words and draft examples through it,
-the translations tab can ask it for what a language is missing, and each says which
+server — Build can describe a change in words and draft examples through it,
+Languages can ask it for what a language is missing, and each says which
 provider and model a request goes to before anybody asks
 ([0165](./docs/decisions/0165-a-deployments-model-is-asked-through-its-server.md)).
 The server serves it at `/admin/`, so with the stack above it is at

@@ -6,7 +6,7 @@ import { App } from './app.js'
 import { setToken } from './api.js'
 
 /**
- * The workspace: the four tabs over one form, and the one publish path
+ * The workspace: the three places of one form, and the one publish path
  * underneath all of them.
  *
  * `app.test.tsx` covers the shell — who gets the sign-in form and what a 401
@@ -71,7 +71,7 @@ interface Stub {
   exportRefused?: boolean
 }
 
-function serve(stub: Stub): void {
+function serve(stub: Stub, listed: readonly object[] = forms): void {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -94,7 +94,7 @@ function serve(stub: Stub): void {
           headers: { 'content-type': 'application/json' },
         })
 
-      if (url.endsWith('/forms') && method === 'GET') return Promise.resolve(json({ forms }))
+      if (url.endsWith('/forms') && method === 'GET') return Promise.resolve(json({ forms: listed }))
       // One version's document (0207): version 1 as it was worded, version 2 as it is now.
       const versionAsked = /\/versions\/(\d+)$/.exec(url)?.[1]
       if (versionAsked === '1') return Promise.resolve(json({ version: 1, schemaHash: '1111111111111111aaaa', schema: SCHEMA_V1 }))
@@ -135,9 +135,9 @@ function serve(stub: Stub): void {
 }
 
 /** Sign in, load the list, open the one form. */
-async function openForm(stub: Stub): Promise<ReturnType<typeof userEvent.setup>> {
+async function openForm(stub: Stub, listed: readonly object[] = forms): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup()
-  serve(stub)
+  serve(stub, listed)
   render(<App />)
   // The first test in the file also pays for a cold jsdom and the lazy
   // imports behind the list, which on a loaded CI runner can outlast the
@@ -161,27 +161,27 @@ describe('opening a form', () => {
     const stub: Stub = { calls: [] }
     await openForm(stub)
 
-    // The hash is truncated on screen, and that is the point of showing it at
-    // all: an operator comparing what is live against what they are editing.
-    expect(await screen.findByText(/published hash-abcdef0/)).toBeTruthy()
+    // The version, as the list on the left and a respondent's answers name it. It was twelve letters of
+    // a hash, which say nothing to whoever does not compute one. History has the start of each.
+    expect(await screen.findByText('Version 2')).toBeTruthy()
   })
 
   test('a path the server has never heard of opens a template, not an error', async () => {
     const stub: Stub = { calls: [], formMissing: true }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
     expect(editor.value).toContain('"specVersion"')
     // Typing a new path on the left is how a form is created here, so a 404 is
     // the normal case rather than a failure.
-    expect(screen.getByText('never published')).toBeTruthy()
+    expect(screen.getByText('Not published yet')).toBeTruthy()
   })
 
   test('a new form starts at the spec version this build speaks', async () => {
     const stub: Stub = { calls: [], formMissing: true }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     // Not cosmetic, and it was wrong: a version 1 document may not hold a
     // version 2 construct, so a form started at version 1 cannot be given
@@ -196,12 +196,133 @@ describe('opening a form', () => {
   })
 })
 
-describe('the tabs', () => {
+/** The places of the open form, and the one somebody is in. */
+const places = () => {
+  const all = within(screen.getByRole('navigation', { name: 'Contact us' })).getAllByRole('button')
+  return {
+    all: all.map(({ textContent }) => textContent),
+    here: all.filter((place) => place.getAttribute('aria-current') === 'page').map(({ textContent }) => textContent),
+  }
+}
+
+describe('the places of a form', () => {
+  // Seven tabs in a row, of which somebody who builds forms or reads answers needs three. The others
+  // are ways to look at the form, and one of them was about the whole server.
+  test('are three, and it opens on the form', async () => {
+    const user = await openForm({ calls: [] })
+    await screen.findByRole('navigation', { name: 'Contact us' })
+    expect(places()).toEqual({ all: ['Form', 'Responses', 'History'], here: ['Form'] })
+
+    await user.click(screen.getByRole('button', { name: 'Responses' }))
+    expect(places().here).toEqual(['Responses'])
+  })
+
+  test('each show their own, and only the form has views of it', async () => {
+    const user = await openForm({ calls: [] })
+    const views = () => screen.queryByRole('group', { name: 'Views of the form' })
+    await screen.findByRole('group', { name: 'Views of the form' })
+    expect(
+      within(views()!)
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Build', 'Languages', 'Try it', 'JSON'])
+
+    for (const place of ['Responses', 'History']) {
+      await user.click(screen.getByRole('button', { name: place }))
+      expect(views(), place).toBeNull()
+    }
+  })
+
+  // Somebody who looks at an answer and comes back was put in the builder again.
+  test('and the form is as it was left', async () => {
+    const user = await openForm({ calls: [] })
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
+    await user.click(screen.getByRole('button', { name: 'Responses' }))
+    await user.click(screen.getByRole('button', { name: 'Form' }))
+    expect(screen.getByRole('button', { name: 'JSON' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  // The path is what an address is made of and not what anybody calls the form.
+  test('stand under its title, with its path beside it', async () => {
+    await openForm({ calls: [] })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Contact us' })).toBeTruthy()
+    expect(screen.getByText('/f/contact')).toBeTruthy()
+  })
+})
+
+describe('what belongs to the server', () => {
+  // It listed every form's deliveries from inside one form, and was the same in each.
+  test('webhooks are in the list on the left, with no form open', async () => {
+    const user = userEvent.setup()
+    serve({ calls: [] })
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Webhooks' }))
+
+    expect(screen.getByRole('button', { name: 'Webhooks' }).getAttribute('aria-current')).toBe('true')
+    expect(await screen.findByRole('heading', { name: 'Webhooks' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Destinations' })).toBeTruthy()
+    expect(screen.queryByText('No form open')).toBeNull()
+
+    await user.click(await screen.findByRole('button', { name: /Contact us/ }))
+    expect(screen.queryByRole('heading', { name: 'Webhooks' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Webhooks' }).getAttribute('aria-current')).not.toBe('true')
+  })
+})
+
+describe('a form somebody is working on', () => {
+  const type = async (user: ReturnType<typeof userEvent.setup>, title: string) => {
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
+    fireEvent.change(await screen.findByLabelText('Schema'), { target: { value: JSON.stringify({ ...SCHEMA, title }) } })
+  }
+  // By its role, which what is out of sight has not.
+  const editor = () => screen.queryByRole<HTMLTextAreaElement>('textbox', { name: 'Schema' })
+
+  // It was closed with whatever stood in it, and came back as it was published, with not a word of it. A form
+  // never published was gone altogether, since only its path had been typed.
+  test('is still there after a look at the webhooks, or at another form', async () => {
+    const user = await openForm({ calls: [] }, [...forms, { path: 'leave', title: 'Leave', version: 1, schemaHash: 'hash-leave' }])
+    await type(user, 'Reach us')
+
+    for (const elsewhere of ['Webhooks', /^Leave/]) {
+      await user.click(screen.getByRole('button', { name: elsewhere }))
+      expect(editor(), String(elsewhere)).toBeNull()
+      await user.click(screen.getByRole('button', { name: /^Contact us/ }))
+      expect(editor()?.value, String(elsewhere)).toContain('Reach us')
+      expect(screen.getByRole('button', { name: 'JSON' }).getAttribute('aria-pressed')).toBe('true')
+    }
+  })
+
+  // The answers are what came in, and not what somebody is writing: they are asked for again.
+  test('while its responses are asked for again', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
+    await screen.findByText('ada@example.ch', { selector: 'dd' })
+    const asked = () => stub.calls.filter(({ url }) => url.endsWith('/summary')).length
+    const before = asked()
+
+    await user.click(screen.getByRole('button', { name: 'Webhooks' }))
+    await user.click(screen.getByRole('button', { name: /^Contact us/ }))
+    await screen.findByText('ada@example.ch', { selector: 'dd' })
+    expect(asked()).toBe(before + 1)
+  })
+
+  // A letter too many in the JSON put the path in the title's place, and moved the bar under the hand.
+  test('keeps its name while its document cannot be read', async () => {
+    const user = await openForm({ calls: [] })
+    await type(user, 'Reach us')
+    expect(screen.getByRole('heading', { level: 2, name: 'Reach us' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Schema'), { target: { value: '{"title": ' } })
+    expect(screen.getByRole('heading', { level: 2, name: 'Reach us' })).toBeTruthy()
+  })
+})
+
+describe('what each shows', () => {
   test('build is what you land on, because it is what the form is for', async () => {
     const stub: Stub = { calls: [] }
     await openForm(stub)
 
-    const build = await screen.findByRole('button', { name: 'build' })
+    const build = await screen.findByRole('button', { name: 'Build' })
     expect(build.getAttribute('aria-pressed')).toBe('true')
   })
 
@@ -213,7 +334,7 @@ describe('the tabs', () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
 
-    await user.click(await screen.findByRole('button', { name: 'fill in' }))
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
 
     expect(await screen.findByRole('button', { name: /submit/i })).toBeTruthy()
   })
@@ -225,7 +346,7 @@ describe('the tabs', () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
 
-    await user.click(await screen.findByRole('button', { name: 'translations' }))
+    await user.click(await screen.findByRole('button', { name: 'Languages' }))
 
     expect(await screen.findByRole('button', { name: /make this form translatable/i })).toBeTruthy()
   })
@@ -234,7 +355,7 @@ describe('the tabs', () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
 
-    await user.click(await screen.findByRole('button', { name: 'versions' }))
+    await user.click(await screen.findByRole('button', { name: 'History' }))
 
     const table = await screen.findByRole('table')
     expect(within(table).getByText('v1')).toBeTruthy()
@@ -248,7 +369,7 @@ describe('the tabs', () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
 
-    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
     expect(await screen.findByText('ada@example.ch', { selector: 'dd' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Download CSV/ })).toBeTruthy()
@@ -266,7 +387,7 @@ describe('the tabs', () => {
     })
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
     await user.click(screen.getByRole('button', { name: /Download CSV/ }))
 
@@ -280,7 +401,7 @@ describe('the tabs', () => {
   test('and says so where it may not be fetched', async () => {
     const stub: Stub = { calls: [], exportRefused: true }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
     await user.click(screen.getByRole('button', { name: /Download CSV/ }))
 
@@ -292,20 +413,20 @@ describe('the tabs', () => {
   test('submissions are listed a page at a time, the next when asked for', async () => {
     const stub: Stub = { calls: [], pagedByOne: true }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
     expect(await screen.findByText('ada@example.ch', { selector: 'dd' })).toBeTruthy()
     expect(screen.queryByText('old@example.ch', { selector: 'dd' })).toBeNull()
     const listings = () => stub.calls.filter((call) => call.url.includes('/f/contact/submissions?'))
     expect(listings().map((call) => call.url.split('?')[1])).toEqual(['limit=50'])
 
-    await user.click(screen.getByRole('button', { name: 'Show more submissions' }))
+    await user.click(screen.getByRole('button', { name: 'Show more responses' }))
 
     expect(await screen.findByText('old@example.ch', { selector: 'dd' })).toBeTruthy()
     expect(screen.getByText('ada@example.ch', { selector: 'dd' })).toBeTruthy()
     expect(listings().map((call) => call.url.split('?')[1])).toEqual(['limit=50', 'limit=50&after=s1'])
     // The last page says so, and offers no more.
-    expect(screen.queryByRole('button', { name: 'Show more submissions' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show more responses' })).toBeNull()
   })
 
   // A submission read back under its question, not as its JSON (0193) — each through the version
@@ -313,7 +434,7 @@ describe('the tabs', () => {
   test('a submission is shown question by question, through the version it answered', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
     const current = (await screen.findByText('ada@example.ch', { selector: 'dd' })).closest('.wb-answers')!
     expect(within(current as HTMLElement).getByText('Email', { selector: 'dt' })).toBeTruthy()
@@ -326,7 +447,7 @@ describe('the tabs', () => {
   test('the current version’s responses are summarised question by question', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'submissions' }))
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
     const current = await screen.findByRole('region', { name: 'Summary of version 2' })
     expect(within(current).getByText(/1 response to version 2/)).toBeTruthy()
@@ -343,49 +464,62 @@ describe('the tabs', () => {
   test('switching away and back does not lose an unpublished edit', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
     fireEvent.change(editor, { target: { value: '{"title": "edited"}' } })
 
-    await user.click(screen.getByRole('button', { name: 'versions' }))
-    await user.click(screen.getByRole('button', { name: 'editor' }))
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    await user.click(screen.getByRole('button', { name: 'Form' }))
 
-    // The source lives above the tabs on purpose. Held in the pane, every tab
+    // The source lives above the places on purpose. Held in the pane, every
     // switch would silently discard whatever was being written.
     expect(screen.getByLabelText<HTMLTextAreaElement>('Schema').value).toContain('edited')
   })
 })
 
 describe('publishing', () => {
-  test('sends what is in the editor, and reports the new hash', async () => {
+  test('sends what is in the editor, and says the version it made', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
     await user.click(await screen.findByRole('button', { name: /Publish/i }))
 
-    await waitFor(() => expect(screen.getByText(/published hash-publish/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Version 3')).toBeTruthy())
 
     const sent = stub.calls.find((call) => call.method === 'POST' || call.method === 'PUT')
     expect(sent?.body).toMatchObject({ schema: { id: 'contact' } })
   })
 
+  // With the hash it opened, the second was told that somebody else had published, and that was itself.
+  test('and a second one declares the version the first one made', async () => {
+    const stub: Stub = { calls: [] }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: /^publish$/i }))
+    await screen.findByText('Version 3')
+    await user.click(screen.getByRole('button', { name: /^publish$/i }))
+
+    const declared = () =>
+      stub.calls.filter(({ method, url }) => method === 'POST' && url.endsWith('/forms')).map(({ headers }) => headers['x-formancy-schema-hash'])
+    await waitFor(() => expect(declared()).toEqual(['hash-abcdef012345', 'hash-published9999']))
+  })
+
   test('a refusal is shown, not swallowed', async () => {
     const stub: Stub = { calls: [], publishFails: true }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
     await user.click(await screen.findByRole('button', { name: /Publish/i }))
 
     // A publish that fails quietly leaves an operator believing the form they
     // are looking at is the one their users are filling in.
     expect(await screen.findByText(/canton is not a field/)).toBeTruthy()
-    expect(screen.getByText(/published hash-abcdef0/)).toBeTruthy()
+    expect(screen.getByText('Version 2')).toBeTruthy()
   })
 
   test('source that is not JSON at all is refused before it is sent', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
     fireEvent.change(editor, { target: { value: 'not json' } })
@@ -401,7 +535,7 @@ describe('the editor pane', () => {
   test('a schema the spec refuses is listed as problems rather than previewed', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
     // A field with no type: valid JSON, not a valid document.
@@ -424,7 +558,7 @@ describe('the editor pane', () => {
   test('a valid schema previews as a real form', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     // The same renderer a consumer gets, against the document in the editor.
     expect(await screen.findByLabelText(/Email/)).toBeTruthy()
@@ -436,7 +570,7 @@ describe('the editor pane', () => {
     // with its senders' roles publishes (0263). Nobody is filling a preview in, so it says no role.
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
-    await user.click(await screen.findByRole('button', { name: 'editor' }))
+    await user.click(await screen.findByRole('button', { name: 'JSON' }))
 
     const editor = await screen.findByLabelText<HTMLTextAreaElement>('Schema')
     fireEvent.change(editor, {
@@ -502,6 +636,6 @@ describe('publishing a form somebody else has published meanwhile', () => {
 
     // The header still names the version this editor opened: nothing was
     // published, so nothing about what is current has changed.
-    expect(screen.getByText(/published hash-abcdef0/)).toBeTruthy()
+    expect(screen.getByText('Version 2')).toBeTruthy()
   })
 })

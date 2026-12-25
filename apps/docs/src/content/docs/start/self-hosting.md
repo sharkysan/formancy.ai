@@ -993,9 +993,9 @@ it from the internet, have the proxy answer `/admin/` and the management routes 
 From a checkout, `pnpm --filter @formancy/admin dev` serves it on `:4382` instead, proxying `/api` to the
 server, and draws a change as you save it.
 
-When the server has [a model](#a-model-for-the-builders), the build tab draws the
-prompt pane and the Translations tab can ask for a language's missing messages, both through
-the server. Once a form is published, the build tab lists [its examples](#a-forms-examples),
+When the server has [a model](#a-model-for-the-builders), the form's Build view draws the
+prompt pane and its Languages view can ask for a language's missing messages, both through
+the server. Once a form is published, Build lists [its examples](#a-forms-examples),
 runs them after every edit as the publish will, saves a removal back to the server — after a
 save that fails it says so and shows the server's list again — and —
 with a model — drafts more from what you say the form should do; the prompt pane's review

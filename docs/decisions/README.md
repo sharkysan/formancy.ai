@@ -396,3 +396,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0293](0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md) | The server says which answered questions a form no longer asks, in their words | accepted |
 | [0294](0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md) | One match says which field is which, and a draft's answers follow it | accepted |
 | [0295](0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md) | The name is a trademark, and one page says what may be done with it | accepted |
+| [0296](0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md) | A form has three places in the admin, and what concerns the server stands outside it | accepted |
