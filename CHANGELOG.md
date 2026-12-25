@@ -17,8 +17,9 @@ later.
   for a field with a `check`: nothing vouched for it on the server.** Now the answer counts, on each side the rule names, for
   every row, and for answers an engine is handed as for those somebody writes; what it finds wrong with a group is said at each of
   its fields. It is asked once the rules are through, so it sees what they work out, and about what has changed: not about every
-  row again when one is added. One that nobody can answer is refused, as was written, and asked about again when the form is
-  refused for it ([0086](./docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md),
+  row again when one is added. One that nobody can answer is refused, as was written. What was refused is asked about again when the
+  form is refused for it. The answer of a hidden field that keeps it (`clearOnHide: false`) is stored whatever a check says, as with
+  every other rule ([0086](./docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md),
   [`MIGRATIONS.md`](./MIGRATIONS.md)). A form without such a rule is not affected.
 - **Added: `checks` for `createApp`**, by which a server you compose is given them; it had no way to be. Each is waited for five
   seconds, and one that fails or is missing is named in the log. The server judges a response by the form first and asks about none

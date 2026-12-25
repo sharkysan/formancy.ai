@@ -738,6 +738,30 @@ describe('what is asked again', () => {
     expect(asked).toBe(2)
   })
 
+  test('is one that was refused, whenever the form is refused for it, since what was wrong may stand in another answer', async () => {
+    // Whether a customer has this contract is a question about both. Mended at the other one, the refusal stayed at this one until
+    // somebody typed there what stood there already.
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: {
+          fields: [
+            { key: 'customer', type: 'text', label: 'Customer' },
+            { key: 'contract', type: 'text', label: 'Contract' },
+          ],
+        },
+        logic: { rules: [{ target: 'contract', kind: 'check', check: 'belongs', code: 'no', runsOn: 'both' }] },
+      },
+      checks: { belongs: ({ value, data }) => Promise.resolve(value === (data as { customer: string }).customer ? undefined : 'not theirs') },
+      initialValue: { customer: 'A', contract: 'B' },
+    })
+    await engine.settle()
+    engine.setValue(['customer'], 'B')
+    expect(engine.submit().ok).toBe(false)
+    await engine.settle()
+    expect(engine.submit().ok).toBe(true)
+  })
+
   test('is not what a new form starts with, though the form is refused for something else', () => {
     let asked = 0
     const engine = createFormEngine({
@@ -773,6 +797,24 @@ describe('what is asked again', () => {
     engine.setValue(['people'], rows)
     expect(told).toBeLessThan(10)
   })
+})
+
+test('the errors to be seen are given anew once the form has been validated, though nothing else about it has changed', async () => {
+  // Before that a check's word is not among them. The list was kept from then, and the summary told nobody of a refused form.
+  const engine = createFormEngine({
+    schema: { ...schema, logic: { rules: [{ target: 'email', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] } },
+    checks: { known: () => Promise.resolve('unknown') },
+    initialValue: { email: 'a@b.ch' },
+  })
+  await engine.settle()
+  engine.touch(['email'])
+  expect(engine.visibleErrors()).toEqual([])
+  let told = 0
+  engine.subscribe(() => (told += 1))
+
+  engine.validate()
+  expect(engine.visibleErrors()).toEqual([{ path: 'email', codes: ['unknown'] }])
+  expect(told).toBe(1)
 })
 
 describe('being refused', () => {

@@ -33,6 +33,16 @@ export async function replay(
   roles: readonly string[] | undefined,
 ): Promise<Replayed> {
   const prepared = prepareForm(schema)
+  // Drawn once for both judgings. A rule that reads the clock or a number of its own would else work out one answer as they are counted
+  // and another as they are asked about.
+  const [now, today, random] = [deps.capabilities.now(), deps.capabilities.today(), deps.capabilities.random()]
+  const capabilities = {
+    ...deps.capabilities,
+    now: () => now,
+    today: () => today,
+    random: () => random,
+    ...(roles === undefined ? {} : { roles: () => roles }),
+  }
   const judge = async (checks: Readonly<Record<string, Check>>): Promise<Judged> => {
     const engine = createFormEngine({
       schema,
@@ -40,7 +50,7 @@ export async function replay(
       // Never undefined: an engine handed nothing starts a new form, with the author's defaults,
       // and a replay of nothing would store answers nobody sent (0197).
       initialValue: data ?? {},
-      capabilities: roles === undefined ? deps.capabilities : { ...deps.capabilities, roles: () => roles },
+      capabilities,
       // The side this replay is, which was never said. Without it the server ran
       // as a CLIENT: a `runsOn: "server"` rule was skipped in the one place it was
       // meant to run and a `runsOn: "client"` rule ran in the one place it was

@@ -123,8 +123,11 @@ since nobody has answered it. What follows from its word counting, each of it fo
 - **What is wrong with a group is said at each of its fields.** A group has no control and no place for an error, and an answer that is
   given in several boxes is wrong in all of them. So mending one takes back what was said at the others. Where every field of the group is
   hidden there is no place left, and it is stored: the case of the hidden answer below.
-- **What nobody could tell is asked about again when the form is refused for it.** The answer has not changed, so nothing else would
-  ask, and "try again in a moment" was true of no moment.
+- **What was refused is asked about again when the form is refused for it**, in the browser. Its own answer has not changed, so nothing
+  else would ask: "try again in a moment" was true of no moment, and a contract that does not belong to a customer stayed refused
+  when the customer was mended. It is not asked with each change of any other answer, which is a request with every key somewhere in
+  the form. The cost is a second press, and that an answer found right is not doubted again in the browser when the other one
+  changes. The server asks about all of them anew.
 - **An asking belongs to a row and not to a place.** Two rows with the same answer that changed places kept each other's verdict.
 - **The server judges a response by its document before it asks, and asks about so many answers and no more.** What it asks is
   chosen by whoever sends the response, and one of 250 kB had 25,000 questions put to the deployment. The number, 500, is chosen

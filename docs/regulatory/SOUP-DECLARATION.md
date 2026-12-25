@@ -303,7 +303,8 @@ repeater, of a field in its rows or of a group is called nowhere. An answer the 
 other, without a sign of it. **A manufacturer whose device relies on such a rule has relied on nothing**, and assesses what was stored
 by asking the validator about it again. A document without a rule of this kind is not affected, nor is any other kind of rule. Run on
 2026-12-25 against the source a few changes after `0.17.0`, and read in the code of every release from `0.3.0`. Fixed in the release
-after `0.17.0`, which refuses every response to a check the server does not have ([`MIGRATIONS.md`](../../MIGRATIONS.md)). Hazard A1.
+after `0.17.0`, which refuses every response with an answer to a check the server does not have, but for the answer of a hidden field that keeps it
+(`clearOnHide: false`), which is stored whatever a check says of it ([`MIGRATIONS.md`](../../MIGRATIONS.md)). Hazard A1.
 
 **The published images of `0.15.0` and `0.16.0` run Node 26.15.0, in which JSON somebody sends the
 server can corrupt its memory.** CVE-2026-143945, CVSS 9.8, in every Node 26 before 26.15.1:

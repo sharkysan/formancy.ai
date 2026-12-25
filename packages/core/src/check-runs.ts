@@ -31,7 +31,7 @@ import { getAt } from './value.js'
 export interface CheckRuns {
   /** Ask about each answer that a write at one of `written` has changed. The root's wire, `''`, is all there are. */
   ask(written: ReadonlySet<string>): void
-  /** Ask once more about what nobody could tell of the last time: a directory that was away may be back. */
+  /** Ask once more about what was refused: a directory that was away may be back, and what was wrong may have stood in another answer. */
   askAgain(): void
   /** What the checks found wrong with what stands at a field or a list, or with a group it is in. */
   codes(wire: string): readonly string[]
@@ -39,8 +39,6 @@ export interface CheckRuns {
   isOut(wire: string): boolean
   settle(this: void): Promise<void>
 }
-
-const UNAVAILABLE = 'check_unavailable' satisfies BuiltInErrorCode
 
 /** One check, asked about one answer. */
 interface Asking {
@@ -83,7 +81,7 @@ export function createCheckRuns({
       const checker = (Object.hasOwn(checks!, check) && checks![check]) as Check
       mine.code = await checker({ check, path: wire, value, data: store.root() })
     } catch {
-      mine.code = UNAVAILABLE
+      mine.code = 'check_unavailable' satisfies BuiltInErrorCode
     }
     mine.out = false
     inFlight -= 1
@@ -94,7 +92,7 @@ export function createCheckRuns({
   /** What has been asked about a field or a list, and about each group it is in. */
   const about = (wire: string): Asking[] => withGroups(wire).flatMap((at) => [...(asked.get(at)?.values() ?? [])])
 
-  function ask(written: ReadonlySet<string>): void {
+  function ask(written: ReadonlySet<string>, again = false): void {
     // Each rule at each answer it is about: a list's column is one for each of its rows. By the rules and not by the fields, since a
     // group is none.
     const all = rules.flatMap(({ target, check = '' }) => {
@@ -110,12 +108,10 @@ export function createCheckRuns({
       const value = store.get(parsePath(wire))
       const now = [row, value].flat()
       const last = asked.get(wire)?.get(check)
-      const same = last !== undefined && sameList(last.about, now)
-      // Whatever else has been written, a row beside it among it, this answer may be the one that was asked about. It is asked about
-      // again where nobody could tell.
-      if (!changed.has(wire) || (same && (last.out || last.code !== UNAVAILABLE))) continue
+      // Whatever else has been written, a row beside it among it, this answer may be the one that was asked about.
+      if (again ? last?.out !== false || last.code === undefined : !changed.has(wire) || (last !== undefined && sameList(last.about, now))) continue
       if (!places.has(wire)) places.set(wire, [])
-      const mine: Asking = { about: now, places: places.get(wire)!, out: !isNothing(value), code: same ? last.code : undefined }
+      const mine: Asking = { about: now, places: places.get(wire)!, out: !isNothing(value), code: again ? last?.code : undefined }
       asked.set(wire, (asked.get(wire) ?? new Map<string, Asking>()).set(check, mine))
       if (mine.out) questions.push(() => put(mine, wire, check, value))
     }
@@ -130,7 +126,7 @@ export function createCheckRuns({
 
   return {
     ask,
-    askAgain: () => ask(new Set([...asked.keys()].filter((wire) => about(wire).some(({ code }) => code === UNAVAILABLE)))),
+    askAgain: () => ask(new Set(), true),
     codes: (wire) => about(wire).flatMap(({ code }) => code ?? []),
     isOut: (wire) => about(wire).some(({ out }) => out),
     // Resolves at once where nothing is out, so a host may await it without asking whether this form has checks at all.

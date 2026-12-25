@@ -392,6 +392,29 @@ describe('a check, asked on the server', () => {
     expect(asked()).toBe(0)
   })
 
+  test('is asked about the answers that were counted, though a rule draws a number of its own for one of them', async () => {
+    // Judged twice, a response had another number each time, so an answer that was not there as they were counted was asked about.
+    let draws: number[] = []
+    const { asked, checks } = counted()
+    deps = { ...deps, checks: checks!, checksPerResponse: 1, capabilities: { ...deps.capabilities, random: () => draws.shift() ?? 0.9 } }
+    const hash = await openForm('contact-us', {
+      ...checked(),
+      specVersion: '7',
+      logic: {
+        rules: [
+          { target: 'note', kind: 'computed', cel: 'random() > 0.5 ? "drawn" : ""' },
+          { target: 'note', kind: 'check', check: 'not-taken', code: 'taken' },
+          { target: 'email', kind: 'check', check: 'not-taken', code: 'taken' },
+        ],
+      },
+    })
+    const token = await handedOut()
+    // Low for as long as the first judging draws, and high from then on.
+    draws = [0.1]
+    expect((await send(hash, token, { email: 'a@b.ch' })).ok).toBe(true)
+    expect(asked()).toBe(1)
+  })
+
   test('is asked of one response so often and no oftener, and one that would ask more is refused whole', async () => {
     const { asked, checks } = counted()
     deps = { ...deps, checksPerResponse: 3 }

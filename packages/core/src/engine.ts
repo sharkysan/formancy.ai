@@ -440,9 +440,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   }
 
   function runValidation(): ValidationReport {
+    // A check's word is among the errors to be seen from here on, though nothing else has changed by it.
+    const changedWires: string[] = validatedOnce || checkRules.length === 0 ? [] : ['']
     validatedOnce = true
     const report: Record<string, string[]> = Object.fromEntries(storedShapeViolations(schema.model.fields, store.root(), hiddenAt))
-    const changedWires: string[] = []
     const capabilities = capabilitySource === undefined ? undefined : captureCapabilities(capabilitySource)
     const bag = compiledRules.length > 0 ? buildBag() : undefined
 

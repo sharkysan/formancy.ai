@@ -333,10 +333,13 @@ whether an address exists is a question about all of it. What is wrong with a gr
 
 **It fails closed.** A check that fails, that nobody has handed over, or that the server has waited for five seconds, refuses the
 answer with `check_unavailable`: a wrong value that is stored cannot be told from a right one afterwards, and a refusal can be
-tried again. In the browser it is asked about again when the form is refused for it, so whoever presses Submit once more a moment
-later is through if your function is back. The server's log names a check that failed or is missing. A publish names the checks the
+tried again. The server's log names a check that failed or is missing. A publish names the checks the
 server does not have. The published image has none, so a form that needs one is served by a server
 [composed from the packages](/docs/start/self-hosting/).
+
+**What was refused is asked about again when the form is refused for it.** A question about two answers is asked when its target
+changes and not when the other one does, and a function that was away for a moment is back without anything having changed. So
+whoever mends the other answer, or waits, presses Submit twice: the first press asks again.
 
 **The server asks about a response the form itself accepts, and about 500 answers of it at the most.** So your function is handed
 nothing of another kind than its field, and nobody can have it asked 25,000 times by sending as many rows. A response with more is

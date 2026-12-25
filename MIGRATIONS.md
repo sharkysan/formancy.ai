@@ -519,7 +519,8 @@ enforced from now on.
 
 - **A server answers the checks its forms name, or refuses.** A check is the server's to ask unless the rule says
   `"runsOn": "client"`. Hand them to `createApp` as `checks`, by name, which it had no way to take until now. Without one, every response with an answer in that field is
-  refused with `check_unavailable`, and a publish says so among its warnings. The published image has none to give, so on it such a
+  refused with `check_unavailable`, and a publish says so among its warnings. Not one of a hidden field that keeps its answer
+  (`clearOnHide: false`): that is stored whatever a check says of it, as with every other rule. The published image has none to give, so on it such a
   form takes no answer there: compose the server from the packages, or take the rule out in a new version.
 - **Look for the forms that have one before you upgrade.** They are published already, so no warning is read, and they begin to
   refuse responses. In the server's database, those the server is to ask about:
