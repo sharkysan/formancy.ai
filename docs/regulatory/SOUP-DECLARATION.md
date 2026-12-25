@@ -788,6 +788,15 @@ since.** Neither has an advisory as of 2026-12-23, so a scanner reports neither.
 `@formancy/server` asked for `^3.4.9`, so a host installing it afresh from npm resolves 3.4.11 already;
 `0.16.2` asks for `^3.4.11`, and its image carries it.
 
+**In every release through `0.17.0` the Angular renderer stores a small negative number without its sign.** In a number
+field with neither `grouping` nor `decimals`, a number between minus one and nought typed a key at a time loses its minus
+before the next key: `-0.5` is stored as `0.5`, the box shows `0.5`, and nothing is said. One typed with an exponent is
+stored wrong as well, `1e5` as 5. The controls for Angular Material lose the sign too. React's renderer is not affected,
+nor is a number pasted in whole, nor `-5`. **A host whose form asks for such numbers can give the field `decimals`**, from
+`0.15.0` on, which draws another box. Shown in Chromium on 2026-12-25 on the renderer's source a few changes after
+`0.17.0`; the binding is the same in every release, read from the code of each. Fixed in the release after
+`0.17.0`. Hazard A10a.
+
 **In the admin of `0.17.0`'s image a form that does not load opens as a new one, and publishing that replaces the form.**
 It happens after a fault of the server's, a lost connection or a "not found" from a proxy in front of it. The page says
 "Not published yet" over a form of one question, and the server takes the publish without an objection, since it names no

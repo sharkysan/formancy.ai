@@ -34,6 +34,56 @@ const boundaryAt = (box, characters) =>
     return { x, y: rect.top + rect.height / 2 }
   }, characters)
 
+/**
+ * A box of the browser's own, a key at a time at the pace of a person (hazard A).
+ *
+ * Every key makes another answer, and Angular wrote it into the box before the next one: "-0" is minus nought, written
+ * "0", so -0.5 was stored as 0.5 with nothing said; and a date with its month taken out is no answer, so the rest of
+ * it went. A test that types a number at once, or waits for nothing between two keys, sees neither.
+ */
+export async function checkTypedAtPace(browser, url, check) {
+  console.log('\na number and a date, a key at a time — 1440×900')
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })).newPage()
+  try {
+    await page.goto(url, { waitUntil: 'load' })
+    const quantities = page.getByRole('spinbutton', { name: 'Quantity' })
+    await page.waitForFunction(
+      () => document.querySelectorAll('input[type="number"]').length >= 2 && document.querySelectorAll('input[type="date"]').length >= 2,
+      undefined,
+      {
+        timeout: 30_000,
+      },
+    )
+    for (const [at, renderer] of RENDERERS.entries()) {
+      const quantity = quantities.nth(at)
+      for (const typed of ['-0.5', '-0.05', '1.005', '1e5']) {
+        await quantity.fill('')
+        await quantity.click()
+        for (const key of typed) {
+          await page.keyboard.type(key)
+          // Longer than either renderer takes to draw, as a person's next key is.
+          await page.waitForTimeout(120)
+        }
+        const held = await quantity.inputValue()
+        check(`${renderer}’s number box keeps ${typed} as it is typed`, held === typed ? null : `it holds ${JSON.stringify(held)}`)
+      }
+
+      const date = page.locator('input[type="date"]').nth(at)
+      await date.fill('2027-01-31')
+      await date.focus()
+      await page.keyboard.press('Backspace')
+      await page.waitForTimeout(200)
+      // What is left of a date is not to be read off the box, which hands out nothing: only that something is.
+      check(
+        `${renderer}’s date keeps its day and year when its month is taken out`,
+        (await date.evaluate((box) => box.validity.badInput)) ? null : 'it is empty',
+      )
+    }
+  } finally {
+    await page.context().close()
+  }
+}
+
 export async function checkNumberEntry(browser, url, check) {
   console.log('\na number shown grouped, taking focus — 1180×820')
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })

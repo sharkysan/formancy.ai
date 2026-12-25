@@ -304,3 +304,46 @@ describe('a number field with neither', () => {
     expect(input.value).toBe('1234.5')
   })
 })
+
+/**
+ * A number with no display of its own, in the browser's number box. Every keystroke is an answer, and the box was
+ * written with it again before the next one: at the pace of a person, not of a test that types a whole number at once.
+ */
+describe('a plain number, a key at a time', () => {
+  const plain = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Amount' })
+  const type = async (...texts: string[]): Promise<string[]> => {
+    const shown: string[] = []
+    for (const text of texts) {
+      fireEvent.input(plain(), { target: { value: text } })
+      await settle()
+      shown.push(plain().value)
+    }
+    return shown
+  }
+
+  // "-0" is minus nought to the engine, which is written "0". The sign was gone, and 0.5 was stored for -0.5.
+  test('keeps the sign of a negative decimal', async () => {
+    const engine = await mount({})
+    expect(await type('-0', '-0.0', '-0.05')).toEqual(['-0', '-0.0', '-0.05'])
+    expect(stored(engine)).toBe(-0.05)
+  })
+
+  test('and noughts at either end, and an exponent', async () => {
+    const engine = await mount({})
+    expect(await type('1.0', '1.00', '1.005')).toEqual(['1.0', '1.00', '1.005'])
+    expect(await type('007')).toEqual(['007'])
+    expect(await type('1e5')).toEqual(['1e5'])
+    expect(stored(engine)).toBe(100000)
+  })
+
+  test('and still shows an answer that comes from elsewhere', async () => {
+    const engine = await mount({}, { value: 5 })
+    expect(plain().value).toBe('5')
+    engine.setValue(['amount'], 7)
+    await settle()
+    expect(plain().value).toBe('7')
+    engine.setValue(['amount'], null)
+    await settle()
+    expect(plain().value).toBe('')
+  })
+})

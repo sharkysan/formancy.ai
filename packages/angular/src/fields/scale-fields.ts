@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, signal
 import type { ElementRef } from '@angular/core'
 import { decimalKeypad, formatNumberForDisplay, parseNumberEntry, plainSelection, showsNumberDisplay } from '@formancy/spec'
 import { injectFormText } from '../text.js'
+import { FormancyBoxValue } from './box-value.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 
 /**
@@ -42,7 +43,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 @Component({
   selector: 'formancy-number-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyFieldShell],
+  imports: [FormancyBoxValue, FormancyFieldShell],
   template: `
     <formancy-field-shell [field]="field" [label]="context.label" [path]="context.path">
       @if (scale() !== undefined && widget() === 'rating') {
@@ -134,7 +135,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
           [attr.aria-describedby]="control()['aria-describedby']"
           [disabled]="control().disabled === true"
           [readOnly]="field.snapshot().readOnly"
-          [value]="text()"
+          [formancyBoxValue]="text()"
           (input)="onInput($event)"
           (blur)="field.touch()"
         />

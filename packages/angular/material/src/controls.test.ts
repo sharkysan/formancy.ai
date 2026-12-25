@@ -412,6 +412,22 @@ describe('a group of radios and a group of ticks, under the engine’s control i
     ],
   }
 
+  // Material's own box writes the answer back as the browser's does: the minus of a small number was gone before
+  // the next key, and 0.5 stored for -0.5.
+  test('keeps the sign of a negative decimal as it is typed', async () => {
+    const engine = createFormEngine({ schema: form([{ key: 'a', type: 'number', label: 'A' }]) })
+    const view = await render(FormancyForm, { providers: [provideZonelessChangeDetection(), provideFormancy(engine), ...provideFormancyMaterial()] })
+    await view.fixture.whenStable()
+    const box = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'A' })
+    expect(box.closest('mat-form-field')).not.toBeNull()
+    for (const text of ['-0', '-0.5']) {
+      fireEvent.input(box, { target: { value: text } })
+      await view.fixture.whenStable()
+      expect(box.value).toBe(text)
+    }
+    expect(engine.value()).toEqual({ a: -0.5 })
+  })
+
   async function mountGroups(fields: unknown[], summary: boolean): Promise<FormEngine> {
     const engine = createFormEngine({ schema: form(fields) })
     const view = await render(summary ? SummaryHost : FormancyForm, {
