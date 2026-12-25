@@ -102,7 +102,7 @@ library ([0017](../decisions/0017-expression-facade.md)).
 
 `parse` · `check` · `compile` · `evaluate` are the surface. Around them sit the
 things a thin pass-through would have nowhere to put: `limits.ts` (AST size and
-depth), `budget.ts` (the steps one evaluation may take, counted rather than timed, with a
+depth), `metering.ts` (what an evaluation is charged beside its reads, and how the charging gets into an expression), `budget.ts` (the steps one evaluation, and all of a pass, may take, counted rather than timed, with a
 wall-clock ceiling only for a caller that hands it a clock, which none here does, and the
 metered view of the values an expression reads, which hands the library an
 object holding its own `constructor` as a `Map`, since the library tells a map

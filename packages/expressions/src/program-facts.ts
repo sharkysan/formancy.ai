@@ -65,7 +65,7 @@ export function timeZoneOf(node: CelNode): CelNode | undefined {
 
 /** What a call of `matches()` is handed as its pattern, or undefined for any other node. */
 export function patternOf(node: CelNode): CelNode | undefined {
-  return calledFunctionName(node) === 'matches' ? (handedTo(node).at(-1)) : undefined
+  return calledFunctionName(node) === 'matches' ? handedTo(node).at(-1) : undefined
 }
 
 /** The nodes a call is handed, past its name and, for a method, its receiver: `[name, args]` or `[name, receiver, args]`. */

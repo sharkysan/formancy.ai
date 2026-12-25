@@ -40,11 +40,7 @@ describe('too much for a rule', () => {
 
   test('rows that use up what all the rules have together, for a rule that has nothing to do with them', () => {
     const listed = form(
-      [
-        { key: 'items', type: 'repeater', label: 'Items', fields: [field('a', 'number'), field('b')] },
-        field('agreed', 'checkbox'),
-        field('reason'),
-      ],
+      [{ key: 'items', type: 'repeater', label: 'Items', fields: [field('a', 'number'), field('b')] }, field('agreed', 'checkbox'), field('reason')],
       [
         { target: 'items[].b', kind: 'disabled', cel: 'items.filter(x, x.a == item.a).size() > 1' },
         { target: 'reason', kind: 'required', cel: 'agreed != true' },

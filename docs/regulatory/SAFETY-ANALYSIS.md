@@ -3465,7 +3465,7 @@ fixed.
 **A call into formancy's own functions is one step, and more only where a text is read or written.** What
 CEL's own calls read or produce is charged by its size — `size`, `split`, `join`
 and the calls that walk their receiver, `contains` to `trim` (`instrumentForMetering`
-in `cel.ts`), and so are the digits `dec` reads and `string` writes — but `round`, `roundSignificant` and `divide` one step each,
+in `metering.ts`), and so are the digits `dec` reads and `string` writes — but `round`, `roundSignificant` and `divide` one step each,
 so each checks a count it is handed before it does any work. An automated
 security review of `roundSignificant` found it building a power of ten as long as
 the digits it was asked for before the ceiling of 20 places refused them:

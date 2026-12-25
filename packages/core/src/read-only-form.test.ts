@@ -84,9 +84,7 @@ describe('a form opened read-only', () => {
   // read-only, it would keep every hidden answer it was sent, and store them. Refused when built,
   // because a replay that quietly kept them would look like one that worked.
   test('refuses to be built for the server', () => {
-    expect(() => open(order, { readOnly: true, mode: 'server' })).toThrow(
-      'A form opened read-only cannot run on the server',
-    )
+    expect(() => open(order, { readOnly: true, mode: 'server' })).toThrow('A form opened read-only cannot run on the server')
   })
 
   // Read-only no longer means computed. A renderer rounding a number to its places for `readOnly`
