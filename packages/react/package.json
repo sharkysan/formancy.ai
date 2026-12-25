@@ -35,6 +35,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@formancy/conformance": "workspace:*",
+    "@formancy/renderer-suite": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/react": "^19.3.0",

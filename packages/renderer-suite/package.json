@@ -1,0 +1,31 @@
+{
+  "name": "@formancy/renderer-suite",
+  "version": "0.17.0",
+  "private": true,
+  "description": "What formancy's own renderers are tested with: one driver for a form drawn in a page. Not published.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@formancy/conformance": "workspace:*",
+    "@formancy/core": "workspace:*",
+    "@formancy/spec": "workspace:*",
+    "@testing-library/dom": "^10.4.1",
+    "axe-core": "catalog:"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "unrun": "^0.3.1"
+  }
+}

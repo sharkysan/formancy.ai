@@ -400,3 +400,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0297](0297-what-was-begun-in-the-admin-outlives-the-session.md) | What was begun in the admin outlives the session it was begun in, and only for the same account | accepted |
 | [0298](0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md) | A new form in the admin is named, starts from a template, and replaces no other | accepted |
 | [0299](0299-blueprint-has-a-compact-density-that-a-host-chooses.md) | Blueprint has a compact density, that a host chooses and a form does not | accepted |
+| [0300](0300-the-renderers-are-driven-by-one-driver.md) | The renderers are driven through the shared suite by one driver | accepted |

@@ -196,7 +196,11 @@ Deliberately small, and structurally parallel:
 | A number shown grouped or with places ([0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)) | `fields/number-field.tsx`, a text box keeping the person's draft while focused, the selection put back in a layout effect, with the host's separators from `FormancyProvider`'s `numberSeparators` | `fields/scale-fields.ts`, the same box as a branch of the number field's template, the selection put back after render, with the host's from `provideFormancyNumberSeparators`; Material hands it to the default control |
 | A host's content under a field [0233](../decisions/0233-a-host-may-add-content-under-a-field.md) | `field-addition.tsx`, by context from `FormancyForm` | `field-addition.ts`, by injection token from `formancy-form`, the template given the field's binding |
 | A host's content beside a select's or a typeahead's box [0237](../decisions/0237-a-host-may-add-content-beside-a-fields-control.md) | `field-beside.tsx`, by context from `FormancyForm`, drawn by its `FieldControlRow` round the box | `field-beside.ts`, by injection token from `formancy-form`, read by the two controls' `beside`, which draw the box once as a template, alone or first in the row |
-| Conformance driver | `conformance-driver.tsx` | `conformance-driver.ts` |
+| How the suite's driver draws a form and waits for it | `conformance-driver.tsx` | `conformance-driver.ts` |
+
+The driver itself is one for both, in `packages/renderer-suite`, which is not published: how a field is found by its
+name, filled and read back is what the suite means by those words, and each renderer had a copy of it that came apart
+([0300](../decisions/0300-the-renderers-are-driven-by-one-driver.md)).
 
 Neither contains a CSS file. Both resolve labels through the engine rather than
 reading `def.label`, so they cannot disagree about what a field is called.

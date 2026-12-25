@@ -48,6 +48,7 @@
     "@angular/platform-browser": "^22.3.3",
     "@arethetypeswrong/cli": "catalog:",
     "@formancy/conformance": "workspace:*",
+    "@formancy/renderer-suite": "workspace:*",
     "@formancy/expressions": "workspace:*",
     "@testing-library/angular": "^19.5.0",
     "@vitest/coverage-v8": "catalog:",
