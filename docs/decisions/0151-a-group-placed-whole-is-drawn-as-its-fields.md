@@ -9,9 +9,9 @@
   fields, on the page it belongs to* (`packages/conformance/fixtures/placed-group.json`), run
   by both renderers' drivers — React's and both of Angular's failed it with the renderers as
   they were. `packages/core/src/placed-group.test.ts` — what a placed group draws and in which
-  order, and its page, where the engine threw. `packages/{react,angular}/src/layout.test` —
+  order, and its page, where the engine threw. `packages/renderer-suite/src/behaviours/layout.ts`, run against each renderer —
   drawn in a group named by its label, where the layout puts it; both failed before.
-  `field-path.test` in both renderers — a placed group names itself once, no longer excluded.
+  `field-path.ts` beside it — a placed group names itself once, no longer excluded.
   `packages/spec/src/i18n.test.ts` — a group placed whole is valid; one placed beside one of
   its own fields is refused at the field, in either order; and the fields a placed group
   draws count as placed. `packages/builder-core/src/arrangement.test.ts` — the pane offers a

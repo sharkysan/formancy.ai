@@ -5,7 +5,7 @@ import { validateSchema } from './validate.js'
 /**
  * `optionsReads`, the answers a sourced field's list is narrowed by (spec 7, 0252): which entries a
  * document may write, checked here; what the renderers and the server do with them is the
- * business of each renderer's `options-reads` test and `options-membership.test.ts`.
+ * business of `packages/renderer-suite/src/behaviours/options-reads.ts` and `options-membership.test.ts`.
  *
  * A repeater cannot sit inside another (`repeater.nested`), so the deepest a reader can be is in
  * one row, or a group inside that row; the cases below reach both.

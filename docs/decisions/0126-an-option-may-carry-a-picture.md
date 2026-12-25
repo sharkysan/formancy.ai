@@ -7,8 +7,8 @@
   `http://`, a script, a protocol-relative address or a bare file name; it is refused on a
   dropdown and on a tag picker, and before version 4; and a picture changed between
   versions is reported as compatible. `option-image-source.test.ts` — the renderers' rule
-  is the schema's pattern, read from the schema. `packages/react/src/option-image.test.tsx`
-  and `packages/angular/src/option-image.test.ts` — the picture is inside the option's
+  is the schema's pattern, read from the schema. `packages/renderer-suite/src/behaviours/option-image.ts`,
+  run against each renderer — the picture is inside the option's
   label, its text alternative joins the option's name a space apart, an absent one leaves
   it as decoration, and an address the format does not allow is not loaded.
   `packages/builder-core/src/properties.test.ts` and `editors.test.ts`, and both builders'

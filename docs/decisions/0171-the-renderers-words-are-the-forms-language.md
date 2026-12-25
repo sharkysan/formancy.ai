@@ -20,19 +20,19 @@
   at), and a list is joined in the language of the message it is put into (failed with an
   Italian "e" inside an English sentence). `packages/spec/src/i18n.test.ts` (*resolvedLocale*)
   — the catalogue a document is read in is the asked locale's when it has one and the default
-  when not, a region included. `packages/react/src/words.test.tsx` and
-  `packages/angular/src/words.test.ts` — a German form's surfaces: Next, Back, Submit, the
+  when not, a region included. `packages/renderer-suite/src/behaviours/words.ts` and
+  `words-announced.ts` beside it, run against each renderer — a German form's surfaces: Next, Back, Submit, the
   stepper, a repeater's buttons and rows, the required hint, an unnamed tab, the ranking, the
   tag picker, the formatting toolbar and its prompt, the signature, the error summary counted
   once and twice, a queued file's *Waiting*, all three sentences of a draft that cannot be
   submitted, and every live region — the file field's, the typeahead's (with its
   `data-state="failed"`) and a plain select's search status, the scanner's; 19 cases failed in
   React and 18 in Angular before the catalogue, each because the English was on screen, and the
-  later three each failed with its English or its state written back. In the same two files,
+  later three each failed with its English or its state written back. In `words.ts`,
   *the words follow the language the questions are read in*: a document with English and German
   read by a French and by a Swiss reader says English around English questions (failed in both
   with *Envoyer* and *Absenden*). `apps/docs/src/renderer-words.test.ts` (*every word in the
-  catalogue*) fails when a word is asked for by name in neither binding's test — it failed first
+  catalogue*) fails when a word is asked for by name in neither — it failed first
   naming *Waiting* and two of the resume notice's sentences. `packages/conformance/fixtures/renderer-words-mounted-locale.json`
   runs under the React, Angular and Material drivers, which press Next, Back, Submit, a row's
   remove button and a ranking's buttons by the words of the locale the form was mounted in;

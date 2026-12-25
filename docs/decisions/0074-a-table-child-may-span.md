@@ -6,8 +6,8 @@
 - **Verified by:** `packages/spec/src/validate.test.ts` (6 cases: `all` and a number
   accepted, a span wider than the table refused *naming the count*, a span outside a table
   refused, a nested table spanning its parent accepted, and a document with no span exactly
-  as valid as before). `packages/react/src/layout.test.tsx` and
-  `packages/angular/src/layout.test.ts` (3 cases each: only the spanning node is wrapped,
+  as valid as before). `packages/renderer-suite/src/behaviours/layout.ts`,
+  run against each renderer (only the spanning node is wrapped,
   the number reaches `--fm-span` and `all` carries none, and no control's accessible name
   changes). `apps/docs/src/themes.test.ts` fails if a theme leaves `layout-cell` unstyled,
   and separately if its narrow-screen reset comes before the rule it has to beat —

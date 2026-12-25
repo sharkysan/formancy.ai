@@ -1311,8 +1311,8 @@ is offered, and the membership check passes it. `0.6.0` lets a source answer a p
 `{ options, more, withheld? }`, refuses an ambiguous page whole as a source that failed, and never
 calls a list complete that the control cut, that the source said goes on, or from which it
 withheld rows — held by `packages/spec/src/options-source.test.ts`, with a property over answers
-and limits, by `packages/core/src/options-status.test.ts` and by each renderer's
-`options-source` test. **A source written for `0.5.0` gains nothing until it answers pages**, and
+and limits, by `packages/core/src/options-status.test.ts` and by
+`packages/renderer-suite/src/behaviours/options-status.ts`, run against each renderer. **A source written for `0.5.0` gains nothing until it answers pages**, and
 a page that says `more: false` when more rows match is the same defect, which nothing here
 detects. Hazard A7a ([0177](../decisions/0177-a-source-may-say-its-list-goes-on.md)).
 
@@ -1324,7 +1324,8 @@ disabled searched its source and said what it found; and an Angular sourced fiel
 after a choice and a blur. Fixed in `0.6.0`: what a sourced control says is decided once, by
 `optionsStatus` in `@formancy/core/words`; a plain select has sentences of its own and asks again
 when the person comes back to it after a failure; and a disabled field asks only for the name of
-what it holds and says nothing. Held by each renderer's `options-source` test.
+what it holds and says nothing. Held by
+`packages/renderer-suite/src/behaviours/options-status.ts` and `options-disabled.ts` beside it, run against each renderer.
 
 **`0.2.0`, `0.3.0` and `0.4.0` can take an accepted submission's attachment away, and replace
 its bytes.** The `PUT` that receives a file's bytes writes the row back as it read it before

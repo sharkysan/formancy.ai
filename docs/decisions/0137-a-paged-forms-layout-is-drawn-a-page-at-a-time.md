@@ -7,8 +7,8 @@
   somebody is on, as the layout arranges it* (`packages/conformance/fixtures/wizard-with-layout.json`),
   run by both renderers' drivers — React failed it by showing the second page's fields on the
   first, Angular by showing a field the layout leaves out. `packages/spec/src/layout.test.ts`
-  — which nodes have anything to show. `packages/react/src/layout.test.tsx` and
-  `packages/angular/src/layout.test.ts` — a tab strip offers only the tabs with something on
+  — which nodes have anything to show. `packages/renderer-suite/src/behaviours/layout.ts`,
+  run against each renderer — a tab strip offers only the tabs with something on
   the page. `packages/conformance/src/validate.test.ts` — a fixture naming a layout the
   document lacks is refused. Each was watched failing with its half of the change removed.
 

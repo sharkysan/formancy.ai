@@ -26,8 +26,7 @@
     property, empty, too long or repeating as a shape error, and paths that are not data paths as
     `shape.dataPath`. Its cases failed before the module existed, and the bad paths fail without the
     `dataPath` mapping in `structural-errors.ts`.
-  - **`packages/react/src/options-reads.test.tsx`** and **`packages/angular/src/options-reads.test.ts`**,
-    deliberate near-copies by case name ([0033](0033-one-suite-n-drivers.md)): the search told the
+  - **`packages/renderer-suite/src/behaviours/options-reads.ts`**, run against each renderer: the search told the
     answers keyed as written, `{}` for a field reading nothing, each row its own row's building, a
     changed answer asking again and aborting the search in flight, nothing asked again when a read
     field is touched, set to what it held or a field not read changes, and a stored value named once

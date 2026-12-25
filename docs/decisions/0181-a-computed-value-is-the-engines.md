@@ -27,11 +27,11 @@
   dropped, at the top level and in every row, and on the server. All eight cases failed
   before the change. `packages/server-core/src/use-cases.test.ts`, *stores no computed value
   it did not compute, even when it cannot compute one*, failed with the client's `999999`
-  stored as the total. `packages/react/src/computed-field.test.tsx` and
-  `packages/angular/src/computed-field.test.ts` are near-copies with the same case names: a
+  stored as the total. `packages/renderer-suite/src/behaviours/computed-field.ts`, run
+  against each renderer: a
   computed number is `readonly` and not `disabled`, the fields it reads are not read-only,
   each of the text, paragraph, number, date, time and date-and-time controls is read-only, and
-  so is a computed member in every row. All eight failed in each binding with `readOnly`
+  so is a computed member in every row. All failed in each binding with `readOnly`
   false. In Material, *a %s a computed rule writes is read-only, and not disabled* in
   `packages/angular/material/src/controls.test.ts` failed for all five of its boxes. The
   `calculated-value` conformance fixture is mounted with `999` handed in for its total, and

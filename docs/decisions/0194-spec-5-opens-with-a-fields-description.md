@@ -16,7 +16,7 @@
   - **`packages/core/src/description.test.ts`.** The snapshot carries the description resolved in
     the form's language, as the label is; the control's `aria-describedby` names it, only when
     there is one, and after a required group's hint. All three cases failed before the change.
-  - **Both renderers' `description.test`** — the same four cases in React and Angular: a text box
+  - **`packages/renderer-suite/src/behaviours/description.ts`**, run against each renderer: a text box
     is described and not named by it, a radio group as a whole, a field without one points at
     nothing, and a page's is shown under the steps.
   - **`packages/builder-core/src/session.test.ts`**, *extracting every text in a document*, now

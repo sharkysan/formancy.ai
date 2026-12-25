@@ -1,12 +1,46 @@
-import { provideZonelessChangeDetection } from '@angular/core'
+import { ChangeDetectionStrategy, Component, input, provideZonelessChangeDetection } from '@angular/core'
 import type { Provider } from '@angular/core'
 import type { ComponentFixture } from '@angular/core/testing'
 import { TestBed } from '@angular/core/testing'
 import { render } from '@testing-library/angular'
 import type { RendererDriver } from '@formancy/conformance'
-import { createPageDriver } from '@formancy/renderer-suite'
-import type { PageRenderer } from '@formancy/renderer-suite'
-import { FormancyForm, provideFormancy, provideFormancyRichTextEditor, provideFormancyScanner, provideFormancyUploader } from './index.js'
+import { createPageDriver, nextTask } from '@formancy/renderer-suite'
+import type { FormToDraw, PageRenderer } from '@formancy/renderer-suite'
+import { focusControl } from './focus-control.js'
+import {
+  FormancyErrorSummary,
+  FormancyForm,
+  FormancyResumeNotice,
+  provideFormancy,
+  provideFormancyNumberSeparators,
+  provideFormancyOptionsSources,
+  provideFormancyRichTextEditor,
+  provideFormancyScanner,
+  provideFormancyUploader,
+} from './index.js'
+
+/** A page with a form in it, the notice of a changed draft over that as a host puts it there, and an error summary where a case asks for one. */
+@Component({
+  selector: 'formancy-tested-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormancyErrorSummary, FormancyForm, FormancyResumeNotice],
+  template: `
+    <formancy-resume-notice [migration]="form().notice" [labels]="form().labels ?? {}" />
+    @if (form().summary) {
+      <formancy-error-summary [labels]="form().labels" />
+    }
+    <formancy-form
+      [layout]="form().layout"
+      [labels]="form().labels"
+      [submitLabel]="form().submitLabel"
+      [review]="form().review ?? false"
+      (submitted)="form().onSubmit($event)"
+    />
+  `,
+})
+class TestedPage {
+  readonly form = input.required<FormToDraw>()
+}
 
 /**
  * The Angular renderer as the shared tests drive it: how it draws a form, and how one waits for Angular.
@@ -21,31 +55,34 @@ export function angularRenderer(
    */
   extra: { providers?: readonly Provider[] } = {},
 ): PageRenderer {
-  let fixture: ComponentFixture<FormancyForm> | undefined
+  let fixture: ComponentFixture<TestedPage> | undefined
 
   return {
     settle: async (action) => {
-      action()
+      await action()
       await fixture?.whenStable()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await nextTask()
       await fixture?.whenStable()
     },
+    focusControl,
     clear: () => {
       TestBed.resetTestingModule()
       fixture = undefined
     },
-    draw: async ({ engine, layout, onSubmit, uploader, scanner, richTextEditor }) => {
-      const view = await render(FormancyForm, {
+    draw: async (form) => {
+      const { engine, uploader, scanner, richTextEditor, optionsSources, numberSeparators, words } = form
+      const view = await render(TestedPage, {
         providers: [
           provideZonelessChangeDetection(),
-          provideFormancy(engine),
+          provideFormancy(engine, words === undefined ? {} : { words }),
           ...(uploader === undefined ? [] : [provideFormancyUploader(uploader)]),
           ...(scanner === undefined ? [] : [provideFormancyScanner(scanner)]),
           ...(richTextEditor === undefined ? [] : [provideFormancyRichTextEditor(richTextEditor)]),
+          ...(optionsSources === undefined ? [] : [provideFormancyOptionsSources(optionsSources)]),
+          ...(numberSeparators === undefined ? [] : [provideFormancyNumberSeparators(numberSeparators)]),
           ...(extra.providers ?? []),
         ],
-        inputs: layout === undefined ? {} : { layout },
-        on: { submitted: onSubmit },
+        inputs: { form },
       })
       fixture = view.fixture
     },

@@ -15,7 +15,7 @@
     it alone is not; `ticked` keeps the options' order, clears every other tick when an exclusive
     option is ticked, and clears the exclusive ones when another is. The engine case and both
     clearing cases failed before the change.
-  - **Both renderers' `exclusive.test`** — ticking "None" clears the list, ticking another clears
+  - **`packages/renderer-suite/src/behaviours/exclusive-option.ts`**, run against each renderer — ticking "None" clears the list, ticking another clears
     "None", and a tag picker choosing "None" keeps only it — and Material's case in
     `controls.test.ts`, which failed with its control put back.
   - **Both builders' `property-panel.test`**: the option editor offers "Only on its own" on a list

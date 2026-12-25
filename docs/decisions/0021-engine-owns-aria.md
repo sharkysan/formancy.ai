@@ -11,7 +11,7 @@
   touched valid field claims validity by omission, never aria-invalid=false"
   and "aria-required reflects the effective, expression-driven requiredness";
   `packages/react/src/props.test.tsx` asserts the same wiring on the rendered
-  DOM, and `packages/react/src/error-summary.test.tsx` — "receives focus on
+  DOM, and `packages/renderer-suite/src/behaviours/error-summary.ts`, run against each renderer — "receives focus on
   failed submit INSTEAD of the first field, and is not role=alert". The single
   polite live region described below is *not* built: `aria-live` appears
   nowhere under `packages/`, so that clause is a decision and not yet a design

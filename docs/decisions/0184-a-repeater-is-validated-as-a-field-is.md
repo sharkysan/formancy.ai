@@ -20,8 +20,7 @@
   of a row. Sixteen of the seventeen failed against the engine before this change, each for
   its reason — the seventeenth, the topped-up submission, holds 0023 in place — and sixteen
   mutations of the change were each caught by the case meant for it.
-  `packages/react/src/repeater-bounds.test.tsx` and
-  `packages/angular/src/repeater-bounds.test.ts`, near-copies with the same case names: no add
+  `packages/renderer-suite/src/behaviours/repeater-bounds.ts`, run against each renderer: no add
   button at `maxItems` and none to remove at `minItems`; a disabled repeater's buttons and rows
   disabled; the error drawn inside the repeater's fieldset and named by its `aria-describedby`;
   the error summary's link named *Guests: required* and taking focus into the repeater, and a

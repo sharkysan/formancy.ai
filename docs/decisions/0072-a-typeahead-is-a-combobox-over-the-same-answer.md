@@ -21,7 +21,7 @@
 > plausible, it was about CSS rather than about this repository, and **nothing could have
 > failed on it** — jsdom has no layout, so no renderer test can see where a box lands. What
 > replaced it is a structural contract that a test *can* hold: the anchor wraps the control
-> (both renderer test files) and every theme positions that anchor and gives the popup an
+> (`packages/renderer-suite/src/behaviours/typeahead.ts`, run against each renderer) and every theme positions that anchor and gives the popup an
 > explicit offset (`apps/docs/src/themes.test.ts`). The decision itself — an editable
 > combobox, no combobox library, no positioning library — is untouched.
 
@@ -29,9 +29,9 @@
   [0227](0227-the-row-arrowed-to-is-scrolled-into-view.md)
 - **Date:** 2026-09-27
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/typeahead-widget.test.tsx` and
-  `packages/angular/src/typeahead-widget.test.ts` (24 cases each, deliberate
-  near-copies): the plain select answering to role `combobox`, the required role
+- **Verified by:** `packages/renderer-suite/src/behaviours/typeahead.ts`, run against each renderer
+  (near-copies in two files until
+  [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)): the plain select answering to role `combobox`, the required role
   properties while collapsed, `aria-activedescendant` absent rather than empty, no
   `aria-haspopup`, `aria-selected` on the chosen option and not on the arrowed-over
   one, the full keyboard route, blur with an unmatched query storing nothing, an
@@ -62,7 +62,7 @@ repository already installs (5.3.2): `comboboxRole.relatedConcepts` lists `selec
 with *the multiple attribute not set and the size attribute not greater than 1*, and
 `elementRoles` maps that element to `combobox`. So a plain `<select>` already IS a
 combobox, and an `<input role="combobox">` is found by the same query. No fixture
-changes, and the first case in each renderer's test file asserts it rather than
+changes, and the first case in `packages/renderer-suite/src/behaviours/typeahead.ts` asserts it rather than
 trusting it.
 
 **What it may do with what somebody types.** A select cannot hold `ital`. An editable
@@ -113,9 +113,9 @@ because there is one of it.
 `packages/react/src/form.tsx` and 243 in `packages/angular/src/fields.ts` — keyboard
 handling, ARIA and markup written twice — plus a block in each of the four themes, for
 a control every component library ships. That is the standing cost of the headless
-claim, paid again here. The two test files are near-copies on purpose: a shared helper
-would report that both renderers implemented this when one had not, and a renderer's
-markup is exactly the thing that must not be shared.
+claim, paid again here. What it does is held by one set of cases, run against each renderer,
+since [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md); a
+renderer's markup is exactly the thing that must not be shared.
 
 ~~The popup is positioned in CSS with `top: auto`, so it lands where the list would have
 been in the flow and overlays rather than pushing the form down.~~ **Wrong, and see the

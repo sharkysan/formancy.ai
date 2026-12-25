@@ -42,7 +42,8 @@ The software validates what it was told to validate.
 chosen alone or not at all ([0199](../decisions/0199-an-option-can-be-chosen-only-on-its-own.md)): a list holding it with
 another option is refused with `exclusive` by the engine, browser and server alike, and no
 control produces one, because every control computes its next list with core's `ticked`.
-Verified by `packages/core/src/exclusive.test.ts`, each renderer's `exclusive.test` and
+Verified by `packages/core/src/exclusive.test.ts`,
+`packages/renderer-suite/src/behaviours/exclusive-option.ts`, run against each renderer, and
 Material's case in `controls.test.ts`.
 
 *And what a check of the deployment's refused, which through `0.17.0` it stored.* A `check` rule names a validator that only the
@@ -315,7 +316,8 @@ following up a report that a computed total was drawn as an ordinary input.
 
 The same rule holds in the browser. The engine refuses a value set on a computed
 field, and the renderers draw the text, paragraph, number, date, time and
-date-and-time controls read-only. Held by each renderer's `computed-field` test
+date-and-time controls read-only. Held by
+`packages/renderer-suite/src/behaviours/computed-field.ts`, run against each renderer,
 and by the `calculated-value` conformance fixture, whose first step expects a
 value handed in for the total not to be shown. A pass now undoes a value set on
 a computed field whether or not it was refused, so the refusal itself is held by
@@ -333,8 +335,9 @@ over `false` and a select showing `b` over `a`. Every release from `0.6.0`, whic
 values the engine's, to `0.9.0` draws them so. Now each is drawn as its answer in words, in a
 read-only box, wherever the renderer picks the field's component, Material's controls included
 ([0216](../decisions/0216-a-computed-answer-is-read-not-operated.md)). Held over every type and
-widget by *written by a computed rule, has nothing in it a person can change* in each renderer's
-`control-id` test and Material's `controls.test.ts`, which failed before the change on fourteen
+widget by *written by a computed rule, has nothing in it a person can change* in
+`packages/renderer-suite/src/behaviours/control-id.ts`, run against each renderer, and Material's
+`controls.test.ts`, which failed before the change on fourteen
 controls in each.
 
 *And a repeater a rule writes was the rule's only at its top.* Its rows' fields said they were not
@@ -740,8 +743,8 @@ drawn, not stored. What keeps that from becoming this hazard is that the control
 always rendered *from* the stored answer — `formatMasked` after every edit, written to the
 control by both renderers — so a character that was refused, cut off or not stored is not on
 screen either; and the engine refuses, with `mask`, an answer that does not fill the mask,
-so a payload carrying the formatted text is not stored as an answer. Held by both
-renderers' `masked-text` tests and the `masked-answer` conformance fixture, which fails in
+so a payload carrying the formatted text is not stored as an answer. Held by
+`packages/renderer-suite/src/behaviours/masked-text.ts`, run against each renderer, and the `masked-answer` conformance fixture, which fails in
 both without the engine's check.
 
 *A picture on an option is presentation, and is refused where it would be inert*
@@ -849,7 +852,8 @@ under the new one. Verified by `packages/server-core/src/options-membership.test
 told the answers its field reads*, with *cannot change what was judged, and is stored, through the
 answers it is handed*), `use-cases.test.ts` (*refuses, rather than stores rewritten, a response
 whose source writes into the answers it is told*), `packages/spec/src/options-reads.test.ts`,
-`packages/spec/src/options-reads-errors.test.ts`, and each renderer's `options-reads` test, with
+`packages/spec/src/options-reads-errors.test.ts`, and
+`packages/renderer-suite/src/behaviours/options-reads.ts`, run against each renderer, with
 *the rows on screen when an answer changes*.
 
 *And the name is looked up among the deployment's own.* Through 0.6.0 the lookup read
@@ -889,12 +893,13 @@ cut it, the source said more rows match, or the source withheld any, which a fas
 holds over every answer and limit. `optionsStatus` in `@formancy/core/words` says which, in one
 sentence for both renderers, and the sentence stands while a newer search is in flight, since
 the rows it describes are still on screen. Verified by `packages/spec/src/options-source.test.ts`,
-`packages/core/src/options-status.test.ts` and each renderer's `options-source` test, which on
+`packages/core/src/options-status.test.ts` and
+`packages/renderer-suite/src/behaviours/options-status.ts`, run against each renderer, which on
 0.5.0's renderers failed with a page refused as a failure and a capped sentence left standing
 under a closed list. A list of ticks says it in a select's words, and a tag picker in a
 typeahead's ([0215](../decisions/0215-a-list-of-ticks-draws-its-sources-rows.md)): held for the
-tick boxes by *says what its list leaves out, in a select's words* in each renderer's
-`selectboxes-source` test, written after the change and passing at once, since `optionsStatus`
+tick boxes by *says what its list leaves out, in a select's words* in
+`sourced-ticks.ts` beside it, written after the change and passing at once, since `optionsStatus`
 decides it.
 
 *Residual:*
@@ -1134,9 +1139,10 @@ React's own number box leaves a text alone that means the same number, so its re
 
 *Constraint:* a box is written only where it does not already say the answer, decided in one place, `boxSays` in
 `packages/spec/src/box-says.ts`. Verified by its test, by *keeps the sign of a negative decimal* in
-`packages/angular/src/number-field.test.ts` and its twin in `packages/angular/material/src/controls.test.ts`, and by
+`packages/renderer-suite/src/behaviours/number-field.ts`, run against each renderer, and its twin in
+`packages/angular/material/src/controls.test.ts`, and by
 `checkTypedAtPace` in `scripts/number-entry-browser-test.mjs`, which types into both renderers in Chromium at the pace of
-a person. Each failed before.
+a person. Each failed before, in Angular.
 
 *Residual, and it is the general one:* the cases that existed typed a number at once, or asked only for the end of it. The
 box was right again whenever the next key came before the renderer had drawn, which a test's always does. A control that a
@@ -1333,7 +1339,8 @@ by *a number to review* in `review.test.ts`, which holds the review and the read
 words and fails against a read-back that misses a row's computed field or a list a rule writes
 whole; by *says a number's range and mean as a person reads them* in `summary.test.ts` and
 `apps/admin/src/responses-summary.test.tsx`, which failed on the summary as drawn, "Lowest 1e-7"
-and "mean 1" for 1.005; by the React and Angular `number-field` tests, whose German `0.125` and
+and "mean 1" for 1.005; by
+`packages/renderer-suite/src/behaviours/number-field.ts`, run against each renderer, whose German `0.125` and
 `2.500` cases failed against the first version of the box; by the `number-display` conformance
 fixture, whose `expectShown` steps failed against React drawing the browser's number input and
 against a computed value shown unrounded; and by its read-only variant, `number-display-read-only`,
@@ -1593,8 +1600,9 @@ refused (A16).
 Verified by `packages/core/src/offered.test.ts` — *leaves a value already chosen as it is*, *that
 cannot be evaluated withdraws nothing*, which failed with an erroring rule made to withdraw, and
 *neither refuses nor clears a withdrawn value set directly, on either side*, which pins the
-residual below for a client's `setValue` and a server-mode engine; by each renderer's
-`offered.test`, whose cases for a value the field holds failed with `withoutWithdrawn` made to
+residual below for a client's `setValue` and a server-mode engine; by
+`packages/renderer-suite/src/behaviours/offered.ts`, run against each renderer and against
+Material, whose cases for a value the field holds failed with `withoutWithdrawn` made to
 drop it; by the conformance case `offered option` (`offered-option.json`) in React, Angular and
 Material, which ends by submitting a withdrawn value and having it accepted, and which the drivers
 read by each option's accessible name, so a renderer putting one option's name on another's box
@@ -1862,8 +1870,9 @@ their answer to it kept. Its tests passed on a report made up for them, with not
 removals. The server now says which questions the person had answered that the form no longer asks, in
 their words (`questionsSetAside` in `server-core`), and both renderers name those (`questionsToName` in
 `core`), or say that questions may be different where none of them is gone. Verified by
-`packages/server-core/src/set-aside.test.ts`, on documents the validator accepts, and by both renderers'
-`resume-notice.test`, from what `diffSchemas` reports, which failed before
+`packages/server-core/src/set-aside.test.ts`, on documents the validator accepts, and by
+`packages/renderer-suite/src/behaviours/resume-notice.ts`, run against each renderer, from what `diffSchemas`
+reports, which failed before
 ([0293](../decisions/0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md)).
 
 **And through `0.16.2` an answer could be left where the form has no place for it.** Only a removed field's answer moved
@@ -2025,8 +2034,8 @@ Both renderers drew the list this way on 0.5.0, read from their code.
 is not disabled — React's `open = opened && !field.disabled`, and Angular's `open` computed the
 same way — so a disabled field has no row to click, `aria-expanded` is false and its status line
 says nothing ([0177](../decisions/0177-a-source-may-say-its-list-goes-on.md)). Held by *a
-typeahead disabled while its list is open draws no list and says nothing* in each renderer's
-`options-source` test, which failed in Angular before the change and in React with its mask
+typeahead disabled while its list is open draws no list and says nothing* in
+`packages/renderer-suite/src/behaviours/options-disabled.ts`, run against each renderer, which failed in Angular before the change and in React with its mask
 taken out.
 
 The tag picker draws a list too, and a remove button on each chip. Measured on 2026-10-18 in
@@ -2035,10 +2044,10 @@ away, and a list open when the rule landed stayed drawn with rows a click added;
 text box was not disabled either, so the field was typed into and chosen from as though enabled.
 Every release since `0.3.0` drew it this way. Now its text box and every remove button are
 disabled with the field, and its list is drawn only while the field is not disabled, derived as
-the typeahead's is. Held by *a tag picker a rule disables* in `packages/react/src/tagpicker.test.tsx`
-and `packages/angular/src/new-types.test.ts`, whose two cases failed in both renderers before the
-change. The Angular case asserts the disabled elements rather than clicking them: jsdom
-dispatches a synthetic click to a disabled button's listener, which no browser does.
+the typeahead's is. Held by *a tag picker a rule disables* in
+`packages/renderer-suite/src/behaviours/tag-picker.ts`, run against each renderer, whose two cases
+failed in both before the change. It presses the button through `user-event`: jsdom dispatches a
+synthetic click to a disabled button's listener, which no browser does.
 
 A radio group, React's rating and a signature took an answer under the rule too, until
 2026-10-28, and each had since its control arrived. A radio group set `disabled` on none of its
@@ -2069,7 +2078,8 @@ as its default control and as each widget it allows, drawn under a `disabled` ru
 control inside it that is not `:disabled`, no editable region, and nothing else a keyboard reaches
 without `aria-disabled` — and something to operate when the rule is false, so the check cannot
 pass by finding nothing. Held by *under a rule that disables it, has nothing in it a person can
-operate* in each renderer's `control-id.test` and in Material's `controls.test.ts`, which failed
+operate* in `packages/renderer-suite/src/behaviours/control-id.ts`, run against each renderer, and in
+Material's `controls.test.ts`, which failed
 before the change on exactly the three controls above and no other.
 
 *Residual:*
@@ -2138,7 +2148,8 @@ A shuffled ranking shows the options to choose from in an order of the engine's 
 ([0200](../decisions/0200-options-can-be-shown-in-a-shuffled-order.md)); what is stored is still only what the person ranked, in
 their order. A shuffled list of ticks stores its answers in the options' written order, never
 the order shown, so two people choosing the same answers store the same list. Verified by
-`packages/core/src/shuffle.test.ts` and each renderer's `shuffle.test`.
+`packages/core/src/shuffle.test.ts` and
+`packages/renderer-suite/src/behaviours/shuffle.ts`, run against each renderer.
 
 *Residual:* **a partial ranking is an answer.** Without `minItems`, a person who ranks one of
 five options has answered, and nothing distinguishes "the other four do not matter" from
@@ -2463,34 +2474,35 @@ anything else changes nothing, so no paste stores a mix of pasted and existing d
 wrote. A drop is decided by `pasteOutcome` as a paste over the whole field, and a read-only field
 takes none: read as typing, through `input`, a dropped `2026-11-15T13:03:27.415Z` lost its `Z` to
 the mask and was stored in Zurich as `…T12:03:27.415Z`, complete, valid and an hour off, which *a
-dropped UTC instant is stored as that instant, in Zurich* in both renderers' tests failed on. The
+dropped UTC instant is stored as that instant, in Zurich* in
+`packages/renderer-suite/src/behaviours/typed-temporal.ts` failed on in both renderers. The
 whole field rather than a caret, because where a drop lands is a pointer position the bindings do
 not read. Verified by `packages/conformance/fixtures/temporal-precision.json`, which every driver runs
 — a six-digit instant and a seven-digit time submitted byte for byte, typed digits stored at the
 width, an entry that stops short refused — and which failed with the typed control taken out of each
-renderer; by `packages/spec/src/temporal-entry.test.ts`, the React and Angular
-`typed-temporal-field` tests and Material's `controls.test.ts`; and, key by key in Chromium, by
+renderer; by `packages/spec/src/temporal-entry.test.ts`,
+`typed-temporal.ts`, run against each renderer, and Material's `controls.test.ts`; and, key by key in Chromium, by
 `scripts/temporal-entry-browser-test.mjs` in `pnpm test:browser`. Each edit is read against the text
 the control shows: Angular renders the answer an edit reported on a later task, and a key that
 reached the control first was read against the answer one keystroke behind, so a Backspace across a
 colon did nothing, which the browser check failed on intermittently, and a paste over the hour of
-`08:03:27` stored `15` and nothing after it. Verified by *a Backspace pressed before Angular renders
-takes the digit before the colon* and *a paste before Angular renders keeps the digits typed after
-the last render* in Angular's `typed-temporal-field` tests, which failed while the directive read
+`08:03:27` stored `15` and nothing after it. Verified by *a Backspace pressed before the form is
+drawn again takes the digit before the colon* and *a paste before the form is drawn again keeps the
+digits typed since* in the same file, which failed in Angular while the directive read
 its `value`. The shape error under a typed date
 and time, `error.shape.day`, gives its example as the person types it, on their own clock with a
 space, "Enter it as 2026-10-08 09:30:00.000, on a day the calendar has": given in the stored form,
 `…T09:30:00.000Z`, a person copying it would type a `T` and a `Z` the mask has no place for.
 Verified by *an instant of the wrong shape, on a field with a precision, is asked for as it is
-typed* in `packages/core/src/error-words.test.ts` and by the `error.shape.day` case of both
-renderers' `words` tests, which failed while it gave the stored form.
+typed* in `packages/core/src/error-words.test.ts` and by the `error.shape.day` case of
+`packages/renderer-suite/src/behaviours/words-announced.ts`, run against each renderer, which failed while it gave the stored form.
 
 *Residual:* every digit is kept at the field's width, and not beyond it.
 
 - **A supplied value wider than its field** shows the digits that fit and looks complete, while
   the engine refuses it as `shape`; an edit then drops the digits the control did not show. Pinned
   by *a value wider than its field shows as complete, and an edit drops the hidden digits* in
-  `packages/react/src/fields/typed-temporal-field.test.tsx`.
+  `packages/renderer-suite/src/behaviours/typed-temporal.ts`, run against each renderer.
 - **A wall clock that happens twice**, on the night the clocks go back, is read as the earlier of
   its two instants, as `Date` reads it, so a one-digit edit to an answer in the later hour moves it
   by an hour. Pinned by *an ambiguous wall clock* in `temporal-entry.test.ts`.
@@ -2511,7 +2523,8 @@ renderers' `words` tests, which failed while it gave the stored form.
   `packages/core/src/temporal-precision.test.ts`.
 - **A dropped fragment replaces the whole field**, wherever it was dropped: digits dropped onto
   the minutes are typed over the whole answer. Pinned by *dropped digits are typed over the whole
-  field, not at the caret the drag left* in both renderers' tests.
+  field, not at the caret the drag left* in
+  `packages/renderer-suite/src/behaviours/typed-temporal.ts`, run against each renderer.
 
 ### B13. A suggestion is written over an answer somebody gave
 
@@ -2634,9 +2647,10 @@ an engine that clears only a choice shown, enabled and on the person's page, and
 list keyed `countryRegion` fails against one that decides what a write holds by the text its path
 begins with; by `packages/core/src/replay.test.ts`, whose two forms with lists reading answers
 agreed at 300 runs and once at 4,000, measured 2026-12-12, and fail against an engine treating a
-rule's write as a person's and one judging the pair as the form opens; and in the renderers by each
-`options-reads` test's *empties the answer chosen when a person changes an answer its list reads,
-and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
+rule's write as a person's and one judging the pair as the form opens; and in the renderers by
+*empties the answer chosen when a person changes an answer its list reads,
+and asks with the new one* in `packages/renderer-suite/src/behaviours/options-reads.ts`, run against
+each, and `apps/playground/src/two-renderers.test.tsx`.
 
 *Residual:*
 
@@ -2661,8 +2675,8 @@ and asks with the new one*, and `apps/playground/src/two-renderers.test.tsx`.
   Whether a required field should be disabled while the answers it depends on can change is the
   author's to decide; nothing here warns of it.
 - **The conformance fixtures do not hold it.** A fixture cannot carry a source, and the drivers
-  mount none, so a sourced control draws no control to fill; the two renderers are held by the
-  near-copies above, by case name.
+  mount none, so a sourced control draws no control to fill; the two renderers are held by
+  `options-reads.ts` above, run against each.
 
 ### B15. Viewing a record changes it, and a later save stores the change
 
@@ -2703,8 +2717,8 @@ an engine that worked them out again. By `packages/core/src/read-only-form.test.
 parts was reverted alone and failed its cases, among them a day recorded and an age held as stored
 on a later clock and no computed value written into a branch a rule hides; by the `read-only-form`
 conformance fixture, whose stored total is not what its rule makes now, and its editable companion,
-and the `read-only-hidden-and-static` fixture, under React, Angular and Material; and by each
-binding's `read-only-form` test.
+and the `read-only-hidden-and-static` fixture, under React, Angular and Material; and by
+`packages/renderer-suite/src/behaviours/read-only.ts`, run against each renderer.
 
 *Residual:*
 
@@ -3534,7 +3548,7 @@ and said: Material does not mark an empty required field `aria-invalid`.
 while showing the first page with one, and a summary link to a question on a page not drawn found
 no element and did nothing — focus stayed on the link. Measured on `0.7.0`, in both renderers. The
 link now moves the wizard to the question's page and focuses the question once it is drawn
-([0205](../decisions/0205-a-summary-link-goes-to-its-questions-page.md)), held by each renderer's `summary-across-pages.test`.
+([0205](../decisions/0205-a-summary-link-goes-to-its-questions-page.md)), held by `packages/renderer-suite/src/behaviours/summary-across-pages.ts`, run against each renderer.
 
 *And three fields drew no element with their id.* A radio group and a set of tick boxes, in
 both renderers and in Material, and a signature drew nothing that carried the engine's control
@@ -3542,8 +3556,9 @@ id, so the error summary's link to one did nothing — focus stayed on the link 
 submit whose first invalid field was one left focus on Submit: a person told that the form had a
 problem and not taken to it. Measured on `0.6.0`. Their groups and the signature's typed box
 carry the id now, and focus moves to the first option or to the box
-([0186](../decisions/0186-a-fields-control-id-names-its-group-or-its-control.md)), held by each
-renderer's `control-id.test` and Material's `controls.test.ts` — the three fields by cases of
+([0186](../decisions/0186-a-fields-control-id-names-its-group-or-its-control.md)), held by
+`packages/renderer-suite/src/behaviours/control-id.ts`, run against each renderer, and Material's
+`controls.test.ts` — the three fields by cases of
 their own, and the rule they were missed by over every type the spec has and every widget it
 allows each, so a type or a widget added later that draws no element with the id fails without
 a case of its own. The typed box was not described by the field's error, so a screen reader
@@ -3556,7 +3571,8 @@ no upload route, a choice whose source the deployment lacks — carried no eleme
 measured on 2026-10-20, so its summary link did nothing. The sentence drawn in its place now takes
 the id, or, in a list of ticks, the focus moved by its fieldset's
 ([0221](../decisions/0221-a-field-with-no-control-is-reached-at-its-sentence.md)), held by
-*every field drawn with no control* in each renderer's `control-id.test` and Material's. A host taking a person to a question calls `useGoToField` or `injectGoToField`, the
+*every field drawn with no control* in `control-id.ts`, run against each renderer, and Material's
+`controls.test.ts`. A host taking a person to a question calls `useGoToField` or `injectGoToField`, the
 function the summary's links and the review's Change call
 ([0213](../decisions/0213-a-host-can-take-a-person-to-a-question.md)), where it had to do by hand
 what `focusControl` does, which is not exported.
@@ -3584,7 +3600,7 @@ description and sent empty, no element inside a field names an id — by `aria-d
 `aria-labelledby`, `aria-controls`, `aria-errormessage`, `aria-activedescendant`, `aria-owns` or
 `for` — that no element carries: every type the spec has, as its default control and as each widget
 it allows, in both renderers and under Material (0211). Held by *required, described and sent empty,
-names no id that is not drawn* in each renderer's `control-id.test` and Material's
+names no id that is not drawn* in `control-id.ts`, run against each renderer, and Material's
 `controls.test.ts`, which failed before the change on the tag picker and the eight Material controls
 and on nothing else. It checks that a named id exists, not that it is the right one.
 
@@ -3594,8 +3610,8 @@ Angular's binds each by hand, and what was not bound was said nowhere. No contro
 field. A form can be sent meanwhile unless the host waits for `settle()`, and where the check runs on the server too, that has
 the last word. Angular's file picker said neither that it was required nor
 that it was refused, from `0.2.0` on; both were drawn beside it, and the error described it. React's tag picker did not say a
-check either. Held by *says all that the engine composed for its control: required, refused, and being checked* in each renderer's
-`control-id.test`, over every type and widget drawn as one control, which failed on sixteen of Angular's and one of React's, and
+check either. Held by *says all that the engine composed for its control: required, refused, and being checked* in
+`packages/renderer-suite/src/behaviours/control-id.ts`, run against each renderer, over every type and widget drawn as one control, which failed on sixteen of Angular's and one of React's, and
 by *a … whose answer is being checked says that it is busy* in Material's `controls.test.ts`. An editor a host
 supplies for `richtext` said no more than it did when it was made: from `0.2.0` neither a refusal nor what describes it, and from
 `0.3.0` no check. In Angular leaving it did not count as having been in the field, so that what a `check` found was shown once the form
@@ -3604,7 +3620,7 @@ then, as any control does*, *hears that its answer is being checked* and *left b
 `behaviours/rich-text-editor.ts`. Left: Material's checkbox takes no
 `aria-busy` for the box inside it, and an editor of a host's own that has no `update` is told nothing. A group of radios or
 ticks says nothing of its check on purpose, since a group that is busy may not be read out at all until it is not; the rating,
-which React marked, no longer is, held by *says nothing of a check that is under way, being a group* in each `control-id.test`.
+which React marked, no longer is, held by *says nothing of a check that is under way, being a group* there too.
 
 *And what a control says of a check ends with the check.* From `0.3.0` to `0.17.0` a field went on being `checking` where the
 answer about the value it holds came before an older one, or while another field was still being checked: the engine cleared the
@@ -3852,9 +3868,8 @@ empty under Angular. The engine now refuses the removal, says so through
 the effect is gone, and neither renderer offers a remove button at the minimum or
 an add button at `maxItems`
 ([0184](../decisions/0184-a-repeater-is-validated-as-a-field-is.md)). Verified by
-`packages/core/src/repeater-bounds.test.ts` and by the same cases in
-`packages/react/src/repeater-bounds.test.tsx` and
-`packages/angular/src/repeater-bounds.test.ts`.
+`packages/core/src/repeater-bounds.test.ts` and by
+`packages/renderer-suite/src/behaviours/repeater-bounds.ts`, run against each renderer.
 
 ### D6. A device failure is presented as a wrong answer
 
@@ -4581,11 +4596,11 @@ supplies the wrong thing. And it is invisible from inside: the document is corre
 catalogue is complete, and a reviewer reading the JSON sees nothing wrong.
 
 *Constraint:* every renderer resolves layout text in `engine.locale()`, which is fixed
-for an engine's lifetime. `packages/react/src/layout.test.tsx` and
-`packages/angular/src/layout.test.ts` each mount a document whose headings are
-references, in a locale that is not the default, and require the translated heading by
+for an engine's lifetime. `packages/renderer-suite/src/behaviours/layout.ts`, run against
+each renderer, mounts a document whose headings are
+references, in a locale that is not the default, and requires the translated heading by
 role and accessible name **and the absence of the source-language one** — both were
-observed failing before the change, in both renderers. A second case in each requires
+observed failing before the change, in both renderers. A second case requires
 the fallback to still produce the source language, not a message id, where a catalogue
 has a gap.
 
@@ -4602,10 +4617,10 @@ language ([0107](../decisions/0107-layout-text-is-read-in-the-engines-locale.md)
 *Residual:* the conformance fixture holds **field** labels, options and messages, because
 every lookup in that suite is by accessible name. It does not reach a section heading:
 the driver interface exposes layout text only through `ariaSnapshot()`, and there is no
-fixture step that asserts against it. The headings are therefore held by the two renderer
-tests named above — written twice, which is the cost
-[0033](../decisions/0033-one-suite-n-drivers.md) accepts — and a third renderer would
-not inherit them. A fixture step for the accessibility tree was rejected rather than
+fixture step that asserts against it. The headings are therefore held by the case
+named above, which this repository's renderers run
+([0303](../decisions/0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)) and which
+is not published, so a renderer elsewhere would not inherit it. A fixture step for the accessibility tree was rejected rather than
 forgotten: a snapshot is a file somebody updates when it goes red, which is why pixel
 baselines were refused for the same reason
 ([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).
@@ -4628,14 +4643,15 @@ German and French shipped complete and a host's language or change, English incl
 precedence a message at a time over English
 ([0171](../decisions/0171-the-renderers-words-are-the-forms-language.md)). `resolvedLocale` in
 `@formancy/spec` decides that locale once and `resolveText` reads through it, so the questions
-and the words cannot be chosen by two rules; each renderer's `words.test` mounts a document with
+and the words cannot be chosen by two rules;
+`packages/renderer-suite/src/behaviours/words.ts`, run against each renderer, mounts a document with
 English and German for a French and a Swiss reader and requires English around English
 questions. A count and a list follow the language of the message they are put into, not the
 reader's. `apps/docs/src/renderer-words.test.ts` reads every renderer source and template and
-fails on a literal word on screen; it failed with 154 the first time. Each renderer's
-`words.test` asks for every word in the catalogue on a German form, by its German wherever
-German says it differently — all but *Link*, the same in both and pressed by its place — and
-the same guard fails when a word is asked for in neither binding's test. The conformance
+fails on a literal word on screen; it failed with 154 the first time.
+`words.ts` and `words-announced.ts` ask for every word in the catalogue on a German form, by its German
+wherever German says it differently — all but *Link*, the same in both and pressed by its place — and
+the same guard fails when a word is asked for in neither. The conformance
 fixture `renderer-words-mounted-locale.json` drives a German form through German Next, Back,
 Submit and row buttons under the React, Angular and Material drivers, failing in each with the
 words reverted.
@@ -5411,7 +5427,8 @@ field, in the error summary and for a verdict from the server
 ([0198](../decisions/0198-a-rule-says-its-own-message.md)). The document is refused when two rules on one field share
 a code and either has a message, so one code has one sentence. The builder will not add a rule that
 rejects an answer without its message, where the document can hold one. Verified by
-`packages/core/src/rule-message.test.ts`, both renderers' `rule-message.test`, and both builders'
+`packages/core/src/rule-message.test.ts`,
+`packages/renderer-suite/src/behaviours/rule-message.ts`, run against each renderer, and both builders'
 `logic-panel.test`.
 
 *Residual:*
@@ -5447,7 +5464,7 @@ read-only: neither has an answer a person operates, so read-only changes nothing
 is drawn. Decided once, for both renderers ([0258](../decisions/0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)). Verified by the `computed-hidden` and
 `read-only-hidden-and-static` conformance fixtures under React, Angular and Material, which find
 no control by either field's label; by *draws static text as its words and a hidden field as
-nothing* in each binding's `read-only-form` test, which finds the hidden value nowhere in the page;
+nothing* in `packages/renderer-suite/src/behaviours/read-only.ts`, run against each renderer, which finds the hidden value nowhere in the page;
 and by `packages/core/src/computed-answer.test.ts`. Each failed before the fix.
 
 *Residual:*

@@ -4,8 +4,8 @@
   [0151](0151-a-group-placed-whole-is-drawn-as-its-fields.md)
 - **Date:** 2026-10-09
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/react/src/field-path.test.tsx` and
-  `packages/angular/src/field-path.test.ts` — for every type in the spec's `FIELD_TYPES`, a
+- **Verified by:** `packages/renderer-suite/src/behaviours/field-path.ts`, run against each
+  renderer — for every type in the spec's `FIELD_TYPES`, a
   form placing one field of it must draw exactly one element carrying its path; the table of
   types is keyed by `FieldType`, so a type added to the spec without an entry is a compile
   error. Both failed on a static text and a repeater, and on nothing else. Both builders'

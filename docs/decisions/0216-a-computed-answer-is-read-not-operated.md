@@ -10,7 +10,7 @@
 - **Supersedes in part:** [0181](0181-a-computed-value-is-the-engines.md), which drew every
   control with no read-only state as before
 - **Verified by:**
-  - **`packages/react/src/control-id.test.tsx`, `packages/angular/src/control-id.test.ts` and
+  - **`packages/renderer-suite/src/behaviours/control-id.ts`**, run against each renderer, **and
     `packages/angular/material/src/controls.test.ts`**, *written by a computed rule, has nothing
     in it a person can change, and a read-only box to read*. It covers every type the spec has,
     as its default control and as each widget it allows; a repeater is left out, for the reason
@@ -22,7 +22,7 @@
     file, rich text and the signature. The text, paragraph, number, date, time and date-and-time
     boxes passed, and so did the scanner, whose button no case draws, since none supplies a
     scanner.
-  - **Each renderer's `computed-field.test`**, *drawn by the checkbox, select and radio control
+  - **`packages/renderer-suite/src/behaviours/computed-field.ts`**, run against each renderer, *drawn by the checkbox, select and radio control
     says its answer in words, read-only*: *Yes*, *High* and *Low*, in a text box named by the
     field's label, read-only and not disabled. These failed in Angular before the change. In React
     they were written after the change, which the guard above had already been watched failing.
