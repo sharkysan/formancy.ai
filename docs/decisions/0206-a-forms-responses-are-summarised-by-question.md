@@ -15,8 +15,7 @@
     each row of a matrix as its own question; and every question with none answered when there are
     no submissions. Every case failed against a stub; the repeater and empty cases again with their
     paths removed.
-  - **`apps/admin/src/workspace.test.tsx`**, *the current version's responses are summarised
-    question by question*: the summary counts the current version's response and says one to an
+  - **`apps/admin/src/workspace.test.tsx`**, *and together, each version’s summarised question by question*: the summary counts the current version's response and says one to an
     earlier version is not counted. It failed before the change.
 
 ## Context

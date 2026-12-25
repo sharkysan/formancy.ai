@@ -10,21 +10,28 @@ import type { VersionSummary } from './api.js'
  * another version's questions may differ, and counting its answers against these would put them
  * under the wrong question. The pane draws one of these per version (0207).
  */
-export function ResponsesSummary({ summary, alone = false }: { summary: VersionSummary; /** No other version has any. */ alone?: boolean }): ReactElement {
+export function ResponsesSummary({ summary }: { summary: VersionSummary }): ReactElement {
   const { version, responses, questions } = summary
-  // "14 answered" says no more than the number of responses does, so these are one line at the end.
+  // "14 answered" under a heading of its own, for every question that has nothing to count, was a page of them.
   const uncounted = questions.filter(({ kind }) => kind === 'answered')
   return (
     <section className="wb-summary" aria-label={`Summary of version ${String(version)}`}>
-      {/* Of the only one, that is the number of responses there are, which stands over this. */}
-      {alone ? null : (
-        <p className="wb-summary-scope">
-          {responses === 1 ? '1 response' : `${String(responses)} responses`} to version {version}.
-        </p>
-      )}
+      {/* Said of the only one as well: the version these questions are of need not be the one that is out. */}
+      <p className="wb-summary-scope">
+        {responses === 1 ? '1 response' : `${String(responses)} responses`} to version {version}.
+      </p>
       {questions.map((question) => (question.kind === 'answered' ? null : <Question key={question.field} question={question} />))}
       {uncounted.length === 0 ? null : (
-        <p>Answered, with nothing to count: {uncounted.map(({ label, answered }) => `${label} (${String(answered)})`).join(', ')}.</p>
+        <div className="wb-summary-question">
+          <h3>Other questions</h3>
+          <ul>
+            {uncounted.map(({ field, label, answered }) => (
+              <li key={field}>
+                {label} <span className="wb-summary-answered">{answered} answered</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   )

@@ -28,12 +28,15 @@ And each stood under a time as a machine writes it, `2026-12-25T03:11:55.135Z`.
 **The responses come first, the newest at the top, each on a sheet of its own** under the day and hour it was sent, in the
 reader's time. It is a list and no table. Where there is room a question stands beside its answer, and otherwise over it.
 
-**The counts are a press away, under "Together"**, beside "One by one". A question with nothing to count is named in one line at
-the end, with how many answered it.
+**The counts are a press away, under "Together"**, beside "One by one", each version's under its number. Questions with nothing to
+count are a list at the end, with how many answered each. That they could not be counted is said over the responses too, where the
+number would stand.
 
-**A form nobody has answered says so, and offers nothing more**: no file, and no choice between two ways to read nothing.
+**A form nobody has answered says so, and offers to look again**: no file, and no choice between two ways to read nothing. The page asks
+the server when it is opened and when somebody presses Refresh, and not by itself.
 
-**After "Show more responses" the focus goes to the first of the new ones**, where the reading goes on.
+**After "Show more responses" the focus goes to the first of the new ones**, where the reading goes on, unless somebody has gone
+elsewhere meanwhile.
 
 ## Consequences
 

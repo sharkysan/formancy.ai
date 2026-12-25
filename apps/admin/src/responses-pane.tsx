@@ -20,11 +20,18 @@ export function ResponsesPane({ path }: { path: string }) {
   return (
     <div className="wb-page">
       <WhenThere asked={first} failed="The responses could not be loaded." onAgain={again}>
-        {(page) =>
+        {(page, askAgain) =>
           page.submissions.length === 0 ? (
-            <p className="wb-empty-note">No responses yet. Each one is here as soon as it is sent.</p>
+            <>
+              <p className="wb-empty-note">No responses yet.</p>
+              <p className="wb-page-actions">
+                <button type="button" className="wb-button" onClick={askAgain}>
+                  Refresh
+                </button>
+              </p>
+            </>
           ) : (
-            <Responses path={path} first={page} />
+            <Responses path={path} first={page} onRefresh={askAgain} />
           )
         }
       </WhenThere>
@@ -33,7 +40,7 @@ export function ResponsesPane({ path }: { path: string }) {
 }
 
 /** One by one, and counted together. */
-function Responses({ path, first }: { path: string; first: Page }) {
+function Responses({ path, first, onRefresh }: { path: string; first: Page; onRefresh: () => void }) {
   const [way, setWay] = useState<(typeof WAYS)[number]>('One by one')
   // What the responses say together, counted by the server per version (0223), where the pane
   // counted the submissions it had listed.
@@ -50,7 +57,14 @@ function Responses({ path, first }: { path: string; first: Page }) {
           ))}
         </div>
         {all === undefined ? null : <p>{all === 1 ? '1 response' : `${String(all)} responses`}</p>}
-        <CsvDownload path={path} />
+        {/* Where the number would stand. Under "Together" it is said in the place of the counts. */}
+        {summaries.state === 'failed' && way === 'One by one' ? <p role="alert">The responses could not be counted.</p> : null}
+        <div className="wb-responses-do">
+          <button type="button" className="wb-button" onClick={onRefresh}>
+            Refresh
+          </button>
+          <CsvDownload path={path} />
+        </div>
       </div>
       {/* Kept while the counts are looked at: with it the pages somebody had asked for would go. */}
       <div hidden={way !== 'One by one'}>
@@ -58,7 +72,7 @@ function Responses({ path, first }: { path: string; first: Page }) {
       </div>
       {way === 'Together' ? (
         <WhenThere asked={summaries} failed="The responses could not be counted." onAgain={countAgain}>
-          {(counted) => counted.map((summary) => <ResponsesSummary key={summary.version} summary={summary} alone={counted.length === 1} />)}
+          {(counted) => counted.map((summary) => <ResponsesSummary key={summary.version} summary={summary} />)}
         </WhenThere>
       ) : null}
     </>
@@ -93,20 +107,34 @@ function OneByOne({ path, first }: { path: string; first: Page }) {
     }
   }, [path, submissions])
 
+  // One at a time: a second press while the first was on its way brought the same page twice.
+  const asking = useRef(false)
+  const [loading, setLoading] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
   const more = (after: string): void => {
+    if (asking.current) return
+    asking.current = true
+    setLoading(true)
     setFailed(false)
-    fetchSubmissionPage(path, after).then(
-      (page) => {
-        setSubmissions((held) => [...held, ...page.submissions])
-        setNext(page.next)
-        setArrived(page.submissions[0]?.id)
-      },
-      () => setFailed(true),
-    )
+    fetchSubmissionPage(path, after)
+      .then(
+        (page) => {
+          setSubmissions((held) => [...held, ...page.submissions])
+          setNext(page.next)
+          // Not for whoever has gone on reading or working elsewhere in the meantime.
+          if (document.activeElement === button.current) setArrived(page.submissions[0]?.id)
+        },
+        () => setFailed(true),
+      )
+      .finally(() => {
+        asking.current = false
+        setLoading(false)
+      })
   }
   return (
     <>
-      <ol className="wb-responses" aria-label="Responses, the newest first">
+      {/* Said to be a list, which WebKit takes back from one that is drawn without its numbers. */}
+      <ol role="list" className="wb-responses" aria-label="Responses, the newest first">
         {submissions.map(({ id, submittedAt, version, data }) => {
           const schema = documents.get(version)
           return (
@@ -124,8 +152,8 @@ function OneByOne({ path, first }: { path: string; first: Page }) {
       </ol>
       {next === null ? null : (
         <div className="wb-page-actions">
-          <button type="button" className="wb-button" onClick={() => more(next)}>
-            Show more responses
+          <button ref={button} type="button" className="wb-button" onClick={() => more(next)} aria-disabled={loading}>
+            {loading ? 'Loading…' : 'Show more responses'}
           </button>
           <p role="alert">{failed ? 'The next responses could not be loaded.' : null}</p>
         </div>

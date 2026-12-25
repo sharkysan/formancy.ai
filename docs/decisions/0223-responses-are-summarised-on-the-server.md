@@ -19,7 +19,7 @@
     every response, a version at a time, newest first*: as many responses in all as the listing
     has, and 404 for an unknown form.
   - **`apps/admin/src/workspace.test.tsx`**:
-    - *the current version's responses are summarised question by question*: the pane draws
+    - *and together, each version’s summarised question by question*: the pane draws
       the server's 41 responses to version 1, where the listing it was handed holds one, and it
       asked `/f/contact/summary`. This failed while the pane counted what it had listed.
     - *submissions are listed a page at a time, the next when asked for*: one page asked for, a

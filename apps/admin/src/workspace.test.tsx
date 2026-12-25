@@ -80,6 +80,8 @@ interface Stub {
   publishLost?: boolean
   /** The current version, where it is another than the second, as it is once somebody has published. */
   current?: { version: number; schema: object }
+  /** Holds the next page of responses back until the test lets it go. */
+  pageHeld?: Promise<void>
   /** Nobody has answered the form. */
   unanswered?: boolean
   /** The form's document, where it is not the usual one. */
@@ -134,7 +136,7 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
         return Promise.resolve(stub.exportRefused === true ? json({ error: 'forbidden' }, 403) : new Response('id,email\ns1,ada@example.ch'))
       if (url.includes('/submissions')) {
         if (stub.pagedByOne !== true) return Promise.resolve(json({ submissions, next: null }))
-        return Promise.resolve(
+        return (stub.pageHeld ?? Promise.resolve()).then(() =>
           url.includes('after=s1') ? json({ submissions: [submissions[1]], next: null }) : json({ submissions: [submissions[0]], next: 's1' }),
         )
       }
@@ -635,8 +637,9 @@ describe('what each shows', () => {
     await screen.findByText('Version 2')
     await user.click(screen.getByRole('button', { name: 'Responses' }))
     expect(await screen.findByText('ada@example.ch')).toBeTruthy()
+    expect((await screen.findByText('The responses could not be counted.')).getAttribute('role')).toBe('alert')
     await user.click(screen.getByRole('button', { name: 'Together' }))
-    expect(await screen.findByText('The responses could not be counted.')).toBeTruthy()
+    expect(screen.getAllByText('The responses could not be counted.')).toHaveLength(1)
     stub.failing = []
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('region', { name: 'Summary of version 2' })).toBeTruthy()
@@ -750,8 +753,8 @@ describe('what each shows', () => {
     const user = await openForm({ calls: [] })
     await user.click(await screen.findByRole('button', { name: 'Responses' }))
     const [newest, older] = within(await screen.findByRole('list', { name: 'Responses, the newest first' })).getAllByRole('listitem')
-    // At whatever hour that was where the reader is, and the exact moment for a machine.
-    expect(within(newest!).getByRole('heading', { level: 3 }).textContent).toMatch(/^20 September 2026 at \d\d:00$/)
+    // On whatever day and at whatever hour that was where the reader is, and the exact moment for a machine.
+    expect(within(newest!).getByRole('heading', { level: 3 }).textContent).toMatch(/^2[01] September 2026 at \d\d:\d\d$/)
     expect(newest!.querySelector('time')?.dateTime).toBe('2026-09-20T10:00:00Z')
     expect(within(newest!).getByText('ada@example.ch')).toBeTruthy()
     expect(within(older!).getByText('Version 1')).toBeTruthy()
@@ -762,11 +765,44 @@ describe('what each shows', () => {
 
   // A file with a heading and nothing in it, and a choice between two ways to read nothing.
   test('and a form nobody has answered offers nothing to read them with', async () => {
-    const user = await openForm({ calls: [], unanswered: true })
+    const stub: Stub = { calls: [], unanswered: true }
+    const user = await openForm(stub)
     await user.click(await screen.findByRole('button', { name: 'Responses' }))
-    expect(await screen.findByText(/^No responses yet/)).toBeTruthy()
+    expect(await screen.findByText('No responses yet.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Download CSV/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Together' })).toBeNull()
+
+    // The page asks when it is opened, and one that came since was not there until it was loaded again.
+    stub.unanswered = false
+    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('ada@example.ch')).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  // Two presses brought the same page twice, over a number that said otherwise. And whoever had gone on reading was
+  // taken away from it when the page came.
+  test('the next page comes once, and takes nobody with it who has gone elsewhere', async () => {
+    const stub: Stub = { calls: [], pagedByOne: true }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
+    const more = await screen.findByRole('button', { name: 'Show more responses' })
+    await screen.findByText('42 responses')
+    let release = (): void => undefined
+    stub.pageHeld = new Promise((resolve) => (release = resolve))
+    fireEvent.click(more)
+    fireEvent.click(more)
+    expect(more.textContent).toBe('Loading…')
+    const elsewhere = screen.getByRole('button', { name: 'Download CSV' })
+    elsewhere.focus()
+    release()
+    expect(await screen.findByText('old@example.ch')).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    expect(document.activeElement).toBe(elsewhere)
+
+    // They are still there after a look at the counts, which had put them back to the first page.
+    await user.click(screen.getByRole('button', { name: 'Together' }))
+    await user.click(screen.getByRole('button', { name: 'One by one' }))
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
   })
 
   // A submission read back under its question, not as its JSON (0193) — each through the version
@@ -793,11 +829,11 @@ describe('what each shows', () => {
     // In the place of the responses, and not over them.
     expect(screen.queryByRole('list', { name: 'Responses, the newest first' })).toBeNull()
     expect(within(current).getByText(/1 response to version 2/)).toBeTruthy()
-    expect(within(current).getByText(/Email \(1\)/)).toBeTruthy()
+    expect(within(current).getByRole('listitem').textContent).toBe('Email 1 answered')
     // Each version on its own, against its own questions (0207), and as the server counted it
     // (0223): 41 responses where the listing holds one.
     const older = await screen.findByRole('region', { name: 'Summary of version 1' })
-    expect(within(older).getByText(/E-mail address \(41\)/)).toBeTruthy()
+    expect(within(older).getByRole('listitem').textContent).toBe('E-mail address 41 answered')
     expect(within(older).getByText(/41 responses to version 1/)).toBeTruthy()
     expect(stub.calls.some((call) => call.url.endsWith('/f/contact/summary'))).toBe(true)
     // It is asked for once, however often somebody goes from one to the other.

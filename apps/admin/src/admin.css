@@ -1010,7 +1010,10 @@ body {
   color: var(--muted);
 }
 
-.wb-responses-bar .wb-csv {
+.wb-responses-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-inline-start: auto;
 }
 
@@ -1077,6 +1080,8 @@ body {
 
 .wb-answers dt {
   color: var(--muted);
+  /* One long word is wider than its column, and stood over the answer. */
+  overflow-wrap: anywhere;
 }
 
 .wb-answers dd {
@@ -1393,12 +1398,6 @@ body {
     display: block;
     overflow-x: auto;
   }
-
-  /* A submission's data keeps a readable width and the table scrolls, rather
-     than the column shrinking to a few characters a line. */
-  .wb-data {
-    min-width: 18rem;
-  }
 }
 
 /* ------------------------------------------------------------- translations */
@@ -1420,8 +1419,20 @@ body {
   margin-block: 0 1.5rem;
 }
 
+.wb-summary {
+  overflow-wrap: anywhere;
+}
+
 .wb-summary > p {
   margin: 0;
+}
+
+.wb-summary ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .wb-summary-scope,
