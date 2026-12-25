@@ -18,7 +18,8 @@ names.
 
 ## Decision
 
-- **Five jobs.** `token` asks npm whether the token is good. `gates` runs what CI runs. `pack` builds from the lockfile and packs. `sbom` installs those
+- **Five jobs.** `token` asks npm whether the token is good. `gates` builds, and runs the type check, the lint rules, the
+  format, the tests and `check:pkg`. What CI runs besides, the installs, the browsers and the container, a release does not wait for. `pack` builds from the lockfile and packs. `sbom` installs those
   tarballs as a consumer does and lists what is in them. `release` publishes, signs, and builds and pushes the image. All but `release` have a token
   that can read the repository.
 - **`release` runs the actions it names, `node` over scripts of this repository, `npm`, `cosign`, and the pnpm `packageManager` names.** It
@@ -29,8 +30,8 @@ names.
 - **The packages are published as the tarballs that were listed and tested for their licence**, and not packed again from the folders:
   `scripts/publish-tarballs.mjs`, each after the ones it needs, and none that npm has at this version.
 - **Every action in the workflow is pinned to a commit**, GitHub's own as well. Elsewhere those may be named by their major.
-- **A pull request that changes the workflow or one of its scripts rehearses it**, all but `token` and `release`, with a dry run in place of the
-  publish.
+- **A pull request that changes the workflow, or a script it runs, rehearses it**: `gates`, `pack` and `sbom`, and in place of `release` the checks
+  before the publish, a dry run of it and the text of the release.
 
 `release.yml`, the environment `npm` and the name of the job stay, because npm trusts the first two
 ([0230](0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md)).
@@ -42,10 +43,11 @@ The build runs twice, in `gates` and in `pack`, side by side. What is published 
 The image is still built in the publishing job, from the Dockerfile, which installs the dependencies inside the build. That runs in BuildKit's
 container, which is not handed the job's identity or its tokens.
 
-The rehearsal does not show that npm takes the packages or that cosign signs: both need rights no pull request has.
+The rehearsal does not show that npm takes the packages, that cosign signs or that the image is pushed: all of it needs rights no pull request has.
 
-A version of cdxgen that lists something wrong can still do so. `scripts/sbom.mjs` holds the list against the manifests and finds a package or a
-direct dependency that is missing or of another version. It does not find one too many, or a wrong one further down.
+A version of cdxgen that lists something wrong can still do so. `scripts/sbom.mjs` holds the list against the manifests and finds a package that is missing or of another version, and a direct
+dependency that is missing. Of a dependency from outside it asks whether it is there at
+a version the list names, and not whether that is one the manifest takes. It does not find one too many, or a wrong one further down.
 
 ## Alternatives considered
 

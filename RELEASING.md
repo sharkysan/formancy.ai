@@ -48,7 +48,8 @@ Five jobs, of which only the last has any rights, and it runs nothing that came 
    - builds, pushes, attests and signs the server image;
    - creates the GitHub release with the SBOM and its signature.
 
-**A pull request that changes the workflow or one of its scripts rehearses it**: `gates`, `pack` and `sbom`, and then a dry run of the publish. Look at
+**A pull request that changes the workflow, or a script it runs, rehearses it**: `gates`, `pack` and `sbom`, and then the checks before the
+publish, a dry run of it and the text of the release. Look at
 it before you merge one.
 
 ## Provenance

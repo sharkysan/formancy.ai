@@ -15,6 +15,7 @@ on:
       - scripts/digests.mjs
       - scripts/pack.mjs
       - scripts/publish-tarballs.mjs
+      - scripts/release-notes.mjs
       - scripts/sbom.mjs
       - scripts/verify-licenses.mjs
 
@@ -274,6 +275,11 @@ jobs:
         env:
           VERSION: ${{ needs.pack.outputs.version }}
 
+      - name: What the release would say
+        run: node scripts/release-notes.mjs "${VERSION}" RELEASE_NOTES.md && head -c 600 RELEASE_NOTES.md
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+
       - name: What would be published
         run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs" --dry-run
 
@@ -351,6 +357,14 @@ jobs:
         run: node scripts/sbom.mjs "${RUNNER_TEMP}/formancy-sbom/formancy-v${VERSION}-sbom.cdx.json" "${VERSION}"
         env:
           VERSION: ${{ needs.pack.outputs.version }}
+
+      # The body is this version's section, not the whole changelog. GitHub refuses a
+      # release body over 125,000 characters, and it would refuse it at the end -- after
+      # the packages are on npm and the signed image is in the registry, neither of which
+      # can be taken back. So it is written before anything is published. The extractor throws when the version has no section, so an
+      # empty body fails loudly rather than quietly.
+      - name: The release body is this version's entry
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" RELEASE_NOTES.md
 
       - name: Publish to npm with provenance
         run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs"
@@ -453,14 +467,6 @@ jobs:
             echo "digest: ${{ steps.image.outputs.digest }}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-
-      # The body is this version's section, not the whole changelog. GitHub refuses a
-      # release body over 125,000 characters, and it refuses it HERE -- after the
-      # packages are on npm and the signed image is in the registry, neither of which
-      # can be taken back. The extractor throws when the version has no section, so an
-      # empty body fails loudly rather than quietly.
-      - name: The release body is this version's entry
-        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" RELEASE_NOTES.md
 
       - name: Create the GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
