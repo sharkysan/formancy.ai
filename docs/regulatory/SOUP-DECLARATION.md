@@ -804,6 +804,13 @@ the preview under a `richtext` field, which is drawn where the host supplies no 
 **A host that shows such answers for somebody to act on** can show the text as it is stored. Read from the template of each release, and
 run on 2026-12-25 in the package's own tests on the source a few changes after `0.17.0`. Fixed in the release after `0.17.0`. Hazard A13.
 
+**Through `0.17.0` the Angular renderer's controls do not say all that the engine says of them.** While a `check` rule waits for its
+answer, from `0.3.0` on, no control carries `aria-busy`, in the default ones and in Material's. From `0.2.0` on the picker of a `file`
+field carries neither `aria-required` nor `aria-invalid`; the error beside it describes it all the same. Nothing is stored
+otherwise for it: somebody who hears the page is not told what a stylesheet can show others. In React's
+renderer the tag picker alone does not say a check. Read from the code of each release, and run in the packages' own tests on
+2026-12-25. Fixed in the release after `0.17.0`, but for Material's checkbox. Hazard D4.
+
 **In the admin of `0.17.0`'s image a form that does not load opens as a new one, and publishing that replaces the form.**
 It happens after a fault of the server's, a lost connection or a "not found" from a proxy in front of it. The page says
 "Not published yet" over a form of one question, and the server takes the publish without an objection, since it names no

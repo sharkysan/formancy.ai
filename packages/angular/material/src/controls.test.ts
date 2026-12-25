@@ -348,6 +348,31 @@ describe('where Material and the engine both have an opinion', () => {
     await waitFor(() => expect(control.getAttribute('aria-invalid')).toBe('true'))
   })
 
+  // `matInput` sets what it knows of, and a check that is out is nothing it does. A box looked finished meanwhile.
+  test.each([
+    ['text', 'a'],
+    ['textarea', 'a'],
+    ['number', 1],
+    ['date', '2026-10-28'],
+    ['select', 'yes'],
+  ] as const)('a %s whose answer is being checked says that it is busy, and stays open to typing', async (type, answer) => {
+    const engine = createFormEngine({
+      schema: {
+        ...form([{ key: 'f', type, label: 'F', ...(type === 'select' ? { options: [{ value: 'yes', label: 'Yes' }] } : {}) }]),
+        specVersion: '5',
+        logic: { rules: [{ target: 'f', kind: 'check', check: 'known', runsOn: 'both' }] },
+      } as unknown as FormSchema,
+      checks: { known: () => new Promise<undefined>(() => undefined) },
+    })
+    const view = await render(FormancyForm, { providers: [provideZonelessChangeDetection(), provideFormancy(engine), provideFormancyMaterial()] })
+    engine.setValue(['f'], answer)
+    await view.fixture.whenStable()
+
+    const control = screen.getByLabelText<HTMLInputElement>('F')
+    expect(control.getAttribute('aria-busy')).toBe('true')
+    expect(control.disabled).toBe(false)
+  })
+
   test('the error summary’s link lands on Material’s checkbox', async () => {
     // The engine's control id is on mat-checkbox's host, which cannot take focus. The
     // summary is the host's to place, as it is for the default controls.

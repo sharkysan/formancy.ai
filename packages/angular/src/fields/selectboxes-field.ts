@@ -89,7 +89,7 @@ import { FormancyErrorText } from './error-text.js'
             [attr.aria-expanded]="expanded()"
             [attr.aria-controls]="listboxId()"
             aria-autocomplete="list"
-            [attr.aria-busy]="remote.busy() ? true : null"
+            [attr.aria-busy]="remote.busy() ? true : control()['aria-busy']"
             [value]="query()"
             (input)="onQuery($event)"
             (click)="open.set(true)"

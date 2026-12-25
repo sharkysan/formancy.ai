@@ -235,6 +235,27 @@ describe('every field drawn with no control', () => {
   })
 })
 
+/** An answer each type takes, for a check to be asked about. */
+const ANSWER: Partial<Record<FieldType, unknown>> = {
+  text: 'a',
+  textarea: 'a',
+  number: 1,
+  checkbox: true,
+  select: 'yes',
+  date: '2026-10-28',
+  time: '10:00',
+  datetime: '2026-10-28T10:00:00Z',
+  file: [{ id: 'i', name: 'a.pdf', size: 1, contentType: 'application/pdf', storageKey: 'k' }],
+  richtext: 'a',
+  signature: { typed: 'A' },
+  selectboxes: ['yes'],
+}
+
+/** Those the engine composes for one control, a group's being drawn round several. */
+const SINGLE = DRAWN.filter(
+  ({ field: { type, widget } }) => ANSWER[type] !== undefined && (type !== 'selectboxes' || widget === 'tagpicker') && widget !== 'rating',
+)
+
 describe('every field drawn with a control', () => {
   test.each(DRAWN)('$name has one element with its control id, and focus moved by it lands in the field', ({ field }) => {
     // The three fields above were missed because each group that carried the id carried it
@@ -291,6 +312,44 @@ describe('every field drawn with a control', () => {
     const written = drawnWith(field, { kind: 'computed', cel: field.type === 'repeater' ? "[{'x': 'a'}, {'x': 'b'}]" : 'null' })
     expect(changeable(written)).toEqual([])
     expect(written.querySelector('input[readonly], textarea[readonly]')).not.toBeNull()
+  })
+
+  test.each(SINGLE)('$name says all that the engine composed for its control: required, refused, and being checked', async ({ field }) => {
+    // The engine composes what a control says once, and a renderer puts it on the element (0021). One spreads it and the
+    // other binds each attribute by hand, and what was forgotten there was said nowhere: a control whose check was out
+    // looked finished, in every control of Angular's, and its file picker said neither that it was required nor that it
+    // was refused.
+    const engine = createFormEngine({
+      schema: {
+        specVersion: '5',
+        id: 'one',
+        title: 'One',
+        model: { fields: [{ ...field, required: true }] },
+        logic: { rules: [{ target: 'f', kind: 'check', check: 'known', runsOn: 'both' }] },
+      } as unknown as FormSchema,
+      capabilities: { now: () => 0, today: () => '2026-10-28', random: () => 0.5 },
+      checks: { known: () => new Promise<undefined>(() => undefined) },
+    })
+    render(
+      <UploaderProvider value={upload}>
+        <FormancyProvider engine={engine}>
+          <FormancyForm />
+        </FormancyProvider>
+      </UploaderProvider>,
+    )
+    const says = (): Record<string, string | null> => {
+      const { control } = engine.getFieldSnapshot(['f']).props
+      const element = document.getElementById(control.id)
+      return Object.fromEntries(
+        Object.keys(control).flatMap((name) => (name.startsWith('aria-') && name !== 'aria-describedby' ? [[name, element?.getAttribute(name) ?? null]] : [])),
+      )
+    }
+
+    act(() => void engine.submit())
+    expect(says()).toEqual({ 'aria-required': 'true', 'aria-invalid': 'true' })
+
+    act(() => void engine.setValue(['f'], ANSWER[field.type]))
+    expect(says()).toEqual({ 'aria-required': 'true', 'aria-busy': 'true' })
   })
 
   test.each(DRAWN)('$name, required, described and sent empty, names no id that is not drawn', async ({ field }) => {

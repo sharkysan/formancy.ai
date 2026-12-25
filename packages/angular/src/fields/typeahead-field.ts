@@ -95,7 +95,7 @@ import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
             data-formancy-part="typeahead"
             autocomplete="off"
             aria-autocomplete="list"
-            [attr.aria-busy]="remote.busy() ? 'true' : null"
+            [attr.aria-busy]="remote.busy() ? 'true' : control()['aria-busy']"
             [attr.aria-expanded]="expanded()"
             [attr.aria-controls]="listboxId()"
             [attr.aria-activedescendant]="activeId()"

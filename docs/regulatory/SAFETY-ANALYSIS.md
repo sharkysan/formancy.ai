@@ -3564,6 +3564,18 @@ names no id that is not drawn* in each renderer's `control-id.test` and Material
 `controls.test.ts`, which failed before the change on the tag picker and the eight Material controls
 and on nothing else. It checks that a named id exists, not that it is the right one.
 
+*And a control says all that the engine composed for it.* React's renderer spreads the engine's control props onto the element and
+Angular's binds each by hand, and what was not bound was said nowhere. No control of Angular's, nor of Material's, said that a
+`check` of its answer was still out (`aria-busy`), from `0.3.0`, which brought checks, to `0.17.0`: a screen reader read a finished
+field. A form can be sent meanwhile unless the host waits for `settle()`, and where the check runs on the server too, that has
+the last word. Angular's file picker said neither that it was required nor
+that it was refused, from `0.2.0` on; both were drawn beside it, and the error described it. React's tag picker did not say a
+check either. Held by *says all that the engine composed for its control: required, refused, and being checked* in each renderer's
+`control-id.test`, over every type and widget drawn as one control, which failed on sixteen of Angular's and one of React's, and
+by *a … whose answer is being checked says that it is busy* in Material's `controls.test.ts`. Left: Material's checkbox takes no
+`aria-busy` for the box inside it, and a group of radios or ticks says nothing of its check, since a group that is busy may not be
+read out at all until it is not.
+
 ### D4a. A form is laid out differently by the two renderers, and nothing reports it
 
 *How it arises:* the renderers emit their own markup on purpose, and a consumer's
