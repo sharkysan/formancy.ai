@@ -1,4 +1,5 @@
 import { focusControl } from './focus-control.js'
+import { hasSummary } from './own-summary.js'
 import { parsePath } from '@formancy/core'
 import { injectEngine } from './provide.js'
 
@@ -17,17 +18,14 @@ export function injectSubmit(): () => { ok: boolean; errors: Record<string, stri
 
   return () => {
     const outcome = engine.submit()
-    if (!outcome.ok && typeof document !== 'undefined') {
-      // An ErrorSummary takes precedence: it lists every problem, and focusing
-      // it announces the situation once. It focuses ITSELF when errors appear,
-      // so nothing to do here. Without one, fall back to the first control.
-      const summary = document.querySelector('[data-formancy-part="error-summary"]')
-      if (summary === null) {
-        const firstInvalid = engine.firstInvalid()
-        if (firstInvalid !== null) {
-          const ids = engine.getFieldSnapshot(parsePath(firstInvalid)).ids
-          focusControl(document.getElementById(ids.control))
-        }
+    // An ErrorSummary of this form takes precedence: it lists every problem, and focusing
+    // it announces the situation once. It focuses ITSELF when the form is refused,
+    // so nothing to do here. Without one, fall back to the first control.
+    if (!outcome.ok && typeof document !== 'undefined' && !hasSummary(engine)) {
+      const firstInvalid = engine.firstInvalid()
+      if (firstInvalid !== null) {
+        const ids = engine.getFieldSnapshot(parsePath(firstInvalid)).ids
+        focusControl(document.getElementById(ids.control))
       }
     }
     return outcome

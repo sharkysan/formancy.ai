@@ -31,6 +31,9 @@ later.
   the next field while somebody typed there, and with a `check` it was each answer that came back. And it did not take it when a
   submit was refused a second time. A host that draws a summary of its own has `engine.refusals()` for it, which counts them.
   Keep the summary in the page: one that is put there only while there are errors takes the focus as it comes, as it did.
+- **Fixed: a form without an error summary takes the focus to its first wrong field, also beside a form that has one.** In React and
+  in Angular a refused submit looked for a summary in the whole page and left the focus to it, though it was another form's. With two
+  forms in a page the focus stayed at the button, and nothing seemed to have happened.
 - **Removed from `@formancy/core`, since nothing called them and every form loaded them:** `arrayInsert`, `arrayRemove` and
   `arrayMove`, `dirtyClosure` of what `buildGraph` returns, and `reset` of `createInteractionState`. A row is added, removed and
   moved by the engine. The room is what the checks needed under the 20 kB the package allows itself.

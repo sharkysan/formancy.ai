@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { createFormEngine } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
-import { injectField, injectSubmit, provideFormancy } from './index'
+import { FormancyErrorSummary, injectField, injectSubmit, provideFormancy } from './index'
 
 type Outcome = { ok: boolean; errors: Record<string, string[]> }
 
@@ -38,8 +38,9 @@ class SubmitHost {
 
 @Component({
   selector: 'formancy-test-submit-with-summary',
+  imports: [FormancyErrorSummary],
   template: `
-    <div data-formancy-part="error-summary" tabindex="-1"></div>
+    <formancy-error-summary />
     <input [id]="field.snapshot().ids.control" aria-label="Email" />
     <button type="button" (click)="outcome = submit()">Go</button>
   `,
@@ -75,7 +76,7 @@ describe('injectSubmit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go' }))
     await view.fixture.whenStable()
 
-    expect(document.activeElement).not.toBe(screen.getByLabelText('Email'))
+    expect(document.activeElement).toBe(document.querySelector('[data-formancy-part="error-summary"]'))
   })
 
   test('a valid form submits ok', async () => {

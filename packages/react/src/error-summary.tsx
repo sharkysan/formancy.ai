@@ -3,6 +3,7 @@ import { parsePath } from '@formancy/core'
 import { errorSentence } from '@formancy/core/words'
 import { useFormEngine, useFormText } from './context.js'
 import { useGoToField } from './go-to-field.js'
+import { summaryDrawn } from './own-summary.js'
 
 export interface ErrorSummaryProps {
   labels?: Record<string, string>
@@ -28,6 +29,7 @@ export function ErrorSummary({ labels }: ErrorSummaryProps) {
   const region = useRef<HTMLDivElement | null>(null)
   const goToField = useGoToField()
 
+  useEffect(() => summaryDrawn(engine), [engine])
   // Each time the form is refused, and never because the list has changed: it does so while
   // somebody types, and as they leave a field with a mistake in it for the next.
   useEffect(() => {

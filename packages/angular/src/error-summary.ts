@@ -3,6 +3,7 @@ import type { ElementRef, Signal } from '@angular/core'
 import { parsePath } from '@formancy/core'
 import { injectEngine } from './provide.js'
 import { injectGoToField } from './go-to-field.js'
+import { summaryDrawn } from './own-summary.js'
 import { errorSentence } from '@formancy/core/words'
 import { injectFormText } from './text.js'
 
@@ -47,7 +48,9 @@ export class FormancyErrorSummary {
       errors.set(this.engine.visibleErrors())
       refusals.set(this.engine.refusals())
     })
-    inject(DestroyRef).onDestroy(unsubscribe)
+    const destroyed = inject(DestroyRef)
+    destroyed.onDestroy(unsubscribe)
+    destroyed.onDestroy(summaryDrawn(this.engine))
     this.errors = errors.asReadonly()
 
     // Each time the form is refused, and never because the list has changed: it does so while
