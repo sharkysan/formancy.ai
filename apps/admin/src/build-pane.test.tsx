@@ -46,9 +46,8 @@ const schema = {
 
 const mount = (over: { source?: string } = {}) => {
   const onChange = vi.fn<(next: string) => void>()
-  const onPublish = vi.fn<() => void>()
-  render(<BuildPane source={over.source ?? JSON.stringify(schema)} onChange={onChange} publishState={undefined} onPublish={onPublish} />)
-  return { onChange, onPublish }
+  render(<BuildPane source={over.source ?? JSON.stringify(schema)} onChange={onChange} />)
+  return { onChange }
 }
 
 describe('opening', () => {
@@ -65,7 +64,7 @@ describe('opening', () => {
   // questions could read.
   test('and nothing is said of one before the builder has looked at it', () => {
     const before = { source: JSON.stringify(schema), onChange: () => undefined }
-    expect(renderToString(<BuildPane {...before} publishState={undefined} onPublish={() => undefined} />)).not.toContain('cannot be opened')
+    expect(renderToString(<BuildPane {...before} />)).not.toContain('cannot be opened')
     expect(renderToString(<TranslationsTab {...before} model={undefined} />)).not.toContain('cannot be opened')
   })
 
@@ -73,7 +72,6 @@ describe('opening', () => {
     mount()
 
     expect(screen.getByRole('tree', { name: 'Form structure' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy()
   })
 })
 
@@ -110,21 +108,11 @@ describe('the arrangement editor', () => {
     expect(screen.getByRole('tree', { name: /Arrangement/ })).toBeTruthy()
     expect(screen.queryByRole('tree', { name: 'Form structure' })).toBeNull()
   })
-
-  test('and Publish stays reachable while it is open', async () => {
-    const user = userEvent.setup()
-    const { onPublish } = mount()
-
-    await user.click(screen.getByRole('button', { name: 'Arrangement' }))
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
-
-    expect(onPublish).toHaveBeenCalledOnce()
-  })
 })
 
 describe('the preview', () => {
   test('renders through the arrangement, or editing one would change nothing visible', () => {
-    const { container } = render(<BuildPane source={JSON.stringify(schema)} onChange={vi.fn()} publishState={undefined} onPublish={vi.fn()} />)
+    const { container } = render(<BuildPane source={JSON.stringify(schema)} onChange={vi.fn()} />)
 
     expect(container.querySelector('[data-formancy-part="layout-row"]')).toBeTruthy()
   })
@@ -159,94 +147,6 @@ describe('the preview', () => {
 
     expect(screen.getByLabelText<HTMLInputElement>('Last name').disabled).toBe(true)
     expect(screen.queryByText(/capabilities\.roles/)).toBeNull()
-  })
-})
-
-describe('publishing', () => {
-  test('is refused while the document is, and says why', () => {
-    render(
-      <BuildPane
-        source={JSON.stringify(schema)}
-        onChange={vi.fn()}
-        publishState={{ ok: false, message: 'Two fields share the key "email".' }}
-        onPublish={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByText('Two fields share the key "email".')).toBeTruthy()
-  })
-
-  test('reports the version it created', () => {
-    render(
-      <BuildPane
-        source={JSON.stringify(schema)}
-        onChange={vi.fn()}
-        publishState={{ ok: true, version: 4, schemaHash: 'h4', warnings: [] }}
-        onPublish={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByText('Published version 4.')).toBeTruthy()
-  })
-
-  test('and shows what the server thought worth checking, without calling it a failure', () => {
-    /*
-     * A publish that warns has SUCCEEDED, and the two have to be told apart on
-     * screen or the warning reads as a refusal and somebody presses the button
-     * again. So both are present: the version it created, and the list.
-     *
-     * The warning worth having this for is a rule reading a path no field
-     * provides — it evaluates to nothing for the life of an immutable version,
-     * and nothing else anywhere reports it
-     * ([0097](../../../docs/decisions/0097-a-publish-may-warn.md)).
-     */
-    render(
-      <BuildPane
-        source={JSON.stringify(schema)}
-        onChange={vi.fn()}
-        publishState={{
-          ok: true,
-          version: 4,
-          schemaHash: 'h4',
-          warnings: ['Rule on "note" (visible) reads "address.nope", which no field provides.'],
-        }}
-        onPublish={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByText('Published version 4.')).toBeTruthy()
-    expect(screen.getByText(/address\.nope/)).toBeTruthy()
-    // Announced politely rather than as an alert: the publish worked, and an
-    // alert interrupts whatever was being read to report something that is not
-    // an error.
-    expect(screen.getByRole('status', { name: 'Publish warnings' })).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
-
-  test('and says nothing extra when there is nothing to say', () => {
-    // The case that keeps the channel worth reading. A list that appears empty,
-    // or a heading with nothing under it, teaches somebody to skip the region.
-    render(
-      <BuildPane
-        source={JSON.stringify(schema)}
-        onChange={vi.fn()}
-        publishState={{ ok: true, version: 4, schemaHash: 'h4', warnings: [] }}
-        onPublish={vi.fn()}
-      />,
-    )
-
-    // By name: the pane has another `status` of its own, and asking for "the
-    // status" would find whichever came first.
-    expect(screen.queryByRole('status', { name: 'Publish warnings' })).toBeNull()
-  })
-
-  test('the button calls back', async () => {
-    const user = userEvent.setup()
-    const { onPublish } = mount()
-
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
-
-    expect(onPublish).toHaveBeenCalledOnce()
   })
 })
 

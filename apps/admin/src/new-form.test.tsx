@@ -211,7 +211,7 @@ describe('a new form', () => {
     const box = screen.getByRole('textbox', { name: 'Its address' })
     await user.clear(box)
     await user.type(box, 'contact{Enter}')
-    expect((await screen.findByRole('alert')).textContent).toBe('There is a form at /f/contact already.')
+    expect(await screen.findByText('There is a form at /f/contact already.')).toBeTruthy()
     await user.clear(box)
     await user.type(box, 'Leave of ours{Enter}')
     expect(await screen.findByText('/f/leave-of-ours')).toBeTruthy()
@@ -361,6 +361,8 @@ describe('a new form', () => {
   test.each(['Leave it', 'Sign out'])('and does not when that was called off meanwhile: %s', async (off) => {
     const { user, release } = await moving()
     await user.click(screen.getByRole('button', { name: off }))
+    // A form that is not published is one more reason to be asked.
+    if (off === 'Sign out') await user.click(within(screen.getByRole('group', { name: 'Sign out?' })).getByRole('button', { name: off }))
     release()
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByText('/f/bays')).toBeNull()
@@ -382,7 +384,7 @@ describe('a new form', () => {
     const box = screen.getByRole('textbox', { name: 'Its address' })
     await user.clear(box)
     await user.type(box, 'parking{Enter}')
-    expect((await screen.findByRole('alert')).textContent).toBe('There is a form at /f/parking already.')
+    expect(await screen.findByText('There is a form at /f/parking already.')).toBeTruthy()
   })
 
   // Begun by mistake, or at the wrong address, it stood in the list until the page was loaded again.
@@ -398,6 +400,49 @@ describe('a new form', () => {
     await user.click(screen.getByRole('button', { name: 'Discard it' }))
     expect(screen.queryByRole('button', { name: 'Parking new' })).toBeNull()
     expect(screen.getByText('No form open')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New form' }))
+  })
+
+  // The second of two presses threw the form away: the question came with the focus on yes. And what was
+  // pressed is gone afterwards, which left whoever works with the keyboard at the start of the page.
+  test('is kept by whoever presses Enter twice, and leaves the focus where it was', async () => {
+    serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    const discard = () => screen.getByRole('button', { name: 'Discard this form' })
+    const move = () => screen.getByRole('button', { name: 'Change its address' })
+    await screen.findByText('Not published yet')
+    discard().focus()
+    await user.keyboard('{Enter}{Enter}')
+    expect(screen.getByRole('button', { name: 'Parking new' })).toBeTruthy()
+    expect(document.activeElement).toBe(discard())
+
+    move().focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Its address' }))
+    await user.click(screen.getByRole('button', { name: 'Leave it' }))
+    expect(document.activeElement).toBe(move())
+  })
+
+  // "This form could not be loaded (404)", and a "Try again" that never could: the server has none to show.
+  // Trying a form out before others get it is the order people do it in.
+  test('can be tried before it is published, and nothing of that is sent', async () => {
+    serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    await user.click(await screen.findByRole('button', { name: 'Try it' }))
+    expect(screen.getByText(/not published yet.*nothing is sent/i)).toBeTruthy()
+    const asked = vi.mocked(fetch).mock.calls.length
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'ada@example.ch')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(await screen.findByText(/can be sent once the form is published/i)).toBeTruthy()
+    expect(vi.mocked(fetch).mock.calls.length).toBe(asked)
+
+    // And it is the real one as soon as there is one.
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await waitFor(() => expect(screen.queryByText(/nothing is sent/i)).toBeNull())
   })
 
   // A template is somebody else's form. What it says has to be changed before use stood in a catalogue

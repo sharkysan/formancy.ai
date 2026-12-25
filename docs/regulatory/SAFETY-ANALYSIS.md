@@ -2744,6 +2744,26 @@ save by the column's default, but one it saves again keeps the expiry it had, si
 the answers and not the expiry: a draft saved only by `0.15.0` replicas goes thirty days after the
 upgrade however often it is saved — which matters only to an upgrade that takes that long.
 
+### B17. Responses that are stored are reported as none
+
+*How it arises:* the admin asks the server for a form's responses, and the answer does not come: the server fails, the
+connection is lost, or a proxy answers in its place. A page that draws an empty list for want of an answer says that nobody
+has answered.
+
+*Severity:* nothing stored is changed. Whoever reads the page is told something false, and acts on it: asks people to
+answer again, or takes a report as not made.
+
+*Constraint:* the admin holds an answer that did not come apart from an empty one. Responses and History say that they are
+loading, that they could not be loaded, or that there are none, and only the server's own answer brings the last. The counts
+over the responses and each further page say for themselves that they did not come
+([0301](../decisions/0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md)). Verified by
+*Responses that did not load are not called none* and *and responses that could not be counted, or continued, say so beside those
+that are there* in `apps/admin/src/workspace.test.tsx`; both failed before. The admin of `0.17.0`
+drew the empty list.
+
+*Residual:* this is the admin's page. A host that reads responses over HTTP decides for itself what it shows when the server does
+not answer. And responses whose version could not be fetched are shown as they are stored, which is not said to be for that reason.
+
 
 
 ### C1. An account's existence is disclosed by a failed login

@@ -55,6 +55,18 @@ export async function checkAdmin(browser, check) {
     }
   }
 
+  /** Why somebody does not see it, or `null`: outside the window, or under something else. */
+  const unseen = (locator) =>
+    locator.evaluate((element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect()
+      const { innerWidth, innerHeight } = window
+      if (top < 0 || bottom > innerHeight || left < 0 || right > innerWidth) {
+        return `“${element.textContent}” stands from ${String(Math.round(top))} to ${String(Math.round(bottom))} px in a window of ${String(innerHeight)}`
+      }
+      const there = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+      return element.contains(there) ? null : `“${element.textContent}” is under something else`
+    })
+
   try {
     await step('opens at /admin, typed without its slash', async () => {
       await page.goto(`${origin}/admin`)
@@ -73,6 +85,22 @@ export async function checkAdmin(browser, check) {
       await page.keyboard.press('Enter')
       await page.getByRole('button', { name: 'Publish', exact: true }).click()
       await page.locator('.wb-published[data-published="true"]').waitFor()
+    })
+    await step('and says so where it is seen, on a small laptop and on a phone', async () => {
+      // It stood at the end of the structure, under the keys, outside every one of these windows (0301).
+      const said = page.getByText('Version 1 is published.')
+      const out = []
+      for (const [width, height] of [
+        [1440, 900],
+        [1280, 640],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const problem = await unseen(said)
+        if (problem !== null) out.push(`${String(width)}×${String(height)}: ${problem}`)
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
+      return out.length === 0 ? null : out.join('; ')
     })
     await step('begins one from a template, in German, and on a phone puts whoever did it at its head', async () => {
       // The page they were on is a list of templates several windows long, and the browser stayed as far down.
@@ -163,6 +191,8 @@ export async function checkAdmin(browser, check) {
         .first()
         .click()
       if ((await kept).status() !== 201) return `the server answered ${String((await kept).status())}`
+      const hidden = await unseen(page.getByRole('heading', { name: 'Sent', exact: true }))
+      if (hidden !== null) return hidden
       await page.getByRole('button', { name: 'Responses', exact: true }).click()
       await page.getByText('ada@example.com').first().waitFor()
     })

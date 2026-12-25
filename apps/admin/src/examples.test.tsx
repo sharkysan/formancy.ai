@@ -492,8 +492,8 @@ describe('what the examples say elsewhere in the build tab', () => {
     const user = await open()
     await user.click(screen.getByRole('button', { name: 'Publish' }))
 
-    const note = await screen.findByRole('status', { name: 'Publish warnings' })
+    const note = await screen.findByRole('status', { name: 'Publishing' })
     expect(note.textContent).toContain('Switzerland asks for a canton')
-    expect(screen.getByText('Published version 2.')).toBeTruthy()
+    expect(screen.getByText('Version 2 is published.')).toBeTruthy()
   })
 })

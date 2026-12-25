@@ -548,7 +548,24 @@ describe('sending the response', () => {
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET /api/f/contact'])
   })
 
-  test('answers typed after the response is stored start a draft of their own', async () => {
+  // "Submitted." stood under the sheet, outside the window, the form stayed filled in and its button live, so
+  // people pressed it again.
+  test('says that it was sent in place of the form, with the way to it and to another', async () => {
+    const onSeen = vi.fn()
+    render(<FillPane path="contact" quietMs={60_000} onSeeResponses={onSeen} />)
+    await fillAndSend()
+    const said = await screen.findByRole('heading', { name: 'Sent' })
+    expect(document.activeElement).toBe(said)
+    expect(screen.queryByLabelText('Email')).toBeNull()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'See it under Responses' }))
+    expect(onSeen).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole('button', { name: 'Fill it in again' }))
+    expect((await screen.findByLabelText<HTMLInputElement>('Email')).value).toBe('')
+  })
+
+  test('answers given to the form after that start a draft of their own', async () => {
     // The draft whose answers were just sent is finished, and its token is spent. A save that
     // went back to the start that made it would put the next answers in that draft, and their
     // Submit would be refused as already sent.
@@ -558,11 +575,11 @@ describe('sending the response', () => {
       expect(saves()).toHaveLength(1)
     })
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
-    await screen.findByText('Submitted.')
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill it in again' }))
 
     replies['POST /api/f/contact/drafts'] = { body: { draftId: 'd2', token: 't2', submissionToken: 'st-d2' } }
     replies['PUT /api/f/contact/drafts/d2'] = { body: { ok: true } }
-    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'again' } })
+    fireEvent.change(await screen.findByLabelText('Message'), { target: { value: 'again' } })
     await waitFor(() => {
       expect(saves()).toHaveLength(2)
     })
@@ -592,7 +609,7 @@ describe('sending the response', () => {
     fireEvent.change(email, { target: { value: 'a@b.ch' } })
     expect(vi.getTimerCount()).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
-    while (screen.queryByText('Submitted.') === null) await tick()
+    while (screen.queryByRole('heading', { name: 'Sent' }) === null) await tick()
     // The quiet runs out after the response is stored: a save still waiting fires now.
     await act(async () => {
       vi.advanceTimersByTime(300)
@@ -623,7 +640,7 @@ describe('sending the response', () => {
       expect(starts()).toHaveLength(1)
     })
     await user.click(screen.getByRole('button', { name: 'Submit' }))
-    await screen.findByText('Submitted.')
+    await screen.findByRole('heading', { name: 'Sent' })
     release()
     await new Promise((resolve) => setTimeout(resolve, 120))
 

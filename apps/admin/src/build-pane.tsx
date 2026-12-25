@@ -2,16 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import { FormancyArrangeSurface, FormancyBuilder, FormancyLayoutPane, LogicPanel, PromptPane, PropertyPanel, useBuilder } from '@formancy/builder-react'
-import { createFormEngine } from '@formancy/core'
-import { FormancyForm, FormancyProvider, UploaderProvider } from '@formancy/react'
+import { UploaderProvider } from '@formancy/react'
 import type { Uploader } from '@formancy/react'
 import type { FormSchema } from '@formancy/spec'
 import { askServerModel, uploadFile } from './api.js'
 import { ExamplesPart } from './examples-pane.js'
 import type { KeptExamples } from './examples-pane.js'
+import { FormSheet, engineToLookAt } from './form-sheet.js'
 import { ModelNote } from './model-note.js'
-import { PublishNote } from './publish-note.js'
-import type { PublishResult, ServerModel } from './api.js'
+import type { ServerModel } from './api.js'
 
 /**
  * The builder, in the three-pane inspector layout every builder uses:
@@ -27,8 +26,6 @@ import type { PublishResult, ServerModel } from './api.js'
 export function BuildPane({
   source,
   onChange,
-  publishState,
-  onPublish,
   formPath,
   model,
   kept,
@@ -36,8 +33,6 @@ export function BuildPane({
 }: {
   source: string
   onChange: (next: string) => void
-  publishState: PublishResult | undefined
-  onPublish: () => void
   /** The server's model, when it has one: then the prompt pane is drawn, asking through it (0165). */
   model?: ServerModel | undefined
   /**
@@ -95,8 +90,6 @@ export function BuildPane({
     <BuilderWorkspace
       session={session}
       onChange={onChange}
-      publishState={publishState}
-      onPublish={onPublish}
       selected={selected}
       onSelect={setSelected}
       {...(formPath === undefined ? {} : { formPath })}
@@ -110,8 +103,6 @@ export function BuildPane({
 function BuilderWorkspace({
   session,
   onChange,
-  publishState,
-  onPublish,
   selected,
   onSelect,
   formPath,
@@ -121,8 +112,6 @@ function BuilderWorkspace({
 }: {
   session: BuilderSession
   onChange: (next: string) => void
-  publishState: PublishResult | undefined
-  onPublish: () => void
   selected: readonly string[] | null
   onSelect: (keyPath: readonly string[]) => void
   formPath?: string
@@ -140,27 +129,15 @@ function BuilderWorkspace({
    */
   const [editor, setEditor] = useState<'structure' | 'arrangement'>('structure')
 
-  // The JSON text follows the document, so the JSON view and the publish
-  // button always see what the builder actually built.
+  // The JSON text follows the document, so the JSON view and Publish
+  // always see what the builder actually built.
   useEffect(() => {
     onChange(JSON.stringify(view.document, null, 2))
   }, [view.document, onChange])
 
   const preview = useMemo(() => {
     try {
-      return {
-        engine: createFormEngine({
-          schema: view.document,
-          capabilities: {
-            now: () => Date.now(),
-            today: () => new Date().toISOString().slice(0, 10),
-            random: () => Math.random(),
-            // Nobody is filling a preview in: no role, the narrowest viewer, as every preview says (0261).
-            // Left out, a document calling hasRole was refused here though a server publishes it (0263).
-            roles: () => [],
-          },
-        }),
-      }
+      return { engine: engineToLookAt(view.document) }
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) }
     }
@@ -209,9 +186,6 @@ function BuilderWorkspace({
             <button onClick={() => session.redo()} disabled={!view.canRedo}>
               Redo
             </button>
-            <button className="wb-primary" onClick={onPublish} disabled={!view.publishable.valid}>
-              Publish
-            </button>
           </div>
         </header>
 
@@ -245,7 +219,6 @@ function BuilderWorkspace({
           )}
 
           {view.publishable.valid ? null : <p className="wb-problem">{view.publishable.errors.map((error) => error.message).join(' ')}</p>}
-          <PublishNote state={publishState} />
         </div>
       </section>
 
@@ -259,13 +232,9 @@ function BuilderWorkspace({
             // is showing. The same session command the tree and the keyboard
             // use, so the two views cannot disagree about the document.
             <FormancyArrangeSurface session={session} layout={layoutName ?? ''} enabled={editor === 'arrangement' && layoutName !== undefined}>
-              <div className="wb-sheet" data-formancy-theme="blueprint">
-                <UploaderProvider value={uploader}>
-                  <FormancyProvider engine={preview.engine}>
-                    <FormancyForm onSubmit={() => undefined} {...(layoutName === undefined ? {} : { layout: layoutName })} />
-                  </FormancyProvider>
-                </UploaderProvider>
-              </div>
+              <UploaderProvider value={uploader}>
+                <FormSheet engine={preview.engine} onSubmit={() => undefined} />
+              </UploaderProvider>
             </FormancyArrangeSurface>
           )}
         </div>

@@ -3,6 +3,7 @@ import { NewForm, movedTo } from './new-form.js'
 import type { BegunForm } from './new-form.js'
 import { WebhooksPane } from './webhooks-pane.js'
 import { SignIn } from './sign-in.js'
+import { SignOut } from './sign-out.js'
 import '@formancy/themes/workbench.css'
 // After the workbench, whose light defaults its --wb-* recolour: both say :root.
 import '@formancy/themes/room.css'
@@ -57,10 +58,26 @@ export function App() {
     return key
   }
 
+  // The forms that were published and are being changed, by their keys.
+  const [changed, setChanged] = useState<ReadonlySet<number>>(new Set())
+  const isChanged = (path: string): boolean => opened.some((form) => form.path === path && form.begun === undefined && changed.has(form.key))
+
   const arriveAt = (key: number): void => setArrival(({ count }) => ({ key, count: count + 1 }))
 
   const begun = opened.flatMap((form) => (form.begun === undefined ? [] : [{ key: form.key, ...form.begun }]))
   const titleAt = (path: string): string | undefined => [...forms, ...begun].find((form) => form.path === path)?.title
+
+  const unpublished = opened.filter(({ key, begun }) => begun !== undefined || changed.has(key))
+  const anyUnpublished = unpublished.length > 0
+  // The browser asks, in words of its own. Only while there is something to lose: a page that listens for this
+  // is not kept for the way back.
+  useEffect(() => {
+    if (!anyUnpublished) return
+    const ask = (event: BeforeUnloadEvent): void => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [anyUnpublished])
+  const newButton = useRef<HTMLButtonElement>(null)
 
   /** Nothing of what was being written is left for whoever comes next. */
   const forget = (): void => {
@@ -128,17 +145,15 @@ export function App() {
             </h1>
             <span className="wb-badge">admin</span>
           </div>
-          <button
-            className="wb-quiet"
-            onClick={() => {
+          <SignOut
+            unpublished={unpublished.map(({ path, begun }) => begun?.title ?? titleAt(path) ?? path)}
+            onSignOut={() => {
               setToken(null)
               forget()
               forgetDrafts()
               setSignedIn(false)
             }}
-          >
-            Sign out
-          </button>
+          />
           <p className="wb-nav-heading" id="wb-forms-heading">
             Forms
           </p>
@@ -149,7 +164,7 @@ export function App() {
                   aria-current={opened.some(({ key, path, begun }) => key === open && path === form.path && begun === undefined)}
                   onClick={() => openForm(form.path)}
                 >
-                  {form.title} <small>v{form.version}</small>
+                  {form.title} <small>{isChanged(form.path) ? 'changed' : `v${String(form.version)}`}</small>
                 </button>
               </li>
             ))}
@@ -162,6 +177,7 @@ export function App() {
             ))}
           </ul>
           <button
+            ref={newButton}
             className="wb-new-button"
             aria-current={open === 'new'}
             onClick={() => {
@@ -229,6 +245,9 @@ export function App() {
               shown={signedIn && open === key}
               arrived={arrival.key === key ? arrival.count : 0}
               titleAt={titleAt}
+              onChanged={(is) =>
+                setChanged((held) => (held.has(key) === is ? held : new Set(is ? [...held, key] : [...held].filter((other) => other !== key))))
+              }
               onPublished={async () => {
                 setOpened((held) => held.map((form) => (form.key === key ? { key, path } : form)))
                 await reloadForms()
@@ -244,6 +263,7 @@ export function App() {
               onDiscard={() => {
                 setOpened((held) => held.filter((form) => form.key !== key))
                 setOpen(undefined)
+                newButton.current?.focus()
               }}
               model={model}
             />

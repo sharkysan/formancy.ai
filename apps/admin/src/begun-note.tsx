@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { LONGEST_ADDRESS, addressOf } from './address.js'
 import { fetchForm } from './api.js'
+import { focusOnArrival } from './focus.js'
 import type { BegunForm } from './new-form.js'
 
 /**
@@ -20,6 +21,8 @@ export function BegunNote({
 }) {
   const ids = useId()
   const [doing, setDoing] = useState<'moving' | 'discarding' | undefined>(undefined)
+  // What was called off last, whose button is drawn anew and takes the focus back.
+  const [left, setLeft] = useState<'moving' | 'discarding' | undefined>(undefined)
   const [written, setWritten] = useState(form.path)
   const [problem, setProblem] = useState<string | undefined>(undefined)
   const address = addressOf(written)
@@ -38,6 +41,7 @@ export function BegunNote({
   )
   const callOff = (): void => {
     asked.current += 1
+    setLeft(doing)
     setDoing(undefined)
   }
 
@@ -80,6 +84,7 @@ export function BegunNote({
         >
           <label htmlFor={`${ids}address`}>Its address</label>
           <input
+            ref={focusOnArrival}
             id={`${ids}address`}
             value={written}
             maxLength={LONGEST_ADDRESS}
@@ -107,19 +112,20 @@ export function BegunNote({
       ) : doing === 'discarding' ? (
         <div className="wb-adapt-do" role="group" aria-label="Discard this form">
           <span>{`“${form.title}” and everything written in it will be gone.`}</span>
+          {/* First, and with the focus: Enter pressed twice threw the form away. */}
+          <button ref={focusOnArrival} type="button" className="wb-button" onClick={callOff}>
+            Keep it
+          </button>
           <button type="button" className="wb-button" onClick={onDiscard}>
             Discard it
-          </button>
-          <button type="button" className="wb-button" onClick={() => setDoing(undefined)}>
-            Keep it
           </button>
         </div>
       ) : (
         <div className="wb-adapt-do">
-          <button type="button" className="wb-button" onClick={() => setDoing('moving')}>
+          <button ref={left === 'moving' ? focusOnArrival : undefined} type="button" className="wb-button" onClick={() => setDoing('moving')}>
             Change its address
           </button>
-          <button type="button" className="wb-button" onClick={() => setDoing('discarding')}>
+          <button ref={left === 'discarding' ? focusOnArrival : undefined} type="button" className="wb-button" onClick={() => setDoing('discarding')}>
             Discard this form
           </button>
         </div>
