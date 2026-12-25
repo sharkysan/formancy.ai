@@ -184,6 +184,10 @@ const addition = (path: string) => (path === 'customer' ? <Customer path={path} 
 <FormancyForm fieldAddition={addition} />
 ```
 
+Your buttons there wear the theme's quiet dress. The one that matters says so with
+`data-formancy-action="main"`, and wears what the button that sends wears
+([0307](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md)).
+
 Keep the function a constant, outside the component or in `useCallback`: a new one on every render
 redraws every field's addition. It adds no role and no name, and no control is described by it:
 your links and buttons carry their own names. In a matrix or a ranking, which are drawn as a

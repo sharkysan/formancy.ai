@@ -407,3 +407,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0304](0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md) | A host's editor is told what changes, by one call it may leave out | accepted |
 | [0305](0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md) | The Vue renderer is single-file components, bound to the engine by computed refs | accepted |
 | [0306](0306-publishing-says-first-what-it-comes-to.md) | Publishing says first what it comes to | accepted |
+| [0307](0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md) | A host says which of its buttons under a field is the main one | accepted |

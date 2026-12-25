@@ -114,6 +114,11 @@
   display: none;
 }
 
+/* What a host writes there keeps to its field: a paragraph has the space of a line's half and not a line's whole. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] p {
+  margin-block: 0.375rem;
+}
+
 /* What a host draws beside a field's box (0237): one line, the box taking what the host's
    content leaves, the two the same height. `min-inline-size: 0` here and on the box is what
    lets a narrow screen shrink the box rather than push the row past the field. */
@@ -2049,6 +2054,7 @@
 
 [data-formancy-theme='blueprint'] [data-formancy-part='signature-clear'],
 [data-formancy-theme='blueprint'] [data-formancy-part='checkbox-retry'],
+[data-formancy-theme='blueprint'] [data-formancy-part='review-answer'] button,
 [data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] button {
   align-self: center;
   padding: 0.5rem 0.875rem;
@@ -2063,10 +2069,48 @@
 }
 
 [data-formancy-theme='blueprint'] [data-formancy-part='signature-clear']:hover:not(:disabled),
+[data-formancy-theme='blueprint'] [data-formancy-part='review-answer'] button:hover,
 [data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] button:hover:not(:disabled),
 [data-formancy-theme='blueprint'] [data-formancy-part='checkbox-retry']:hover:not(:disabled) {
   color: var(--fm-ink);
   border-color: var(--fm-signal);
+}
+
+/* The main one of several under a field, by the host's word (0307): the dress of the button that sends, in the size of these. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] button[data-formancy-action='main'] {
+  background: var(--fm-signal);
+  border-color: var(--fm-signal);
+  color: var(--fm-paper);
+  font-weight: 600;
+}
+
+[data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] button[data-formancy-action='main']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fm-signal) 88%, black);
+  color: var(--fm-paper);
+}
+
+/* Eight pixels between two of them, beside each other and where they wrap: written with a space between them they stood three apart,
+   and touched one under the other. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] button {
+  margin-block: 0.25rem;
+  margin-inline-end: 0.5rem;
+}
+
+/* And between a sentence and the button after it, where the sentence is an element of its own. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field-addition'] :not(button) + button {
+  margin-inline-start: 0.5rem;
+}
+
+/* "Change" stands on a line of its own answer, one to a question, so it is lower than the others where there is a mouse to press it. */
+[data-formancy-theme='blueprint'] [data-formancy-part='review-answer'] button {
+  min-block-size: 2rem;
+  padding-block: 0.25rem;
+}
+
+@media (pointer: coarse) {
+  [data-formancy-theme='blueprint'] [data-formancy-part='review-answer'] button {
+    min-block-size: 44px;
+  }
 }
 
 /* A button beside a field's box (0237) is the end of the box's frame, not a button of its

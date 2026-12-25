@@ -204,6 +204,10 @@ control is described by what is in it, so your links and buttons carry their own
 ([0233](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0233-a-host-may-add-content-under-a-field.md),
 [0237](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0237-a-host-may-add-content-beside-a-fields-control.md)).
 
+Buttons under a field wear the theme's quiet dress. The one that matters says so with `data-formancy-action="main"`, and wears
+what the button that sends wears
+([0307](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md)).
+
 ## Files, lists, scanning and formatted text
 
 Where a file goes, what a code reader reads and what a list from elsewhere holds is your application's to
