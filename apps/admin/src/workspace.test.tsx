@@ -483,7 +483,9 @@ describe('work that is not published', () => {
     expect(asksBeforeClosing()).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Publish' }))
     await screen.findByText('Version 3')
-    expect(asksBeforeClosing()).toBe(false)
+    // The page takes the question back a moment after it says so, and the answer came from the server, so
+    // nothing here waits for that.
+    await waitFor(() => expect(asksBeforeClosing()).toBe(false))
   })
 
   // Signing out throws it away for good, which is right for whoever comes next, and stood one press from it.
