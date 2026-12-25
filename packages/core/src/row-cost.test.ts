@@ -67,11 +67,16 @@ test.each([
     [{ target: 'items[].a', kind: 'validate', cel: 'limit == null || limit != "x"', code: 'x' }],
     Object.fromEntries(Array.from({ length: 20_000 }, (_, at) => [`k${String(at)}`, 1])),
   ],
-] as const)('ten times the rows take about ten times as long: %s', (_what, rules, limit) => {
-  const schema = schemaWith(rules as never)
-  // The best of three, since anything else on the machine only makes one slower.
-  const best = (rows: number): number => Math.min(...[1, 2, 3].map(() => took(schema, rows, limit)))
-  took(schema, 100, limit)
-  const [few, many] = [best(100), best(1_000)]
-  expect(many, `${few.toFixed(0)} ms for 100 rows, ${many.toFixed(0)} ms for 1000`).toBeLessThan(few * 20 + 200)
-})
+] as const)(
+  'ten times the rows take about ten times as long: %s',
+  (_what, rules, limit) => {
+    const schema = schemaWith(rules as never)
+    // The best of three, since anything else on the machine only makes one slower.
+    const best = (rows: number): number => Math.min(...[1, 2, 3].map(() => took(schema, rows, limit)))
+    took(schema, 100, limit)
+    const [few, many] = [best(100), best(1_000)]
+    expect(many, `${few.toFixed(0)} ms for 100 rows, ${many.toFixed(0)} ms for 1000`).toBeLessThan(few * 20 + 200)
+    // Six forms of a thousand rows, some with a million steps, each of them counted once more where coverage is measured.
+  },
+  120_000,
+)

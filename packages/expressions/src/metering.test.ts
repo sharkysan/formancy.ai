@@ -240,7 +240,8 @@ describe('a pass has a budget of its own', () => {
     expect(steps).toBeLessThanOrEqual(STEPS_PER_PASS)
     expect(evaluate(once, { items, n: 1 }, pass)).toMatchObject({ ok: false, error: { code: 'steps_exceeded' } })
     expect(evaluate(once, { items, n: 1 }, capturePass(source))).toMatchObject({ ok: true })
-  })
+    // A million steps, each of them counted once more where coverage is measured.
+  }, 60_000)
 
   test('and an evaluation that fails takes more of it than one that does not, because the failure is written down', () => {
     const [well, badly] = ['s != "x"', 'int(s) > 1'].map((source_) => {

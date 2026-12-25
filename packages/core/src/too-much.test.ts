@@ -50,7 +50,8 @@ describe('too much for a rule', () => {
     expect(sent(listed, { items: items(1_000) })).toEqual({ ok: false, errors: { reason: ['too_much'] } })
     expect(sent(listed, { items: items(50) })).toEqual({ ok: false, errors: { reason: ['required'] } })
     expect(sent(listed, { items: items(50), agreed: true })).toEqual({ ok: true, errors: {} })
-  })
+    // A million steps, each of them counted once more where coverage is measured.
+  }, 60_000)
 
   test('a rule that runs on one side alone takes nothing from the ones that run on both, or the two sides would not agree', () => {
     // It spends on the server what the browser still has, and the server refuses for want of it what the browser has let through.
