@@ -67,11 +67,14 @@ function shell(step: string): { cwd: string; words: string[] }[] {
   return commands
 }
 
+/** The step that publishes to npm, and not the one that rehearses it. */
+const PUBLISHES = /\bnode scripts\/publish-tarballs\.mjs\b(?!.*--dry-run)/
+
 describe('the release workflow', () => {
   test('is the file being checked, and publishes something', () => {
     // A guard on the guard: a renamed workflow would make everything below pass
     // for the wrong reason.
-    expect(release).toContain('pnpm publish')
+    expect(release).toMatch(PUBLISHES)
     expect(release.length).toBeGreaterThan(500)
   })
 
@@ -138,37 +141,41 @@ describe('the release workflow', () => {
     /*
      * cdxgen over the pnpm workspace described the workbench: 0.6.0's SBOM named none of
      * the packages it released, marked Playwright, TypeScript and Vite as required, and
-     * left out tslib, which both Angular packages depend on (0187). So the step packs
-     * what the release publishes with the helper the install gates use, installs those
-     * tarballs with npm in a project of their own outside the checkout -- no lifecycle
-     * script, no peer -- and runs cdxgen over that, and `scripts/sbom.mjs` checks the
-     * result. All of it before `pnpm publish`: a refusal after it stopped a release
-     * whose version was already on npm, without its SBOM, image or GitHub release.
+     * left out tslib, which both Angular packages depend on (0187). So the release packs
+     * what it publishes with the helper the install gates use, and the job that makes the
+     * SBOM installs those very tarballs with npm in a project of their own outside the
+     * checkout -- no lifecycle script, no peer -- and runs cdxgen over that, and
+     * `scripts/sbom.mjs` checks the result, in the job that publishes (0309). All of it
+     * before `pnpm publish`: a refusal after it stopped a release whose version was
+     * already on npm, without its SBOM, image or GitHub release.
      *
      * Where cdxgen runs is followed through the step's `cd`s rather than looked for as a
      * phrase: a step that installed under RUNNER_TEMP and then ran cdxgen over the
      * checkout would hold every phrase and describe the workspace again.
      */
     const steps = release.split(/\n(?= {6}- )/)
+    const packAt = steps.findIndex((step) => step.includes('node scripts/pack.mjs'))
     const sbomAt = steps.findIndex((step) => step.includes('@cyclonedx/cdxgen'))
-    const checkAt = steps.findIndex((step) => step.includes('scripts/sbom.mjs'))
-    const publishAt = steps.findIndex((step) => /\bpnpm publish\b/.test(step))
-    expect(sbomAt, 'no step runs cdxgen').toBeGreaterThan(-1)
+    const publishAt = steps.findIndex((step) => PUBLISHES.test(step))
+    // The last check before publishing, which is the publishing job's own.
+    const checkAt = steps.slice(0, publishAt).findLastIndex((step) => step.includes('node scripts/sbom.mjs'))
+    const releaseAt = steps.findIndex((step) => /^ {2}release:$/m.test(step))
+    expect(packAt, 'nothing is packed with scripts/pack.mjs').toBeGreaterThan(-1)
+    expect(sbomAt, 'no step runs cdxgen, or it runs before the packing').toBeGreaterThan(packAt)
     expect(publishAt, 'no step publishes').toBeGreaterThan(-1)
-    expect(checkAt, 'no step runs scripts/sbom.mjs after cdxgen').toBeGreaterThan(sbomAt)
-    expect(checkAt, 'the SBOM is checked after publishing').toBeLessThan(publishAt)
+    expect(releaseAt, 'no job is called release').toBeGreaterThan(sbomAt)
+    expect(checkAt, 'the publishing job does not run scripts/sbom.mjs before it publishes').toBeGreaterThan(releaseAt)
 
     const commands = shell(steps[sbomAt]!)
-    const packed = commands.find(({ words }) => words[0] === 'node' && words[1] === 'scripts/pack.mjs')
+    const packed = /scripts\/pack\.mjs "?([^"\n]+)"?/.exec(steps[packAt]!)?.[1]
     const install = commands.find(({ words }) => words[0] === 'npm' && ['install', 'i', 'ci'].includes(words[1]!))
     const cdxgen = commands.find(({ words }) => words.some((word) => word.startsWith('@cyclonedx/cdxgen')))
-    expect(packed, 'the step packs nothing with scripts/pack.mjs').toBeDefined()
     expect(install, 'the step installs nothing with npm').toBeDefined()
     expect(cdxgen).toBeDefined()
 
-    // The tarballs it installs are the ones it packed.
-    const tarballs = packed!.words[2]!
-    expect(install!.words.some((word) => word.startsWith(`${tarballs}/`) && word.endsWith('.tgz'))).toBe(true)
+    // The tarballs it installs are the ones that were packed, fetched to where they were packed, and compared on the way.
+    expect(packed).toBe('${RUNNER_TEMP}/formancy-tarballs')
+    expect(install!.words.some((word) => word.startsWith(`${packed!}/`) && word.endsWith('.tgz'))).toBe(true)
     // As a consumer installs them, with no install script run and no peer, the host's.
     expect(install!.words).toContain('--ignore-scripts')
     expect(install!.words.some((word) => word === '--legacy-peer-deps' || word === '--omit=peer')).toBe(true)

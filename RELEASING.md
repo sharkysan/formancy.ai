@@ -29,23 +29,32 @@ workflow's job.
 
 ## What the workflow does
 
-1. **Refuses a tag that disagrees with the manifests.** A tag saying `v0.2.0`
-   on a tree saying `0.1.0` would publish the wrong version under the right
-   name, which cannot be fixed afterwards.
-2. **Runs the full gate** — build, typecheck, the lint rules and the format
-   ([0225](docs/decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)), test, `check:pkg`. A release must not be the first time these
-   run against this tree.
-3. **Refuses to publish a tarball without its licence.** See below.
-4. **Generates a CycloneDX SBOM of what a consumer installs**, and refuses to
-   publish when it leaves out a package the release publishes or a dependency
-   one declares. See below.
-5. **Publishes to npm with provenance.**
-6. **Signs the SBOM with cosign**, keylessly.
-7. **Creates the GitHub release** with both attached.
+Five jobs, of which only the last has any rights, and it runs nothing that came with a dependency
+([0309](docs/decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)).
+
+1. **`token`** asks npm whether the token is good, while the rest is built.
+2. **`gates`** runs the full gate: build, typecheck, the lint rules and the format
+   ([0225](docs/decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)), test, `check:pkg`. A release must
+   not be the first time these run against this tree.
+3. **`pack`** refuses a tag that disagrees with the manifests: a tag saying `v0.2.0` on a tree saying `0.1.0` would publish the wrong version under
+   the right name, which cannot be fixed afterwards. It builds, refuses a tarball without its licence (see below), packs, and says the SHA-256 of
+   each tarball.
+4. **`sbom`** installs the tarballs as a consumer does and makes a CycloneDX SBOM of it.
+5. **`release`** compares the tarballs and the SBOM with their digests, refuses an SBOM that leaves out a package the release publishes or a
+   dependency one declares (see below), and then:
+   - publishes the tarballs to npm with provenance, each after the ones it needs. If a release breaks off in the middle, run the job again: what npm
+     has already is passed over;
+   - signs the SBOM with cosign, keylessly;
+   - builds, pushes, attests and signs the server image;
+   - creates the GitHub release with the SBOM and its signature.
+
+**A pull request that changes the workflow, or a script it runs, rehearses it**: `gates`, `pack` and `sbom`, and then the checks before the
+publish, a dry run of it and the text of the release. Look at
+it before you merge one.
 
 ## Provenance
 
-`pnpm publish --provenance` under `id-token: write` makes npm record a
+`pnpm publish --provenance`, which `scripts/publish-tarballs.mjs` runs for each tarball, under `id-token: write` makes npm record a
 [sigstore](https://www.sigstore.dev/) attestation binding each tarball to the
 workflow run, the commit and the repository that built it. npm shows it as a
 verified badge, and anyone can check it:

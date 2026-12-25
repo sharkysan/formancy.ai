@@ -239,12 +239,14 @@ describe('the versions formancy says it supports', () => {
     )
     const needs = (pattern: RegExp): typeof jobs => jobs.filter(({ runs }) => runs.some((run) => pattern.test(run)))
     const onNode = needs(/\b(?:node|npm|npx|pnpm)\b/)
-    // Wherever in a command pnpm is named, `npx pnpm` too, which would run one nothing pins.
-    const onPnpm = jobs.filter(({ runs }) => runs.some((run) => run !== install && /\bpnpm\b/.test(run)))
+    // Wherever in a command pnpm is named, `npx pnpm` too, which would run one nothing pins; and the scripts that run it (0309).
+    const onPnpm = jobs.filter(({ runs }) => runs.some((run) => run !== install && /\bpnpm\b|\bscripts\/(?:pack|publish-tarballs)\.mjs\b/.test(run)))
 
     const asked = read('.github/node-version').trim()
     expect(semver.satisfies(image, asked), `CI asks for ${asked}, and the image runs ${image}`).toBe(true)
-    expect(onPnpm.map(({ job }) => job)).toEqual(expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: release']))
+    expect(onPnpm.map(({ job }) => job)).toEqual(
+      expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: gates', 'release.yml: pack', 'release.yml: release']),
+    )
     expect(Object.fromEntries(onNode.filter(({ node }) => !isDeepStrictEqual(node, [setUp])).map(({ job, node }) => [job, node]))).toEqual({
       // Reads compatibility.json for the others, on the runner's own Node.
       'ci.yml: matrix': [],

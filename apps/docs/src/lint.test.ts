@@ -457,7 +457,7 @@ describe('the gate', () => {
   // would leave every order below holding of nothing.
   test.each([
     ['ci.yml', 'verify', 'pnpm test:coverage'],
-    ['release.yml', 'release', 'pnpm test'],
+    ['release.yml', 'gates', 'pnpm test'],
   ])('%s, in %s, runs the linter and the formatter’s check after the typecheck', (workflow, job, tests) => {
     const steps = runSteps(workflow, job)
     const at = (command: string) => steps.indexOf(command)

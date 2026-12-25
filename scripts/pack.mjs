@@ -6,9 +6,9 @@
  * `angular-install-test.mjs` and `vue-install-test.mjs`: each needs the same tarballs
  * and a different project, and two copies of how a package is packed would be two
  * answers to what a release pushes. The release
- * workflow runs it as well, `node scripts/pack.mjs <directory>`, and makes its SBOM
- * from what it packs (0187); `apps/docs/src/sbom.test.ts` fails when what it finds is
- * not what `pnpm publish -r` publishes.
+ * workflow runs it as well, `node scripts/pack.mjs <directory>`, publishes what it packs
+ * (0309) and makes its SBOM from it (0187); `apps/docs/src/sbom.test.ts` fails when what it finds is
+ * not what a release publishes.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'

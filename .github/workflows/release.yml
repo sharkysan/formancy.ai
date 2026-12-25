@@ -7,72 +7,51 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # A rehearsal, where what a release runs is changed: all of it but the last job, which publishes. Until the next release a mistake here
+  # is found by nobody, and then with a version half out.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/digests.mjs
+      - scripts/pack.mjs
+      - scripts/publish-tarballs.mjs
+      - scripts/release-notes.mjs
+      - scripts/sbom.mjs
+      - scripts/verify-licenses.mjs
 
-# Third-party actions are pinned to commit hashes, with the tag in a comment.
+# Every action is pinned to a commit hash, with the tag in a comment, GitHub's own as well.
 #
-# This workflow holds an npm token, an OIDC identity that can sign on the
-# project's behalf, and push rights to the registry. A tag is a mutable pointer:
-# whoever controls an action's repository can move `v3` to different code, and
-# that code would run here with all three. CodeQL flagged the three added with
-# the image work; the two that were already here are pinned in the same commit,
-# because the argument does not distinguish them.
+# The job that publishes holds an npm token, an OIDC identity that can sign on the
+# project's behalf, and push rights to the registry; the jobs before it make what it
+# publishes. A tag is a mutable pointer: whoever controls an action's repository can
+# move `v3` to different code, and that code would run here. Updating one means
+# reading what changed and writing a new hash. That is the cost, and it is also the point.
 #
-# Updating one means reading what changed and writing a new hash. That is the
-# cost, and it is also the point.
+# And the job that publishes runs nothing that came with a dependency (0309). Building,
+# testing and listing what is in the packages run hundreds of them, so they are jobs of
+# their own, with a token that can read the repository and no more. What they made is
+# handed over as an artifact, and held against digests that are an output of the job
+# that made it, which no other job can write. workflow-actions.test holds all three.
 permissions:
   contents: read
 
 jobs:
-  release:
+  # On a tag, beside the build: a token problem discovered after eight minutes of
+  # build and test is the same token problem, found later.
+  token:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # NPM_TOKEN is a secret of the `npm` environment, not of the repository: a
-    # repository secret is handed to any workflow on any branch a collaborator
-    # pushes, and an environment's only to a job that names it, past a
-    # deployment policy that admits `v*` tags alone (0176, REPO-METADATA.md).
-    # apps/docs/src/npm-token-environment.test.ts fails when a job reads the
-    # token without naming the environment.
-    #
-    # npm trusts this file and this environment by name: every package's
-    # trusted publisher is a run of release.yml in `npm`, which pnpm tries
-    # before the token (0230). Renaming either makes a release a stranger to
-    # npm; the same test fails when the publishing job leaves either.
+    timeout-minutes: 5
     environment: npm
-    permissions:
-      contents: write # create the GitHub release
-      id-token: write # OIDC, for npm provenance and keyless signing
-      packages: write # push the server image to GHCR
-      attestations: write # GitHub's build provenance for the image (0209)
     steps:
-      # No credentials left on disk. This job's token can write the repository, and the
-      # steps below run `pnpm install` and fetch cdxgen with `npx --yes`: a dependency's
-      # install script could read a token checkout kept for git, and nothing here asks git
-      # to authenticate: the GitHub release and the registry login are made by actions that
-      # take the token as an input. workflow-actions.test holds it.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the tag's history, so the release notes can reference it
           persist-credentials: false
-
-      # setup-node 7 no longer exports a placeholder NODE_AUTH_TOKEN with the .npmrc it
-      # writes, so a step that does not name the token runs with it unset, where 4 ran
-      # with the placeholder. pnpm 12.4.2 and npm 11.21.3, the npm of Node 26.15.1, install
-      # from the registry with it unset, tried with that .npmrc on 2026-12-22 in the image's
-      # Node and not on a runner; each step that uses the token sets it from the secret.
-      #
-      # Its cache is off: since v6 it caches by itself when `packageManager` names npm,
-      # and the job that publishes restores nothing another run wrote.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .github/node-version
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
-
-      - run: pnpm install --frozen-lockfile
-
-      # Before anything expensive. A token problem discovered after eight
-      # minutes of build and test is the same token problem, found later.
       - name: The npm token must work, and must not want an OTP
         run: |
           if [ -z "${NODE_AUTH_TOKEN}" ]; then
@@ -98,21 +77,23 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      # The tag is the claim; this checks the repository agrees with it. A tag
-      # that says v0.1.0 on a tree that says 0.2.0 would publish the wrong
-      # version under the right name, which is unfixable after the fact.
-      - name: The tag and the manifests must agree
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          PKG=$(node -p "require('./packages/core/package.json').version")
-          if [ "$TAG" != "$PKG" ]; then
-            echo "::error::Tag is $TAG but the packages say $PKG"
-            exit 1
-          fi
-          echo "Releasing $PKG"
 
-      # The same gates CI runs. A release must not be the first time they run
-      # against this tree.
+  # The same gates CI runs. A release must not be the first time they run
+  # against this tree.
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+
       - run: pnpm build
       - run: pnpm typecheck
       # The lint rules and the format, as in CI's verify (0225): nothing
@@ -123,10 +104,84 @@ jobs:
       - run: pnpm test
       - run: pnpm check:pkg
 
+  # What is published, built from the lockfile by a job that does nothing else.
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      digests: ${{ steps.digests.outputs.digests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
+
+      # The tag is the claim; this checks the repository agrees with it. A tag
+      # that says v0.1.0 on a tree that says 0.2.0 would publish the wrong
+      # version under the right name, which is unfixable after the fact.
+      - name: The tag and the manifests must agree
+        id: version
+        run: |
+          PKG=$(node -p "require('./packages/core/package.json').version")
+          if [ "${GITHUB_EVENT_NAME}" = push ] && [ "${GITHUB_REF_NAME}" != "v${PKG}" ]; then
+            echo "::error::Tag is ${GITHUB_REF_NAME} but the packages say ${PKG}"
+            exit 1
+          fi
+          echo "version=${PKG}" >> "${GITHUB_OUTPUT}"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
       # Apache-2.0 4(a) and 4(d). scripts/sync-licenses.mjs puts them in place
       # during build; this refuses to publish if they did not land.
       - name: Every tarball carries its licence
         run: node scripts/verify-licenses.mjs
+
+      - run: node scripts/pack.mjs "${RUNNER_TEMP}/formancy-tarballs"
+
+      - name: Say what the tarballs are
+        id: digests
+        run: |
+          {
+            echo 'digests<<END_OF_DIGESTS'
+            node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs"
+            echo END_OF_DIGESTS
+          } >> "${GITHUB_OUTPUT}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/formancy-tarballs
+          if-no-files-found: error
+          retention-days: 7
+
+  sbom:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      digests: ${{ steps.digests.outputs.digests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/formancy-tarballs
+      - name: The tarballs are what the job that made them says they are
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs" --check
+        env:
+          DIGESTS: ${{ needs.pack.outputs.digests }}
 
       # A bill of materials for what a consumer installs, so a consumer — or an
       # auditor — can answer "what is in this" without resolving it themselves.
@@ -135,42 +190,189 @@ jobs:
       # workspace described the workbench: 0.6.0's SBOM named none of the
       # packages it released, marked Playwright, TypeScript, Vite and ng-packagr
       # as required, and left out tslib, which both Angular packages depend on.
-      # So the packages this release publishes are packed by the helper the
-      # install gates use, installed by npm into a project of their own outside
+      # So the packages this release publishes, packed by the helper the
+      # install gates use, are installed by npm into a project of their own outside
       # the checkout as a consumer installs them, with no lifecycle script run
       # and no peer, which is the host's to bring, and cdxgen reads that,
       # --required-only.
       #
-      # Before publishing, so that a wrong SBOM stops the release while its
-      # version can still be cut again. After it, the same refusal would leave a
-      # version on npm with no SBOM, no image and no GitHub release.
+      # A job of its own, because cdxgen comes with a tree of dependencies that no
+      # lockfile here names: it can write a wrong list and nothing else, and the
+      # list is checked by the job that uses it.
       - name: Generate a CycloneDX SBOM
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
         run: |
-          node scripts/pack.mjs "${RUNNER_TEMP}/formancy-tarballs"
-          mkdir "${RUNNER_TEMP}/formancy-sbom"
-          cd "${RUNNER_TEMP}/formancy-sbom"
-          printf '{ "name": "formancy", "version": "%s", "private": true }\n' "${GITHUB_REF_NAME#v}" > package.json
+          mkdir "${RUNNER_TEMP}/formancy-consumer" "${RUNNER_TEMP}/formancy-sbom"
+          cd "${RUNNER_TEMP}/formancy-consumer"
+          printf '{ "name": "formancy", "version": "%s", "private": true }\n' "${VERSION}" > package.json
           npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund "${RUNNER_TEMP}"/formancy-tarballs/*.tgz
           npx --yes @cyclonedx/cdxgen@12.8.4 \
             --type javascript \
             --required-only \
-            --output "${GITHUB_WORKSPACE}/formancy-${GITHUB_REF_NAME}-sbom.cdx.json" \
+            --output "${RUNNER_TEMP}/formancy-sbom/formancy-v${VERSION}-sbom.cdx.json" \
             --project-name formancy \
-            --project-version "${GITHUB_REF_NAME#v}" \
+            --project-version "${VERSION}" \
             .
+
+      - name: Say what the SBOM is
+        id: digests
+        run: |
+          {
+            echo 'digests<<END_OF_DIGESTS'
+            node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom"
+            echo END_OF_DIGESTS
+          } >> "${GITHUB_OUTPUT}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/formancy-sbom
+          if-no-files-found: error
+          retention-days: 7
+
+  # On a pull request, what the release does up to the first thing that cannot be taken back.
+  rehearsal:
+    if: github.event_name == 'pull_request'
+    needs: [pack, sbom]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/formancy-tarballs
+      - name: The tarballs are what the job that made them says they are
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs" --check
+        env:
+          DIGESTS: ${{ needs.pack.outputs.digests }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/formancy-sbom
+      - name: The sbom are what the job that made them says they are
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom" --check
+        env:
+          DIGESTS: ${{ needs.sbom.outputs.digests }}
 
       # Every package this release publishes, at its version, each given every
       # dependency its manifest declares, read from the SBOM's dependency graph
       # -- and the CEL evaluator by name, because it decides whether a
       # submission is valid and an SBOM without it would be worse than none.
+      # Asked here and not where the SBOM is made, where what made it could
+      # answer; and before publishing, so that a wrong SBOM stops the release
+      # while its version can still be cut again.
       - name: The SBOM names what this release publishes and what each package depends on
-        run: node scripts/sbom.mjs "formancy-${GITHUB_REF_NAME}-sbom.cdx.json" "${GITHUB_REF_NAME#v}"
+        run: node scripts/sbom.mjs "${RUNNER_TEMP}/formancy-sbom/formancy-v${VERSION}-sbom.cdx.json" "${VERSION}"
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+
+      - name: What the release would say
+        run: node scripts/release-notes.mjs "${VERSION}" RELEASE_NOTES.md && head -c 600 RELEASE_NOTES.md
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+
+      - name: What would be published
+        run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs" --dry-run
+
+  release:
+    if: github.event_name == 'push'
+    needs: [token, gates, pack, sbom]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # NPM_TOKEN is a secret of the `npm` environment, not of the repository: a
+    # repository secret is handed to any workflow on any branch a collaborator
+    # pushes, and an environment's only to a job that names it, past a
+    # deployment policy that admits `v*` tags alone (0176, REPO-METADATA.md).
+    # apps/docs/src/npm-token-environment.test.ts fails when a job reads the
+    # token without naming the environment.
+    #
+    # npm trusts this file and this environment by name: every package's
+    # trusted publisher is a run of release.yml in `npm`, which pnpm tries
+    # before the token (0230). Renaming either makes a release a stranger to
+    # npm; the same test fails when the publishing job leaves either.
+    environment: npm
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # OIDC, for npm provenance and keyless signing
+      packages: write # push the server image to GHCR
+      attestations: write # GitHub's build provenance for the image (0209)
+    steps:
+      # The image is built from the checkout, and the scripts below are read from it. No
+      # credentials are left on disk: this job's token can write the repository, and
+      # nothing here asks git to authenticate. The GitHub release and the registry login
+      # are made by actions that take the token as an input. workflow-actions.test holds it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # setup-node 7 no longer exports a placeholder NODE_AUTH_TOKEN with the .npmrc it
+      # writes, so a step that does not name the token runs with it unset, where 4 ran
+      # with the placeholder. pnpm 12.4.2 and npm 11.21.3, the npm of Node 26.15.1, install
+      # from the registry with it unset, tried with that .npmrc on 2026-12-22 in the image's
+      # Node and not on a runner; each step that uses the token sets it from the secret.
+      #
+      # Its cache is off: since v6 it caches by itself when `packageManager` names npm,
+      # and the job that publishes restores nothing another run wrote.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/formancy-tarballs
+      - name: The tarballs are what the job that made them says they are
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs" --check
+        env:
+          DIGESTS: ${{ needs.pack.outputs.digests }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/formancy-sbom
+      - name: The sbom are what the job that made them says they are
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom" --check
+        env:
+          DIGESTS: ${{ needs.sbom.outputs.digests }}
+
+      # Every package this release publishes, at its version, each given every
+      # dependency its manifest declares, read from the SBOM's dependency graph
+      # -- and the CEL evaluator by name, because it decides whether a
+      # submission is valid and an SBOM without it would be worse than none.
+      # Asked here and not where the SBOM is made, where what made it could
+      # answer; and before publishing, so that a wrong SBOM stops the release
+      # while its version can still be cut again.
+      - name: The SBOM names what this release publishes and what each package depends on
+        run: node scripts/sbom.mjs "${RUNNER_TEMP}/formancy-sbom/formancy-v${VERSION}-sbom.cdx.json" "${VERSION}"
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+
+      # The body is this version's section, not the whole changelog. GitHub refuses a
+      # release body over 125,000 characters, and it would refuse it at the end -- after
+      # the packages are on npm and the signed image is in the registry, neither of which
+      # can be taken back. So it is written before anything is published. The extractor throws when the version has no section, so an
+      # empty body fails loudly rather than quietly.
+      - name: The release body is this version's entry
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" RELEASE_NOTES.md
 
       - name: Publish to npm with provenance
-        run: pnpm publish -r --access public --provenance --no-git-checks
+        run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+
+      # Beside the release's other files, where it is signed and attached from.
+      - run: cp "${RUNNER_TEMP}/formancy-sbom/formancy-${GITHUB_REF_NAME}-sbom.cdx.json" .
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
@@ -265,14 +467,6 @@ jobs:
             echo "digest: ${{ steps.image.outputs.digest }}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-
-      # The body is this version's section, not the whole changelog. GitHub refuses a
-      # release body over 125,000 characters, and it refuses it HERE -- after the
-      # packages are on npm and the signed image is in the registry, neither of which
-      # can be taken back. The extractor throws when the version has no section, so an
-      # empty body fails loudly rather than quietly.
-      - name: The release body is this version's entry
-        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" RELEASE_NOTES.md
 
       - name: Create the GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
