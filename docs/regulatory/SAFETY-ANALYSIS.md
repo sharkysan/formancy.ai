@@ -3168,7 +3168,7 @@ stop the server at startup (`model-settings.test.ts`). OpenAI and xAI are asked 
 request only to its own server, never to a provider: the key is not in the page
 (`apps/admin`'s `server-model.test.tsx`, *sends a turn to this server alone*). The admin says
 which provider and model a request goes to, above the prompt pane, the scenario pane and the
-Translations tab, before anybody asks (*is drawn when the server has one, and says where a
+translations, before anybody asks (*is drawn when the server has one, and says where a
 request goes*; for drafting, `examples.test.tsx`, *asks the server's model for the scenarios
 kind*, which also holds that every request the page makes goes to its own server). The sample a
 deployment keeps for a form's examples (0166) goes with every drafting request; it is meant to

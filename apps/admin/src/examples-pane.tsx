@@ -33,7 +33,7 @@ export interface KeptExamples {
   readonly problem: string | undefined
 }
 
-/** Held by the form's workspace, so leaving the build tab and coming back keeps them. */
+/** Held by the form's workspace, so leaving Build and coming back keeps them. */
 export function useKeptExamples(path: string, published: boolean): KeptExamples {
   const [examples, setExamples] = useState<FormExamples | undefined>(undefined)
   const [problem, setProblem] = useState<string | undefined>(undefined)
@@ -102,7 +102,7 @@ function asSentence(error: unknown): string {
 /**
  * The scenario pane over the kept examples, in server mode — what the publish runs — with
  * drafting through the server's model when it has one (0162, 0165). Its drafting run is the
- * part's own, as the prompt pane's is in the admin: leaving the build tab ends it.
+ * part's own, as the prompt pane's is in the admin: leaving Build ends it.
  */
 export function ExamplesPart({
   session,

@@ -67,7 +67,7 @@ async function open(): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup()
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /Contact us/ }, { timeout: 5000 }))
-  await screen.findByRole('button', { name: 'build' })
+  await screen.findByRole('button', { name: 'Build' })
   return user
 }
 
@@ -131,7 +131,7 @@ describe('the Translations tab', () => {
       { text: JSON.stringify({ locale: 'de', defaultLocale: 'en', messages: [{ id: 'email', source: 'Email', target: 'E-Mail' }] }) },
     )
     const user = await open()
-    await user.click(screen.getByRole('button', { name: 'translations' }))
+    await user.click(screen.getByRole('button', { name: 'Languages' }))
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Language' }), 'de')
     await user.click(await screen.findByRole('button', { name: /Ask a model for the 1 missing message/ }))
 

@@ -19,9 +19,9 @@ import type { PublishResult, ServerModel } from './api.js'
  * on the right. Inventing a different arrangement would make somebody learn a
  * layout they already know.
  *
- * The session owns the document while this tab is open and the JSON text is
- * derived from it, so the two tabs cannot disagree: switching to the raw
- * editor shows exactly what the builder produced, and switching back re-opens
+ * The session owns the document while this view is open and the JSON text is
+ * derived from it, so the two views cannot disagree: switching to JSON
+ * shows exactly what the builder produced, and switching back re-opens
  * the session from whatever the editor left.
  */
 export function BuildPane({
@@ -83,7 +83,7 @@ export function BuildPane({
       <div className="wb-pane wb-notice">
         <h2>This form cannot be opened in the builder</h2>
         <p className="wb-problem">{openError}</p>
-        <p className="wb-hint">Fix it in the editor tab, then come back.</p>
+        <p className="wb-hint">Fix it under JSON, then come back.</p>
       </div>
     )
   }
@@ -137,7 +137,7 @@ function BuilderWorkspace({
    */
   const [editor, setEditor] = useState<'structure' | 'arrangement'>('structure')
 
-  // The JSON text follows the document, so the editor tab and the publish
+  // The JSON text follows the document, so the JSON view and the publish
   // button always see what the builder actually built.
   useEffect(() => {
     onChange(JSON.stringify(view.document, null, 2))
@@ -228,7 +228,7 @@ function BuilderWorkspace({
         >
           {/* Only when the server has a model: the pane renders nothing without an `ask`,
               and an ask that can only fail would draw a button that cannot work. The
-              pane's run is its own, so leaving the build tab stops it (0157). */}
+              pane's run is its own, so leaving Build stops it (0157). */}
           {model === undefined ? null : (
             <>
               <ModelNote model={model} sends="your instruction and this whole form" />

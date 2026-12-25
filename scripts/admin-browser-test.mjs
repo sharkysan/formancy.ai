@@ -74,7 +74,7 @@ export async function checkAdmin(browser, check) {
       await page.locator('.wb-published[data-published="true"]').waitFor()
     })
     await step('draws the JSON editor, with its colours, which its worker and its styles bring', async () => {
-      await page.getByRole('button', { name: 'editor', exact: true }).click()
+      await page.getByRole('button', { name: 'JSON', exact: true }).click()
       await page.locator('.monaco-editor .view-line').first().waitFor()
       // The editor draws its text at once and colours it when its language has loaded.
       await page.waitForFunction(
@@ -105,7 +105,7 @@ export async function checkAdmin(browser, check) {
       await page.locator('.wb-nav li button', { hasText: 'Long' }).click()
 
       const tall = []
-      for (const tab of ['build', 'editor', 'fill in']) {
+      for (const tab of ['Build', 'JSON', 'Try it']) {
         await page.getByRole('button', { name: tab, exact: true }).click()
         await page.locator('.wb-sheet [data-formancy-part="field"]').first().waitFor()
         const [content, room] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight])
@@ -116,7 +116,7 @@ export async function checkAdmin(browser, check) {
     await step('draws a long tree above its button, and a field’s choices inside their pane', async () => {
       // The tree gave way to the pane's height and its rows did not, so they were drawn over the button and
       // the keys. And the words beside a tick set the width of a column the boxes to type in stand next to.
-      await page.getByRole('button', { name: 'build', exact: true }).click()
+      await page.getByRole('button', { name: 'Build', exact: true }).click()
       await page.getByRole('treeitem', { name: 'Choices', exact: true }).click()
       await page.locator('[data-formancy-part="option-row"]').first().waitFor()
       const { rows, last, add, content, pane } = await page.evaluate(() => {
@@ -136,7 +136,7 @@ export async function checkAdmin(browser, check) {
       return content > pane ? `the properties are ${String(content)} px wide in a pane of ${String(pane)}` : null
     })
     await step('takes a response, and lists it', async () => {
-      await page.getByRole('button', { name: 'fill in', exact: true }).click()
+      await page.getByRole('button', { name: 'Try it', exact: true }).click()
       await page
         .getByLabel(/^Email/)
         .first()
@@ -147,7 +147,7 @@ export async function checkAdmin(browser, check) {
         .first()
         .click()
       if ((await kept).status() !== 201) return `the server answered ${String((await kept).status())}`
-      await page.getByRole('button', { name: 'submissions', exact: true }).click()
+      await page.getByRole('button', { name: 'Responses', exact: true }).click()
       await page.getByText('ada@example.com').first().waitFor()
     })
     await step('saves the answers as CSV', async () => {
