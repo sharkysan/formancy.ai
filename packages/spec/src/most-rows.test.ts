@@ -8,7 +8,7 @@ test('the rows a list holds that says nothing of them are the most one can say',
   const kinds: Kind[] = []
   const visit = (node: unknown): void => {
     if (typeof node !== 'object' || node === null) return
-    if ((node as Kind).if?.properties?.type?.const === 'repeater') kinds.push(node as Kind)
+    if ((node as Kind).if?.properties?.type?.const === 'repeater') kinds.push(node)
     Object.values(node).forEach(visit)
   }
   visit(schema)
