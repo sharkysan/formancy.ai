@@ -10,6 +10,17 @@ later.
 
 ## Unreleased
 
+- **Fixed: what a `check` finds wrong keeps a form from being sent, and the server asks it.** A rule of the kind `check` names a
+  validator of yours, "is this customer known". What it answered was shown beside the field and decided nothing: the form was
+  sent all the same, `submit()` said `ok`, and **the server never asked**, so it stored what your check refuses, or what nobody
+  could check. A check of a list's column was not asked at all. In every release since `0.3.0`. **Look at what you have stored
+  for a field with a `check`: nothing vouched for it on the server.** Now the answer counts, on each side the rule names, for
+  every row, and for answers an engine is handed as for those somebody writes; one that nobody can answer is refused, as was
+  written ([0086](./docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md),
+  [`MIGRATIONS.md`](./MIGRATIONS.md)). A form without such a rule is not affected.
+- **Added: `checks` for `createApp`**, by which a server you compose is given them; it had no way to be. Each is waited for five
+  seconds, and one that fails is named in the log. And a publish says which checks the server does not have, since every response
+  with an answer there is refused now.
 - **Fixed: in Angular a small negative number is stored as it was typed.** Typed a key at a time into a number field with no
   `grouping` and no `decimals`, `-0.5` was stored as `0.5`, with nothing said: the box was written with the answer so far
   before the next key, and minus nought is written "0". `1e5` became 5 in the same way. In every release so far, in the

@@ -510,6 +510,24 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A check decides whether a form is sent (after 0.17.0)
+
+A rule of the kind `check` names a validator the deployment answers. Through `0.17.0` its answer was shown and decided nothing, and
+the server never asked it. From the release after, it does what
+[0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md) says. Published forms are not converted: the same document is
+enforced from now on.
+
+- **A server answers the checks its forms name, or refuses.** A check is the server's to ask unless the rule says
+  `"runsOn": "client"`. Hand them to `createApp` as `checks`, by name, which it had no way to take until now. Without one, every response with an answer in that field is
+  refused with `check_unavailable`, and a publish says so among its warnings. The published image has none to give, so on it such a
+  form takes no answer there: compose the server from the packages, or take the rule out in a new version.
+- **A client that is to ask as well** (`"runsOn": "both"`, or `"client"`) hands them to `createFormEngine`. Without one, the field
+  is refused there. `submit()` still does not wait for an answer that is out: `await engine.settle()` first where it matters. The
+  server waits.
+- **An engine built over answers asks about them at once**, a resumed draft's too: expect a request for each field with a check. One
+  that is opened read-only asks nobody, and neither does a new form about what it starts with.
+- **What was stored before was not checked by the server.** To find what your check would refuse, ask it about the stored answers.
+
 ## The room is light, and the workbench's colours are the room's (0.17.0)
 
 `@formancy/themes/room.css` keeps every name and changes every value, `color-scheme` from `dark` to `light` among

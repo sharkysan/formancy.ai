@@ -8,7 +8,10 @@
   *'discards an answer that arrives for a value nobody holds any more'* is the one that
   matters, observed failing before the generation token existed. The server's half by
   *'the side the server replays as'* in `packages/server-core/src/use-cases.test.ts`, which
-  failed **both ways round** before this change and is the defect described below.
+  failed **both ways round** before this change and is the defect described below. Since
+  2026-12-25 by *'a check, asked on the server'* in `packages/server-core/src/submitting.test.ts` and by
+  *'what a check says'*, *'the answers an engine is handed'* and *'a check of a column of a list'* in
+  `checks.test.ts`: see *What the code did until then*.
 
 ## Context
 
@@ -94,6 +97,23 @@ is expensive, and nothing here warns about that yet.
 
 **Emptiness is not asked about.** An empty answer is `required`'s question, and asking a
 deployment whether nothing is taken is asking it nothing.
+
+## What the code did until 2026-12-25
+
+None of what is decided above about the verdict. Through `0.17.0` a check was asked and its answer drawn beside the field, and:
+
+- **it held nothing up.** `submit()` was `ok` with the answer refused, in the browser and on the server, and so was Next;
+- **the server never asked.** A check was asked where an answer is written, and the replay is handed the answers and writes none;
+- **a deployment could not have answered**: `createApp` took no `checks`, so only a host of the use case itself could hand one over;
+- **a check of a list's column was asked nowhere**, since `items[].code` was looked up as `items[0].code`.
+
+So a check that nobody supplies, or that fails, which this record has fail closed, stored the answer like any other. The case named
+above as the server's half held it for a `validate` rule, whose expression the replay does evaluate, and nobody had asked whether a
+`check` was one. Found by asking what the responses of a form would come to under another version of it.
+
+What an engine is *handed* is asked about now, a draft's answers and the replay's every one, and what a new form starts with is not,
+since nobody has answered it. An example (0110) takes each check as passed: it says what the form does, and not what a deployment
+answers. And a publish says so where the server has no check of a name the form has it ask for ([0097](0097-a-publish-may-warn.md)).
 
 ## Alternatives considered
 

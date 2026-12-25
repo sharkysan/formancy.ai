@@ -45,6 +45,20 @@ control produces one, because every control computes its next list with core's `
 Verified by `packages/core/src/exclusive.test.ts`, each renderer's `exclusive.test` and
 Material's case in `controls.test.ts`.
 
+*And what a check of the deployment's refused, which through `0.17.0` it stored.* A `check` rule names a validator that only the
+deployment can answer: whether a customer is known, a number is assigned. Its answer was drawn beside the field and decided nothing.
+`submit()` took the form with it, in the browser and on the server; the server never asked, since a check was asked where an answer is
+written and the replay is handed its answers; and a check of a list's column was asked nowhere. One that failed or that nobody
+supplied, which [0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md) has fail closed, stored the answer like any
+other. From `0.3.0`, which brought checks. The case that was named as holding the server's half held it for an expression alone. Now
+a check's answer is one of the field's errors wherever the engine asks whether a form is right, it is asked about every answer an
+engine is handed, and for each row, and a publish names the checks this server does not have. Verified by
+`packages/core/src/checks.test.ts`, ten of whose cases failed against the engine before, and by *a check, asked on the server* in
+`packages/server-core/src/submitting.test.ts`, which sends an answer the check refuses, one it cannot be asked about, and asserts that
+nothing is stored. *Residual:* a browser does not wait for an answer that is still out unless the host awaits `settle()`, so a form can
+be sent before it comes; the server waits, and has the last word where the rule has it ask. A rule that says `"runsOn": "client"` is
+checked nowhere else. What was stored before is not looked at again.
+
 *And what it is told about a repeater, which until 2026-10-18 it did not check.*
 The engine validated fields, and a repeater is not one: its `maxItems`, `required`
 on it, and a `required` or `validate` rule whose target was the repeater were

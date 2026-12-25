@@ -306,3 +306,80 @@ describe('a suggestion is stored only as the response sent it (0249)', () => {
     expect((await deps.storage.listSubmissions())[0]?.data).toEqual({})
   })
 })
+
+/**
+ * What the deployment answers about an answer, on the server, where its word is the last (0086).
+ *
+ * The test that was to hold this held it for an expression alone, `kind: "validate"`. A check was asked where an answer is
+ * written, the replay is handed the answers and writes none, so for as long as there were checks the server asked nobody, and
+ * stored what the browser had been told was wrong.
+ */
+describe('a check, asked on the server', () => {
+  const checked = (runsOn?: 'server' | 'both' | 'client'): FormSchema => ({
+    ...schema,
+    specVersion: '3',
+    logic: { rules: [{ target: 'email', kind: 'check', check: 'not-taken', code: 'taken', ...(runsOn === undefined ? {} : { runsOn }) }] },
+  })
+  const submitting = async (document: FormSchema, checks: ServerDeps['checks'], data: unknown = { email: 'a@b.ch' }) => {
+    deps = { ...deps, ...(checks === undefined ? {} : { checks }) }
+    const hash = await openForm('contact-us', document)
+    return send(hash, await handedOut(), data)
+  }
+  const stored = async (): Promise<number> => (await deps.storage.listSubmissions()).length
+
+  test.each([
+    ['the server alone, which is what a rule says that says nothing', undefined],
+    ['both', 'both' as const],
+  ])('refuses what it finds wrong and stores nothing, for %s', async (_side, runsOn) => {
+    const asked: unknown[] = []
+    const outcome = await submitting(checked(runsOn), {
+      'not-taken': ({ path, value }) => {
+        asked.push([path, value])
+        return Promise.resolve('taken')
+      },
+    })
+
+    expect(asked).toEqual([['email', 'a@b.ch']])
+    expect(outcome).toEqual({ ok: false, kind: 'invalid', errors: { email: ['taken'] } })
+    expect(await stored()).toBe(0)
+  })
+
+  test('takes what it finds nothing wrong with', async () => {
+    expect((await submitting(checked(), { 'not-taken': () => Promise.resolve(undefined) })).ok).toBe(true)
+    expect(await stored()).toBe(1)
+  })
+
+  test.each([
+    ['is not supplied', {}],
+    ['fails', { 'not-taken': () => Promise.reject(new Error('the directory is down')) }],
+  ])('refuses the response where the check %s, rather than storing what nobody vouched for', async (_how, checks) => {
+    expect(await submitting(checked(), checks)).toEqual({ ok: false, kind: 'invalid', errors: { email: ['check_unavailable'] } })
+    expect(await stored()).toBe(0)
+  })
+
+  // Every response with an answer there is refused, and whoever publishes the form is the one person who can still change that.
+  test('is said at a publish where this server does not have it, and not where it has', async () => {
+    const warningsWith = async (document: FormSchema, checks?: ServerDeps['checks']): Promise<readonly string[]> => {
+      deps = { ...deps, storage: createMemoryStorage(), ...(checks === undefined ? {} : { checks }) }
+      const published = await publishForm(deps, { path: 'contact-us', schema: document })
+      return published.ok ? published.warnings : ['refused']
+    }
+
+    expect(await warningsWith(checked())).toEqual([expect.stringMatching(/"not-taken".*"email".*refused/)])
+    expect(await warningsWith(checked('client'))).toEqual([])
+    expect(await warningsWith(checked(), { 'not-taken': () => undefined })).toEqual([])
+    // What every object answers to is no check of anybody's (0185).
+    expect(await warningsWith({ ...checked(), logic: { rules: [{ target: 'email', kind: 'check', check: 'toString', code: 'x' }] } }, {})).toHaveLength(1)
+  })
+
+  test('is not asked about what the browser alone is to check', async () => {
+    let asked = 0
+    const outcome = await submitting(checked('client'), {
+      'not-taken': () => {
+        asked += 1
+        return 'taken'
+      },
+    })
+    expect([outcome.ok, asked]).toEqual([true, 0])
+  })
+})

@@ -878,11 +878,8 @@ describe('where a rule runs when it does not say', () => {
 
   /** And the one applied to a check, read off the list of checks this side runs. */
   const checkFallback = (): string => {
-    const source = engineSource()
-    const at = source.indexOf('const activeChecks')
-    expect(at, 'activeChecks has been renamed; this guard is reading nothing').toBeGreaterThan(0)
-    const found = /rule\.runsOn \?\? '(\w+)'/.exec(source.slice(at))
-    expect(found).not.toBeNull()
+    const found = /checkRules\.filter\(\(\{ runsOn = '(\w+)' \}\)/.exec(engineSource())
+    expect(found, 'the filter of the checks has moved; this guard is reading nothing').not.toBeNull()
     return found?.[1] ?? ''
   }
 

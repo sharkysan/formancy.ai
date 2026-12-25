@@ -255,3 +255,218 @@ describe('a check', () => {
     expect(errorsOn(plain, 'email')).toEqual([])
   })
 })
+
+/**
+ * What the answer is for. A check was shown beside its field and decided nothing: a form was sent with the answer refused, on
+ * the server as in the browser, for as long as there were checks.
+ */
+describe('what a check says', () => {
+  const answering = (checks: NonNullable<Parameters<typeof createFormEngine>[0]['checks']>, document: Partial<FormSchema> = {}, more: object = {}) =>
+    createFormEngine({
+      schema: { ...schema, ...document },
+      capabilities: { now: () => 0, today: () => '2026-12-25', random: () => 0.5 },
+      checks,
+      ...more,
+    })
+  const taken = { 'email-not-taken': () => 'taken' }
+
+  test('decides whether the form may be sent, with the code it gave', async () => {
+    const engine = answering(taken)
+    engine.setValue(['email'], 'a@b.ch')
+    await engine.settle()
+
+    expect(engine.submit()).toEqual({ ok: false, errors: { email: ['taken'] } })
+    // Where a refused submit brings somebody, and what the summary lists.
+    expect(engine.firstInvalid()).toBe('email')
+    expect(engine.visibleErrors()).toEqual([{ path: 'email', codes: ['taken'] }])
+    // Once, though it is the form's error and the field's.
+    expect(errorsOn(engine, 'email')).toEqual(['taken'])
+  })
+
+  test('and no longer, once another answer is there that it takes', async () => {
+    const engine = answering({ 'email-not-taken': ({ value }) => (value === 'a@b.ch' ? 'taken' : undefined) })
+    engine.setValue(['email'], 'a@b.ch')
+    await engine.settle()
+    expect(engine.submit().ok).toBe(false)
+
+    engine.setValue(['email'], 'c@d.ch')
+    await engine.settle()
+    expect(engine.submit()).toEqual({ ok: true, errors: {} })
+    expect(engine.firstInvalid()).toBeNull()
+    expect(engine.visibleErrors()).toEqual([])
+  })
+
+  test('decides on one that nobody can answer, and refuses it', async () => {
+    // Taken for right, a deployment that forgot to supply a check, or whose directory is down, stores what it is there to
+    // keep out, and nothing says so afterwards.
+    for (const checks of [{}, { 'email-not-taken': () => Promise.reject(new Error('down')) }]) {
+      const engine = answering(checks)
+      engine.setValue(['email'], 'a@b.ch')
+      await engine.settle()
+      expect(engine.submit()).toEqual({ ok: false, errors: { email: ['check_unavailable'] } })
+    }
+  })
+
+  test('does not bring up the summary of a form nobody has sent', async () => {
+    // It takes the focus when it appears, and the answer comes while somebody is in the next field.
+    const engine = answering(taken)
+    engine.setValue(['email'], 'a@b.ch')
+    engine.touch(['email'])
+    await engine.settle()
+
+    expect(errorsOn(engine, 'email')).toEqual(['taken'])
+    expect(engine.visibleErrors()).toEqual([])
+  })
+
+  test('keeps somebody on the page it is about', async () => {
+    const engine = answering(taken, {
+      model: {
+        fields: [
+          { key: 'one', type: 'page', fields: [{ key: 'email', type: 'text', label: 'Email' }] },
+          { key: 'two', type: 'page', fields: [{ key: 'name', type: 'text', label: 'Name' }] },
+        ],
+      },
+    })
+    engine.setValue(['email'], 'a@b.ch')
+    await engine.settle()
+
+    expect(await engine.wizard()?.next()).toBe(false)
+    expect(engine.wizard()?.page()).toBe(0)
+  })
+
+  test('is nothing where the question is not asked', async () => {
+    const engine = answering(taken, {
+      model: {
+        fields: [
+          { key: 'reach', type: 'checkbox', label: 'Reach me' },
+          { key: 'email', type: 'text', label: 'Email', clearOnHide: false },
+        ],
+      },
+      logic: { rules: [...schema.logic!.rules, { target: 'email', kind: 'visible', cel: 'reach == true' }] },
+    })
+    engine.setValue(['reach'], true)
+    engine.setValue(['email'], 'a@b.ch')
+    await engine.settle()
+    expect(engine.submit().ok).toBe(false)
+
+    engine.setValue(['reach'], false)
+    expect(engine.submit().ok).toBe(true)
+  })
+})
+
+describe('the answers an engine is handed', () => {
+  const asking = (given: { initialValue?: unknown; readOnly?: boolean; mode?: 'client' | 'server' }, document: Partial<FormSchema> = {}) => {
+    const asked: Array<[string, unknown]> = []
+    const engine = createFormEngine({
+      schema: { ...schema, ...document },
+      capabilities: { now: () => 0, today: () => '2026-12-25', random: () => 0.5 },
+      checks: {
+        'email-not-taken': ({ path, value }) => {
+          asked.push([path, value])
+          return Promise.resolve('taken')
+        },
+      },
+      ...given,
+    })
+    return { engine, asked }
+  }
+
+  // The server hands the engine what was sent and writes nothing into it, and a check was asked where an answer was written.
+  // So it was asked of nobody on the server, the one place its word is meant to be the last.
+  test.each(['server', 'client'] as const)('are asked about, on the %s, though nobody writes them', async (mode) => {
+    const { engine, asked } = asking({ initialValue: { email: 'a@b.ch' }, mode })
+    await engine.settle()
+
+    expect(asked).toEqual([['email', 'a@b.ch']])
+    expect(engine.submit()).toEqual({ ok: false, errors: { email: ['taken'] } })
+  })
+
+  test('are not where the form is only looked at', async () => {
+    const { engine, asked } = asking({ initialValue: { email: 'a@b.ch' }, readOnly: true })
+    await engine.settle()
+    expect(asked).toEqual([])
+  })
+
+  test('and what a new form starts with is no answer yet', async () => {
+    const { engine, asked } = asking({}, { specVersion: '5', model: { fields: [{ key: 'email', type: 'text', label: 'Email', default: 'a@b.ch' }] } })
+    await engine.settle()
+    expect(asked).toEqual([])
+  })
+})
+
+describe('a check of a column of a list', () => {
+  const list = (target: string): FormSchema => ({
+    ...schema,
+    model: { fields: [{ key: 'people', type: 'repeater', label: 'People', fields: [{ key: 'email', type: 'text', label: 'Email' }] }] },
+    logic: { rules: [{ target, kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] },
+  })
+  const engineOver = (document: FormSchema, asked: string[], initialValue?: unknown) =>
+    createFormEngine({
+      schema: document,
+      checks: {
+        known: ({ path, value }) => {
+          asked.push(path)
+          return Promise.resolve(value === 'nobody' || (Array.isArray(value) && value.length > 2) ? 'unknown' : undefined)
+        },
+      },
+      ...(initialValue === undefined ? {} : { initialValue }),
+    })
+
+  test('is asked for each row, and says it of that row', async () => {
+    // By the rule's own target, `people[].email`, no row was ever found: a list was never checked at all.
+    const asked: string[] = []
+    const engine = engineOver(list('people[].email'), asked)
+    engine.setValue(['people'], [{ email: 'ada' }, { email: 'nobody' }])
+    await engine.settle()
+
+    expect(asked).toEqual(['people[0].email', 'people[1].email'])
+    expect(engine.submit()).toEqual({ ok: false, errors: { 'people[1].email': ['unknown'] } })
+  })
+
+  test('goes with its row, whichever place the row comes to stand in, and is gone when the row is', async () => {
+    const engine = engineOver(list('people[].email'), [], { people: [{ email: 'ada' }, { email: 'nobody' }] })
+    await engine.settle()
+    expect(engine.submit().errors).toEqual({ 'people[1].email': ['unknown'] })
+
+    engine.moveRow(['people'], 1, 0)
+    await engine.settle()
+    expect(engine.submit().errors).toEqual({ 'people[0].email': ['unknown'] })
+
+    engine.removeRow(['people'], 0)
+    await engine.settle()
+    expect(engine.submit()).toEqual({ ok: true, errors: {} })
+    // And another row in the place of the last one is not refused for what stood there.
+    engine.addRow(['people'])
+    await engine.settle()
+    expect(engine.submit().ok).toBe(true)
+  })
+
+  test('is asked about an answer that is only half there, since it is stored as it is', async () => {
+    // By what `required` takes for unanswered, a matrix with one row of two answered would go to the server unvouched for.
+    const asked: unknown[] = []
+    const rows = [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+    ]
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        specVersion: '4',
+        model: { fields: [{ key: 'grid', type: 'matrix', label: 'Grid', rows, options: rows }] },
+        logic: { rules: [{ target: 'grid', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] },
+      },
+      checks: { known: ({ value }) => void asked.push(value) },
+      initialValue: { grid: { a: 'b' } },
+    })
+    await engine.settle()
+    expect(asked).toEqual([{ a: 'b' }])
+  })
+
+  test('of the list itself is asked about the list', async () => {
+    const asked: string[] = []
+    const engine = engineOver(list('people'), asked, { people: [{ email: 'a' }, { email: 'b' }, { email: 'c' }] })
+    await engine.settle()
+    expect(asked).toEqual(['people'])
+    expect(engine.submit().errors).toEqual({ people: ['unknown'] })
+  })
+})

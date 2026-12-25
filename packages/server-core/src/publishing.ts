@@ -153,7 +153,7 @@ export async function publishForm(
    * that every successful return carries the same answer, including the
    * idempotent one.
    */
-  const warnings = [...unknownReferences(schema), ...misshapenTemporalLiterals(schema)].map((found) => found.message)
+  const warnings = [...[...unknownReferences(schema), ...misshapenTemporalLiterals(schema)].map((found) => found.message), ...checksNobodyAnswers(schema, deps)]
 
   // Before the schema is persisted, because after it is there is no way to
   // time out a regular expression that has already started matching.
@@ -198,6 +198,22 @@ export async function publishForm(
   // and what is current now is a better answer than holding the request for the next.
   const current = await resolveForm(deps, input.path)
   return { ok: false, kind: 'version_changed', ...(current === undefined ? {} : { current }) }
+}
+
+/**
+ * The checks a document has this server ask that it does not have, one sentence for each field.
+ *
+ * Said and not refused, as a list nobody can resolve is only where the deployment has lists: a form may be published ahead of the
+ * deployment that will answer it. But each is refused as long as nobody does (0086), so the form takes no response with an answer there.
+ */
+function checksNobodyAnswers(schema: FormSchema, { checks }: ServerDeps): string[] {
+  return (schema.logic?.rules ?? []).flatMap(({ kind, check, target, runsOn }) =>
+    kind !== 'check' || check === undefined || runsOn === 'client' || (checks !== undefined && Object.hasOwn(checks, check))
+      ? []
+      : [
+          `This server has no check named "${check}", which the form has it ask about "${target}". Every response with an answer there is refused until it has one.`,
+        ],
+  )
 }
 
 /**

@@ -29,6 +29,7 @@ import { preparationFor, resolveTemplate, walkTemplate } from './prepared-form.j
 import type { CompiledRule } from './prepared-form.js'
 import { assertCapabilities } from './capability-check.js'
 import { readNullListAsNoRows } from './top-level-fields.js'
+import { createCheckRuns } from './check-runs.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
 
@@ -131,7 +132,6 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const allRules = schema.logic?.rules ?? []
   const checkRules = allRules.filter((rule) => rule.kind === 'check')
   const capabilitySource = options.capabilities
-  const checks = options.checks
 
   // Fixed for the engine's lifetime: a snapshot's identity is supposed to change
   // only when that field's state changes, and a locale that could move under it
@@ -393,131 +393,28 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
   // ------------------------------------------------------------------ checks
 
-  /**
-   * Validators the deployment answers, and the three ways this goes wrong.
-   *
-   * **A stale answer wins.** Somebody types an address, the check goes out, they
-   * correct it, and the first answer lands second and marks the corrected address
-   * taken. Every call carries a generation, and a verdict whose generation is not
-   * the current one is dropped. Debouncing narrows that window; only a token
-   * closes it.
-   *
-   * **Submit outruns the verdict.** `settle()` resolves when nothing is in
-   * flight, so a host can await it before submitting rather than sending a form
-   * whose verdict was not in.
-   *
-   * **The field says nothing while it waits.** `checking` is on the snapshot, so a
-   * control can say so rather than looking finished.
-   *
-   * A check that cannot be answered — no checker supplied, or one that throws —
-   * fails the field CLOSED, like every other thing here that cannot get an
-   * answer: an accepted bogus value is undetectable afterwards and a refusal is
-   * retryable.
-   */
-  const checkErrorsByWire = new Map<string, string[]>()
-  const checkingWires = new Set<string>()
-  const checkGeneration = new Map<string, number>()
-  let inFlight = 0
-  let idleWaiters: Array<() => void> = []
-
-  /** The check rules that apply on this side. */
-  const activeChecks = checkRules.filter((rule) => {
-    const runsOn = rule.runsOn ?? 'server'
-    return runsOn === 'both' || runsOn === mode
+  const checkRuns = createCheckRuns({
+    // A form that is only looked at asks nobody about it.
+    rules: readOnly ? [] : checkRules.filter(({ runsOn = 'server' }) => runsOn === 'both' || runsOn === mode),
+    checks: options.checks,
+    store,
+    invalidate,
   })
 
-  const checksByTarget = new Map<string, typeof activeChecks>()
-  for (const rule of activeChecks) {
-    const held = checksByTarget.get(rule.target) ?? []
-    held.push(rule)
-    checksByTarget.set(rule.target, held)
-  }
-
-  function settleWaiters(): void {
-    if (inFlight > 0) return
-    const waiting = idleWaiters
-    idleWaiters = []
-    for (const resolve of waiting) resolve()
-  }
-
-  function runChecksFor(wire: string): void {
-    const rules = checksByTarget.get(wire)
-    if (rules === undefined || rules.length === 0) return
-
-    const node = resolveNode(parsePath(wire))
-    if (!node) return
-    const value = store.get(node.path)
-
-    // Emptiness is `required`'s question, not a check's, and asking a deployment
-    // whether nothing is taken is asking it nothing.
-    const empty = value === undefined || value === null || value === ''
-    const generation = (checkGeneration.get(wire) ?? 0) + 1
-    checkGeneration.set(wire, generation)
-
-    if (empty) {
-      checkErrorsByWire.delete(wire)
-      checkingWires.delete(wire)
-      invalidate([wire])
-      return
-    }
-
-    checkingWires.add(wire)
-    checkErrorsByWire.delete(wire)
-    invalidate([wire])
-
-    // Counted before the first is asked, and this field's apart from the form's: one may answer at once, or an older one late.
-    let out = rules.length
-    inFlight += out
-    for (const rule of rules) {
-      const checker = checks !== undefined && Object.hasOwn(checks, rule.check ?? '') ? checks[rule.check ?? ''] : undefined
-      const settled = (codes: string[] | undefined): void => {
-        inFlight -= 1
-        out -= 1
-        // The generation is the whole mechanism: a verdict about a value nobody
-        // holds any more is not a verdict about this field.
-        if (checkGeneration.get(wire) === generation) {
-          if (codes !== undefined && codes.length > 0) {
-            checkErrorsByWire.set(wire, [...(checkErrorsByWire.get(wire) ?? []), ...codes])
-          }
-          if (out === 0) checkingWires.delete(wire)
-          invalidate([wire])
-        }
-        settleWaiters()
-      }
-
-      if (checker === undefined) {
-        // Named and absent from the deployment's own checks, `toString` among them (0185): the
-        // document asks for one this deployment has not supplied, and fails closed as `optionsSource` does.
-        settled(['check_unavailable' satisfies BuiltInErrorCode])
-        continue
-      }
-
-      // Called synchronously, not off a microtask: a debounced checker's timer starts when it is asked.
-      let answer: Promise<string | undefined> | string | undefined
-      try {
-        answer = checker({ check: rule.check ?? '', path: wire, value, data: store.root() })
-      } catch {
-        settled(['check_unavailable' satisfies BuiltInErrorCode])
-        continue
-      }
-      void Promise.resolve(answer)
-        .then((verdict) => {
-          settled(verdict === undefined ? undefined : [verdict])
-        })
-        .catch(() => {
-          settled(['check_unavailable' satisfies BuiltInErrorCode])
-        })
-    }
-  }
+  /** All that is wrong with a field: by the last validation, by the server, by the checks. One that is hidden is not asked, and no check speaks of it. */
+  const errorsOn = ({ path, wire }: FieldNode): readonly string[] => [
+    ...(errorsByWire.get(wire) ?? NO_ERRORS),
+    ...(serverErrorsByWire.get(wire) ?? NO_ERRORS),
+    ...(hiddenAt(path) ? NO_ERRORS : checkRuns.codes(wire)),
+  ]
 
   store.subscribe((written) => {
     const related = valueRelated(written)
     // A new value invalidates the server's old verdict about the old value.
     for (const wire of related) serverErrorsByWire.delete(wire)
     invalidate(related)
-    // And it invalidates every check about it, which is what the generation
-    // inside `runChecksFor` enforces for answers already in flight.
-    for (const wire of related) runChecksFor(wire)
+    // And it is asked about anew, whatever is still out about the one before.
+    checkRuns.ask(related)
     // Which pages are live can change with any answer, and the fields on a page
     // that has just been walked past have to stop being validated in the same
     // turn — not on the next one, when somebody has already pressed Submit.
@@ -553,10 +450,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       // required or otherwise — nor is anything inside a hidden group or a
       // hidden repeater. The server applies the same reading.
       if (hiddenAt(node.path)) {
-        if (errorsByWire.has(node.wire)) {
-          errorsByWire.delete(node.wire)
-          changedWires.push(node.wire)
-        }
+        if (errorsByWire.delete(node.wire)) changedWires.push(node.wire)
         continue
       }
 
@@ -581,7 +475,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         }
       }
 
-      if (codes.length > 0) report[node.wire] = codes
+      const said = [...codes, ...checkRuns.codes(node.wire)]
+      if (said.length > 0) report[node.wire] = said
 
       const previous = errorsByWire.get(node.wire) ?? []
       if (previous.length !== codes.length || previous.some((code, i) => code !== codes[i])) {
@@ -632,6 +527,13 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // Which pages are live, before anybody has typed: a form that opens on a page
   // the answers already walk past would open on an empty step.
   applySkips()
+  // Answers it was handed were written by nobody here, so nobody has been asked about them: the replay's every one, a draft's. What a
+  // new form starts with is no answer yet.
+  if (initialValue !== undefined)
+    checkRuns.ask(
+      activeNodes(true).map((node) => node.wire),
+      true,
+    )
 
   return {
     readOnly,
@@ -673,14 +575,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       const required = node.def.required === true || requiredWires.has(wire)
       const disabled = disabledAt(node.path)
       const touched = interaction.isTouched(node.path)
-      const errors = Object.freeze([
-        ...(errorsByWire.get(wire) ?? NO_ERRORS),
-        ...(serverErrorsByWire.get(wire) ?? NO_ERRORS),
-        ...(checkErrorsByWire.get(wire) ?? NO_ERRORS),
-      ])
+      const errors = Object.freeze(errorsOn(node))
       const ids = fieldIds(elementNamespace, node.path)
       const snapshot: FieldSnapshot = Object.freeze({
-        checking: checkingWires.has(wire),
+        checking: checkRuns.isOut(wire),
         value: store.get(node.path),
         type: node.def.type,
         label: resolveText(schema, node.def.label, locale),
@@ -706,7 +604,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           errors,
           def: node.def,
           readOnly: readOnly || withinTarget(computed, wire),
-          checking: checkingWires.has(wire),
+          checking: checkRuns.isOut(wire),
         }),
       })
       snapshotCache.set(wire, snapshot)
@@ -738,7 +636,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       const list: Array<{ path: string; codes: readonly string[] }> = []
       for (const node of activeNodes(true)) {
         if (!interaction.isTouched(node.path)) continue
-        const codes = [...(errorsByWire.get(node.wire) ?? NO_ERRORS), ...(serverErrorsByWire.get(node.wire) ?? NO_ERRORS)]
+        // Before a validation there is only the server's. A check's answer comes while somebody is in the next field, and a summary
+        // that appears takes the focus.
+        const codes = validatedOnce ? errorsOn(node) : (serverErrorsByWire.get(node.wire) ?? NO_ERRORS)
         if (codes.length > 0) list.push(Object.freeze({ path: node.wire, codes: Object.freeze(codes) }))
       }
       visibleErrorsCache = Object.freeze(list)
@@ -746,14 +646,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       return visibleErrorsCache
     },
 
-    settle() {
-      // Resolves immediately when nothing is in flight, so a host may await it
-      // unconditionally rather than asking whether this form has checks at all.
-      if (inFlight === 0) return Promise.resolve()
-      return new Promise<void>((resolve) => {
-        idleWaiters.push(resolve)
-      })
-    },
+    settle: checkRuns.settle,
     validate: runValidation,
 
     wizard() {
@@ -780,7 +673,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
 
     firstInvalid() {
       for (const node of activeNodes(true)) {
-        if (errorsByWire.has(node.wire) || serverErrorsByWire.has(node.wire)) return node.wire
+        if (errorsOn(node).length > 0) return node.wire
       }
       return null
     },
