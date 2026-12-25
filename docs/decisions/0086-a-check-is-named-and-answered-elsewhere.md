@@ -115,13 +115,17 @@ above as the server's half held it for a `validate` rule, whose expression the r
 `check` was one. Found by asking what the responses of a form would come to under another version of it.
 
 What an engine is *handed* is asked about now, a draft's answers and the replay's every one, and what a new form starts with is not,
-since nobody has answered it. Three things follow from its word counting, and a review of the first version of this found each missing:
+since nobody has answered it. What follows from its word counting, each of it found missing by a review of this change:
 
 - **It is asked once the rules are through.** Asked as an answer was written, it saw the form before a total was worked out again,
   and its verdict about that stood. A row sent without its id is written once more as the form opens, so whoever sent it could
   choose to have the check asked too early, and had an answer stored that the check refuses.
 - **What is wrong with a group is said at each of its fields.** A group has no control and no place for an error, and an answer that is
-  given in several boxes is wrong in all of them.
+  given in several boxes is wrong in all of them. So mending one takes back what was said at the others. Where every field of the group is
+  hidden there is no place left, and it is stored: the case of the hidden answer below.
+- **What nobody could tell is asked about again when the form is refused for it.** The answer has not changed, so nothing else would
+  ask, and "try again in a moment" was true of no moment.
+- **An asking belongs to a row and not to a place.** Two rows with the same answer that changed places kept each other's verdict.
 - **The server judges a response by its document before it asks, and asks about so many answers and no more.** What it asks is
   chosen by whoever sends the response, and one of 250 kB had 25,000 questions put to the deployment. The number, 500, is chosen
   and not measured; a response beyond it is refused whole rather than checked in part. The cost is a second replay of each response

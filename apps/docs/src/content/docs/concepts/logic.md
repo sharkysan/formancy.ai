@@ -333,7 +333,8 @@ whether an address exists is a question about all of it. What is wrong with a gr
 
 **It fails closed.** A check that fails, that nobody has handed over, or that the server has waited for five seconds, refuses the
 answer with `check_unavailable`: a wrong value that is stored cannot be told from a right one afterwards, and a refusal can be
-tried again. The server's log names a check that failed or is missing. A publish names the checks the
+tried again. In the browser it is asked about again when the form is refused for it, so whoever presses Submit once more a moment
+later is through if your function is back. The server's log names a check that failed or is missing. A publish names the checks the
 server does not have. The published image has none, so a form that needs one is served by a server
 [composed from the packages](/docs/start/self-hosting/).
 
@@ -343,7 +344,8 @@ refused with 413, and `checksPerResponse` on `createApp` sets another number.
 
 Every answer is asked about when it changes, once the rules have worked out what follows from it, and so are the answers an engine is
 handed, as a draft's. `data` is the form's whole value, with what hidden fields and pages walked past have kept. An
-empty answer is not asked about: that is `required`'s question. Nor does what is wrong with a hidden field's answer keep a form from
+empty answer is not asked about, nor a group in which nobody has answered anything: that is `required`'s question. A box that was
+ticked and unticked again is an answer. Nor does what is wrong with a hidden field's answer keep a form from
 being sent: one that `clearOnHide: false` keeps is stored as it is, as with every other rule. While an answer is out the field says so (`checking`, and `aria-busy` on its
 control), and **`submit()` does not wait for it**: `await engine.settle()` before it where the browser's word matters, and give a
 function that may hang a bound of its own there, since `settle()` waits as long as it does. The server

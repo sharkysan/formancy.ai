@@ -29,7 +29,8 @@ import { preparationFor, resolveTemplate, walkTemplate } from './prepared-form.j
 import type { CompiledRule } from './prepared-form.js'
 import { assertCapabilities } from './capability-check.js'
 import { readNullListAsNoRows } from './top-level-fields.js'
-import { createCheckRuns } from './check-runs.js'
+import { createCheckRuns, withGroups } from './check-runs.js'
+import { sameList } from './same-list.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
 
@@ -376,7 +377,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     rules: readOnly ? [] : checkRules.filter(({ runsOn = 'server' }) => runsOn === 'both' || runsOn === mode),
     checks: options.checks,
     store,
-    rowsOf: (list) => rows.count(repeaterByWire.get(list)!),
+    rowsOf: (list) => rows.of(repeaterByWire.get(list)!),
     nodes: () => activeNodes(true),
     invalidate,
   })
@@ -395,6 +396,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   function refused(): void {
     refusals += 1
     invalidate([''])
+    // For whoever presses the button again. A replay is judged once, and has nobody who would.
+    if (mode === 'client') checkRuns.askAgain()
   }
 
   /** All that is wrong with a field: by the last validation, by the server, by the checks. One that is hidden is not asked, and no check speaks of it. */
@@ -405,8 +408,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   ]
 
   store.subscribe((written) => {
-    const related = valueRelated(written)
-    // A new value invalidates the server's old verdict about the old value.
+    // A new value invalidates the server's old verdict about the old value, and about a group it is in that a check is about: what
+    // is wrong with the group is said at each of its fields.
+    const about = [...written].flatMap(withGroups).filter((wire) => written.has(wire) || checkRules.some(({ target }) => target === templateWire(wire)))
+    const related = valueRelated(new Set(about))
     for (const wire of related) serverErrorsByWire.delete(wire)
     invalidate(related)
     for (const wire of written) unasked?.add(wire)
@@ -471,7 +476,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       if (said.length > 0) report[node.wire] = said
 
       const previous = errorsByWire.get(node.wire) ?? []
-      if (previous.length !== codes.length || previous.some((code, i) => code !== codes[i])) {
+      if (!sameList(previous, codes)) {
         if (codes.length > 0) errorsByWire.set(node.wire, codes)
         else errorsByWire.delete(node.wire)
         changedWires.push(node.wire)
@@ -655,7 +660,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         changed.push(wire)
       }
       invalidate(changed)
-      if (changed.length > 0) refused()
+      if (Object.values(errors).flat().length > 0) refused()
     },
     refusals: () => refusals,
 

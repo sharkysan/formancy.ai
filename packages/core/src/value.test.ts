@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrayInsert, arrayMove, arrayRemove, getAt, setAt } from './value.js'
+import { getAt, setAt } from './value.js'
 
 const submission = {
   email: 'a@b.ch',
@@ -67,52 +67,5 @@ describe('setAt', () => {
 
   test('setting an identical value returns the same root, so no-ops cause no notifications', () => {
     expect(setAt(submission, ['address', 'city'], 'Zurich')).toBe(submission)
-  })
-})
-
-describe('array operations', () => {
-  test('arrayInsert places a row and shifts the rest, preserving row identities', () => {
-    const next = arrayInsert(submission, ['items'], 1, { name: 'inserted', qty: 9 }) as typeof submission
-
-    expect(next.items.map((i) => i.name)).toEqual(['first', 'inserted', 'second'])
-    expect(next.items[0]).toBe(submission.items[0])
-    expect(next.items[2]).toBe(submission.items[1])
-    expect(submission.items).toHaveLength(2)
-  })
-
-  test('arrayInsert at the length appends', () => {
-    const next = arrayInsert(submission, ['items'], 2, { name: 'last', qty: 3 }) as typeof submission
-    expect(next.items.map((i) => i.name)).toEqual(['first', 'second', 'last'])
-  })
-
-  test('arrayInsert into a missing path creates the array', () => {
-    const next = arrayInsert({}, ['rows'], 0, 'x')
-    expect(next).toEqual({ rows: ['x'] })
-  })
-
-  test('arrayRemove splices the row out rather than leaving a hole', () => {
-    const next = arrayRemove(submission, ['items'], 0) as typeof submission
-
-    expect(next.items.map((i) => i.name)).toEqual(['second'])
-    expect(next.items[0]).toBe(submission.items[1])
-  })
-
-  test('arrayMove reorders without cloning the rows themselves', () => {
-    const next = arrayMove(submission, ['items'], 0, 1) as typeof submission
-
-    expect(next.items.map((i) => i.name)).toEqual(['second', 'first'])
-    expect(next.items[0]).toBe(submission.items[1])
-    expect(next.items[1]).toBe(submission.items[0])
-  })
-
-  test.each([
-    ['insert past the end', () => arrayInsert(submission, ['items'], 3, {})],
-    ['insert at a negative index', () => arrayInsert(submission, ['items'], -1, {})],
-    ['remove out of range', () => arrayRemove(submission, ['items'], 2)],
-    ['move from out of range', () => arrayMove(submission, ['items'], 5, 0)],
-    ['move to out of range', () => arrayMove(submission, ['items'], 0, 5)],
-    ['remove on a non-array', () => arrayRemove(submission, ['email'], 0)],
-  ])('%s throws instead of corrupting silently', (_label, op) => {
-    expect(op).toThrow()
   })
 })

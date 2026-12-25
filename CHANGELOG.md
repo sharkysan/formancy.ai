@@ -17,20 +17,22 @@ later.
   for a field with a `check`: nothing vouched for it on the server.** Now the answer counts, on each side the rule names, for
   every row, and for answers an engine is handed as for those somebody writes; what it finds wrong with a group is said at each of
   its fields. It is asked once the rules are through, so it sees what they work out, and about what has changed: not about every
-  row again when one is added. One that nobody can answer is refused, as was written ([0086](./docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md),
+  row again when one is added. One that nobody can answer is refused, as was written, and asked about again when the form is
+  refused for it ([0086](./docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md),
   [`MIGRATIONS.md`](./MIGRATIONS.md)). A form without such a rule is not affected.
 - **Added: `checks` for `createApp`**, by which a server you compose is given them; it had no way to be. Each is waited for five
   seconds, and one that fails or is missing is named in the log. The server judges a response by the form first and asks about none
   the form refuses by itself, and it asks about `checksPerResponse` answers of one response at the most, 500 unless you say
   otherwise: a body of 250 kB can hold 25,000 rows, and anybody may send one. And a publish says which checks the server does not
   have, since every response with an answer there is refused now.
-- **Fixed: the error summary takes the focus when the form is refused, and at no other time.** It took it whenever its list
+- **Fixed: the error summary takes the focus when the form is refused, and not when its list changes.** It took it whenever its list
   became one that is not empty. On the second page of a form that was each field left with a mistake in it, so the focus went out of
   the next field while somebody typed there, and with a `check` it was each answer that came back. And it did not take it when a
   submit was refused a second time. A host that draws a summary of its own has `engine.refusals()` for it, which counts them.
-- **Removed from `@formancy/core`: `dirtyClosure` of what `buildGraph` returns, and `reset` of `createInteractionState`.** Neither the
-  engine nor anything else here called them, and every form loaded them. The room is what the checks needed under the 20 kB the
-  package allows itself.
+  Keep the summary in the page: one that is put there only while there are errors takes the focus as it comes, as it did.
+- **Removed from `@formancy/core`, since nothing called them and every form loaded them:** `arrayInsert`, `arrayRemove` and
+  `arrayMove`, `dirtyClosure` of what `buildGraph` returns, and `reset` of `createInteractionState`. A row is added, removed and
+  moved by the engine. The room is what the checks needed under the 20 kB the package allows itself.
 - **Fixed: in Angular a small negative number is stored as it was typed.** Typed a key at a time into a number field with no
   `grouping` and no `decimals`, `-0.5` was stored as `0.5`, with nothing said: the box was written with the answer so far
   before the next key, and minus nought is written "0". `1e5` became 5 in the same way. In every release so far, in the

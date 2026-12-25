@@ -1,3 +1,4 @@
+import { sameList } from './same-list.js'
 import { evaluate } from '@formancy/expressions'
 import type { Capabilities } from '@formancy/expressions'
 import type { CompiledRule } from './prepared-form.js'
@@ -50,7 +51,7 @@ export function createOfferedOptions(rules: readonly CompiledRule[]): OfferedOpt
       for (const target of new Set([...was.keys(), ...next.keys()])) {
         const before = was.get(target) ?? NONE
         const after = next.get(target) ?? NONE
-        const same = before.length === after.length && before.every((value, index) => value === after[index])
+        const same = sameList(before, after)
         if (!same) changed.push(target)
         // A list that says the same keeps its identity, so nothing comparing it sees a change.
         if (after.length > 0) current.set(target, same ? before : Object.freeze(after))

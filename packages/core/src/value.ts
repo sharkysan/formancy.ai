@@ -1,4 +1,3 @@
-import { formatPath } from './path.js'
 import type { Path } from './path.js'
 
 /**
@@ -66,54 +65,4 @@ function write(container: unknown, path: Path, depth: number, value: unknown): u
  */
 function own<T extends object>(copy: T, segment: string | number, value: unknown): T {
   return Object.defineProperty(copy, segment, { value, writable: true, enumerable: true, configurable: true })
-}
-
-/**
- * Repeating-group row operations. All three go through setAt, so they inherit
- * spine cloning and structural sharing; rows themselves are never cloned,
- * which is why renderers can key rows by identity across reorders.
- *
- * Out-of-range indices throw rather than silently producing sparse arrays: a
- * bad index here is always an engine or caller bug, and a sparse row array
- * would serialise nulls into the submission.
- */
-export function arrayInsert(root: unknown, path: Path, index: number, value: unknown): unknown {
-  const existing = getAt(root, path)
-  const rows = existing === undefined ? [] : asArray(existing, path)
-  assertInRange(index, rows.length + 1, 'insert')
-  const next = rows.slice()
-  next.splice(index, 0, value)
-  return setAt(root, path, next)
-}
-
-export function arrayRemove(root: unknown, path: Path, index: number): unknown {
-  const rows = asArray(getAt(root, path), path)
-  assertInRange(index, rows.length, 'remove')
-  const next = rows.slice()
-  next.splice(index, 1)
-  return setAt(root, path, next)
-}
-
-export function arrayMove(root: unknown, path: Path, from: number, to: number): unknown {
-  const rows = asArray(getAt(root, path), path)
-  assertInRange(from, rows.length, 'move from')
-  assertInRange(to, rows.length, 'move to')
-  if (from === to) return root
-  const next = rows.slice()
-  const [row] = next.splice(from, 1)
-  next.splice(to, 0, row)
-  return setAt(root, path, next)
-}
-
-function asArray(value: unknown, path: Path): readonly unknown[] {
-  if (!Array.isArray(value)) {
-    throw new TypeError(`Expected an array at "${formatPath(path)}", found ${value === null ? 'null' : typeof value}`)
-  }
-  return value
-}
-
-function assertInRange(index: number, bound: number, operation: string): void {
-  if (!Number.isInteger(index) || index < 0 || index >= bound) {
-    throw new RangeError(`Cannot ${operation} at index ${index}: valid range is 0..${bound - 1}`)
-  }
 }

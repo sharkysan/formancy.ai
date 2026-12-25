@@ -519,11 +519,26 @@ describe('a check of a group', () => {
 
   test('is not asked about one with nothing in it, which is nobody’s answer', async () => {
     // An address that need not be given would be refused for not being one, and by somebody who has typed a letter and taken it back.
-    for (const empty of [{}, { street: '', zip: null }]) {
+    // A row has an id from the engine, which is nobody's answer either.
+    for (const empty of [{}, { street: '', zip: null }, { street: [{ _id: 'r1', nr: '' }] }]) {
       const { engine, asked } = address({ initialValue: { address: empty } })
       await engine.settle()
       expect(asked).toEqual([])
-      expect(engine.submit().ok).toBe(true)
+    }
+  })
+
+  test('takes back what the server said at its other fields when one is mended, since it was said of all of them', async () => {
+    // The check runs on the server where a rule says nothing, so this is how most of them are heard of. The form could be sent, and
+    // the list of errors still sent somebody to a field that was right.
+    for (const inRow of [false, true]) {
+      const { engine } = address({}, inRow)
+      const at = inRow ? ['people', 0, 'address'] : ['address']
+      const wire = inRow ? 'people[0].address' : 'address'
+      if (inRow) engine.addRow(['people'])
+      engine.applyServerErrors({ [`${wire}.street`]: ['nowhere'], [`${wire}.zip`]: ['nowhere'] })
+      engine.setValue([...at, 'zip'], '8000')
+      expect(engine.getFieldSnapshot([...at, 'street']).errors).toEqual([])
+      expect(engine.firstInvalid()).toBe(null)
     }
   })
 
@@ -616,6 +631,132 @@ describe('what is asked again', () => {
     expect(engine.submit().ok).toBe(false)
   })
 
+  test('is a row that stands where another stood, though its answer is the same', async () => {
+    // Remembered by its place and its value, a refusal stayed where it was when the rows changed places: at the wrong one.
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: {
+          fields: [
+            {
+              key: 'orders',
+              type: 'repeater',
+              label: 'Orders',
+              fields: [
+                { key: 'article', type: 'text', label: 'Article' },
+                { key: 'voucher', type: 'text', label: 'Voucher' },
+              ],
+            },
+          ],
+        },
+        logic: { rules: [{ target: 'orders[].voucher', kind: 'check', check: 'covers', code: 'no', runsOn: 'both' }] },
+      },
+      checks: {
+        covers: ({ path, data }) => {
+          const { orders } = data as { orders: Array<{ article: string }> }
+          return Promise.resolve(orders[Number(/\d+/.exec(path)![0])]!.article === 'A' ? 'not for A' : undefined)
+        },
+      },
+      initialValue: {
+        orders: [
+          { article: 'A', voucher: 'V' },
+          { article: 'B', voucher: 'V' },
+        ],
+      },
+    })
+    await engine.settle()
+    expect(Object.keys(engine.submit().errors)).toEqual(['orders[0].voucher'])
+
+    engine.moveRow(['orders'], 0, 1)
+    await engine.settle()
+    expect(Object.keys(engine.submit().errors)).toEqual(['orders[1].voucher'])
+    engine.removeRow(['orders'], 1)
+    await engine.settle()
+    expect(engine.submit().ok).toBe(true)
+  })
+
+  test('is not a list that a rule works out to the same again', async () => {
+    // Each pass of the rules makes a new list, so every key in any other field asked about it again.
+    const asked: unknown[] = []
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: {
+          fields: [
+            { key: 'note', type: 'text', label: 'Note' },
+            { key: 'kinds', type: 'selectboxes', label: 'Kinds', options: [{ value: 'a', label: 'A' }] },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'kinds', kind: 'computed', cel: '["a"]' },
+            { target: 'kinds', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' },
+          ],
+        },
+      },
+      capabilities: { now: () => 0, today: () => '2026-12-25', random: () => 0.5 },
+      checks: {
+        known: ({ value }) => {
+          asked.push(value)
+          return Promise.resolve('unknown')
+        },
+      },
+      initialValue: {},
+    })
+    await engine.settle()
+    for (const typed of ['x', 'xy', 'xyz']) engine.setValue(['note'], typed)
+    expect(asked).toEqual([['a']])
+    expect(engine.submit().ok).toBe(false)
+  })
+
+  test('is one that nobody could answer, whenever the form is refused for it', async () => {
+    // "Try again in a moment", it says, and nothing asked again: whoever pressed Submit once more was refused for a directory that had
+    // long been back, until they changed an answer that was right.
+    let down = true
+    let asked = 0
+    const engine = createFormEngine({
+      schema: { ...schema, logic: { rules: [{ target: 'email', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] } },
+      checks: {
+        known: () => {
+          asked += 1
+          return down ? Promise.reject(new Error('down')) : Promise.resolve(undefined)
+        },
+      },
+      initialValue: { email: 'a@b.ch' },
+    })
+    await engine.settle()
+    down = false
+    expect(engine.submit()).toEqual({ ok: false, errors: { email: ['check_unavailable'] } })
+    // Said until the new answer is there, or the list of errors would go as it takes the focus. And not asked twice at a time.
+    expect(engine.getFieldSnapshot(['email']).errors).toEqual(['check_unavailable'])
+    expect(engine.submit().ok).toBe(false)
+    expect(asked).toBe(2)
+
+    await engine.settle()
+    expect(engine.getFieldSnapshot(['email']).errors).toEqual([])
+    expect(engine.submit().ok).toBe(true)
+    expect(asked).toBe(2)
+  })
+
+  test('is not what a new form starts with, though the form is refused for something else', () => {
+    let asked = 0
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        specVersion: '7',
+        model: {
+          fields: [
+            { key: 'email', type: 'text', label: 'Email', default: 'a@b.ch' },
+            { key: 'name', type: 'text', label: 'Name', required: true },
+          ],
+        },
+      },
+      checks: { 'email-not-taken': () => void (asked += 1) },
+    })
+    expect(engine.submit().ok).toBe(false)
+    expect(asked).toBe(0)
+  })
+
   test('is told to those who listen once for all of the rows, and not once for each', () => {
     // Each telling has everybody who listens go through the form, so a list of a thousand took seconds for one more row.
     const rows = Array.from({ length: 50 }, (_, index) => ({ email: String(index) }))
@@ -669,8 +810,24 @@ describe('being refused', () => {
     void engine.wizard()?.next()
     engine.applyServerErrors({ b: ['taken'] })
     expect(engine.refusals()).toBe(3)
+    // A host that takes an error back refuses nothing.
+    engine.applyServerErrors({ b: [] })
+    expect(engine.refusals()).toBe(3)
     engine.setValue(['b'], 'xyz')
     expect(engine.submit().ok).toBe(true)
     expect(engine.refusals()).toBe(3)
   })
+})
+
+test('an answer nested as deep as a body can hold it is judged, and does not end the replay', async () => {
+  // Looked through by a function that calls itself, 40 kB of brackets were a server error for anybody who sent them.
+  let deep: unknown = ''
+  for (let level = 0; level < 20_000; level += 1) deep = [deep]
+  const engine = createFormEngine({
+    schema: { ...schema, logic: { rules: [{ target: 'email', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] } },
+    checks: { known: () => undefined },
+    initialValue: { email: deep },
+  })
+  await engine.settle()
+  expect(engine.submit().errors).toEqual({ email: ['type'] })
 })

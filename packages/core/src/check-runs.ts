@@ -1,9 +1,12 @@
+import { ROW_ID } from '@formancy/spec'
 import type { LogicRule } from '@formancy/spec'
 import type { Check } from './checks.js'
 import type { BuiltInErrorCode } from './error-codes.js'
 import { parsePath } from './path.js'
 import { relatedWires } from './related-wires.js'
+import { sameList } from './same-list.js'
 import type { ValueStore } from './store.js'
+import { getAt } from './value.js'
 
 /**
  * The deployment's checks, asked about the answers a form holds
@@ -28,6 +31,8 @@ import type { ValueStore } from './store.js'
 export interface CheckRuns {
   /** Ask about each answer that a write at one of `written` has changed. The root's wire, `''`, is all there are. */
   ask(written: ReadonlySet<string>): void
+  /** Ask once more about what nobody could tell of the last time: a directory that was away may be back. */
+  askAgain(): void
   /** What the checks found wrong with what stands at a field or a list, or with a group it is in. */
   codes(wire: string): readonly string[]
   /** Whether an answer about it is still to come. */
@@ -35,14 +40,17 @@ export interface CheckRuns {
   settle(this: void): Promise<void>
 }
 
-/** One answer that has been asked about, and what has been said of it so far. */
+const UNAVAILABLE = 'check_unavailable' satisfies BuiltInErrorCode
+
+/** One check, asked about one answer. */
 interface Asking {
-  readonly value: unknown
-  readonly codes: string[]
-  /** How many have not answered yet. */
-  awaited: number
-  /** The fields and lists that show it. */
-  readonly places: string[]
+  /** The answer, or each of several, after the id of the row it stands in: a row that takes another's place is another. */
+  readonly about: readonly unknown[]
+  /** The fields and lists that show what it says. */
+  readonly places: readonly string[]
+  out: boolean
+  /** What it said, and while the same answer is asked about again, what it said the last time. */
+  code: string | undefined
 }
 
 export function createCheckRuns({
@@ -57,66 +65,74 @@ export function createCheckRuns({
   readonly rules: readonly LogicRule[]
   readonly checks: Readonly<Record<string, Check>> | undefined
   readonly store: Pick<ValueStore, 'get' | 'root'>
-  /** How many rows a list has now. */
-  readonly rowsOf: (list: string) => number
+  /** The rows a list has now. */
+  readonly rowsOf: (list: string) => readonly unknown[]
   /** The fields and lists there are now. */
   readonly nodes: () => Iterable<{ readonly wire: string }>
   readonly invalidate: (wires: Iterable<string>) => void
 }): CheckRuns {
-  /** The latest asking about each wire. */
-  const asked = new Map<string, Asking>()
+  /** The latest asking of each check about each wire. */
+  const asked = new Map<string, Map<string, Asking>>()
   let inFlight = 0
   const waiting: Array<() => void> = []
 
   /** Not off a microtask up to its first wait: a debounced checker's timer starts when it is asked, and one that is not there refuses at once. */
-  const put = async (mine: Asking, wire: string, check: string): Promise<void> => {
-    let code: string | undefined
+  const put = async (mine: Asking, wire: string, check: string, value: unknown): Promise<void> => {
     try {
       // Its own names: `toString` is no check because every object answers to it (0185). One that is not there throws, as one that fails does.
       const checker = (Object.hasOwn(checks!, check) && checks![check]) as Check
-      code = await checker({ check, path: wire, value: mine.value, data: store.root() })
+      mine.code = await checker({ check, path: wire, value, data: store.root() })
     } catch {
-      code = 'check_unavailable' satisfies BuiltInErrorCode
+      mine.code = UNAVAILABLE
     }
+    mine.out = false
     inFlight -= 1
-    mine.awaited -= 1
-    if (code !== undefined) mine.codes.push(code)
     // The token: a verdict about a value nobody holds any more is not one about this field.
-    if (asked.get(wire) === mine) invalidate(mine.places)
+    if (asked.get(wire)?.get(check) === mine) invalidate(mine.places)
     if (inFlight === 0) for (const resolve of waiting.splice(0)) resolve()
   }
   /** What has been asked about a field or a list, and about each group it is in. */
-  const about = (wire: string): Asking[] => withGroups(wire).flatMap((at) => asked.get(at) ?? [])
+  const about = (wire: string): Asking[] => withGroups(wire).flatMap((at) => [...(asked.get(at)?.values() ?? [])])
+
+  function ask(written: ReadonlySet<string>): void {
+    // Each rule at each answer it is about: a list's column is one for each of its rows. By the rules and not by the fields, since a
+    // group is none.
+    const all = rules.flatMap(({ target, check = '' }) => {
+      const [list = '', column] = target.split('[]')
+      return column === undefined
+        ? [{ wire: target, check, row: undefined }]
+        : rowsOf(list).map((row, index) => ({ wire: `${list}[${String(index)}]${column}`, check, row: getAt(row, [ROW_ID]) }))
+    })
+    const changed = new Set(relatedWires(all, written))
+    const places = new Map<string, string[]>()
+    const questions: Array<() => Promise<void>> = []
+    for (const { wire, check, row } of all) {
+      const value = store.get(parsePath(wire))
+      const now = [row, value].flat()
+      const last = asked.get(wire)?.get(check)
+      const same = last !== undefined && sameList(last.about, now)
+      // Whatever else has been written, a row beside it among it, this answer may be the one that was asked about. It is asked about
+      // again where nobody could tell.
+      if (!changed.has(wire) || (same && (last.out || last.code !== UNAVAILABLE))) continue
+      if (!places.has(wire)) places.set(wire, [])
+      const mine: Asking = { about: now, places: places.get(wire)!, out: !isNothing(value), code: same ? last.code : undefined }
+      asked.set(wire, (asked.get(wire) ?? new Map<string, Asking>()).set(check, mine))
+      if (mine.out) questions.push(() => put(mine, wire, check, value))
+    }
+    if (places.size === 0) return
+    for (const { wire } of nodes()) for (const at of withGroups(wire)) places.get(at)?.push(wire)
+    // Counted before the first is asked: one may answer at once.
+    inFlight += questions.length
+    // Told once for all of them: everybody who listens goes through the form each time.
+    invalidate([...places.values()].flat())
+    for (const question of questions) void question()
+  }
 
   return {
-    ask(written) {
-      // Each rule at each answer it is about: a list's column is one for each of its rows. By the rules and not by the fields, since a
-      // group is none.
-      const all = rules.flatMap(({ target, check = '' }) => {
-        const [list = '', column] = target.split('[]')
-        return column === undefined
-          ? [{ wire: target, check }]
-          : Array.from({ length: rowsOf(list) }, (_, index) => ({ wire: `${list}[${String(index)}]${column}`, check }))
-      })
-      const fresh = new Map<string, Asking>()
-      for (const wire of relatedWires(all, written)) {
-        const value = store.get(parsePath(wire))
-        // Whatever else has been written, a row beside it among it, this answer may be the one that was asked about.
-        if (!Object.is(asked.get(wire)?.value, value)) fresh.set(wire, { value, codes: [], awaited: 0, places: [] })
-      }
-      if (fresh.size === 0) return
-      for (const { wire } of nodes()) for (const at of withGroups(wire)) fresh.get(at)?.places.push(wire)
-      for (const [wire, mine] of fresh) asked.set(wire, mine)
-      const questions = all.filter(({ wire }) => fresh.has(wire) && !isNothing(fresh.get(wire)!.value))
-      // Counted before the first is asked: one may answer at once.
-      inFlight += questions.length
-      for (const { wire } of questions) fresh.get(wire)!.awaited += 1
-      // Told once for all of them: everybody who listens goes through the form each time.
-      invalidate([...fresh.values()].flatMap(({ places }) => places))
-      for (const { wire, check } of questions) void put(fresh.get(wire)!, wire, check)
-    },
-    codes: (wire) => about(wire).flatMap(({ codes }) => codes),
-    isOut: (wire) => about(wire).some(({ awaited }) => awaited > 0),
+    ask,
+    askAgain: () => ask(new Set([...asked.keys()].filter((wire) => about(wire).some(({ code }) => code === UNAVAILABLE)))),
+    codes: (wire) => about(wire).flatMap(({ code }) => code ?? []),
+    isOut: (wire) => about(wire).some(({ out }) => out),
     // Resolves at once where nothing is out, so a host may await it without asking whether this form has checks at all.
     settle: () => new Promise((resolve) => (inFlight === 0 ? resolve() : waiting.push(resolve))),
   }
@@ -126,15 +142,24 @@ export function createCheckRuns({
  * A wire and that of each group it stands in: `people[0].address.zip` stands in `people[0].address`. What is wrong with a group is
  * shown at each of its fields, since a group has no place to say it: an answer given in several boxes is wrong in all of them.
  */
-function withGroups(wire: string): string[] {
+export function withGroups(wire: string): string[] {
   const at = wire.lastIndexOf('.')
   return at === -1 ? [wire] : [wire, ...withGroups(wire.slice(0, at))]
 }
 
 /**
  * Whether nobody has answered. Emptiness is `required`'s question and not a check's, and asking a deployment whether nothing is
- * taken is asking it nothing. Of a group, that nobody has answered any of it. Narrower than what `required` takes for unanswered:
- * half a matrix is stored, so it is asked about.
+ * taken is asking it nothing. Of a group, that nobody has answered any of it: the id of a row in it is the engine's. Narrower than what
+ * `required` takes for unanswered: half a matrix is stored, so it is asked about.
+ *
+ * By a list of what is still to be looked at, and not by calling itself: an answer comes as deep as whoever sent it liked.
  */
-const isNothing = (value: unknown): boolean =>
-  value === undefined || value === null || value === '' || (typeof value === 'object' && Object.values(value).every(isNothing))
+function isNothing(answer: unknown): boolean {
+  const parts = [answer]
+  for (const part of parts) {
+    if (part !== null && typeof part === 'object') {
+      for (const [key, inner] of Object.entries(part)) if (key !== ROW_ID) parts.push(inner)
+    } else if (part !== undefined && part !== null && part !== '') return false
+  }
+  return true
+}
