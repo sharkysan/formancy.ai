@@ -14,6 +14,12 @@ later.
   of yours as being for formancy, pass formancy on as it is. A fork takes a name of its own. The README and the site's
   footer say it in a sentence. Nothing changes for the code, which stays under Apache-2.0
   ([0295](docs/decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)).
+- **Added: Blueprint's measures are variables**: `--fm-control-size`, `--fm-control-pad` and `--fm-text-size`, beside
+  `--fm-step`, which was one. A page with forms that are filled in all day sets four values, where it wrote rules of its
+  own for each kind of control. The themes' README has a table and an example, and the playground's theme editor offers
+  them.
+- **Fixed: in Blueprint a file picker is as high as the box beside it**, where it was a pixel and a half higher, and the
+  questions of a matrix and the choices of a tag picker have the form's text size, where they took the page's.
 - **Changed: the admin shows a form in three places, Form, Responses and History**, where it had seven tabs. Form has the
   ways to look at it: Build, Languages, which was "translations", Try it, which was "fill in", and JSON, which was
   "editor". Webhooks, which are the server's and not a form's, are in the list on the left and need no form open. The bar

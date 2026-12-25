@@ -299,6 +299,30 @@ describe('the theme contract', () => {
     expect(orphans).toEqual([])
   })
 
+  // One theme inside another reads the outer one's names. `--fm-text` was going to be a size in Blueprint, and is a
+  // colour in Dusk: each took the other's for its own, and drew neither.
+  test('and a name two themes share is the same kind of thing in both', () => {
+    const LENGTH = /^-?[\d.]+(rem|em|px)$/
+    const kinds = new Map<string, Map<string, boolean>>()
+    for (const { name, css } of themes()) {
+      const root = /^\[data-formancy-theme='[a-z-]+'\] \{\n([^}]*)\}/m.exec(withoutComments(css))?.[1] ?? ''
+      for (const [, property, value] of root.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+        kinds.set(property!, (kinds.get(property!) ?? new Map<string, boolean>()).set(name, LENGTH.test(value!.trim())))
+      }
+    }
+    expect([...kinds.values()].filter((themesOf) => themesOf.size > 1).length).toBeGreaterThan(3)
+    expect([...kinds].filter(([, themesOf]) => new Set(themesOf.values()).size > 1).map(([property]) => property)).toEqual([])
+  })
+
+  // What somebody sets is measured against what the table says it was.
+  test('and the README says of each of Blueprint’s measures what the stylesheet has', () => {
+    const readme = readFileSync(join(repo, 'packages', 'themes', 'README.md'), 'utf8')
+    const table = [...readme.matchAll(/^\| `(--fm-[\w-]+)` \| [^|]+ \| `([^`]+)` \|$/gm)].map(([, property, value]) => [property, value])
+    const blueprint = readFileSync(join(repo, 'packages', 'themes', 'blueprint.css'), 'utf8')
+    expect(table.map(([property]) => property)).toEqual(['--fm-step', '--fm-control-size', '--fm-control-pad', '--fm-text-size'])
+    expect(table.map(([property]) => [property, new RegExp(`^  ${property!}: ([^;]+);`, 'm').exec(blueprint)?.[1]])).toEqual(table)
+  })
+
   test('resolves every custom property it uses, in the scope that uses it', () => {
     // The hole the check above leaves, found by review rather than by the guard.
     //

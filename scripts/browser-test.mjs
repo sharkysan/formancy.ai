@@ -49,6 +49,7 @@ import { checkActiveOptionInView, checkActiveOptionLegible } from './typeahead-b
 import { checkCheckedControls } from './checked-browser-test.mjs'
 import { checkForcedChosen } from './forced-chosen-browser-test.mjs'
 import { checkRatingStates } from './rating-browser-test.mjs'
+import { checkMeasures } from './measures-browser-test.mjs'
 import { checkSelectArrow } from './select-arrow-browser-test.mjs'
 import { checkToggleSwitch } from './toggle-browser-test.mjs'
 import { checkTemporalEntry } from './temporal-entry-browser-test.mjs'
@@ -247,6 +248,7 @@ async function run() {
     await checkActiveOptionInView(browser, url, check)
     await checkActiveOptionLegible(browser, url, check)
     await checkSelectArrow(browser, url, check)
+    await checkMeasures(browser, url, check)
     await checkToggleSwitch(browser, url, check)
     await checkCheckedControls(browser, url, check)
     await checkRatingStates(browser, url, check)

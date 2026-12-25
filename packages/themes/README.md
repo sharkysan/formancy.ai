@@ -48,6 +48,35 @@ subtree, so it does not depend on the host page's reset. It does not paint the
 page behind the form: Pop and Paper look best on the ground colour they
 declare as `--fm-ground`, and fine on white.
 
+Blueprint's measures are variables, for forms somebody fills in all day. What you leave out stays as it is:
+
+| Variable | What it measures | As it comes |
+|---|---|---|
+| `--fm-step` | the room between two fields | `1.125rem` |
+| `--fm-control-size` | the height of a text box, a date, a select, a typeahead and a file picker | `2.625rem` |
+| `--fm-control-pad` | the room above and below the text in one | `0.5rem` |
+| `--fm-text-size` | the size of labels, answers and options | `0.9375rem` |
+
+```css
+@media (pointer: fine) {
+  .orders [data-formancy-theme='blueprint'] {
+    --fm-step: 0.75rem;
+    --fm-control-size: 2rem;
+    --fm-control-pad: 0.1875rem;
+    --fm-text-size: 0.875rem;
+  }
+}
+```
+
+The theme sets them on the element that carries it, so your rule has to name that element too, with more weight, as
+this one does. Set on something round it, they do not get through. Help text, static text, the numbers of a ranking and
+the buttons keep the sizes they have.
+
+Under a finger a control wants its height, so keep a denser form to `pointer: fine`, as here, and no control under
+24 pixels, which is the least a target may be. A control's text needs room, too: 1.4 times `--fm-text-size`, twice
+`--fm-control-pad` and the two borders have to fit into `--fm-control-size`, with a pixel to spare for a time, or the
+control is higher than you said.
+
 Fonts are referenced, not bundled, and every theme falls back to a system stack.
 formancy.ai serves its faces itself from Fontsource's packages rather than from a
 font service, so opening a page tells no other site who opened it. Fontsource names
