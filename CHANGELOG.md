@@ -20,6 +20,13 @@ later.
 - **Added: `POST /forms/preview`**, which says what a publish would come to and publishes nothing: the version it would be, the changes,
   the warnings, and how the newest responses would fare. It takes what `POST /forms` takes and refuses what it refuses.
 - **Fixed: `POST /forms` without a body is answered with 400**, as one without a path or a document is. It was a 500.
+- **Added: `data-formancy-action="main"` for a button you draw under a field.** It wears what the button that sends wears, in the four
+  themes, and the others beside it stay quiet. Two of them looked the same, whatever they did
+  ([0307](./docs/decisions/0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md)).
+- **Fixed: buttons you draw under a field stand eight pixels apart in the four themes**, and from a sentence before them that is an
+  element of its own. They stood three apart, and touched where they wrapped. And paragraphs there keep to each other.
+- **Fixed: "Change", beside an answer that is checked before it is sent, is a button of the theme's.** It was the browser's own, grey and
+  21 pixels high, in all four.
 - **Fixed: what a `check` finds wrong keeps a form from being sent, and the server asks it.** A rule of the kind `check` names a
   validator of yours, "is this customer known". What it answered was shown beside the field and decided nothing: the form was
   sent all the same, `submit()` said `ok`, and **the server took no notice of it**, so it stored what your check refuses, or what

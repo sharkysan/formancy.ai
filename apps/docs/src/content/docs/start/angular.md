@@ -214,6 +214,10 @@ export class OrderComponent {
 }
 ```
 
+Your buttons there wear the theme's quiet dress. The one that matters says so with
+`data-formancy-action="main"`, and wears what the button that sends wears
+([0307](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md)).
+
 It adds no role and no name, and no control is described by it: your links and buttons carry their
 own names. In a matrix or a ranking, which are drawn as a fieldset disabled with its field, your
 controls are disabled with the field. It is drawn in a form opened read-only too, and under a field

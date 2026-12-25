@@ -48,6 +48,13 @@ subtree, so it does not depend on the host page's reset. It does not paint the
 page behind the form: Pop and Paper look best on the ground colour they
 declare as `--fm-ground`, and fine on white.
 
+Buttons you draw under a field are dressed as the theme's quiet ones. The one that matters says so, and wears what the button
+that sends wears:
+
+```html
+<button type="button" data-formancy-action="main">Mark as shipped</button>
+```
+
 Blueprint has a second density, for a form somebody fills in all day:
 
 ```html
