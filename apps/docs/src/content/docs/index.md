@@ -1,23 +1,23 @@
 ---
 title: What is formancy?
-description: A visual form builder for Angular and React. Conditional fields, validation and your own styling, with one engine running in the browser and on the server. Open source, with an optional self-hosted backend.
+description: A visual form builder whose forms run in React, Angular and Vue. Conditional fields, validation and your own styling, with one engine running in the browser and on the server. Open source, with an optional self-hosted backend.
 ---
 
 :::caution[Status: beta, version 0.17.0]
 formancy is beta software: **every spec version is frozen; the package APIs are not.**
 :::
 
-formancy is a modern, self-hostable form platform for React and Angular. It is
+formancy is a modern, self-hostable form platform for React, Angular and Vue. It is
 three things that are usually sold separately:
 
 - **A headless form engine** (`@formancy/core`) that compiles a form document —
   fields, conditional logic, computed values, validation — into one reactive
   evaluation graph.
-- **Native renderers** for React (`@formancy/react`) and Angular
-  (`@formancy/angular`), which are thin bindings over the same engine: hooks and
-  `useSyncExternalStore` on one side, signals on the other, identical behaviour
-  on both. One for Vue, `@formancy/vue`, is beside them
-  ([Quickstart: Vue](/docs/start/vue/)).
+- **Native renderers** for React (`@formancy/react`), Angular (`@formancy/angular`)
+  and Vue (`@formancy/vue`), which are thin bindings over the same engine: hooks and
+  `useSyncExternalStore` in the first, signals in the second, composables in the third,
+  and the same behaviour in all of them. The visual builder is a component for React and
+  for Angular, and the form it makes is the same document in each.
 - **A self-hostable backend** (`@formancy/server`), a Fastify + Postgres service
   that publishes form versions, replays every submission through the same
   engine, and exports the results.
