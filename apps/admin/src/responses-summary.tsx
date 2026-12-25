@@ -3,23 +3,29 @@ import type { QuestionSummary } from '@formancy/core/summary'
 import type { VersionSummary } from './api.js'
 
 /**
- * A form's responses together, question by question, before any one of them (0206): how many
- * answered, how many chose each option, a number's range and mean.
+ * A form's responses together, question by question (0206): how many answered, how many chose
+ * each option, a number's range and mean.
  *
  * One version's responses against that version's document, as the server counted them (0223):
  * another version's questions may differ, and counting its answers against these would put them
  * under the wrong question. The pane draws one of these per version (0207).
  */
-export function ResponsesSummary({ summary }: { summary: VersionSummary }): ReactElement {
+export function ResponsesSummary({ summary, alone = false }: { summary: VersionSummary; /** No other version has any. */ alone?: boolean }): ReactElement {
   const { version, responses, questions } = summary
+  // "14 answered" says no more than the number of responses does, so these are one line at the end.
+  const uncounted = questions.filter(({ kind }) => kind === 'answered')
   return (
     <section className="wb-summary" aria-label={`Summary of version ${String(version)}`}>
-      <p className="wb-summary-scope">
-        {responses === 1 ? '1 response' : `${String(responses)} responses`} to version {version}.
-      </p>
-      {questions.map((question) => (
-        <Question key={question.field} question={question} />
-      ))}
+      {/* Of the only one, that is the number of responses there are, which stands over this. */}
+      {alone ? null : (
+        <p className="wb-summary-scope">
+          {responses === 1 ? '1 response' : `${String(responses)} responses`} to version {version}.
+        </p>
+      )}
+      {questions.map((question) => (question.kind === 'answered' ? null : <Question key={question.field} question={question} />))}
+      {uncounted.length === 0 ? null : (
+        <p>Answered, with nothing to count: {uncounted.map(({ label, answered }) => `${label} (${String(answered)})`).join(', ')}.</p>
+      )}
     </section>
   )
 }
@@ -52,9 +58,11 @@ function Question({ question }: { question: QuestionSummary }): ReactElement {
                   <th scope="row">{option.label}</th>
                   <td>{option.count}</td>
                   <td>
-                    {/* The bar repeats the figure beside it, so it is hidden from a screen reader. */}
-                    <span className="wb-summary-bar" aria-hidden="true" style={{ inlineSize: `${String(share)}%` }} />
-                    {share}%
+                    <div className="wb-summary-share">
+                      {/* The bar repeats the figure beside it, so it is hidden from a screen reader. */}
+                      <span className="wb-summary-bar" aria-hidden="true" style={{ inlineSize: `${String(share)}%` }} />
+                      <span>{share}%</span>
+                    </div>
                   </td>
                 </tr>
               )

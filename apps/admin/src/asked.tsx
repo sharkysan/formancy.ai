@@ -31,7 +31,7 @@ export function useAsked<T>(ask: () => Promise<T>): readonly [Asked<T>, () => vo
  *
  * It keeps the focus of whoever presses "Try again", which takes itself away: from here Tab goes on into what comes.
  */
-export function Awaited<T>({
+export function WhenThere<T>({
   asked,
   failed,
   onAgain,

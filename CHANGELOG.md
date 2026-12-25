@@ -22,6 +22,10 @@ later.
   button in the bar, and tells you what is wrong with a form that cannot be published, where it was grey. Refusals the server
   sends as a code, `unsafe_pattern` for one, are said in words
   ([0301](docs/decisions/0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md)).
+- **Changed: Responses in the admin begins with the answers**, the newest first, each on a sheet of its own under the day it was
+  sent, where a count of every question took the first window. The counts are under "Together". On a phone an answer ran down
+  letter under letter and can be read now
+  ([0302](docs/decisions/0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md)).
 - **Added: the admin says that a form has changes that are not published**, in the bar and in the list, and asks before you sign
   out or, in the browser's words, before the page is closed. "Version 1" stood over a form that was no longer version 1, and a
   reload threw the change away.

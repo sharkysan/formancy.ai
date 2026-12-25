@@ -411,7 +411,7 @@ workspace.
 three-pane inspector beside a live preview, which switches between the structure and the arrangement; **Languages**;
 **Try it**, which fills the published form in against the server as a respondent would, and before there is one shows the
 form as it stands and sends nothing; and **JSON**, the document as it
-is written. Publish stands over all of them, beside the version that is out and whether anything has changed since. **Responses** has the answers and a CSV export whose columns are unioned across schema versions, and
+is written. Publish stands over all of them, beside the version that is out and whether anything has changed since. **Responses** has the answers, one by one and counted together, and a CSV export whose columns are unioned across schema versions, and
 **History** the versions. Webhooks, which are the server's, are in the list on the left.
 A published form's examples are kept by the server beside it:
 Build runs them after every edit, and every publish runs them against

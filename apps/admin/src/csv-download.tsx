@@ -30,13 +30,13 @@ export function CsvDownload({ path }: { path: string }): ReactElement {
   }
 
   return (
-    <>
+    <div className="wb-csv">
       <button type="button" className="wb-button" disabled={state === 'fetching'} onClick={() => void download()}>
         Download CSV
       </button>
       <span role="status">
         {state === 'failed' ? ' The file could not be fetched. Your role may not include exporting, or the server did not answer.' : ''}
       </span>
-    </>
+    </div>
   )
 }

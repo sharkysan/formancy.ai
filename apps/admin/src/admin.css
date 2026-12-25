@@ -991,21 +991,88 @@ body {
   word-break: break-word;
 }
 
-.wb-nowrap {
-  white-space: nowrap;
+/* What is said of the responses together, over them: how to read them, how many there are, and all of them as a file. */
+.wb-responses-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  max-width: 52rem;
+  margin-block-end: 1.25rem;
+}
+
+.wb-responses-bar .wb-tabs {
+  margin: 0;
+}
+
+.wb-responses-bar p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.wb-responses-bar .wb-csv {
+  margin-inline-start: auto;
+}
+
+/* A response to a sheet, under the day it was sent. It was a row of a table, whose third column had twelve pixels for an
+   answer on a phone and set it letter under letter. */
+.wb-responses {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 52rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wb-responses > li {
+  padding: 1rem 1.25rem 0.875rem;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+
+.wb-responses header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.wb-responses h3 {
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.wb-responses + .wb-page-actions {
+  margin-block: 1rem 0;
 }
 
 /* A submission read back question by question (0193): the question muted, the answer as
    written, and what is stored one disclosure away. */
 .wb-answers dl {
   display: grid;
-  grid-template-columns: minmax(8rem, max-content) 1fr;
-  gap: 0.25rem 1rem;
-  margin: 0 0 0.5rem;
+  gap: 0.375rem;
+  margin: 0 0 0.75rem;
 }
 
 .wb-answers dl > div {
-  display: contents;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0 1.25rem;
+}
+
+/* The question over its answer, where there is no room for one beside the other. */
+@container (max-width: 34rem) {
+  .wb-answers dl {
+    gap: 0.75rem;
+  }
+
+  .wb-answers dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .wb-answers dt {
@@ -1014,7 +1081,7 @@ body {
 
 .wb-answers dd {
   margin: 0;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .wb-answers summary {
@@ -1347,9 +1414,14 @@ body {
 /* A form's responses together, question by question (0206): each question, how many answered,
    and for a choice its options with a bar beside each share. */
 .wb-summary {
+  max-width: 52rem;
   display: grid;
   gap: 1rem;
   margin-block: 0 1.5rem;
+}
+
+.wb-summary > p {
+  margin: 0;
 }
 
 .wb-summary-scope,
@@ -1358,8 +1430,17 @@ body {
   color: var(--muted);
 }
 
+.wb-summary-question {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+.wb-summary-question :is(h3, p) {
+  margin: 0;
+}
+
 .wb-summary-question h3 {
-  margin: 0 0 0.25rem;
   font-size: 0.9375rem;
 }
 
@@ -1379,14 +1460,19 @@ body {
   font-size: 0.8125rem;
 }
 
+/* The bar in a room of its own: at 100 % it pushed its figure into the next line. */
+.wb-summary-share {
+  display: grid;
+  grid-template-columns: minmax(3rem, 10rem) 3rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .wb-summary-bar {
-  display: inline-block;
   block-size: 0.5rem;
-  margin-inline-end: 0.5rem;
   border-radius: 999px;
   /* Counted by the system and nothing to press, so not in the colour of what is. */
   background: var(--server);
-  vertical-align: middle;
 }
 
 /* On paper there is no window to scroll in: everything, one page after another. */

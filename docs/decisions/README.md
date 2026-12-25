@@ -313,7 +313,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0203](0203-a-limit-is-counted-while-typing.md) | A field with a limit counts while somebody types, and speaks only when they pause | accepted |
 | [0204](0204-answers-can-be-checked-before-they-are-sent.md) | The answers can be checked before they are sent, in words, from one list | accepted; a question nobody answered having no line, superseded in part by 0214 |
 | [0205](0205-a-summary-link-goes-to-its-questions-page.md) | An error summary's link goes to its question's page | accepted |
-| [0206](0206-a-forms-responses-are-summarised-by-question.md) | A form's responses are summarised question by question, for the version they answered | accepted; counting in the browser, superseded in part by 0223 |
+| [0206](0206-a-forms-responses-are-summarised-by-question.md) | A form's responses are summarised question by question, for the version they answered | accepted; counting in the browser, superseded in part by 0223, and drawing the summary above the submissions by 0302 |
 | [0207](0207-a-versions-document-can-be-read.md) | A version's document can be read by its number, so older submissions are read through it | accepted |
 | [0208](0208-the-published-javascript-carries-no-jsdoc.md) | The published JavaScript carries no JSDoc, and core's budget is a gate | accepted |
 | [0209](0209-the-image-carries-githubs-build-provenance.md) | The image carries GitHub's build provenance, as the documents said it did | accepted |
@@ -402,3 +402,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0299](0299-blueprint-has-a-compact-density-that-a-host-chooses.md) | Blueprint has a compact density, that a host chooses and a form does not | accepted |
 | [0300](0300-the-renderers-are-driven-by-one-driver.md) | The renderers are driven through the shared suite by one driver | accepted |
 | [0301](0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md) | The admin says what came of something where it was done, and asks before work is lost | accepted |
+| [0302](0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md) | Responses are read one by one first, and counted a press away | accepted |

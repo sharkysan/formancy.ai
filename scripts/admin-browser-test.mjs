@@ -236,6 +236,21 @@ export async function checkAdmin(browser, check) {
       await page.getByRole('button', { name: 'Responses', exact: true }).click()
       await page.getByText('ada@example.com').first().waitFor()
     })
+    await step('and an answer can be read on a phone, in a line and without going sideways', async () => {
+      // It stood in the third column of a table, twelve pixels wide, one letter under the other.
+      await page.setViewportSize({ width: 390, height: 844 })
+      const { lines, across } = await page
+        .locator('dd', { hasText: 'ada@example.com' })
+        .first()
+        .evaluate((element) => {
+          const words = document.createRange()
+          words.selectNodeContents(element)
+          return { lines: words.getClientRects().length, across: document.documentElement.scrollWidth - window.innerWidth }
+        })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      if (lines !== 1) return `the address takes ${String(lines)} lines`
+      return across > 0 ? `the page is ${String(across)} px wider than the window` : null
+    })
     await step('saves the answers as CSV', async () => {
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download CSV/ }).click()])
       const chunks = []

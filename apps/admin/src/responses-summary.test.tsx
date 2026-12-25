@@ -57,3 +57,26 @@ describe("a number question's range and mean", () => {
     expect(line('Betrag')).toContain('Lowest 1.000.000.000.000.000.000.000, highest 1.000.000.000.000.000.000.000, mean 1.000.000.000.000.000.000.000,00')
   })
 })
+
+// "Your name: 14 answered" is no more than the number over it, and a page of them stood before what can be
+// counted.
+test('questions with nothing to count are named in a line at the end', () => {
+  const questions = [
+    { kind: 'answered', field: 'name', label: 'Your name', answered: 14 },
+    { kind: 'choices', field: 'how', label: 'How do you travel?', answered: 14, counts: [{ value: 'train', label: 'Train', count: 14 }] },
+    { kind: 'answered', field: 'why', label: 'Why not by train?', answered: 2 },
+  ] as const
+  render(<ResponsesSummary summary={{ version: 1, responses: 14, questions: [...questions] }} />)
+  expect(screen.getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(['How do you travel?'])
+  const last = screen.getByRole('region').lastElementChild
+  expect(last?.textContent).toBe('Answered, with nothing to count: Your name (14), Why not by train? (2).')
+})
+
+// "14 responses", and under it "14 responses to version 1.": said once where there is one version to say it of.
+test('how many answered a version is said where there is another', () => {
+  const summary = { version: 1, responses: 14, questions: [] }
+  const { rerender } = render(<ResponsesSummary summary={summary} />)
+  expect(screen.getByText('14 responses to version 1.')).toBeTruthy()
+  rerender(<ResponsesSummary summary={summary} alone />)
+  expect(screen.queryByText(/14 responses/)).toBeNull()
+})
