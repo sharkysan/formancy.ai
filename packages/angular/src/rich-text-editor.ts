@@ -44,9 +44,11 @@ export interface RichTextEditorHandle {
    * Take on what the form now says of the surface: that it is locked or open, that
    * its answer was refused and which words describe it, that it is being checked.
    *
-   * Called when one of them changes, never with a key. Optional, since editors were
-   * written before it was asked for: without it an editor keeps what it was made
-   * with, and a field a rule locks or opens later is not locked or opened in it.
+   * Called when one of them changes, and not for a key that changes none; in a field
+   * with a `check` a key may change one, since its answer is out and back. Optional,
+   * since editors were written before it was asked for: without it an editor keeps
+   * what it was made with, so a field a rule opens later stays locked in it, and one
+   * locked later goes on taking what is typed.
    */
   update?: (state: RichTextEditorState) => void
   destroy: () => void

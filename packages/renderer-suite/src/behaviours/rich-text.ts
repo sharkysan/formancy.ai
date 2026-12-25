@@ -523,19 +523,43 @@ export function describeRichText(renderer: PageRenderer): void {
       expect(spy.told.at(-1)?.attributes['aria-invalid']).toBeUndefined()
     })
 
-    test('hears that its answer is being checked', async () => {
-      const spy = fresh()
-      const engine = createFormEngine({
+    /** The notes with a check of them that never comes back. */
+    const checked = (): FormEngine =>
+      createFormEngine({
         schema: { ...SCHEMA, specVersion: '3', logic: { rules: [{ target: 'notes', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] } },
         checks: { known: () => new Promise<undefined>(() => undefined) },
       })
+
+    test('hears that its answer is being checked', async () => {
+      const spy = fresh()
+      const engine = checked()
       await renderer.draw({ engine, layout: undefined, onSubmit: () => undefined, richTextEditor: spyFactory(spy) })
 
       await settle(() => engine.setValue(['notes'], 'Ada'))
       expect(spy.told.at(-1)?.attributes['aria-busy']).toBe('true')
     })
 
-    test('is told only what is new, and not with every key', async () => {
+    test('hears what became of the field while it was being made', async () => {
+      // An editor that puts the answer in order as it opens reports it before it is handed over. What came of that was
+      // taken for what the editor had been made with, and it never heard of it.
+      const spy = fresh()
+      await renderer.draw({
+        engine: checked(),
+        layout: undefined,
+        onSubmit: () => undefined,
+        richTextEditor: (mount) => {
+          const handle = spyFactory(spy)(mount)
+          typeInto(spy, mount, 'put in order')
+          return handle
+        },
+      })
+      await settle(() => undefined)
+
+      expect(spy.mounts[0]!.attributes['aria-busy']).toBeUndefined()
+      expect(spy.told.at(-1)?.attributes['aria-busy']).toBe('true')
+    })
+
+    test('is told only what is new, and nothing for a key that changes none of it', async () => {
       // An editor that is told something works through its own document for it, in the middle of a word that is being
       // written or put together from several keys.
       const spy = fresh()

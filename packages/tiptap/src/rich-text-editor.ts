@@ -188,13 +188,16 @@ export function createRichTextEditor(options: RichTextEditorOptions): RichTextEd
 /**
  * What the surface says of itself, with what the form says of it.
  *
- * A contenteditable is a textbox to assistive technology only if it says so, and
- * `aria-multiline` is not optional here: without it the surface is announced as a
+ * A contenteditable is a textbox to assistive technology only if it says so. TipTap
+ * gives the surface that role itself, and 3.31.3, the oldest we take, loses it with
+ * the first `setOptions`: tried on 2026-12-25. So it is among what we say.
+ *
+ * `aria-multiline` is not optional either: without it the surface is announced as a
  * single-line field, and somebody using a screen reader is told the wrong thing
  * about what Enter will do.
  */
 function surfaceAttributes(attributes: Readonly<Record<string, string>> = {}): Record<string, string> {
-  return { 'aria-multiline': 'true', ...attributes }
+  return { role: 'textbox', 'aria-multiline': 'true', ...attributes }
 }
 
 /**

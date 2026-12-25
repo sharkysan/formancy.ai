@@ -175,9 +175,10 @@ export function MountedRichText({
 }) {
   const host = useRef<HTMLDivElement | null>(null)
   const handle = useRef<RichTextEditorHandle | undefined>(undefined)
-  // The value at mount time, read through a ref so the mount effect does not
-  // depend on it and therefore does not re-run when it changes.
+  // Read through a ref, so the mount effect does not depend on it and therefore does not re-run when it changes. The answer as
+  // it is now, for the editor of another factory: opened with the first one, its next key would write that over what was typed.
   const opening = useRef(value)
+  opening.current = value
   const commit = useRef(field.setValue)
   commit.current = field.setValue
   const state = surfaceState(field)
@@ -206,8 +207,8 @@ export function MountedRichText({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the editor is made once per factory; what changes afterwards is pushed into it below
   }, [make])
 
-  // What the form says of the surface, whenever that is something else than it was, and not with every key: an editor works
-  // through its own document to take it on.
+  // What the form says of the surface, whenever that is something else than it was, and not for a key that changes none of it: an
+  // editor works through its own document to take it on.
   useEffect(() => {
     const now = JSON.stringify(state)
     if (handle.current === undefined || told.current === now) return

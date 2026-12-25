@@ -169,8 +169,8 @@ export class FormancyRichTextField extends FieldComponentBase {
 
   /**
    * What the form says of the surface: a rule that locks the field or opens it, a refusal, a check. An editor works through
-   * its own document to take it on, so it is told when something is new and not with every key, and the signal is the same
-   * one until then.
+   * its own document to take it on, so it is told when something is new and not for a key that changes none of it, and the
+   * signal is the same one until then.
    */
   private readonly surface = computed<RichTextEditorState>(() => surfaceState(this.field.snapshot()), {
     equal: (one, other) => JSON.stringify(one) === JSON.stringify(other),
@@ -194,15 +194,17 @@ export class FormancyRichTextField extends FieldComponentBase {
     if (element === undefined || make === null) return
 
     if (this.handle === undefined) {
+      // As it is now: an editor may report an answer while it is being made, and what comes of that is news to it.
+      const made = untracked(this.surface)
       this.handle = make({
         element,
         value: next,
         onChange: (value) => {
           this.field.setValue(value)
         },
-        ...untracked(this.surface),
+        ...made,
       })
-      this.told = untracked(this.surface)
+      this.told = made
       return
     }
 

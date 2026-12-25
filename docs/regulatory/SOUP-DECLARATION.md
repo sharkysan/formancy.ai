@@ -816,10 +816,11 @@ radios or ticks says nothing of its check, on purpose. Hazard D4.
 on, in both renderers and with `@formancy/tiptap`. Where a rule locks the field afterwards, the editor goes on taking what is typed
 and it is stored; where the field was locked when the form was drawn and a rule opens it, nobody can write in it, and a form that
 asks for it cannot be sent. A refusal is drawn beside the editor and not said by it. In Angular, leaving the editor does not count
-as having been in the field: `touched` stays `false`, and what a `check` found wrong is shown only once the form is sent. A
-deployment that supplies no editor is not affected. Run in the renderers' own tests and against ProseMirror on 2026-12-25, and read
-in the code of `0.2.0` and `0.17.0`. Fixed in the release after `0.17.0`, for `@formancy/tiptap` and for an editor that takes
-`update`. Hazards B6a and D4.
+as having been in the field: `touched` stays `false`, and what a `check`, which came with `0.3.0`, found wrong is shown once the
+form is sent or its page left with Next. In React, an editor that takes the place of another while the form is drawn opens with what
+the form came with, and the next key in it writes that over the answer. A deployment that supplies no editor is not affected. Run in
+the renderers' own tests and against ProseMirror on 2026-12-25, and read in the code of `0.2.0` and `0.17.0`. Fixed in the release
+after `0.17.0`, for `@formancy/tiptap` and for an editor that takes `update`. Hazards B6a and D4.
 
 **From `0.3.0` to `0.17.0` a field can go on saying that it is being checked after the check is over.** It happens where the answer
 about the value it holds comes before the answer about an older one, or while another field's check is still out. `checking` on the

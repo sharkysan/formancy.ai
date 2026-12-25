@@ -25,11 +25,15 @@ later.
   answered; one locked later went on taking what was typed. In both renderers, with `@formancy/tiptap`, in every release since
   `0.2.0`. The plain box is not affected.
 - **Fixed: a host's editor says that its answer was refused, and names the words that say why.** They stood beside it only. It
-  says that it is being checked, too. And in Angular, leaving the editor counts as having been in the field, as with any other
-  control: what a `check` found wrong with its answer waited for the submit.
+  says that its answer is being checked, too. And in Angular, leaving the editor counts as having been in the field, as with any other
+  control: what a `check` found wrong with its answer waited until the form was sent or its page left with Next.
 - **Added: `update` on the editor a host supplies** (`RichTextEditorHandle`), optional, which is how it hears of all this
   ([0304](./docs/decisions/0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)). An editor of your own
-  without it goes on as it did, with what is described above.
+  without it goes on as it did, with what is described above. **If you wrap `createRichTextEditor` and add attributes or lock it
+  yourself, do the same in `update`**, or the first change takes yours away.
+- **Fixed: in React an editor that takes the place of another opens with the answer as it is.** Where the host handed the provider
+  another factory, as one written in a component's body is with every render, the new editor opened with what the form had come
+  with, and the next key in it wrote that over the answer.
 - **Fixed: a field stops saying that it is being checked once its check is over.** Where a second answer was checked while the
   first was still out, or two fields were checked at once, `checking` could stay `true` until the answer changed again, and the
   control said `aria-busy` with it. `settle()` was not affected. In every release since `0.3.0`, in both renderers and in the

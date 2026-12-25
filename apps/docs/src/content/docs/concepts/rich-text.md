@@ -155,12 +155,36 @@ an editor that labels its own surface is a third implementation nobody tests.
 fills the form in, and an answer may be refused. `update` is called when that happens, with
 all of the attributes: set them, and take off one that is no longer among them. It is
 optional, and an editor without it keeps what it was made with: a field that was locked when
-the form was drawn stays locked in it, and an error is drawn beside it and not said by it.
+the form was drawn stays locked in it, one locked later goes on taking what is typed, which is
+stored, and an error is drawn beside it and not said by it. It may come while somebody is
+writing: in a field with a `check`, `aria-busy` comes and goes with each answer.
 
 **Do not rebuild on every value change.** Mount once and use `setValue` only when
 the value came from somewhere other than your own editor — compare against
 `value()` first. Pushing back the change you just reported moves the caret to the
 end after every keystroke.
+
+### Adding to the one we ship
+
+The editor takes the form's word for all of its attributes, and cannot tell yours from them. So
+what you put in when it is made, you put in when it is told:
+
+```ts
+import { createRichTextEditor } from '@formancy/tiptap'
+
+const mine = <S extends { attributes: Readonly<Record<string, string>> }>(state: S): S => ({
+  ...state,
+  attributes: { ...state.attributes, spellcheck: 'false' },
+})
+
+export const createEditor: RichTextEditorFactory = (mount) => {
+  const editor = createRichTextEditor(mine(mount))
+  return { ...editor, update: (state) => editor.update(mine(state)) }
+}
+```
+
+Keep it outside a component. In React, a function written in a component's body is another one
+with every render, and each makes the editor anew, which loses the caret.
 
 ## What is not claimed
 

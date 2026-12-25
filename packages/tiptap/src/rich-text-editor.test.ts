@@ -413,6 +413,18 @@ describe('what the form says of the surface after it is mounted', () => {
     done()
   })
 
+  test('is a textbox by our own word, whatever the editor library says of its surface', () => {
+    // The oldest TipTap the package admits says `role` when it makes the surface and not when it is told something, so the
+    // first refusal took it away: a box that is none to whoever hears the page.
+    const { handle, done } = mounted({ editable: true })
+    const said = () => (handle.editor.options.editorProps.attributes as Record<string, string>).role
+
+    expect(said()).toBe('textbox')
+    handle.update({ editable: true, attributes: { id: 'notes' } })
+    expect(said()).toBe('textbox')
+    done()
+  })
+
   test('is no edit: the answer and the caret are as they were, and nothing is reported', () => {
     // Reported as one, a refusal would mark an answer changed that nobody touched, and be taken back for it.
     const seen: string[] = []

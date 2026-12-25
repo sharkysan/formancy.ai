@@ -3583,9 +3583,10 @@ that it was refused, from `0.2.0` on; both were drawn beside it, and the error d
 check either. Held by *says all that the engine composed for its control: required, refused, and being checked* in each renderer's
 `control-id.test`, over every type and widget drawn as one control, which failed on sixteen of Angular's and one of React's, and
 by *a … whose answer is being checked says that it is busy* in Material's `controls.test.ts`. An editor a host
-supplies for `richtext` said no more than it did when it was made, neither a refusal nor what describes it nor a check, from
-`0.2.0`, and in Angular leaving it did not count as having been in the field, so that what a `check` found waited for the submit. It
-is told now, held by *hears that its answer was refused, and what describes it then, as any control does* in the shared
+supplies for `richtext` said no more than it did when it was made: from `0.2.0` neither a refusal nor what describes it, and from
+`0.3.0` no check. In Angular leaving it did not count as having been in the field, so that what a `check` found was shown once the form
+was sent or its page left with Next. It is told now, and leaving it is heard: *hears that its answer was refused, and what describes it
+then, as any control does*, *hears that its answer is being checked* and *left by somebody, leaves the field touched* in the shared
 `behaviours/rich-text.ts`. Left: Material's checkbox takes no
 `aria-busy` for the box inside it, and an editor of a host's own that has no `update` is told nothing. A group of radios or
 ticks says nothing of its check on purpose, since a group that is busy may not be read out at all until it is not; the rating,
