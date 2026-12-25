@@ -201,6 +201,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** Publishes a form that is out already and has been changed: what would change is shown first, and a second button does it (0306). */
+const publishChanged = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(screen.getByRole('button', { name: 'Publish' }))
+  await user.click(await screen.findByRole('button', { name: /^Publish version \d$/ }))
+}
+
 /** Whether the browser would ask before the page is closed. */
 const asksBeforeClosing = (): boolean => {
   const closing = new Event('beforeunload', { cancelable: true })
@@ -393,7 +399,7 @@ describe('a form somebody is working on', () => {
     // What the old session was refused is not said of the new one, but that nothing was published is.
     expect(screen.queryByText(/not signed in/i)).toBeNull()
     expect(screen.getByRole('alert').textContent).toMatch(/not published.*Publish again/i)
-    await user.click(from)
+    await publishChanged(user)
     expect(await screen.findByText('Version 3')).toBeTruthy()
     expect(screen.queryByText(/Publish again/)).toBeNull()
   })
@@ -476,7 +482,7 @@ describe('work that is not published', () => {
     expect(screen.getByRole('button', { name: 'Contact us v2' })).toBeTruthy()
 
     await write(user, { ...SCHEMA, title: 'Reach us' })
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await publishChanged(user)
     expect(await screen.findByText('Version 3')).toBeTruthy()
   })
 
@@ -487,7 +493,7 @@ describe('work that is not published', () => {
     expect(asksBeforeClosing()).toBe(false)
     await write(user, { ...SCHEMA, title: 'Reach us' })
     expect(asksBeforeClosing()).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await publishChanged(user)
     await screen.findByText('Version 3')
     // The page takes the question back a moment after it says so, and the answer came from the server, so
     // nothing here waits for that.
@@ -513,7 +519,7 @@ describe('work that is not published', () => {
 
     // Published while it stands, the question is none: "0 forms have changes", and it came back with the next one.
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await publishChanged(user)
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Sign out?' })).toBeNull())
     await write(user, { ...SCHEMA, title: 'Reach us here' })
     expect(screen.queryByRole('group', { name: 'Sign out?' })).toBeNull()
@@ -590,7 +596,7 @@ describe('what each shows', () => {
     await user.click(screen.getByRole('button', { name: 'Try it' }))
     await screen.findByLabelText(/Email/)
     expect(screen.queryByLabelText('Phone')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await publishChanged(user)
     expect(await screen.findByLabelText('Phone')).toBeTruthy()
 
     cleanup()
@@ -956,7 +962,8 @@ describe('publishing', () => {
     stub.publishHeld = new Promise((resolve) => (release = resolve))
     await user.click(screen.getByRole('button', { name: 'Publish' }))
     // And it is seen that something is under way.
-    expect(screen.getByText('Publishing…')).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Under way' }).textContent).toBe('Publishing…')
+    expect(screen.getAllByText('Publishing…')).toHaveLength(2)
     if (how === 'fails') stub.failing = ['/forms']
     else stub.sessionOver = true
     release()
@@ -1082,7 +1089,7 @@ describe('the editor pane', () => {
     })
 
     expect((await screen.findByLabelText<HTMLInputElement>('Note')).disabled).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await publishChanged(user)
     expect(await screen.findByText('Version 3 is published.')).toBeTruthy()
   })
 })

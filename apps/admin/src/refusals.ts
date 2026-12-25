@@ -32,7 +32,9 @@ export function refusalOf(body: RefusedPublish): { message: string; problems?: r
     case 'unknown_options_source':
       return { message: 'It was not published: it takes options from a list this server does not have.', problems: body.sources ?? [] }
     case 'already_published':
-      return { message: `It was not published: it is version ${String(body.version)} again, word for word, and a version is published once.` }
+      return {
+        message: `It was not published. It is version ${String(body.version)} again, word for word, and no version is put out twice. Change something in it, a word in its title for instance, and publish that.`,
+      }
     case 'FORM_VERSION_CHANGED':
       return { message: 'It was not published: somebody else has published at this address meanwhile. Nothing you wrote was lost.' }
     default:

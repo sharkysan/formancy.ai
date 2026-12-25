@@ -5642,6 +5642,14 @@ and one added. **The rename translation is textual**, because `@formancy/spec` i
 towards "changed", so a substitution that is wrong reports a change rather than hiding
 one.
 
+**The admin says each reported change in a sentence before a publish**, and how many of the newest 200 responses the new version would
+no longer accept ([0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)). A kind of change without a sentence is said in the
+diff's own words, and `apps/admin/src/change-words.test.ts` reads the kinds out of the diff's source and fails for one that has none.
+*Residual:* the responses are an estimate. Older ones are not tried, nor all of the newest 200 where a second is not enough; a `check` is
+taken as passed, and a list from a source is not asked. And **the diff reports neither another order of the questions or of an
+option's list nor what page a question stands on, nor a page's own name**, which it holds to cost no answer
+([0015](../decisions/0015-diff-before-server.md)): the admin says those itself, and another reader of the diff is told nothing.
+
 ### E4. One author's published form is replaced by another's without either being told
 
 *How it arises:* two people open the same form in a builder. Both publish. The
@@ -5682,6 +5690,13 @@ declares that or a version at every publish. A script that declares neither stil
 *a form that is begun says that there is none, and is refused once there is* in
 `packages/server-core/src/use-cases.test.ts` and *nor does it replace one that came there first, and it can go elsewhere* in
 `apps/admin/src/new-form.test.tsx`; both failed before.
+
+**Refused, the author had no way on in the admin** but to load the page again and lose what they had written, which is this hazard
+turned round. Since 2026-12-25 it shows what the other author changed and what publishing one's own would change against that, and
+one publishes over it, goes on with the other's, or neither
+([0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)). One's own is set aside then and can be had back. Publishing over it declares the version that was shown, so a
+third publish in between is refused as well, and shown. So the other's work can still be undone here, by somebody who has read that
+it would be. Verified by *a form that somebody else has published meanwhile* in `apps/admin/src/publish-preview.test.tsx`.
 
 Two more clients declare now, and both are ones where the author is not
 watching. `@formancy/mcp`'s `publish_form` takes a `basedOn` hash and sends it

@@ -10,6 +10,16 @@ later.
 
 ## Unreleased
 
+- **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
+  of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
+  publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in
+  ([0306](./docs/decisions/0306-publishing-says-first-what-it-comes-to.md)).
+- **Fixed: in the admin there is a way on where somebody else has published the same form meanwhile.** It said to compare the two and
+  refused each further publish. It shows what they changed and what yours would change against theirs, and you publish yours over it,
+  go on with theirs, or neither. What you had is set aside then, and can be had back.
+- **Added: `POST /forms/preview`**, which says what a publish would come to and publishes nothing: the version it would be, the changes,
+  the warnings, and how the newest responses would fare. It takes what `POST /forms` takes and refuses what it refuses.
+- **Fixed: `POST /forms` without a body is answered with 400**, as one without a path or a document is. It was a 500.
 - **Fixed: what a `check` finds wrong keeps a form from being sent, and the server asks it.** A rule of the kind `check` names a
   validator of yours, "is this customer known". What it answered was shown beside the field and decided nothing: the form was
   sent all the same, `submit()` said `ok`, and **the server took no notice of it**, so it stored what your check refuses, or what
