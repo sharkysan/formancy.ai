@@ -470,3 +470,207 @@ describe('a check of a column of a list', () => {
     expect(engine.submit().errors).toEqual({ people: ['unknown'] })
   })
 })
+
+describe('a check of a group', () => {
+  const address = (given: { initialValue?: unknown } = {}, inRow = false) => {
+    const group = {
+      key: 'address',
+      type: 'group' as const,
+      label: 'Address',
+      fields: [
+        { key: 'street', type: 'text' as const, label: 'Street' },
+        { key: 'zip', type: 'text' as const, label: 'Zip' },
+      ],
+    }
+    const asked: Array<[string, unknown]> = []
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: { fields: inRow ? [{ key: 'people', type: 'repeater', label: 'People', fields: [group] }] : [group] },
+        logic: { rules: [{ target: inRow ? 'people[].address' : 'address', kind: 'check', check: 'exists', code: 'no', runsOn: 'both' }] },
+      },
+      checks: {
+        exists: ({ path, value }) => {
+          asked.push([path, value])
+          return Promise.resolve((value as { zip?: string }).zip === '0000' ? 'nowhere' : undefined)
+        },
+      },
+      ...given,
+    })
+    return { engine, asked }
+  }
+
+  test('is asked about all of it, and says what is wrong on each of its fields, since a group has no place to say it', async () => {
+    // Only fields and lists were gone through, and a group is neither: whether an address exists is what one asks a group.
+    const { engine, asked } = address({ initialValue: { address: { street: 'A', zip: '0000' } } })
+    await engine.settle()
+
+    expect(asked).toEqual([['address', { street: 'A', zip: '0000' }]])
+    expect(engine.submit()).toEqual({ ok: false, errors: { 'address.street': ['nowhere'], 'address.zip': ['nowhere'] } })
+    expect(engine.firstInvalid()).toBe('address.street')
+    expect(engine.getFieldSnapshot(['address', 'zip']).errors).toEqual(['nowhere'])
+
+    engine.setValue(['address', 'zip'], '8000')
+    expect(engine.getFieldSnapshot(['address', 'street']).checking).toBe(true)
+    await engine.settle()
+    expect(engine.submit().ok).toBe(true)
+    expect(engine.getFieldSnapshot(['address', 'street']).errors).toEqual([])
+  })
+
+  test('is not asked about one with nothing in it, which is nobody’s answer', async () => {
+    // An address that need not be given would be refused for not being one, and by somebody who has typed a letter and taken it back.
+    for (const empty of [{}, { street: '', zip: null }]) {
+      const { engine, asked } = address({ initialValue: { address: empty } })
+      await engine.settle()
+      expect(asked).toEqual([])
+      expect(engine.submit().ok).toBe(true)
+    }
+  })
+
+  test('is asked in each row', async () => {
+    const { engine, asked } = address({ initialValue: { people: [{ address: { zip: '8000' } }, { address: { zip: '0000' } }] } }, true)
+    await engine.settle()
+    expect(asked.map(([path]) => path)).toEqual(['people[0].address', 'people[1].address'])
+    expect(engine.submit().errors).toEqual({ 'people[1].address.street': ['nowhere'], 'people[1].address.zip': ['nowhere'] })
+  })
+})
+
+describe('what a check is asked with', () => {
+  const total = (handed?: unknown) => {
+    const seen: unknown[] = []
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        specVersion: '7',
+        model: {
+          fields: [
+            { key: 'price', type: 'number', label: 'Price' },
+            { key: 'total', type: 'number', label: 'Total' },
+            { key: 'items', type: 'repeater', label: 'Items', fields: [{ key: 'voucher', type: 'text', label: 'Voucher' }] },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'total', kind: 'computed', cel: 'price * 2.0' },
+            { target: 'items[].voucher', kind: 'check', check: 'covers', code: 'no', runsOn: 'both' },
+            { target: 'price', kind: 'check', check: 'covers', code: 'no', runsOn: 'both' },
+          ],
+        },
+      },
+      capabilities: { now: () => 0, today: () => '2026-12-25', random: () => 0.5 },
+      checks: {
+        covers: ({ data }) => {
+          seen.push((data as { total?: number }).total)
+          return Promise.resolve(((data as { total?: number }).total ?? 0) > 100 ? 'too much' : undefined)
+        },
+      },
+      ...(handed === undefined ? {} : { initialValue: handed }),
+    })
+    return { engine, seen }
+  }
+
+  // Asked while the answers were still being taken in, the check saw none that a rule works out. A row sent without its id is
+  // written once more as the form opens, so whoever sends it could choose to have the check asked too early.
+  test.each([
+    ['with their ids', { price: 500, items: [{ _id: 'r1', voucher: 'V' }] }],
+    ['without', { price: 500, items: [{ voucher: 'V' }] }],
+  ])('is what the rules have made of the answers, for rows sent %s', async (_how, handed) => {
+    const { engine, seen } = total(handed)
+    await engine.settle()
+    expect(seen).toEqual([1000, 1000])
+    expect(engine.submit().ok).toBe(false)
+  })
+
+  test('and of one that is typed', async () => {
+    const { engine, seen } = total()
+    engine.setValue(['price'], 20)
+    engine.setValue(['price'], 200)
+    await engine.settle()
+    expect(seen).toEqual([40, 400])
+  })
+})
+
+describe('what is asked again', () => {
+  test('is what has changed, and a row added beside the others leaves what is known of them', async () => {
+    // Each row was asked about anew with every row that came, and until the answers were back a refused one was as good as any.
+    const asked: string[] = []
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: { fields: [{ key: 'people', type: 'repeater', label: 'People', fields: [{ key: 'email', type: 'text', label: 'Email' }] }] },
+        logic: { rules: [{ target: 'people[].email', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] },
+      },
+      checks: {
+        known: ({ path }) => {
+          asked.push(path)
+          return Promise.resolve('unknown')
+        },
+      },
+      initialValue: { people: [{ email: 'a' }, { email: 'b' }] },
+    })
+    await engine.settle()
+    asked.length = 0
+
+    engine.addRow(['people'])
+    expect(asked).toEqual([])
+    expect(engine.submit().ok).toBe(false)
+  })
+
+  test('is told to those who listen once for all of the rows, and not once for each', () => {
+    // Each telling has everybody who listens go through the form, so a list of a thousand took seconds for one more row.
+    const rows = Array.from({ length: 50 }, (_, index) => ({ email: String(index) }))
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: { fields: [{ key: 'people', type: 'repeater', label: 'People', fields: [{ key: 'email', type: 'text', label: 'Email' }] }] },
+        logic: { rules: [{ target: 'people[].email', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] },
+      },
+      checks: { known: () => new Promise<undefined>(() => undefined) },
+    })
+    let told = 0
+    engine.subscribe(() => (told += 1))
+    engine.setValue(['people'], rows)
+    expect(told).toBeLessThan(10)
+  })
+})
+
+describe('being refused', () => {
+  // A summary takes the focus, and it took it when a list of errors became one that is not empty. On the second page of a form that is
+  // every field left with a mistake in it, and with a check each answer that comes while somebody types.
+  test('is counted for whoever is to be told: a submit, a page that is not left, the server', () => {
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        logic: { rules: [] },
+        model: {
+          fields: [
+            { key: 'one', type: 'page', fields: [{ key: 'a', type: 'text', label: 'A' }] },
+            { key: 'two', type: 'page', fields: [{ key: 'b', type: 'text', label: 'B', required: true, minLength: 3 }] },
+          ],
+        },
+      },
+    })
+    let told = 0
+    engine.subscribe(() => (told += 1))
+    void engine.wizard()?.next()
+    engine.setValue(['b'], 'x')
+    engine.touch(['b'])
+    expect(engine.visibleErrors()).toHaveLength(1)
+    expect(engine.refusals()).toBe(0)
+
+    engine.submit()
+    expect(engine.refusals()).toBe(1)
+    // Again, though nothing about the form is new: whoever pressed the button is still to be told, and hears of it.
+    told = 0
+    engine.submit()
+    expect(engine.refusals()).toBe(2)
+    expect(told).toBeGreaterThan(0)
+
+    void engine.wizard()?.next()
+    engine.applyServerErrors({ b: ['taken'] })
+    expect(engine.refusals()).toBe(3)
+    engine.setValue(['b'], 'xyz')
+    expect(engine.submit().ok).toBe(true)
+    expect(engine.refusals()).toBe(3)
+  })
+})

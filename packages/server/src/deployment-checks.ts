@@ -46,3 +46,21 @@ export function askedInTime(checks: DeploymentChecks, log: FastifyBaseLogger): D
 export class CheckStalledError extends Error {
   override readonly name = 'CheckStalledError'
 }
+
+/** A check a published form has this server ask and that it was given none for: every response with an answer there is refused. */
+export class CheckMissingError extends Error {
+  override readonly name = 'CheckMissingError'
+}
+
+/** A response that would have asked the deployment more often than it allows. */
+export class TooManyChecksError extends Error {
+  override readonly name = 'TooManyChecksError'
+}
+
+/** How often one response may ask them. A number that is none compares as neither more nor less, and would let every response ask without end. */
+export function checkedChecksPerResponse(given: number | undefined): number | undefined {
+  if (given !== undefined && !(Number.isInteger(given) && given >= 0)) {
+    throw new Error(`checksPerResponse must be a whole number from 0 up, got ${String(given)}.`)
+  }
+  return given
+}

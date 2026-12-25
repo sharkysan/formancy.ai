@@ -60,28 +60,6 @@ describe('createInteractionState', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 
-  test('reset returns every field to untouched and reports what was cleared', () => {
-    const state = createInteractionState()
-    state.touchMany([['email'], ['message']])
-    const seen: string[][] = []
-    state.subscribe((changed) => seen.push([...changed].sort()))
-
-    state.reset()
-
-    expect(state.isTouched(['email'])).toBe(false)
-    expect(seen).toEqual([['email', 'message']])
-  })
-
-  test('reset when nothing is touched notifies nobody', () => {
-    const state = createInteractionState()
-    const listener = vi.fn()
-    state.subscribe(listener)
-
-    state.reset()
-
-    expect(listener).not.toHaveBeenCalled()
-  })
-
   test('unsubscribe stops notifications', () => {
     const state = createInteractionState()
     const listener = vi.fn()

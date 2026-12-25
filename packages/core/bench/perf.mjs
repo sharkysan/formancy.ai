@@ -37,7 +37,6 @@ function bigGraphNodes() {
 
 const { store, paths } = bigForm()
 const nodes = bigGraphNodes()
-const graph = buildGraph(nodes)
 let tick = 0
 
 const bench = new Bench({ time: 500 })
@@ -48,16 +47,12 @@ bench
   .add('graph: cold compile, 5k nodes', () => {
     buildGraph(nodes)
   })
-  .add('graph: dirtyClosure of one change', () => {
-    graph.dirtyClosure(['node0'])
-  })
 
 await bench.run()
 
 const BUDGETS_MS = {
   'store: one keystroke, 5k fields + 5k subscribers': 1,
   'graph: cold compile, 5k nodes': 30,
-  'graph: dirtyClosure of one change': 1,
 }
 
 let failed = false

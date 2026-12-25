@@ -137,8 +137,8 @@ const FIXED: CapabilitySource = {
 /**
  * Every check a document names, answered with nothing wrong.
  *
- * For what asks how the form behaves with nobody there to ask about its answers, as an example does. What a check says is the
- * deployment's, and left unsupplied each fails closed.
+ * For what asks how the form behaves with nobody there to ask about its answers, as an example does, and for a page that sends what it
+ * is given to a server that asks. What a check says is the deployment's, and left unsupplied each fails closed.
  */
 export function checksThatPass(schema: FormSchema): Record<string, Check> {
   return Object.fromEntries(

@@ -1,4 +1,3 @@
-import { createFormEngine } from '@formancy/core'
 import { checkMembership } from './options-membership.js'
 import { maySubmit } from './access.js'
 import { filesToClaim } from './uploads.js'
@@ -6,6 +5,7 @@ import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { submissionToken, submissionTokenId } from './signing.js'
 import type { ServerDeps } from './deps.js'
+import { replay } from './replaying.js'
 import { rolesFor } from './who-is-filling.js'
 import type { ResolveSenderRoles } from './who-is-filling.js'
 
@@ -20,7 +20,10 @@ export type SubmissionOutcome =
   | { ok: true; id: string; canonicalData: unknown }
   | { ok: false; kind: 'unknown_form' }
   | { ok: false; kind: 'version_changed'; current?: ResolvedForm }
-  | { ok: false; kind: 'invalid'; errors: Record<string, string[]> }
+  /** With the names of the checks the document has asked that this deployment does not have, which refuses it for good (0086). */
+  | { ok: false; kind: 'invalid'; errors: Record<string, string[]>; checksMissing?: readonly string[] }
+  /** The deployment would be asked about more of its answers than `checksPerResponse` allows, and has been asked about none. */
+  | { ok: false; kind: 'too_many_checks'; asked: number; limit: number }
   /** The caller may not submit this form: not public, or not from this origin. */
   | { ok: false; kind: 'forbidden' }
   /**
@@ -142,26 +145,9 @@ export async function createSubmission(
 
   // Here, where nothing but the replay is left to refuse it, and the document is known.
   const sender = await rolesFor(current, input.senderRoles)
-  const engine = createFormEngine({
-    schema: current.schema,
-    // Never undefined: an engine handed nothing starts a new form, with the author's defaults,
-    // and a replay of nothing would store answers nobody sent (0197).
-    initialValue: input.data ?? {},
-    capabilities: sender === undefined ? deps.capabilities : { ...deps.capabilities, roles: () => sender },
-    // The side this replay is, which was never said. Without it the server ran
-    // as a CLIENT: a `runsOn: "server"` rule was skipped in the one place it was
-    // meant to run and a `runsOn: "client"` rule ran in the one place it was
-    // meant not to — both halves of [0043] backwards, in the product, with
-    // nothing reporting it.
-    mode: 'server',
-    ...(deps.checks === undefined ? {} : { checks: deps.checks }),
-  })
-  // Checks are asked by the engine and answered later. Awaiting before `submit`
-  // is what makes the server the authority on them rather than a second opinion
-  // that happened to be quick.
-  await engine.settle()
-  const outcome = engine.submit()
-  if (!outcome.ok) return { ok: false, kind: 'invalid', errors: outcome.errors }
+  const replayed = await replay(deps, current.schema, input.data, sender)
+  if (!replayed.ok) return replayed
+  const { engine } = replayed
 
   // What is kept: the replay judged what the client sent, as the browser did, and keeps it without
   // what a page the answers walk past holds (0246).

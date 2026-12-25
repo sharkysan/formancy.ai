@@ -48,15 +48,18 @@ Material's case in `controls.test.ts`.
 
 *And what a check of the deployment's refused, which through `0.17.0` it stored.* A `check` rule names a validator that only the
 deployment can answer: whether a customer is known, a number is assigned. Its answer was drawn beside the field and decided nothing.
-`submit()` took the form with it, in the browser and on the server; the server never asked, since a check was asked where an answer is
-written and the replay is handed its answers; and a check of a list's column was asked nowhere. One that failed or that nobody
+`submit()` took the form with it, in the browser and on the server; the server asked only about what its own rules had worked out,
+and did not heed the answer, since a check was asked where an answer is written and the replay is handed its answers; and a check of
+a list, of a list's column or of a group was asked nowhere. One that failed or that nobody
 supplied, which [0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md) has fail closed, stored the answer like any
 other. From `0.3.0`, which brought checks. The case that was named as holding the server's half held it for an expression alone. Now
 a check's answer is one of the field's errors wherever the engine asks whether a form is right, it is asked about every answer an
-engine is handed, and for each row, and a publish names the checks this server does not have. Verified by
-`packages/core/src/checks.test.ts`, ten of whose cases failed against the engine before, and by *a check, asked on the server* in
+engine is handed, for each row and for a group as a whole, after the rules have worked out what follows from the answers, and a
+publish names the checks this server does not have. Verified by
+`packages/core/src/checks.test.ts`, whose cases about this failed against the engine before, and by *a check, asked on the server* in
 `packages/server-core/src/submitting.test.ts`, which sends an answer the check refuses, one it cannot be asked about, and asserts that
-nothing is stored. *Residual:* a browser does not wait for an answer that is still out unless the host awaits `settle()`, so a form can
+nothing is stored. *Residual:* an answer of a hidden field that keeps it (`clearOnHide: false`) is stored whatever a check, or a
+`validate` rule, says of it, and whoever sends a response can answer so that the field is hidden. A browser does not wait for an answer that is still out unless the host awaits `settle()`, so a form can
 be sent before it comes; the server waits, and has the last word where the rule has it ask. A rule that says `"runsOn": "client"` is
 checked nowhere else. What was stored before is not looked at again.
 

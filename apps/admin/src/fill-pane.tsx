@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { createFormEngine } from '@formancy/core'
+import { checksThatPass } from '@formancy/core/authoring'
 import { ResumeNotice } from '@formancy/react'
 import type { ResumeMigration } from '@formancy/react'
 import type { FormSchema } from '@formancy/spec'
@@ -234,6 +235,9 @@ export function FillPane({ path, quietMs = QUIET_MS, changed = false, onSeeRespo
             random: () => Math.random(),
             ...(roles === undefined ? {} : { roles: () => roles }),
           },
+          // The deployment gives its checks to the server and none to this page. The server asks them as the response is sent, and
+          // what they find wrong is shown at the fields; without one here, a rule for both sides would hold the form for good.
+          checks: checksThatPass(schema),
           ...(initialValue === undefined ? {} : { initialValue }),
         }),
       }

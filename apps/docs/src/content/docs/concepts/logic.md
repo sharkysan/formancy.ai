@@ -314,7 +314,9 @@ taken. No expression can say, since an expression reads the form and nothing els
 You hand it over by that name, and it answers with an error code, or with nothing where the answer is fine:
 
 ```ts
-const checks = {
+import type { DeploymentChecks } from '@formancy/server'
+
+const checks: DeploymentChecks = {
   'customer-is-known': async ({ value }) => ((await customers.has(String(value))) ? undefined : 'unknown'),
 }
 await createApp(database.storage, { authSecret, checks }) // the server
@@ -326,16 +328,26 @@ and `client` in the browser alone, which stops nobody who sends a response by ot
 the person reads beside the field, as it is written, so answer with a sentence rather than a word for machines. A form with it is
 not sent.
 
+Its target is a field, a list, a column of a list, which is asked about for each row, or a group, which is handed over whole:
+whether an address exists is a question about all of it. What is wrong with a group is said at each of its fields.
+
 **It fails closed.** A check that fails, that nobody has handed over, or that the server has waited for five seconds, refuses the
 answer with `check_unavailable`: a wrong value that is stored cannot be told from a right one afterwards, and a refusal can be
-tried again. The server's log names a check that failed. A publish names the checks the
+tried again. The server's log names a check that failed or is missing. A publish names the checks the
 server does not have. The published image has none, so a form that needs one is served by a server
 [composed from the packages](/docs/start/self-hosting/).
 
-Every answer is asked about when it changes, each row's by itself, and so are the answers an engine is handed, as a draft's. An
-empty one is not: that is `required`'s question. While an answer is out the field says so (`checking`, and `aria-busy` on its
-control), and **`submit()` does not wait for it**: `await engine.settle()` before it where the browser's word matters. The server
-waits. Nothing is debounced, so a function that costs something keeps its own timer
+**The server asks about a response the form itself accepts, and about 500 answers of it at the most.** So your function is handed
+nothing of another kind than its field, and nobody can have it asked 25,000 times by sending as many rows. A response with more is
+refused with 413, and `checksPerResponse` on `createApp` sets another number.
+
+Every answer is asked about when it changes, once the rules have worked out what follows from it, and so are the answers an engine is
+handed, as a draft's. `data` is the form's whole value, with what hidden fields and pages walked past have kept. An
+empty answer is not asked about: that is `required`'s question. Nor does what is wrong with a hidden field's answer keep a form from
+being sent: one that `clearOnHide: false` keeps is stored as it is, as with every other rule. While an answer is out the field says so (`checking`, and `aria-busy` on its
+control), and **`submit()` does not wait for it**: `await engine.settle()` before it where the browser's word matters, and give a
+function that may hang a bound of its own there, since `settle()` waits as long as it does. The server
+waits its five seconds. Nothing is debounced, so a function that costs something keeps its own timer
 ([0086](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)).
 
 ## Why CEL

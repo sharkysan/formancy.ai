@@ -32,7 +32,6 @@ export interface InteractionState {
    * removed row's own fields need.
    */
   remap(transform: (wire: string) => string | undefined): void
-  reset(): void
   subscribe(listener: (changedPaths: ReadonlySet<string>) => void): () => void
 }
 
@@ -45,27 +44,16 @@ export function createInteractionState(): InteractionState {
     for (const listener of [...listeners]) listener(changed)
   }
 
+  function touchMany(paths: readonly Path[]): void {
+    const changed = new Set(paths.map(formatPath).filter((wire) => !touched.has(wire)))
+    for (const wire of changed) touched.add(wire)
+    notify(changed)
+  }
+
   return {
     isTouched: (path) => touched.has(formatPath(path)),
-
-    touch(path) {
-      const wire = formatPath(path)
-      if (touched.has(wire)) return
-      touched.add(wire)
-      notify(new Set([wire]))
-    },
-
-    touchMany(paths) {
-      const changed = new Set<string>()
-      for (const path of paths) {
-        const wire = formatPath(path)
-        if (!touched.has(wire)) {
-          touched.add(wire)
-          changed.add(wire)
-        }
-      }
-      notify(changed)
-    },
+    touch: (path) => touchMany([path]),
+    touchMany,
 
     remap(transform) {
       if (touched.size === 0) return
@@ -85,13 +73,6 @@ export function createInteractionState(): InteractionState {
       touched.clear()
       for (const wire of next) touched.add(wire)
       notify(changed)
-    },
-
-    reset() {
-      if (touched.size === 0) return
-      const cleared = new Set(touched)
-      touched.clear()
-      notify(cleared)
     },
 
     subscribe(listener) {

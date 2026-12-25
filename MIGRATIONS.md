@@ -512,8 +512,8 @@ again.
 
 ## A check decides whether a form is sent (after 0.17.0)
 
-A rule of the kind `check` names a validator the deployment answers. Through `0.17.0` its answer was shown and decided nothing, and
-the server never asked it. From the release after, it does what
+A rule of the kind `check` names a validator the deployment answers. Through `0.17.0` its answer was shown and decided nothing, in
+the browser and on the server. From the release after, it does what
 [0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md) says. Published forms are not converted: the same document is
 enforced from now on.
 
@@ -521,11 +521,22 @@ enforced from now on.
   `"runsOn": "client"`. Hand them to `createApp` as `checks`, by name, which it had no way to take until now. Without one, every response with an answer in that field is
   refused with `check_unavailable`, and a publish says so among its warnings. The published image has none to give, so on it such a
   form takes no answer there: compose the server from the packages, or take the rule out in a new version.
+- **Look for the forms that have one before you upgrade.** They are published already, so no warning is read, and they begin to
+  refuse responses. In the server's database:
+  `SELECT f.path, v.version FROM form_versions v JOIN forms f ON f.id = v.form_id WHERE v.schema @> '{"logic":{"rules":[{"kind":"check"}]}}'`.
+  After it, each refusal for a check the server does not have is a line `check.failed` in the log, with its name.
+- **A list may be longer than the server asks about.** It asks about 500 answers of one response at the most and refuses one that
+  has more with 413; `checksPerResponse` sets another number.
 - **A client that is to ask as well** (`"runsOn": "both"`, or `"client"`) hands them to `createFormEngine`. Without one, the field
   is refused there. `submit()` still does not wait for an answer that is out: `await engine.settle()` first where it matters. The
   server waits.
 - **An engine built over answers asks about them at once**, a resumed draft's too: expect a request for each field with a check. One
-  that is opened read-only asks nobody, and neither does a new form about what it starts with.
+  that is opened read-only asks nobody, and a new form about nothing it starts with, a default, a first row or what a rule works out.
+- **A check is asked once the rules are through** with what was written, and about answers that have changed. It is asked about a
+  `group` as well, which is handed over whole.
+- **A page that sends answers and has none of the checks** is held by a rule that says `"runsOn": "both"`. Where the server asks
+  them, hand it `checksThatPass(schema)` from `@formancy/core/authoring`, as the admin's Try it does.
+- **An error summary of your own** takes the focus by `engine.refusals()`, where it did by its list becoming one that is not empty.
 - **What was stored before was not checked by the server.** To find what your check would refuse, ask it about the stored answers.
 
 ## The room is light, and the workbench's colours are the room's (0.17.0)

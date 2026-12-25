@@ -76,6 +76,83 @@ export function describeErrorSummary(renderer: PageRenderer): void {
       expect(document.activeElement).toBe(email)
     })
 
+    test('takes the focus again when the form is refused again', async () => {
+      // Pressed a second time, the button seemed to do nothing: the list was there already, and nobody was taken to it.
+      await renderAll()
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
+      await settle(() => screen.getByLabelText('Email').focus())
+
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
+
+      expect(document.activeElement).toBe(document.querySelector('[data-formancy-part="error-summary"]'))
+    })
+
+    test('leaves somebody where they are when a field they have left is wrong, after a page has been checked', async () => {
+      // From the first Next on, each field left with a mistake in it is listed at once. The list took the focus with it, out of the next
+      // field, and whoever was typing there typed into nothing.
+      await show(
+        createFormEngine({
+          schema: {
+            ...schema,
+            model: {
+              fields: [
+                { key: 'one', type: 'page', label: 'One', fields: [{ key: 'name', type: 'text', label: 'Name' }] },
+                {
+                  key: 'two',
+                  type: 'page',
+                  label: 'Two',
+                  fields: [
+                    { key: 'code', type: 'text', label: 'Code', minLength: 5 },
+                    { key: 'note', type: 'text', label: 'Note' },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+        { summary: true },
+      )
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Next' })))
+      const code = await screen.findByLabelText('Code')
+      await settle(() => code.focus())
+      await enter(code, 'x')
+
+      const note = screen.getByLabelText('Note')
+      await settle(() => note.focus())
+
+      expect(screen.getAllByRole('link')).toHaveLength(1)
+      expect(document.activeElement).toBe(note)
+    })
+
+    test('leaves somebody in the field they are mending while a check says each time that it is still wrong', async () => {
+      // While a check is out nothing is wrong, and then it is again, so the list came anew with every key and took the focus each time.
+      const engine = createFormEngine({
+        schema: {
+          ...schema,
+          specVersion: '7',
+          model: { fields: [{ key: 'customer', type: 'text', label: 'Customer' }] },
+          logic: { rules: [{ target: 'customer', kind: 'check', check: 'exists', code: 'unknown', runsOn: 'both' }] },
+        },
+        checks: { exists: ({ value }) => Promise.resolve(value === '4711' ? undefined : 'unknown') },
+        initialValue: { customer: '9' },
+      })
+      await show(engine, { summary: true })
+      await settle(() => engine.settle())
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
+      const customer = screen.getByLabelText('Customer')
+      await settle(() => customer.focus())
+
+      for (const typed of ['4', '47', '471']) {
+        await enter(customer, typed)
+        await settle(() => engine.settle())
+        expect(screen.getAllByRole('link')).toHaveLength(1)
+        expect(document.activeElement).toBe(customer)
+      }
+      await enter(customer, '4711')
+      await settle(() => engine.settle())
+      expect(screen.queryByRole('link')).toBeNull()
+    })
+
     test('clicking an error link focuses the offending control', async () => {
       await renderAll()
       await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))

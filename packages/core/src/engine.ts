@@ -106,25 +106,14 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     const hit = byWire.get(wire)
     if (hit) return hit
 
-    for (const repeater of repeaters) {
-      if (path.length <= repeater.path.length + 1) continue
-      if (!repeater.path.every((segment, i) => path[i] === segment)) continue
-      if (typeof path[repeater.path.length] !== 'number') continue
-
-      const def = resolveTemplate(repeater.def.fields ?? [], path.slice(repeater.path.length + 1))
-      if (def) return { path, wire, def, page: repeater.page }
-    }
-    return undefined
+    const repeater = repeaterOf(path)
+    const def = repeater && resolveTemplate(repeater.def.fields ?? [], path.slice(repeater.path.length + 1))
+    return def && { path, wire, def, page: repeater?.page }
   }
 
   /** The repeater an instance path lives in, if any. */
   function repeaterOf(path: Path): FieldNode | undefined {
-    for (const repeater of repeaters) {
-      if (path.length <= repeater.path.length) continue
-      if (typeof path[repeater.path.length] !== 'number') continue
-      if (repeater.path.every((segment, i) => path[i] === segment)) return repeater
-    }
-    return undefined
+    return repeaters.find((repeater) => typeof path[repeater.path.length] === 'number' && repeater.path.every((segment, i) => path[i] === segment))
   }
 
   // ------------------------------------------------------------- logic rules
@@ -200,8 +189,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const fieldListeners = new Map<string, Set<() => void>>()
   const engineListeners = new Set<() => void>()
 
-  /** Bumped on every invalidation; caches key off it. */
-  let stateVersion = 0
+  /** What `visibleErrors` last gave, until something changes. */
+  let visibleErrorsCache: ReadonlyArray<{ path: string; codes: readonly string[] }> | undefined
 
   function invalidate(wires: Iterable<string>): void {
     let any = false
@@ -212,7 +201,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       if (listeners) for (const listener of [...listeners]) listener()
     }
     if (any) {
-      stateVersion++
+      visibleErrorsCache = undefined
       for (const listener of [...engineListeners]) listener()
     }
   }
@@ -244,9 +233,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
    *  the template declares is PRESENT, with null standing in for the answer a
    *  person has not typed yet — CEL errors on a missing map key, and a
    *  fail-closed validate rule must not misfire on an untouched field. */
-  function rowBag(bag: Record<string, unknown>, repeater: FieldNode, row: unknown, index: number): Record<string, unknown> {
+  function rowBag(bag: Record<string, unknown>, repeater: FieldNode, index: number): Record<string, unknown> {
     const members: FieldNode[] = []
     walkTemplate(repeater.def.fields ?? [], [], repeater.page, members)
+    const row = rows.of(repeater)[index]
     let item: unknown = row !== null && typeof row === 'object' ? row : {}
     for (const member of members) {
       if (getAt(item, member.path) === undefined) item = setAt(item, member.path, null)
@@ -254,16 +244,23 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     return { ...bag, item, index }
   }
 
-  /** Instance wire for one row of a row-scoped rule. */
-  function instanceWire(entry: CompiledRule, index: number): string {
-    return `${entry.row!.repeater.wire}[${index}].${formatPath(entry.row!.memberPath)}`
-  }
-
   /** A computed result as its field stores it, or `undefined` when it does not fit (0189). */
   const storable = computedWriter(schema.model)
 
-  function instancePath(entry: CompiledRule, index: number): Path {
-    return [...entry.row!.repeater.path, index, ...entry.row!.memberPath]
+  /** What a rule works out to in each place it runs: once for the form, and a row rule once for each row, in that row's bag. */
+  function eachPlace(
+    { program, targetPath, row: inRows }: CompiledRule,
+    bag: Record<string, unknown>,
+    capabilities: Capabilities,
+    use: (path: Path, outcome: ReturnType<typeof evaluate>) => void,
+  ): void {
+    if (inRows === undefined) use(targetPath, evaluate(program, bag, { capabilities }))
+    else {
+      const { repeater, memberPath } = inRows
+      rows.of(repeater).forEach((_row, index) => {
+        use([...repeater.path, index, ...memberPath], evaluate(program, rowBag(bag, repeater, index), { capabilities }))
+      })
+    }
   }
 
   /** Where the rules run: a row rule once a row, so a chain down the rows settles; on the server once, since the rows are the client's to choose (0247). */
@@ -288,73 +285,54 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       store.transact(() => {
         for (const entry of readOnly ? [] : computedInOrder) {
           if (!suggestions.writes(entry.rule)) continue
-          if (entry.row === undefined) {
-            const outcome = evaluate(entry.program, bag, { capabilities })
+          eachPlace(entry, bag, capabilities, (path, outcome) => {
             // Not worked out, or not a value its field holds: a computed value is removed, as the replay holds none, and read back as a write is, or the rest of the pass reads it still there (0251). A suggestion keeps its last (0249), and none is the rule's in a row.
             const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined) store.set(entry.targetPath, stored.value)
-            else if (entry.rule.kind === 'computed') store.remove(entry.targetPath)
-            bag[topSegment(entry.rule.target)] = readBack(topSegment(entry.rule.target))
-            continue
-          }
-
-          const { repeater } = entry.row
-          rows.of(repeater).forEach((row, index) => {
-            const outcome = evaluate(entry.program, rowBag(bag, repeater, row, index), { capabilities })
-            const stored = outcome.ok ? storable(entry.rule.target, outcome.value) : undefined
-            if (stored !== undefined) store.set(instancePath(entry, index), stored.value)
-            else store.remove(instancePath(entry, index))
+            if (stored !== undefined) store.set(path, stored.value)
+            else if (entry.rule.kind === 'computed') store.remove(path)
           })
-          bag[topSegment(repeater.wire)] = readBack(topSegment(repeater.wire))
-        }
-
-        const applyMeta = (entry: CompiledRule, wire: string, path: Path, ok: boolean, value: unknown): void => {
-          if (entry.rule.kind === 'visible') {
-            // Fail OPEN: a broken visibility rule shows the field. Hiding on
-            // error would silently drop whatever the user typed into it.
-            const visible = ok ? value === true : true
-            const wasHidden = hiddenWires.has(wire)
-            if (visible === wasHidden) {
-              // A group's and a repeater's own `clearOnHide` too, which a lookup that knew
-              // only leaf fields never read: their answers were cleared whatever it said.
-              const def = resolveNode(path)?.def ?? repeaterByWire.get(wire)?.def ?? groupDefs.get(wire)
-              metaChanged.push(wire)
-              if (visible) {
-                hiddenWires.delete(wire)
-                const reopens = clearedWires.delete(wire) && !handed
-                shown.push(wire)
-                if (!handed) again = reopened(store, def, path) || again
-                if (reopens) again = suggestions.shown(wire) || again
-              } else {
-                hiddenWires.add(wire)
-                if (def?.clearOnHide !== false && !readOnly) {
-                  clearedWires.add(wire)
-                  if (store.get(path) !== undefined) again = true
-                  if (getAt(handed, path) !== undefined) keptAside.set(path, getAt(handed, path))
-                  store.remove(path)
-                }
-              }
-            }
-          } else {
-            const set = entry.rule.kind === 'required' ? requiredWires : disabledWires
-            const active = ok && value === true
-            if (active !== set.has(wire)) {
-              if (active) set.add(wire)
-              else set.delete(wire)
-              metaChanged.push(wire)
-            }
-          }
+          const written = topSegment(entry.rule.target)
+          bag[written] = readBack(written)
         }
 
         for (const entry of metaRules) {
-          if (entry.row === undefined) {
-            const outcome = evaluate(entry.program, bag, { capabilities })
-            applyMeta(entry, entry.rule.target, entry.targetPath, outcome.ok, outcome.ok ? outcome.value : undefined)
-            continue
-          }
-          rows.of(entry.row.repeater).forEach((row, index) => {
-            const outcome = evaluate(entry.program, rowBag(bag, entry.row!.repeater, row, index), { capabilities })
-            applyMeta(entry, instanceWire(entry, index), instancePath(entry, index), outcome.ok, outcome.ok ? outcome.value : undefined)
+          eachPlace(entry, bag, capabilities, (path, outcome) => {
+            const wire = formatPath(path)
+            const active = outcome.ok && outcome.value === true
+            if (entry.rule.kind === 'visible') {
+              // Fail OPEN: a broken visibility rule shows the field. Hiding on
+              // error would silently drop whatever the user typed into it.
+              const visible = active || !outcome.ok
+              const wasHidden = hiddenWires.has(wire)
+              if (visible === wasHidden) {
+                // A group's and a repeater's own `clearOnHide` too, which a lookup that knew
+                // only leaf fields never read: their answers were cleared whatever it said.
+                const def = resolveNode(path)?.def ?? repeaterByWire.get(wire)?.def ?? groupDefs.get(wire)
+                metaChanged.push(wire)
+                if (visible) {
+                  hiddenWires.delete(wire)
+                  const reopens = clearedWires.delete(wire) && !handed
+                  shown.push(wire)
+                  if (!handed) again = reopened(store, def, path) || again
+                  if (reopens) again = suggestions.shown(wire) || again
+                } else {
+                  hiddenWires.add(wire)
+                  if (def?.clearOnHide !== false && !readOnly) {
+                    clearedWires.add(wire)
+                    if (store.get(path) !== undefined) again = true
+                    if (getAt(handed, path) !== undefined) keptAside.set(path, getAt(handed, path))
+                    store.remove(path)
+                  }
+                }
+              }
+            } else {
+              const set = entry.rule.kind === 'required' ? requiredWires : disabledWires
+              if (active !== set.has(wire)) {
+                if (active) set.add(wire)
+                else set.delete(wire)
+                metaChanged.push(wire)
+              }
+            }
           })
         }
         // What the offered rules withdraw, read off the values the rules above settled, in a form opened read-only too (0262).
@@ -398,8 +376,26 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     rules: readOnly ? [] : checkRules.filter(({ runsOn = 'server' }) => runsOn === 'both' || runsOn === mode),
     checks: options.checks,
     store,
+    rowsOf: (list) => rows.count(repeaterByWire.get(list)!),
+    nodes: () => activeNodes(true),
     invalidate,
   })
+  /** What has been written that the checks are still to be asked about, once the form has been opened. */
+  let unasked: Set<string> | undefined
+  /** Once the rules are through with what was written. Asked before, a check saw none of what they make of it, and was wrong about the answer for good. */
+  function askChecks(): void {
+    if (unasked === undefined || applyingRules) return
+    const written = unasked
+    unasked = new Set()
+    checkRuns.ask(written)
+  }
+
+  let refusals = 0
+  /** Said to everybody who listens, though nothing about the form is new: whoever pressed the button is to be told again. */
+  function refused(): void {
+    refusals += 1
+    invalidate([''])
+  }
 
   /** All that is wrong with a field: by the last validation, by the server, by the checks. One that is hidden is not asked, and no check speaks of it. */
   const errorsOn = ({ path, wire }: FieldNode): readonly string[] => [
@@ -413,8 +409,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     // A new value invalidates the server's old verdict about the old value.
     for (const wire of related) serverErrorsByWire.delete(wire)
     invalidate(related)
-    // And it is asked about anew, whatever is still out about the one before.
-    checkRuns.ask(related)
+    for (const wire of written) unasked?.add(wire)
     // Which pages are live can change with any answer, and the fields on a page
     // that has just been walked past have to stop being validated in the same
     // turn — not on the next one, when somebody has already pressed Submit.
@@ -424,6 +419,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       wizardInstance?.refresh()
     }
     applyRules()
+    askChecks()
     if (validatedOnce && !applyingRules) runValidation()
   })
   interaction.subscribe((changed) => invalidate(changed))
@@ -461,16 +457,12 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       const checks = validateByTemplateWire.get(templateWire(node.wire))
       if (checks !== undefined && bag !== undefined && capabilities !== undefined) {
         const repeater = repeaterOf(node.path)
-        const evaluationBag =
-          repeater === undefined
-            ? bag
-            : rowBag(bag, repeater, rows.of(repeater)[node.path[repeater.path.length] as number], node.path[repeater.path.length] as number)
+        const evaluationBag = repeater === undefined ? bag : rowBag(bag, repeater, node.path[repeater.path.length] as number)
         for (const entry of checks) {
           const outcome = evaluate(entry.program, evaluationBag, { capabilities })
           // Fail CLOSED: a validate rule that cannot evaluate cannot vouch for
           // the value; the author sees the broken rule instead of bad data.
-          if (!outcome.ok) codes.push(entry.rule.code ?? ('invalid' satisfies BuiltInErrorCode))
-          else if (outcome.value === false) codes.push(entry.rule.code ?? ('invalid' satisfies BuiltInErrorCode))
+          if (!outcome.ok || outcome.value === false) codes.push(entry.rule.code ?? ('invalid' satisfies BuiltInErrorCode))
           else if (typeof outcome.value === 'string' && outcome.value !== '') codes.push(outcome.value)
         }
       }
@@ -500,7 +492,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     // whether or not it validates; later pages stay pristine.
     interaction.touchMany(pageNodes.map((node) => node.path))
     const report = runValidation()
-    return pageNodes.every((node) => !report.errors[node.wire])
+    const right = pageNodes.every((node) => !report.errors[node.wire])
+    if (!right) refused()
+    return right
   }
 
   function requireRepeater(path: Path): FieldNode {
@@ -508,9 +502,6 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     if (!repeater) throw new Error(`"${formatPath(path)}" is not a repeater`)
     return repeater
   }
-
-  let visibleErrorsCache: ReadonlyArray<{ path: string; codes: readonly string[] }> | undefined
-  let visibleErrorsCacheVersion = -1
 
   // minItems is the engine's to honour, not a renderer's mount effect (0023); a row is adopted first, so a seeded one takes no id in use.
   store.transact(() => {
@@ -529,11 +520,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   applySkips()
   // Answers it was handed were written by nobody here, so nobody has been asked about them: the replay's every one, a draft's. What a
   // new form starts with is no answer yet.
-  if (initialValue !== undefined)
-    checkRuns.ask(
-      activeNodes(true).map((node) => node.wire),
-      true,
-    )
+  unasked = new Set(initialValue === undefined ? [] : [''])
+  askChecks()
 
   return {
     readOnly,
@@ -577,8 +565,10 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       const touched = interaction.isTouched(node.path)
       const errors = Object.freeze(errorsOn(node))
       const ids = fieldIds(elementNamespace, node.path)
+      const written = withinTarget(computed, wire)
+      const checking = checkRuns.isOut(wire)
       const snapshot: FieldSnapshot = Object.freeze({
-        checking: checkRuns.isOut(wire),
+        checking,
         value: store.get(node.path),
         type: node.def.type,
         label: resolveText(schema, node.def.label, locale),
@@ -590,8 +580,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         required,
         visible: !hiddenAt(node.path),
         disabled,
-        readOnly: readOnly || withinTarget(computed, wire),
-        computed: withinTarget(computed, wire),
+        readOnly: readOnly || written,
+        computed: written,
         touched,
         errors,
         ids,
@@ -603,8 +593,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
           touched,
           errors,
           def: node.def,
-          readOnly: readOnly || withinTarget(computed, wire),
-          checking: checkRuns.isOut(wire),
+          readOnly: readOnly || written,
+          checking,
         }),
       })
       snapshotCache.set(wire, snapshot)
@@ -630,20 +620,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     },
 
     visibleErrors() {
-      if (visibleErrorsCache !== undefined && visibleErrorsCacheVersion === stateVersion) {
-        return visibleErrorsCache
-      }
+      if (visibleErrorsCache !== undefined) return visibleErrorsCache
       const list: Array<{ path: string; codes: readonly string[] }> = []
       for (const node of activeNodes(true)) {
         if (!interaction.isTouched(node.path)) continue
-        // Before a validation there is only the server's. A check's answer comes while somebody is in the next field, and a summary
-        // that appears takes the focus.
+        // Before a validation there is only the server's: a check's answer comes while somebody is in the next field, and nobody has
+        // sent the form yet.
         const codes = validatedOnce ? errorsOn(node) : (serverErrorsByWire.get(node.wire) ?? NO_ERRORS)
         if (codes.length > 0) list.push(Object.freeze({ path: node.wire, codes: Object.freeze(codes) }))
       }
-      visibleErrorsCache = Object.freeze(list)
-      visibleErrorsCacheVersion = stateVersion
-      return visibleErrorsCache
+      return (visibleErrorsCache = Object.freeze(list))
     },
 
     settle: checkRuns.settle,
@@ -669,27 +655,21 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         changed.push(wire)
       }
       invalidate(changed)
+      if (changed.length > 0) refused()
     },
+    refusals: () => refusals,
 
-    firstInvalid() {
-      for (const node of activeNodes(true)) {
-        if (errorsOn(node).length > 0) return node.wire
-      }
-      return null
-    },
+    firstInvalid: () => activeNodes(true).find((node) => errorsOn(node).length > 0)?.wire ?? null,
 
-    locale() {
-      return locale
-    },
+    locale: () => locale,
 
-    text(value) {
-      return resolveText(schema, value, locale)
-    },
+    text: (value) => resolveText(schema, value, locale),
 
     submit() {
       if (readOnly) throw new Error('A read-only form offers no submit')
       interaction.touchMany(activeNodes(true).map((node) => node.path))
       const report = runValidation()
+      if (!report.valid) refused()
       return { ok: report.valid, errors: report.errors }
     },
   }

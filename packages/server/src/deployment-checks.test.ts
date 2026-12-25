@@ -22,7 +22,7 @@ afterEach(async () => {
 })
 
 /** A server with a form open to anybody that asks a check about the customer, and what was sent to it. */
-async function serve(checks?: AppOptions['checks']) {
+async function serve(checks?: AppOptions['checks'], { check = 'customer-is-known', ...options }: { check?: string; checksPerResponse?: number } = {}) {
   const written: string[] = []
   const storage = createMemoryStorage()
   const server = await createApp(storage, {
@@ -30,6 +30,7 @@ async function serve(checks?: AppOptions['checks']) {
     bootstrapAdmin: ROOT,
     log: { sink: { write: (line: string) => void written.push(line) }, level: 'info' },
     ...(checks === undefined ? {} : { checks }),
+    ...options,
   })
   app = server
   const { token } = (await server.inject({ method: 'POST', url: '/auth/login', payload: ROOT })).json<{ token: string }>()
@@ -39,7 +40,7 @@ async function serve(checks?: AppOptions['checks']) {
     id: 'order',
     title: 'Order',
     model: { fields: [{ key: 'customer', type: 'text', label: 'Customer' }] },
-    logic: { rules: [{ target: 'customer', kind: 'check', check: 'customer-is-known', code: 'unknown' }] },
+    logic: { rules: [{ target: 'customer', kind: 'check', check, code: 'unknown' }] },
   }
   const published = await server.inject({ method: 'POST', url: '/forms', headers, payload: { path: 'order', schema } })
   expect(published.statusCode).toBe(201)
@@ -75,10 +76,27 @@ describe('a check of the deployment’s', () => {
   })
 
   test('refuses every answer where the server was given none, and the publish has said so', async () => {
-    const { send, stored, warnings } = await serve()
+    const { send, stored, warnings, lines } = await serve()
     expect(warnings).toEqual([expect.stringContaining('"customer-is-known"')])
     expect(await send('12')).toEqual([422, { customer: ['check_unavailable'] }])
     expect(await stored()).toEqual([])
+    // A form that was published before the check was gone, or before a check decided anything, has nobody reading its warnings.
+    expect(lines().filter(({ event }) => event === 'check.failed')).toMatchObject([{ check: 'customer-is-known', kind: 'CheckMissingError' }])
+  })
+
+  test('of the longest name a form may give one is named in the log', async () => {
+    const check = `c${'x'.repeat(127)}`
+    const { send, lines } = await serve({ [check]: () => Promise.reject(new Error('down')) }, { check })
+    await send('12')
+    expect(lines().filter(({ event }) => event === 'check.failed')).toMatchObject([{ check, kind: 'Error' }])
+  })
+
+  test('is not asked by a response that would ask it too often, and the log says that it was refused for that', async () => {
+    let asked = 0
+    const { send, stored, lines } = await serve({ 'customer-is-known': () => void (asked += 1) }, { checksPerResponse: 0 })
+    expect((await send('12'))[0]).toBe(413)
+    expect([asked, await stored()]).toEqual([0, []])
+    expect(lines().filter(({ event }) => event === 'check.failed')).toMatchObject([{ kind: 'TooManyChecksError' }])
   })
 
   // Whoever fills the form in reads that the check is not available, and has nobody to tell. The deployment has to hear of it.
@@ -107,5 +125,14 @@ describe('a check of the deployment’s', () => {
     await vi.advanceTimersByTimeAsync(CHECK_BOUND_MS)
     expect(await sent).toEqual([422, { customer: ['check_unavailable'] }])
     expect(lines().filter(({ event }) => event === 'check.failed')).toMatchObject([{ check: 'customer-is-known', kind: 'CheckStalledError' }])
+  })
+})
+
+describe('how often one response may ask', () => {
+  // Compared with, one that is no number is neither more nor less than any count, so every response would pass it.
+  test.each([Number.NaN, -1, 1.5, Infinity])('is refused as the server starts where it is %s', async (checksPerResponse) => {
+    await expect(createApp(createMemoryStorage(), { authSecret: 'a-test-secret-that-is-long-enough-to-sign', checksPerResponse })).rejects.toThrow(
+      /checksPerResponse/,
+    )
   })
 })

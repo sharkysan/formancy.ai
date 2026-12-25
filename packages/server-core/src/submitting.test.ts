@@ -350,11 +350,56 @@ describe('a check, asked on the server', () => {
   })
 
   test.each([
-    ['is not supplied', {}],
-    ['fails', { 'not-taken': () => Promise.reject(new Error('the directory is down')) }],
-  ])('refuses the response where the check %s, rather than storing what nobody vouched for', async (_how, checks) => {
-    expect(await submitting(checked(), checks)).toEqual({ ok: false, kind: 'invalid', errors: { email: ['check_unavailable'] } })
+    // Named as well, since nobody who fills the form in can do anything about it: whoever runs the server has to hear of it.
+    ['is not supplied', {}, { checksMissing: ['not-taken'] }],
+    ['fails', { 'not-taken': () => Promise.reject(new Error('the directory is down')) }, {}],
+  ])('refuses the response where the check %s, rather than storing what nobody vouched for', async (_how, checks, said) => {
+    expect(await submitting(checked(), checks)).toEqual({ ok: false, kind: 'invalid', errors: { email: ['check_unavailable'] }, ...said })
     expect(await stored()).toBe(0)
+  })
+
+  // Anybody may send to a public form, and one body of 250 kB held 25,000 rows: each became a question to the deployment, of a
+  // response the form's own bounds refused anyway.
+  const inRows = (bounds: { maxItems?: number } = {}): FormSchema => ({
+    ...schema,
+    specVersion: '3',
+    model: {
+      fields: [{ key: 'people', type: 'repeater', label: 'People', ...bounds, fields: [{ key: 'email', type: 'text', label: 'Email', maxLength: 6 }] }],
+    },
+    logic: { rules: [{ target: 'people[].email', kind: 'check', check: 'not-taken', code: 'taken' }] },
+  })
+  const people = (count: number, email: unknown = 'a@b.ch') => ({ people: Array.from({ length: count }, () => ({ email })) })
+  const counted = (): { asked: () => number; checks: ServerDeps['checks'] } => {
+    let asked = 0
+    return {
+      asked: () => asked,
+      checks: {
+        'not-taken': () => {
+          asked += 1
+          return undefined
+        },
+      },
+    }
+  }
+
+  test.each([
+    ['with more rows than the list takes', { maxItems: 5 }, people(6)],
+    ['with an answer that is too long', {}, people(1, 'somebody@example.ch')],
+    ['with an answer of another kind', {}, people(1, { $ne: null })],
+  ])('is not asked about a response the form refuses by itself, one %s', async (_which, bounds, data) => {
+    const { asked, checks } = counted()
+    expect(await submitting(inRows(bounds), checks, data)).toMatchObject({ ok: false, kind: 'invalid' })
+    expect(asked()).toBe(0)
+  })
+
+  test('is asked of one response so often and no oftener, and one that would ask more is refused whole', async () => {
+    const { asked, checks } = counted()
+    deps = { ...deps, checksPerResponse: 3 }
+    expect((await submitting(inRows(), checks, people(3))).ok).toBe(true)
+    expect(asked()).toBe(3)
+    expect(await submitting(inRows(), checks, people(4))).toEqual({ ok: false, kind: 'too_many_checks', asked: 4, limit: 3 })
+    expect(asked()).toBe(3)
+    expect(await stored()).toBe(1)
   })
 
   // Every response with an answer there is refused, and whoever publishes the form is the one person who can still change that.

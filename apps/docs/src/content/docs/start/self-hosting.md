@@ -804,7 +804,7 @@ error that answered a request. `docker compose logs server` reads them.
 - **Other events** say something went wrong beside an answer: `audit.unwritten` (with the
   audit row's `action`), `upload.refused`, `scanner.unreachable`, `upload.unreleased`,
   `model.unreachable` (with the provider's status as `upstream`), `check.failed` (a [check](/docs/concepts/logic/#asking-somebody-else-check)
-  of yours that threw or did not answer in time, by its name as `check`), `outbox.failed`,
+  of yours that threw, did not answer in time or is missing, by its name as `check`, or a response that would have asked too often), `outbox.failed`,
   `collector.failed`, `sweeper.failed`, `drafts.sweep.failed` (the [draft sweeper](#drafts-public)),
   `ratelimit.unanswered`, `ratelimit.answering` and
   `ratelimit.sweep.failed` (the [rate limits' counter](#more-than-one-replica)), and

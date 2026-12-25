@@ -298,8 +298,8 @@ that `0.5.0` to `0.17.0` fix, so that one still running them knows what it is up
 **Through `0.17.0` what a `check` rule finds wrong does not keep an answer from being stored, and the server does not ask it.** From
 `0.3.0`, which brought the rule. A `check` names a validator the deployment supplies, for what a document cannot know: whether a
 number is assigned, whether a person is on a list. Its answer is shown beside the field, and `submit()` reports the form as valid all
-the same, in the browser and in `createSubmission`; the server never asks one, and `createApp` has no way to be given any; and a check of a
-field in a repeater's rows is called nowhere. An answer the check refuses, or that no check was there to judge, is stored like any
+the same, in the browser and in `createSubmission`; the server heeds none, and `createApp` has no way to be given any; and a check of a
+repeater, of a field in its rows or of a group is called nowhere. An answer the check refuses, or that no check was there to judge, is stored like any
 other, without a sign of it. **A manufacturer whose device relies on such a rule has relied on nothing**, and assesses what was stored
 by asking the validator about it again. A document without a rule of this kind is not affected, nor is any other kind of rule. Run on
 2026-12-25 against the source a few changes after `0.17.0`, and read in the code of every release from `0.3.0`. Fixed in the release
@@ -2283,8 +2283,9 @@ think about are:
 
 - **`kind: "check"`**: a validator the deployment answers by name, asked by the engine in
   the browser, on the server, or both. A deployment supplies it through `ServerDeps.checks`
-  and a check a document names and the deployment has not supplied **fails the field
-  closed** — a form that names a check nobody answers cannot be submitted. It re-runs on
+  and a check a document names and the deployment has not supplied was to **fail the field
+  closed**. This said that such a form cannot be submitted, which was not so through
+  `0.17.0`: see the anomaly above, *what a `check` rule finds wrong*. It re-runs on
   its own field's changes only, and nothing debounces it.
 - **`kind: "skip"`**: a page the answers walk past, whose fields are hidden and therefore
   neither validated nor submitted
