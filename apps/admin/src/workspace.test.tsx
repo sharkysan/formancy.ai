@@ -80,6 +80,10 @@ interface Stub {
   publishLost?: boolean
   /** The current version, where it is another than the second, as it is once somebody has published. */
   current?: { version: number; schema: object }
+  /** Holds the next page of responses back until the test lets it go. */
+  pageHeld?: Promise<void>
+  /** Nobody has answered the form. */
+  unanswered?: boolean
   /** The form's document, where it is not the usual one. */
   document?: object
   /** What the server cannot answer for: any address that ends so is a 500. */
@@ -125,12 +129,14 @@ function serve(stub: Stub, listed: readonly object[] = forms): void {
           json({ versions: stub.current === undefined ? versions : [{ version: 3, title: 'Contact us', schemaHash: '3333' }, ...versions] }),
         )
       }
+      if (stub.unanswered === true && url.endsWith('/summary')) return Promise.resolve(json({ versions: [] }))
+      if (stub.unanswered === true && url.includes('/submissions?')) return Promise.resolve(json({ submissions: [], next: null }))
       if (url.endsWith('/summary')) return Promise.resolve(json(summary))
       if (url.endsWith('/export.csv'))
         return Promise.resolve(stub.exportRefused === true ? json({ error: 'forbidden' }, 403) : new Response('id,email\ns1,ada@example.ch'))
       if (url.includes('/submissions')) {
         if (stub.pagedByOne !== true) return Promise.resolve(json({ submissions, next: null }))
-        return Promise.resolve(
+        return (stub.pageHeld ?? Promise.resolve()).then(() =>
           url.includes('after=s1') ? json({ submissions: [submissions[1]], next: null }) : json({ submissions: [submissions[0]], next: 's1' }),
         )
       }
@@ -631,10 +637,13 @@ describe('what each shows', () => {
     await screen.findByText('Version 2')
     await user.click(screen.getByRole('button', { name: 'Responses' }))
     expect(await screen.findByText('ada@example.ch')).toBeTruthy()
-    expect(await screen.findByText('The responses could not be counted.')).toBeTruthy()
+    expect((await screen.findByText('The responses could not be counted.')).getAttribute('role')).toBe('alert')
+    await user.click(screen.getByRole('button', { name: 'Together' }))
+    expect(screen.getAllByText('The responses could not be counted.')).toHaveLength(1)
     stub.failing = []
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('region', { name: 'Summary of version 2' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'One by one' }))
 
     stub.failing = ['/submissions']
     await user.click(screen.getByRole('button', { name: 'Show more responses' }))
@@ -696,7 +705,7 @@ describe('what each shows', () => {
     const user = await openForm(stub)
     await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
-    await user.click(screen.getByRole('button', { name: /Download CSV/ }))
+    await user.click(await screen.findByRole('button', { name: /Download CSV/ }))
 
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]!.name).toBe('contact-submissions.csv')
@@ -710,7 +719,7 @@ describe('what each shows', () => {
     const user = await openForm(stub)
     await user.click(await screen.findByRole('button', { name: 'Responses' }))
 
-    await user.click(screen.getByRole('button', { name: /Download CSV/ }))
+    await user.click(await screen.findByRole('button', { name: /Download CSV/ }))
 
     expect(await screen.findByText(/could not be fetched/)).toBeTruthy()
   })
@@ -732,8 +741,68 @@ describe('what each shows', () => {
     expect(await screen.findByText('old@example.ch', { selector: 'dd' })).toBeTruthy()
     expect(screen.getByText('ada@example.ch', { selector: 'dd' })).toBeTruthy()
     expect(listings().map((call) => call.url.split('?')[1])).toEqual(['limit=50', 'limit=50&after=s1'])
-    // The last page says so, and offers no more.
+    // The last page says so, and offers no more. The button went with it, so the focus goes to the first of
+    // the new ones, where the reading goes on.
     expect(screen.queryByRole('button', { name: 'Show more responses' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getAllByRole('heading', { level: 3 })[1])
+  })
+
+  // The answers came after a count of every question, a window further down, under a time as a machine writes
+  // it. Somebody who opens this place has come to read what was answered.
+  test('the answers come first, each under the day it was sent', async () => {
+    const user = await openForm({ calls: [] })
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
+    const [newest, older] = within(await screen.findByRole('list', { name: 'Responses, the newest first' })).getAllByRole('listitem')
+    // On whatever day and at whatever hour that was where the reader is, and the exact moment for a machine.
+    expect(within(newest!).getByRole('heading', { level: 3 }).textContent).toMatch(/^2[01] September 2026 at \d\d:\d\d$/)
+    expect(newest!.querySelector('time')?.dateTime).toBe('2026-09-20T10:00:00Z')
+    expect(within(newest!).getByText('ada@example.ch')).toBeTruthy()
+    expect(within(older!).getByText('Version 1')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: /^Summary/ })).toBeNull()
+    // All there are, where the list holds what has been asked for so far.
+    expect(await screen.findByText('42 responses')).toBeTruthy()
+  })
+
+  // A file with a heading and nothing in it, and a choice between two ways to read nothing.
+  test('and a form nobody has answered offers nothing to read them with', async () => {
+    const stub: Stub = { calls: [], unanswered: true }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
+    expect(await screen.findByText('No responses yet.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Download CSV/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Together' })).toBeNull()
+
+    // The page asks when it is opened, and one that came since was not there until it was loaded again.
+    stub.unanswered = false
+    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('ada@example.ch')).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  // Two presses brought the same page twice, over a number that said otherwise. And whoever had gone on reading was
+  // taken away from it when the page came.
+  test('the next page comes once, and takes nobody with it who has gone elsewhere', async () => {
+    const stub: Stub = { calls: [], pagedByOne: true }
+    const user = await openForm(stub)
+    await user.click(await screen.findByRole('button', { name: 'Responses' }))
+    const more = await screen.findByRole('button', { name: 'Show more responses' })
+    await screen.findByText('42 responses')
+    let release = (): void => undefined
+    stub.pageHeld = new Promise((resolve) => (release = resolve))
+    fireEvent.click(more)
+    fireEvent.click(more)
+    expect(more.textContent).toBe('Loading…')
+    const elsewhere = screen.getByRole('button', { name: 'Download CSV' })
+    elsewhere.focus()
+    release()
+    expect(await screen.findByText('old@example.ch')).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    expect(document.activeElement).toBe(elsewhere)
+
+    // They are still there after a look at the counts, which had put them back to the first page.
+    await user.click(screen.getByRole('button', { name: 'Together' }))
+    await user.click(screen.getByRole('button', { name: 'One by one' }))
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
   })
 
   // A submission read back under its question, not as its JSON (0193) — each through the version
@@ -749,23 +818,28 @@ describe('what each shows', () => {
     expect(within(older as HTMLElement).getByText('E-mail address', { selector: 'dt' })).toBeTruthy()
   })
 
-  // The responses together before any one of them (0206), version by version, each against the
-  // questions it answered.
-  test('the current version’s responses are summarised question by question', async () => {
+  // The responses together (0206), version by version, each against the questions it answered.
+  test('and together, each version’s summarised question by question', async () => {
     const stub: Stub = { calls: [] }
     const user = await openForm(stub)
     await user.click(await screen.findByRole('button', { name: 'Responses' }))
+    await user.click(await screen.findByRole('button', { name: 'Together' }))
 
     const current = await screen.findByRole('region', { name: 'Summary of version 2' })
+    // In the place of the responses, and not over them.
+    expect(screen.queryByRole('list', { name: 'Responses, the newest first' })).toBeNull()
     expect(within(current).getByText(/1 response to version 2/)).toBeTruthy()
-    expect(within(current).getByRole('heading', { name: 'Email' })).toBeTruthy()
-    expect(within(current).getByText('1 answered')).toBeTruthy()
+    expect(within(current).getByRole('listitem').textContent).toBe('Email 1 answered')
     // Each version on its own, against its own questions (0207), and as the server counted it
     // (0223): 41 responses where the listing holds one.
     const older = await screen.findByRole('region', { name: 'Summary of version 1' })
-    expect(within(older).getByRole('heading', { name: 'E-mail address' })).toBeTruthy()
+    expect(within(older).getByRole('listitem').textContent).toBe('E-mail address 41 answered')
     expect(within(older).getByText(/41 responses to version 1/)).toBeTruthy()
     expect(stub.calls.some((call) => call.url.endsWith('/f/contact/summary'))).toBe(true)
+    // It is asked for once, however often somebody goes from one to the other.
+    await user.click(screen.getByRole('button', { name: 'One by one' }))
+    await user.click(screen.getByRole('button', { name: 'Together' }))
+    expect(stub.calls.filter((call) => call.url.endsWith('/f/contact/summary'))).toHaveLength(1)
   })
 
   test('switching away and back does not lose an unpublished edit', async () => {

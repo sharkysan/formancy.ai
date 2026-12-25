@@ -57,3 +57,15 @@ describe("a number question's range and mean", () => {
     expect(line('Betrag')).toContain('Lowest 1.000.000.000.000.000.000.000, highest 1.000.000.000.000.000.000.000, mean 1.000.000.000.000.000.000.000,00')
   })
 })
+
+// "Your name", and "14 answered" under it, for every question that has nothing to count, stood before what does.
+test('questions with nothing to count are a list at the end, one that nobody answered among them', () => {
+  const questions = [
+    { kind: 'answered', field: 'name', label: 'Your name', answered: 14 },
+    { kind: 'choices', field: 'how', label: 'How do you travel?', answered: 14, counts: [{ value: 'train', label: 'Train', count: 14 }] },
+    { kind: 'answered', field: 'cost', label: 'Cost, in francs.', answered: 0 },
+  ] as const
+  render(<ResponsesSummary summary={{ version: 1, responses: 14, questions: [...questions] }} />)
+  expect(screen.getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(['How do you travel?', 'Other questions'])
+  expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual(['Your name 14 answered', 'Cost, in francs. 0 answered'])
+})

@@ -1,7 +1,8 @@
 # 0206 — A form's responses are summarised question by question, for the version they answered
 
 - **Status:** accepted; counting in the browser, superseded in part by
-  [0223](0223-responses-are-summarised-on-the-server.md)
+  [0223](0223-responses-are-summarised-on-the-server.md), and drawing the summary above the submissions by
+  [0302](0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md)
 - **Date:** 2026-10-28
 - **Extends:** [0193](0193-a-submission-is-read-back-in-words.md), which reads one submission in
   words through the version it was made on; this reads them together, under the same constraint
@@ -14,8 +15,7 @@
     each row of a matrix as its own question; and every question with none answered when there are
     no submissions. Every case failed against a stub; the repeater and empty cases again with their
     paths removed.
-  - **`apps/admin/src/workspace.test.tsx`**, *the current version's responses are summarised
-    question by question*: the summary counts the current version's response and says one to an
+  - **`apps/admin/src/workspace.test.tsx`**, *and together, each version’s summarised question by question*: the summary counts the current version's response and says one to an
     earlier version is not counted. It failed before the change.
 
 ## Context

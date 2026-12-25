@@ -3,8 +3,8 @@ import type { QuestionSummary } from '@formancy/core/summary'
 import type { VersionSummary } from './api.js'
 
 /**
- * A form's responses together, question by question, before any one of them (0206): how many
- * answered, how many chose each option, a number's range and mean.
+ * A form's responses together, question by question (0206): how many answered, how many chose
+ * each option, a number's range and mean.
  *
  * One version's responses against that version's document, as the server counted them (0223):
  * another version's questions may differ, and counting its answers against these would put them
@@ -12,14 +12,27 @@ import type { VersionSummary } from './api.js'
  */
 export function ResponsesSummary({ summary }: { summary: VersionSummary }): ReactElement {
   const { version, responses, questions } = summary
+  // "14 answered" under a heading of its own, for every question that has nothing to count, was a page of them.
+  const uncounted = questions.filter(({ kind }) => kind === 'answered')
   return (
     <section className="wb-summary" aria-label={`Summary of version ${String(version)}`}>
+      {/* Said of the only one as well: the version these questions are of need not be the one that is out. */}
       <p className="wb-summary-scope">
         {responses === 1 ? '1 response' : `${String(responses)} responses`} to version {version}.
       </p>
-      {questions.map((question) => (
-        <Question key={question.field} question={question} />
-      ))}
+      {questions.map((question) => (question.kind === 'answered' ? null : <Question key={question.field} question={question} />))}
+      {uncounted.length === 0 ? null : (
+        <div className="wb-summary-question">
+          <h3>Other questions</h3>
+          <ul>
+            {uncounted.map(({ field, label, answered }) => (
+              <li key={field}>
+                {label} <span className="wb-summary-answered">{answered} answered</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }
@@ -52,9 +65,11 @@ function Question({ question }: { question: QuestionSummary }): ReactElement {
                   <th scope="row">{option.label}</th>
                   <td>{option.count}</td>
                   <td>
-                    {/* The bar repeats the figure beside it, so it is hidden from a screen reader. */}
-                    <span className="wb-summary-bar" aria-hidden="true" style={{ inlineSize: `${String(share)}%` }} />
-                    {share}%
+                    <div className="wb-summary-share">
+                      {/* The bar repeats the figure beside it, so it is hidden from a screen reader. */}
+                      <span className="wb-summary-bar" aria-hidden="true" style={{ inlineSize: `${String(share)}%` }} />
+                      <span>{share}%</span>
+                    </div>
                   </td>
                 </tr>
               )

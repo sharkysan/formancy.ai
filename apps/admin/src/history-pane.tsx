@@ -1,13 +1,13 @@
 import { useCallback } from 'react'
 import { fetchVersions } from './api.js'
-import { Awaited, useAsked } from './asked.js'
+import { WhenThere, useAsked } from './asked.js'
 
 /** Every version of a form, as it was published. */
 export function HistoryPane({ path }: { path: string }) {
   const [versions, again] = useAsked(useCallback(() => fetchVersions(path), [path]))
   return (
     <div className="wb-page">
-      <Awaited asked={versions} failed="The versions could not be loaded." onAgain={again}>
+      <WhenThere asked={versions} failed="The versions could not be loaded." onAgain={again}>
         {(listed) => (
           <table className="wb-table">
             <thead>
@@ -32,7 +32,7 @@ export function HistoryPane({ path }: { path: string }) {
             </tbody>
           </table>
         )}
-      </Awaited>
+      </WhenThere>
     </div>
   )
 }

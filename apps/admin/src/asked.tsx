@@ -31,7 +31,7 @@ export function useAsked<T>(ask: () => Promise<T>): readonly [Asked<T>, () => vo
  *
  * It keeps the focus of whoever presses "Try again", which takes itself away: from here Tab goes on into what comes.
  */
-export function Awaited<T>({
+export function WhenThere<T>({
   asked,
   failed,
   onAgain,
@@ -41,26 +41,24 @@ export function Awaited<T>({
   /** The sentence for that. */
   failed: string
   onAgain: () => void
-  children: (value: T) => ReactNode
+  /** Given the way to ask again as well, for a button that goes with what it is drawn in. */
+  children: (value: T, askAgain: () => void) => ReactNode
 }): ReactElement {
   const place = useRef<HTMLDivElement>(null)
+  const askAgain = (): void => {
+    place.current?.focus()
+    onAgain()
+  }
   return (
     <div ref={place} tabIndex={-1} className="wb-awaited">
       {asked.state === 'asking' ? (
         <p className="wb-empty-note">Loading…</p>
       ) : asked.state === 'there' ? (
-        children(asked.value)
+        children(asked.value, askAgain)
       ) : (
         <div className="wb-not-there">
           <p role="alert">{failed}</p>
-          <button
-            type="button"
-            className="wb-button"
-            onClick={() => {
-              place.current?.focus()
-              onAgain()
-            }}
-          >
+          <button type="button" className="wb-button" onClick={askAgain}>
             Try again
           </button>
         </div>
