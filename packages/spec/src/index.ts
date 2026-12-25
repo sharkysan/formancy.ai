@@ -41,6 +41,7 @@ export {
   showsNumberDisplay,
 } from './number-display.js'
 export type { NumberDisplay, NumberSeparators } from './number-display.js'
+export { boxSays } from './box-says.js'
 export { isSafeHref, parseRichText, richTextToPlain } from './richtext.js'
 export type { RichBlock, RichInline } from './richtext.js'
 export { applyRichCommand } from './richtext-edit.js'

@@ -1,5 +1,5 @@
 import { Directive, ElementRef, effect, inject, input } from '@angular/core'
-import { boxSays } from '@formancy/core'
+import { boxSays } from '@formancy/spec'
 
 /**
  * The answer in a box of the browser's own — a number, a date, a time — in place of `[value]`.

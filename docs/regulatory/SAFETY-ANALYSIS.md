@@ -1119,7 +1119,7 @@ React's own number box leaves a text alone that means the same number, so its re
 `decimals` is a text box of its own (A13) and was not affected, and neither was a number pasted in whole.
 
 *Constraint:* a box is written only where it does not already say the answer, decided in one place, `boxSays` in
-`packages/core/src/box-says.ts`. Verified by its test, by *keeps the sign of a negative decimal* in
+`packages/spec/src/box-says.ts`. Verified by its test, by *keeps the sign of a negative decimal* in
 `packages/angular/src/number-field.test.ts` and its twin in `packages/angular/material/src/controls.test.ts`, and by
 `checkTypedAtPace` in `scripts/number-entry-browser-test.mjs`, which types into both renderers in Chromium at the pace of
 a person. Each failed before.
