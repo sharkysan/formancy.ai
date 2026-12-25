@@ -606,6 +606,7 @@ packages/react          React binding: hooks, unstyled components, error summary
 packages/angular        Angular binding: signals over the same protocol, zoneless
 packages/conformance    the behaviour + accessibility contract, published so another
                         renderer can be held to it
+packages/renderer-suite what our own renderers are tested with in a page; not published
 packages/builder-core   headless schema editing: commands, undo/redo, valid
                         targets, and everything a builder's UI reads off a
                         session — shared by both builders
