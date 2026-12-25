@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Unauthorized, fetchForm, publish } from './api.js'
-import type { PublishResult, ServerModel } from './api.js'
+import { Unauthorized, fetchForm } from './api.js'
+import type { ServerModel } from './api.js'
 import { BuildPane } from './build-pane.js'
 import { useKeptExamples } from './examples-pane.js'
 import { FillPane } from './fill-pane.js'
@@ -8,8 +8,11 @@ import { BegunNote } from './begun-note.js'
 import type { BegunForm } from './new-form.js'
 import { HistoryPane } from './history-pane.js'
 import { JsonPane } from './json-pane.js'
+import { PublishNote } from './publish-note.js'
+import { documentOf, usePublishing } from './publishing.js'
 import { ResponsesPane } from './responses-pane.js'
 import { TranslationsTab } from './translations-tab.js'
+import { TryDraft } from './try-draft.js'
 
 /** Where somebody is with a form: at the form itself, at what came back, or at what it was. */
 const PLACES = ['Form', 'Responses', 'History'] as const
@@ -25,6 +28,7 @@ export function FormWorkspace({
   shown,
   arrived,
   titleAt,
+  onChanged,
   onPublished,
   onOvertaken,
   onMove,
@@ -40,6 +44,8 @@ export function FormWorkspace({
   /** Counts how often somebody was brought here by what they pressed elsewhere, and so has to be put here. */
   arrived: number
   titleAt: (path: string) => string | undefined
+  /** Whether it is another than the version that is published, each time that changes. */
+  onChanged: (changed: boolean) => void
   onPublished: () => Promise<void>
   /** Somebody else published at this address, which the list may not have yet. */
   onOvertaken: () => Promise<void>
@@ -58,8 +64,18 @@ export function FormWorkspace({
     setSource(next)
     setTitle((was) => titleOf(next) ?? was)
   }, [])
-  const [published, setPublished] = useState<{ version: number; schemaHash: string } | undefined>(undefined)
-  const [publishState, setPublishState] = useState<PublishResult | undefined>(undefined)
+  const { published, setPublished, changed, publishing, said, putAway, publishNow } = usePublishing({
+    path,
+    source,
+    begun: begun !== undefined,
+    onPublished,
+    onOvertaken,
+  })
+  const tell = useRef(onChanged)
+  useEffect(() => {
+    tell.current = onChanged
+  })
+  useEffect(() => tell.current(changed), [changed])
   // The form's examples are the server's, beside a form it has: none before the first publish (0166).
   const kept = useKeptExamples(path, published !== undefined, session)
 
@@ -78,8 +94,9 @@ export function FormWorkspace({
           setProblem('The server has no form at this address any more.')
           return
         }
-        write(JSON.stringify(form.schema, null, 2))
-        setPublished({ version: form.version, schemaHash: form.schemaHash })
+        const written = JSON.stringify(form.schema, null, 2)
+        write(written)
+        setPublished({ version: form.version, schemaHash: form.schemaHash, document: documentOf(written) })
       })
       // Not the template: the server may well have the form, and publishing over it would name no version
       // it was made from, which is what the server goes by to say that somebody else has been here.
@@ -87,7 +104,7 @@ export function FormWorkspace({
         if (!(error instanceof Unauthorized)) setProblem(error instanceof Error ? error.message : String(error))
       })
       .finally(() => (asking.current = false))
-  }, [path, write])
+  }, [path, write, setPublished])
 
   // Once it is in sight, and again after a sign-in where the session had run out by then.
   useEffect(() => {
@@ -95,39 +112,28 @@ export function FormWorkspace({
   }, [shown, loaded, load])
 
   const heading = useRef<HTMLHeadingElement>(null)
+  // Pressed "Try again", which takes itself away, whatever comes of it.
+  const [tried, setTried] = useState(0)
   useEffect(() => {
-    if (arrived > 0 && loaded) heading.current?.focus()
-  }, [arrived, loaded])
+    if (arrived + tried > 0 && loaded) heading.current?.focus()
+  }, [arrived, tried, loaded])
 
-  // One publish path for every view. Two copies is how the builder starts
-  // publishing something subtly different from the editor.
-  const publishSource = async (): Promise<void> => {
-    if (source === undefined) return
-    try {
-      // The hash of the version this workspace OPENED, which is what the
-      // server compares against — not the hash of what is being sent. Holding it
-      // and not sending it is how the second of two editors used to win in
-      // silence.
-      const outcome = await publish(path, JSON.parse(source), published?.schemaHash)
-      if (outcome.ok) {
-        setPublishState(outcome)
-        setPublished(outcome)
-        await onPublished()
-      } else if (begun !== undefined && 'conflict' in outcome) {
-        // Not that somebody published *this* form: theirs is another, which came to the address first.
-        setPublishState({
-          ok: false,
-          message: `There is a form at this address now, “${outcome.conflict.schema.title}”. Yours was not published, and nothing you wrote was lost: change its address, above, and publish it there.`,
-        })
-        // The list is a help here, and what they have to do is said without it.
-        await onOvertaken().catch(() => undefined)
-      } else setPublishState(outcome)
-    } catch (error) {
-      // The sign-in says so, and once it is done there is nothing left to say.
-      if (error instanceof Unauthorized) return
-      setPublishState({ ok: false, message: error instanceof Error ? error.message : String(error) })
-    }
+  // Somebody taken to a view or a place by what they pressed elsewhere, which is gone.
+  const taken = useRef<HTMLButtonElement>(null)
+  const publishButton = useRef<HTMLButtonElement>(null)
+  const [takenTo, setTakenTo] = useState<{ where: string } | undefined>(undefined)
+  useEffect(() => {
+    if (takenTo !== undefined) taken.current?.focus()
+  }, [takenTo])
+  const goTo = (where: 'Try it' | 'Responses'): void => {
+    setPlace(where === 'Responses' ? where : 'Form')
+    if (where === 'Try it') setView(where)
+    setTakenTo({ where })
+    putAway()
   }
+
+  // How often somebody was sent to the box for the address by what a publish came to.
+  const [movings, setMovings] = useState(0)
 
   if (source === undefined) {
     if (!shown) return null
@@ -138,59 +144,132 @@ export function FormWorkspace({
           <p className="wb-empty-title">{`“${path}” could not be loaded`}</p>
           <p>{problem}</p>
         </div>
-        <button type="button" className="wb-button" onClick={load}>
+        <button
+          type="button"
+          className="wb-button"
+          onClick={() => {
+            setTried((n) => n + 1)
+            load()
+          }}
+        >
           Try again
         </button>
       </div>
     )
   }
 
-  const editing = { source, onChange: write, publishState, onPublish: () => void publishSource() }
-
   return (
     <div className="wb-main" hidden={!shown}>
-      <div className="wb-titlebar">
-        <h2 ref={heading} tabIndex={-1}>
-          {title}
-        </h2>
-        <code className="wb-path" dir="ltr">{`/f/${path}`}</code>
+      <div className="wb-titlebar wb-formbar">
+        <div className="wb-formbar-name">
+          <h2 ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
+          <code className="wb-path" dir="ltr">{`/f/${path}`}</code>
+        </div>
         <nav className="wb-places" aria-label={title}>
           {PLACES.map((candidate) => (
-            <button key={candidate} onClick={() => setPlace(candidate)} aria-current={place === candidate ? 'page' : undefined}>
+            <button
+              key={candidate}
+              ref={takenTo?.where === candidate ? taken : undefined}
+              onClick={() => setPlace(candidate)}
+              aria-current={place === candidate ? 'page' : undefined}
+            >
               {candidate}
             </button>
           ))}
         </nav>
-        <span className="wb-published" data-published={published !== undefined}>
-          {published === undefined ? 'Not published yet' : `Version ${String(published.version)}`}
-        </span>
+        <div className="wb-formbar-publish">
+          <span className="wb-published" data-published={published !== undefined && !changed}>
+            {publishing
+              ? 'Publishing…'
+              : published === undefined
+                ? 'Not published yet'
+                : `Version ${String(published.version)}${changed ? ', with changes not published' : ''}`}
+          </span>
+          {/* Never grey: one that cannot be published is told why. Filled where there is something to publish. */}
+          <button
+            ref={publishButton}
+            type="button"
+            className={published === undefined || changed ? 'wb-button wb-primary' : 'wb-button'}
+            onClick={() => void publishNow()}
+            aria-disabled={publishing}
+          >
+            Publish
+          </button>
+        </div>
       </div>
-      {place === 'Form' && begun !== undefined ? <BegunNote form={begun} titleAt={titleAt} onMove={(to) => onMove(to, source)} onDiscard={onDiscard} /> : null}
+      <PublishNote
+        said={said}
+        onTry={() => goTo('Try it')}
+        onResponses={() => goTo('Responses')}
+        onMove={() => {
+          setPlace('Form')
+          setMovings((n) => n + 1)
+        }}
+        onClose={() => {
+          putAway()
+          publishButton.current?.focus()
+        }}
+      />
+      {place === 'Form' && begun !== undefined ? (
+        <BegunNote key={movings} moving={movings > 0} form={begun} titleAt={titleAt} onMove={(to) => onMove(to, source)} onDiscard={onDiscard} />
+      ) : null}
       {place === 'Form' ? (
         <div className="wb-tabs" role="group" aria-label="Views of the form">
           {VIEWS.map((candidate) => (
-            <button key={candidate} onClick={() => setView(candidate)} aria-pressed={view === candidate}>
+            <button key={candidate} ref={takenTo?.where === candidate ? taken : undefined} onClick={() => setView(candidate)} aria-pressed={view === candidate}>
               {candidate}
             </button>
           ))}
         </div>
       ) : null}
       {place === 'Responses' ? (
-        shown && <ResponsesPane path={path} />
+        published === undefined ? (
+          <NoneBeforePublishing said="No responses yet. The form can be answered once it is published." />
+        ) : (
+          shown && <ResponsesPane path={path} />
+        )
       ) : place === 'History' ? (
-        shown && <HistoryPane path={path} />
+        published === undefined ? (
+          <NoneBeforePublishing said="Nothing published yet. The first publish is version 1." />
+        ) : (
+          // Anew with every version: Publish stands over it too.
+          shown && <HistoryPane key={published.version} path={path} />
+        )
       ) : view === 'Build' ? (
-        <BuildPane {...editing} formPath={path} model={model} kept={kept} published={published !== undefined} />
+        <BuildPane
+          source={source}
+          onChange={write}
+          // Nowhere to put a file for a form the server has not heard of.
+          {...(published === undefined ? {} : { formPath: path })}
+          model={model}
+          kept={kept}
+          published={published !== undefined}
+        />
       ) : view === 'Languages' ? (
         <TranslationsTab source={source} onChange={write} model={model} />
-      ) : view === 'Try it' ? (
+      ) : view !== 'Try it' ? (
+        <JsonPane source={source} onChange={write} />
+      ) : published === undefined ? (
+        <TryDraft source={source} />
+      ) : (
         // The published form, filled in against the server, with a draft behind
         // it. Here because this is where the server already is: the playground
         // has no backend and the marketing site must not depend on one.
-        <FillPane path={path} />
-      ) : (
-        <JsonPane {...editing} />
+        // Anew with every version, which is then the one to try. What was being filled in is a draft on the server, and
+        // comes back.
+        <FillPane key={published.version} path={path} changed={changed} onSeeResponses={() => goTo('Responses')} />
       )}
+    </div>
+  )
+}
+
+/** What the server would have of the form, which knows of none: asked for it, it answers that there is no such form. */
+function NoneBeforePublishing({ said }: { said: string }) {
+  return (
+    <div className="wb-page">
+      <p className="wb-empty-note">{said}</p>
     </div>
   )
 }

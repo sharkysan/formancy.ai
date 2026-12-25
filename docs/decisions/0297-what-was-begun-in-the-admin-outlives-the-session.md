@@ -1,6 +1,7 @@
 # 0297 — What was begun in the admin outlives the session it was begun in, and only for the same account
 
-- **Status:** accepted
+- **Status:** accepted; its *nothing holds the page back* superseded in part by
+  [0301](0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md)
 - **Date:** 2026-12-25
 - **Extends:** [0296](0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md), which keeps a form open that somebody leaves
 - **Deciders:** Daniel Bacher

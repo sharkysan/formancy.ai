@@ -985,6 +985,10 @@ Both compose files pass the three variables through when they are set.
 The server serves the admin at `/admin/`: the builder and a schema editor with live preview, publish,
 version history, and the submissions with their CSV. `FORMANCY_ADMIN=off` serves none.
 
+What you write in a form is in the page until you publish it. The bar and the list say which forms have changes that are
+not published, and you are asked before you sign out or, by the browser, before the page is closed. A phone that puts
+the browser away does not ask.
+
 It is on the server's own origin, and keeps its session in that origin's `sessionStorage`. So do not
 serve pages of your own from the same address: a script that ran in one could use the session. The
 admin's own page runs no inline script, sends what it knows to its own server alone and cannot be

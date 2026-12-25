@@ -17,6 +17,22 @@ later.
 - **Fixed: in Angular a date or a time keeps the rest when one part of it is taken out.** The whole box was emptied.
 - **Added: `FormancyBoxValue` in `@formancy/angular`**, `[formancyBoxValue]` in place of `[value]`, for a number, date or time
   box of a host's own; and `boxSays` in `@formancy/spec`, which decides when such a box is written.
+- **Changed: the admin says what a publish came to right under its bar**, in every view, with "Try it" and "See responses" beside
+  it. It stood at the end of a column longer than the window, and a refusal with it, so people pressed again. Publish is one
+  button in the bar, and tells you what is wrong with a form that cannot be published, where it was grey. Refusals the server
+  sends as a code, `unsafe_pattern` for one, are said in words
+  ([0301](docs/decisions/0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md)).
+- **Added: the admin says that a form has changes that are not published**, in the bar and in the list, and asks before you sign
+  out or, in the browser's words, before the page is closed. "Version 1" stood over a form that was no longer version 1, and a
+  reload threw the change away.
+- **Added: "Try it" shows a form before it is published**, and sends nothing of it. It said "could not be loaded (404)". A
+  response that is sent takes the place of the form, with the way to it, where "Submitted." stood out of sight.
+- **Fixed: the admin no longer says "No responses yet." of a form whose responses it could not load**, or is still loading, nor
+  "Nothing published yet" of versions. It says that, and offers to try again.
+- **Fixed: "Try it" and JSON draw a form in its author's arrangement**, as Build does. They left out its sections and their
+  headings.
+- **Fixed: Enter pressed twice on "Discard this form" keeps the form.** Whoever works with the keyboard also stays where
+  they were after "Keep it", "Leave it" and "Try again", which put them at the start of the page.
 - **Added: a new form in the admin starts from a template.** "New form" asks what it is called, makes its address from that,
   and offers an empty form or one of the templates, which were on the website alone: a leave request, an expense claim, a
   registration, in English, German or French. What a template says to adapt stands over the form until it is published.

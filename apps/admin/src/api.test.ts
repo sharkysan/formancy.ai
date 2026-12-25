@@ -206,17 +206,17 @@ describe('publish', () => {
     expect(result).toEqual({
       ok: false,
       message: 'Two fields share the key "email".',
-      errors: [{ path: '/model/fields/1/key', message: 'duplicate' }],
+      problems: ['/model/fields/1/key — duplicate'],
     })
   })
 
   test('falls back to the error code, then to something rather than nothing', async () => {
     answering(() => json({ error: 'conflict' }, 409))
-    expect(await publish('contact', {})).toEqual({ ok: false, message: 'conflict' })
+    expect(await publish('contact', {})).toEqual({ ok: false, message: 'It was not published. The server said conflict.' })
 
     fetched = []
     answering(() => json({}, 500))
-    expect(await publish('contact', {})).toEqual({ ok: false, message: 'publish failed' })
+    expect(await publish('contact', {})).toEqual({ ok: false, message: 'It was not published. The server said nothing more.' })
   })
 })
 

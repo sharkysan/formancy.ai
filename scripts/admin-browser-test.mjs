@@ -55,6 +55,18 @@ export async function checkAdmin(browser, check) {
     }
   }
 
+  /** Why somebody does not see it, or `null`: outside the window, or under something else. */
+  const unseen = (locator) =>
+    locator.evaluate((element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect()
+      const { innerWidth, innerHeight } = window
+      if (top < 0 || bottom > innerHeight || left < 0 || right > innerWidth) {
+        return `“${element.textContent}” stands from ${String(Math.round(top))} to ${String(Math.round(bottom))} px in a window of ${String(innerHeight)}`
+      }
+      const there = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+      return element.contains(there) ? null : `“${element.textContent}” is under something else`
+    })
+
   try {
     await step('opens at /admin, typed without its slash', async () => {
       await page.goto(`${origin}/admin`)
@@ -73,6 +85,22 @@ export async function checkAdmin(browser, check) {
       await page.keyboard.press('Enter')
       await page.getByRole('button', { name: 'Publish', exact: true }).click()
       await page.locator('.wb-published[data-published="true"]').waitFor()
+    })
+    await step('and says so where it is seen, on a small laptop and on a phone', async () => {
+      // It stood at the end of the structure, under the keys, outside every one of these windows (0301).
+      const said = page.getByText('Version 1 is published.')
+      const out = []
+      for (const [width, height] of [
+        [1440, 900],
+        [1280, 640],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const problem = await unseen(said)
+        if (problem !== null) out.push(`${String(width)}×${String(height)}: ${problem}`)
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
+      return out.length === 0 ? null : out.join('; ')
     })
     await step('begins one from a template, in German, and on a phone puts whoever did it at its head', async () => {
       // The page they were on is a list of templates several windows long, and the browser stayed as far down.
@@ -151,7 +179,46 @@ export async function checkAdmin(browser, check) {
       if (last > add) return `the last row ends at ${String(last)} px, and the button starts at ${String(add)}`
       return content > pane ? `the properties are ${String(content)} px wide in a pane of ${String(pane)}` : null
     })
-    await step('takes a response, and lists it', async () => {
+    await step('shows the button that sends a form to whoever tabs to it, and asks before it signs out in a place of its own', async () => {
+      // The line that says "Saves two seconds after…" sticks to the end of the pane, and lay over the button. The
+      // question lay over the name of the admin in every window under 64rem.
+      await page.locator('.wb-nav li button', { hasText: 'Long' }).click()
+      await page.getByRole('button', { name: 'Try it', exact: true }).click()
+      const send = page.locator('.wb-main:not([hidden])').getByRole('button', { name: /^(submit|send)/i })
+      // Where it begins to show, right at the end of the pane: a browser that sees it there scrolls no further.
+      await send.evaluate((button) => {
+        const pane = button.closest('.wb-fill')
+        pane.scrollTop += button.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom
+        const stops = [...pane.querySelectorAll(':is(input, button, select, textarea):not(:disabled)')].filter(({ tabIndex }) => tabIndex >= 0)
+        stops[stops.indexOf(button) - 1].focus({ preventScroll: true })
+      })
+      await page.keyboard.press('Tab')
+      const { button, line } = await page.evaluate(() => ({
+        button: document.activeElement.getBoundingClientRect().bottom,
+        line: document.querySelector('.wb-main:not([hidden]) .wb-fill-said').getBoundingClientRect().top,
+      }))
+      const tabbed = await send.evaluate((button) => button === document.activeElement)
+      await page.locator('.wb-nav li button', { hasText: 'contact' }).click()
+      if (!tabbed) return 'the button was not the next thing to tab to'
+      const covered = button > line ? `the button ends at ${String(Math.round(button))} px, and the line begins at ${String(Math.round(line))}` : null
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.getByRole('button', { name: 'Build', exact: true }).click()
+      await page.getByRole('treeitem').first().press('Delete')
+      await page.getByText('with changes not published').waitFor()
+      await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+      const over = await page.evaluate(() => {
+        const asked = document.querySelector('.wb-ask').getBoundingClientRect()
+        const name = document.querySelector('.wb-brand').getBoundingClientRect()
+        return asked.top < name.bottom && asked.bottom > name.top
+      })
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Undo', exact: true }).click()
+      await page.setViewportSize({ width: 1440, height: 900 })
+      return covered ?? (over ? 'the question lies over the name of the admin' : null)
+    })
+    await step('takes a response, says so where it is seen on a phone, and lists it', async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
       await page.getByRole('button', { name: 'Try it', exact: true }).click()
       await page
         .getByLabel(/^Email/)
@@ -163,6 +230,9 @@ export async function checkAdmin(browser, check) {
         .first()
         .click()
       if ((await kept).status() !== 201) return `the server answered ${String((await kept).status())}`
+      const hidden = await unseen(page.getByRole('heading', { name: 'Sent', exact: true }))
+      await page.setViewportSize({ width: 1440, height: 900 })
+      if (hidden !== null) return hidden
       await page.getByRole('button', { name: 'Responses', exact: true }).click()
       await page.getByText('ada@example.com').first().waitFor()
     })

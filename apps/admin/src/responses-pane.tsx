@@ -1,73 +1,81 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormSchema } from '@formancy/spec'
 import { fetchSubmissionPage, fetchSummary, fetchVersion } from './api.js'
-import type { SubmissionEntry, VersionSummary } from './api.js'
+import type { SubmissionEntry } from './api.js'
+import { Awaited, useAsked } from './asked.js'
 import { CsvDownload } from './csv-download.js'
 import { ResponsesSummary } from './responses-summary.js'
 import { SubmissionAnswers } from './submission-answers.js'
 
 /** What people answered: counted together, and one by one. */
 export function ResponsesPane({ path }: { path: string }) {
-  const [submissions, setSubmissions] = useState<SubmissionEntry[]>([])
+  // A page at a time, the next when the person asks for more (0222): the listing was every
+  // submission of the form.
+  const [first, again] = useAsked(useCallback(() => fetchSubmissionPage(path), [path]))
   // What the responses say together, counted by the server per version (0223), where the pane
   // counted the submissions it had listed.
-  const [summaries, setSummaries] = useState<readonly VersionSummary[]>([])
-  useEffect(() => {
-    let live = true
-    fetchSummary(path)
-      .then((counted) => {
-        if (live) setSummaries(counted)
-      })
-      .catch(() => setSummaries([]))
-    return () => {
-      live = false
-    }
-  }, [path])
-  // Each version's document that has submissions, to read them back through (0193): a submission
-  // answered its own version's questions, which may not be the current one's (0207). A version
-  // whose document could not be fetched leaves its submissions as stored.
-  const [documents, setDocuments] = useState<ReadonlyMap<number, FormSchema>>(new Map())
-  // A page at a time, the next when the person asks for more (0222): the listing was every
-  // submission of the form. `next` asks for the page after the last one shown, `null` at the end.
-  const [next, setNext] = useState<string | null>(null)
-  const asked = useRef(new Set<number>())
-  const take = useCallback(
-    async (page: { submissions: SubmissionEntry[]; next: string | null }, first: boolean, live: () => boolean) => {
-      if (first) asked.current = new Set()
-      setSubmissions((held) => (first ? page.submissions : [...held, ...page.submissions]))
-      setNext(page.next)
-      // Each version's document once, as its first submission arrives.
-      const numbers = [...new Set(page.submissions.map((submission) => submission.version))].filter((version) => !asked.current.has(version))
-      for (const version of numbers) asked.current.add(version)
-      const fetched = await Promise.allSettled(numbers.map((version) => fetchVersion(path, version)))
-      const read = fetched.flatMap((outcome) => (outcome.status === 'fulfilled' ? [[outcome.value.version, outcome.value.schema] as const] : []))
-      if (live()) setDocuments((held) => new Map([...(first ? [] : held), ...read]))
-    },
-    [path],
-  )
-  useEffect(() => {
-    let live = true
-    fetchSubmissionPage(path)
-      .then((page) => (live ? take(page, true, () => live) : undefined))
-      .catch(() => setSubmissions([]))
-    return () => {
-      live = false
-    }
-  }, [path, take])
-  const more = (): void => {
-    if (next === null) return
-    void fetchSubmissionPage(path, next)
-      .then((page) => take(page, false, () => true))
-      .catch(() => undefined)
-  }
+  const [summaries, countAgain] = useAsked(useCallback(() => fetchSummary(path), [path]))
   return (
     <div className="wb-page">
       <p className="wb-page-actions">
         <CsvDownload path={path} />
       </p>
-      {summaries.map((summary) => (
-        <ResponsesSummary key={summary.version} summary={summary} />
-      ))}
+      {summaries.state === 'there' ? summaries.value.map((summary) => <ResponsesSummary key={summary.version} summary={summary} />) : null}
+      {/* Said for itself where the responses are there, and otherwise asked for again with them. */}
+      {summaries.state === 'failed' && first.state === 'there' ? (
+        <Awaited asked={summaries} failed="The responses could not be counted." onAgain={countAgain}>
+          {() => null}
+        </Awaited>
+      ) : null}
+      <Awaited
+        asked={first}
+        failed="The responses could not be loaded."
+        onAgain={() => {
+          again()
+          if (summaries.state === 'failed') countAgain()
+        }}
+      >
+        {(page) => (page.submissions.length === 0 ? <p className="wb-empty-note">No responses yet.</p> : <Responses path={path} first={page} />)}
+      </Awaited>
+    </div>
+  )
+}
+
+/** The responses themselves, from the first page on. */
+function Responses({ path, first }: { path: string; first: { submissions: SubmissionEntry[]; next: string | null } }) {
+  const [submissions, setSubmissions] = useState(first.submissions)
+  // Asks for the page after the last one shown, `null` at the end.
+  const [next, setNext] = useState(first.next)
+  const [failed, setFailed] = useState(false)
+  // Each version's document that has submissions, to read them back through (0193): a submission
+  // answered its own version's questions, which may not be the current one's (0207). A version
+  // whose document could not be fetched leaves its submissions as stored.
+  const [documents, setDocuments] = useState<ReadonlyMap<number, FormSchema>>(new Map())
+  const asked = useRef(new Set<number>())
+  useEffect(() => {
+    // Each version's document once, as its first submission arrives.
+    const numbers = [...new Set(submissions.map(({ version }) => version))].filter((version) => !asked.current.has(version))
+    for (const version of numbers) {
+      asked.current.add(version)
+      fetchVersion(path, version).then(
+        (read) => setDocuments((held) => new Map([...held, [read.version, read.schema]])),
+        () => undefined,
+      )
+    }
+  }, [path, submissions])
+
+  const more = (after: string): void => {
+    setFailed(false)
+    fetchSubmissionPage(path, after).then(
+      (page) => {
+        setSubmissions((held) => [...held, ...page.submissions])
+        setNext(page.next)
+      },
+      () => setFailed(true),
+    )
+  }
+  return (
+    <>
       <table className="wb-table">
         <thead>
           <tr>
@@ -94,14 +102,14 @@ export function ResponsesPane({ path }: { path: string }) {
           ))}
         </tbody>
       </table>
-      {submissions.length === 0 ? <p className="wb-empty-note">No responses yet.</p> : null}
       {next === null ? null : (
-        <p className="wb-page-actions">
-          <button type="button" className="wb-button" onClick={more}>
+        <div className="wb-page-actions">
+          <button type="button" className="wb-button" onClick={() => more(next)}>
             Show more responses
           </button>
-        </p>
+          <p role="alert">{failed ? 'The next responses could not be loaded.' : null}</p>
+        </div>
       )}
-    </div>
+    </>
   )
 }

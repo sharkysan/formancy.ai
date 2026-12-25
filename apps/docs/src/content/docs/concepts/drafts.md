@@ -171,7 +171,7 @@ its draft when the response is stored: let that draft go rather than keep its ke
 
 ## Where this is demonstrated
 
-The admin's **Try it** does all three of the things below, against a real
+The admin's **Try it**, on a form that is published, does all three of the things below, against a real
 server. It sends the draft's token once it has one, and forgets the draft once the response
 is stored: `apps/admin/src/fill-pane.tsx`. It is the shortest way to see the flow work
 rather than read about it, and the tests beside it hold each of the three by name.

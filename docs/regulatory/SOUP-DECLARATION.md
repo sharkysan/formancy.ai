@@ -811,6 +811,12 @@ person is told. The version before stays, and no response is changed. Run as the
 `0.17.0`, whose admin declares that there was no form, and is refused. A publish over HTTP that declares nothing still goes
 over what is there, by design ([0092](../decisions/0092-publishing-declares-what-it-opened.md)). Hazard E4.
 
+**In the same admin a form's responses that do not load are reported as none.** After a fault of the server's or a lost
+connection the page says "No submissions yet.", and it says so for a moment while they are on their way; of versions it says
+"Nothing published yet." Nothing stored is changed. Whoever doubts it can load the page again, or ask the server for
+`GET /f/:path/submissions`. Read from the code of `0.17.0`, and run on 2026-12-25 on the source a few changes later, which had
+the same lines. Fixed in the release after `0.17.0`. Hazard B17.
+
 **Every release through `0.16.2` can take a server minutes to check a small form.** From `0.2.0` the time grows
 about threefold with each level an arrangement is nested: a valid form of 792 bytes, 17 levels deep, took 68 seconds,
 and one of 426 bytes with a mistake 8 levels deep 66. In every release it also grows with the square of the

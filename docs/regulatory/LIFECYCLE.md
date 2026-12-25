@@ -223,7 +223,7 @@ Each gate exists for a reason that was paid for at least once:
   renderers' signature surfaces with and without a theme
   ([0102](../decisions/0102-what-jsdom-cannot-see-is-checked-in-a-browser.md)).
   It also opens the admin from the server that serves it, over a store in memory, and uses it: a login,
-  a form published, a response, its CSV, with no refusal by the page's policy and no other host asked,
+  a form published, a response, its CSV, with what came of the publish and of the response inside the window, no refusal by the page's policy and no other host asked,
   and CI's `container` job asks the built image for the page and its script
   ([0291](../decisions/0291-the-server-serves-the-admin.md)).
   It also reads the stylesheets the composed site serves, before opening a page, and

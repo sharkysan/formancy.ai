@@ -304,11 +304,14 @@ describe('filling in a published form', () => {
       },
     }
 
-    render(<FillPane path="contact" quietMs={60} />)
+    // Under a form that is being changed, which this draft has nothing to do with: "as others fill it in" stood
+    // over what others no longer see.
+    render(<FillPane path="contact" quietMs={60} changed />)
 
     await waitFor(() => {
       expect(screen.getByRole('region', { name: /changed while you were away/i }).textContent).toMatch(/cannot be submitted/i)
     })
+    expect(screen.queryByText(/as others fill it in/)).toBeNull()
     // And the other half: a read-only draft that kept saving would overwrite the
     // answers it is showing with the ones it could not rebind. Waited out rather
     // than asserted immediately — "no save happened" is only worth anything after
@@ -435,8 +438,11 @@ describe('sending the response', () => {
 
     await fillAndSend()
 
-    expect(await screen.findByText(/unknown_file:f-1/)).toBeTruthy()
+    expect((await screen.findByText(/unknown_file:f-1/)).getAttribute('data-state')).toBe('refused')
     expect(screen.queryByText(/the fields say why/)).toBeNull()
+    // Of the answers as they were sent, so no longer once one is another.
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'b@b.ch' } })
+    expect(screen.queryByText(/unknown_file:f-1/)).toBeNull()
   })
 
   test('sends the answers, and not the outcome of pressing Submit', async () => {
@@ -548,7 +554,53 @@ describe('sending the response', () => {
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET /api/f/contact'])
   })
 
-  test('answers typed after the response is stored start a draft of their own', async () => {
+  // "Submitted." stood under the sheet, outside the window, the form stayed filled in and its button live, so
+  // people pressed it again.
+  test('says that it was sent in place of the form, with the way to it and to another', async () => {
+    const onSeen = vi.fn()
+    render(<FillPane path="contact" quietMs={60_000} onSeeResponses={onSeen} />)
+    await fillAndSend()
+    const said = await screen.findByRole('heading', { name: 'Sent' })
+    expect(document.activeElement).toBe(said)
+    expect(screen.queryByLabelText('Email')).toBeNull()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'See it under Responses' }))
+    expect(onSeen).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole('button', { name: 'Fill it in again' }))
+    const empty = await screen.findByLabelText<HTMLInputElement>('Email')
+    expect(empty.value).toBe('')
+    // The button is gone, and Tab goes on into the form.
+    expect(document.activeElement?.contains(empty)).toBe(true)
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  // Submit pressed twice is sent twice, and the second answer, "already sent", can come when the next response has
+  // been begun. It is about the one before, and finished the draft of this one: a reload had lost it.
+  test('and an answer that comes after that leaves the next response alone', async () => {
+    render(<FillPane path="contact" quietMs={60} />)
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'a@b.ch' } })
+    const submit = screen.getByRole('button', { name: 'Submit' })
+    fireEvent.click(submit)
+    let release = (): void => undefined
+    replies['POST /api/f/contact/submissions'] = {
+      status: 409,
+      body: { error: 'submission_token_spent', message: 'This response has already been sent, and is stored.' },
+      held: new Promise<void>((resolve) => {
+        release = resolve
+      }),
+    }
+    fireEvent.click(submit)
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill it in again' }))
+    fireEvent.change(await screen.findByLabelText('Message'), { target: { value: 'another' } })
+    await screen.findByText('Saved.')
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(window.localStorage.getItem('formancy.draft.contact')).not.toBeNull()
+    expect(screen.queryByText(/already been sent/)).toBeNull()
+  })
+
+  test('answers given to the form after that start a draft of their own', async () => {
     // The draft whose answers were just sent is finished, and its token is spent. A save that
     // went back to the start that made it would put the next answers in that draft, and their
     // Submit would be refused as already sent.
@@ -558,11 +610,11 @@ describe('sending the response', () => {
       expect(saves()).toHaveLength(1)
     })
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
-    await screen.findByText('Submitted.')
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill it in again' }))
 
     replies['POST /api/f/contact/drafts'] = { body: { draftId: 'd2', token: 't2', submissionToken: 'st-d2' } }
     replies['PUT /api/f/contact/drafts/d2'] = { body: { ok: true } }
-    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'again' } })
+    fireEvent.change(await screen.findByLabelText('Message'), { target: { value: 'again' } })
     await waitFor(() => {
       expect(saves()).toHaveLength(2)
     })
@@ -592,7 +644,7 @@ describe('sending the response', () => {
     fireEvent.change(email, { target: { value: 'a@b.ch' } })
     expect(vi.getTimerCount()).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
-    while (screen.queryByText('Submitted.') === null) await tick()
+    while (screen.queryByRole('heading', { name: 'Sent' }) === null) await tick()
     // The quiet runs out after the response is stored: a save still waiting fires now.
     await act(async () => {
       vi.advanceTimersByTime(300)
@@ -623,7 +675,7 @@ describe('sending the response', () => {
       expect(starts()).toHaveLength(1)
     })
     await user.click(screen.getByRole('button', { name: 'Submit' }))
-    await screen.findByText('Submitted.')
+    await screen.findByRole('heading', { name: 'Sent' })
     release()
     await new Promise((resolve) => setTimeout(resolve, 120))
 

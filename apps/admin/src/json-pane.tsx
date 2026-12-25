@@ -1,57 +1,15 @@
 import { useMemo } from 'react'
 import Editor from '@monaco-editor/react'
-import { createFormEngine } from '@formancy/core'
-import { ErrorSummary, FormancyForm, FormancyProvider } from '@formancy/react'
-import { validateSchema } from '@formancy/spec/validate'
-import { PublishNote } from './publish-note.js'
-import type { PublishResult } from './api.js'
+import { ErrorSummary } from '@formancy/react'
+import { FormSheet, formOf } from './form-sheet.js'
 
 /** The form's document as it is written, for whoever wants it, with the form it makes beside it. */
-export function JsonPane({
-  source,
-  onChange,
-  onPublish,
-  publishState,
-}: {
-  source: string
-  onChange: (next: string) => void
-  onPublish: () => void
-  publishState: PublishResult | undefined
-}) {
-  const preview = useMemo(() => {
-    try {
-      const validated = validateSchema(JSON.parse(source))
-      if (!validated.valid) return { problems: validated.errors.map((e) => `${e.path} — ${e.message}`) }
-      return {
-        engine: createFormEngine({
-          schema: validated.schema,
-          capabilities: {
-            now: () => Date.now(),
-            today: () => new Date().toISOString().slice(0, 10),
-            random: () => Math.random(),
-            // Nobody is filling a preview in: no role, the narrowest viewer, as every preview says (0261).
-            // Left out, a document calling hasRole was refused here though a server publishes it (0263).
-            roles: () => [],
-          },
-        }),
-      }
-    } catch (error) {
-      return { problems: [error instanceof Error ? error.message : String(error)] }
-    }
-  }, [source])
+export function JsonPane({ source, onChange }: { source: string; onChange: (next: string) => void }) {
+  const preview = useMemo(() => formOf(source), [source])
 
   return (
     <div className="wb-split">
       <div className="wb-split-source">
-        <div className="wb-split-tools">
-          <button className="wb-primary" onClick={() => void onPublish()} disabled={'problems' in preview}>
-            Publish
-          </button>
-          {/* The same component the builder uses. These two had drifted into
-              wording the same success differently, which nobody using one tab
-              could see. */}
-          <PublishNote state={publishState} />
-        </div>
         <Editor
           language="json"
           value={source}
@@ -79,14 +37,9 @@ export function JsonPane({
             ))}
           </ul>
         ) : (
-          // In a theme, as the builder's canvas is: a preview in no theme at
-          // all looked like a broken page rather than like the form.
-          <div className="wb-sheet" data-formancy-theme="blueprint">
-            <FormancyProvider engine={preview.engine} key={source}>
-              <ErrorSummary />
-              <FormancyForm />
-            </FormancyProvider>
-          </div>
+          <FormSheet engine={preview.engine} key={source}>
+            <ErrorSummary />
+          </FormSheet>
         )}
       </div>
     </div>

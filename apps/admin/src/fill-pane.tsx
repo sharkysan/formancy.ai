@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { createFormEngine } from '@formancy/core'
-import { FormancyForm, FormancyProvider, ResumeNotice } from '@formancy/react'
+import { ResumeNotice } from '@formancy/react'
 import type { ResumeMigration } from '@formancy/react'
 import type { FormSchema } from '@formancy/spec'
 import { sessionHolder } from './api.js'
+import { focusOnArrival } from './focus.js'
+import { FormSheet } from './form-sheet.js'
 import { fetchPublicForm, resumeDraft, saveDraft, startDraft, submitForm } from './public-plane.js'
 
 /**
@@ -97,16 +99,21 @@ export interface FillPaneProps {
    * the code. A short interval and a real clock is deterministic.
    */
   quietMs?: number
+  /** Whether the form is being changed, so that what is drawn here is not what is being written. */
+  changed?: boolean
+  onSeeResponses?: () => void
 }
 
 type Status = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'ready' }
 
-export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElement {
+export function FillPane({ path, quietMs = QUIET_MS, changed = false, onSeeResponses }: FillPaneProps): ReactElement {
   // Whose session it was opened in, which a save may outlive: the draft's routes ask for none.
   const [of] = useState(sessionHolder)
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [schema, setSchema] = useState<FormSchema | undefined>(undefined)
   const [schemaHash, setSchemaHash] = useState<string | undefined>(undefined)
+  /** The version the server handed out, which somebody else may have published since the form was opened. */
+  const [version, setVersion] = useState<number | undefined>(undefined)
   /**
    * The roles the server handed out with the form or the draft, which its replay will judge the
    * response by (0263). Undefined from a server that names nobody's, and then the engine is given
@@ -117,9 +124,13 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
   const [migration, setMigration] = useState<ResumeMigration | undefined>(undefined)
   const [readOnly, setReadOnly] = useState(false)
   const [saved, setSaved] = useState<string | undefined>(undefined)
-  const [sent, setSent] = useState<string | undefined>(undefined)
+  const [sent, setSent] = useState(false)
+  /** Why it was not sent, in a sentence. */
+  const [refused, setRefused] = useState<string | undefined>(undefined)
   /** Bumped by "start over", so the engine and every control are built again. */
   const [generation, setGeneration] = useState(0)
+  /** The same, for an answer of the server's that comes later than the form it is about. */
+  const current = useRef(0)
 
   const draft = useRef<DraftKey | undefined>(undefined)
   /**
@@ -148,7 +159,8 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
       setStatus({ kind: 'loading' })
       setMigration(undefined)
       setReadOnly(false)
-      setSent(undefined)
+      setSent(false)
+      setRefused(undefined)
       setSaved(undefined)
 
       const held = rememberedDraft(path, of)
@@ -173,6 +185,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
           sendWith.current = resumed.submissionToken
           setSchema(resumed.schema)
           setSchemaHash(resumed.schemaHash)
+          setVersion(resumed.version)
           setRoles(resumed.roles)
           setInitialValue(resumed.data)
           setMigration(resumed.migration)
@@ -192,6 +205,7 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
         sendWith.current = published.submissionToken
         setSchema(published.schema)
         setSchemaHash(published.schemaHash)
+        setVersion(published.version)
         setRoles(published.roles)
         setInitialValue(undefined)
         setStatus({ kind: 'ready' })
@@ -264,16 +278,26 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
   useLayoutEffect(() => {
     if (engine === undefined || readOnly) return
     return engine.subscribe(() => {
+      // Of the answers as they were sent, and one is another now.
+      setRefused(undefined)
       clearTimeout(pending.current)
       pending.current = setTimeout(() => void save(engine.value()), quietMs)
     })
   }, [engine, readOnly, save, quietMs])
 
+  // Stays as what is in it goes, and keeps the focus of whoever pressed a button that goes with it.
+  const pane = useRef<HTMLDivElement>(null)
+  const again = (): void => {
+    pane.current?.focus()
+    current.current += 1
+    setGeneration(current.current)
+  }
+
   const startOver = (): void => {
     clearTimeout(pending.current)
     remember(path, of, undefined)
     draft.current = undefined
-    setGeneration((n) => n + 1)
+    again()
   }
 
   /**
@@ -291,16 +315,16 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
 
   if (status.kind === 'loading') {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-hint">Loading the published form…</p>
       </div>
     )
   }
   if (status.kind === 'failed') {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-hint">{status.message}</p>
-        <button type="button" className="wb-button" onClick={() => setGeneration((n) => n + 1)}>
+        <button type="button" className="wb-button" onClick={again}>
           Try again
         </button>
       </div>
@@ -308,21 +332,48 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
   }
   if (built !== undefined && 'refused' in built) {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-problem">{built.refused}</p>
       </div>
     )
   }
   if (engine === undefined || schemaHash === undefined) {
     return (
-      <div className="wb-fill">
+      <div ref={pane} tabIndex={-1} className="wb-fill">
         <p className="wb-hint">No form.</p>
       </div>
     )
   }
 
+  // In the place of the form, which stayed as it was, filled in and with its button live, over a line that said
+  // "Submitted." outside the window: people pressed again.
+  if (sent) {
+    return (
+      <div ref={pane} tabIndex={-1} className="wb-fill">
+        <section className="wb-sent">
+          <h3 ref={focusOnArrival} tabIndex={-1}>
+            Sent
+          </h3>
+          <p>The response is stored, as one from anybody else would be.</p>
+          <div className="wb-said-do">
+            <button type="button" className="wb-button" onClick={onSeeResponses}>
+              See it under Responses
+            </button>
+            <button type="button" className="wb-button" onClick={startOver}>
+              Fill it in again
+            </button>
+          </div>
+        </section>
+      </div>
+    )
+  }
+
   return (
-    <div className="wb-fill">
+    <div ref={pane} tabIndex={-1} className="wb-fill">
+      {/* Not of a draft that is shown as it was left: that is a version of its own, and says so. */}
+      {changed && !readOnly && version !== undefined ? (
+        <p className="wb-hint">{`This is version ${String(version)}, as others fill it in. What you have changed and not published is not in it.`}</p>
+      ) : null}
       <ResumeNotice {...(migration === undefined ? {} : { migration })} />
 
       {readOnly ? (
@@ -333,38 +384,39 @@ export function FillPane({ path, quietMs = QUIET_MS }: FillPaneProps): ReactElem
         </p>
       ) : null}
 
-      {/* On its sheet and in its theme, as in the other previews: in neither it looked like a broken page. */}
-      <div className="wb-sheet" data-formancy-theme="blueprint">
-        <FormancyProvider engine={engine}>
-          {/* No `submitLabel`: the pane is the admin's and English, and the form is what a
-            respondent sees, in its own language — a German form's button is German (0171). */}
-          <FormancyForm
-            onSubmit={(pressed) => {
-              if (!pressed.ok || readOnly || sendWith.current === undefined) return
-              void submitForm(path, schemaHash, sendWith.current, pressed.data).then((outcome) => {
-                // Refused as already sent is stored as surely as a 201: the first send of it was
-                // (0169). The server's sentence says so, and the answers stay on the page.
-                if (outcome.ok || outcome.error === 'submission_token_spent') finish()
-                if (outcome.ok || outcome.errors === undefined) {
-                  setSent(outcome.ok ? 'Submitted.' : outcome.message)
-                  return
-                }
-                // The replay's verdict, shown where a local one is: on the fields it names. One naming
-                // the response rather than a field, `_files`, has no field to show it, so it is said.
-                engine.applyServerErrors(outcome.errors)
-                setSent(
-                  engine.firstInvalid() === null
-                    ? `The server did not accept the response: ${Object.values(outcome.errors).flat().join(', ')}.`
-                    : 'The server did not accept every answer: the fields say why.',
-                )
-              })
-            }}
-          />
-        </FormancyProvider>
-      </div>
+      <FormSheet
+        engine={engine}
+        onSubmit={(pressed) => {
+          if (!pressed.ok || readOnly || sendWith.current === undefined) return
+          const about = current.current
+          void submitForm(path, schemaHash, sendWith.current, pressed.data).then((outcome) => {
+            // Of a response that was finished or left meanwhile, and not of the one that has been begun since.
+            if (current.current !== about) return
+            // Refused as already sent is stored as surely as a 201: the first send of it was
+            // (0169). The server's sentence says so, and the answers stay on the page.
+            if (outcome.ok || outcome.error === 'submission_token_spent') finish()
+            if (outcome.ok) {
+              setSent(true)
+              return
+            }
+            if (outcome.errors === undefined) {
+              setRefused(outcome.message)
+              return
+            }
+            // The replay's verdict, shown where a local one is: on the fields it names. One naming
+            // the response rather than a field, `_files`, has no field to show it, so it is said.
+            engine.applyServerErrors(outcome.errors)
+            setRefused(
+              engine.firstInvalid() === null
+                ? `The server did not accept the response: ${Object.values(outcome.errors).flat().join(', ')}.`
+                : 'The server did not accept every answer: the fields say why.',
+            )
+          })
+        }}
+      />
 
-      <p className="wb-hint" aria-live="polite">
-        {sent ?? saved ?? (readOnly ? 'This draft cannot be submitted.' : 'Saves two seconds after you stop typing.')}
+      <p className="wb-fill-said" role="status" data-state={refused === undefined ? undefined : 'refused'}>
+        {refused ?? saved ?? (readOnly ? 'This draft cannot be submitted.' : 'Saves two seconds after you stop typing.')}
       </p>
     </div>
   )

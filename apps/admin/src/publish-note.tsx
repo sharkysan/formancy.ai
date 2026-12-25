@@ -1,56 +1,97 @@
+import { useEffect, useRef } from 'react'
 import type { ReactElement } from 'react'
-import { publishProblem } from './api.js'
-import type { PublishResult } from './api.js'
+import type { Said } from './publishing.js'
+import { publishProblem } from './refusals.js'
 
 /**
- * What a publish said, in one place for both panes.
+ * What a publish came to, in a line of its own right under the bar the button stands in.
  *
- * `publishProblem` already existed for the refusals, for the reason this
- * extends: both the schema editor and the builder render a `PublishResult`, so
- * a sentence written in one of them is a sentence the other says differently —
- * and the difference is invisible to anybody who only ever uses one tab. They
- * had already drifted. One said *"published as v4"* and the other
- * *"Published version 4."*, which is the same fact in two voices.
+ * It stood at the end of a column that is longer than the window, in the two views that could publish, so somebody
+ * pressed Publish, saw nothing happen and pressed again (0301).
  *
- * **Warnings are the reason it is a component now rather than a function.** A
- * refused publish is one sentence; a successful one may be a sentence plus a
- * list, and a helper returning a string cannot say that without the callers
- * agreeing on how to split it again.
+ * Two regions, there before there is anything in them, since one that comes with its words in it is often not read
+ * out. A publish that worked is a `status`, read after the current sentence, with what the server thought worth
+ * checking: it is no error (0097). A refusal is an `alert`. What is in them is drawn anew each time, so the same refusal
+ * is read out a second time as well.
  */
-export function PublishNote({ state }: { state: PublishResult | undefined }): ReactElement | null {
-  if (state === undefined) return null
-
-  if (!state.ok) {
-    return <p className="wb-problem">{publishProblem(state)}</p>
-  }
-
+export function PublishNote({
+  said,
+  onTry,
+  onResponses,
+  onMove,
+  onClose,
+}: {
+  said: Said | undefined
+  onTry: () => void
+  onResponses: () => void
+  onMove: () => void
+  onClose: () => void
+}): ReactElement {
+  const result = said?.result
+  const went = result?.ok === true ? result : undefined
+  const refused = result?.ok === false ? result : undefined
+  const refusal = refused === undefined ? undefined : publishProblem(refused)
+  // Under a bar that is out of sight, where a page is enlarged so far that it scrolls.
+  const line = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (said !== undefined) line.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [said])
   return (
-    <>
-      <p className="wb-ok">Published version {state.version}.</p>
-      {state.warnings.length === 0 ? null : (
-        /*
-         * `role="status"` and not `role="alert"`: the publish worked, and an
-         * alert interrupts whatever a screen reader was reading to announce
-         * something that is not an error. A status is announced politely, after
-         * the current utterance.
-         *
-         * Not folded into the sentence above either. A warning about a rule
-         * nobody will notice is exactly the thing that gets skimmed past when it
-         * is appended to good news.
-         *
-         * Named, because the pane already has another `status` — the arrange
-         * surface announces its drops through one — and a test asking for "the
-         * status" would find whichever came first.
-         */
-        <div className="wb-warnings" role="status" aria-label="Publish warnings">
-          <p>Published, with {state.warnings.length === 1 ? 'something' : 'things'} worth checking:</p>
-          <ul>
-            {state.warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
+    <section ref={line} className="wb-said" data-state={went !== undefined ? 'ok' : refused !== undefined ? 'refused' : undefined}>
+      <div role="status" aria-label="Publishing">
+        {went === undefined ? null : (
+          <div key={said?.nth}>
+            <p>Version {went.version} is published.</p>
+            {went.warnings.length === 0 ? null : (
+              <div className="wb-warnings">
+                <p>{went.warnings.length === 1 ? 'One thing is' : 'Some things are'} worth checking:</p>
+                <Listed what={went.warnings} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <div role="alert">
+        {refusal === undefined ? null : (
+          <div key={said?.nth}>
+            <p>{refusal.message}</p>
+            <Listed what={refusal.problems ?? []} />
+          </div>
+        )}
+      </div>
+      {result === undefined ? null : (
+        <div className="wb-said-do">
+          {went === undefined ? null : (
+            <>
+              <button type="button" className="wb-button" onClick={onTry}>
+                Try it
+              </button>
+              <button type="button" className="wb-button" onClick={onResponses}>
+                See responses
+              </button>
+            </>
+          )}
+          {refused !== undefined && 'addressTaken' in refused ? (
+            <button type="button" className="wb-button" onClick={onMove}>
+              Give it another address
+            </button>
+          ) : null}
+          <button type="button" className="wb-button" onClick={onClose}>
+            Close
+          </button>
         </div>
       )}
-    </>
+    </section>
+  )
+}
+
+function Listed({ what }: { what: readonly string[] }): ReactElement | null {
+  if (what.length === 0) return null
+  return (
+    <ul>
+      {what.map((one) => (
+        <li key={one}>{one}</li>
+      ))}
+    </ul>
   )
 }
