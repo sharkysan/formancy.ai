@@ -323,7 +323,8 @@
   color: var(--fm-ink);
 }
 
-[data-formancy-theme='paper'] [data-formancy-part='field']:has(> input[type='checkbox']) [data-formancy-part='error'] {
+/* Under both columns, or the help makes the box's as wide as a sentence. */
+[data-formancy-theme='paper'] [data-formancy-part='field']:has(> input[type='checkbox']) > :is([data-formancy-part='description'], [data-formancy-part='error']) {
   grid-column: 1 / -1;
 }
 

@@ -556,9 +556,9 @@
 }
 
 
-/* A checkbox field is a two-column grid; its error belongs under both, not
-   squeezed beside the box. */
-[data-formancy-theme='blueprint'] [data-formancy-part='field']:has(> input[type='checkbox']) [data-formancy-part='error'] {
+/* A checkbox field is a two-column grid; its help and its error belong under both. The help
+   came into the box's column, and made it as wide as a sentence. */
+[data-formancy-theme='blueprint'] [data-formancy-part='field']:has(> input[type='checkbox']) > :is([data-formancy-part='description'], [data-formancy-part='error']) {
   grid-column: 1 / -1;
 }
 
