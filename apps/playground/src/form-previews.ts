@@ -73,9 +73,9 @@ export function useFormPreviews(schema: FormSchema | undefined, locale: string):
     try {
       const engine = createFormEngine({
         schema,
-        // Its own, since the Translations tab draws the same document beside it: an id found twice on a page
-        // takes the name from the second control (0095).
-        formId: 'form',
+        // Not the document's own, under which the Translations tab draws it beside this one: an id found twice on a
+        // page takes the name from the second control (0095). Made of it, so that no document can have the same.
+        formId: `${schema.id}.played`,
         // Fixed for the engine's lifetime, so switching locale rebuilds it —
         // which is exactly what the spec says must happen, because snapshots
         // are identity-stable and a locale moving under them would leave

@@ -235,6 +235,7 @@ function Mounted({
      */
     let cancelled = false
     let unmount: (() => void) | undefined
+    let frame = 0
 
     onDrawing('loading')
     if (stood.current > 0) element.style.minHeight = `${String(stood.current)}px`
@@ -246,7 +247,7 @@ function Mounted({
         element.style.minHeight = ''
         onDrawing('drawn')
         // Its list asks for the keyboard once it has been drawn, which each framework does in its own time and before the next frame.
-        requestAnimationFrame(loud)
+        frame = requestAnimationFrame(loud)
       })
       .catch((error: unknown) => {
         if (cancelled) return
@@ -257,6 +258,8 @@ function Mounted({
 
     return () => {
       cancelled = true
+      // The next form in this element may be drawn quietly by then, and this one's frame would end that.
+      cancelAnimationFrame(frame)
       if (unmount !== undefined) {
         stood.current = element.offsetHeight
         element.style.minHeight = `${String(stood.current)}px`

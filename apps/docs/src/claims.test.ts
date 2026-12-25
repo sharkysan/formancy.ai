@@ -700,21 +700,19 @@ describe('what the landing page promises the playground does', () => {
     expect(manifest.types).toBeDefined()
   })
 
-  test('and gives its form an id namespace that no document it opens has, or two forms on the page break each other', () => {
+  test('and gives its form an id namespace of its own, or two forms on the page break each other', () => {
     // Two engines over one schema mint identical element ids, and `label[for]`
     // resolves to the first match — so the second form's controls lose their
     // accessible names entirely. Measured. The builders' Translations tab draws the
-    // document beside the form, under the document's own id.
-    const own = [...playgroundSources().matchAll(/formId: '([^']*)'/g)].map((match) => match[1]!)
-    const catalogue = JSON.parse(read('templates', 'catalog.json')) as { templates: Array<{ schema: string }> }
-    const opened = [
-      ...catalogue.templates.map(({ schema }) => (JSON.parse(read('templates', ...schema.split('/'))) as { id: string }).id),
-      ...[...playgroundSources().matchAll(/specVersion: '\d+',\s*id: '([^']+)'/g)].map((match) => match[1]!),
-    ]
+    // document beside the form under the document's own id, and a model's proposal
+    // under that id with an ending: so the form has the id with another.
+    const endings = (source: string): string[] => [...source.matchAll(/formId[:=]\s*\{?`\$\{[a-z.]+\.id\}(\.[a-z]+)`/g)].map((match) => match[1]!)
+    const mine = endings(playgroundSources())
+    const proposed = endings(read('packages', 'builder-react', 'src', 'translation-review.tsx'))
 
-    expect(own, 'the playground’s form took its document’s id').toHaveLength(1)
-    expect(opened.length, 'only the templates were found, so the playground’s own demos are not compared').toBeGreaterThan(catalogue.templates.length)
-    expect(opened).not.toContain(own[0])
+    expect(mine, 'the playground’s form took its document’s id').toHaveLength(1)
+    expect(proposed, 'the builder’s proposal names no ending, so nothing is compared').toHaveLength(1)
+    expect(mine).not.toEqual(proposed)
   })
 })
 

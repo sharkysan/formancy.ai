@@ -90,6 +90,8 @@ async function checkTheSwitch(browser, url, check) {
       })
       await openDrawnWith(page, url, 'React')
       const desk = width >= 1024
+      // Once the faces are there: the header over the panes is two pixels higher in them.
+      await atRest(page)
       const stood = (await choiceOn(page).boundingBox()).y
       for (const wrong of [false, true]) {
         const how = `${String(width)}${wrong ? ', with errors' : ''}`
