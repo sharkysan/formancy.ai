@@ -29,6 +29,8 @@ import {
   listVersions,
 } from '@formancy/server-core'
 import type { Action, Actor, AuthDeps, Scanner, ServerDeps, ServerOptionsSources, Storage } from '@formancy/server-core'
+import { askedInTime, checkedChecksPerResponse } from './deployment-checks.js'
+import type { DeploymentChecks } from './deployment-checks.js'
 import { createSessionTokens, realRandomToken, realSecretHashing } from './auth-runtime.js'
 import { checkedMaxFileBytes, DEFAULT_MAX_FILE_BYTES } from './upload-settings.js'
 import { checkedDraftLifetimeDays } from './draft-settings.js'
@@ -80,6 +82,19 @@ export interface AppOptions {
    * narrowing its list by them reads, and one ignoring them checks its whole list (0252).
    */
   optionsSources?: ServerOptionsSources
+  /**
+   * The validators a form document may name with a `check` rule, by that name: each is asked about an answer and says an error code,
+   * or nothing where the answer is fine (0086).
+   *
+   * Without one of a name a form has the server ask for, every response with an answer there is refused, and a publish says so. Each is
+   * waited for five seconds, and one that fails or stalls refuses the answer and is named in the log.
+   */
+  checks?: DeploymentChecks
+  /**
+   * How many answers of one response the checks are asked about at the most, 500 unless given: they are asked all at once, and a list may
+   * have as many rows as its form allows. A response that would ask more is refused with 413, and none of them is asked.
+   */
+  checksPerResponse?: number
   /**
    * Anonymous submissions allowed per IP per minute. Off in tests by setting
    * it high; a real deployment should leave the default.
@@ -201,6 +216,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   })
 
   const maxFileBytes = checkedMaxFileBytes(options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES, 'maxFileBytes')
+  const checksPerResponse = checkedChecksPerResponse(options.checksPerResponse)
   const draftLifetimeDays = options.draftLifetimeDays === undefined ? undefined : checkedDraftLifetimeDays(options.draftLifetimeDays, 'draftLifetimeDays')
   const fileStore = options.fileStore
 
@@ -223,6 +239,8 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
     // secret would mean drafts are unprotected whenever nobody set one.
     draftSecret: options.authSecret,
     ...(options.optionsSources === undefined ? {} : { optionsSources: options.optionsSources }),
+    ...(options.checks === undefined ? {} : { checks: askedInTime(options.checks, app.log) }),
+    ...(checksPerResponse === undefined ? {} : { checksPerResponse }),
     ...(options.scanner === undefined ? {} : { scanner: options.scanner }),
     ...(draftLifetimeDays === undefined ? {} : { draftLifetimeDays }),
     capabilities: {

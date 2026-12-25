@@ -434,12 +434,17 @@ describe('the second demo, which is the one with steps', () => {
 
     await answerStepOne(user)
     await user.click(within(form()).getByRole('button', { name: /next/i }))
-    await user.type(within(form()).getByLabelText(/cost centre reference/i), 'nonsense')
+    const reference = within(form()).getByLabelText(/cost centre reference/i)
+    await user.type(reference, 'nonsense')
     await user.tab()
 
-    // The code the rule returns, shown as the renderers show codes. A check that
-    // accepted everything would demonstrate the wiring and not the feature.
-    expect(await within(form()).findByText(/unknownReference/)).toBeTruthy()
+    // The code the rule returns, shown as the renderers show codes, at the field itself: the list of
+    // problems names it as well. A check that accepted everything would demonstrate the wiring and not the feature.
+    await waitFor(() => {
+      expect(reference.getAttribute('aria-invalid')).toBe('true')
+    })
+    expect(document.getElementById(reference.getAttribute('aria-describedby')?.split(' ').at(-1) ?? '')?.textContent).toMatch(/unknownReference/)
+    expect(document.activeElement?.getAttribute('data-formancy-part')).not.toBe('error-summary')
   })
 
   test('gives the builder a container to take away, which is what `u` is for', async () => {

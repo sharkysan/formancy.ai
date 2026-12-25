@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, afterRenderEffect, computed, inject, input, signal, untracked, viewChild } from '@angular/core'
 import type { ElementRef, Signal } from '@angular/core'
 import { parsePath } from '@formancy/core'
 import { injectEngine } from './provide.js'
@@ -42,18 +42,20 @@ export class FormancyErrorSummary {
 
   constructor() {
     const errors = signal(this.engine.visibleErrors())
-    const unsubscribe = this.engine.subscribe(() => errors.set(this.engine.visibleErrors()))
+    const refusals = signal(this.engine.refusals())
+    const unsubscribe = this.engine.subscribe(() => {
+      errors.set(this.engine.visibleErrors())
+      refusals.set(this.engine.refusals())
+    })
     inject(DestroyRef).onDestroy(unsubscribe)
     this.errors = errors.asReadonly()
 
-    // Focus when errors APPEAR (a submit surfaced them), not on every
-    // keystroke that edits an already-broken field. afterRenderEffect, because
-    // the container only exists in the DOM once the render that shows it ran.
-    let previousCount = 0
+    // Each time the form is refused, and never because the list has changed: it does so while
+    // somebody types, and as they leave a field with a mistake in it for the next. So the container
+    // is read untracked. afterRenderEffect, because it only exists in the DOM once the render that
+    // shows it ran.
     afterRenderEffect(() => {
-      const count = this.errors().length
-      if (count > 0 && previousCount === 0) this.region()?.nativeElement.focus()
-      previousCount = count
+      if (refusals() > 0) untracked(this.region)?.nativeElement.focus()
     })
   }
 

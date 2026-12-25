@@ -306,3 +306,148 @@ describe('a suggestion is stored only as the response sent it (0249)', () => {
     expect((await deps.storage.listSubmissions())[0]?.data).toEqual({})
   })
 })
+
+/**
+ * What the deployment answers about an answer, on the server, where its word is the last (0086).
+ *
+ * The test that was to hold this held it for an expression alone, `kind: "validate"`. A check was asked where an answer is
+ * written, the replay is handed the answers and writes none, so for as long as there were checks the server asked nobody, and
+ * stored what the browser had been told was wrong.
+ */
+describe('a check, asked on the server', () => {
+  const checked = (runsOn?: 'server' | 'both' | 'client'): FormSchema => ({
+    ...schema,
+    specVersion: '3',
+    logic: { rules: [{ target: 'email', kind: 'check', check: 'not-taken', code: 'taken', ...(runsOn === undefined ? {} : { runsOn }) }] },
+  })
+  const submitting = async (document: FormSchema, checks: ServerDeps['checks'], data: unknown = { email: 'a@b.ch' }) => {
+    deps = { ...deps, ...(checks === undefined ? {} : { checks }) }
+    const hash = await openForm('contact-us', document)
+    return send(hash, await handedOut(), data)
+  }
+  const stored = async (): Promise<number> => (await deps.storage.listSubmissions()).length
+
+  test.each([
+    ['the server alone, which is what a rule says that says nothing', undefined],
+    ['both', 'both' as const],
+  ])('refuses what it finds wrong and stores nothing, for %s', async (_side, runsOn) => {
+    const asked: unknown[] = []
+    const outcome = await submitting(checked(runsOn), {
+      'not-taken': ({ path, value }) => {
+        asked.push([path, value])
+        return Promise.resolve('taken')
+      },
+    })
+
+    expect(asked).toEqual([['email', 'a@b.ch']])
+    expect(outcome).toEqual({ ok: false, kind: 'invalid', errors: { email: ['taken'] } })
+    expect(await stored()).toBe(0)
+  })
+
+  test('takes what it finds nothing wrong with', async () => {
+    expect((await submitting(checked(), { 'not-taken': () => Promise.resolve(undefined) })).ok).toBe(true)
+    expect(await stored()).toBe(1)
+  })
+
+  test.each([
+    // Named as well, since nobody who fills the form in can do anything about it: whoever runs the server has to hear of it.
+    ['is not supplied', {}, { checksMissing: ['not-taken'] }],
+    ['fails', { 'not-taken': () => Promise.reject(new Error('the directory is down')) }, {}],
+  ])('refuses the response where the check %s, rather than storing what nobody vouched for', async (_how, checks, said) => {
+    expect(await submitting(checked(), checks)).toEqual({ ok: false, kind: 'invalid', errors: { email: ['check_unavailable'] }, ...said })
+    expect(await stored()).toBe(0)
+  })
+
+  // Anybody may send to a public form, and one body of 250 kB held 25,000 rows: each became a question to the deployment, of a
+  // response the form's own bounds refused anyway.
+  const inRows = (bounds: { maxItems?: number } = {}): FormSchema => ({
+    ...schema,
+    specVersion: '3',
+    model: {
+      fields: [{ key: 'people', type: 'repeater', label: 'People', ...bounds, fields: [{ key: 'email', type: 'text', label: 'Email', maxLength: 6 }] }],
+    },
+    logic: { rules: [{ target: 'people[].email', kind: 'check', check: 'not-taken', code: 'taken' }] },
+  })
+  const people = (count: number, email: unknown = 'a@b.ch') => ({ people: Array.from({ length: count }, () => ({ email })) })
+  const counted = (): { asked: () => number; checks: ServerDeps['checks'] } => {
+    let asked = 0
+    return {
+      asked: () => asked,
+      checks: {
+        'not-taken': () => {
+          asked += 1
+          return undefined
+        },
+      },
+    }
+  }
+
+  test.each([
+    ['with more rows than the list takes', { maxItems: 5 }, people(6)],
+    ['with an answer that is too long', {}, people(1, 'somebody@example.ch')],
+    ['with an answer of another kind', {}, people(1, { $ne: 'x' })],
+  ])('is not asked about a response the form refuses by itself, one %s', async (_which, bounds, data) => {
+    const { asked, checks } = counted()
+    expect(await submitting(inRows(bounds), checks, data)).toMatchObject({ ok: false, kind: 'invalid' })
+    expect(asked()).toBe(0)
+  })
+
+  test('is asked about the answers that were counted, though a rule draws a number of its own for one of them', async () => {
+    // Judged twice, a response had another number each time, so an answer that was not there as they were counted was asked about.
+    let draws: number[] = []
+    const { asked, checks } = counted()
+    deps = { ...deps, checks: checks!, checksPerResponse: 1, capabilities: { ...deps.capabilities, random: () => draws.shift() ?? 0.9 } }
+    const hash = await openForm('contact-us', {
+      ...checked(),
+      specVersion: '7',
+      logic: {
+        rules: [
+          { target: 'note', kind: 'computed', cel: 'random() > 0.5 ? "drawn" : ""' },
+          { target: 'note', kind: 'check', check: 'not-taken', code: 'taken' },
+          { target: 'email', kind: 'check', check: 'not-taken', code: 'taken' },
+        ],
+      },
+    })
+    const token = await handedOut()
+    // Low for as long as the first judging draws, and high from then on.
+    draws = [0.1]
+    expect((await send(hash, token, { email: 'a@b.ch' })).ok).toBe(true)
+    expect(asked()).toBe(1)
+  })
+
+  test('is asked of one response so often and no oftener, and one that would ask more is refused whole', async () => {
+    const { asked, checks } = counted()
+    deps = { ...deps, checksPerResponse: 3 }
+    expect((await submitting(inRows(), checks, people(3))).ok).toBe(true)
+    expect(asked()).toBe(3)
+    expect(await submitting(inRows(), checks, people(4))).toEqual({ ok: false, kind: 'too_many_checks', asked: 4, limit: 3 })
+    expect(asked()).toBe(3)
+    expect(await stored()).toBe(1)
+  })
+
+  // Every response with an answer there is refused, and whoever publishes the form is the one person who can still change that.
+  test('is said at a publish where this server does not have it, and not where it has', async () => {
+    const warningsWith = async (document: FormSchema, checks?: ServerDeps['checks']): Promise<readonly string[]> => {
+      deps = { ...deps, storage: createMemoryStorage(), ...(checks === undefined ? {} : { checks }) }
+      const published = await publishForm(deps, { path: 'contact-us', schema: document })
+      return published.ok ? published.warnings : ['refused']
+    }
+
+    expect(await warningsWith(checked())).toEqual([expect.stringMatching(/"not-taken".*"email".*refused/)])
+    expect(await warningsWith(checked('client'))).toEqual([])
+    expect(await warningsWith(checked(), { 'not-taken': () => undefined })).toEqual([])
+    // What every object answers to is no check of anybody's (0185).
+    expect(await warningsWith({ ...checked(), logic: { rules: [{ target: 'email', kind: 'check', check: 'toString', code: 'x' }] } }, {})).toHaveLength(1)
+  })
+
+  test('is not asked about what the browser alone is to check', async () => {
+    let asked = 0
+    const outcome = await submitting(checked('client'), {
+      'not-taken': () => {
+        asked += 1
+        return 'taken'
+      },
+    })
+    expect([outcome.ok, asked]).toEqual([true, 0])
+  })
+})

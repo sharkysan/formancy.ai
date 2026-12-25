@@ -7,10 +7,7 @@
  * validator cannot be an expression with a property on it
  * ([0086](../../../docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)).
  *
- * Its own module because `engine.ts`'s size budget names the check and skip
- * machinery as its seam, and the protocol is the half of that which closes over
- * nothing. The machinery itself still lives in the engine, where it has the
- * graph and the store to hand.
+ * The asking, and what the answers decide, is `check-runs.ts`'s.
  */
 
 /** What a deployment is asked, and what it answers. */

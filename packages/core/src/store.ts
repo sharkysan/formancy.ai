@@ -39,20 +39,18 @@ export function createValueStore(initial: unknown): ValueStore {
   let root: unknown = initial
   let commitCount = 0
 
-  let transactionDepth = 0
-  let rootBeforeTransaction: unknown
-  let writtenInTransaction: Set<string> | null = null
+  /** What the transaction that is open has written. */
+  let written: Set<string> | undefined
 
   const listeners = new Set<(changedPaths: ReadonlySet<string>) => void>()
   const fieldSubscriptions = new Set<FieldSubscription>()
 
-  function commit(written: ReadonlySet<string>, before: unknown): void {
-    if (root === before) return
+  function commit(changed: ReadonlySet<string>): void {
     commitCount++
 
     // Iterate over copies: a listener that subscribes or unsubscribes during
     // notification must not affect this commit's delivery.
-    for (const listener of [...listeners]) listener(written)
+    for (const listener of [...listeners]) listener(changed)
     for (const field of [...fieldSubscriptions]) {
       const current = getAt(root, field.path)
       if (!Object.is(current, field.lastSeen)) {
@@ -62,18 +60,31 @@ export function createValueStore(initial: unknown): ValueStore {
     }
   }
 
-  function applyWrite(path: Path, next: unknown): void {
-    if (next === root) return
-
-    if (transactionDepth > 0) {
-      root = next
-      writtenInTransaction!.add(formatPath(path))
-      return
-    }
+  function transact(body: () => void): void {
+    // A nested transact joins the outer transaction; its writes commit,
+    // and its failures roll back, with the outermost one.
+    if (written !== undefined) return body()
 
     const before = root
-    root = next
-    commit(new Set([formatPath(path)]), before)
+    const mine = (written = new Set<string>())
+    try {
+      body()
+    } catch (error) {
+      root = before
+      throw error
+    } finally {
+      written = undefined
+    }
+    if (root !== before) commit(mine)
+  }
+
+  /** A write by itself is a transaction of one. */
+  function applyWrite(path: Path, next: unknown): void {
+    if (next === root) return
+    transact(() => {
+      root = next
+      written!.add(formatPath(path))
+    })
   }
 
   return {
@@ -89,34 +100,7 @@ export function createValueStore(initial: unknown): ValueStore {
       applyWrite(path, stripPaths(root, [path]))
     },
 
-    transact(body) {
-      if (transactionDepth > 0) {
-        // A nested transact joins the outer transaction; its writes commit,
-        // and its failures roll back, with the outermost one.
-        body()
-        return
-      }
-
-      transactionDepth = 1
-      rootBeforeTransaction = root
-      writtenInTransaction = new Set()
-
-      let written: Set<string>
-      const before = rootBeforeTransaction
-      try {
-        body()
-      } catch (error) {
-        root = rootBeforeTransaction
-        throw error
-      } finally {
-        written = writtenInTransaction
-        transactionDepth = 0
-        rootBeforeTransaction = undefined
-        writtenInTransaction = null
-      }
-
-      commit(written, before)
-    },
+    transact,
 
     subscribe(listener) {
       listeners.add(listener)

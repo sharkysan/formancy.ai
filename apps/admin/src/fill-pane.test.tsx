@@ -456,6 +456,26 @@ describe('sending the response', () => {
     expect(sent()[0]?.body).toEqual({ email: 'a@b.ch' })
   })
 
+  test('leaves what only the deployment can answer to the server, which is asked as it is sent', async () => {
+    // The admin has none of the deployment's checks, so it said that the answer could not be checked just now, for good, and the form
+    // was never sent from here, though the server had the check.
+    const document = {
+      ...schema,
+      specVersion: '7',
+      logic: { rules: [{ target: 'email', kind: 'check', check: 'not-taken', code: 'taken', runsOn: 'both' }] },
+    }
+    replies['GET /api/f/contact'] = { body: { version: 3, schemaHash: 'abc', schema: document, submissionToken: 'st-form' } }
+    replies['POST /api/f/contact/submissions'] = { status: 422, body: { error: 'invalid', errors: { email: ['taken'] } } }
+    const user = userEvent.setup()
+    render(<FillPane path="contact" />)
+
+    await user.type(await screen.findByLabelText('Email'), 'a@b.ch')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    await waitFor(() => expect(calls.some(({ method, url }) => method === 'POST' && url.endsWith('/submissions'))).toBe(true))
+    expect((await screen.findByLabelText('Email')).getAttribute('aria-invalid')).toBe('true')
+  })
+
   test('sends nothing when the form refused the answers', async () => {
     // The handler is called with the outcome whether or not the form accepted it; posting a
     // refused one sent the server a response the respondent had not made valid.

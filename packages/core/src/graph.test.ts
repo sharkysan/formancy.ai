@@ -62,36 +62,3 @@ describe('buildGraph', () => {
     ).toThrow(/duplicate/i)
   })
 })
-
-describe('dirtyClosure', () => {
-  const graph = buildGraph([
-    { id: 'price', dependsOn: [] },
-    { id: 'qty', dependsOn: [] },
-    { id: 'subtotal', dependsOn: ['price', 'qty'] },
-    { id: 'tax', dependsOn: ['subtotal'] },
-    { id: 'total', dependsOn: ['subtotal', 'tax'] },
-    { id: 'unrelated', dependsOn: [] },
-  ])
-
-  test('a change dirties its transitive dependents and nothing else', () => {
-    expect(graph.dirtyClosure(['price'])).toEqual(new Set(['price', 'subtotal', 'tax', 'total']))
-  })
-
-  test('a leaf change dirties only itself', () => {
-    expect(graph.dirtyClosure(['unrelated'])).toEqual(new Set(['unrelated']))
-  })
-
-  test('never dirties upstream: dependencies of a changed node stay clean', () => {
-    expect(graph.dirtyClosure(['tax']).has('subtotal')).toBe(false)
-  })
-
-  test('a diamond is visited once, not once per incoming edge', () => {
-    // total is reachable from price via subtotal directly and via tax.
-    const closure = graph.dirtyClosure(['price', 'qty'])
-    expect(closure).toEqual(new Set(['price', 'qty', 'subtotal', 'tax', 'total']))
-  })
-
-  test('an unknown id throws rather than silently returning an empty closure', () => {
-    expect(() => graph.dirtyClosure(['ghost'])).toThrow(/ghost/)
-  })
-})

@@ -24,6 +24,8 @@ export interface ServerDeps {
    * fails the field closed.
    */
   checks?: Record<string, Check>
+  /** How many answers of one response they are asked about at the most, 500 unless given. One that would ask more is refused whole. */
+  checksPerResponse?: number
   /** The clock/randomness the ENGINE sees during replay. */
   capabilities: CapabilitySource
   /**

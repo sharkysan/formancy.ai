@@ -29,3 +29,5 @@ export type { DeploymentModel } from './routes/model.js'
 // The roles whoever sends a request holds, as the deployment says, which `createApp` takes as
 // `senderRoles` (0263).
 export type { Sender, SenderRoles } from './sender-roles.js'
+// What the deployment answers of a form's answers, which `createApp` takes as `checks` (0086).
+export type { DeploymentChecks } from './deployment-checks.js'

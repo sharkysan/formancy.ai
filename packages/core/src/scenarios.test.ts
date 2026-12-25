@@ -657,3 +657,30 @@ describe('a document that asks who is viewing', () => {
     expect(result?.failures).toEqual([])
   })
 })
+
+describe('a document with a check', () => {
+  const checked: FormSchema = {
+    specVersion: '3',
+    id: 'order',
+    title: 'Order',
+    model: {
+      fields: [
+        { key: 'customer', type: 'text', label: 'Customer' },
+        { key: 'note', type: 'text', label: 'Note', required: true },
+      ],
+    },
+    logic: { rules: [{ target: 'customer', kind: 'check', check: 'known', code: 'unknown', runsOn: 'both' }] },
+  }
+
+  // An example says what the form does, and what a check says is the deployment's. Asked of nobody, a check fails closed: no
+  // example that fills the field in could be right, in the panel, at a publish and for an agent alike.
+  test.each([
+    ['written by the example', { changes: { customer: '12', note: 'x' } }, undefined],
+    ['in what every example starts with', { changes: { note: 'x' } }, { customer: '12' }],
+  ])('takes the answer %s as one the deployment finds nothing wrong with', (_where, { changes }, initialValue) => {
+    for (const mode of ['client', 'server'] as const) {
+      const [result] = runScenarios(checked, [{ name: 'sent', changes, valid: true }], { mode, ...(initialValue === undefined ? {} : { initialValue }) })
+      expect(result?.failures).toEqual([])
+    }
+  })
+})

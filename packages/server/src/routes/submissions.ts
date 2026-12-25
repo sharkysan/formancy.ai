@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { createSubmission, decodeSolution, formToFill, mintChallenge, verifySolution } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
+import { CheckMissingError, TooManyChecksError } from '../deployment-checks.js'
 import { CHALLENGE_HEADER, SCHEMA_HASH_HEADER, SUBMISSION_TOKEN_HEADER } from '../headers.js'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
@@ -190,7 +191,16 @@ export async function submissionRoutes(
         case 'invalid':
           // The identical error shape the client's engine produces, so server
           // errors render through the same code path as local ones.
+          for (const check of outcome.checksMissing ?? []) {
+            request.log.error({ event: 'check.failed', check, err: new CheckMissingError('No check of this name was given to createApp.') })
+          }
           return reply.code(422).send({ error: 'invalid', errors: outcome.errors })
+        case 'too_many_checks':
+          request.log.error({ event: 'check.failed', err: new TooManyChecksError(`${String(outcome.asked)} asked, ${String(outcome.limit)} allowed.`) })
+          return reply.code(413).send({
+            error: 'too_many_checks',
+            message: `This response has ${String(outcome.asked)} answers to be looked up, and the server looks up ${String(outcome.limit)} at the most. Nothing was stored.`,
+          })
         case 'forbidden':
           // Deliberately says nothing about WHICH rule refused. "Not public" and
           // "not from your origin" are the same answer to someone probing.

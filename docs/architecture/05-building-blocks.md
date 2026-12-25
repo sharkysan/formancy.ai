@@ -169,6 +169,7 @@ comprehension would capture.
 | `option-order.ts` | The order a shuffled field's options are shown in, chosen once from the injected `random()` with the anchored options in place, and `inOptionOrder`, which each renderer applies where it reads options ([0200](../decisions/0200-options-can-be-shown-in-a-shuffled-order.md)) |
 | `offered-options.ts` | Which of a field's own options an `offered` rule withdraws now, worked out each pass after the rules that write and decide visibility, against the same values: a rule that errors withdraws nothing, and a field's list, one frozen empty one when nothing is withdrawn, is replaced only when it says something else, so its snapshot keeps its identity. And `withoutWithdrawn`, which every choice control in both renderers and Material draws by, keeping a withdrawn option the field holds ([0262](../decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)) |
 | `ticked.ts` | What a list of ticks holds after one tick, in the options' order, with an exclusive option chosen alone — the one function every list and tag picker in both renderers and Material calls ([0199](../decisions/0199-an-option-can-be-chosen-only-on-its-own.md)) |
+| `check-runs.ts` | The deployment's checks, asked about each answer that has changed or was handed over, once the rules are through, a row's by its rule's column and a group as a whole, and what they found wrong, which the engine reads wherever it asks whether an answer is right; the protocol is `checks.ts` ([0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)) |
 | `snapshot.ts` | Types only: `FieldSnapshot`, what a renderer is handed about one field — apart from the engine because it changes for the renderers' reasons ([0198](../decisions/0198-a-rule-says-its-own-message.md)) |
 | `rule-messages.ts` | What each field's `validate` rules say for their codes, resolved once in the form's language and keyed by the rules' own target, onto the snapshot as `messages`; `errorSentence` says them first ([0198](../decisions/0198-a-rule-says-its-own-message.md)) |
 | `defaults.ts` | A field's `default`: the answers a new form, a new row and a field shown again after its hiding cleared it start with — never anything handed in — with `withDefaults` for a host's prefill, and the refusal of a document whose default its field would refuse, by `modelViolations` ([0197](../decisions/0197-a-default-is-where-something-fresh-starts.md)) |
@@ -738,6 +739,12 @@ a form, mints its challenge and takes its submissions, and `server-core/submitti
 hands out, a draft's and a response's, are signed side by side in `server-core/signing.ts`, so
 that what each is signed over can be read together and one cannot stand in for the other. Both
 `app.ts` and `use-cases.ts` came under the budget with it, and left the size test's list.
+The replay itself is `server-core/replaying.ts`: once with every check taken as passed, which is what
+the document says by itself, and once more with the deployment's, for a response that is fine by the
+document and asks about no more answers than `checksPerResponse`
+([0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). `server/deployment-checks.ts` is
+what the server puts round those checks: the bound each is waited for and the line in the log for one
+that throws or stalls, with the faults of one that is missing or would be asked too often.
 `server-core/response-summaries.ts` holds `summariseResponses`, a form's responses counted by
 question per version with `@formancy/core/summary`, which the admin draws
 ([0223](../decisions/0223-responses-are-summarised-on-the-server.md)), read and counted a page

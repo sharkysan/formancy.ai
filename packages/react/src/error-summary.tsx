@@ -23,16 +23,16 @@ export function ErrorSummary({ labels }: ErrorSummaryProps) {
   const subscribe = useCallback((onChange: () => void) => engine.subscribe(onChange), [engine])
   const getErrors = useCallback(() => engine.visibleErrors(), [engine])
   const errors = useSyncExternalStore(subscribe, getErrors, getErrors)
+  const getRefusals = useCallback(() => engine.refusals(), [engine])
+  const refusals = useSyncExternalStore(subscribe, getRefusals, getRefusals)
   const region = useRef<HTMLDivElement | null>(null)
-  const previousCount = useRef(0)
   const goToField = useGoToField()
 
-  // Focus when errors APPEAR (a submit surfaced them), not on every keystroke
-  // that edits an already-broken field.
+  // Each time the form is refused, and never because the list has changed: it does so while
+  // somebody types, and as they leave a field with a mistake in it for the next.
   useEffect(() => {
-    if (errors.length > 0 && previousCount.current === 0) region.current?.focus()
-    previousCount.current = errors.length
-  }, [errors])
+    if (refusals > 0) region.current?.focus()
+  }, [engine, refusals])
 
   if (errors.length === 0) return null
 

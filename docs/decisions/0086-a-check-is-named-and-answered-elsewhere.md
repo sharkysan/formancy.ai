@@ -8,7 +8,11 @@
   *'discards an answer that arrives for a value nobody holds any more'* is the one that
   matters, observed failing before the generation token existed. The server's half by
   *'the side the server replays as'* in `packages/server-core/src/use-cases.test.ts`, which
-  failed **both ways round** before this change and is the defect described below.
+  failed **both ways round** before this change and is the defect described below. Since
+  2026-12-25 by *'a check, asked on the server'* in `packages/server-core/src/submitting.test.ts` and by
+  *'what a check says'*, *'the answers an engine is handed'* and *'a check of a column of a list'* in
+  `checks.test.ts`, with *'a check of a group'*, *'what a check is asked with'* and *'what is asked again'*: see *What the code
+  did until 2026-12-25*.
 
 ## Context
 
@@ -94,6 +98,46 @@ is expensive, and nothing here warns about that yet.
 
 **Emptiness is not asked about.** An empty answer is `required`'s question, and asking a
 deployment whether nothing is taken is asking it nothing.
+
+## What the code did until 2026-12-25
+
+None of what is decided above about the verdict. Through `0.17.0` a check was asked and its answer drawn beside the field, and:
+
+- **it held nothing up.** `submit()` was `ok` with the answer refused, in the browser and on the server, and so was Next;
+- **the server took no notice.** A check was asked where an answer is written, and the replay is handed the answers and writes none
+  but what its rules work out, whose check it asked and did not heed;
+- **a deployment could not have answered**: `createApp` took no `checks`, so only a host of the use case itself could hand one over;
+- **a check of a list, of a list's column or of a group was asked nowhere**: `items[].code` was looked up as `items[0].code`, and only
+  a field's own wire was looked at.
+
+So a check that nobody supplies, or that fails, which this record has fail closed, stored the answer like any other. The case named
+above as the server's half held it for a `validate` rule, whose expression the replay does evaluate, and nobody had asked whether a
+`check` was one. Found by asking what the responses of a form would come to under another version of it.
+
+What an engine is *handed* is asked about now, a draft's answers and the replay's every one, and what a new form starts with is not,
+since nobody has answered it. What follows from its word counting, each of it found missing by a review of this change:
+
+- **It is asked once the rules are through.** Asked as an answer was written, it saw the form before a total was worked out again,
+  and its verdict about that stood. A row sent without its id is written once more as the form opens, so whoever sent it could
+  choose to have the check asked too early, and had an answer stored that the check refuses.
+- **What is wrong with a group is said at each of its fields.** A group has no control and no place for an error, and an answer that is
+  given in several boxes is wrong in all of them. So mending one takes back what was said at the others. Where every field of the group is
+  hidden there is no place left, and it is stored: the case of the hidden answer below.
+- **What was refused is asked about again when the form is refused for it**, in the browser. Its own answer has not changed, so nothing
+  else would ask: "try again in a moment" was true of no moment, and a contract that does not belong to a customer stayed refused
+  when the customer was mended. It is not asked with each change of any other answer, which is a request with every key somewhere in
+  the form. The cost is a second press, and that an answer found right is not doubted again in the browser when the other one
+  changes. The server asks about all of them anew.
+- **An asking belongs to a row and not to a place.** Two rows with the same answer that changed places kept each other's verdict.
+- **The server judges a response by its document before it asks, and asks about so many answers and no more.** What it asks is
+  chosen by whoever sends the response, and one of 250 kB had 25,000 questions put to the deployment. The number, 500, is chosen
+  and not measured; a response beyond it is refused whole rather than checked in part. The cost is a second replay of each response
+  whose form has a check.
+
+A hidden answer that is kept (`clearOnHide: false`) is stored whatever a check says of it, as with a `validate` rule.
+
+An example (0110) takes each check as passed: it says what the form does, and not what a deployment
+answers. And a publish says so where the server has no check of a name the form has it ask for ([0097](0097-a-publish-may-warn.md)).
 
 ## Alternatives considered
 

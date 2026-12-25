@@ -32,6 +32,7 @@ what depends on what.
 | `suggest` | the result is written into the field in a new form until somebody answers it, spec 7 ([below](#a-suggested-value-is-the-persons-once-they-answer)) |
 | `offered` | the field's option named by `option` is on offer; while false it is withdrawn from what can be newly chosen, and a value already chosen stays, spec 7 ([below](#an-option-a-rule-withdraws)) |
 | `validate` | *false* means the field carries the error named by `code` |
+| `check` | it has no expression: a function of yours says what is wrong with the answer ([below](#asking-somebody-else-check)) |
 
 A field may carry one rule per kind — two visibility rules would have no defined
 winner, and silently picking one is worse than refusing. `validate` is the
@@ -300,6 +301,59 @@ refuse it refuses it in its own authorisation, which can tell a value changed fr
 `validate` rule saying the same as the offered one cannot, and would refuse the reviewer's note on
 the administrator's *rejected*. And the document lists every option, so whoever reads it, or the
 browser's copy of it, sees the withdrawn ones too.
+
+## Asking somebody else: `check`
+
+Some answers are right or wrong by what only you know: whether a customer number is assigned, whether an address is
+taken. No expression can say, since an expression reads the form and nothing else. A `check` names a function of yours:
+
+```json
+{ "target": "customer", "kind": "check", "check": "customer-is-known", "code": "unknown" }
+```
+
+You hand it over by that name, and it answers with an error code, or with nothing where the answer is fine:
+
+```ts
+import type { DeploymentChecks } from '@formancy/server'
+
+const checks: DeploymentChecks = {
+  'customer-is-known': async ({ value }) => ((await customers.has(String(value))) ? undefined : 'unknown'),
+}
+await createApp(database.storage, { authSecret, checks }) // the server
+createFormEngine({ schema, checks }) // the browser, where the rule has it ask
+```
+
+**The server asks unless the rule says otherwise**: `runsOn` is `server` where a check does not say, `both` asks on both sides,
+and `client` in the browser alone, which stops nobody who sends a response by other means. What your function answers is what
+the person reads beside the field, as it is written, so answer with a sentence rather than a word for machines. A form with it is
+not sent.
+
+Its target is a field, a list, a column of a list, which is asked about for each row, or a group, which is handed over whole:
+whether an address exists is a question about all of it. What is wrong with a group is said at each of its fields.
+
+**It fails closed.** A check that fails, that nobody has handed over, or that the server has waited for five seconds, refuses the
+answer with `check_unavailable`: a wrong value that is stored cannot be told from a right one afterwards, and a refusal can be
+tried again. The server's log names a check that failed or is missing. A publish names the checks the
+server does not have. The published image has none, so a form that needs one is served by a server
+[composed from the packages](/docs/start/self-hosting/).
+
+**What was refused is asked about again when the form is refused for it.** A question about two answers is asked when its target
+changes and not when the other one does, and a function that was away for a moment is back without anything having changed. So
+whoever mends the other answer, or waits, presses Submit twice: the first press asks again.
+
+**The server asks about a response the form itself accepts, and about 500 answers of it at the most.** So your function is handed
+nothing of another kind than its field, and nobody can have it asked 25,000 times by sending as many rows. A response with more is
+refused with 413, and `checksPerResponse` on `createApp` sets another number.
+
+Every answer is asked about when it changes, once the rules have worked out what follows from it, and so are the answers an engine is
+handed, as a draft's. `data` is the form's whole value, with what hidden fields and pages walked past have kept. An
+empty answer is not asked about, nor a group in which nobody has answered anything: that is `required`'s question. A box that was
+ticked and unticked again is an answer. Nor does what is wrong with a hidden field's answer keep a form from
+being sent: one that `clearOnHide: false` keeps is stored as it is, as with every other rule. While an answer is out the field says so (`checking`, and `aria-busy` on its
+control), and **`submit()` does not wait for it**: `await engine.settle()` before it where the browser's word matters, and give a
+function that may hang a bound of its own there, since `settle()` waits as long as it does. The server
+waits its five seconds. Nothing is debounced, so a function that costs something keeps its own timer
+([0086](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)).
 
 ## Why CEL
 

@@ -1,5 +1,6 @@
 import type { FormSchema } from '@formancy/spec'
 import type { CapabilitySource } from '@formancy/expressions'
+import type { Check } from './checks.js'
 import { createFormEngine } from './engine.js'
 import { formatPath, parsePath } from './path.js'
 import { notOneAnswer } from './scenario-paths.js'
@@ -133,6 +134,18 @@ const FIXED: CapabilitySource = {
   roles: () => [],
 }
 
+/**
+ * Every check a document names, answered with nothing wrong.
+ *
+ * For what asks how the form behaves with nobody there to ask about its answers, as an example does, and for a page that sends what it
+ * is given to a server that asks. What a check says is the deployment's, and left unsupplied each fails closed.
+ */
+export function checksThatPass(schema: FormSchema): Record<string, Check> {
+  return Object.fromEntries(
+    (schema.logic?.rules ?? []).flatMap(({ kind, check }) => (kind === 'check' && check !== undefined ? [[check, () => undefined]] : [])),
+  )
+}
+
 export function runScenarios(schema: FormSchema, scenarios: readonly Scenario[], options: ScenarioOptions = {}): ScenarioResult[] {
   const capabilities = options.capabilities ?? FIXED
 
@@ -155,6 +168,7 @@ export function runScenarios(schema: FormSchema, scenarios: readonly Scenario[],
         ...(options.initialValue === undefined ? {} : { initialValue: options.initialValue }),
         ...(options.mode === undefined ? {} : { mode: options.mode }),
         capabilities,
+        checks: checksThatPass(schema),
       })
     } catch (error) {
       /*

@@ -191,6 +191,13 @@ export interface FormEngine {
    *  order. Identity-stable until something changes, for useSyncExternalStore. */
   visibleErrors(): ReadonlyArray<{ path: string; codes: readonly string[] }>
   /**
+   * How often the form has been refused: a submit that found something wrong, a page that is not left for it, what the server sent back.
+   *
+   * What a list of errors takes the focus by, and says itself by. By whether it has become one that is not empty, it took it from somebody
+   * who had left a field on the second page, or was typing while a check answered, and did not take it when a submit was refused again.
+   */
+  refusals(): number
+  /**
    * Resolves when no check is in flight.
    *
    * A host awaits this before submitting. Without it a form can be sent while a

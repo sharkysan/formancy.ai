@@ -8,7 +8,7 @@
 export { callVersionErrors } from './call-versions.js'
 export { expressionProblems, MIXED_NUMERIC_LITERAL_EXAMPLE } from './expression-problems.js'
 export type { ExpressionProblem } from './expression-problems.js'
-export { runScenarios } from './scenarios.js'
+export { checksThatPass, runScenarios } from './scenarios.js'
 export type { FailureAbout, Scenario, ScenarioFailure, ScenarioOptions, ScenarioResult } from './scenarios.js'
 export { misshapenTemporalLiterals } from './temporal-literals.js'
 export type { MisshapenTemporalLiteral } from './temporal-literals.js'

@@ -54,6 +54,9 @@ export const LOG_EVENTS = [
   'upload.unreleased',
   'scanner.unreachable',
   'model.unreachable',
+  // A check of the deployment's that threw, did not answer in time, is not there, or would have been asked too
+  // often by one response (0086): whoever filled the form in was refused for it, and has nobody to tell.
+  'check.failed',
   // A background worker's pass that threw. It comes back on its next tick.
   'outbox.failed',
   'collector.failed',
@@ -102,6 +105,8 @@ const KINDS = {
   action: (value: unknown) => (AUDIT_ACTIONS as readonly unknown[]).includes(value),
   // The status a model's provider answered with.
   upstream: isStatus,
+  // The check that failed, by the name its form gives it: never one that came with a request. As long as the format lets a name be.
+  check: (value: unknown) => typeof value === 'string' && /^[a-zA-Z][\w.-]{0,127}$/.test(value),
 } as const satisfies Record<string, (value: unknown) => boolean>
 
 type Field = keyof typeof KINDS
@@ -157,6 +162,7 @@ function logger(write: (line: Line) => void, level: LogLevel, reqId: unknown): F
         ...described(given['err']),
         action: given['action'],
         upstream: given['upstream'],
+        check: given['check'],
       })
     }
   return {
