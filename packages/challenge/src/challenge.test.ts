@@ -128,6 +128,13 @@ describe('the ways past it', () => {
     expect(verifySolution(SECRET, moved, NOW, FORM)).toMatchObject({ ok: false, reason: 'forged' })
   })
 
+  test('a clock that has fractions of a second gives out a challenge that can be solved', async () => {
+    // `Date.now() / 1000` is what a caller has at hand, and the expiry is read as whole seconds.
+    const challenge = mintChallenge({ secret: SECRET, form: FORM, nowSeconds: NOW + 0.7, maxNumber: 400 })
+    const number = (await solveChallenge(challenge)) as number
+    expect(verifySolution(SECRET, { ...challenge, number }, NOW + 1.2, FORM)).toMatchObject({ ok: true, expiresAtSeconds: NOW + CHALLENGE_TTL_SECONDS })
+  })
+
   test('an expiry is read as it was written, and in no other way a number can be', () => {
     // JavaScript reads both as numbers, and far off ones. Neither was ever given out, and each says so before anything is hashed.
     for (const written of ['0x7fffffff', '1e12', '1800000600 ', '-1', '']) {

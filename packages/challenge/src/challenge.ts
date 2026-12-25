@@ -74,7 +74,8 @@ export interface MintOptions {
 export function mintChallenge(options: MintOptions): Challenge {
   const maxNumber = options.maxNumber ?? DEFAULT_MAX_NUMBER
   const random = options.randomBytes ?? realRandomBytes
-  const expires = options.nowSeconds + CHALLENGE_TTL_SECONDS
+  // Whole seconds, as it is read again: a clock may well have fractions of one.
+  const expires = Math.floor(options.nowSeconds) + CHALLENGE_TTL_SECONDS
   const salt = `${bytesToHex(random(16))}.${String(expires)}`
 
   // From real entropy rather than `Math.random`, for the same reason the salt

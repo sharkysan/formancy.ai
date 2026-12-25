@@ -16,14 +16,17 @@ groups inside one another, or 600 containers of an arrangement, threw where they
 ## Decision
 
 A document is refused with `document.tooDeep` if it is nested more than 100 levels deep, counting each list and each object. The levels are
-counted one after the other and without a call for each, before anything else looks at the document. A group is two levels, itself and the list
+counted one after the other and without a call for each, before anything else in `validateSchema` looks at the document. A group is two levels, itself and the list
 it stands in, so 48 groups inside one another are the most.
 
 ## Consequences
 
 The answer is the same on every machine, and it is a reason in the reader's language and not an exception.
 
-A form with more than 48 groups inside one another validated where the stack was large enough, and does not any more. Nobody can fill one in.
+A form with more than 48 groups inside one another validated where the stack was large enough, and does not any more, so it is not published any
+more. One that is published already is handed out and answered as before: nothing checks a published version again.
+
+A builder copies a document before it checks it, by calls inside calls, so one nested thousands of levels deep still ends in an exception there.
 
 `@formancy/spec` exports the number as `DEEPEST_DOCUMENT`.
 

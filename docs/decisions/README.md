@@ -103,7 +103,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0014](0014-presentation-sections.md) | Keep words and arrangement in optional sections | accepted |
 | [0015](0015-diff-before-server.md) | Build `diffSchemas` before there is data to corrupt | accepted |
 | [0041](0041-repeater-row-identity.md) | A repeater row carries its own identity | accepted |
-| [0042](0042-freeze-the-spec.md) | Freeze the spec at version 1 | accepted; a document valid today staying valid, for one holding the key `__proto__`, which no release could store an answer under, narrowed by 0185; a form written now that keeps working, for a version whose computed rules loop field by field where top-level names saw none, narrowed by 0240 |
+| [0042](0042-freeze-the-spec.md) | Freeze the spec at version 1 | accepted; a document valid today staying valid, for one holding the key `__proto__`, which no release could store an answer under, narrowed by 0185; a form written now that keeps working, for a version whose computed rules loop field by field where top-level names saw none, narrowed by 0240; and by 0311 to 0314 and 0126 |
 | [0043](0043-runs-on.md) | A validation rule says which side it runs on | accepted |
 
 ### The engine
@@ -239,7 +239,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0123](0123-the-builder-reads-right-to-left.md) | The builder reads right to left, and the bundler is told the browsers it is for | accepted |
 | [0124](0124-a-theme-preset-is-the-patch-read-back.md) | A theme preset is the patch, read back through the editor's own rule | accepted |
 | [0125](0125-a-mask-stores-what-was-typed.md) | A mask stores what was typed, and one function decides where a character lands | accepted |
-| [0126](0126-an-option-may-carry-a-picture.md) | An option may carry a picture, shown only where it can be seen | accepted |
+| [0126](0126-an-option-may-carry-a-picture.md) | An option may carry a picture, shown only where it can be seen | accepted; an address with `/\` refused since 2026-12-26 |
 | [0127](0127-a-condition-nests-one-level.md) | A condition nests one level, compares by the field's kind, and asks before it reads | accepted |
 | [0128](0128-a-form-says-why-a-field-is-hidden.md) | A form says, rule by rule, why a field is hidden now | accepted; rows without a verdict superseded by 0147 |
 | [0129](0129-a-row-rule-is-written-in-the-row.md) | A rule on a field in a repeater row is written in the row's scope | accepted |

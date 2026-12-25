@@ -523,6 +523,12 @@ name as its fourth argument ([0310](docs/decisions/0310-a-challenge-is-signed-wh
 `validateSchema` refuses a form that is nested deeper, counting each list and each object, with the code `document.tooDeep`. That is more than 48
 groups inside one another. If you caught a `RangeError` there, you need not any more. What is published stays published
 ([0311](docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
+## A picture's address does not begin with `/\` (after 0.17.0)
+
+`/\example.org/cat.png` was taken for a path on your own site, and a browser reads it as an address on `example.org`. A form with one is refused at
+publish now, and the renderers draw the option without the picture. Write `https://example.org/cat.png` if you meant that, or `/cat.png`
+([0126](docs/decisions/0126-an-option-may-carry-a-picture.md)).
+
 ## A list holds at most 1000 rows, a rule writes its pattern out, and rules share a budget (after 0.17.0)
 
 **A list without `maxItems` holds 1000 rows**, where it held any number. `maxItems` cannot say more. A response with a longer list is refused with
