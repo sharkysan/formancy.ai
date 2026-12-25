@@ -248,7 +248,12 @@ export async function submissionRoutes(
  * used — a correct solution stays correct, so without this one puzzle
  * would buy a thousand submissions.
  */
-async function checkChallenge(deps: ServerDeps, challengeSecret: string, path: string, request: FastifyRequest): Promise<{ error: string; message: string } | undefined> {
+async function checkChallenge(
+  deps: ServerDeps,
+  challengeSecret: string,
+  path: string,
+  request: FastifyRequest,
+): Promise<{ error: string; message: string } | undefined> {
   const header = request.headers[CHALLENGE_HEADER]
   if (typeof header !== 'string' || header === '') {
     return {
