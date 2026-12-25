@@ -403,3 +403,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0300](0300-the-renderers-are-driven-by-one-driver.md) | The renderers are driven through the shared suite by one driver | accepted |
 | [0301](0301-the-admin-says-what-came-of-something-where-it-was-done-and-asks-before-work-is-lost.md) | The admin says what came of something where it was done, and asks before work is lost | accepted |
 | [0302](0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md) | Responses are read one by one first, and counted a press away | accepted |
+| [0303](0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md) | What a form does with somebody at it is held by one set of cases for every renderer | accepted |

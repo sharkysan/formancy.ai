@@ -1,10 +1,11 @@
 import { act, cleanup, render } from '@testing-library/react'
 import type { RendererDriver } from '@formancy/conformance'
 import { createPageDriver } from '@formancy/renderer-suite'
-import { FormancyForm, FormancyProvider } from './index.js'
+import type { PageRenderer } from '@formancy/renderer-suite'
+import { FormancyForm, FormancyProvider, RichTextEditorProvider, ScannerProvider, UploaderProvider } from './index.js'
 
-/** The React renderer, driven by the shared suite: how it draws a form, and how one waits for React. */
-export function createReactDriver(): RendererDriver {
+/** The React renderer as the shared tests drive it: how it draws a form, and how one waits for React. */
+export function reactRenderer(): PageRenderer {
   const settle = async (action: () => void): Promise<void> => {
     await act(async () => {
       action()
@@ -12,16 +13,24 @@ export function createReactDriver(): RendererDriver {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
   }
-  return createPageDriver({
+  return {
     settle,
     clear: cleanup,
-    draw: ({ engine, layout, onSubmit }) =>
+    draw: ({ engine, layout, onSubmit, uploader, scanner, richTextEditor }) =>
       settle(() => {
         render(
-          <FormancyProvider engine={engine}>
-            <FormancyForm onSubmit={onSubmit} {...(layout === undefined ? {} : { layout })} />
-          </FormancyProvider>,
+          <UploaderProvider value={uploader}>
+            <ScannerProvider value={scanner}>
+              <RichTextEditorProvider value={richTextEditor}>
+                <FormancyProvider engine={engine}>
+                  <FormancyForm onSubmit={onSubmit} {...(layout === undefined ? {} : { layout })} />
+                </FormancyProvider>
+              </RichTextEditorProvider>
+            </ScannerProvider>
+          </UploaderProvider>,
         )
       }),
-  })
+  }
 }
+
+export const createReactDriver = (): RendererDriver => createPageDriver(reactRenderer())

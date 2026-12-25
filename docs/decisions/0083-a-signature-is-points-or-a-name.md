@@ -6,8 +6,7 @@
 - **Verified by:** `packages/core/src/signature-validators.test.ts` — seven cases over the
   answer's shape, each observed failing before the rules existed — and
   `packages/core/src/signature.engine.test.ts` for what counts as signed.
-  `packages/react/src/signature.test.tsx` and the signature block in
-  `packages/angular/src/new-types.test.ts` assert the same behaviour in both renderers by
+  `packages/renderer-suite/src/behaviours/signature.ts` asserts the same behaviour in each renderer by
   role and accessible name. `apps/docs/src/themes.test.ts` fails when any appearance does
   not dress the four new parts, and `apps/playground/src/starter.test.ts` fails when the
   demo does not use the type.

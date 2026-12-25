@@ -21,7 +21,10 @@
     "@formancy/core": "workspace:*",
     "@formancy/spec": "workspace:*",
     "@testing-library/dom": "^10.4.1",
-    "axe-core": "catalog:"
+    "@testing-library/user-event": "^14.6.7",
+    "axe-core": "catalog:",
+    "dom-accessibility-api": "^0.7.1",
+    "vitest": "catalog:"
   },
   "devDependencies": {
     "tsdown": "catalog:",

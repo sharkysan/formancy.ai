@@ -1330,7 +1330,7 @@ failed under every binding and in the review while they rounded by `readOnly`.
 space on each side of every run of text, so `1**0** mg` was read as "1 0 mg", and "0.**5**" as "0. 5". In every release from
 `0.2.0` to `0.17.0`, in the preview under the box and wherever a host shows an answer with `FormancyRichText`; the answer is stored
 as it was written, and React drew it as it was. Verified by *is shown with the spaces that were written, and no others* in
-`packages/angular/src/new-types.test.ts`, which failed before. The case beside it had cut the spaces off before it compared.
+`packages/renderer-suite/src/behaviours/rich-text.ts`, run against each renderer, which failed against Angular's before. The case beside it had cut the spaces off before it compared.
 
 *Residual:*
 
@@ -1982,7 +1982,7 @@ collect. It reached both renderers identically, so a deployment on either was af
 
 *Constraint:* the handler returns when no stroke is in progress, in
 `packages/react/src/form.tsx` and `packages/angular/src/fields.ts`. Held by
-`signature.test.tsx` and `new-types.test.ts` — the sequence a person performs, which is
+`packages/renderer-suite/src/behaviours/signature.ts`, run against each renderer — the sequence a person performs, which is
 draw, lift, and move away — with the two behaviours the fix must not take with it asserted
 beside it: a pen leaving mid-stroke still ends that stroke, and a tap that never moved still
 counts as not having signed. Observed failing in both renderers before the change.
@@ -2037,8 +2037,8 @@ erased it — in both renderers and under Material, which draws the default sign
 `{ "drawn": [[[1, 1], [20, 20]]] }`. Now each radio and each rating radio carries `disabled`, the
 signature's box and Clear carry it, its surface says `aria-disabled`, and its handlers take no
 stroke on a disabled field and no more of a stroke under way when the rule lands. Held by *a
-signature a rule disables* in `packages/react/src/signature.test.tsx` and
-`packages/angular/src/new-types.test.ts`, whose cases failed in both renderers before the change.
+signature a rule disables* in `packages/renderer-suite/src/behaviours/signature.ts`, run against each
+renderer, whose cases failed in both before the change.
 
 And the property is held over every control, not control by control
 ([0210](../decisions/0210-a-disabled-field-has-nothing-to-operate.md)): every type the spec has,
@@ -3036,7 +3036,7 @@ the property, which cancels each touch from a listener, stops the page panning.
 And `@formancy/tiptap` let TipTap write ProseMirror's base rules into a `<style>` through
 `innerHTML`, which the same policy refuses, and Trusted Types refuse first: the editing surface
 then collapses runs of spaces as they are typed. Both now go through the CSSOM.
-`packages/angular/src/new-types.test.ts` holds that the surface's style is not written as an
+`packages/renderer-suite/src/behaviours/signature.ts` holds for each renderer that the surface's style is not written as an
 attribute, and `packages/tiptap/src/rich-text-editor.test.ts` that the editor writes no
 `<style>` and keeps its white space; each failed on the code before.
 

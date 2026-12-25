@@ -9,3 +9,7 @@ run.
 the form's buttons by the words they are drawn with, and reads back what a person would see. A renderer gives it two
 things, how it draws a form and how to wait until something done to the page is drawn
 ([0300](../../docs/decisions/0300-the-renderers-are-driven-by-one-driver.md)).
+
+`describeBehaviours` is what a form does with somebody at it that a fixture has no words for: files on their way, a signature
+drawn, a caret in formatted text, where the focus goes with a row. The same cases for each renderer
+([0303](../../docs/decisions/0303-what-a-form-does-with-somebody-at-it-is-held-by-one-set-of-cases.md)).
