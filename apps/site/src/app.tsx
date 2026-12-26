@@ -1,705 +1,194 @@
-import { useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent, ReactElement, ReactNode } from 'react'
-import { createFormEngine } from '@formancy/core'
-import type { FormEngine } from '@formancy/core'
-import { FormancyForm, FormancyProvider, RichTextEditorProvider, UploaderProvider } from '@formancy/react'
-import { createRichTextEditor } from '@formancy/tiptap'
-import '@formancy/themes/blueprint.css'
-import '@formancy/themes/dusk.css'
-import '@formancy/themes/paper.css'
-import '@formancy/themes/pop.css'
+import type { ReactElement } from 'react'
 import './shell.css'
-import './site.css'
-import './hero-studio.css'
-import { EXAMPLES } from './examples.js'
-import { demoUploader } from './demo-uploader.js'
-import { LiveRules, highlight, sourceOf } from './source.js'
-import { useJourney } from './use-journey.js'
-import { HeroStudio } from './hero-studio.js'
-import { Backdrop, PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
+import './start.css'
+import { PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
+import { DressedForm } from './dressed-form.js'
 import { Licence } from './licence.js'
+import { LinePlan } from './line-plan.js'
 import { Modules } from './modules.js'
-import { Finale } from './finale.js'
-import { Panel } from './panel.js'
+import buildingNarrow from './pictures/building-narrow.webp'
+import building from './pictures/building.webp'
+import publishingNarrow from './pictures/publishing-narrow.webp'
+import publishing from './pictures/publishing.webp'
+import { Code, StartCode } from './start-code.js'
+import { runs } from './start-snippets.js'
+import { TemplateBoard } from './template-board.js'
+import { Transcript } from './transcript.js'
 
 /**
  * formancy.ai.
  *
- * The page makes one argument and is shaped like it: the same engine runs in
- * the browser and on the server, so the two cannot disagree about whether a
- * submission is valid. Violet is the browser and teal is the server
- * throughout, and they appear together only where that pairing is the point.
+ * The page makes one argument and opens with it: the same engine runs in the browser and on the server, so both come to the same
+ * answer. The plan at the top has them do it. What follows is what somebody asks next, in the order they ask it: how a form is built, how it gets into their
+ * application, whether it looks like theirs, what happens when the form changes, whether there is one already, where it runs, and what
+ * it costs.
  *
- * The forms a third of the way down are real — formancy documents handed to
- * `@formancy/react`, with the engine, the ARIA wiring and the theme a consumer
- * gets. A landing page for a form engine that shows a picture of a form is a
- * landing page arguing against its own product.
+ * Violet is the browser and teal is the server, there and nowhere else for ornament.
  */
-
 export function App(): ReactElement {
-  const journey = useJourney()
-
   return (
     <>
-      <Backdrop />
-
       <a className="skip" href="#start">
         Skip to content
       </a>
 
       <SiteBar current="home" />
 
-      <main className="page" id="start">
-        <Section id="hero" className="hero wide" journey={journey} section="hero">
-          <div className="hero-copy">
-            <h1>
-              <span className="glow">Build the form.</span> <span className="hero-payoff">Ship your product.</span>
-            </h1>
-            <p className="lede">
-              From a simple signup to a multi-step application: build it visually, add rules, and make it yours. Embed your form in React, Angular or Vue with
-              your own design system. Conditional questions, live validation and calculated totals are already part of the toolkit.
+      <main id="start">
+        <section className="band opening">
+          <h1>Same rules, both ends.</h1>
+          <p className="lede">
+            formancy is an open-source form builder whose forms run in React, Angular and Vue. One engine checks each answer in the browser and again on your
+            server. Below is a form for a conference ticket: send somebody through and watch.
+          </p>
+          <LinePlan />
+          <div className="onwards">
+            <a className="press" href={PLAYGROUND}>
+              Open the playground
+            </a>
+            <a className="onward" href="/docs/">
+              Read the documentation
+            </a>
+            <p className="terms">Free and open source, Apache-2.0. Beta.</p>
+          </div>
+        </section>
+
+        <section className="band sheet" id="build">
+          <div className="split">
+            <h2>Build it without writing code.</h2>
+            <p>
+              Add a question, say when it is asked, and see the form beside it. The editor comes with the server, and as a component for your own React or
+              Angular application. Whoever prefers to can write the JSON.
             </p>
-            <div className="actions">
-              <a className="action primary" href={PLAYGROUND}>
-                Build your first form
+          </div>
+          <picture>
+            <source media="(max-width: 46rem)" srcSet={buildingNarrow} width={1172} height={980} />
+            <img
+              src={building}
+              width={1880}
+              height={1280}
+              loading="lazy"
+              alt="The form builder with the conference ticket open. Its fields are listed on the left with Workshop chosen, the form they make is in the middle, and on the right is what can be set for Workshop, among them that it has to be answered."
+            />
+          </picture>
+        </section>
+
+        <section className="band split" id="frameworks">
+          <div>
+            <h2>One form in React, Angular or Vue.</h2>
+            <p>
+              The form is a JSON document. Each framework draws it with components of its own, and one shared set of tests holds all three to the same
+              behaviour, for the keyboard and for screen readers too.
+            </p>
+            <p>{`${String(__FIELD_TYPES__)} field types, no eval anywhere, and it runs under a strict content security policy.`}</p>
+            <p>
+              In the <a href={PLAYGROUND}>playground</a> you preview your form in React, Angular and Vue.
+            </p>
+          </div>
+          <StartCode />
+        </section>
+
+        <section className="band sheet split" id="looks">
+          <div>
+            <h2>It looks like your product.</h2>
+            <p>
+              Start with one of four themes, or draw every field with components of your own. This is the ticket from the plan above. Fill it in, and give it
+              another dress.
+            </p>
+          </div>
+          <DressedForm />
+        </section>
+
+        <section className="band" id="changes">
+          <div className="split">
+            <h2>See what a change does before it is out.</h2>
+            <p>
+              Publishing says first what would change, in words, and how many of your newest 200 answers would no longer get through. Every answer stays with
+              the version it was given to. This is the admin, which comes with the server.
+            </p>
+          </div>
+          <picture>
+            <source media="(max-width: 46rem)" srcSet={publishingNarrow} width={728} height={560} />
+            <img
+              src={publishing}
+              width={2480}
+              height={1240}
+              loading="lazy"
+              alt="The form builder, asking “Publish version 2?”. It says that 10 of the 30 responses would no longer be accepted, because the telephone number has to be answered now, and offers “Publish version 2” and “Not yet”."
+            />
+          </picture>
+        </section>
+
+        <section className="band sheet" id="templates">
+          <h2>{`${String(__TEMPLATES__)} forms to start from.`}</h2>
+          <p>
+            Each is written in English, German and French, and comes with examples that check its rules. Open one and change what does not fit. The playground
+            keeps nothing: take the form with you as JSON, into the admin of your server or to whoever builds your page.
+          </p>
+          <TemplateBoard />
+          <a className="onward" href="/templates/">
+            Read what each one asks
+          </a>
+        </section>
+
+        <section className="band split" id="run">
+          <div>
+            <h2>On your own server.</h2>
+            <p>
+              The optional server is a container beside your PostgreSQL. It checks and stores answers, keeps drafts, calls your webhooks, exports CSV and
+              records who read what. You build forms and read the answers in its admin. The page people fill them in on is one of yours, and the server sends
+              nothing anywhere you have not set up.
+            </p>
+            <p>It is a beta: take it to evaluate, and do not put it on the public internet yet.</p>
+          </div>
+          <div>
+            <Code said="Start the server">{runs(__PACKAGE_VERSION__)}</Code>
+            <p className="start-from">Then the admin is at http://localhost:4380/admin/ on that machine.</p>
+            <p className="ways">
+              <a className="onward" href="/docs/start/self-hosting/">
+                Self-hosting guide
               </a>
-              <a className="action" href="#build">
-                Explore example forms
+              <a className="onward" href="/docs/start/self-hosting/#composing-the-server-yourself">
+                Put it into a server of your own
               </a>
-            </div>
-            <p className="note">Open source. Apache-2.0. Optional backend on your infrastructure.</p>
-          </div>
-
-          <HeroStudio playground={PLAYGROUND} />
-        </Section>
-
-        <div className="product-path wide" aria-label="From idea to answers">
-          <a href={PLAYGROUND}>
-            <span>01 / BUILD</span>
-            <strong>Your idea. A working form.</strong>
-            <i aria-hidden="true">↗</i>
-          </a>
-          <a href="#stack">
-            <span>02 / CONNECT</span>
-            <strong>React, Angular or Vue. Your style.</strong>
-            <i aria-hidden="true">↘</i>
-          </a>
-          <a href="#run">
-            <span>03 / COLLECT</span>
-            <strong>Your answers. Your infrastructure.</strong>
-            <i aria-hidden="true">↘</i>
-          </a>
-        </div>
-
-        <Marquee />
-
-        <div className="wide readings-wrap">
-          <Readings />
-        </div>
-
-        <Section id="engine" className="wide chapter" journey={journey} section="engine">
-          <h2>Your next form starts in an editor.</h2>
-          <p className="lede">
-            Build a registration form, an application or an internal workflow. Choose the fields, arrange them into sections and pages, and decide when a
-            question appears or becomes required. Your form is saved as JSON and rendered by native React, Angular or Vue components. With the formancy backend,
-            the same rules also check incoming submissions.
-          </p>
-
-          <div className="mirror">
-            <div>
-              <b>Browser</b>
-              <span className="expr">ticket == &apos;pro&apos;</span>
-              <i>shows the workshops</i>
-            </div>
-            <span className="mirror-eq" aria-hidden="true">
-              ≡
-            </span>
-            <div>
-              <b>Server</b>
-              <span className="expr">ticket == &apos;pro&apos;</span>
-              <i>accepts the workshops</i>
-            </div>
-          </div>
-
-          <div className="pair">
-            <div className="side">
-              <h3>Guide people as they fill in the form</h3>
-              <p>
-                Show relevant questions, calculate totals and explain validation errors as people type. Define the rules once and use them in any of the three.
-              </p>
-            </div>
-            <div className="side server">
-              <h3>Check answers before storing them</h3>
-              <p>
-                The optional backend checks submissions against the same form version and rules. It recalculates totals on the server, so changing a value in
-                the browser cannot bypass those checks.
-              </p>
-            </div>
-          </div>
-        </Section>
-
-        <Section id="build" className="wide" journey={journey} section="builder">
-          <h2>Click an answer. Watch the form adapt.</h2>
-          <p className="lede">
-            Try these three interactive examples. Change an answer to reveal follow-up questions or update a total. Switch themes to see how the same form can
-            fit different products. These examples use React; the same form definitions also work in Angular.
-          </p>
-
-          <Examples />
-
-          <p className="note">
-            Nothing here is sent anywhere — the page is a static site, and a file you attach stays in this tab, which the submission says out loud rather than
-            pretending otherwise. <a href={PLAYGROUND}>Open the form builder</a> to add and arrange fields yourself, then preview your form in React, Angular
-            and Vue.
-          </p>
-        </Section>
-
-        <Section id="features" className="wide chapter" journey={journey} section="features">
-          <h2>The hard parts of forms, already connected.</h2>
-          <Features />
-        </Section>
-
-        <Section id="agents" className="wide" journey={journey} section="agents">
-          <div className="agents">
-            <div>
-              <h2>Your agent writes the form. formancy checks it before anyone sees it.</h2>
-              <p className="lede">
-                One line gives Claude Code — or any MCP client — seven tools. Four of them work with no server and no account. The agent writes a form, is told
-                exactly which expression would silently compute nothing, fixes it, and publishes.
-              </p>
-              <p className="note">
-                The builder does the same thing for people: describe a form in a sentence and get one — through the same validation, so nothing reaches the
-                editor until it would actually work.
-              </p>
-            </div>
-            <Transcript />
-          </div>
-        </Section>
-
-        <Section id="stack" className="wide" journey={journey} section="stack">
-          <h2>
-            Native React, Angular and Vue components. Your design system.
-            <span className="depth" aria-hidden="true">
-              <i />
-            </span>
-          </h2>
-          <p className="lede">
-            Use the same form definition in any of the three. Start with a supplied theme or connect your own components and styles. React hooks, Angular
-            signals and Vue refs integrate the form with your application; the shared engine handles its rules.
-          </p>
-
-          {/* One list, not a diagram beside a list. The planes below ARE these
-              items: a reader with no 3D, no scroll timelines or no patience for
-              either gets an ordered list of the packages, in build order, which
-              is the content. The geometry is a second way of reading it. */}
-          <ol className="stack" aria-label="The packages, in build order">
-            <li className="stratum" data-plane="shared">
-              <b>@formancy/spec</b>
-              <span>The document format, its JSON Schema, and a canonical hash of it.</span>
-            </li>
-            <li className="stratum" data-plane="shared">
-              <b>@formancy/expressions</b>
-              <span>
-                CEL, parsed and type-checked. No <code>eval</code>, anywhere, ever.
-              </span>
-            </li>
-            <li className="stratum" data-plane="shared">
-              <b>@formancy/core</b>
-              <span>The engine: visibility, requiredness, calculation, validation, ARIA ids.</span>
-            </li>
-            <li className="stratum" data-plane="split">
-              <b>@formancy/react · @formancy/angular · @formancy/vue</b>
-              <span>Hooks, signals and refs. None wraps another.</span>
-            </li>
-            <li className="stratum" data-plane="optional">
-              <b>@formancy/themes</b>
-              <span>Dusk, Blueprint, Workbench — or none of them. Styling is opt-in.</span>
-            </li>
-            <li className="stratum" data-plane="yours">
-              <b>your design system</b>
-              <span>Nothing below this line knows it exists, which is the point.</span>
-            </li>
-          </ol>
-
-          <p className="note">
-            The server imports the same three bottom layers the browser does — the identical build, not a port of it. The three renderers are held to one
-            published conformance suite, and a renderer that behaves differently fails it, including one somebody else writes.
-          </p>
-        </Section>
-
-        {/* Two minor bands, side by side where each column keeps a reading measure. Both
-            are supporting arguments rather than the page's claims, and at a chapter's
-            spacing they read as two more chapters of equal weight to the ones above. */}
-        <div className="duo">
-          <Section id="access" className="wide" journey={journey} section="access">
-            <h2>Edit forms with a mouse or a keyboard.</h2>
-            <p className="lede">
-              Add, move and arrange fields without dragging. The editor offers keyboard controls and undo, while the rendered forms connect labels, descriptions
-              and validation errors for assistive technology. The renderers for React, Angular and Vue are checked by the same accessibility tests.
             </p>
+          </div>
+        </section>
 
-            <div className="keys">
-              <kbd>a</kbd>
-              <span>add a field, a row, a column or a section</span>
-              <kbd>m</kbd>
-              <span>move the focused one, choosing from destinations read as sentences</span>
-              <kbd>u</kbd>
-              <span>unwrap a row, a group or a page, keeping the questions inside it</span>
-              <kbd>Ctrl&nbsp;+&nbsp;Z</kbd>
-              <span>undo, over a document model rather than over the DOM</span>
-            </div>
-          </Section>
-
-          <Section id="run" className="wide" journey={journey} section="host">
-            <h2>Keep forms and submissions on your infrastructure.</h2>
-            <p className="lede">
-              Add the optional formancy backend when you need to store submissions, let people resume drafts, export answers to CSV or notify other systems
-              through webhooks. Run it with Docker and PostgreSQL. Each submission keeps its form version, and the audit log records who accessed the data.
+        <section className="band sheet split" id="agents">
+          <div>
+            <h2>Let your coding agent write it.</h2>
+            <p>
+              One line gives Claude Code, or any other MCP client, the tools for it. The agent writes a form, is told what is wrong with a rule, and mends it
+              before anybody sees it. Checking a form needs no server; publishing one takes yours.
             </p>
+            <Code said="Give Claude Code the tools">claude mcp add formancy -- npx -y @formancy/mcp</Code>
+          </div>
+          <Transcript />
+        </section>
 
-            <div className="terminal">
-              <header>
-                <span className="lights" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                zsh
-              </header>
-              <pre>
-                <span className="prompt">$</span> docker compose up -d{'\n'}
-                <span className="ok">✔</span>
-                <span className="out"> postgres :5439</span>
-                {'\n'}
-                <span className="ok">✔</span>
-                <span className="out"> formancy :4380</span>
-                {'\n'}
-                <span className="ok">✔</span>
-                <span className="out"> admin :4380/admin/</span>
-              </pre>
-            </div>
-
-            <p className="note">
-              No Redis, no second store, no hosted dependency. Point it at your own Postgres in production and nothing about it phones home.
-            </p>
-          </Section>
-        </div>
-
-        {/* The modules sold beside formancy, after the engine has told its whole story and
-            just before the licence draws the free and paid line (0242). */}
-        <Section id="modules" className="wide chapter modules" journey={journey} section="modules">
+        <section className="band" id="modules">
           <Modules />
-        </Section>
+        </section>
 
-        <Section id="licence" className="wide licence" journey={journey} section="licence">
+        <section className="band sheet" id="licence">
           <Licence />
-        </Section>
+        </section>
 
-        <Finale journey={journey} />
+        <section className="band closing" id="start-now">
+          <h2>Try it with a form of yours.</h2>
+          <div className="onwards">
+            <a className="press" href={PLAYGROUND}>
+              Open the playground
+            </a>
+            <a className="onward" href="/docs/start/quickstart/">
+              Quickstart
+            </a>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
-
-      <Panel journey={journey} />
     </>
   )
 }
-
-/**
- * What it is built with and for, going by.
- *
- * The list is read once by assistive technology; the copy that makes the loop
- * seamless is hidden from it, because hearing every name twice helps nobody.
- */
-function Marquee(): ReactElement {
-  const items = [
-    'React 19',
-    'Angular, zoneless',
-    'PostgreSQL',
-    'Docker',
-    'CEL expressions',
-    'Model Context Protocol',
-    'Claude Code',
-    'WCAG 2.2',
-    'Strict CSP',
-    'OpenAPI',
-    'Apache-2.0',
-  ]
-  return (
-    <div className="marquee">
-      <ul aria-label="Built with and for">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-      <ul aria-hidden="true">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/**
- * The live examples, one at a time.
- *
- * A real tab strip: arrow keys move between examples, and only the selected
- * tab is in the tab order. Each example keeps its own engine for the life of
- * the page, so switching away and back does not throw away what somebody
- * typed.
- */
-/**
- * The themes the live form can be shown in — the same markup, four products.
- *
- * Switching one changes one attribute on the sheet and nothing else: no
- * remount, no new engine, so what somebody typed stays typed. That is the
- * headless claim, made where a visitor can press a button and watch it.
- */
-const FORM_THEMES = [
-  { id: 'dusk', label: 'Dusk' },
-  { id: 'blueprint', label: 'Blueprint' },
-  { id: 'pop', label: 'Pop' },
-  { id: 'paper', label: 'Paper' },
-] as const
-
-type FormTheme = (typeof FORM_THEMES)[number]['id']
-
-function Examples(): ReactElement {
-  const [selected, setSelected] = useState(0)
-  const [theme, setTheme] = useState<FormTheme>('dusk')
-  const tabs = useRef<Array<HTMLButtonElement | null>>([])
-
-  const engines = useMemo<readonly FormEngine[]>(
-    () =>
-      EXAMPLES.map((example) =>
-        createFormEngine({
-          schema: example.schema,
-          capabilities: {
-            now: () => Date.now(),
-            today: () => new Date().toISOString().slice(0, 10),
-            random: () => Math.random(),
-          },
-        }),
-      ),
-    [],
-  )
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (step === 0) return
-    event.preventDefault()
-    const next = (selected + step + EXAMPLES.length) % EXAMPLES.length
-    setSelected(next)
-    tabs.current[next]?.focus()
-  }
-
-  const example = EXAMPLES[selected] ?? EXAMPLES[0]
-  const engine = engines[selected] ?? engines[0]
-  if (example === undefined || engine === undefined) throw new Error('No examples')
-
-  return (
-    <div className="examples">
-      <div className="picker" role="tablist" aria-label="Examples" onKeyDown={onKeyDown}>
-        {EXAMPLES.map((each, index) => (
-          <button
-            key={each.id}
-            ref={(node) => {
-              tabs.current[index] = node
-            }}
-            type="button"
-            role="tab"
-            id={`example-tab-${each.id}`}
-            aria-selected={index === selected}
-            aria-controls={`example-${each.id}`}
-            tabIndex={index === selected ? 0 : -1}
-            onClick={() => setSelected(index)}
-          >
-            {each.title}
-          </button>
-        ))}
-      </div>
-
-      <div className="demo" role="tabpanel" id={`example-${example.id}`} aria-labelledby={`example-tab-${example.id}`}>
-        <FormancyProvider engine={engine} key={example.id}>
-          <div className="window form-window">
-            <header>
-              <span className="dot" aria-hidden="true" />
-              <span className="form-window-title">rendered by @formancy/react</span>
-              <span className="themes" role="group" aria-label="Theme">
-                {FORM_THEMES.map((each) => (
-                  <button key={each.id} type="button" aria-pressed={theme === each.id} onClick={() => setTheme(each.id)}>
-                    {each.label}
-                  </button>
-                ))}
-              </span>
-            </header>
-            <p className="hint">{example.hint}</p>
-            <div className="sheet" data-formancy-theme={theme}>
-              {/* The file fields want somewhere to put bytes before they will
-                  accept one. This page has no server, so the uploader keeps
-                  them here and says so. */}
-              {/* Both host-supplied capabilities the fields need: somewhere to
-                  put bytes, and a WYSIWYG surface for the richtext field. The
-                  bug-report example has one, and without this it would show the
-                  textarea fallback here while the docs describe an editor. */}
-              <UploaderProvider value={demoUploader}>
-                <RichTextEditorProvider value={createRichTextEditor}>
-                  <FormancyForm layout="web" onSubmit={() => undefined} />
-                </RichTextEditorProvider>
-              </UploaderProvider>
-            </div>
-          </div>
-          <div className="demo-code">
-            <div className="window">
-              <header>
-                <span className="lights" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {example.file}
-              </header>
-              <pre className="code">{highlight(sourceOf(example.schema))}</pre>
-            </div>
-            <div className="window rules-window">
-              <header>
-                <span className="dot live" aria-hidden="true" />
-                rules, evaluated live
-              </header>
-              <LiveRules rules={example.schema.logic?.rules ?? []} />
-            </div>
-          </div>
-        </FormancyProvider>
-      </div>
-    </div>
-  )
-}
-
-/**
- * What the product does besides render, in one grid.
- *
- * Each card names something that is built and tested, not planned — the
- * roadmap is where the plans live. The light that follows the pointer is a
- * pair of custom properties set on the card under it; nothing re-renders.
- */
-function Features(): ReactElement {
-  const follow = (event: PointerEvent<HTMLDivElement>): void => {
-    const card = (event.target as HTMLElement).closest<HTMLElement>('.card')
-    if (card === null) return
-    const box = card.getBoundingClientRect()
-    card.style.setProperty('--x', `${String(event.clientX - box.left)}px`)
-    card.style.setProperty('--y', `${String(event.clientY - box.top)}px`)
-  }
-
-  const cards: ReadonlyArray<{ title: string; body: string; icon: ReactNode }> = [
-    {
-      title: 'The builder is open source, too.',
-      body: 'The visual editor, the renderers for React, Angular and Vue, and the optional backend are all Apache-2.0. Build on the whole stack, with source code you can inspect, adapt and host yourself.',
-      icon: <IconFile />,
-    },
-    {
-      title: 'Your forms evolve. Answers keep their context.',
-      body: 'Each submission keeps the exact form version used to collect it. Review whether an update is compatible, loses information or breaks existing forms before publishing.',
-      icon: <IconLayers />,
-    },
-    {
-      title: 'Three frameworks. One tested contract.',
-      body: 'Use the same form definition in React, Angular and Vue. The three native renderers run through the same behaviour and accessibility test suite, so support for each is continuously checked. The visual editor is built for React and Angular.',
-      icon: <IconBranch />,
-    },
-    {
-      title: 'Catch broken rules before your users do.',
-      body: 'Publishing checks the form structure and expressions, catching invalid references, cycles and supported type errors before the form goes live. The same checks help validate forms written by coding agents.',
-      icon: <IconShield />,
-    },
-    {
-      title: 'Your components. Your design system.',
-      body: 'Go beyond changing colours. Connect your own field components and styles, or start with a supplied theme. Keep the form integrated with your product while the shared engine handles its rules.',
-      icon: <IconType />,
-    },
-    {
-      title: 'Accessibility built in. Continuously checked.',
-      body: 'Designed with WCAG 2.2 in mind: keyboard editing, connected labels, help text and error messages. All three renderers undergo automated accessibility checks. Your finished form still needs review with its own components, colours and content.',
-      icon: <IconEye />,
-    },
-  ]
-
-  return (
-    <div className="bento" onPointerMove={follow}>
-      {cards.map((card) => (
-        <article key={card.title} className="card">
-          <span className="card-icon" aria-hidden="true">
-            {card.icon}
-          </span>
-          <h3>{card.title}</h3>
-          <p>{card.body}</p>
-        </article>
-      ))}
-    </div>
-  )
-}
-
-/**
- * An agent session, as it actually goes.
- *
- * The error in the middle is the real message the MCP server returns for the
- * mistake a model makes most — `seats * 4` against a number field — and the
- * point of the section is that the agent is told before the form exists, not
- * a customer after.
- */
-function Transcript(): ReactElement {
-  return (
-    <div className="window transcript">
-      <header>
-        <span className="lights" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        claude — formancy
-      </header>
-      <ol aria-label="An agent writing a form">
-        <li className="t-cmd">
-          <span className="prompt">$</span> claude mcp add formancy -- npx -y @formancy/mcp
-        </li>
-        <li className="t-you">
-          <b>you</b> A signup form with a seat count and a monthly total at CHF 4 a seat.
-        </li>
-        <li className="t-tool">
-          <b>validate_form</b>
-        </li>
-        <li className="t-err">
-          <b>✕ monthly (computed)</b> no such overload: double * int. A number field holds a double — write 4 as 4.0.
-        </li>
-        <li className="t-tool">
-          <b>validate_form</b>
-        </li>
-        <li className="t-ok">
-          <b>✓</b> Valid, and every expression type-checks.
-        </li>
-        <li className="t-tool">
-          <b>publish_form</b>
-        </li>
-        <li className="t-ok">
-          <b>✓</b> Published · version 1
-        </li>
-      </ol>
-    </div>
-  )
-}
-
-/**
- * Measured numbers, not adjectives.
- *
- * The audience has been told "blazing fast" before and stopped believing it.
- * Every figure here is read off the repository, and the one worth the space is
- * the zero: no `eval` and no `new Function` anywhere in the shipped packages,
- * which is what lets a form run under a strict Content-Security-Policy with no
- * configuration at all. The rest are countable facts rather than claims.
- */
-function Readings(): ReactElement {
-  const readings: ReadonlyArray<{ value: string; lines: readonly [string, string] }> = [
-    { value: '1', lines: ['engine, compiled once', 'and run in both places'] },
-    { value: '0', lines: ['uses of eval, so it', 'runs under a strict CSP'] },
-    { value: String(__FIELD_TYPES__), lines: ['field types the', 'spec defines'] },
-    { value: '7', lines: ['tools for your', 'coding agent'] },
-    { value: String(__TEMPLATES__), lines: ['ready-to-use templates', 'to start a form from'] },
-  ]
-
-  return (
-    <dl className="readings">
-      {readings.map((reading) => (
-        <div className="reading" key={reading.lines[0]}>
-          <dt>
-            <b>{reading.value}</b>
-          </dt>
-          <dd>
-            {reading.lines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-/** A section that reports itself as read once it is genuinely being looked at. */
-function Section({
-  id,
-  className,
-  section,
-  journey,
-  children,
-}: {
-  id: string
-  className?: string
-  section: string
-  journey: ReturnType<typeof useJourney>
-  children: ReactNode
-}): ReactElement {
-  return (
-    <section id={id} className={className} data-section={section} ref={journey.register(section)}>
-      {children}
-    </section>
-  )
-}
-
-/* Icons: one stroke weight, one grid, drawn here rather than fetched. */
-
-function Icon({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      focusable="false"
-    >
-      {children}
-    </svg>
-  )
-}
-
-const IconShield = (): ReactElement => (
-  <Icon>
-    <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z" />
-    <path d="m8.5 12 2.5 2.5 4.5-5" />
-  </Icon>
-)
-const IconBranch = (): ReactElement => (
-  <Icon>
-    <circle cx="6" cy="5" r="2" />
-    <circle cx="6" cy="19" r="2" />
-    <circle cx="18" cy="8" r="2" />
-    <path d="M6 7v10M18 10c0 4-6 3-12 7" />
-  </Icon>
-)
-const IconLayers = (): ReactElement => (
-  <Icon>
-    <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-    <path d="m3 13 9 5 9-5" />
-  </Icon>
-)
-const IconFile = (): ReactElement => (
-  <Icon>
-    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
-    <path d="M14 3v5h5M9 14l2 2 4-4" />
-  </Icon>
-)
-const IconType = (): ReactElement => (
-  <Icon>
-    <path d="M5 6V4h14v2M12 4v16M9 20h6" />
-  </Icon>
-)
-const IconEye = (): ReactElement => (
-  <Icon>
-    <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
-    <circle cx="12" cy="12" r="3" />
-  </Icon>
-)

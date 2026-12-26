@@ -611,13 +611,15 @@ demo whose logic does not fire is the documented-but-inert failure in the one
 place a visitor would take it for the product.
 
 The website is listed here rather than left out of the architecture because it
-takes a real dependency on `@formancy/react` and renders a real document with a
-real engine ([0053](../decisions/0053-the-page-is-the-product.md)). That is
-deliberate: a marketing page for a rendering library that shows screenshots
+takes a real dependency on `@formancy/core` and `@formancy/react`. The landing page opens on a plan of one form, `src/line-plan.tsx`: a stop for each question of a
+conference ticket, once for the browser's engine and once for the server's, and four people somebody can send through it. What it draws is what
+`createFormEngine` says in each mode, read by `src/ticket.ts`, and the same document is there to be filled in further down, in the four themes
+([0316](../decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md),
+[0053](../decisions/0053-the-page-is-the-product.md)). That is
+deliberate: a page for a form engine that shows screenshots
 proves nothing, and one that imports the library breaks when the library does.
-Its effects are CSS scroll-driven animations with no scroll listener anywhere,
-and `prefers-reduced-motion` removes them in the stylesheet rather than in
-script.
+The code it shows is in `src/start-snippets.ts`, which `apps/docs/src/site-snippets.test.ts` holds to what the packages export. `prefers-reduced-motion` removes
+its movement in the stylesheet rather than in script.
 
 Its licence section, `src/licence.tsx`, says that the modules built on formancy are
 sold rather than given away, each under a licence of its own, and where to ask
@@ -672,16 +674,13 @@ the modules, "Paid modules", names none of them and goes to the landing page's s
 
 Its pages — the landing page, the templates gallery, the Angular form builder, the paid
 modules' product pages and the legal and privacy notices — are drawn in one shell:
-`src/shell.css` holds the tokens, the type scale and the actions, and `src/chrome.tsx` holds the
-bar, the footer, the mark and the backdrop that every page renders, drawn by `src/chrome.css`
+`src/shell.css` holds the tokens, the type scale and the actions, and `src/chrome.tsx` holds the bar, the footer and the mark that every page renders, drawn by `src/chrome.css`
 ([0106](../decisions/0106-one-shell-for-every-page-of-the-site.md)). The tokens include the
 content's width and edge, which every page's content and the bar and footer share, and a spacing
 scale with a minor and a major band padding; each sheet holds the reduced-motion cut for what it
 draws. The notices are rendered by the build from `src/notices.tsx` and load no script
-([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)). The landing page's running submission,
-`src/panel.tsx`, keeps no lane in any band: `src/use-steps-aside.ts` fades it out where a part of
-the page under it reaches its column, from the geometry of the part's words and what it draws,
-unless focus is in it, and it is drawn from 62rem only ([0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)). The second
+([0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)). The colours are the light room's, from `@formancy/themes/room.css`, which the
+admin and the modules' pages stand in too ([0292](../decisions/0292-the-room-is-light-and-has-one-accent.md)). The second
 page — the templates gallery — shipped with its own palette, its own font stack
 (naming a family nothing loads), its own navigation and its own footer, which is
 two design systems inside a product whose argument is that a consumer's design

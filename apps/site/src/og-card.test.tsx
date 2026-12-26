@@ -76,26 +76,15 @@ describe('the link preview card', () => {
     expect(card, 'the card and the page disagree about the headline').toBe(page)
   })
 
-  test('and renders a real form, because a drawing of one argues against the product', () => {
-    /*
-     * The card is built from `@formancy/react` on purpose: a picture of a form on
-     * the page of a form library is the page arguing against itself, and nothing
-     * else would say so. Asserted by role, so a control that stops being a
-     * control fails here even if it still looks right.
-     */
-    render(<OgCard />)
-
-    /*
-     * By name, not by count. The card collects a name, an email, a choice, a
-     * date and a total — and the first version of this case asked for a
-     * `textbox` and found none, because `format: 'email'` renders
-     * `<input type="email">`, whose role is `textbox` only for `type="text"`.
-     * Asking for the control by its label is both more honest and the contract
-     * this repository actually holds renderers to
-     * ([0034](../../../docs/decisions/0034-accessible-name-only.md)).
-     */
-    expect(screen.getByLabelText(/your name/i), 'the card shows no real control').toBeTruthy()
-    expect(screen.getByLabelText(/work email/i)).toBeTruthy()
+  test('and draws what the two engines say of a total somebody changed by hand', () => {
+    // A picture of a plan would go on saying it when the engine no longer did.
+    const { container } = render(<OgCard />)
+    const totals = [...container.querySelectorAll('.plan-cell b')].map((total) => [total.textContent, total.hasAttribute('data-lies')])
+    expect(totals).toEqual([
+      ['1', true],
+      ['790', false],
+      ['790', false],
+    ])
   })
 
   test('and is exactly the size Open Graph asks for', () => {

@@ -97,7 +97,7 @@
   align-items: center;
   /* 2.5.8 Target size: a link on a line of its own is a target, not a word in a sentence. */
   min-height: 1.75rem;
-  color: var(--server);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 

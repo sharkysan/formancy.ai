@@ -1,0 +1,33 @@
+/* The start page's share card, in the light room: its headline, and the plan under it. Fixed sizes, as it is one image at one size. */
+.og-start {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 52px 64px 48px;
+}
+
+.og-start h1 {
+  margin-block-start: 34px;
+  font-size: 88px;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.og-start .og-lede {
+  max-width: none;
+  margin-block-start: 22px;
+  color: var(--muted);
+  font-size: 25px;
+  text-wrap: balance;
+}
+
+.og-start .plan {
+  margin-block-start: auto;
+}
+
+/* The picture is of where they arrive, and nothing on it runs. */
+.og-start .plan-cell::after,
+.og-start .plan-cell > * {
+  animation: none;
+}

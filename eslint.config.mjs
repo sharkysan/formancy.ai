@@ -38,6 +38,8 @@ export default [
       'scripts/control-pictures.mjs',
       'scripts/readme-admin-picture.mjs',
       'scripts/readme-playground-picture.mjs',
+      'scripts/site-pictures.mjs',
+      'scripts/site-share-pictures.mjs',
     ],
     react: [
       'packages/react/**/*.{ts,tsx}',

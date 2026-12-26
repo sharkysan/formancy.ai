@@ -3,14 +3,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { CSS_TARGET } from '../../css-target.ts'
-import { countFieldTypes, countTemplates, newestFrozenSpecVersion, packageVersion } from './derived-figures.ts'
+import { countFieldTypes, countTemplates, newestFrozenSpecVersion, packageVersion, templateRows } from './derived-figures.ts'
 
 /** The faces every page's first screen is set in: the headlines' and the text's, latin only. */
 const FIRST_SCREEN = ['archivo-latin-wdth-normal', 'ibm-plex-sans-latin-400-normal']
-
-/** The pages whose headline ends in the serif (`h1 em`), and the face it is set in. */
-const SERIF_HEADLINE = /^\/(templates|angular-form-builder|products\/[^/]+)\/index\.html$/
-const SERIF = 'fraunces-latin-opsz-italic'
 
 /**
  * Asks for the faces a page's first screen is set in while the page is parsed, rather than once
@@ -28,8 +24,7 @@ function preloadFaces(): Plugin {
       order: 'post',
       handler(_, { bundle, path }) {
         if (bundle === undefined) return undefined
-        const faces = SERIF_HEADLINE.test(path) ? [...FIRST_SCREEN, SERIF] : FIRST_SCREEN
-        return faces.map((face) => {
+        return FIRST_SCREEN.map((face) => {
           const file = Object.values(bundle).find((output) => output.type === 'asset' && output.names.includes(`${face}.woff2`))
           if (file === undefined) throw new Error(`${path} would preload ${face}.woff2, and the build has no such face: has the font package renamed it?`)
           return {
@@ -48,6 +43,7 @@ export default defineConfig({
   define: {
     __FIELD_TYPES__: countFieldTypes(),
     __TEMPLATES__: countTemplates(),
+    __TEMPLATE_ROWS__: JSON.stringify(templateRows()),
     __PACKAGE_VERSION__: JSON.stringify(packageVersion()),
     __FROZEN_SPEC_VERSION__: JSON.stringify(newestFrozenSpecVersion()),
   },

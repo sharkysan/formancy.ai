@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
 import { EDITOR, INSTALL } from '../../site/src/angular-snippets.js'
+import { START, runs } from '../../site/src/start-snippets.js'
 
 /**
  * The code the Angular page writes by hand, held to the packages it names; and the self-hosting
@@ -79,6 +80,47 @@ describe('the Angular page’s snippets', () => {
       expect(INSTALL.split(/\s+/), `${from} is imported but not installed`).toContain(from)
       expect(exportsOf(from).has(name), `${from} does not export ${name}`).toBe(true)
     }
+  })
+})
+
+describe('the start page’s snippets', () => {
+  const manifest = (name: string) =>
+    JSON.parse(readFileSync(join(repo, 'packages', packages.get(name)?.dir ?? '', 'package.json'), 'utf8')) as { peerDependencies: Record<string, string> }
+
+  test.each(START)('for $framework install what the component imports, and import what is exported', ({ install, code }) => {
+    // The first code somebody copies. A name that moved, or a package that is not on npm, and it fails for each of them.
+    const installed = install.split(/\s+/).filter((word) => word.startsWith('@formancy/'))
+    expect(installed).toHaveLength(4)
+    for (const name of installed) expect(packages.get(name)?.published, name).toBe(true)
+
+    const imports = [...formancyImports(code), ...formancyImports(code.replaceAll('import type {', 'import {'))]
+    expect(imports.map(([name]) => name)).toEqual(expect.arrayContaining(['createFormEngine', 'FormancyForm', 'SubmitOutcome', 'FormSchema']))
+    for (const [name, from] of imports) {
+      expect(installed, `${from} is imported but not installed`).toContain(from)
+      expect(exportsOf(from).has(name), `${from} does not export ${name}`).toBe(true)
+    }
+  })
+
+  test.each([
+    ['React', 'react'],
+    ['Angular', '@angular/core'],
+    ['Vue', 'vue'],
+  ])('say from which version of %s on it runs, as the package does', (framework, peer) => {
+    const named = START.find((snippet) => snippet.framework === framework)?.from.split(' ')[1] ?? ''
+    expect(manifest(`@formancy/${framework.toLowerCase()}`).peerDependencies[peer]).toContain(`^${named}`)
+  })
+
+  test('start the server with the files the self-hosting guide names', () => {
+    // Somebody without a checkout, whose `docker compose up` finds no file and then no settings.
+    const page = readFileSync(join(repo, 'apps', 'docs', 'src', 'content', 'docs', 'start', 'self-hosting.md'), 'utf8')
+    const addresses = runs('1.2.3').match(/https:\/\/\S+/g) ?? []
+    expect(addresses).toHaveLength(2)
+    for (const address of addresses) {
+      expect(page).toContain(address)
+      expect(() => readFileSync(join(repo, address.split('/main/')[1] ?? ''))).not.toThrow()
+    }
+    expect(runs('1.2.3')).toContain('FORMANCY_VERSION=v1.2.3 docker compose -f compose.published.yaml up -d')
+    expect(page).toContain('docker compose -f compose.published.yaml up -d')
   })
 })
 

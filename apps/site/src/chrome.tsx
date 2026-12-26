@@ -37,31 +37,6 @@ export const PLAYGROUND = import.meta.env.DEV ? 'http://localhost:4381/' : '/pla
 export type Page = 'home' | 'templates' | 'angular' | 'data' | 'report' | 'health' | 'legal' | 'privacy'
 
 /**
- * The light behind every page.
- *
- * Three washes drifting, a grid that fades out below the fold, and a grain so
- * the gradients do not band. Shared rather than left on the landing page,
- * because the bar and the cards are drawn against it: on a flat `--ground` the
- * same borders and the same glass read as a different, cheaper page.
- *
- * Everything in it animates `transform` and `opacity` only, off the
- * compositor, and `prefers-reduced-motion` stops all of it in CSS rather than
- * in script — a preference honoured by JavaScript is honoured only once the
- * JavaScript has arrived.
- */
-export function Backdrop(): ReactElement {
-  return (
-    <div className="backdrop" aria-hidden="true">
-      <i className="aurora a1" />
-      <i className="aurora a2" />
-      <i className="aurora a3" />
-      <i className="grid" />
-      <i className="grain" />
-    </div>
-  )
-}
-
-/**
  * The mark, which is also the favicon.
  *
  * Violet stem, teal arms — the browser and the server, the same pair the whole
@@ -85,7 +60,7 @@ export function Mark(): ReactElement {
  * `optional` is the class the stylesheet hides below 50rem, so the bar keeps
  * the wordmark and the two things somebody came for at 320px. The anchors are
  * the landing page's sections, so from anywhere else they have to be qualified
- * with `/` — a bare `#engine` on `/templates/` scrolls that page to nowhere,
+ * with `/` — a bare `#run` on `/templates/` scrolls that page to nowhere,
  * which is the kind of link that looks like it works.
  *
  * "Paid modules" names no module and says in its own words that what it leads to
@@ -97,12 +72,11 @@ export function Mark(): ReactElement {
  * has no width left for a sixth link.
  */
 const LINKS: ReadonlyArray<{ href: string; label: string; page?: Page; within?: readonly Page[]; optional?: boolean; roomy?: boolean }> = [
-  { href: '#engine', label: 'How it works', optional: true },
-  { href: '#build', label: 'Examples', optional: true },
   { href: '/templates/', label: 'Templates', page: 'templates', optional: true },
   { href: '/angular-form-builder/', label: 'Angular', page: 'angular', optional: true },
   { href: '#run', label: 'Run it', optional: true },
   { href: '#modules', label: 'Paid modules', within: ['data', 'report', 'health'], optional: true, roomy: true },
+  { href: '/docs/', label: 'Docs', optional: true },
   { href: PLAYGROUND, label: 'Playground' },
 ]
 
@@ -146,8 +120,12 @@ export function SiteBar({ current }: { current: Page }): ReactElement {
         <a className="bar-cta" href={REPO} rel="noreferrer noopener">
           GitHub
         </a>
+        {/* In GitHub's place where the bar has room for two: to the foot of the page, which links every page the bar hides. No script opens
+            anything, so it works before one has arrived. */}
+        <a className="bar-more" href="#pages">
+          All pages
+        </a>
       </nav>
-      <div className="rail" aria-hidden="true" />
     </header>
   )
 }
@@ -171,12 +149,12 @@ export function SiteBar({ current }: { current: Page }): ReactElement {
  */
 export function SiteFooter(): ReactElement {
   return (
-    <footer>
+    <footer id="pages">
       <span>Apache-2.0</span>
       <a href={REPO} rel="noreferrer noopener">
         Source
       </a>
-      <a href="/docs">Documentation</a>
+      <a href="/docs/">Docs</a>
       {/* The site's other pages, which the bar hides below 50rem to keep its two links on a
           phone: from here a phone reaches them too. Read from the bar's list, so a page it
           gains is linked here as well. */}

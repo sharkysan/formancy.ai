@@ -139,18 +139,16 @@ describe('the mark', () => {
     expect(shapes(read('apps', 'admin', 'src', 'mark.tsx'))).toEqual(mark())
   })
 
-  test('and on the site’s bar, whose stem and arms are its palette’s violet and teal', () => {
-    // The bar and the social card colour the mark through `--client` and `--server`, so
-    // those two are what has to agree. Shape for shape, too.
+  test('and on the site’s bar and its share cards, which draw one component in two colours of its own', () => {
+    // The mark keeps its colours on any ground: the light room's violet and teal are darker, to be read on it (0316).
     const css = read('apps', 'site', 'src', 'shell.css')
     const token = (name: string): string => new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim().toLowerCase() ?? ''
     const [, stem, arm] = mark()
-    expect(token('client')).toBe(stem!.fill)
-    expect(token('server')).toBe(arm!.fill)
-    for (const file of ['chrome.tsx', 'og-card.tsx']) {
-      const drawn = shapes(read('apps', 'site', 'src', file)).map(({ fill: _, ...shape }) => shape)
-      expect(drawn).toEqual(mark().map(({ fill: _, ...shape }) => shape))
-    }
+    expect(token('mark-stem')).toBe(stem!.fill)
+    expect(token('mark-arm')).toBe(arm!.fill)
+    const drawn = shapes(read('apps', 'site', 'src', 'chrome.tsx')).map(({ fill: _, ...shape }) => shape)
+    expect(drawn).toEqual(mark().map(({ fill: _, ...shape }) => shape))
+    for (const card of ['og-card.tsx', 'product-og-card.tsx']) expect(read('apps', 'site', 'src', card), card).toContain('<Mark />')
   })
 
   test('and in the picture a phone puts on its home screen', () => {

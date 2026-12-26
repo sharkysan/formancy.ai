@@ -48,7 +48,7 @@
 }
 
 .notice-page main a {
-  color: var(--server);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 

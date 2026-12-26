@@ -4,44 +4,26 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 
 /**
- * The hero holds still while somebody plays with the demo.
+ * The start page holds still while somebody plays with its plan, and every page of the site is laid out on one measure.
  *
- * Reported as "the text on the start page should not jump if the form changes
- * (e.g. fields visible)", and measured at 1440x900 before the fix: the headline
- * sat 279px down the page, choosing the pass that reveals a field moved it to
- * 362, and adding the company field on top of that moved it to 410. A visitor
- * who touched the demo was reading a page that rearranged itself.
+ * The page's first form moved its headline by up to 131 pixels when a field came or went, and was reported for it. The plan says another
+ * sentence with each press, on one line or on two, over the buttons somebody presses next.
  *
- * The cause was `align-items: center` on the hero: two columns in one grid row,
- * so the row's height is the preview's height, and centring the words inside it
- * makes their position a function of how many fields are showing. The fix is not
- * a smaller number -- it is removing the dependency. The words are placed against
- * the hero, the preview grows downward from its own top, and neither can move the
- * other.
- *
- * jsdom has no layout, so this cannot measure the jump. What it can do is fail
- * when the coupling comes back, which is the thing that caused it.
+ * jsdom has no layout, so this cannot measure the jump: `scripts/site-layout-browser-test.mjs` does. What it can do is fail in a second
+ * when the room the sentence is given goes away.
  */
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
 /*
- * Every sheet the page is drawn from, because the cascade does not care which
- * file a rule is in. `shell.css` joined the list when the tokens and the bar
- * left `site.css` for it: the four cases below went red that day reading a
- * `--shell` that was no longer where they looked, which is the right failure —
- * a guard that follows a moved fact silently would be a guard reading nothing.
- */
-/*
- * `chrome.css` joined when the bar, the footer and the backdrop left `shell.css` for a sheet of
- * their own (0281), and the other pages' sheets when every page's content took the landing
- * page's measure: each sets its own `main` to it, and a page left out of this list could take
- * a literal again with nothing to say so.
+ * Every sheet the site is drawn from, because the cascade does not care which file a rule is in: the shell's and the chrome's, which
+ * every page has, the start page's two, and one for each other kind of page. A page left out of this list could take a literal for its
+ * measure again with nothing to say so.
  */
 const stylesheets = [
   'shell.css',
   'chrome.css',
-  'site.css',
-  'hero-studio.css',
+  'start.css',
+  'line-plan.css',
   'product-page.css',
   'angular-builder-page.css',
   'template-gallery.css',
@@ -74,26 +56,18 @@ function settles(selector: string, property: string): string | undefined {
   return found.at(-1)
 }
 
-describe('the hero holds still while the demo changes', () => {
+describe('the start page holds still while the plan changes', () => {
   test('is reading the stylesheets at all', () => {
     // A guard on the guard: a selector that matched nothing would make every
     // assertion below vacuously true.
-    expect(rulesFor('.hero').length).toBeGreaterThan(2)
-    expect(rulesFor('.hero-copy').length).toBeGreaterThan(0)
+    expect(rulesFor('.band').length).toBeGreaterThan(0)
+    expect(rulesFor('.plan-cell').length).toBeGreaterThan(1)
   })
 
-  test('the words are placed against the hero, not against the preview', () => {
-    // `center` is the defect: it makes the row's height -- the preview's height --
-    // decide where the headline sits.
-    expect(settles('.hero', 'align-items')).toBe('start')
-    expect(settles('.hero', 'align-content')).toBe('start')
-  })
-
-  test('and are still placed deliberately, rather than pinned to the top edge', () => {
-    // The offset that replaces centring. Without it the words land against the
-    // hero's padding and the page reads as starting before the visitor is ready --
-    // which is why centring was chosen in the first place.
-    expect(settles('.hero-copy', 'padding-block-start')).toBeDefined()
+  test('the sentence over the plan has the room of its longest, wide, on a phone and on a narrow one', () => {
+    // Without it the plan and all that is under it go down a line at one press and up again at the next.
+    const rooms = rulesFor('.band .plan-said').filter(({ body }) => /min-block-size/.test(body))
+    expect(rooms).toHaveLength(3)
   })
 })
 
@@ -135,15 +109,12 @@ describe('the page uses a wide screen', () => {
     expect(shell()).toMatch(/clamp\(|min\(/)
   })
 
-  test('the bands that hold the content use that measure and not a literal', () => {
-    // Two bands, one measure. They carried the same literal twice, which is how
-    // one of them gets widened alone. The measure is `--content`, which every page's
-    // content is laid out in: it was `--shell`, read by the landing page alone, until
-    // the other pages' `<main>` took it too, and the two names then meant one thing (0281).
+  test('the bands of the start page start and end where that measure does, and not at a literal', () => {
+    // A band is as wide as the screen, for its ground, and its content is on the measure: said as a padding, as the bar's is. The measure is
+    // `--content`, which every page's content is laid out in: it was `--shell`, read by the landing page alone, until the other pages'
+    // `<main>` took it too, and the two names then meant one thing (0281).
     expect(settles(':root', '--shell')).toBeUndefined()
-    for (const band of ['.wide', '.duo']) {
-      expect(settles(band, 'max-width'), band).toBe('var(--content)')
-    }
+    expect(settles('.band', 'padding-inline')).toBe('var(--content-edge)')
   })
 
   test('and so does every other page, so going from page to page does not move the content', () => {

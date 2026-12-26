@@ -1,6 +1,6 @@
 # 0282 — The running submission steps aside where it would cover something, and no band keeps a lane for it
 
-- **Status:** accepted
+- **Status:** superseded by [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md), whose page has no running submission
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Extends:** [0053](0053-the-page-is-the-product.md), without reversing it. 0053 filled the frame

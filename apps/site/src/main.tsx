@@ -1,7 +1,6 @@
 import { App } from './app.js'
 import { mount, replace } from './mount.js'
 import { OgCard } from './og-card.js'
-import './og-card.css'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('No #root in index.html')

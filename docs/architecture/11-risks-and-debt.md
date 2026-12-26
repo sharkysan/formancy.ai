@@ -227,23 +227,13 @@ is verified, and appearance beyond it is reviewed.
 
 **The site's layout is held where it can be read and measured where it cannot.** Since
 [0281](../decisions/0281-the-sites-pages-share-one-shell-one-content-edge-and-one-spacing-scale.md)
-and [0282](../decisions/0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md)
-the gate reads that no text on the landing page passes under the running submission where it
-comes to rest, read either way, that no focused control is drawn under the sticky bar and that nothing moves under
-reduced motion. Three things it does not hold, accepted rather than fixed. **Layout shift** was
-measured on 2026-12-22, 0.0001 or less on every page but Formancy Health's, which was 0.0006 or
-less in 25 runs of 26 and 0.011 once, with each first screen's faces preloaded and the headlines'
-serif falling back to a Georgia drawn to its width and height. It is not gated: it depends on how
+and [0316](../decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md)
+the gate reads that the landing page holds still while its plan changes, that no focused control is drawn under the sticky bar and that nothing moves under
+reduced motion. One thing it does not hold, accepted rather than fixed. **Layout shift** was
+measured on 2026-12-26 over a line of four megabits, on the six kinds of page at 1280 and at 390 pixels: 0.002 or less but for the landing page on a phone,
+0.015, and the Angular page there, 0.043, with the two faces of each first screen preloaded and Arial drawn to their width and height until they are there.
+Without those measures it was 0.17 on Formancy Health's page and 0.11 on Formancy Report's, on a phone. It is not gated: it depends on how
 fast the faces arrive, and a gate on it would fail a slow runner for nothing the change did.
-**The panel's fade** out starts 3rem before a part reaches it and lasts 80ms, and the gate reads
-the panel where it comes to rest. Derived from the stylesheet rather than measured, 48 pixels at
-the default text size in 80ms is 600 pixels a second: scrolled faster, a line passes under a
-panel still fading, and sooner, by the frame or two the observer and React take to start the
-fade, which nobody has measured; a jump to a link has no speed and lands under it for that
-time. Nothing checks any of it. **Focus in the panel keeps it** drawn over whatever passes under
-until the focus leaves, since stepping aside would drop the focus to the body. And **the panel
-is on screen less**: a fifth to a half of the steps of the gate's reading, measured on
-2026-12-22, where it was on nearly every step; it is not drawn below 62rem at all.
 
 **The documentation leans on Starlight's class names, and shifts where a font is missing.** Its
 stylesheet names Starlight's header, search button, content and sidebar, which are not an interface

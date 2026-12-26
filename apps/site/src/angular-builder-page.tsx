@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import compatibility from '../../../compatibility.json'
 import savedFormSource from '../../angular-starter/src/app/saved-form.ts?raw'
 import { EDITOR, INSTALL } from './angular-snippets.js'
-import { Backdrop, REPO, SiteBar, SiteFooter } from './chrome.js'
+import { REPO, SiteBar, SiteFooter } from './chrome.js'
 import './angular-builder-page.css'
 
 /**
@@ -34,7 +34,6 @@ export function testedOn(versions: readonly string[]): string {
 export function AngularBuilderPage(): ReactElement {
   return (
     <div className="ng-page">
-      <Backdrop />
       <a className="skip" href="#demo">
         Skip to the demo
       </a>

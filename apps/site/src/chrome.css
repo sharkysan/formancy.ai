@@ -1,6 +1,6 @@
 /*
  * The chrome every page of formancy.ai is hung in: the skip link, the bar and its mark, the
- * read-so-far rail, the footer and the backdrop. `chrome.tsx` draws them and imports this,
+ * footer. `chrome.tsx` draws them and imports this,
  * after `shell.css`, whose tokens it reads; the two halves of one thing, in two files, as the
  * component and its markup are (0106).
  *
@@ -39,9 +39,10 @@
      survive. It was the band's box, without the band's gutter, so the wordmark sat a gutter
      to the left of every heading under it. */
   padding-inline: var(--content-edge);
-  background: color-mix(in srgb, var(--ground) 62%, transparent);
-  backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--ground);
   border-block-end: 1px solid var(--edge);
+  /* Letters twice as large need two rows of it on a phone. */
+  flex-wrap: wrap;
 }
 
 .bar strong {
@@ -71,15 +72,14 @@
   height: 1.5rem;
   border-radius: 7px;
   flex: none;
-  filter: drop-shadow(0 0 10px rgb(139 123 255 / 45%));
 }
 
 .mark .stem {
-  fill: var(--client);
+  fill: var(--mark-stem);
 }
 
 .mark .arm {
-  fill: var(--server);
+  fill: var(--mark-arm);
 }
 
 .bar nav {
@@ -88,10 +88,11 @@
   align-items: center;
   gap: 1.375rem;
   font-size: 0.9375rem;
+  flex-wrap: wrap;
 }
 
 .bar nav a {
-  color: var(--muted);
+  color: var(--text);
   text-decoration: none;
   transition: color 160ms ease;
 }
@@ -118,11 +119,14 @@
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius-pill);
   color: var(--text);
-  background: rgb(255 255 255 / 4%);
 }
 
 .bar nav .bar-cta:hover {
   border-color: var(--client);
+}
+
+.bar nav .bar-more {
+  display: none;
 }
 
 /* Six optional links and the two that stay are wider than the bar below 64rem, so
@@ -140,8 +144,13 @@
 }
 
 @media (max-width: 50rem) {
-  .bar nav a.optional {
+  .bar nav a.optional,
+  .bar nav .bar-cta {
     display: none;
+  }
+
+  .bar nav .bar-more {
+    display: inline;
   }
 }
 
@@ -149,30 +158,6 @@
 @media (max-width: 24rem) {
   .bar nav {
     gap: var(--space-3);
-  }
-
-  .bar nav .bar-cta {
-    padding-inline: 0.625rem;
-  }
-}
-
-/* The read-so-far rail. Scroll-driven, so the browser animates it without a
-   single scroll event reaching JavaScript. */
-.rail {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 2px;
-  transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--client), var(--meet), var(--server));
-  scale: 0 1;
-  animation: rail linear;
-  animation-timeline: scroll(root block);
-}
-
-@keyframes rail {
-  to {
-    scale: 1 1;
   }
 }
 
@@ -219,113 +204,4 @@ footer .footer-modules {
 footer .footer-mark {
   flex-basis: 100%;
   margin: 0;
-}
-
-/* ------------------------------------------------------------ backdrop
- *
- * Three washes of light drifting behind everything, a grid that fades out
- * below the fold, and a grain so the gradients do not band. Gradients rather
- * than `filter: blur()`, which would repaint a full-screen layer every frame;
- * these only ever move by `transform`.
- */
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.backdrop i {
-  position: absolute;
-  display: block;
-}
-
-.aurora {
-  width: 70vmax;
-  height: 70vmax;
-  border-radius: 50%;
-  opacity: 0.55;
-  will-change: transform;
-}
-
-.a1 {
-  inset-block-start: -35vmax;
-  inset-inline-start: -15vmax;
-  background: radial-gradient(closest-side, rgb(139 123 255 / 55%), transparent);
-  animation: drift-a 26s ease-in-out infinite alternate;
-}
-
-.a2 {
-  inset-block-start: -20vmax;
-  inset-inline-end: -30vmax;
-  background: radial-gradient(closest-side, rgb(63 224 213 / 38%), transparent);
-  animation: drift-b 32s ease-in-out infinite alternate;
-}
-
-.a3 {
-  inset-block-start: 40vh;
-  inset-inline-start: 20vw;
-  width: 55vmax;
-  height: 55vmax;
-  background: radial-gradient(closest-side, rgb(240 123 216 / 20%), transparent);
-  animation: drift-c 38s ease-in-out infinite alternate;
-}
-
-@keyframes drift-a {
-  to {
-    transform: translate3d(18vw, 14vh, 0) scale(1.15);
-  }
-}
-
-@keyframes drift-b {
-  to {
-    transform: translate3d(-22vw, 22vh, 0) scale(0.9);
-  }
-}
-
-@keyframes drift-c {
-  to {
-    transform: translate3d(-30vw, -26vh, 0) scale(1.2);
-  }
-}
-
-.grid {
-  inset: 0;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 4.5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 4.5%) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%);
-}
-
-.grain {
-  inset: -50%;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* A browser with no scroll-driven animations shows the rail read to the end, as the
-   reduced-motion cut does. It was in the landing page's sheet, so the other pages' rail
-   stayed empty there. */
-@supports not (animation-timeline: view()) {
-  .rail {
-    scale: 1 1;
-  }
-}
-
-/* The reduced-motion cut for the chrome: what `shell.css`'s cut does not reach, the backdrop's
-   drifts and the rail. */
-@media (prefers-reduced-motion: reduce) {
-  .aurora {
-    animation: none !important;
-  }
-
-  /* Read to the end rather than filling as the page scrolls: a still line. The rule meant
-     this all along and lost to the animation, which a declaration does not outrank. */
-  .rail {
-    animation: none;
-    scale: 1 1;
-  }
 }

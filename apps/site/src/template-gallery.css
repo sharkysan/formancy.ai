@@ -73,7 +73,7 @@
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--raised);
-  box-shadow: 0 30px 80px -40px rgb(0 0 0 / 70%);
+  box-shadow: none;
 }
 
 .template-hero-note strong {
@@ -105,7 +105,7 @@
   padding: 1.5rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
-  background: var(--inset);
+  background: #fff;
   rotate: -7deg;
 }
 
@@ -157,11 +157,9 @@
 .template-toolbar label {
   display: grid;
   gap: 0.5rem;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .template-search {
@@ -181,7 +179,7 @@
   padding: 0.75rem 0.9375rem;
   border: 1px solid var(--edge-strong);
   border-radius: 10px;
-  background: var(--inset);
+  background: #fff;
   color: var(--text);
   font: inherit;
   font-size: 0.9375rem;
@@ -270,11 +268,8 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .template-card h2 {
@@ -388,11 +383,11 @@
   border-radius: var(--radius);
   background: var(--raised);
   color: var(--text);
-  box-shadow: 0 25px 100px rgb(0 0 0 / 65%);
+  box-shadow: 0 24px 70px rgb(28 25 41 / 28%);
 }
 
 .template-preview::backdrop {
-  background: rgb(8 10 18 / 72%);
+  background: rgb(28 25 41 / 55%);
   backdrop-filter: blur(4px);
 }
 
@@ -421,7 +416,7 @@
   height: 2.75rem;
   border: 1px solid var(--edge-strong);
   border-radius: 50%;
-  background: var(--inset);
+  background: #fff;
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -444,7 +439,7 @@
   padding: 1.375rem;
   border: 1px solid var(--edge);
   border-radius: 12px;
-  background: var(--inset);
+  background: #fff;
 }
 
 .template-preview-controls {

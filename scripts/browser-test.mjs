@@ -895,101 +895,44 @@ async function run() {
       }
 
       /*
-       * The form in the hero is the tone of the page it sits in.
+       * The form on the start page stands on the ground its theme is made for.
        *
-       * Asserted as relative luminance, never as the theme's name: what was
-       * wrong is that two surfaces disagreed, so that is the property. A
-       * differently-named dark theme must pass here and `paper` must not,
-       * whatever the default is called by then.
+       * On a sheet that was white whatever the theme, Dusk's light words could not be read. Asked of the words and what is behind them, in
+       * the contrast WCAG asks of text, and of each theme the page offers, so a fifth is asked as well.
        */
       await page.goto(`${origin}/`, { waitUntil: 'load' })
-      await page.waitForSelector('.studio-canvas', { timeout: 30_000 })
-      const tone = await page.evaluate(async () => {
-        const wait = () => new Promise((done) => setTimeout(done, 200))
-        const dark = (colour) => {
-          const parts = /rgba?\(([^)]+)\)/.exec(colour)
-          if (parts === null) return null
-          const [r, g, b] = parts[1].split(/[ ,/]+/).map(Number)
-          // Rec. 709 luma, which is ample for "is this surface dark".
-          return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5
-        }
-
-        const canvas = document.querySelector('.studio-canvas')
-        if (canvas === null) return { error: 'no form in the hero' }
-        const ground = dark(getComputedStyle(document.body).backgroundColor)
-        const opens = dark(getComputedStyle(canvas).backgroundColor)
-
-        /*
-         * And the same measurement on an appearance that is light.
-         *
-         * Without it the case above passes on a page where nothing is themed
-         * and every surface reads as the same transparent black — green while
-         * asserting nothing, which is how a guard here has failed twice.
-         */
-        const light = [...document.querySelectorAll('.studio-swatches button')].find((button) => (button.textContent ?? '').toLowerCase().includes('paper'))
-        if (light === undefined) return { error: 'no appearance switcher' }
-        light.click()
-        await wait()
-        return { ground, opens, switched: dark(getComputedStyle(canvas).backgroundColor) }
-      })
-
-      check(
-        'the hero form opens in the tone of the page around it',
-        tone.error ??
-          (tone.ground === null || tone.opens === null
-            ? 'could not read a background colour'
-            : tone.ground === tone.opens
-              ? null
-              : `the page is ${tone.ground ? 'dark' : 'light'} and the form opens ${tone.opens ? 'dark' : 'light'}`),
-      )
-      check(
-        'and the switcher beside it really does change that tone',
-        tone.error !== undefined || tone.switched !== tone.opens ? null : 'a light appearance changed nothing, so the case above is reading a constant',
-      )
-
-      /*
-       * The running submission does not cover the form it reports on.
-       *
-       * Reading the page is what fills the submission in, so scrolling to the
-       * examples is both how the panel appears and how the form it would cover
-       * comes on screen.
-       */
-      const covering = await page.evaluate(async () => {
-        const demo = document.querySelector('.demo')
-        if (demo === null) return { error: 'no examples section' }
-        demo.scrollIntoView({ block: 'center' })
-        await new Promise((done) => setTimeout(done, 800))
-
-        const panel = document.querySelector('.panel')
-        if (panel === null) return { error: 'the panel never appeared, so this measures nothing' }
-        // A panel stepped aside is not drawn, and covers nothing where its box is (0282).
-        for (const animation of panel.getAnimations()) animation.finish()
-        if (Number(getComputedStyle(panel).opacity) === 0) return { covered: [] }
-        const box = panel.getBoundingClientRect()
-        const covered = new Set()
-        for (const element of demo.querySelectorAll('.window, .sheet')) {
-          const other = element.getBoundingClientRect()
-          if (other.right > box.left && other.left < box.right && other.bottom > box.top && other.top < box.bottom) {
-            covered.add(String(element.className))
+      await page.waitForSelector('.dressed-sheet label', { timeout: 30_000 })
+      const dresses = page.getByRole('group', { name: 'Theme' }).getByRole('button')
+      const offered = await dresses.count()
+      check('the start page offers its form in more than one theme', offered > 1 ? null : `it offers ${String(offered)}`)
+      for (let at = 0; at < offered; at += 1) {
+        const dress = dresses.nth(at)
+        const name = await dress.textContent()
+        await dress.click()
+        const contrast = await page.evaluate(() => {
+          const light = (colour) => {
+            const canvas = document.createElement('canvas').getContext('2d')
+            canvas.fillStyle = colour
+            canvas.fillRect(0, 0, 1, 1)
+            const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((part) =>
+              part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4,
+            )
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
           }
-        }
-        return { covered: [...covered] }
-      })
-
-      check(
-        'the running submission does not cover the form it reports on',
-        covering.error ?? (covering.covered.length === 0 ? null : `the panel is on top of ${covering.covered.join(', ')}`),
-      )
+          const sheet = document.querySelector('.dressed-sheet')
+          const words = light(getComputedStyle(sheet.querySelector('label')).color)
+          const ground = light(getComputedStyle(sheet).backgroundColor)
+          return (Math.max(words, ground) + 0.05) / (Math.min(words, ground) + 0.05)
+        })
+        check(`and in ${String(name)} its labels can be read on the sheet`, contrast >= 4.5 ? null : `a contrast of ${contrast.toFixed(1)}`)
+      }
 
       /*
        * And nothing a visitor needs is off the side of either page.
        *
        * Not `scrollWidth`, which is what the playground's cases use. The site
-       * sets `overflow-x: hidden` on the body so the backdrop's auroras and the
-       * marquee's two rails can be wider than the screen on purpose, and with
-       * that set `scrollWidth` reports 348px of "overflow" on a page that
-       * cannot be scrolled sideways at all. Measuring it here would be a case
-       * that fails on the decoration and says nothing about the content.
+       * sets `overflow-x: hidden` on the body, and with that set `scrollWidth`
+       * reports as "overflow" what nobody can scroll to.
        *
        * So: the page genuinely cannot be scrolled sideways, and every control
        * on it is inside the viewport. The second half is the one with teeth —

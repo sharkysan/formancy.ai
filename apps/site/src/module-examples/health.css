@@ -73,7 +73,7 @@
   border: 1px solid var(--edge);
   border-radius: 10px;
   background: var(--inset);
-  color: var(--muted);
+  color: #b9b2d6;
   font-family: var(--mono);
   font-size: 0.6875rem;
   line-height: 1.6;
@@ -86,20 +86,20 @@
 }
 
 .mx-json-key {
-  color: var(--server);
+  color: #7fe3d3;
 }
 
 .mx-json-string {
-  color: var(--text);
+  color: #ebe8fb;
 }
 
 .mx-refusal {
   display: grid;
   gap: 0.35rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--meet) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--invalid) 45%, transparent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--meet) 8%, transparent);
+  background: color-mix(in srgb, var(--invalid) 8%, transparent);
   font-size: 0.75rem;
 }
 
@@ -113,6 +113,6 @@
   padding: 0.05rem 0.4rem;
   border-radius: 4px;
   background: rgb(255 255 255 / 8%);
-  color: var(--meet);
+  color: var(--invalid);
   font-family: var(--mono);
 }

@@ -105,12 +105,12 @@
   --sl-font-mono: 'IBM Plex Mono', 'IBM Plex Mono fallback';
 
   /*
-   * The site's violet, darkened until it can be read on white: #8b7bff is 3.3:1 there. A link is
+   * The light room's violet, which can be read on white: the mark's, #8b7bff, is 3.3:1 there. A link is
    * `accent`, and so is the ground of the current page in the sidebar, under white. On `:root` and
    * not on the light theme alone, because paper is white whichever theme it is printed from.
    */
   --sl-color-accent-low: #e4dfff;
-  --sl-color-accent: #5843d6;
+  --sl-color-accent: #5a43d6;
   --sl-color-accent-high: #33278a;
 
   /*
@@ -123,7 +123,7 @@
 }
 
 /*
- * The site's violet itself, with a dark and a light of the same hue. A link is `accent-high` in this
+ * The mark's violet, with a dark and a light of the same hue. A link is `accent-high` in this
  * theme, and so is the ground of the current page, under `accent-low`.
  */
 @media screen {
