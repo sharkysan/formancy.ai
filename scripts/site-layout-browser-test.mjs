@@ -3,8 +3,8 @@
  * page and a visitor who asked for less motion each get, measured in Chromium. jsdom performs
  * no layout and runs no animation, so none of the three is a fact it can represent.
  *
- * - **The plan holds the page still** (0316). Each press on it says another sentence, one line long or two, and what stands under it is
- *   where somebody presses next. At three widths, the buttons under the plan stand where they stood, whoever is sent through.
+ * - **The plan holds the page still** (0316). Each press on it says another sentence, one line long or up to three, and what stands under it is
+ *   where somebody presses next. At four widths, the part under the plan stands where it stood, whoever is sent through.
  * - **Focus is never drawn under the sticky bar** (WCAG 2.4.11). Tabbing backwards up a
  *   page scrolls each control into view at the very top of the viewport, which is where the
  *   bar is: measured on 2026-12-22, 25 stops tabbing up `/templates/` and 3 up the landing page
@@ -18,8 +18,8 @@
  *   list leaves out: the Angular page's starter.
  */
 
-/** The start page's plan, across on a laptop and upright on a phone, with the sentence on one line and on two. */
-const PLAN = [390, 768, 1280]
+/** The start page's plan, across on a laptop and upright on a phone, with the sentence on one line, on two and on three. */
+const PLAN = [320, 390, 768, 1280]
 
 /** The most stops tabbing backwards up a page may take before it counts as not having reached the bar. */
 const LONGEST = 400

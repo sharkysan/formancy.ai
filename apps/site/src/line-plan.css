@@ -398,6 +398,13 @@
   }
 }
 
+/* On the narrowest phones the longest sentence takes a third line. */
+@container (max-width: 20rem) {
+  .band .plan-said {
+    min-block-size: 4.5em;
+  }
+}
+
 /* Letters twice as large leave a phone no room for the names beside the lines: each stands over its stop, and the lines pass behind it. Asked of
    the plan and not of the window, since a window is measured in letters of the usual size, whatever size the page is read in. */
 @container (max-width: 17rem) {

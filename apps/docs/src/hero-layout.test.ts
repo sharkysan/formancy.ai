@@ -64,10 +64,10 @@ describe('the start page holds still while the plan changes', () => {
     expect(rulesFor('.plan-cell').length).toBeGreaterThan(1)
   })
 
-  test('the sentence under the plan has the room of its longest, wide and on a phone', () => {
-    // Without it the buttons under it go down a line at one press and up again at the next.
+  test('the sentence over the plan has the room of its longest, wide, on a phone and on a narrow one', () => {
+    // Without it the plan and all that is under it go down a line at one press and up again at the next.
     const rooms = rulesFor('.band .plan-said').filter(({ body }) => /min-block-size/.test(body))
-    expect(rooms).toHaveLength(2)
+    expect(rooms).toHaveLength(3)
   })
 })
 
