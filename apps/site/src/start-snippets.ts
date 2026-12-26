@@ -14,8 +14,8 @@ export interface StartSnippet {
   readonly guide: string
 }
 
-/** The same in all three: the engine is made outside the component, once for each form on the page. */
-const ENGINE = `const engine = createFormEngine({
+/** What the engine is made of, the same in all three. */
+const MADE = `createFormEngine({
   schema: ticket as FormSchema,
   // What a rule may ask of your page: the time, the day and chance.
   capabilities: {
@@ -23,9 +23,10 @@ const ENGINE = `const engine = createFormEngine({
     today: () => new Date().toISOString().slice(0, 10),
     random: Math.random,
   },
-})
+})`
 
-const send = (outcome: SubmitOutcome) => {
+/** What becomes of the answers, the same in all three. */
+const SEND = `const send = (outcome: SubmitOutcome) => {
   if (!outcome.ok) return
   void fetch('/tickets', {
     method: 'POST',
@@ -40,22 +41,30 @@ export const START: readonly [StartSnippet, ...StartSnippet[]] = [
     from: 'React 19',
     install: 'npm install @formancy/react @formancy/core @formancy/spec @formancy/themes',
     file: 'ticket.tsx',
-    code: `import { createFormEngine } from '@formancy/core'
+    code: `import { useState } from 'react'
+import { createFormEngine } from '@formancy/core'
 import { FormancyForm, FormancyProvider } from '@formancy/react'
 import type { SubmitOutcome } from '@formancy/react'
 import type { FormSchema } from '@formancy/spec'
 import '@formancy/themes/blueprint.css'
 import ticket from './ticket.json'
 
-${ENGINE}
+// An engine for each form on the page, made with it.
+const newEngine = () =>
+  ${MADE.replaceAll('\n', '\n  ')}
 
-export const Ticket = () => (
-  <div data-formancy-theme="blueprint">
-    <FormancyProvider engine={engine}>
-      <FormancyForm onSubmit={send} />
-    </FormancyProvider>
-  </div>
-)`,
+${SEND}
+
+export function Ticket() {
+  const [engine] = useState(newEngine)
+  return (
+    <div data-formancy-theme="blueprint">
+      <FormancyProvider engine={engine}>
+        <FormancyForm onSubmit={send} />
+      </FormancyProvider>
+    </div>
+  )
+}`,
     guide: '/docs/start/react/',
   },
   {
@@ -71,7 +80,10 @@ import { createFormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
 import ticket from './ticket.json'
 
-${ENGINE}
+// One engine: this component is on the page once.
+const engine = ${MADE}
+
+${SEND}
 
 @Component({
   selector: 'app-ticket',
@@ -98,7 +110,9 @@ import type { SubmitOutcome } from '@formancy/vue'
 import '@formancy/themes/blueprint.css'
 import ticket from './ticket.json'
 
-${ENGINE}
+const engine = ${MADE}
+
+${SEND}
 </script>
 
 <template>

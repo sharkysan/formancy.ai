@@ -3,7 +3,7 @@ import { DataExample } from './module-examples/data.js'
 import { HealthExample } from './module-examples/health.js'
 import { ReportExample } from './module-examples/report.js'
 import { CARDS } from './module-cards.js'
-import { TERMS } from './products/product.js'
+import { READ_ON, TERMS, longDate } from './products/product.js'
 import './modules.css'
 
 /**
@@ -31,8 +31,7 @@ import './modules.css'
  * first, where the sketch drawn on top had them read sketch, caption, then name (0280).
  *
  * What each card says is in `module-cards.ts`, read from the module's repository on
- * `READ_ON`; nothing here checks it again. The page does not say that day: beside each product
- * page's own, which is newer, it read as if the modules had stood still.
+ * `READ_ON`; nothing here checks it again, so it is dated on the page.
  */
 
 /** Each card's sketch, by its module's id, so a card cannot show another module's. */
@@ -82,6 +81,10 @@ export function Modules(): ReactElement {
           ))}
         </ul>
       </div>
+
+      <p className="modules-foot">
+        What the cards say was read in the modules’ repositories on <time dateTime={READ_ON}>{longDate(READ_ON)}</time> or later.
+      </p>
     </>
   )
 }

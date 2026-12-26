@@ -12,7 +12,7 @@ import { PAYLOAD, ReportExample } from './module-examples/report.js'
 import { STATIC_PAGES, renderPage } from './render.js'
 import { PRODUCTS } from './products/all.js'
 import type { Product } from './products/product.js'
-import { longDate } from './products/product.js'
+import { READ_ON, longDate } from './products/product.js'
 
 /**
  * The paid modules' product pages (0242): `/products/data/`, `/products/report/` and
@@ -451,6 +451,18 @@ describe('the landing page’s head', () => {
     }
     expect(descriptions.description.length).toBeLessThanOrEqual(160)
     expect(descriptions['twitter:description'].length).toBeLessThanOrEqual(200)
+  })
+})
+
+describe('the landing page’s cards', () => {
+  test('are as of the oldest of the three readings their modules’ pages are dated by', () => {
+    // The page said 25 November for a month after two of the pages had been read again, and read as if the modules had stood still. A newer day than
+    // a page's own would claim a reading nobody made.
+    expect(READ_ON).toBe(
+      Object.values(PRODUCTS)
+        .map(({ readOn }) => readOn)
+        .sort()[0],
+    )
   })
 })
 

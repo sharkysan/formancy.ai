@@ -44,14 +44,15 @@ export function Code({ said, children }: { said: string; children: string }): Re
           type="button"
           aria-label={`Copy: ${said}`}
           onClick={() => {
-            // Refused where the page may not write to the clipboard: then the code is chosen, for the keyboard to copy.
-            void navigator.clipboard.writeText(children).then(
-              () => say('Copied'),
-              () => {
-                if (code.current !== null) window.getSelection()?.selectAllChildren(code.current)
-                say('Selected')
-              },
-            )
+            // Refused where the page may not write to the clipboard, and not there at all where it was not sent over HTTPS: then the code is
+            // chosen, for the keyboard to copy.
+            const choose = (): void => {
+              if (code.current !== null) window.getSelection()?.selectAllChildren(code.current)
+              say('Selected')
+            }
+            const clipboard = navigator.clipboard as Clipboard | undefined
+            if (clipboard === undefined) choose()
+            else void clipboard.writeText(children).then(() => say('Copied'), choose)
           }}
         >
           <span role="status">{did}</span>

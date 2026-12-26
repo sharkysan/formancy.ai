@@ -39,7 +39,7 @@ export async function checkSiteLayout(browser, origin, check) {
       const stood = []
       for (let at = 0; at < (await trips.count()); at += 1) {
         await trips.nth(at).click()
-        stood.push(await page.evaluate(() => Math.round((document.querySelector('.onwards')?.getBoundingClientRect().top ?? NaN) + window.scrollY)))
+        stood.push(await page.evaluate(() => Math.round((document.querySelector('#build')?.getBoundingClientRect().top ?? NaN) + window.scrollY)))
       }
       check(
         `at ${String(width)} pixels what stands under the plan stays where it is, whoever is sent through`,

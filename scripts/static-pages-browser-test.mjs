@@ -135,7 +135,9 @@ export async function checkStaticPages(browser, origin, check, site) {
         // changed is struck out on the browser's line, and the server's line stores its own.
         await page.getByRole('button', { name: 'Change the total' }).click()
         const totals = await page.evaluate(() =>
-          [...document.querySelectorAll('.plan-cell b')].map((total) => `${total.textContent}${total.hasAttribute('data-lies') ? ' struck out' : ''}`),
+          [...document.querySelectorAll('.plan-cell b')].map(
+            (total) => `${total.textContent}${getComputedStyle(total).textDecorationLine.includes('line-through') ? ' struck out' : ''}`,
+          ),
         )
         check('and a press on its plan sends somebody through', totals.join(', ') === '1 struck out, 790, 790' ? null : `the plan says ${totals.join(', ')}`)
       }

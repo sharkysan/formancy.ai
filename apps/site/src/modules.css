@@ -186,3 +186,9 @@
   font-size: 0.6875rem;
   line-height: 1.5;
 }
+
+.modules-foot {
+  margin-block-start: var(--space-5);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}

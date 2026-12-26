@@ -52,7 +52,9 @@ describe('the plan', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Conference only' }))
     expect(row('Conference only', 'Your server')).toEqual(['asked', 'asked', 'asked', 'not asked', '490', '490'])
     await userEvent.click(screen.getByRole('button', { name: 'Mistype the email' }))
-    expect(row('Mistype the email', 'Your server')).toEqual(['asked', 'refused', 'not reached', 'not reached', 'not reached', 'nothing'])
+    for (const end of ['Browser', 'Your server']) {
+      expect(row('Mistype the email', end)).toEqual(['asked', 'refused', 'not reached', 'not reached', 'not reached', 'nothing'])
+    }
     await userEvent.click(screen.getByRole('button', { name: 'Change the total' }))
     expect(row('Change the total', 'Browser')).toEqual(['asked', 'asked', 'asked', 'asked', '1', 'by the server'])
     expect(row('Change the total', 'Your server')).toEqual(['asked', 'asked', 'asked', 'asked', '790', '790'])
@@ -68,6 +70,16 @@ describe('the code', () => {
       expect(boxes).toEqual([install, code, JSON.stringify(TICKET, null, 2)])
       expect(screen.getByRole('link', { name: `Quickstart for ${framework}` }).getAttribute('href')).toBe(guide)
     }
+  })
+
+  test('is chosen for the keyboard where the browser has no clipboard to write to', () => {
+    // A page that was not sent over HTTPS, as a preview opened from another device: the call itself threw, and the press did nothing.
+    vi.stubGlobal('navigator', {})
+    render(<App />)
+    const copy = screen.getByRole('button', { name: 'Copy: Install for React' })
+    fireEvent.click(copy)
+    expect(copy.textContent).toBe('Selected')
+    expect(window.getSelection()?.toString()).toBe(START[0].install)
   })
 
   test('is copied as it stands, and says so only once it is', async () => {

@@ -101,7 +101,7 @@ function PlanInWords({ trip }: { trip: Trip }): ReactElement {
               {stops.map(({ key, state, value }) => (
                 <td key={key}>{state === 'called' && value !== undefined ? value : STATES[state]}</td>
               ))}
-              <td>{end === 'browser' ? 'by the server' : arrives ? (stops.at(-1)?.value ?? 'yes') : 'nothing'}</td>
+              <td>{!arrives ? 'nothing' : end === 'browser' ? 'by the server' : (stops.at(-1)?.value ?? 'yes')}</td>
             </tr>
           ))}
         </tbody>
