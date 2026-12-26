@@ -123,7 +123,7 @@ export function lineOf(trip: Trip, end: Line['end']): Line {
     ended ||= wrong
     // What a person made of the page is the one thing the browser's engine does not say: it works the total out as well.
     const shown = key !== 'total' ? undefined : String(end === 'browser' ? (trip.claims ?? value) : value)
-    return { key, label: String(label), state, value: shown }
+    return { key, label: typeof label === 'string' ? label : key, state, value: shown }
   })
   return { end, stops, arrives: valid }
 }
