@@ -5,29 +5,11 @@ description: Render a working formancy form in Vue with createFormEngine, Forman
 
 ## Install
 
-:::caution[Not on npm yet]
-`@formancy/vue` comes with the next release. Until then, look at it in the
-[playground, drawn with Vue](https://formancy.ai/playground/?with=vue), or run it from the repository.
-:::
-
-From the repository, with the Node 26 that `.github/node-version` names or a later 26:
-
-```bash
-git clone https://github.com/sharkysan/formancy.ai.git
-cd formancy.ai
-npm install --global --allow-scripts=pnpm pnpm
-pnpm install
-pnpm build
-pnpm --filter @formancy/playground dev
-```
-
-Then open the address it prints, with `?with=vue` after it. From the next release on:
-
 ```bash
 npm install @formancy/vue @formancy/core @formancy/spec @formancy/themes
 ```
 
-Vue 3.5.2 or later is a peer dependency. The packages are ESM-only, so Node 22.19 or
+`@formancy/vue` is on npm from `0.18.0` on. Vue 3.5.2 or later is a peer dependency. The packages are ESM-only, so Node 22.19 or
 newer and any bundler from the last few years.
 
 :::note[Beta]

@@ -10,65 +10,32 @@ later.
 
 ## Unreleased
 
-- **Changed: a solved challenge is good for the form it was asked for, and is signed with its expiry.** `mintChallenge` takes `form`, and
-  `verifySolution` takes it last. What a browser gets and sends is unchanged
-  ([0310](./docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
-- **Changed: a form nested more than 100 levels deep is refused with a reason**, `document.tooDeep`, counting each list and each object: 49
-  groups inside one another. `validateSchema` threw a `RangeError` at some depth, and which one was up to the machine
-  ([0311](./docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
-- **Changed: which addresses a webhook may be sent to is decided from the address and not from how it is written**, and an IPv6 address
-  outside the public range is refused. Those from `192.0.1.0` to `192.0.255.255` are taken now, but for the examples' range. A receiver on a private address needs `FORMANCY_WEBHOOK_ALLOW_PRIVATE`, as before.
-- **Changed: a login does the same work whether or not somebody has the email.**
-- **Fixed: a form's title is written into the types of `formancy types` as text**, whatever is in it.
-- **Fixed: `/\example.org/cat.png` is not taken for a picture on your own site**, since a browser reads the backslash as a slash.
-- **Changed: a list holds at most 1000 rows, also where its author sets no `maxItems`.** That is the most `maxItems` can say. The engine
-  offers no row past it, and the server refuses a longer list before it works out a rule, so what a list costs has a bound. A form that
-  took more in one list takes them no longer ([0313](./docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
-- **Changed: `matches()` in a rule takes a pattern written in the rule**, and publishing analyses it as it does a field's `pattern`. One
-  worked out from an answer no longer compiles; to look for one answer in another there is `contains()`
-  ([0312](./docs/decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
-- **Changed: the rules of a form share a budget of a million steps for each pass**, beside the 20,000 of each expression. A form filled in by
-  hand comes nowhere near. A rule that looks through its own list for each row does at some three hundred rows
-  ([0314](./docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
-- **Changed: `duration()` takes a text of 32 characters at most, and a time zone is written in the rule**, `at.getHours("Europe/Zurich")`.
-  One worked out from an answer no longer compiles.
-- **Changed: what takes longer than a step costs more than one**: a long text looked for in another, a pattern, a long amount.
-- **Changed: a pattern the analysis cannot read is refused at publish**, `(?i:…)` for one, in a field as in a rule, with the complexity `unread`.
-- **Fixed: a long list no longer makes a form slow out of proportion.** A rule is handed the answers it reads and not all there are, and
-  which fields a changed answer reaches is looked up.
-- **Changed: what a rule had too much to look at for is refused, with the new code `too_much`.** That is a `required`, `computed`,
-  `visible`, `validate` or `skip` rule that spends its budget, or that reads a text of more than 16,384 characters. Such a rule was taken for one
-  that says no. Your own
-  sentences for error codes want one more.
-- **Fixed: an answer too long for a rule stops the rules that read it**, and no others. One text of more than 16,384 characters stopped
-  every rule of the form.
-- **Added: `patterns` on a compiled `Program`, `capturePass` in `@formancy/expressions`, `rulePatterns` in `@formancy/core/authoring` and
-  `MOST_ROWS` in `@formancy/spec`.**
-- **Changed: a response is stored as the answers to its form**, and what no field asks for is left out and named in the reply, as `leftOut`. If your page adds something of its
-  own to a response, give it a field ([0315](./docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
-- **Changed: a file is stored in a response as it was uploaded**, by its name, its size and its kind, and the field it is named in decides
-  whether it takes it.
-- **Changed: a draft is begun by whoever may send the form.** Anybody else is answered `403 forbidden`. Saving one takes its key, as before.
-- **Changed: an agent is handed a form's responses twenty at a time, and told whose words they are.** The MCP tool `list_submissions` takes `limit`
-  and `after`. It handed over all of them.
-- **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
-  of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
-  publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in
-  ([0306](./docs/decisions/0306-publishing-says-first-what-it-comes-to.md)).
-- **Fixed: in the admin there is a way on where somebody else has published the same form meanwhile.** It said to compare the two and
-  refused each further publish. It shows what they changed and what yours would change against theirs, and you publish yours over it,
-  go on with theirs, or neither. What you had is set aside then, and can be had back.
-- **Added: `POST /forms/preview`**, which says what a publish would come to and publishes nothing: the version it would be, the changes,
-  the warnings, and how the newest responses would fare. It takes what `POST /forms` takes and refuses what it refuses.
-- **Fixed: `POST /forms` without a body is answered with 400**, as one without a path or a document is. It was a 500.
-- **Added: `data-formancy-action="main"` for a button you draw under a field.** It wears what the button that sends wears, in the four
-  themes, and the others beside it stay quiet. Two of them looked the same, whatever they did
-  ([0307](./docs/decisions/0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md)).
-- **Fixed: buttons you draw under a field stand eight pixels apart in the four themes**, and from a sentence before them that is an
-  element of its own. They stood three apart, and touched where they wrapped. And paragraphs there keep to each other.
-- **Fixed: "Change", beside an answer that is checked before it is sent, is a button of the theme's.** It was the browser's own, grey and
-  21 pixels high, in all four.
-- **Fixed: what a `check` finds wrong keeps a form from being sent, and the server asks it.** A rule of the kind `check` names a
+## 0.18.0 — 2026-12-26
+
+**A minor release; the spec version stays 7.** There is a renderer for Vue. The admin has three places instead of seven tabs, starts a form from a
+template, keeps what is not published, and says what a publish would change before it does. What a `check` finds wrong keeps a form from being sent.
+And the server is harder to keep busy, stores nothing beside the answers, and its packages are published by a job that neither installs nor runs a dependency.
+`0.18.0` reads and writes spec version 7 as `0.17.0` does, and refuses some documents `0.17.0` took: one with a rule that works out the pattern of a
+`matches()` or a time zone, a pattern the analysis cannot read, more than 100 levels of nesting, or a picture whose address begins with `/\`.
+Nothing stored converts, no table changes, and a `Storage` of your own needs nothing. It is a minor release because some things a host or a form may rely on have changed, each marked **Breaking**
+below. A host on `^0.17.0` keeps `0.17.0` until it moves to `^0.18.0`.
+
+- **Whoever runs the server for a public form: take this release.** Through `0.17.0` one response could keep it busy for minutes, and more was
+  stored than the form asks for; `docs/regulatory/SOUP-DECLARATION.md` has each defect, and since when it is there. Set `FORMANCY_VERSION=v0.18.0`
+  and replace the container. From `0.16.2` or earlier, read `MIGRATIONS.md` and the entries below from your release on first, and take this release's compose
+  file along.
+- **Read [`MIGRATIONS.md`](MIGRATIONS.md) if a form of yours** has a list of more than 1000 rows, a rule that calls `matches()`, `duration()` or a time
+  zone with an answer, or a rule that looks through a list for each of its rows; **if a page of yours** adds something of its own to a response,
+  begins drafts of a form that takes responses from people who are signed in, or calls `@formancy/challenge`; **or if you use a `check`**.
+- **Before the upgrade, look for a rule that hands `matches()` or a time zone anything but a text in quotes**, write it out and publish the form.
+  Once upgraded, every response to such a form is answered `500` until it is published without it; `MIGRATIONS.md` has a query that finds the forms.
+- **Publish your other forms again after the upgrade.** The patterns in their rules are looked at then.
+- **A catalogue of words of your own** gains `error.too_much` for the form and `document.tooDeep` for the builder, and the description of *Maximum rows* has one more
+  sentence, so its key is another. Until you translate them they read English; a catalogue typed as `SchemaErrorSentences` does not compile without the second.
+
+### What changed, and what a host may have to do
+
+- **Breaking, if you use a `check`: what it finds wrong keeps a form from being sent, and the server asks it.** A rule of the kind `check` names a
   validator of yours, "is this customer known". What it answered was shown beside the field and decided nothing: the form was
   sent all the same, `submit()` said `ok`, and **the server took no notice of it**, so it stored what your check refuses, or what
   nobody could check. A check of a list, of a list's column or of a group was not asked at all. In every release since `0.3.0`. **Look at what you have stored
@@ -82,19 +49,51 @@ later.
 - **Added: `checks` for `createApp`**, by which a server you compose is given them; it had no way to be. Each is waited for five
   seconds, and one that fails or is missing is named in the log. The server judges a response by the form first and asks about none
   the form refuses by itself, and it asks about `checksPerResponse` answers of one response at the most, 500 unless you say
-  otherwise: a body of 250 kB can hold 25,000 rows, and anybody may send one. And a publish says which checks the server does not
+  otherwise: a response can hold many thousand answers, and anybody may send one. And a publish says which checks the server does not
   have, since every response with an answer there is refused now.
-- **Fixed: the error summary takes the focus when the form is refused, and not when its list changes.** It took it whenever its list
-  became one that is not empty. On the second page of a form that was each field left with a mistake in it, so the focus went out of
-  the next field while somebody typed there, and with a `check` it was each answer that came back. And it did not take it when a
-  submit was refused a second time. A host that draws a summary of its own has `engine.refusals()` for it, which counts them.
-  Keep the summary in the page: one that is put there only while there are errors takes the focus as it comes, as it did.
-- **Fixed: a form without an error summary takes the focus to its first wrong field, also beside a form that has one.** In React and
-  in Angular a refused submit looked for a summary in the whole page and left the focus to it, though it was another form's. With two
-  forms in a page the focus stayed at the button, and nothing seemed to have happened.
-- **Removed from `@formancy/core`, since nothing called them and every form loaded them:** `arrayInsert`, `arrayRemove` and
+- **Breaking, if your page adds something of its own to a response: it is stored as the answers to its form**, and what no field asks for is left out, and the reply names the first twenty of it, as `leftOut`. Give what you add
+  a field ([0315](./docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Changed: a file is stored in a response as it was uploaded**, by its name, its size and its kind, and the field it is named in decides
+  whether it takes it. A response that names more than 1000 files is refused.
+- **Breaking, if your page begins drafts of a form that takes responses only from some: a draft is begun by whoever may send the form.** Anybody else is answered `403 forbidden`. Saving one takes its key, as before.
+- **Breaking, if a program of yours calls the MCP tool `list_submissions`: an agent is handed a form's responses twenty at a time, and told whose words they are.** The tool takes `limit`
+  and `after`. It handed over all of them.
+- **Breaking, if you word the error codes yourself, or a rule reads very long texts: what a rule had too much to look at for is refused, with the
+  new code `too_much`.** That is a `required`, `computed`,
+  `visible`, `validate` or `skip` rule that spends its budget, or that reads a text of more than 16,384 characters. Such a rule was taken for one
+  that says no. Your own
+  sentences for error codes want one more.
+- **Breaking, if a rule looks through its list for each of several hundred rows: the rules of a form share a budget of a million steps for each pass**, beside the 20,000 of each expression. A form filled in by
+  hand comes nowhere near. A rule that looks through its own list for each row does at some three hundred rows
+  ([0314](./docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if a list of yours takes more than 1000 rows: a list holds 1000 at most, also where its author sets no `maxItems`.** That is the most `maxItems` can say. The engine
+  offers no row past it, and the server refuses a longer list before it works out a rule, so what a list costs has a bound. A form that
+  took more in one list takes them no longer ([0313](./docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if a rule works its pattern out: `matches()` takes a pattern written in the rule**, and publishing analyses it as it does a field's `pattern`. One
+  worked out from an answer no longer compiles; to look for one answer in another there is `contains()`
+  ([0312](./docs/decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if a rule takes a time zone from an answer: it is written in the rule**, `at.getHours("Europe/Zurich")`.
+  And `duration()` takes a text of 32
+  characters at most, room for a number of each unit.
+- **Breaking, if a pattern of yours is one the analysis cannot read: it is refused at publish**, `(?i:…)` for one, in a field as in a rule, with the complexity `unread`.
+- **Breaking, if you call `@formancy/challenge` yourself, or the same functions from `@formancy/server-core`: a solved challenge is good for the form it was asked for, and is signed with its expiry.** `mintChallenge` takes `form`, and
+  `verifySolution` takes it last. What a browser gets and sends is unchanged
+  ([0310](./docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if a form of yours is nested more than 100 levels deep: it is refused with a reason**, `document.tooDeep`, counting each list and each object: 49
+  groups inside one another. `validateSchema` threw a `RangeError` at some depth, and which one was up to the machine
+  ([0311](./docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
+- **Breaking, if a picture's address begins with `/\`: the form is refused at publish**, and the renderers draw the option without the picture. A browser reads
+  the backslash as a slash, so it was an address on another site and was taken for one on yours ([`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if you compose a server of your own from `@formancy/server-core`:** `createSubmission` can answer `too_many_checks`, and `filesToClaim` can refuse with
+  `errors`, by field, where it only had `unknown`.
+- **Breaking, if you have written a `FormEngine` by hand, for a test say: it needs `refusals()`**, how often the form was refused
+  ([`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if you import one of these from `@formancy/core`, which has them no longer, since nothing called them and every form loaded them:** `arrayInsert`, `arrayRemove` and
   `arrayMove`, `dirtyClosure` of what `buildGraph` returns, and `reset` of `createInteractionState`. A row is added, removed and
   moved by the engine. The room is what the checks needed under the 20 kB the package allows itself.
+
+### A renderer for Vue
+
 - **Added: `@formancy/vue`, the renderer for Vue 3.5.2 and later.** `FormancyProvider` and `FormancyForm` as single-file
   components, `useField` and its like as composables, your own content in the slots `field-addition` and `field-beside`, and
   what a form needs of you under injection keys. Every field type and widget, held to the same cases as React's and Angular's,
@@ -103,49 +102,38 @@ later.
   taken over in the browser as it is. Not tried: Nuxt
   ([0305](./docs/decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md)).
   The playground draws its form with it, if you press Vue, and the MCP server's `embed_a_form` explains it.
-- **Changed: the playground draws one form, and a switch over it says with what: React, Angular or Vue.** It drew two, side by side
-  where there was room, and on a laptop the second was four thousand pixels under the first. There is one engine now, so what you have
-  typed stays from one renderer to the next, with what is wrong with it, and you stay at the question you were at, on a phone too. An address with
-  `?with=vue` opens on Vue's. Submit shows what a server would be handed
-  ([0308](./docs/decisions/0308-the-playground-draws-one-form-and-a-switch-says-with-what.md)).
-- **Fixed: the headings of the playground's panes stay where they are as you go from field to field.** The browser moved them half out
-  of sight, as it scrolled a field into view.
-- **Fixed: in Angular a chip of the tag picker has no space before its cross.** Seen where no theme dresses it.
-- **Fixed: in Angular a small negative number is stored as it was typed.** Typed a key at a time into a number field with no
-  `grouping` and no `decimals`, `-0.5` was stored as `0.5`, with nothing said: the box was written with the answer so far
-  before the next key, and minus nought is written "0". `1e5` became 5 in the same way. In every release so far, in the
-  default controls and, for the sign, in Material's. React is not affected. A number pasted in was stored as it is.
-- **Fixed: in Angular a date or a time keeps the rest when one part of it is taken out.** The whole box was emptied.
-- **Fixed: in Angular a control says that its answer is being checked.** A `check` rule that is out was said by no control,
-  in the default ones nor in Material's, so one looked finished to a screen reader that was not. Material's checkbox
-  still says nothing: it hands no such thing on to the box inside it. In React the tag picker did not say it. A group of
-  radios or ticks says nothing of it on purpose, since a busy one may not be read out; React's rating said it, and no
-  longer does.
-- **Fixed: a rule that locks or opens a formatted text field does so in the host's editor as well.** The editor was told about its
-  field when it was made and never again. A field that was locked when the form was drawn stayed locked in it, and could not be
-  answered; one locked later went on taking what was typed. In both renderers, with `@formancy/tiptap`, in every release since
-  `0.2.0`. The plain box is not affected.
-- **Fixed: a host's editor says that its answer was refused, and names the words that say why.** They stood beside it only. It
-  says that its answer is being checked, too. And in Angular, leaving the editor counts as having been in the field, as with any other
-  control: what a `check` found wrong with its answer waited until the form was sent or its page left with Next.
-- **Added: `update` on the editor a host supplies** (`RichTextEditorHandle`), optional, which is how it hears of all this
-  ([0304](./docs/decisions/0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)). An editor of your own
-  without it goes on as it did, with what is described above. **If you wrap `createRichTextEditor` and add attributes or lock it
-  yourself, do the same in `update`**, or the first change takes yours away.
-- **Fixed: in React an editor that takes the place of another opens with the answer as it is.** Where the host handed the provider
-  another factory, as one written in a component's body is with every render, the new editor opened with what the form had come
-  with, and the next key in it wrote that over the answer.
-- **Fixed: a field stops saying that it is being checked once its check is over.** Where a second answer was checked while the
-  first was still out, or two fields were checked at once, `checking` could stay `true` until the answer changed again, and the
-  control said `aria-busy` with it. `settle()` was not affected. In every release since `0.3.0`, in both renderers and in the
-  snapshot a host reads.
-- **Fixed: in Angular a file field's picker says that it is required, and that it was refused.** Both stood beside it only.
-- **Fixed: in Angular formatted text is shown with the spaces somebody wrote, and no others.** Each run of it stood between
-  two: `1**0** mg` was read as "1 0 mg", and a word that is bold in the middle was three. In every release since `0.2.0`, in
-  the preview under the box and wherever a host shows an answer with `FormancyRichText`. What is stored is not affected, nor
-  is React.
-- **Added: `FormancyBoxValue` in `@formancy/angular`**, `[formancyBoxValue]` in place of `[value]`, for a number, date or time
-  box of a host's own; and `boxSays` in `@formancy/spec`, which decides when such a box is written.
+
+### The admin
+
+- **Changed: the admin shows a form in three places, Form, Responses and History**, where it had seven tabs. Form has the
+  ways to look at it: Build, Languages, which was "translations", Try it, which was "fill in", and JSON, which was
+  "editor". Webhooks, which are the server's and not a form's, are in the list on the left and need no form open. The bar
+  says the form's title and the version it was opened at, where it said the path and part of a hash, which History has.
+  What was called a submission there is a response
+  ([0296](docs/decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md)).
+- **Added: a new form in the admin starts from a template.** "New form" asks what it is called, makes its address from that,
+  and offers an empty form or one of the templates, which were on the website alone: a leave request, an expense claim, a
+  registration, in English, German or French. What a template says to adapt stands over the form until it is published.
+  It took a path typed into a box, and gave one question. And a form that is begun is in the list, marked as new, where
+  it was in none until it was published, and can be given another address or thrown away
+  ([0298](docs/decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)).
+- **Added: the admin says that a form has changes that are not published**, in the bar and in the list, and asks before you sign
+  out or, in the browser's words, before the page is closed. "Version 1" stood over a form that was no longer version 1, and a
+  reload threw the change away.
+- **Fixed: the admin keeps what somebody has written in a form and not published** when they open another one and come
+  back. It came back as it was published.
+- **Fixed: the admin keeps it through a session that runs out, too**, which one does after a quarter of an hour. Whichever
+  call finds out asks for the sign-in, which says that the work is still there, and the same account goes on where it
+  was. It is gone once they sign out or somebody else signs in, and so is a response begun under "Try it", which the
+  next person at the browser was shown
+  ([0297](docs/decisions/0297-what-was-begun-in-the-admin-outlives-the-session.md)).
+- **Added: "Try it" shows a form before it is published**, and sends nothing of it. It said "could not be loaded (404)". A
+  response that is sent takes the place of the form, with the way to it, where "Submitted." stood out of sight.
+- **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
+  of its question, and how many of the newest responses the new version would no longer accept, and why: it tries 200 at the most, and as many as it gets
+  through in a second, and says how many that were. A second press
+  publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in
+  ([0306](./docs/decisions/0306-publishing-says-first-what-it-comes-to.md)).
 - **Changed: the admin says what a publish came to right under its bar**, in every view, with "Try it" and "See responses" beside
   it. It stood at the end of a column longer than the window, and a refusal with it, so people pressed again. Publish is one
   button in the bar, and tells you what is wrong with a form that cannot be published, where it was grey. Refusals the server
@@ -155,38 +143,47 @@ later.
   sent, where a count of every question took the first window. The counts are under "Together". On a phone an answer ran down
   letter under letter and can be read now
   ([0302](docs/decisions/0302-responses-are-read-one-by-one-first-and-counted-a-press-away.md)).
-- **Added: the admin says that a form has changes that are not published**, in the bar and in the list, and asks before you sign
-  out or, in the browser's words, before the page is closed. "Version 1" stood over a form that was no longer version 1, and a
-  reload threw the change away.
-- **Added: "Try it" shows a form before it is published**, and sends nothing of it. It said "could not be loaded (404)". A
-  response that is sent takes the place of the form, with the way to it, where "Submitted." stood out of sight.
+- **Fixed: in the admin there is a way on where somebody else has published the same form meanwhile.** It said to compare the two and
+  refused each further publish. It shows what they changed and what yours would change against theirs, and you publish yours over it,
+  go on with theirs, or neither. What you had is set aside then, and can be had back.
+- **Fixed: a form the admin could not load no longer opens as a new one.** After a fault of the server's, a lost connection
+  or a proxy's own "not found", the template stood there, "never published". Publishing it put it in the place of the
+  real form, with no word that there was one; the version before is still under History. The admin says what went
+  wrong now and offers to try again.
+- **Fixed: a form begun in the admin no longer replaces one that somebody else has published at its address meanwhile.**
+  It became the next version of theirs, and neither was told. The version before is still under History.
 - **Fixed: the admin no longer says "No responses yet." of a form whose responses it could not load**, or is still loading, nor
   "Nothing published yet" of versions. It says that, and offers to try again.
+- **Fixed: the admin no longer says of every form, for a moment, that it cannot be opened**, while Build or Languages opens
+  it.
 - **Fixed: "Try it" and JSON draw a form in its author's arrangement**, as Build does. They left out its sections and their
   headings.
 - **Fixed: Enter pressed twice on "Discard this form" keeps the form.** Whoever works with the keyboard also stays where
   they were after "Keep it", "Leave it" and "Try again", which put them at the start of the page.
-- **Added: a new form in the admin starts from a template.** "New form" asks what it is called, makes its address from that,
-  and offers an empty form or one of the templates, which were on the website alone: a leave request, an expense claim, a
-  registration, in English, German or French. What a template says to adapt stands over the form until it is published.
-  It took a path typed into a box, and gave one question. And a form that is begun is in the list, marked as new, where
-  it was in none until it was published, and can be given another address or thrown away
-  ([0298](docs/decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)).
+
+### The server and the packages
+
+- **Fixed: a long list no longer makes a form slow out of proportion.** A rule is handed the answers it reads and not all there are, and
+  which fields a changed answer reaches is looked up.
+- **Fixed: an answer too long for a rule stops the rules that read it**, and no others. One text of more than 16,384 characters stopped
+  every rule of the form.
+- **Changed: what takes longer than a step costs more than one**: a long text looked for in another, a pattern, a long amount.
+- **Changed: which addresses a webhook may be sent to is decided from the address and not from how it is written**, and an IPv6 address
+  outside the public range is refused. Those from `192.0.1.0` to `192.0.255.255` are taken now, but for the examples' range. A receiver on a private address needs `FORMANCY_WEBHOOK_ALLOW_PRIVATE`, as before.
+- **Changed: a login does the same work whether or not somebody has the email.**
+- **Added: `POST /forms/preview`**, which says what a publish would come to and publishes nothing: the version it would be, the changes,
+  the warnings, and how the newest responses would fare. It takes what `POST /forms` takes and refuses what it refuses.
 - **Added: a publish can say that there is no form yet**, with `x-formancy-schema-hash: none`, and is refused with
   `FORM_VERSION_CHANGED` where there is another. The very document that is there is answered with its version, as it is to
   any publish. `publishForm` takes `basedOnSchemaHash: null` for it. Without the header a
   publish goes over what is there, as before.
-- **Fixed: a form begun in the admin no longer replaces one that somebody else has published at its address meanwhile.**
-  It became the next version of theirs, and neither was told. The version before is still under History.
-- **Fixed: the leave request and the patient registration say in words what is wrong with a date**, where whoever filled
-  one in read `date_order`. They are written at spec version 5 for it. The patient registration also no longer warns at
-  every publish.
-- **Fixed: the admin no longer says of every form, for a moment, that it cannot be opened**, while Build or Languages opens
-  it.
-- **Added: `TRADEMARK.md`, on whose the name is and what you may do with it without asking.** Say what you use, name a theme
-  of yours as being for formancy, pass formancy on as it is. A fork takes a name of its own. The README and the site's
-  footer say it in a sentence. Nothing changes for the code, which stays under Apache-2.0
-  ([0295](docs/decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)).
+- **Fixed: `POST /forms` without a body is answered with 400**, as one without a path or a document is. It was a 500.
+- **Added: `patterns` on a compiled `Program`, `capturePass` in `@formancy/expressions`, `rulePatterns` in `@formancy/core/authoring` and
+  `MOST_ROWS` in `@formancy/spec`.**
+- **Fixed: a form's title is written into the types of `formancy types` as text**, whatever is in it.
+
+### What a form looks like and says
+
 - **Added: Blueprint's measures are variables**: `--fm-control-size`, `--fm-control-pad` and `--fm-text-size`, beside
   `--fm-step`, which was one. A page with forms that are filled in all day sets four values, where it wrote rules of its
   own for each kind of control. The themes' README has a table and an example, and the playground's theme editor offers
@@ -196,31 +193,105 @@ later.
   On a phone or a tablet nothing gets smaller, and on a narrow sheet the labels stay above their boxes. Without the
   attribute nothing changes. The playground has it among the themes
   ([0299](docs/decisions/0299-blueprint-has-a-compact-density-that-a-host-chooses.md)).
+- **Added: `data-formancy-action="main"` for a button you draw under a field.** It wears what the button that sends wears, in the four
+  themes, and the others beside it stay quiet. Two of them looked the same, whatever they did
+  ([0307](./docs/decisions/0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md)).
+- **Fixed: buttons you draw under a field stand eight pixels apart in the four themes**, and from a sentence before them that is an
+  element of its own. They stood three apart, and touched where they wrapped. And paragraphs there keep to each other.
+- **Fixed: "Change", beside an answer that is checked before it is sent, is a button of the theme's.** It was the browser's own, grey and
+  21 pixels high, in all four.
 - **Fixed: in the four themes a single box to tick that has help keeps its label beside it.** The label stood at the end of
   the help, far from its box.
 - **Fixed: in Blueprint a file picker is as high as the box beside it**, where it was a pixel and a half higher, and the
   questions of a matrix and the choices of a tag picker have the form's text size, where they took the page's.
-- **Changed: the admin shows a form in three places, Form, Responses and History**, where it had seven tabs. Form has the
-  ways to look at it: Build, Languages, which was "translations", Try it, which was "fill in", and JSON, which was
-  "editor". Webhooks, which are the server's and not a form's, are in the list on the left and need no form open. The bar
-  says the form's title and the version it was opened at, where it said the path and part of a hash, which History has.
-  What was called a submission there is a response
-  ([0296](docs/decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md)).
+- **Fixed: the error summary takes the focus when the form is refused, and not when its list changes.** It took it whenever its list
+  became one that is not empty. On the second page of a form that was each field left with a mistake in it, so the focus went out of
+  the next field while somebody typed there, and with a `check` it was each answer that came back. And it did not take it when a
+  submit was refused a second time. A host that draws a summary of its own has `engine.refusals()` for it, which counts them.
+  Keep the summary in the page: one that is put there only while there are errors takes the focus as it comes, as it did.
+- **Fixed: a form without an error summary takes the focus to its first wrong field, also beside a form that has one.** In React and
+  in Angular a refused submit looked for a summary in the whole page and left the focus to it, though it was another form's. With two
+  forms in a page the focus stayed at the button, and nothing seemed to have happened.
+- **Fixed: a field stops saying that it is being checked once its check is over.** Where a second answer was checked while the
+  first was still out, or two fields were checked at once, `checking` could stay `true` until the answer changed again, and the
+  control said `aria-busy` with it. `settle()` was not affected. In every release since `0.3.0`, in both renderers and in the
+  snapshot a host reads.
 
-- **Fixed: the admin keeps what somebody has written in a form and not published** when they open another one and come
-  back. It came back as it was published.
-- **Fixed: the admin keeps it through a session that runs out, too**, which one does after a quarter of an hour. Whichever
-  call finds out asks for the sign-in, which says that the work is still there, and the same account goes on where it
-  was. It is gone once they sign out or somebody else signs in, and so is a response begun under "Try it", which the
-  next person at the browser was shown
-  ([0297](docs/decisions/0297-what-was-begun-in-the-admin-outlives-the-session.md)).
-- **Fixed: a form the admin could not load no longer opens as a new one.** After a fault of the server's, a lost connection
-  or a proxy's own "not found", the template stood there, "never published". Publishing it put it in the place of the
-  real form, with no word that there was one; the version before is still under History. The admin says what went
-  wrong now and offers to try again.
+### Angular
+
+- **Fixed: in Angular a small negative number is stored as it was typed.** Typed a key at a time into a number field with no
+  `grouping` and no `decimals`, `-0.5` was stored as `0.5`, with nothing said: the box was written with the answer so far
+  before the next key, and minus nought is written "0". `1e5` became 5 in the same way. In every release so far, in the
+  default controls and, for the sign, in Material's. React is not affected. A number pasted in was stored as it is.
+- **Fixed: in Angular a date or a time keeps the rest when one part of it is taken out.** The whole box was emptied.
+- **Fixed: in Angular formatted text is shown with the spaces somebody wrote, and no others.** Each run of it stood between
+  two: `1**0** mg` was read as "1 0 mg", and a word that is bold in the middle was three. In every release since `0.2.0`, in
+  the preview under the box and wherever a host shows an answer with `FormancyRichText`. What is stored is not affected, nor
+  is React.
+- **Fixed: in Angular a control says that its answer is being checked.** A `check` rule that is out was said by no control,
+  in the default ones nor in Material's, so one looked finished to a screen reader that was not. Material's checkbox
+  still says nothing: it hands no such thing on to the box inside it. In React the tag picker did not say it. A group of
+  radios or ticks says nothing of it on purpose, since a busy one may not be read out; React's rating said it, and no
+  longer does.
+- **Fixed: in Angular a file field's picker says that it is required, and that it was refused.** Both stood beside it only.
+- **Added: `FormancyBoxValue` in `@formancy/angular`**, `[formancyBoxValue]` in place of `[value]`, for a number, date or time
+  box of a host's own; and `boxSays` in `@formancy/spec`, which decides when such a box is written.
+- **Fixed: in Angular a chip of the tag picker has no space before its cross.** Seen where no theme dresses it.
+
+### An editor a host supplies
+
+- **Added: `update` on the editor a host supplies** (`RichTextEditorHandle`), optional, which is how it hears of all this
+  ([0304](./docs/decisions/0304-a-hosts-editor-is-told-what-changes-by-one-call-it-may-leave-out.md)). An editor of your own
+  without it goes on as it did, with what is described above. **If you wrap `createRichTextEditor` and add attributes or lock it
+  yourself, do the same in `update`**, or the first change takes yours away.
+- **Fixed: a rule that locks or opens a formatted text field does so in the host's editor as well.** The editor was told about its
+  field when it was made and never again. A field that was locked when the form was drawn stayed locked in it, and could not be
+  answered; one locked later went on taking what was typed. In both renderers, with `@formancy/tiptap`, in every release since
+  `0.2.0`. The plain box is not affected.
+- **Fixed: a host's editor says that its answer was refused, and names the words that say why.** They stood beside it only. It
+  says that its answer is being checked, too. And in Angular, leaving the editor counts as having been in the field, as with any other
+  control: what a `check` found wrong with its answer waited until the form was sent or its page left with Next.
+- **Fixed: in React an editor that takes the place of another opens with the answer as it is.** Where the host handed the provider
+  another factory, as one written in a component's body is with every render, the new editor opened with what the form had come
+  with, and the next key in it wrote that over the answer.
+
+### The site and the project
+
+- **Changed: the playground draws one form, and a switch over it says with what: React, Angular or Vue.** It drew two, side by side
+  where there was room, and on a laptop the second was four thousand pixels under the first. There is one engine now, so what you have
+  typed stays from one renderer to the next, with what is wrong with it, and you stay at the question you were at, on a phone too. An address with
+  `?with=vue` opens on Vue's. Submit shows what a server would be handed
+  ([0308](./docs/decisions/0308-the-playground-draws-one-form-and-a-switch-says-with-what.md)).
+- **Fixed: the headings of the playground's panes stay where they are as you go from field to field.** The browser moved them half out
+  of sight, as it scrolled a field into view.
+- **Fixed: the leave request and the patient registration say in words what is wrong with a date**, where whoever filled
+  one in read `date_order`. They are written at spec version 5 for it. The patient registration also no longer warns at
+  every publish.
+- **Added: `TRADEMARK.md`, on whose the name is and what you may do with it without asking.** Say what you use, name a theme
+  of yours as being for formancy, pass formancy on as it is. A fork takes a name of its own. The README and the site's
+  footer say it in a sentence. Nothing changes for the code, which stays under Apache-2.0
+  ([0295](docs/decisions/0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md)).
 - **Changed, on formancy.ai: Formancy Data's product page names 0.8.0**, released on 2026-12-25, and says what it brings: a
   filter over several values of a column, a search as you type, and a record's next step as a button. Every other sentence
   was read against it and stands. No `@formancy/*` package changes.
+
+### What 0.18.0 knowingly does not have
+
+What `0.17.0` listed still holds, but that deep nesting ended the check of a form in an exception (0311), that a response's error is unbounded by what
+a rule reads (0314), and that the admin's Publish says nothing of what it changes (0306). New, or found while making this release:
+
+- **There is no builder for Vue.** A form is made in the builder for React or for Angular (0305). Nuxt has not been tried.
+- **A rule that looks through its list for each row is good for some three hundred rows**, three of them for 175. There is no cheap way yet to say
+  that no two rows may be the same (0314).
+- **What a response costs grows with the rules its form has.** A pass over them has a budget, and how many passes a form takes to settle is its
+  author's. The worst responses found took one to four seconds a pass on a busy machine (0314; hazard D2).
+- **A pattern the analysis runs out of time over is let through**, as before (0312; hazard D3).
+- **An answer sent under a wrong key is not kept, and only `leftOut` in the reply says so**, for the first twenty (0315; hazard A4).
+- **What a draft laid aside is stored with the response as it was sent**, under `__orphaned` (0315).
+- **An agent that reads responses reads strangers' words**, and nothing keeps it from taking them for instructions but its key: give it a `viewer`'s
+  (0315; hazard C8).
+- **The admin has no page on the server for somebody to fill a form in**: the address of a form answers with its document.
+- **The playground and the landing page are still dark** (0292; arc42 §11).
 
 ## 0.17.0 — 2026-12-24
 
@@ -6344,7 +6415,6 @@ the ids differed, but the names and form owner did not. React reported a mixed-f
 radio group and a selection could uncheck the other preview. Native form boundaries
 isolate them; preview submission is prevented so Enter cannot navigate away.
 
-
 **The Schema view was broken, and the cascade did it again.** Reported as "the schema view
 is broken", and what was broken was the theme editor bleeding into it: `hidden` hides an
 element through `display: none` in the user-agent stylesheet, and **any** author `display`
@@ -6741,7 +6811,6 @@ It is a long entry because the version was prepared on 2026-09-29 and then kept 
 the spec-3 freeze is the oldest thing in here and sits at the end, with everything that
 followed above it. Nothing was published in between — npm went straight from `0.2.0` to
 this — so there is no `0.3.0` anywhere that means something narrower.
-
 
 **The Angular packages were going to publish without their licence, and the release could not
 be cut.** Found by running `node scripts/verify-licenses.mjs`, which is what `RELEASING.md`
@@ -7660,7 +7729,6 @@ with *"No field has the data path"*, in the builder, for as long as pages have e
 `dataPathOf` was in `builder-core` doing exactly this job for renames and layout pruning,
 and is exported now.
 
-
 **The release that freezes spec version 3.** A document written against version 3 will
 validate against every future release that speaks it. What version 3 added — `signature`,
 the `tagpicker` widget, the `check` and `skip` rule kinds, and `optionsSource` on a
@@ -7671,7 +7739,6 @@ The direction that costs something is the other one, and it is worth saying befo
 list rather than after it: **a reader pinned to `0.2.0` refuses a version 3 document**
 rather than ignoring the part it cannot read. That is the whole point of the version line.
 Upgrade the readers before the documents.
-
 
 **A form can be translated in the product now.** `label: { $t: "name" }` has been valid
 since version 1 and the engine has always resolved it — and nothing in the builder could

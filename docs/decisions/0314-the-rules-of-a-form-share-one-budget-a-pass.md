@@ -5,7 +5,7 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** *a pass has a budget of its own* and *what a text is made into is charged by its length* in
   `packages/expressions/src/metering.test.ts`, and `packages/core/src/row-cost.test.ts`, which holds the growth from 100 to 1000 rows for a rule that
-  looks through its own list, one that reads a long amount and one that reads an answer over a limit;
+  reads a long amount and one that reads an answer over a limit, and that a rule which looks through its own list costs no more once the budget is spent;
   `packages/core/src/too-much.test.ts`, that a rule which had too much to look at is not taken for one that says no.
 
 ## Context

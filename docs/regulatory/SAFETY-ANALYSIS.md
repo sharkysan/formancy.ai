@@ -22,7 +22,7 @@ explains why it exists.
 
 **Which renderer.** *Both renderers*, in what follows, are React's and Angular's, the two there were through `0.17.0`. Vue's
 (`@formancy/vue`, [0305](../decisions/0305-the-vue-renderer-is-single-file-components-bound-to-the-engine-by-computed-refs.md))
-comes with the release after it. A constraint held by the conformance fixtures or by a case in `packages/renderer-suite`, run against
+is there from `0.18.0`. A constraint held by the conformance fixtures or by a case in `packages/renderer-suite`, run against
 each renderer, is held in Vue's as well, since every one of them runs there and none is skipped. One held by a test of React's or
 of Angular's own, or measured in a browser, says nothing of Vue's unless Vue is named. What the engine or the server constrains is the
 same under each.
@@ -464,10 +464,8 @@ values under server-hidden subtrees
 integration test that posts a value in a hidden branch and asserts it is absent
 from the stored row.
 
-*Constraint, for what is in no branch of the form at all:* a key that no field has, in the response, in a group or in a row, is left out before the
-response is judged, and named in the reply as `leftOut` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). Verified by
-`packages/server-core/src/kept-answers.test.ts`. *Residual:* **an answer sent under a wrong key is not kept**, and whoever sent it learns of it from
-`leftOut` in a `201` and from nothing else. The renderers send no such key; a program that posts responses may. What stands under `__orphaned`, where a
+*Constraint, for what is in no branch of the form at all, from `0.18.0`:* a key that no field has, in the response, in a group or in a row, is left out before the response is judged, and the first twenty are named in the reply as `leftOut` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). Verified by
+`packages/server-core/src/kept-answers.test.ts`. *Residual:* **an answer sent under a wrong key is not kept**, and whoever sent it learns of it from `leftOut` in a `201` and from nothing else, which names twenty at most and does not say that there were more. The renderers send no such key; a program that posts responses may. What stands under `__orphaned`, where a
 draft keeps answers whose questions are gone, is kept as it was sent, with a draft or without one, and looked at only for how deep it is nested.
 
 A page a `skip` rule walks past is such a branch. What it holds is left out of what the server
@@ -1147,7 +1145,7 @@ the box while somebody is still typing, it takes away what was on the way to bei
 is written `0`, so the minus is gone and `-0.5` is stored as `0.5`. The box shows the wrong number and nothing is said.
 
 *Severity:* a temperature, a correction or a balance with its sign lost is a plausible answer, so no rule and no reader has
-a reason to doubt it. Until the release after `0.17.0` the Angular renderer did this in every release, `0.1.0` included,
+a reason to doubt it. Through `0.17.0` the Angular renderer did this in every release, `0.1.0` included,
 in a number field with neither `grouping` nor `decimals`: for a number between minus one and nought typed a key at a
 time, and for one typed with an exponent, where `1e5` became 5. The adapter for Angular Material lost the sign too.
 React's own number box leaves a text alone that means the same number, so its renderer did not. A field with `grouping` or
@@ -3151,7 +3149,7 @@ over form and id, verified before the write and before the lookup, compared in
 constant time. A wrong token is answered exactly like a draft that is not there,
 so the reply cannot be used to discover which ids exist.
 
-*Constraint:* a draft is begun only by whoever may send the form, by the same rule
+*Constraint, from `0.18.0`:* a draft is begun only by whoever may send the form, by the same rule
 ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server/src/draft-access.test.ts`).
 
 *Residual:* **the token does not expire, and the draft's lifetime does not bound
@@ -3482,7 +3480,9 @@ before any work* in `money.test.ts`: each refusal within 100 ms, for ten million
 billion and minus a billion. Six failed against the code before, and each of the
 two checks alone holds them.
 
-**A pass over a form has a budget, and a list at most 1000 rows.** The step budget above holds for one evaluation,
+**A pass over a form has a budget, and a list at most 1000 rows, from `0.18.0`.** Through `0.17.0` the work grew with the rows and with everything else in the response
+together, a list had no bound of its own, and a rule could be made to work for minutes by what somebody wrote into the form (*Known anomalies* in the SOUP
+declaration). The step budget above holds for one evaluation,
 and a rule for a row is evaluated for each. So the server refuses a list of more than 1000 rows before it builds the engine, shown or not,
 whatever the form says of it, and the engine holds a list without a `maxItems` to the same number in a browser
 ([0313](../decisions/0313-a-list-holds-at-most-a-thousand-rows.md)). All the evaluations of a pass share a budget of a million steps, from which each takes
@@ -3492,9 +3492,10 @@ in the rule ([0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pas
 others; what several expressions of a pass read is checked against the value limits once, whatever comes of it; and which fields a write reaches
 is looked up instead of compared with each field. A `required`, `computed`, `visible`, `validate` or `skip` rule that is over a budget or reads an answer over a
 value limit refuses the answer it is about, or the first there is to see, with `too_much`, in a browser as on the server: how much there is to look at is up to whoever writes the
-answers, and is not to decide which rules hold. Verified by `packages/server-core/src/repeater-bounds.test.ts`, which counts what the rules ask for
+answers, and is not to decide which rules hold. Through `0.17.0` it did: a `required` rule that failed for it asked for nothing. Verified by `packages/server-core/src/repeater-bounds.test.ts`, which counts what the rules ask for
 when a list is too long, on a page, in a group and out of sight; by `packages/expressions/src/metering.test.ts`; by `packages/core/src/too-much.test.ts`; and by
-`packages/core/src/row-cost.test.ts`, which holds the growth between 100 and 1000 rows on one machine and not a time, for four kinds of rules.
+`packages/core/src/row-cost.test.ts`, which holds the growth between 100 and 1000 rows on one machine and not a time, for four kinds of rules, and for a rule that looks
+through its own list that 1000 rows, with the budget spent, take at most some four times as long as 300.
 
 *Residual:* a pathological form can still be slow within its budgets. How many rules and lists a form has, and how many passes its rules take to
 settle, is its author's. A rule that looks through its own list for each row spends the budget of a pass at some three hundred rows, and refuses the
@@ -3522,7 +3523,7 @@ is a p and a brace, and published `(\p{L}+)+`, which the engine runs
 exponentially. `use-cases.test.ts` refuses that pattern, and refuses it again
 when an unchanged document holding it is republished.
 
-*Constraint, for the patterns of rules:* what a rule hands `matches()` is text written in the rule, or the expression does not compile, and the
+*Constraint, for the patterns of rules, from `0.18.0`:* what a rule hands `matches()` is text written in the rule, or the expression does not compile, and the
 publish analyses it with the fields' patterns, as it runs: anywhere in the text and without flags
 ([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)). Verified by `literal-patterns.test.ts` in expressions and by
 *a pattern a rule matches with is analysed as a field’s is* in `use-cases.test.ts`, for three kinds of rule, one of them in a row.
@@ -5706,7 +5707,7 @@ does.
 **The admin could lose what it declares.** In `0.17.0`, whose image is the first to carry it, a form that did not
 load opened as a new one, with the template in it and "never published" over it: after a fault of the server's, a lost
 connection, or a "not found" from a proxy whose server was starting again. Publishing that declared no version, since none
-had been opened, and the server put it in the place of the form people were filling in. The admin of the release after
+had been opened, and the server put it in the place of the form people were filling in. The admin of `0.18.0`
 says that the form could not be loaded and offers nothing to publish. It also asks for a form once, however often somebody goes away and comes back before the answer is
 there, since a second answer would replace what they had typed since the first and the version it declares. Verified by
 *a form that does not load is no new form* and *is loaded once, whatever is pressed meanwhile* in
@@ -5715,7 +5716,7 @@ there, since a second answer would replace what they had typed since the first a
 **A form that is begun has opened no version, and says that.** Two people who begin a form at one path are the same hazard:
 in `0.17.0` the second to publish declared nothing, and their form became the next version of the first one's. A publish can
 declare that there is no form yet, and is refused once there is one
-([0298](../decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)); the admin of the release after
+([0298](../decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)); the admin of `0.18.0`
 declares that or a version at every publish. A script that declares neither still publishes over what is there. Verified by
 *a form that is begun says that there is none, and is refused once there is* in
 `packages/server-core/src/use-cases.test.ts` and *nor does it replace one that came there first, and it can go elsewhere* in

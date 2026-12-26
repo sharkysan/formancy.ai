@@ -20,7 +20,7 @@ export function Licence(): ReactElement {
       <div className="licence-claim">
         <h2>Apache-2.0. The whole thing.</h2>
         <p className="lede">
-          The spec, the engine, both renderers, the builder and the backend. No paywalled accessibility, no premium components, no clause that turns running it
+          The spec, the engine, the renderers, the builder and the backend. No paywalled accessibility, no premium components, no clause that turns running it
           for your own users into distribution.
         </p>
         <div className="actions">

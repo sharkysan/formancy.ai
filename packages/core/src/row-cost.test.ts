@@ -7,8 +7,15 @@ import { createFormEngine } from './index.js'
  *
  * A rule for a row is worked out once for each row. Handed the whole form each time, or with each value it writes compared with every
  * field, it takes a hundred times as long for ten times the rows. Compared with a tenth of the rows on the same machine, so that how fast
- * the machine is does not matter.
+ * the machine is does not matter. And in the time the processor worked for it, not on the clock: beside other suites, one that takes a
+ * second waits for its turn and one that takes thirty milliseconds does not, and by the clock it had taken fifty times as long.
  */
+declare const process: { cpuUsage(): { readonly user: number; readonly system: number } }
+const worked = (): number => {
+  const { user, system } = process.cpuUsage()
+  return (user + system) / 1_000
+}
+
 const KEYS = ['a', 'b', 'c', 'd', 'e', 'f']
 const schemaWith = (rules: NonNullable<FormSchema['logic']>['rules']): FormSchema => ({
   specVersion: '7',
@@ -25,7 +32,7 @@ const schemaWith = (rules: NonNullable<FormSchema['logic']>['rules']): FormSchem
 
 function took(schema: FormSchema, rows: number, limit: unknown): number {
   const initialValue = { limit, items: Array.from({ length: rows }, (_, at) => ({ _id: `r${String(at)}`, a: at, b: 1, c: 1, d: 1, e: 1 })) }
-  const start = Date.now()
+  const start = worked()
   const outcome = createFormEngine({
     schema,
     mode: 'server',
@@ -33,10 +40,10 @@ function took(schema: FormSchema, rows: number, limit: unknown): number {
     initialValue,
   }).submit()
   expect(outcome.ok).toBe(false)
-  return Date.now() - start
+  return worked() - start
 }
 
-// The best of three, since anything else on the machine only makes one slower.
+// The best of three, since the first ones are run before the code is compiled.
 const best = (schema: FormSchema, rows: number, limit: unknown): number => Math.min(...[1, 2, 3].map(() => took(schema, rows, limit)))
 
 test('a rule that looks through the whole list for each row costs no more once the budget of a pass is spent', () => {
