@@ -107,7 +107,7 @@ export function DataExample({ variant }: { variant: Variant }): ReactElement {
         <div className="mx-lower">
           <div className="mx-paper mx-record">
             <p className="mx-tabs">
-              <span className="mx-tab mx-tab-on">k1:{OPEN}</span>
+              <span className="mx-tab mx-tab-on">Order {OPEN}</span>
               <span className="mx-tab">Delivery</span>
             </p>
             <dl className="mx-fields">

@@ -41,21 +41,21 @@ afterEach(cleanup)
 describe('the bar', () => {
   test('qualifies a section anchor on every page but the one it belongs to', () => {
     /*
-     * The failure this prevents: `href="#engine"` on `/templates/` is a link to
+     * The failure this prevents: `href="#run"` on `/templates/` is a link to
      * a section of a different document. The browser follows it, the page does
      * not move, and nothing anywhere reports a problem — which is why the
      * gallery's own navigation had simply left those four entries out rather
      * than get them wrong.
      */
     render(<SiteBar current="templates" />)
-    const away = screen.getByRole('link', { name: 'How it works' })
-    expect(away.getAttribute('href'), 'an anchor on another page goes nowhere').toBe('/#engine')
+    const away = screen.getByRole('link', { name: 'Run it' })
+    expect(away.getAttribute('href'), 'an anchor on another page goes nowhere').toBe('/#run')
 
     cleanup()
     render(<SiteBar current="home" />)
-    // And on the page it belongs to it stays an anchor, because `/#engine` there
+    // And on the page it belongs to it stays an anchor, because `/#run` there
     // is a navigation rather than a scroll.
-    expect(screen.getByRole('link', { name: 'How it works' }).getAttribute('href')).toBe('#engine')
+    expect(screen.getByRole('link', { name: 'Run it' }).getAttribute('href')).toBe('#run')
   })
 
   test('marks the page you are on, and only that one', () => {

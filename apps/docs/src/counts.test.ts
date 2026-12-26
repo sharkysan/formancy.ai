@@ -81,7 +81,7 @@ describe('the number of templates on the landing page', () => {
     // The site's own case counts the forms through a bundler glob while the build counts the
     // catalogue's entries. Two definitions of "a template", which is what keeps that test from
     // being a tautology — so it has to stay a glob, not be quietly changed to read the define.
-    expect(read('apps', 'site', 'src', 'site.test.tsx')).toContain("import.meta.glob('../../../templates/**/*.form.json')")
+    expect(read('apps', 'site', 'src', 'start-page.test.tsx')).toContain("import.meta.glob('../../../templates/**/*.form.json')")
   })
 })
 

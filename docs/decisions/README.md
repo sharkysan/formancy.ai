@@ -79,7 +79,8 @@ record whose only enforcement is "we remember" says so plainly.
 | [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md) | A product page says what its module makes and does, and leaves what it does not do yet to the module's own pages | accepted; its *Status* across the page amended by 0280, which puts it in the hero's offer |
 | [0275](0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md) | The README names the paid modules right after its pitch, and sends a buyer only to their product pages | accepted |
 | [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
-| [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | accepted |
+| [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | superseded by 0316 |
+| [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md) | The landing page has the engine make its argument, and the site stands in the light room | accepted |
 
 ### Architecture
 
@@ -145,7 +146,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0050](0050-arrange-in-two-places.md) | Edit the arrangement in two places, over one document | accepted |
 | [0051](0051-spec-2-adds-types.md) | Spec 2 adds field types; spec 1 documents keep working | accepted |
 | [0052](0052-richtext-is-not-html.md) | A formatted-text answer is not HTML | accepted |
-| [0053](0053-the-page-is-the-product.md) | The landing page renders a real form, and no effect is load-bearing | accepted; extended by 0282, which takes the last lane off and has the running submission step aside instead |
+| [0053](0053-the-page-is-the-product.md) | The landing page renders a real form, and no effect is load-bearing | accepted; changed by 0316 |
 
 ### Verification
 

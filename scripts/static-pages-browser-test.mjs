@@ -131,24 +131,15 @@ export async function checkStaticPages(browser, origin, check, site) {
       )
 
       if (path === '/') {
-        // A tab that worked before the markup was React's works over it.
-        await page.getByRole('tab', { name: 'Bug report' }).click()
-        const selected = await page.getByRole('tab', { name: 'Bug report' }).getAttribute('aria-selected')
-        check(`and a tab of the examples changes the example`, selected === 'true' ? null : `the tab is aria-selected=${String(selected)}`)
-
-        // Read to the end, a section at a time, as somebody scrolling would: the journey's
-        // observer counts a section once it is in view, and the finale's stamp lands last.
-        const ended = await page.evaluate(async () => {
-          for (const section of document.querySelectorAll('[data-section]')) {
-            section.scrollIntoView({ block: 'center' })
-            await new Promise((done) => setTimeout(done, 150))
-          }
-          for (let waited = 0; waited < 3000 && document.querySelector('.stamp.landed') === null; waited += 100) {
-            await new Promise((done) => setTimeout(done, 100))
-          }
-          return document.querySelector('.stamp.landed') !== null && document.querySelector('.panel .sent') !== null
-        })
-        check(`and reading to the end sends the submission the journey filled in`, ended ? null : 'the stamp never landed, or the panel never said sent')
+        // The plan at the top is the page's argument, so a press on it is what has to work once React has the markup: the total somebody
+        // changed is struck out on the browser's line, and the server's line stores its own.
+        await page.getByRole('button', { name: 'Change the total' }).click()
+        const totals = await page.evaluate(() =>
+          [...document.querySelectorAll('.plan-cell b')].map(
+            (total) => `${total.textContent}${getComputedStyle(total).textDecorationLine.includes('line-through') ? ' struck out' : ''}`,
+          ),
+        )
+        check('and a press on its plan sends somebody through', totals.join(', ') === '1 struck out, 790, 790' ? null : `the plan says ${totals.join(', ')}`)
       }
 
       check(`and nothing went wrong drawing it`, errors.length === 0 ? null : errors.join('; ').slice(0, 400))

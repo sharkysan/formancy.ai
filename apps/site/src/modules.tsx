@@ -83,7 +83,7 @@ export function Modules(): ReactElement {
       </div>
 
       <p className="modules-foot">
-        Each module as of <time dateTime={READ_ON}>{longDate(READ_ON)}</time>.
+        What the cards say was read in the modules’ repositories on <time dateTime={READ_ON}>{longDate(READ_ON)}</time> or later.
       </p>
     </>
   )

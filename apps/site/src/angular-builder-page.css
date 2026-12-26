@@ -82,15 +82,19 @@
 }
 
 .ng-page main a:not(.action) {
-  color: var(--server);
+  color: var(--text);
 }
 
 .ng-page main a:not(.action):hover {
   color: var(--text);
 }
 
-.ng-page .action {
+.ng-page .action:not(.primary) {
   color: var(--text);
+}
+
+.ng-page .action.primary {
+  color: var(--on-client);
 }
 
 .ng-code {
@@ -101,10 +105,16 @@
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--inset);
+  color: #ebe8fb;
   font-size: 0.8125rem;
   line-height: 1.7;
 }
 
 .ng-versions {
   padding-inline-start: 1.25rem;
+}
+
+/* On the dark ground of a box of code, whatever a page says of code in a sentence. */
+.ng-code code {
+  color: inherit;
 }
