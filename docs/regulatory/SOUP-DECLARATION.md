@@ -1797,7 +1797,7 @@ and one a rule had too much to look at for.
   B10; [0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). A draft is begun by whoever may send the form.
 - **What a `check` finds wrong refuses the response, on the server too** (*Known anomalies*; hazard A1;
   [0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). A deployment hands its checks to `createApp`; the image has no way to be given any, and
-  refuses each response with an answer to one.
+  refuses each response with an answer to one, but for the answer of a hidden field that keeps it (`clearOnHide: false`), which is stored whatever a check says.
 - **The admin has three places for a form, keeps what is not published, and says what a publish would change** (hazards B17 and E4;
   [0296](../decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md), [0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)). It is an authoring tool, and no
   respondent is sent to it.
