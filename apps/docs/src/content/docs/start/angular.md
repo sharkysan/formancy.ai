@@ -150,6 +150,37 @@ would, goes to the problem if there is one, and otherwise shows every answer in 
 output. The React binding's `review` prop does the same, from the same list
 ([0204](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0204-answers-can-be-checked-before-they-are-sent.md)).
 
+### A button of your own that sends it
+
+Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is not in
+`0.18.0`, nor does `injectSubmit()` change the page there.
+
+```ts
+import { FormancyForm, injectEngine, injectSubmit } from '@formancy/angular'
+
+@Component({
+  selector: 'app-record',
+  imports: [FormancyForm],
+  template: `
+    <button type="button" (click)="save()">Save</button>
+    <formancy-form hideSubmit />
+  `,
+})
+export class RecordComponent {
+  private readonly engine = injectEngine()
+  private readonly submit = injectSubmit()
+
+  protected save(): void {
+    if (this.submit().ok) this.records.store(this.engine.value())
+  }
+}
+```
+
+It stands inside the provider and does what ours does: every question is checked, and a refused form goes to the page of the first
+problem and puts the focus there, or on the error summary where you have one. What becomes of the answers is yours. On a form with several pages it can be
+pressed on any of them. With `review`, **Check your answers** stays, and nothing follows the answers. As with our button, a check
+that is still running is not waited for: `await engine.settle()` first where its word matters ([checks](/docs/concepts/logic/#asking-somebody-else-check)).
+
 ### Showing a record, read-only
 
 To show answers somebody sent to a person who may read them and not change them, build the engine

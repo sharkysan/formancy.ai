@@ -1,8 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 import { createFormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
-import { FormancyProvider, useField, useRepeater, useSubmit, useWizard } from './index.js'
+import { FormancyForm, FormancyProvider, useField, useRepeater, useSubmit, useWizard } from './index.js'
 
 afterEach(cleanup)
 
@@ -169,6 +169,22 @@ describe('useSubmit', () => {
 
     expect(document.activeElement).toBe(screen.getByLabelText('email'))
     expect(engine.getFieldSnapshot(['email']).touched).toBe(true)
+  })
+
+  test('from a button of the host’s own a refused form goes to the page of the first problem, as it does from ours', async () => {
+    // Pressed on the last page, which is right, it did nothing anybody could see: only our own button knew to change the page.
+    const engine = createFormEngine({ schema })
+    engine.wizard()?.goTo(1)
+    render(
+      <FormancyProvider engine={engine}>
+        <FormancyForm hideSubmit />
+        <SubmitButton />
+      </FormancyProvider>,
+    )
+    expect(screen.queryByRole('textbox', { name: 'email' })).toBeNull()
+    fireEvent.click(screen.getByText('send'))
+    const email = screen.getByRole('textbox', { name: 'email' })
+    await waitFor(() => expect(document.activeElement).toBe(email))
   })
 
   test('a clean submit reports ok and moves no focus', () => {

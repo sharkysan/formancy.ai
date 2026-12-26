@@ -34,6 +34,7 @@ export function reactRenderer(): PageRenderer {
       labels,
       submitLabel,
       review,
+      hideSubmit,
       summary,
       uploader,
       scanner,
@@ -54,6 +55,7 @@ export function reactRenderer(): PageRenderer {
               {...(labels === undefined ? {} : { labels })}
               {...(submitLabel === undefined ? {} : { submitLabel })}
               {...(review === undefined ? {} : { review })}
+              {...(hideSubmit === undefined ? {} : { hideSubmit })}
             />
           </FormancyProvider>
         )

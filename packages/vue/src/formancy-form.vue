@@ -23,6 +23,11 @@ const props = defineProps<{
    */
   layout?: string | undefined
   submitLabel?: string | undefined
+  /**
+   * Whether no button is drawn that sends the form, for a host that sends it with one of its own: `useSubmit` does what ours does, the focus and the page of the
+   * first problem included. "Check your answers" stays where it is asked for, and nothing follows the answers.
+   */
+  hideSubmit?: boolean
   /** Whether the answers are shown in words before they are sent, each with a way back to its question (0204). */
   review?: boolean
 }>()
@@ -64,11 +69,19 @@ provide(HOST_CONTENT, host)
 
 <template>
   <ReviewAnswers v-if="reviewing" @change="change">
-    <SubmitButton :label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="failed" />
+    <SubmitButton v-if="!hideSubmit" :label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="failed" />
   </ReviewAnswers>
-  <PagedForm v-else-if="paged" :layout :review :submit-label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @review="reviewing = true" />
+  <PagedForm
+    v-else-if="paged"
+    :layout
+    :review
+    :hide-submit
+    :submit-label="submitLabel"
+    @submit="(outcome) => emit('submit', outcome)"
+    @review="reviewing = true"
+  />
   <template v-else>
     <FieldList :layout />
-    <FormEnd :review :submit-label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @review="reviewing = true" />
+    <FormEnd :review :hide-submit :submit-label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @review="reviewing = true" />
   </template>
 </template>

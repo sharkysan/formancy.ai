@@ -28,6 +28,7 @@ export function vueRenderer(): PageRenderer {
       labels,
       submitLabel,
       review = false,
+      hideSubmit = false,
       summary,
       uploader,
       scanner,
@@ -42,7 +43,7 @@ export function vueRenderer(): PageRenderer {
           h(FormancyProvider, { engine, numberSeparators, words }, () => [
             h(ResumeNotice, { migration: notice, labels }),
             summary === true ? h(ErrorSummary, { labels }) : undefined,
-            h(FormancyForm, { onSubmit, layout, labels, submitLabel, review }),
+            h(FormancyForm, { onSubmit, layout, labels, submitLabel, review, hideSubmit }),
           ]),
       })
       // A warning of Vue's is a fault of the renderer's: a prop nobody declared, a key used twice.

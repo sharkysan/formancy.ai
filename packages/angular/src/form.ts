@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, output, signal } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
 import { parsePath } from '@formancy/core'
 import type { FieldDef, LayoutNode } from '@formancy/spec'
@@ -51,14 +51,16 @@ export interface SubmitOutcome {
       @if (!readOnly) {
         @if (review()) {
           <button type="button" data-formancy-part="check-answers" (click)="check()">{{ 'review.open' | formancyText }}</button>
-        } @else {
+        } @else if (!hideSubmit()) {
           <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
         }
       }
     </ng-template>
     @if (reviewing()) {
       <formancy-review (changed)="change($event)">
-        <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
+        @if (!hideSubmit()) {
+          <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
+        }
       </formancy-review>
     } @else if (wizard; as w) {
       <nav data-formancy-part="stepper" [attr.aria-label]="'form.progress' | formancyText">
@@ -137,6 +139,11 @@ export class FormancyForm {
   readonly layout = input<string>()
   readonly submitLabel = input<string>()
   /**
+   * Draw no button that sends the form, for a host that sends it with one of its own: `injectSubmit` does what ours does, the focus and the page of the first
+   * problem included. "Check your answers" stays where it is asked for, and nothing follows the answers.
+   */
+  readonly hideSubmit = input(false, { transform: booleanAttribute })
+  /**
    * Show the answers in words before sending, each with a way back to its question: the last
    * step offers "Check your answers" in place of sending (0204). Off unless asked for.
    */
@@ -213,10 +220,7 @@ export class FormancyForm {
 
   /** Validate everything as a send would; open the review only when nothing is wrong. */
   protected check(): void {
-    const outcome = this.submit()
-    if (outcome.ok) return this.reviewing.set(true)
-    const firstInvalid = this.engine.firstInvalid()
-    if (firstInvalid !== null) this.wizard?.goTo(this.engine.pageOf(parsePath(firstInvalid)))
+    if (this.submit().ok) this.reviewing.set(true)
   }
 
   /** Leave the review for the page the question is on, and focus it once that is drawn. */
@@ -227,12 +231,6 @@ export class FormancyForm {
 
   protected onSubmit(): void {
     const outcome = this.submit()
-    if (!outcome.ok && this.wizard !== undefined) {
-      // Take the user TO the problem: a rejection on a clean review page
-      // explains nothing.
-      const firstInvalid = this.engine.firstInvalid()
-      if (firstInvalid !== null) this.wizard.goTo(this.engine.pageOf(parsePath(firstInvalid)))
-    }
     this.submitted.emit(outcome.ok ? { ok: true, errors: outcome.errors, data: this.engine.value() } : { ok: false, errors: outcome.errors })
   }
 }

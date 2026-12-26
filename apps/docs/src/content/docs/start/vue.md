@@ -126,6 +126,41 @@ answers**, shows every answer in words under its question, each with a **Change*
 and sends from there
 ([0204](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0204-answers-can-be-checked-before-they-are-sent.md)).
 
+### A button of your own that sends it
+
+Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hide-submit` is not in
+`0.18.0`, nor does `useSubmit()` change the page there.
+
+```vue
+<!-- save-button.vue -->
+<script setup lang="ts">
+import { useFormEngine, useSubmit } from '@formancy/vue'
+
+const emit = defineEmits<{ save: [answers: unknown] }>()
+const engine = useFormEngine()
+const submit = useSubmit()
+const press = () => {
+  if (submit().ok) emit('save', engine.value())
+}
+</script>
+
+<template>
+  <button type="button" @click="press">Save</button>
+</template>
+```
+
+```vue
+<FormancyProvider :engine="engine">
+  <SaveButton @save="store" />
+  <FormancyForm hide-submit />
+</FormancyProvider>
+```
+
+It stands inside the provider and does what ours does: every question is checked, and a refused form goes to the page of the first
+problem and puts the focus there, or on the error summary where you have one. What becomes of the answers is yours. On a form with several pages it can be
+pressed on any of them. With `review`, **Check your answers** stays, and nothing follows the answers. As with our button, a check
+that is still running is not waited for: `await engine.settle()` first where its word matters ([checks](/docs/concepts/logic/#asking-somebody-else-check)).
+
 ### Showing a record, read-only
 
 Open the engine with `readOnly: true` over the answers, and the form shows them: every field read-only,

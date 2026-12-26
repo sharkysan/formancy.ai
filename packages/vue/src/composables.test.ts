@@ -183,6 +183,23 @@ describe('what sends the form', () => {
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'B' }))
   })
 
+  test('and to its page, from a button of the host’s own as from ours', async () => {
+    // Pressed on the last page, which is right, it did nothing anybody could see: only our own button knew to change the page.
+    const page = (key: string, required: boolean) => ({
+      key,
+      type: 'page' as const,
+      label: key,
+      fields: [{ key: `${key}_name`, type: 'text' as const, label: `Name ${key}`, required }],
+    })
+    const engine = engineOf([page('one', true), page('two', false)])
+    engine.wizard()?.goTo(1)
+    await draw({ render: () => h(FormancyProvider, { engine }, () => [h(FormancyForm, { hideSubmit: true }), h(Send)]) })
+    expect(screen.queryByRole('textbox', { name: 'Name one' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'send' }))
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name one' }))
+  })
+
   // A host may draw the summary only once a submit was refused, over errors that are there already.
   test('and to a summary that comes with the errors in it', async () => {
     const engine = engineOf([{ key: 'b', type: 'text', label: 'B', required: true }])

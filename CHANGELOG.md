@@ -14,6 +14,12 @@ later.
   somebody through it. The page, the ones beside it and the playground stand in the light room of the admin. The code it shows is whole, for React, Angular and Vue
   ([0316](docs/decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md)).
 
+- **Added: `hideSubmit` on the form** in React, Angular and Vue, for a host that sends it with a button of its own.
+- **Changed: `useSubmit` and `injectSubmit` go to the page of the first problem** in a form with several pages. Only the button we draw did, so one of a host's own, pressed on a page
+  that was right, did nothing anybody could see.
+- **Fixed: in React and Angular the focus follows a refused form to another page**, into the first problem, where the form has no error summary. It stayed behind on a button that was
+  gone with its page.
+
 ## 0.18.0 — 2026-12-26
 
 **A minor release; the spec version stays 7.** There is a renderer for Vue. The admin has three places instead of seven tabs, starts a form from a

@@ -80,7 +80,7 @@ function PagedForm(props: FormancyFormProps) {
   const engine = useFormEngine()
   const text = useFormText()
   const wizard = useWizard()
-  const review = useReview((page) => wizard.goTo(page))
+  const review = useReview()
   // The live pages, with the index they have in the form kept beside them: a
   // form that named a step Next never reaches reads as a broken button rather
   // than as a page that does not apply, and `aria-current` has to compare
@@ -93,7 +93,7 @@ function PagedForm(props: FormancyFormProps) {
   if (review.reviewing) {
     return (
       <Review onChange={review.change}>
-        <SubmitButton {...props} onFailedNavigate={(page) => wizard.goTo(page)} />
+        <SubmitButton {...props} />
       </Review>
     )
   }
@@ -124,7 +124,7 @@ function PagedForm(props: FormancyFormProps) {
         ) : engine.readOnly ? null : props.review === true ? (
           <CheckAnswersButton onCheck={review.check} />
         ) : (
-          <SubmitButton {...props} onFailedNavigate={(page) => wizard.goTo(page)} />
+          <SubmitButton {...props} />
         )}
       </div>
     </>

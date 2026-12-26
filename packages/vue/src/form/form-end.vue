@@ -6,7 +6,7 @@ import { useSubmit } from '../use-submit.js'
 import SubmitButton from './submit-button.vue'
 
 /** The last thing in a form: what sends it, or, where the answers are to be checked first, what opens that once nothing is wrong. One opened read-only ends in neither (0258). */
-defineProps<{ review: boolean; submitLabel?: string | undefined }>()
+defineProps<{ review: boolean; hideSubmit: boolean; submitLabel?: string | undefined }>()
 const emit = defineEmits<{ submit: [outcome: SubmitOutcome]; failed: [page: number]; review: [] }>()
 const engine = useFormEngine()
 const text = useFormText()
@@ -25,6 +25,6 @@ const check = (): void => {
 <template>
   <template v-if="!engine.readOnly">
     <button v-if="review" type="button" data-formancy-part="check-answers" @click="check">{{ text('review.open') }}</button>
-    <SubmitButton v-else :label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="(page) => emit('failed', page)" />
+    <SubmitButton v-else-if="!hideSubmit" :label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="(page) => emit('failed', page)" />
   </template>
 </template>

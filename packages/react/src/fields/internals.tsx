@@ -59,6 +59,11 @@ export interface FormancyFormProps {
   layout?: string
   submitLabel?: string
   /**
+   * Draw no button that sends the form, for a host that sends it with one of its own: `useSubmit` does what ours does, the focus and the page of the first
+   * problem included. "Check your answers" stays where it is asked for, and nothing follows the answers.
+   */
+  hideSubmit?: boolean
+  /**
    * Show the answers in words before sending, each with a way back to its question: the last
    * step offers "Check your answers" in place of sending (0204). Off unless asked for.
    */
