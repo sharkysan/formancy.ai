@@ -105,6 +105,7 @@ async function begin(): Promise<ReturnType<typeof userEvent.setup>> {
 const name = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'What is it called?' })
 const address = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Its address' })
 const create = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Create' })
+const language = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'In which language?' })
 const written = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: 'JSON' }))
   return JSON.parse(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Schema' }).value) as Record<string, unknown> & {
@@ -228,9 +229,11 @@ describe('a new form', () => {
     await user.click(screen.getByRole('radio', { name: /^Leave request/ }))
     expect(name().value).toBe('Leave request')
 
-    // The name was the template's and nobody's, so it follows the language.
-    await user.selectOptions(screen.getByRole('combobox', { name: 'In which language?' }), 'Deutsch')
+    // The name was the template's and nobody's, so it follows the language, and so do the templates to choose from.
+    await user.selectOptions(language(), 'Deutsch')
     expect(name().value).toBe('Abwesenheitsantrag')
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^Abwesenheitsantrag/ }).checked).toBe(true)
+    expect(screen.queryByRole('radio', { name: /^Leave request/ })).toBeNull()
     expect(address().value).toBe('abwesenheitsantrag')
 
     await user.click(create())
@@ -242,6 +245,35 @@ describe('a new form', () => {
       i18n: { defaultLocale: 'de', messages: { en: { fullName: 'Full name' }, fr: { fullName: 'Prénom et nom' } } },
       specVersion: CURRENT_SPEC_VERSION,
     })
+  })
+
+  // The language was asked for after the template, which stood there in English: whoever makes a German form looked for theirs in another
+  // language, and one that starts empty was not asked at all, and had an English question and an English button.
+  test('asks for the language before anything else, and an empty form has it too', async () => {
+    serve()
+    const user = await begin()
+    const [first] = screen.getByRole('form', { name: 'New form' }).querySelectorAll('input, select')
+    expect(first).toBe(language())
+    await user.selectOptions(language(), 'Français')
+    await user.type(name(), 'Contact')
+    await user.clear(address())
+    await user.type(address(), 'nous-ecrire')
+    await user.click(create())
+    await screen.findByText('Not published yet')
+    const document = await written(user)
+    expect(document).toMatchObject({ i18n: { defaultLocale: 'fr' }, model: { fields: [{ label: 'E-mail' }] } })
+    expect(validateSchema(document).valid).toBe(true)
+  })
+
+  test.each([
+    ['de-CH', 'de'],
+    ['fr', 'fr'],
+    ['it-IT', 'en'],
+  ])('and begins with the browser’s where it has it: %s', async (browsers, asked) => {
+    serve()
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue(browsers)
+    await begin()
+    expect(language().value).toBe(asked)
   })
 
   test('and a name somebody wrote is not changed by choosing one', async () => {
@@ -471,19 +503,47 @@ describe('a new form', () => {
     await waitFor(() => expect(screen.queryByText(/nothing is sent/i)).toBeNull())
   })
 
-  // A template is somebody else's form. What it says has to be changed before use stood in a catalogue
-  // no part of the admin showed.
-  test('says what to adapt before it is published, until it is', async () => {
+  // A template is somebody else's form. What has to be changed in it stood in a catalogue no part of the admin showed, and then in one list with what
+  // is only good to know, in English, whatever language the form is in.
+  test('says what is still to do before it is published, apart from what is good to know, in the form’s language', async () => {
     const { published } = serve()
     const user = await begin()
-    await user.click(screen.getByRole('radio', { name: /^Leave request/ }))
+    const registration = TEMPLATES.find(({ id }) => id === 'events-registration')!
+    await user.selectOptions(language(), 'Deutsch')
+    await user.click(screen.getByRole('radio', { name: new RegExp(`^${registration.title.de}`) }))
     await user.click(create())
     const note = await screen.findByRole('complementary', { name: 'Before you publish' })
-    expect(within(note).getAllByRole('listitem').length).toBe(TEMPLATES.find(({ id }) => id === 'hr-leave-request')!.adaptBeforeUse.length)
+    const said = (list: string) =>
+      within(within(note).getByRole('list', { name: list }))
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent)
+    expect(said('Still to do')).toEqual(registration.toDo.map(({ de }) => de))
+    // On each task and not on the list, whose own name is in English and was read out as German.
+    const list = within(note).getByRole('list', { name: 'Still to do' })
+    expect(list.closest('[lang="de"]')).toBeNull()
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map(({ lang }) => lang),
+    ).toEqual(registration.toDo.map(() => 'de'))
+    await user.click(within(note).getByText('Good to know'))
+    expect(said('Good to know')).toEqual(registration.goodToKnow.map(({ de }) => de))
 
     await user.click(await screen.findByRole('button', { name: 'Publish' }))
-    await waitFor(() => expect(published.map(({ path }) => path)).toEqual(['leave-request']))
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Before you publish' })).toBeNull())
+    await waitFor(() => expect(published).toHaveLength(1))
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+  })
+
+  // "Before you publish" stood over it with nothing under it but a way to throw it away.
+  test('and says nothing is to do where nothing is: of an empty form', async () => {
+    serve()
+    const user = await begin()
+    await user.type(name(), 'Parking')
+    await user.click(create())
+    const note = await screen.findByRole('complementary', { name: 'Not published yet' })
+    expect(within(note).queryByRole('list')).toBeNull()
+    expect(screen.queryByText('Before you publish')).toBeNull()
+    expect(within(note).getByRole('button', { name: 'Discard this form' })).toBeTruthy()
   })
 
   // It was open and in no list, so somebody who went to another form could not go back to it.
@@ -503,6 +563,13 @@ describe('a new form', () => {
     expect(await screen.findByRole('button', { name: 'Parking v1' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Parking new' })).toBeNull()
   })
+})
+
+// A task in one language alone would stand in a list of another, and one without words as a point with nothing beside it.
+test('every template says what is to do in each language it has', () => {
+  for (const { id, locales, toDo, goodToKnow } of TEMPLATES) {
+    for (const said of [...toDo, ...goodToKnow]) for (const locale of locales) expect(said[locale]?.trim(), `${id}, ${locale}`).toBeTruthy()
+  }
 })
 
 // Each of them, in each language, as this admin would put it in front of somebody.

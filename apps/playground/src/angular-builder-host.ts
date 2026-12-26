@@ -85,6 +85,8 @@ export interface PlaygroundBuilder {
    * application is never kept for.
    */
   readonly suggestions: readonly Suggestion[] | undefined
+  /** The theme chosen for the form, pushed in like the preview: a translation is previewed in it. */
+  readonly theme: WritableSignal<string>
 }
 
 /** What this builder hands back to the page, which keeps both lists for both builders. */
@@ -106,6 +108,7 @@ export interface FromThePage {
   readonly relay: Relay
   readonly runs: ModelRuns
   readonly suggestions: readonly Suggestion[] | undefined
+  readonly theme: string
 }
 
 export const PLAYGROUND_BUILDER = new InjectionToken<PlaygroundBuilder>('playground builder')
@@ -122,6 +125,7 @@ export function playgroundBuilder(session: BuilderSession, tab: BuilderTab, from
     relay: from.relay,
     runs: from.runs,
     suggestions: from.suggestions,
+    theme: signal(from.theme),
     ...back,
   }
 }
@@ -205,6 +209,7 @@ export function playgroundBuilder(session: BuilderSession, tab: BuilderTab, from
           [session]="host.session"
           [ask]="host.relay.ask"
           [run]="host.runs.translation"
+          [previewTheme]="host.theme()"
         />
       }
     } @else {

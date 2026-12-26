@@ -8,7 +8,8 @@ Swiss High German (`de`) and French (`fr`) catalogues are complete for the
 text authored in these forms.
 
 These are general-purpose starting points, not official industry standards or
-approved organisational procedures. Each catalogue entry lists what to adapt.
+approved organisational procedures. Each catalogue entry says what is to do before the form is used, where
+anything is, and what is good to know.
 They use the frozen **spec version 2** and none of the newer constructs, but for
 the leave request and the patient registration: those say in words what is wrong
 with a date, which takes **version 5**. The repository's Apache-2.0 licence applies.
@@ -72,7 +73,8 @@ rather than those identities.
   validity, exact error codes, field visibility, computed values and removed
   answers. The docs test suite executes them in both client and server modes.
 - **`catalog.json`** lists paths, translated titles and summaries, locale codes,
-  and per-template adaptation notes. Its `collectionVersion` is independent of
+  and for each template what is to do (`toDo`) and what is good to know
+  (`goodToKnow`), in English, German and French. Its `collectionVersion` is independent of
   each document's `specVersion` and your server's published form versions.
 
 There is no required uploader, external options source, API check or AI provider.
@@ -102,7 +104,7 @@ schema and specified engine behaviour, not clinical or legal suitability.
 
 ## Adapt with AI
 
-Give the coding agent a `*.form.json` and its catalogue adaptation notes, then
+Give the coding agent a `*.form.json` and its `toDo` and `goodToKnow` from the catalogue, then
 ask for a specific change, for example:
 
 > Adapt the event registration for an onsite workshop. Keep the existing field

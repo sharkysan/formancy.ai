@@ -52,9 +52,11 @@ export interface TranslationsPaneProps {
    * stops it when it goes (0157).
    */
   run?: TranslationRun | undefined
+  /** The theme the form is previewed in, by its name, `blueprint` for one, whose stylesheet the host loads. Without one the preview is the host's to dress. */
+  previewTheme?: string | undefined
 }
 
-export function TranslationsPane({ session, ask, attempts, run }: TranslationsPaneProps): ReactElement {
+export function TranslationsPane({ session, ask, attempts, run, previewTheme }: TranslationsPaneProps): ReactElement {
   const view = useBuilder(session)
   const { text } = session
   const document = view.document
@@ -196,7 +198,9 @@ export function TranslationsPane({ session, ask, attempts, run }: TranslationsPa
       {/* Keyed by the language: choosing another ends the part's own run and review rather
           than leaving French under review beside German. A run the host holds goes on, and
           the part on another language says where it is. */}
-      {ask === undefined ? null : <TranslationReview key={chosen} session={session} ask={ask} locale={chosen} attempts={attempts} run={run} />}
+      {ask === undefined ? null : (
+        <TranslationReview key={chosen} session={session} ask={ask} locale={chosen} attempts={attempts} run={run} previewTheme={previewTheme} />
+      )}
 
       {problem === null ? null : <p data-formancy-part="translations-problem">{problem}</p>}
 
@@ -211,8 +215,9 @@ export function TranslationsPane({ session, ask, attempts, run }: TranslationsPa
       <table data-formancy-part="translations-table">
         <thead>
           <tr>
+            {/* The form's own language is the source, and stood beside itself. */}
             <th scope="col">{defaultLocale}</th>
-            <th scope="col">{chosen}</th>
+            {chosen === defaultLocale ? null : <th scope="col">{chosen}</th>}
           </tr>
         </thead>
         <tbody>
@@ -224,23 +229,17 @@ export function TranslationsPane({ session, ask, attempts, run }: TranslationsPa
                 {/* The default locale's words, not the id: a translator reading
                     `email.label` is reading the schema's name for a question rather
                     than the question. */}
-                <th scope="row">{source}</th>
+                {chosen === defaultLocale ? null : <th scope="row">{source}</th>}
                 <td>
-                  {chosen === defaultLocale ? (
-                    <input type="text" aria-label={source} value={source} onChange={(event) => session.setMessage(chosen, id, event.target.value)} />
-                  ) : (
-                    <>
-                      <input
-                        type="text"
-                        aria-label={source}
-                        value={translated ?? ''}
-                        onChange={(event) => session.setMessage(chosen, id, event.target.value)}
-                      />
-                      {translated === undefined || translated === '' ? (
-                        <span data-formancy-part="translations-missing">{text('translations.missing')}</span>
-                      ) : null}
-                    </>
-                  )}
+                  <textarea
+                    rows={1}
+                    aria-label={source}
+                    value={chosen === defaultLocale ? source : (translated ?? '')}
+                    onChange={(event) => session.setMessage(chosen, id, event.target.value)}
+                  />
+                  {chosen !== defaultLocale && (translated === undefined || translated === '') ? (
+                    <span data-formancy-part="translations-missing">{text('translations.missing')}</span>
+                  ) : null}
                 </td>
               </tr>
             )
@@ -248,7 +247,7 @@ export function TranslationsPane({ session, ask, attempts, run }: TranslationsPa
         </tbody>
       </table>
 
-      <TranslationsPreview document={document} locale={chosen} label={text('translations.preview', { locale: chosen })} />
+      <TranslationsPreview document={document} locale={chosen} label={text('translations.preview', { locale: chosen })} theme={previewTheme} />
 
       {unused}
     </div>

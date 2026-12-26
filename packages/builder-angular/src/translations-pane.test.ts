@@ -41,10 +41,10 @@ interface Mounted {
   settle(): Promise<void>
 }
 
-const mount = async (form: FormSchema = plain): Promise<Mounted> => {
+const mount = async (form: FormSchema = plain, inputs: { previewTheme?: string } = {}): Promise<Mounted> => {
   const session = createBuilderSession(form)
   const view = await render(FormancyTranslationsPane, {
-    componentInputs: { session },
+    componentInputs: { session, ...inputs },
     providers: [provideZonelessChangeDetection()],
   })
   await view.fixture.whenStable()
@@ -105,7 +105,7 @@ describe('translating', () => {
 
     // A translator reading `email.label` is reading the schema's name for a
     // question rather than the question.
-    expect(within(table()).getByText('Email')).toBeTruthy()
+    expect(within(table()).getByRole<HTMLInputElement>('textbox', { name: 'Email' }).value).toBe('Email')
     expect(within(table()).queryByText('email.label')).toBeNull()
   })
 
@@ -160,6 +160,38 @@ describe('seeing the language being translated', () => {
     expect(within(preview).getByLabelText('Email')).toBeTruthy()
     // The only difference is the language that was added, never the default.
     expect(JSON.parse(before).i18n.defaultLocale).toBe(mounted.session.document().i18n?.defaultLocale)
+  })
+
+  test('in the host’s theme and its author’s arrangement, where the host names a theme', async () => {
+    // It stood there undressed beside the dressed form of every other view, its labels against their boxes, and without its sections' headings.
+    const mounted = await mount(
+      { ...plain, layouts: [{ name: 'web', nodes: [{ kind: 'section', label: 'About you', children: [{ kind: 'field', path: 'email' }] }] }] },
+      { previewTheme: 'blueprint' },
+    )
+    await mounted.click(screen.getByRole('button', { name: /make this form translatable/i }))
+    const preview = screen.getByLabelText(/preview in en/i)
+    expect(preview.getAttribute('data-formancy-theme')).toBe('blueprint')
+    expect(within(preview).getByText('About you')).toBeTruthy()
+  })
+
+  test('and a message of two lines is written in a box that has both', async () => {
+    // A box of one line drew them as one, and the first letter somebody wrote in it took the break out of the form.
+    const mounted = await mount()
+    await mounted.click(screen.getByRole('button', { name: /make this form translatable/i }))
+    const [id] = Object.keys(mounted.session.document().i18n!.messages['en']!)
+    mounted.session.setMessage('en', id!, 'One\nTwo')
+    await mounted.settle()
+    expect(within(table()).getByRole<HTMLTextAreaElement>('textbox', { name: /One\s+Two/ }).value).toBe('One\nTwo')
+  })
+
+  test('and the form’s own language stands in the table once, not beside itself', async () => {
+    const mounted = await mount()
+    await mounted.click(screen.getByRole('button', { name: /make this form translatable/i }))
+    const heads = () => [...table().querySelectorAll('thead th')].map((head) => head.textContent?.trim())
+    expect(heads()).toEqual(['en'])
+    await mounted.type(screen.getByRole('textbox', { name: /new language/i }), 'fr')
+    await mounted.click(screen.getByRole('button', { name: /add language/i }))
+    expect(heads()).toEqual(['en', 'fr'])
   })
 
   test('a form that asks who is viewing is previewed too, as for a viewer holding no role', async () => {
@@ -472,11 +504,11 @@ describe('asking a model for what is missing', () => {
       messages: Object.entries(targets).map(([id, target]) => ({ id, source: SOURCES[id], target })),
     })
 
-  const mountWith = async (ask?: AskModel) => {
+  const mountWith = async (ask?: AskModel, previewTheme?: string) => {
     const session = createBuilderSession(half)
     const view = await render(FormancyTranslationsPane, {
       // As the prompt pane's tests mount it: a session and a function.
-      inputs: { session, ...(ask === undefined ? {} : { ask }) } as Record<string, unknown>,
+      inputs: { session, ...(ask === undefined ? {} : { ask }), ...(previewTheme === undefined ? {} : { previewTheme }) } as Record<string, unknown>,
       providers: [provideZonelessChangeDetection()],
     })
     await view.fixture.whenStable()
@@ -501,6 +533,18 @@ describe('asking a model for what is missing', () => {
     await mountWith(() => Promise.resolve(answer(FRENCH)))
 
     expect(screen.queryByRole('button', { name: /Ask a model/ })).toBeNull()
+  })
+
+  test('and shows what a model proposes in the theme the host names, as the form beside it', async () => {
+    // The proposed form stood undressed under the dressed one, and somebody comparing the two compared two looks.
+    const { user } = await mountWith(() => Promise.resolve(answer(FRENCH)), 'blueprint')
+    await choose(user, 'fr')
+    await user.click(screen.getByRole('button', { name: 'Ask a model for the 3 missing messages' }))
+    await review()
+    expect([...document.querySelectorAll('[data-formancy-part="translations-preview"]')].map((form) => form.getAttribute('data-formancy-theme'))).toEqual([
+      'blueprint',
+      'blueprint',
+    ])
   })
 
   test('asks for the missing messages, and shows the answer beside what was there before anything lands', async () => {

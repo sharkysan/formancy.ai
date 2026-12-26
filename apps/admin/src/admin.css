@@ -657,7 +657,7 @@ body {
   border-color: var(--client);
 }
 
-/* What a template says to change, over the form it made. */
+/* What a template leaves to do, over the form it made, and what is good to know of it, folded away. */
 .wb-adapt {
   margin: 0.75rem 1rem 0;
   padding: 0.625rem 0.875rem;
@@ -669,6 +669,14 @@ body {
 .wb-adapt ul {
   margin: 0.25rem 0 0;
   padding-inline-start: 1.125rem;
+}
+
+.wb-adapt summary {
+  /* 2.5.8 Target size. */
+  min-height: 1.5rem;
+  margin-block-start: 0.375rem;
+  color: var(--muted);
+  cursor: pointer;
 }
 
 .wb-adapt-do {

@@ -110,6 +110,7 @@ import { injectBuilderView } from './view.js'
               [locale]="locale"
               [attempts]="attempts()"
               [run]="run()"
+              [previewTheme]="previewTheme()"
             />
           }
         }
@@ -142,8 +143,11 @@ import { injectBuilderView } from './view.js'
         <table data-formancy-part="translations-table">
           <thead>
             <tr>
+              <!-- The form's own language is the source, and stood beside itself. -->
               <th scope="col">{{ defaultLocale() }}</th>
-              <th scope="col">{{ chosen() }}</th>
+              @if (chosen() !== defaultLocale()) {
+                <th scope="col">{{ chosen() }}</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -152,14 +156,16 @@ import { injectBuilderView } from './view.js'
                 <!-- The default locale's words, not the id: a translator reading
                      'email.label' is reading the schema's name for a question
                      rather than the question. -->
-                <th scope="row">{{ row.source }}</th>
+                @if (chosen() !== defaultLocale()) {
+                  <th scope="row">{{ row.source }}</th>
+                }
                 <td>
-                  <input
-                    type="text"
+                  <textarea
+                    rows="1"
                     [attr.aria-label]="row.source"
                     [value]="row.shown"
                     (input)="setMessage(row.id, $event)"
-                  />
+                  ></textarea>
                   @if (row.missing) {
                     <span data-formancy-part="translations-missing">
                       {{ 'translations.missing' | builderText: text() }}
@@ -180,10 +186,12 @@ import { injectBuilderView } from './view.js'
         <section
           [attr.aria-label]="'translations.preview' | builderText: text() : { locale: chosen() }"
           data-formancy-part="translations-preview"
+          [attr.data-formancy-theme]="previewTheme()"
         >
           @if (previewInjector(); as injector) {
             <ng-container
               [ngComponentOutlet]="form"
+              [ngComponentOutletInputs]="{ layout: view().document.layouts?.[0]?.name }"
               [ngComponentOutletInjector]="injector"
             />
           }
@@ -225,6 +233,11 @@ export class FormancyTranslationsPane {
    * when it is destroyed (0157).
    */
   readonly run = input<TranslationRun | undefined>(undefined)
+  /**
+   * The theme the form is previewed in, by its name, `blueprint` for one, whose stylesheet the host loads. Unbound, the preview is the host's
+   * to dress.
+   */
+  readonly previewTheme = input<string | undefined>(undefined)
 
   protected readonly form = FormancyForm
   protected readonly view = injectBuilderView(this.session)

@@ -930,5 +930,6 @@ new layer or npm package. The site builds `/templates/` as its own HTML entry;
 preview and JSON download use the same document, and its edit links pass a known
 template id and locale to the playground. No respondent answers cross that link.
 The admin starts a new form from one of them (`apps/admin/src/templates.ts`,
-[0298](../decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md)). All three applications read the
+[0298](../decisions/0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md),
+[0317](../decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)). All three applications read the
 catalogue; none bundles the sample answers as form defaults. See [0105](../decisions/0105-templates-are-documents-with-examples.md).

@@ -2127,6 +2127,8 @@ kbd {
 
 [data-formancy-part='translations-table'] {
   inline-size: 100%;
+  /* As much room for what is written as for what it is written from. */
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.8125rem;
 }
@@ -2140,9 +2142,13 @@ kbd {
   border-block-end: 1px solid var(--wb-rule);
 }
 
-[data-formancy-part='translations-table'] input {
+/* As tall as what is in it: a sentence stood cut off at the edge of its box, beside the whole of the one it translates. */
+[data-formancy-part='translations-table'] textarea {
+  display: block;
   inline-size: 100%;
   box-sizing: border-box;
+  field-sizing: content;
+  resize: vertical;
 }
 
 /* Marked rather than left to the fallback: a half-finished language that looks finished
@@ -2166,10 +2172,11 @@ kbd {
   padding-inline-start: 1.1rem;
 }
 
-/* The form as the chosen language renders it, on the sheet the canvas draws a form on. */
+/* The form as the chosen language renders it, on the ground of the theme it is in, since Dusk writes in pale letters, and without one on the sheet the
+   canvas draws a form on. */
 [data-formancy-part='translations-preview'] {
   padding: 1rem;
-  background: var(--wb-surface);
+  background: var(--fm-ground, var(--fm-paper, var(--wb-surface)));
   border: 1px solid var(--wb-rule);
   border-radius: 6px;
 }

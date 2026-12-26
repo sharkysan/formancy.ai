@@ -31,6 +31,7 @@ export function TranslationsPreview({
   locale,
   label,
   formId,
+  theme,
 }: {
   document: FormSchema
   locale: string
@@ -42,6 +43,8 @@ export function TranslationsPreview({
    * name the other preview's control (0095).
    */
   formId?: string | undefined
+  /** The theme it is dressed in, by its name. Without one it is the host's to dress. */
+  theme?: string | undefined
 }): ReactElement {
   const engine = useMemo(() => {
     try {
@@ -66,6 +69,8 @@ export function TranslationsPreview({
     }
   }, [document, locale, formId])
 
+  const layout = document.layouts?.[0]?.name
+
   return (
     <section
       // Named, so a test can ask about the preview rather than about the pane —
@@ -73,10 +78,12 @@ export function TranslationsPreview({
       // and an unscoped query finds those instead.
       aria-label={label}
       data-formancy-part="translations-preview"
+      data-formancy-theme={theme}
     >
       {engine === undefined ? null : (
         <FormancyProvider engine={engine}>
-          <FormancyForm onSubmit={() => undefined} />
+          {/* In its author's arrangement, as a visitor gets it: its sections' headings are words to translate as well. */}
+          <FormancyForm {...(layout === undefined ? {} : { layout })} onSubmit={() => undefined} />
         </FormancyProvider>
       )}
     </section>

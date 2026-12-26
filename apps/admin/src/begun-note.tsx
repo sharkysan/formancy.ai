@@ -5,7 +5,7 @@ import { focusOnArrival } from './focus.js'
 import type { BegunForm } from './new-form.js'
 
 /**
- * What stands over a form until it is published: what its template says to adapt, and the two things that can
+ * What stands over a form until it is published: what its template leaves to do, what is good to know of it, and the two things that can
  * be done with a form only as long as nobody but its author has it.
  */
 export function BegunNote({
@@ -68,14 +68,30 @@ export function BegunNote({
   }
 
   return (
-    <aside className="wb-adapt" aria-label="Before you publish">
-      <strong>Before you publish</strong>
-      {form.adapt.length === 0 ? null : (
-        <ul>
-          {form.adapt.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ul>
+    <aside className="wb-adapt" aria-label={form.toDo.length === 0 ? 'Not published yet' : 'Before you publish'}>
+      {form.toDo.length === 0 ? null : (
+        <>
+          <strong>Before you publish</strong>
+          <ul aria-label="Still to do">
+            {form.toDo.map((task) => (
+              <li key={task} lang={form.language}>
+                {task}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {form.goodToKnow.length === 0 ? null : (
+        <details>
+          <summary>Good to know</summary>
+          <ul aria-label="Good to know">
+            {form.goodToKnow.map((fact) => (
+              <li key={fact} lang={form.language}>
+                {fact}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {doing === 'moving' ? (
         <form

@@ -29,6 +29,7 @@ export function AngularBuilderPane({
   relay,
   runs,
   suggestions,
+  theme,
 }: {
   session: BuilderSession
   tab: BuilderTab
@@ -48,6 +49,8 @@ export function AngularBuilderPane({
   runs: ModelRuns
   /** What to try with the model on the open demo, or none: the list the React builder draws. */
   suggestions: readonly Suggestion[] | undefined
+  /** The theme chosen for the form, pushed in like the tab. */
+  theme: string
 }): ReactElement {
   const host = useRef<HTMLDivElement | null>(null)
   const mounted = useRef<MountedBuilder | undefined>(undefined)
@@ -71,7 +74,7 @@ export function AngularBuilderPane({
       session,
       tab,
       // Drawn on the first render, so the builder never shows the page's lists empty.
-      { preview: latest.current, blocks: offered.current, ...examples.current, relay, runs, suggestions },
+      { preview: latest.current, blocks: offered.current, ...examples.current, relay, runs, suggestions, theme: dressed.current },
       {
         keep: (block) => saving.current(block),
         keepScenarios: (next) => revising.current(next),
@@ -88,6 +91,7 @@ export function AngularBuilderPane({
         builder.explain(latest.current)
         builder.offer(offered.current)
         builder.check(examples.current)
+        builder.dress(dressed.current)
       })
       .catch((error: unknown) => {
         if (cancelled) return
@@ -123,6 +127,13 @@ export function AngularBuilderPane({
     latest.current = preview
     mounted.current?.explain(preview)
   }, [preview])
+
+  // And the theme, held the same way.
+  const dressed = useRef(theme)
+  useEffect(() => {
+    dressed.current = theme
+    mounted.current?.dress(theme)
+  }, [theme])
 
   // And the blocks — a list saved to in either builder — held the same way.
   const offered = useRef(blocks)

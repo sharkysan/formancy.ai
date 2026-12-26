@@ -131,7 +131,9 @@ function surfaceState({ props: { control, label }, disabled }: FieldSnapshot): R
         (blur)="field.touch()"
       ></textarea>
       <div data-formancy-part="richtext-preview">
-        <formancy-rich-text [source]="text()" />
+        @if (text().trim() !== '') {
+          <formancy-rich-text [source]="text()" />
+        }
       </div>
       }
     </formancy-field-shell>

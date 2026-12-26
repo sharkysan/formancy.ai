@@ -107,8 +107,11 @@ export function BuilderBody({
   relay,
   runs,
   suggestions,
+  theme,
 }: {
   session: BuilderSession
+  /** The theme chosen for the form, in which a translation is previewed. */
+  theme: string
   onChange: (next: string) => void
   tab: BuilderTab
   onTab: (next: BuilderTab) => void
@@ -223,6 +226,7 @@ export function BuilderBody({
           relay={relay}
           runs={runs}
           suggestions={suggestions}
+          theme={theme}
         />
       ) : (
         <>
@@ -248,7 +252,7 @@ export function BuilderBody({
                French again, waiting or with its answer, in either builder (0164). */
             <>
               <SuggestionsList feature="translation" {...suggesting} onTried={() => setTranslationsOpened((opened) => opened + 1)} />
-              <TranslationsPane key={translationsOpened} session={session} ask={relay.ask} run={runs.translation} />
+              <TranslationsPane key={translationsOpened} session={session} ask={relay.ask} run={runs.translation} previewTheme={theme} />
             </>
           ) : tab === 'arrangement' ? (
             <>

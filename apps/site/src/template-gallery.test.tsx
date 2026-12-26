@@ -128,4 +128,20 @@ test('a template in German or French is marked as such, on its card and in its p
   expect(langOf(within(dialog).getByRole('textbox', { name: 'Vor- und Nachname' }))).toBe('de')
   expect(langOf(within(dialog).getByRole('button', { name: 'Close preview' }))).not.toBe('de')
   expect(langOf(within(dialog).getByText('Try the questions and conditions. Answers stay in this tab.'))).not.toBe('de')
+
+  // What is to do was in English, whatever language was chosen, and in one list with what is only good to know.
+  const { toDo } = catalog.templates.find((entry) => entry.id === 'sales-lead-enquiry')!
+  await user.click(within(dialog).getByText('What to do before you use it'))
+  for (const { de } of toDo) expect(langOf(within(dialog).getByText(de))).toBe('de')
+})
+
+test('a template with nothing to do before it is used does not say there is', async () => {
+  // It said "What to do before you use it" over what is only good to know, or over nothing.
+  const user = userEvent.setup()
+  render(<TemplateGallery />)
+  const { title } = catalog.templates.find(({ toDo }) => toDo.length === 0)!
+  await user.click(screen.getByRole('button', { name: `Preview ${title.en}` }))
+  const dialog = screen.getByRole('dialog', { name: title.en })
+  expect(within(dialog).queryByText('What to do before you use it')).toBeNull()
+  expect(within(dialog).getByText('Good to know before you use it')).toBeTruthy()
 })
