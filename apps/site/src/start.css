@@ -206,6 +206,8 @@
   overflow: auto;
   border-radius: 0 0 12px 12px;
   font: 0.90625rem/1.6 var(--mono);
+  /* No taller than the screen under the bar: a box the keyboard is in is then in sight as a whole, and scrolls within. */
+  max-block-size: calc(100dvh - 11rem);
 }
 
 p + .code-box {
