@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { Backdrop, SiteBar, SiteFooter } from './chrome.js'
+import { SiteBar, SiteFooter } from './chrome.js'
 import type { Product } from './products/product.js'
 import { TERMS, askAbout, github, longDate } from './products/product.js'
 import './product-page.css'
@@ -38,7 +38,6 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
 
   return (
     <div className="product-page" data-product={product.page}>
-      <Backdrop />
       <a className="skip" href="#start">
         Skip to content
       </a>

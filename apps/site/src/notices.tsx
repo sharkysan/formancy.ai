@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { Backdrop, SiteBar, SiteFooter } from './chrome.js'
+import { SiteBar, SiteFooter } from './chrome.js'
 import type { Page } from './chrome.js'
 
 /**
@@ -20,7 +20,6 @@ import type { Page } from './chrome.js'
 function Notice({ current, children }: { current: Page; children: ReactNode }): ReactElement {
   return (
     <div className="notice-page">
-      <Backdrop />
       <a className="skip" href="#start">
         Skip to content
       </a>

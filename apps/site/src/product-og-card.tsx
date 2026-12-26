@@ -42,7 +42,6 @@ export function ProductOgCard({ product }: { product: Product }): ReactElement {
 
   return (
     <div className="og-card og-product" id="og-card" data-product={product.page}>
-      <div className="og-backdrop" aria-hidden="true" />
       <div className="og-words">
         <p className="og-brand">
           <Mark />

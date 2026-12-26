@@ -1,0 +1,145 @@
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { userEvent } from '@testing-library/user-event'
+import { FIELD_TYPES } from '@formancy/spec'
+import { App } from './app.js'
+import { START } from './start-snippets.js'
+import { TICKET, TRIPS } from './ticket.js'
+
+/** What the start page demonstrates: that somebody can do it, and that what they see is what the engine says. */
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('the plan', () => {
+  test('sends somebody through at a press, and says what came of it', async () => {
+    // The drawing is hidden from who does not see it, and the sentence is read out as it changes.
+    render(<App />)
+    const plan = screen.getByRole('group', { name: 'Send somebody through' })
+    const said = () => screen.getAllByRole('status').map(({ textContent }) => textContent)
+    for (const trip of TRIPS) {
+      await userEvent.click(within(plan).getByRole('button', { name: trip.does }))
+      expect(within(plan).getByRole('button', { name: trip.does }).getAttribute('aria-pressed')).toBe('true')
+      expect(within(plan).getAllByRole('button', { pressed: true })).toHaveLength(1)
+      expect(said()).toContain(trip.said)
+    }
+  })
+
+  test('draws the stops as the engines have them', async () => {
+    render(<App />)
+    const states = (end: string) => [...document.querySelectorAll(`.plan-cell[data-end='${end}']`)].map((cell) => cell.getAttribute('data-state'))
+    expect(states('server')).toEqual(['called', 'called', 'called', 'called', 'called', 'stored'])
+    await userEvent.click(screen.getByRole('button', { name: 'Mistype the email' }))
+    expect(states('browser')).toEqual(['called', 'ends', 'after', 'after', 'after', 'after'])
+    expect(states('server')).toEqual(states('browser'))
+    await userEvent.click(screen.getByRole('button', { name: 'Change the total' }))
+    // The one that is wrong is struck out, and the server's is not.
+    expect([...document.querySelectorAll('.plan-cell b')].map((total) => [total.textContent, total.hasAttribute('data-lies')])).toEqual([
+      ['1', true],
+      ['790', false],
+      ['790', false],
+    ])
+  })
+
+  test('is there in words as well, for who does not see it: what each end asks, and what is stored', async () => {
+    // The sentence alone says that both agree, and not on what, nor that a mistyped email stores nothing.
+    render(<App />)
+    const row = (trip: string, end: string) =>
+      within(within(screen.getByRole('table', { name: new RegExp(`^${trip}`) })).getByRole('row', { name: new RegExp(`^${end}`) }))
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent)
+    await userEvent.click(screen.getByRole('button', { name: 'Conference only' }))
+    expect(row('Conference only', 'Your server')).toEqual(['asked', 'asked', 'asked', 'not asked', '490', '490'])
+    await userEvent.click(screen.getByRole('button', { name: 'Mistype the email' }))
+    expect(row('Mistype the email', 'Your server')).toEqual(['asked', 'refused', 'not reached', 'not reached', 'not reached', 'nothing'])
+    await userEvent.click(screen.getByRole('button', { name: 'Change the total' }))
+    expect(row('Change the total', 'Browser')).toEqual(['asked', 'asked', 'asked', 'asked', '1', 'by the server'])
+    expect(row('Change the total', 'Your server')).toEqual(['asked', 'asked', 'asked', 'asked', '790', '790'])
+  })
+})
+
+describe('the code', () => {
+  test('is the framework’s that is chosen, with the guide that goes on from it', async () => {
+    render(<App />)
+    for (const { framework, install, code, guide } of START) {
+      await userEvent.click(within(screen.getByRole('group', { name: 'Framework' })).getByRole('button', { name: framework }))
+      const boxes = [...document.querySelectorAll('#frameworks pre')].map(({ textContent }) => textContent)
+      expect(boxes).toEqual([install, code, JSON.stringify(TICKET, null, 2)])
+      expect(screen.getByRole('link', { name: `Quickstart for ${framework}` }).getAttribute('href')).toBe(guide)
+    }
+  })
+
+  test('is copied as it stands, and says so only once it is', async () => {
+    const written: string[] = []
+    let allowed = false
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: (text: string) => (allowed ? Promise.resolve(void written.push(text)) : Promise.reject(new Error('no'))) },
+    })
+    render(<App />)
+    const copy = screen.getByRole('button', { name: 'Copy: Install for React' })
+    fireEvent.click(copy)
+    // Where the browser refuses, the button had said nothing. The code is chosen then, so that a key copies it.
+    await waitFor(() => expect(copy.textContent).toBe('Selected'))
+    expect(window.getSelection()?.toString()).toBe(START[0].install)
+    allowed = true
+    fireEvent.click(copy)
+    await waitFor(() => expect(copy.textContent).toBe('Copied'))
+    expect(written).toEqual([START[0].install])
+  })
+})
+
+describe('the form in its dress', () => {
+  const form = () => screen.getByRole('form', { name: 'Conference ticket' })
+
+  test('is a real one: a rule asks for the workshop, and works the total out', async () => {
+    render(<App />)
+    expect(within(form()).queryByRole('combobox', { name: 'Workshop' })).toBeNull()
+    await userEvent.click(within(form()).getByRole('radio', { name: 'With workshops' }))
+    expect(within(form()).getByRole('combobox', { name: 'Workshop' })).toBeTruthy()
+    expect(within(form()).getByLabelText<HTMLInputElement>('Total, CHF').value).toBe('790')
+  })
+
+  test('wears each of the four themes, and what was typed stays', async () => {
+    render(<App />)
+    await userEvent.type(within(form()).getByRole('textbox', { name: 'Name' }), 'Vera')
+    const themes = within(screen.getByRole('group', { name: 'Theme' })).getAllByRole('button')
+    expect(themes).toHaveLength(4)
+    for (const theme of themes) {
+      await userEvent.click(theme)
+      expect(form().getAttribute('data-formancy-theme')).toBe(theme.textContent?.toLowerCase())
+      expect(within(form()).getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Vera')
+    }
+  })
+
+  test('says what would be sent, until an answer is another', async () => {
+    // There is no server behind this page. A button that does nothing one can see looks broken, and "sent" would not be true.
+    render(<App />)
+    const user = userEvent.setup()
+    await user.type(within(form()).getByRole('textbox', { name: 'Name' }), 'Vera')
+    await user.type(within(form()).getByRole('textbox', { name: 'Email' }), 'vera@example.com')
+    await user.click(within(form()).getByRole('radio', { name: 'Conference' }))
+    await user.click(within(form()).getByRole('button', { name: 'Submit' }))
+    const said = 'It would be sent now, for CHF 490. Nothing here leaves this page.'
+    await waitFor(() => expect(screen.queryByText(said)).not.toBeNull())
+    await user.type(within(form()).getByRole('textbox', { name: 'Name' }), '!')
+    expect(screen.queryByText(said)).toBeNull()
+  })
+})
+
+describe('the figures', () => {
+  test('are the format’s and the catalogue’s, and each template stands under what it is for, with the link that opens it', () => {
+    render(<App />)
+    const templates = Object.keys(import.meta.glob('../../../templates/**/*.form.json')).length
+    expect(screen.getByRole('heading', { name: `${String(templates)} forms to start from.` })).toBeTruthy()
+    expect(document.querySelector('#frameworks')?.textContent).toContain(`${String(FIELD_TYPES.length)} field types`)
+
+    // One in an area the page does not know would be missing from it, with the number over it still counting it.
+    const listed = [...document.querySelectorAll<HTMLElement>('.board li')]
+    expect(listed).toHaveLength(templates)
+    for (const each of listed) {
+      expect(within(each).getByRole('link').getAttribute('href')).toMatch(/\?template=[a-z-]+$/)
+      expect(Number.parseInt(each.querySelector('span')?.textContent ?? '', 10), each.textContent ?? '').toBeGreaterThan(3)
+    }
+  })
+})

@@ -19,7 +19,7 @@ test('the catalogue can be filtered and a template downloaded without entering t
   // A landing page that sends every action to the playground is not a template library.
   const user = userEvent.setup()
   render(<TemplateGallery />)
-  await user.click(screen.getByRole('button', { name: 'HR' }))
+  await user.click(screen.getByRole('button', { name: 'People' }))
   expect(screen.getAllByRole('article')).toHaveLength(3)
   await user.type(screen.getByRole('searchbox', { name: 'Search templates' }), 'leave')
   expect(screen.getAllByRole('article')).toHaveLength(1)

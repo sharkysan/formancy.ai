@@ -38,10 +38,6 @@
 }
 
 .modules-head .lede a,
-.modules-foot code {
-  color: var(--text);
-}
-
 .modules-room {
   container-type: inline-size;
 }
@@ -70,11 +66,8 @@
   gap: var(--space-5);
   min-width: 0;
   padding: var(--space-5) var(--space-3) var(--space-3);
-  border: 1px solid var(--edge-strong);
-  border-block-start: 2px solid var(--accent);
-  border-radius: 22px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  background: #fff;
 }
 
 .module-card[data-module='data'] {
@@ -82,7 +75,7 @@
 }
 
 .module-card[data-module='health'] {
-  --accent: var(--meet);
+  --accent: #8e2a6b;
 }
 
 /* The words, then the sketch, as the document has them: the stylesheet drew the sketch on
@@ -120,16 +113,12 @@
 
 .module-card .module-card-sub {
   color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 .module-card .module-card-promise {
-  color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
@@ -196,10 +185,4 @@
   color: var(--muted);
   font-size: 0.6875rem;
   line-height: 1.5;
-}
-
-.modules-foot {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.75rem;
 }

@@ -444,7 +444,7 @@ describe('the landing page’s head', () => {
     }
 
     for (const [name, text] of Object.entries(descriptions)) {
-      const engine = text.toLowerCase().indexOf('visual form builder for angular and react')
+      const engine = text.toLowerCase().indexOf('visual form builder whose forms run in react, angular and vue')
       expect(engine, `${name} does not lead with the engine`).toBeGreaterThan(-1)
       expect(engine, `${name} does not lead with the engine`).toBeLessThan(20)
       expect(text.indexOf('Paid modules'), `${name} does not say the modules are paid, after the engine`).toBeGreaterThan(engine)

@@ -9,63 +9,33 @@ Take them at **1440×900** unless a section says otherwise, from the **built** s
 than the dev server — the dev server injects styles the build does not, and it renders a
 `@monaco-editor/react` cancellation error the build has no trace of. And in an **`en-US`**
 browser locale: a date field is the platform's input and draws the browser's own format, so a
-German browser puts `04.05.2027` into an English page. The README's pictures were retaken for
-that at 0.5.0 and the social card at 0.6.0. The hero was taken
-again on 2026-12-20, after 0.15.0, and the themes on 2026-12-21, once each theme drew the toggle as a
-switch, and again that day once Pop drew a chosen option's box in paper on its chip; the admin's was
-taken on 2026-12-24, light for the first time, and the playground's on 2026-12-25, with one form in it.
+German browser puts `04.05.2027` into an English page. The admin's was
+taken on 2026-12-24, light for the first time, the playground's on 2026-12-25, with one form in it, and all of the site's own on 2026-12-26, when it turned light.
 
 ```bash
 pnpm build:web
 cd apps/site/dist && python -m http.server 4399
 ```
 
-## `readme/hero.jpg` — the landing page's live form
+## `readme/hero.png`, `readme/themes.png` and the share cards — the site
 
-The studio frame on `http://localhost:4399/`, the form preview the landing page opens with, on
-the Dusk appearance it opens on, at 1440×900 and a device scale of 2, saved as JPEG. Only the
-frame, and only down to the row holding the arrival date and the total: the README's own
-heading says what the page's pitch beside it says, the whole page at README width shrinks the
-form until its answers and its total cannot be read, and the whole frame is taller than a
-laptop's screen at the width the README shows it.
+A script takes them, from the site served as above:
 
-The page opens with the form empty, and a picture of that shows an engine doing nothing, so
-type answers in first: *Mara Lindqvist* and *mara@example.ch*, the pass *Conference and
-workshops* — which shows the workshops, by a rule — with *Accessible forms* ticked, and an
-arrival date of 4 May 2027. The total then reads 790, computed from the pass. Take it in a
-browser that prefers reduced motion, so the frame stands straight rather than tilted; move
-focus out of the form and the pointer off it, hide the sticky bar and the running submission's
-panel (`.bar` and `.panel`), which can lie over the frame once it is scrolled to. Scroll the
-frame's top to the window's top and clip from it, on whole pixels, to 24 pixels under the
-*Total* field, which leaves out the toggle, the button, the link to the full editor and the
-frame's footer.
-
-## `readme/themes.png` — one form, four themes
-
-Four screenshots of `.studio-canvas`, one per appearance, stitched side by side.
-
-The stitching is not decoration. Captured as they sit on the page, the four cards are
-different heights and the first one carries a shadow the others do not — which reads as
-one of them being the real one and the rest being copies. So before each capture:
-
-```js
-const c = document.querySelector('.studio-canvas')
-c.style.boxShadow = 'none'
-c.style.margin = '0'
-c.style.width = '460px'
-c.style.borderRadius = '0'
+```bash
+node scripts/site-share-pictures.mjs http://localhost:4399
 ```
 
-Take them in a browser that prefers reduced motion, so the frame is not tilted and each
-capture is square to the canvas, and hide the page's sticky bar (`.bar`, and the running
-submission's `.panel`) once the canvas is scrolled to the top of the window, or the bar lies
-over it. The canvas sits at a fractional position, so an element screenshot carries a row or a
-column of the frame behind it: clip each capture to the whole pixels inside the canvas instead.
+- **`readme/hero.png`** is the plan the start page opens with, after *Change the total* is pressed: the one press that says most.
+- **`readme/themes.png`** is the start page's form in each theme it offers, side by side, with one set of answers: *Mara Lindqvist*, *mara@example.ch*, the
+  pass *With workshops*, which has a rule ask for the workshop, and the total worked out from it. Each stands on its theme's own ground, as tall as the
+  tallest, so that none looks like the real one and the others like copies.
+- **The share cards**, `apps/site/public/og.png` and `apps/site/public/products/<module>/og.png`, are what a chat app or a search result shows for a link. Each is a **route**
+  and no export, the page with `?og` behind it (`apps/site/src/og-card.tsx`, `product-og-card.tsx`), at exactly 1200×630, because the first one was a
+  picture nobody could take again, and said for two rewrites of the headline what the page no longer said. `apps/site/src/og-card.test.tsx` fails when
+  the headline of the site's card and of its page disagree, and a module's card takes its words from its page's
+  ([0242](../decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)).
 
-Type the hero's answers in once: the four appearances are one engine, so the answers stay as
-the appearance changes, and every panel says 790. Then pad each panel to the tallest with **its
-own page colour** rather than the sheet's, so the four are one rectangle each, on the page's own
-ground, each named under it.
+Run it again whenever the start page, a theme or a card looks different. The start page's own pictures of the admin are taken by `node scripts/site-pictures.mjs`, after `pnpm build`.
 
 ## `readme/builder.png` — the admin
 
@@ -90,30 +60,3 @@ node scripts/readme-playground-picture.mjs http://localhost:4399/playground/
 The page whole, at 1440×900 and a device scale of 2, with Vue chosen over the form, since with the renderer the page opens on the
 switch looks like a heading. It types a few answers in and chooses Switzerland, so the canton a rule asks for is there. Run it again whenever
 the playground looks different.
-
-## `../../apps/site/public/og.png` — the social card
-
-The card a chat app, a search result or a shared link shows. It is a **route**, not an
-export: `http://localhost:4399/?og` renders `apps/site/src/og-card.tsx` at exactly
-1200×630. Screenshot the `#og-card` element.
-
-It is built that way because the last one was a PNG nobody could regenerate, and it
-outlived two rewrites of the headline — every shared link said "One engine, in the browser
-and on the server" long after the page stopped saying it.
-`apps/docs/src/counts.test.ts` now fails when the card's headline and the page's disagree.
-
-## `../../apps/site/public/products/<module>/og.png` — each paid module's card
-
-The card a shared link to a paid module's product page shows
-([0242](../decisions/0242-each-paid-module-has-a-product-page-sent-as-static-html-and-the-landing-page-shows-what-each-makes.md)),
-a route like the site's: `http://localhost:4399/products/data/?og`, `/products/report/?og`
-and `/products/health/?og` render `apps/site/src/product-og-card.tsx` at exactly 1200×630,
-the module's name, its page's promise and its terms beside the landing page's crop of its
-example. Screenshot each one's `#og-card` element at a device scale factor of 1, once
-`document.fonts.ready` has settled, and save it as `og.png` in
-`apps/site/public/products/<module>/`, where each page's head names it.
-
-Take them again when a module's promise, its terms or its example changes.
-`apps/site/src/product-og-card.test.tsx` fails when a card's words and its page's heading
-disagree, and `apps/docs/src/counts.test.ts` when a page names a card that is not there or
-not the size its head says; nothing compares the picture with the source.

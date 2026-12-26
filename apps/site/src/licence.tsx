@@ -18,14 +18,14 @@ export function Licence(): ReactElement {
   return (
     <>
       <div className="licence-claim">
-        <h2>Apache-2.0. The whole thing.</h2>
+        <h2>formancy itself is Apache-2.0, all of it.</h2>
         <p className="lede">
           The spec, the engine, the renderers, the builder and the backend. No paywalled accessibility, no premium components, no clause that turns running it
           for your own users into distribution.
         </p>
         <div className="actions">
           <a className="action" href={REPO} rel="noreferrer noopener">
-            github.com/sharkysan/formancy.ai
+            Source on GitHub
           </a>
         </div>
       </div>

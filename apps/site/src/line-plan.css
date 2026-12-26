@@ -1,0 +1,486 @@
+/*
+ * The plan: a stop for each question, and the browser's line over the server's.
+ *
+ * A grid and not a drawing, so on a phone the same cells stand the other way: the stops one under the other and the two lines beside
+ * each other. Which way the lines run is `--along`, and each cell draws its piece of the line behind what stands on it.
+ */
+/* The sentence stands between the buttons and the plan: under it, it was out of sight on a phone and on a low screen, and a press struck a
+   total out with nothing to say why. */
+.line-plan {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+
+.trips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.trips button {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1.5px solid var(--edge-strong);
+  border-radius: 11px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.trips button:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.trips button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: #fff;
+}
+
+.plan {
+  --thick: 0.75rem;
+  display: grid;
+  grid-template: auto auto 3.25rem auto 3.25rem / repeat(6, minmax(0, 1fr));
+  margin-block-start: var(--space-8);
+}
+
+.plan [data-stop='0'] {
+  --stop: 0;
+}
+.plan [data-stop='1'] {
+  --stop: 1;
+}
+.plan [data-stop='2'] {
+  --stop: 2;
+}
+.plan [data-stop='3'] {
+  --stop: 3;
+}
+.plan [data-stop='4'] {
+  --stop: 4;
+}
+.plan [data-stop='5'] {
+  --stop: 5;
+}
+
+.plan-name {
+  grid-area: 1 / calc(var(--stop) + 1);
+  padding-block-end: var(--space-3);
+  font-size: 1.375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.plan-name[data-passed] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.plan-end {
+  grid-area: 2 / 1 / auto / span 6;
+  color: var(--client);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.plan-end[data-end='server'] {
+  color: var(--server);
+  grid-row: 4;
+  padding-block-start: var(--space-2);
+}
+
+.plan-cell {
+  --line: var(--client);
+  position: relative;
+  grid-area: 3 / calc(var(--stop) + 1);
+  display: grid;
+  place-items: center;
+}
+
+.plan-cell[data-end='server'] {
+  --line: var(--server);
+  grid-row: 5;
+}
+
+/* The track, which is there whether or not anybody comes by, and over it the train's own piece. */
+.plan-cell::before,
+.plan-cell::after {
+  content: '';
+  position: absolute;
+  /* A pixel into the next: where a window's width does not divide by six, the pieces stood a hair apart. */
+  inset-inline: 0 -1px;
+  inset-block-start: calc(50% - var(--thick) / 2);
+  block-size: var(--thick);
+  background: var(--line);
+}
+
+.plan-cell::before {
+  background: color-mix(in srgb, var(--line) 18%, var(--ground));
+}
+
+.plan-cell::after {
+  transform-origin: 0 50%;
+  animation: plan-run 170ms linear calc(var(--stop) * 150ms + var(--late, 0ms)) both;
+}
+
+.plan-cell[data-end='server'] {
+  --late: 110ms;
+}
+
+.plan-cell[data-stop='0']::before,
+.plan-cell[data-stop='0']::after {
+  border-start-start-radius: var(--thick);
+  border-end-start-radius: var(--thick);
+}
+
+@keyframes plan-run {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* It ends in the middle of the stop where something is wrong, and there is no train after it. */
+.plan-cell[data-state='ends']::after {
+  inset-inline-end: 50%;
+}
+
+.plan-cell[data-state='after']::after {
+  display: none;
+}
+
+/* Passed without a stop: the line goes through, thin. */
+.plan-cell[data-state='passed']::after {
+  background: repeating-linear-gradient(90deg, var(--line) 0 0.375rem, transparent 0.375rem 0.875rem);
+}
+
+.plan-cell[data-state='passed']::before,
+.plan-cell[data-state='stored'][data-end='browser']::before {
+  background: none;
+}
+
+/* The last piece: the server's goes to where it is stored, and the browser's turns down to it. */
+.plan-cell[data-stop='5']::before,
+.plan-cell[data-stop='5']::after {
+  inset-inline-end: 50%;
+}
+
+.plan-cell[data-state='stored'][data-end='browser'] {
+  z-index: 1;
+}
+
+.plan-cell[data-state='stored'][data-end='browser']::after {
+  inset-inline-end: calc(50% - var(--thick) / 2);
+  block-size: calc(100% + 2.375rem);
+  border: solid var(--line);
+  border-width: var(--thick) var(--thick) 0 0;
+  border-start-end-radius: 0.875rem;
+  background: none;
+  animation-name: plan-turn;
+  animation-duration: 260ms;
+}
+
+/* Along, and then round the corner. */
+@keyframes plan-turn {
+  from {
+    clip-path: inset(0 100% calc(100% - var(--thick)) 0);
+  }
+  45% {
+    clip-path: inset(0 0 calc(100% - var(--thick)) 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.plan-cell > * {
+  position: relative;
+  z-index: 1;
+  animation: plan-stop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--stop) * 150ms + 90ms + var(--late, 0ms)) both;
+}
+
+@keyframes plan-stop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.plan-cell > i {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 0.3125rem solid var(--text);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.plan-cell > b {
+  min-inline-size: 5.75rem;
+  padding: 0.375rem var(--space-4);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--edge-strong);
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.plan-cell > b[data-lies] {
+  background: #ffe4e1;
+  box-shadow: 0 0 0 1.5px var(--invalid);
+  color: var(--invalid);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.plan-cell[data-state='stored'] > b {
+  background: var(--server);
+  box-shadow: none;
+  color: #fff;
+}
+
+.plan-wrong {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 0.25rem solid var(--invalid);
+  border-radius: 0.5rem;
+  background: #fff;
+  fill: none;
+  stroke: var(--invalid);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.band .plan-said {
+  max-width: none;
+  min-block-size: 1.5em;
+  margin-block: var(--space-5) 0;
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.band .plan-note {
+  max-width: none;
+  margin-block-start: var(--space-5);
+  color: var(--muted);
+}
+
+/* Upright: the stops one under the other, and the two lines beside each other. */
+@media (max-width: 46rem) {
+  /* Two and two, so that the plan's end is on the first screen with them. */
+  .trips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trips button {
+    padding-inline: var(--space-2);
+  }
+
+  .plan {
+    --thick: 0.625rem;
+    grid-template: auto repeat(6, 2.75rem) / minmax(0, 1fr) 5.5rem 5.5rem;
+    column-gap: var(--space-2);
+    margin-block-start: var(--space-6);
+  }
+
+  .plan-name {
+    grid-area: calc(var(--stop) + 2) / 1;
+    align-self: center;
+    padding: 0;
+    font-size: 1.125rem;
+    text-align: start;
+  }
+
+  .plan-end,
+  .plan-end[data-end='server'] {
+    grid-area: 1 / 2;
+    padding: 0 0 var(--space-2);
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    text-align: center;
+    align-self: end;
+  }
+
+  .plan-end[data-end='server'] {
+    grid-column: 3;
+  }
+
+  .plan-cell,
+  .plan-cell[data-end='server'] {
+    grid-area: calc(var(--stop) + 2) / 2;
+  }
+
+  .plan-cell[data-end='server'] {
+    grid-column: 3;
+  }
+
+  .plan-cell::before,
+  .plan-cell::after {
+    inset: 0 auto -1px calc(50% - var(--thick) / 2);
+    inline-size: var(--thick);
+    block-size: auto;
+  }
+
+  .plan-cell::after {
+    transform-origin: 50% 0;
+    animation-name: plan-run-down;
+  }
+
+  .plan-cell[data-stop='0']::before,
+  .plan-cell[data-stop='0']::after {
+    border-radius: var(--thick) var(--thick) 0 0;
+  }
+
+  .plan-cell[data-state='ends']::after,
+  .plan-cell[data-stop='5']::before,
+  .plan-cell[data-stop='5']::after {
+    inset-inline-end: auto;
+    inset-block-end: 50%;
+  }
+
+  .plan-cell[data-state='passed']::after {
+    background: repeating-linear-gradient(var(--line) 0 0.375rem, transparent 0.375rem 0.875rem);
+  }
+
+  .plan-cell[data-state='stored'][data-end='browser']::after {
+    inset-block-end: calc(50% - var(--thick) / 2);
+    inline-size: calc(100% + var(--space-2) - 50% + var(--thick) / 2);
+    block-size: auto;
+    border-width: 0 0 var(--thick) var(--thick);
+    border-radius: 0 0 0 0.875rem;
+    animation-name: plan-turn-down;
+  }
+
+  .plan-cell > b {
+    min-inline-size: 4.25rem;
+    padding-inline: var(--space-2);
+    font-size: 1.125rem;
+  }
+
+  .band .plan-said {
+    min-block-size: 3em;
+    margin-block: var(--space-5) 0;
+    font-size: 1.1875rem;
+  }
+
+  .plan-cell > i {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  .plan-wrong {
+    inline-size: 2.125rem;
+    block-size: 2.125rem;
+  }
+
+  @keyframes plan-turn-down {
+    from {
+      clip-path: inset(0 calc(100% - var(--thick)) 100% 0);
+    }
+    45% {
+      clip-path: inset(0 calc(100% - var(--thick)) 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes plan-run-down {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
+
+/* Letters twice as large leave a phone no room for the names beside the lines: each stands over its stop, and the lines pass behind it. Asked of
+   the plan and not of the window, since a window is measured in letters of the usual size, whatever size the page is read in. */
+@container (max-width: 17rem) {
+  .trips {
+    grid-template-columns: 1fr;
+  }
+
+  .plan {
+    grid-template: auto repeat(12, auto) / 1fr 1fr;
+    column-gap: 0;
+  }
+
+  .plan-name {
+    z-index: 2;
+    grid-area: calc(var(--stop) * 2 + 2) / 1 / auto / span 2;
+    justify-self: center;
+    padding: 0 var(--space-2);
+    background: var(--ground);
+  }
+
+  .plan-end,
+  .plan-end[data-end='server'] {
+    grid-area: 1 / 1;
+  }
+
+  .plan-end[data-end='server'] {
+    grid-column: 2;
+  }
+
+  .plan-cell,
+  .plan-cell[data-end='server'] {
+    grid-area: calc(var(--stop) * 2 + 2) / 1 / span 2;
+    align-items: end;
+    padding-block: 2.5rem 0.5rem;
+  }
+
+  .plan-cell[data-end='server'] {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-cell::after,
+  .plan-cell > * {
+    animation: none;
+  }
+}
+
+/* Under forced colours a fill is taken away, and the lines with it. In the system's own colours: the two lines, what stands on them and
+   which button is pressed. */
+@media (forced-colors: active) {
+  .plan-cell {
+    --line: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .plan-cell[data-end='server'] {
+    --line: CanvasText;
+  }
+
+  .plan-cell::before {
+    background: none;
+  }
+
+  .plan-cell > b,
+  .plan-cell[data-state='stored'] > b,
+  .plan-cell > b[data-lies] {
+    background: Canvas;
+    box-shadow: 0 0 0 2px CanvasText;
+    color: CanvasText;
+  }
+
+  .plan-cell > i,
+  .plan-wrong {
+    border-color: CanvasText;
+    background: Canvas;
+    stroke: CanvasText;
+  }
+
+  .trips button[aria-pressed='true'],
+  .segments button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

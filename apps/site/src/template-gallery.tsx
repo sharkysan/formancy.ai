@@ -4,21 +4,13 @@ import { createFormEngine } from '@formancy/core'
 import { ErrorSummary, FormancyForm, FormancyProvider } from '@formancy/react'
 import type { FormWords } from '@formancy/react'
 import catalog from '../../../templates/catalog.json'
-import '@formancy/themes/dusk.css'
-import { Backdrop, PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
+import '@formancy/themes/blueprint.css'
+import { PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
+import { AREAS } from './template-areas.js'
 import './template-gallery.css'
 
 type Locale = 'en' | 'de' | 'fr'
 type Entry = (typeof catalog.templates)[number]
-const AREAS = [
-  { id: 'hr', label: 'HR' },
-  { id: 'sales', label: 'Sales' },
-  { id: 'customer-service', label: 'Customer service' },
-  { id: 'events', label: 'Events' },
-  { id: 'operations', label: 'Operations' },
-  { id: 'healthcare-administration', label: 'Healthcare administration' },
-] as const
-
 // The preview and download are two readings of the exact same file. Nothing
 // serialises a preview back into a new document that might omit a rule.
 const forms = import.meta.glob<FormSchema>('../../../templates/**/*.form.json', { eager: true, import: 'default' })
@@ -70,7 +62,6 @@ export function TemplateGallery() {
 
   return (
     <div className="template-page">
-      <Backdrop />
       <a className="skip" href="#templates">
         Skip to templates
       </a>
@@ -85,7 +76,7 @@ export function TemplateGallery() {
             </h1>
             <p className="lede">From your next event to your next new hire. Pick a template, try its rules, and make it yours.</p>
             <div className="template-badges">
-              <span>Angular + React</span>
+              <span>React · Angular · Vue</span>
               <span>English · Deutsch · Français</span>
               <span>Apache-2.0</span>
             </div>
@@ -271,7 +262,7 @@ function Preview({ entry, locale, onClose }: { entry: Template; locale: Locale; 
           groups to themselves and stops Enter navigating out of the dialog.
           Nothing here submits it — the renderer's own button is
           `type="button"` and reports through `onSubmit`. */}
-      <form data-formancy-theme="dusk" noValidate onSubmit={(event) => event.preventDefault()}>
+      <form data-formancy-theme="blueprint" noValidate onSubmit={(event) => event.preventDefault()}>
         {/* One submit, named for what it does. The renderer draws its own
             button, and the dialog had a second one underneath it doing the same
             thing — two controls, one action, stacked. */}

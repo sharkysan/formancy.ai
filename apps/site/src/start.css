@@ -1,0 +1,421 @@
+/*
+ * The start page, in the light room: a tinted ground with white sheets on it, violet for what somebody acts on and teal for what the
+ * server says (0292). The bands alternate between the two, and each is set to the same two columns, so the eye finds the words on the
+ * left and the thing itself on the right all the way down.
+ */
+.band {
+  padding-inline: var(--content-edge);
+  padding-block: clamp(3.5rem, 2rem + 4.5vw, 6.5rem);
+}
+
+.sheet {
+  background: #fff;
+}
+
+.band h1,
+.band h2:not(.dressed-sheet *) {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  /* Set tight, the letters close the spaces between the words as well. */
+  word-spacing: 0.08em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.band h2:not(.dressed-sheet *) {
+  max-width: 17ch;
+  font-size: clamp(1.875rem, 1.3rem + 1.9vw, 2.875rem);
+}
+
+/* Under any rule of a part of the page's own. */
+:where(.band) p {
+  max-width: 40rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+:where(.band) :is(h2, p) + p {
+  margin-block-start: var(--space-4);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-8) clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- the opening */
+.opening {
+  padding-block-start: clamp(1.5rem, 4vh, 3.5rem);
+}
+
+.opening h1 {
+  font-size: clamp(2.75rem, 0.6rem + 8vw, 6rem);
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.opening .lede {
+  margin-block: var(--space-6) var(--space-8);
+  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+}
+
+/* The way in stands beside the sentence where there is room for it, and the plan is on the first screen with both. */
+@media (min-width: 64rem) {
+  .opening {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-12);
+  }
+
+  .opening > :is(h1, .line-plan) {
+    grid-column: 1 / -1;
+  }
+
+  .opening .onwards {
+    grid-area: 2 / 2;
+    align-self: center;
+    max-width: 24rem;
+    margin: 0;
+  }
+
+  /* The words stay beside the code while it is read. */
+  #frameworks > :first-child {
+    position: sticky;
+    inset-block-start: 6rem;
+  }
+}
+
+.onwards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  margin-block-start: var(--space-6);
+}
+
+.press {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: 0 var(--space-6);
+  border-radius: 12px;
+  background: var(--client);
+  color: var(--on-client);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.press:hover {
+  background: color-mix(in srgb, var(--client) 86%, black);
+}
+
+.onward {
+  display: inline-block;
+  padding-block: var(--space-2);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* ------------------------------------------------- one of several, and code */
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-block-end: var(--space-4);
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--ground);
+}
+
+.band:not(.sheet) .segments {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.segments button {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segments button:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.segments button[aria-pressed='true'] {
+  background: var(--text);
+  color: #fff;
+  font-weight: 600;
+}
+
+.code-box {
+  border-radius: 12px;
+  background: var(--inset);
+  color: #ebe8fb;
+}
+
+.code-box + .code-box {
+  margin-block-start: var(--space-3);
+}
+
+/* What it is, and the button, in a row over the code: laid over it, the button covered the end of each long line. */
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.375rem 0.5rem 0.375rem var(--space-5);
+  border-block-end: 1px solid #3a3554;
+  color: #b9b2d6;
+  font-size: 0.9375rem;
+}
+
+.code-head button {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.code-head button:hover {
+  background: #2f2b45;
+}
+
+.code-box :focus-visible {
+  outline-color: #fff;
+}
+
+.code-box pre {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+  border-radius: 0 0 12px 12px;
+  font: 0.90625rem/1.6 var(--mono);
+}
+
+p + .code-box {
+  margin-block-start: var(--space-5);
+}
+
+.code-box + .onward {
+  margin-block-start: var(--space-3);
+}
+
+/* ------------------------------------------------------- the form in its dress */
+/* On the ground its theme is made for: Dusk's words are light. Blueprint names none, and is made for white. */
+.dressed-sheet {
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 14px;
+  background: var(--fm-ground, #fff);
+}
+
+.dressed-said {
+  min-block-size: 1.55em;
+  margin-block-start: var(--space-3);
+}
+
+#build img,
+#changes img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-start: var(--space-10);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+
+/* ------------------------------------------------------------ the templates */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-8) var(--space-10);
+  margin-block: var(--space-8) var(--space-6);
+}
+
+.board h3 {
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid #cbc6da;
+  font-size: 1.1875rem;
+}
+
+.board ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  min-height: 2.75rem;
+}
+
+.board a {
+  font-weight: 600;
+}
+
+.board span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 52rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .band h2:not(.dressed-sheet *) {
+    max-width: none;
+  }
+
+}
+
+/* -------------------------------------------------------- an agent at work */
+.transcript {
+  padding: var(--space-5) var(--space-6);
+  border-radius: 14px;
+  background: var(--inset);
+  color: #ebe8fb;
+  font: 0.90625rem/1.6 var(--mono);
+}
+
+.transcript > header {
+  display: none;
+}
+
+.transcript ol {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transcript b {
+  font-weight: 500;
+}
+
+.t-you {
+  padding: var(--space-3) var(--space-4);
+  border-radius: 10px;
+  background: #322d4a;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 1rem;
+}
+
+.t-you b {
+  display: none;
+}
+
+.t-tool {
+  color: #b9b2d6;
+}
+
+.t-err {
+  color: #ffb4ab;
+}
+
+.t-ok {
+  color: #7fe3d3;
+}
+
+/* -------------------------------------------------------------- the licence */
+.licence-terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--space-6) var(--space-10);
+  margin: var(--space-10) 0;
+}
+
+.licence-terms dt {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.licence-terms dd {
+  margin: var(--space-2) 0 0;
+  line-height: 1.55;
+}
+
+.licence-claim .actions {
+  margin-block-start: var(--space-4);
+}
+
+.band .licence-modules,
+.band .licence-provenance {
+  max-width: 52rem;
+}
+
+/* -------------------------------------------------------------- the modules */
+.modules-head {
+  margin-block-end: var(--space-10);
+}
+
+/* A heading inside of the form is the form's, and not one of the page's. */
+.dressed-sheet h2 {
+  max-width: none;
+  font: 600 1.125rem/1.4 var(--sans);
+  letter-spacing: normal;
+}
+
+/* The form itself, under the code that draws it. */
+.start-form {
+  margin-block-start: var(--space-3);
+}
+
+.start-form summary {
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-form pre {
+  max-block-size: 24rem;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.closing {
+  text-align: center;
+}
+
+.closing h2:not(.dressed-sheet *) {
+  max-width: none;
+}
+
+.closing .onwards {
+  justify-content: center;
+}
+
+.code-box + .start-from {
+  margin-block-start: var(--space-4);
+}
+
+#modules h2:not(.dressed-sheet *) {
+  max-width: 30ch;
+}

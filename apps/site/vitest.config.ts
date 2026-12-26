@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { countFieldTypes, countTemplates, newestFrozenSpecVersion, packageVersion } from './derived-figures.ts'
+import { countFieldTypes, countTemplates, newestFrozenSpecVersion, packageVersion, templateRows } from './derived-figures.ts'
 import { RENDER_TIMEOUT_MS, coverage } from '../../vitest.coverage.ts'
 
 export default defineConfig({
@@ -8,6 +8,7 @@ export default defineConfig({
   define: {
     __FIELD_TYPES__: countFieldTypes(),
     __TEMPLATES__: countTemplates(),
+    __TEMPLATE_ROWS__: JSON.stringify(templateRows()),
     __PACKAGE_VERSION__: JSON.stringify(packageVersion()),
     __FROZEN_SPEC_VERSION__: JSON.stringify(newestFrozenSpecVersion()),
   },

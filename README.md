@@ -35,7 +35,7 @@ Apache-2.0 throughout.
 </h3>
 
 <p align="center">
-  <a href="https://formancy.ai"><img src="./docs/images/readme/hero.jpg" alt="The live form preview on formancy.ai, in its Dusk theme: a name and an email typed in, the second pass chosen, the workshops a rule shows for it with one ticked, an arrival date, and the total the engine calculated from the pass, 790; beside the form, the four themes it switches between" width="60%" /></a>
+  <a href="https://formancy.ai"><img src="./docs/images/readme/hero.png" alt="The plan on formancy.ai: a form for a conference ticket as two lines with a stop for each question, Name, Email, Pass, Workshop and Total. On the browser’s line somebody has changed the total to 1, which is struck out; your server’s line says 790, and 790 is stored" width="80%" /></a>
 </p>
 
 ## Design it. Add rules. Put it to work.
@@ -122,7 +122,7 @@ developer preview.
 ### Your form should look like your product
 
 <p align="center">
-  <img src="./docs/images/readme/themes.png" alt="One event-registration form rendered four times — in the Paper, Blueprint, Dusk and Pop themes — with the same answers typed in, the same workshops shown by a rule and the same calculated total" width="100%" />
+  <img src="./docs/images/readme/themes.png" alt="One form for a conference ticket drawn four times, in the Blueprint, Paper, Pop and Dusk themes, with the same answers typed in, the same workshop a rule asks for and the same calculated total" width="100%" />
 </p>
 
 One event registration form, four themes, the same answers typed into each.

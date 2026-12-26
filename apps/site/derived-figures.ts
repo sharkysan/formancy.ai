@@ -22,6 +22,37 @@ export function countTemplates(): number {
   return templates.length
 }
 
+/** A template as the start page lists it. */
+export interface TemplateRow {
+  readonly id: string
+  readonly title: string
+  readonly area: string
+  readonly questions: number
+}
+
+/**
+ * What the start page says of each template, counted in its document when the site is built.
+ *
+ * Here and not on the page, which would carry eighteen documents to a visitor to show them a number for each. A question is
+ * whatever somebody answers: a page, a group and a list are what holds some, and a text or a hidden field asks nothing.
+ */
+export function templateRows(): readonly TemplateRow[] {
+  const at = (path: string): string => fileURLToPath(new URL(`../../templates/${path}`, import.meta.url))
+  const { templates } = JSON.parse(readFileSync(at('catalog.json'), 'utf8')) as {
+    templates: ReadonlyArray<{ id: string; title: { en: string }; area: string; schema: string }>
+  }
+  interface Field {
+    readonly type: string
+    readonly fields?: readonly Field[]
+  }
+  const asked = (fields: readonly Field[]): number =>
+    fields.reduce((sum, field) => sum + (field.fields !== undefined ? asked(field.fields) : field.type === 'static' || field.type === 'hidden' ? 0 : 1), 0)
+  return templates.map(({ id, title, area, schema }) => {
+    const document = JSON.parse(readFileSync(at(schema), 'utf8')) as { model: { fields: readonly Field[] } }
+    return { id, title: title.en, area, questions: asked(document.model.fields) }
+  })
+}
+
 /**
  * How many field types the spec defines, counted when the site is built.
  *
