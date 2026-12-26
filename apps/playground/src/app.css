@@ -477,6 +477,9 @@ body {
   border: 1px solid var(--edge);
   border-radius: var(--radius-l);
   background: #fff;
+  /* What is placed in it is placed by it: the builder's questions are fixed, and stood in the middle of the window, over the form, once
+     the pane was no longer glass, which had held them by the way. And what is laid out of sight in it no longer makes the page longer. */
+  contain: layout;
   /* Clipped and not hidden, which can still be scrolled: as somebody went from field to field the browser moved the pane's content up in
      its frame, and the heading out of sight. */
   overflow: clip;
