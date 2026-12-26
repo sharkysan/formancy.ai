@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { App } from './app.js'
-import { defineNightTheme } from './editor-pane.js'
+import { defineEditorTheme } from './editor-pane.js'
 
 /**
  * The Schema mode, which no test reached.
@@ -41,7 +41,7 @@ afterEach(cleanup)
 describe('the Monaco theme the Schema view asks for', () => {
   test('is the one that gets defined, which is two places claiming one string', () => {
     /*
-     * `theme="formancy-night"` on the editor and `defineTheme('formancy-night')`
+     * `theme="formancy"` on the editor and `defineTheme('formancy')`
      * in the function beside it. If those ever disagree Monaco **silently falls
      * back** to its default — no error, no warning, just the wrong colours and a
      * reader who assumes the theme is what the project ships.
@@ -50,7 +50,7 @@ describe('the Monaco theme the Schema view asks for', () => {
      * would anybody find out? Until now, no.
      */
     const defined: string[] = []
-    defineNightTheme({ editor: { defineTheme: (name: string) => defined.push(name) } })
+    defineEditorTheme({ editor: { defineTheme: (name: string) => defined.push(name) } })
 
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'editor-pane.tsx'), 'utf8')
     const asked = /theme="([^"]+)"/.exec(source)?.[1]
@@ -59,31 +59,31 @@ describe('the Monaco theme the Schema view asks for', () => {
     expect(defined, 'the editor asks for a theme nothing defines').toContain(asked)
   })
 
-  test('and it is a dark theme that inherits, so unlisted tokens still have colours', () => {
+  test('and it is a light theme that inherits, so unlisted tokens still have colours', () => {
     /*
      * `inherit: false` would leave every token this palette does not name
      * unstyled — a JSON document is mostly punctuation, and the parts nobody
      * thought to list are the parts that would vanish.
      */
     let captured: { base?: string; inherit?: boolean; rules?: unknown[] } | undefined
-    defineNightTheme({
+    defineEditorTheme({
       editor: { defineTheme: (_name: string, theme: typeof captured) => void (captured = theme) },
     })
 
-    expect(captured?.base).toBe('vs-dark')
+    expect(captured?.base).toBe('vs')
     expect(captured?.inherit).toBe(true)
     expect((captured?.rules ?? []).length, 'the palette names no tokens').toBeGreaterThan(0)
   })
 
   test('and its line numbers can be read, and are still quieter than the code beside them', () => {
     /*
-     * They were #3a445a on #0b0f18, 1.97:1, measured in Chromium on the deployed page: a gutter
+     * They were 1.97:1 on the dark ground the editor had, measured in Chromium on the deployed page: a gutter
      * somebody finding line 140 of an error could not read. 1.4.3 asks 4.5:1 of text. They are
      * also the quietest thing in the editor on purpose, so each is held below the line the
      * cursor is on and below every colour the palette gives code.
      */
     let captured: { rules?: Array<{ foreground?: string }>; colors?: Record<string, string> } | undefined
-    defineNightTheme({
+    defineEditorTheme({
       editor: { defineTheme: (_name: string, theme: typeof captured) => void (captured = theme) },
     })
     const colors = captured?.colors ?? {}

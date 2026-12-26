@@ -11,7 +11,7 @@ later.
 ## Unreleased
 
 - **Changed: formancy.ai opens on what formancy does**: a form as a line with a stop for each question, once for the browser and once for the server, and you send
-  somebody through it. The page and the ones beside it stand in the light room of the admin. The code it shows is whole, for React, Angular and Vue
+  somebody through it. The page, the ones beside it and the playground stand in the light room of the admin. The code it shows is whole, for React, Angular and Vue
   ([0316](docs/decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md)).
 
 ## 0.18.0 — 2026-12-26

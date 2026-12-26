@@ -148,46 +148,36 @@ export function EditorPane({
         )}
       </div>
       <div className="body schema" hidden={mode !== 'schema'}>
-        <Editor
-          language="json"
-          value={source}
-          onChange={(next) => onSource(next ?? '')}
-          beforeMount={defineNightTheme}
-          theme="formancy-night"
-          options={options}
-        />
+        <Editor language="json" value={source} onChange={(next) => onSource(next ?? '')} beforeMount={defineEditorTheme} theme="formancy" options={options} />
       </div>
     </section>
   )
 }
 
 /**
- * The JSON editor, in the page's colours.
- *
- * Monaco draws its own surface, so a dark workbench around the stock light
- * editor reads as two products glued together. Keys, strings and literals
- * take the same three colours the landing page gives them.
+ * The JSON editor, in the page's colours: Monaco draws its own surface, and a stock one in here reads as two products glued together. It
+ * takes values and no variables, so these are the light room's by hand, as the admin's are.
  */
-export function defineNightTheme(monaco: ThemeHost): void {
-  monaco.editor.defineTheme('formancy-night', {
-    base: 'vs-dark',
+export function defineEditorTheme(monaco: ThemeHost): void {
+  monaco.editor.defineTheme('formancy', {
+    base: 'vs',
     inherit: true,
     rules: [
-      { token: 'string.key.json', foreground: 'c3b9ff' },
-      { token: 'string.value.json', foreground: '9ee8c9' },
-      { token: 'number', foreground: 'ff9ecf' },
-      { token: 'keyword.json', foreground: 'ff9ecf' },
+      { token: 'string.key.json', foreground: '5a43d6' },
+      { token: 'string.value.json', foreground: '0b6470' },
+      { token: 'number', foreground: '8a4b00' },
+      { token: 'keyword.json', foreground: '8a4b00' },
+      { token: 'delimiter', foreground: '1c1929' },
     ],
     colors: {
-      'editor.background': '#0b0f18',
-      'editor.lineHighlightBackground': '#141a29',
-      // 4.86:1 on the background, from 1.97:1: readable (1.4.3), and still below the line
-      // the cursor is on and every colour code is drawn in, which `editor-pane.test.tsx` holds.
-      'editorLineNumber.foreground': '#76809a',
-      'editorLineNumber.activeForeground': '#95a0b4',
-      'editorIndentGuide.background1': '#1b2233',
-      'editor.selectionBackground': '#3b3470',
-      'editorCursor.foreground': '#3fe0d5',
+      'editor.background': '#ffffff',
+      'editor.lineHighlightBackground': '#f7f6fb',
+      // Readable (1.4.3), and still below the line the cursor is on, which `editor-pane.test.tsx` holds.
+      'editorLineNumber.foreground': '#716c86',
+      'editorLineNumber.activeForeground': '#1c1929',
+      'editorIndentGuide.background1': '#dcd9e6',
+      'editor.selectionBackground': '#d9d2fa',
+      'editorCursor.foreground': '#5a43d6',
     },
   })
 }

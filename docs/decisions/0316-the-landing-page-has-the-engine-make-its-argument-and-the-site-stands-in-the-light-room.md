@@ -29,7 +29,7 @@ drifting lights, a serif and glass, so somebody who came from the page to the to
 - **The page says what it is not where it matters**: that it is a beta, beside the first buttons; that the server is for evaluating yet, beside the lines
   that start it; and that forms run in Vue while the builder is there for React and Angular, by saying which of the two it means.
 - **Every page of the site stands in the light room**, from the one stylesheet they share ([0106](0106-one-shell-for-every-page-of-the-site.md)): violet for
-  what somebody acts on and for the browser, teal for the server. No drifting lights, no glass, no serif in a headline.
+  what somebody acts on and for the browser, teal for the server. No drifting lights, no glass, no serif in a headline. The playground stands in it too, from the same `room.css`: whoever opens it from the page met a dark application before.
 - **The share card draws the same plan**, on the trip with the changed total.
 
 ## Consequences
