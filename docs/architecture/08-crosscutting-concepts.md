@@ -294,7 +294,7 @@ older browsers rewrites it as a list of languages — so the apps here build for
 
 **The builders are dressed by one stylesheet**, `workbench.css`, and an application changes
 how they look through its `--wb-*` tokens rather than with rules of its own — the admin points
-them at its room, the playground at a dark bench, the Angular starter at Material's tokens. Every part
+them at its room, which the playground stands in too, and the Angular starter at Material's tokens. Every part
 either builder draws has a rule there, which `apps/docs/src/workbench.test.ts` derives from
 the builders' sources and checks; the prompt pane, the scenarios and seven other panes had
 none until it did

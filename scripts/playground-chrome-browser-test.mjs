@@ -2,7 +2,7 @@
  * The playground's own chrome, drawn one way wherever it repeats.
  *
  * The page around the form is the playground's (`apps/playground/src/app.css`), and the same few
- * things recur in it: a small uppercase label, a pane's heading, a select, a pressed button, the
+ * things recur in it: a small label, a pane's heading, a select, a pressed button, the
  * ring the keyboard draws. Each had grown more than one spelling — the labels four, in two
  * families, three spacings and two greys; the headings two heights; the rings two colours; the
  * builder's select the browser's own arrow and no hover — and the builder's toolbar wrapped one
@@ -117,7 +117,7 @@ export async function checkPlaygroundChrome(browser, url, check) {
     await page.evaluate(() => document.fonts.ready)
 
     /*
-     * One small uppercase label. The pane's heading is the pattern; the inspector's headings and
+     * One small label. The pane's heading is the pattern; the inspector's headings and
      * the builder's chooser are each compared with it, and the editor's mode buttons and the form's
      * renderers, which stand in the headings, in type alone, since their colour says which is
      * pressed. In the face the page's text is in: a label is not code.
@@ -135,7 +135,7 @@ export async function checkPlaygroundChrome(browser, url, check) {
       const mine = await look(locator, properties)
       apart.push(...unlike(name, Object.fromEntries(properties.map((property) => [property, heading[property]])), mine))
     }
-    check('every small uppercase label is drawn as a pane’s heading is', apart.length === 0 ? null : apart.slice(0, 4).join('; '))
+    check('every small label is drawn as a pane’s heading is', apart.length === 0 ? null : apart.slice(0, 4).join('; '))
     check(
       'and a pane’s heading is in the face the page’s text is in, not the face for code',
       heading['font-family'] === body['font-family'] ? null : `${heading['font-family']}, where the page's text is ${body['font-family']}`,

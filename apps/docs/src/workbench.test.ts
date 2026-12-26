@@ -133,8 +133,8 @@ describe('the workbench', () => {
 
   test('an application that sets the signal says what is written on it, and the builders write in that', () => {
     // White by default, and unreadable on a signal light enough for a dark ground, which is what
-    // the playground has. How well one reads on the other is measured for the room and the workbench
-    // in `room.test.ts`; the other two apps take theirs from variables a stylesheet does not hold.
+    // the playground had until it took the room's. How well one reads on the other is measured for the room and the workbench
+    // in `room.test.ts`; the Angular starter takes its own from variables a stylesheet does not hold.
     const styles = (directory: string): string[] =>
       readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
         const path = join(directory, entry.name)
@@ -144,7 +144,8 @@ describe('the workbench', () => {
     const setting = [...styles(join(repo, 'apps')), join(repo, 'packages', 'themes', 'room.css')].filter((path) =>
       /--wb-signal\s*:/.test(code(readFileSync(path, 'utf8'))),
     )
-    expect(setting.length).toBeGreaterThan(2)
+    // The room, for the site, the admin and the playground, and the starter.
+    expect(setting.length).toBeGreaterThan(1)
     for (const token of ['--wb-on-signal', '--wb-field-edge']) {
       expect(
         setting.filter((path) => !new RegExp(`${token}\\s*:`).test(code(readFileSync(path, 'utf8')))),

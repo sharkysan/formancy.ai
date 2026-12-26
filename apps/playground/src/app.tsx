@@ -233,8 +233,6 @@ export function App() {
 
   return (
     <div className="app">
-      <div className="glow" aria-hidden="true" />
-
       <header className="bar">
         <a className="home" href={SITE}>
           <Mark />

@@ -10,7 +10,7 @@ than the dev server — the dev server injects styles the build does not, and it
 `@monaco-editor/react` cancellation error the build has no trace of. And in an **`en-US`**
 browser locale: a date field is the platform's input and draws the browser's own format, so a
 German browser puts `04.05.2027` into an English page. The admin's was
-taken on 2026-12-24, light for the first time, the playground's on 2026-12-25, with one form in it, and all of the site's own on 2026-12-26, when it turned light.
+taken on 2026-12-24, light for the first time, the playground's on 2026-12-26, in the light room as well, and all of the site's own on 2026-12-26, when it turned light.
 
 ```bash
 pnpm build:web
