@@ -464,10 +464,8 @@ values under server-hidden subtrees
 integration test that posts a value in a hidden branch and asserts it is absent
 from the stored row.
 
-*Constraint, for what is in no branch of the form at all, from `0.18.0`:* a key that no field has, in the response, in a group or in a row, is left out before the
-response is judged, and named in the reply as `leftOut` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). Verified by
-`packages/server-core/src/kept-answers.test.ts`. *Residual:* **an answer sent under a wrong key is not kept**, and whoever sent it learns of it from
-`leftOut` in a `201` and from nothing else. The renderers send no such key; a program that posts responses may. What stands under `__orphaned`, where a
+*Constraint, for what is in no branch of the form at all, from `0.18.0`:* a key that no field has, in the response, in a group or in a row, is left out before the response is judged, and the first twenty are named in the reply as `leftOut` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). Verified by
+`packages/server-core/src/kept-answers.test.ts`. *Residual:* **an answer sent under a wrong key is not kept**, and whoever sent it learns of it from `leftOut` in a `201` and from nothing else, which names twenty at most and does not say that there were more. The renderers send no such key; a program that posts responses may. What stands under `__orphaned`, where a
 draft keeps answers whose questions are gone, is kept as it was sent, with a draft or without one, and looked at only for how deep it is nested.
 
 A page a `skip` rule walks past is such a branch. What it holds is left out of what the server

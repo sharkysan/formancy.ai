@@ -310,7 +310,7 @@ out in the thread that answers everybody else, so that nobody else is answered m
 respondent of a public form among them. It takes a form with a rule of one of these kinds:
 
 - a rule for a row, whatever it says. Each looked through the whole response, for each row, and a list was measured against its `maxItems` only
-  afterwards. A thousand rows of six fields with four rules, 44 KB, took nine seconds, and a request may have 256 KB;
+  afterwards. A thousand rows of six fields with four rules, 44 KB, took nine seconds, and a request may have 256 KB, in `0.1.0` one megabyte;
 - a rule that calls `matches()`. Its pattern was not analysed when the form was published, as a field's `pattern` is from `0.2.0`, and could be taken
   from an answer. One that backtracks doubles its time with each character;
 - a rule that hands an answer to `duration()`: a thousand digits took a second, two thousand six;
@@ -321,34 +321,36 @@ Measured on 2026-12-25 on Node 26.15.1 and a machine busy with other work, on th
 is in the code of every release. Nothing stored is changed or lost, and the server goes on when it is through. Fixed in `0.18.0`, which bounds a list
 at 1000 rows and a pass over the form's rules by its steps ([0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) to
 [0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)). **A form published by an earlier release is analysed for its patterns
-when it is published again**, and one whose rule works its pattern out is refused when it is opened. Hazards D2 and D3.
+when it is published again**. One whose rule works out a pattern or a time zone does not compile any more: it can be read, and every response to it is
+answered `500` until a version without the rule is published. Hazards D2 and D3.
 
-**Through `0.17.0` whoever fills a form in can keep a `required` rule from asking.** A rule that reads a text of more than 16,384 characters,
-or that spends its budget over a long list, fails, and a `required` rule that fails asks for nothing. The response was stored without the answer, and
-nothing said so. A computed value that failed was not there, and what hung on it was decided without it. A field that is `required` in the document
+**Through `0.17.0` whoever fills a form in can keep a `required` rule from asking.** One text of more than 16,384 characters or one list of more than 1,024 entries, in any field of the form, stopped every rule of it, whether or not
+the rule reads that field; a rule that spends its budget over a long list stopped by itself. A `required` rule that fails asks for nothing. The response was stored without the answer, and
+nothing said so. A computed value that failed was not there, and what hung on it was decided without it; through `0.5.0` the value the sender had put there stood in its place. A field that is `required` in the document
 itself was asked for. Read in the code of every release from `0.1.0`, and run on the source a few changes after `0.17.0`. Fixed in `0.18.0`, which
 refuses such a response with `too_much`. Hazard A1.
 
-**Through `0.17.0` a response is stored with whatever its sender put beside the answers.** From `0.1.0`. Keys that no field has, up to the size of a request,
-were stored, sent to webhooks, exported and handed to an agent, and looked at by nothing. From `0.2.0` a file was stored with the name, the size, the kind and the
+**Through `0.17.0` a response is stored with whatever its sender put beside the answers.** From `0.1.0`. Keys that no field has, up to the size of a request, were stored; from `0.2.0` they were sent to webhooks and handed to an agent as well, and those that stood in a
+list's row were exported in that list's cell. Nothing looked at them. From `0.2.0` a file was stored with the name, the size, the kind and the
 storage key that the response said it had, and not with those it was uploaded with, and one offered for a field could be named in another that takes no
 such file. Fixed in `0.18.0` ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). What was stored stays as it is: **a manufacturer
 who reads responses by their keys, or a file by the storage key in one, checks them against the form and against the server's record of the file.**
 
-**Through `0.17.0` a draft is taken from whoever may not send the form.** From `0.1.0`. `POST` and `PUT /f/:path/drafts` did not ask the form's access,
-so anybody could keep 256 KB for thirty days against a form that takes responses only from people who are signed in, or from one site. No draft of
-somebody else's could be read or changed. Fixed in `0.18.0`.
+**From `0.2.0` through `0.17.0` a draft is taken from whoever may not send the form.** `POST /f/:path/drafts` and `PUT /f/:path/drafts/:draftId` did not
+ask the form's access, so anybody could keep 256 KB, for thirty days after the last save and through `0.15.0` for good, against a form that takes
+responses only from people who are signed in, or from one site. No draft of somebody else's could be read or changed by it. `0.1.0` had no access to
+ask, and no key on a draft (hazard C5). Fixed in `0.18.0` for beginning one: a key that was handed out before goes on saving.
 
 **From `0.2.0` through `0.17.0` a solved challenge can be used for longer than the ten minutes it is good for, again, and for another form.** Only
 where `FORMANCY_CHALLENGE_SECRET` is set. The challenge costs a sender some work for each response, and the limit on requests held beside it. Fixed in `0.18.0`
 ([0310](../decisions/0310-a-challenge-is-signed-whole-for-one-form.md)).
 
 **Through `0.17.0` a login takes longer for an email nobody has than for one somebody has**, by one password hash, so that whoever tries emails can tell
-which have an account. At most as often as the login's limit lets them. Fixed in `0.18.0`.
+which have an account. From `0.2.0` at most as often as the login's limit lets them; `0.1.0` has none. Fixed in `0.18.0`.
 
 **From `0.2.0` through `0.17.0` a webhook can be pointed at a private address written in one of the ways the server did not know**: an IPv4 address
-inside of an IPv6 one, `[::ffff:7f00:1]` for one, and the site-local range. Whoever sets a webhook up can do it, which is the deployment,
-in its storage: no route of the server takes one. Fixed in `0.18.0`.
+inside of an IPv6 one, `[::ffff:7f00:1]` for one, and the site-local range. Whoever sets a webhook up can do it, which is the deployment, in its storage: no route of the server takes one. So can whoever answers for the
+DNS name of a receiver, since what a name resolves to was judged in the same way. Fixed in `0.18.0`.
 
 **From `0.8.0` through `0.17.0` a form's title can put code into the file `formancy types` writes.** It takes a title with `*/` in it, in a form somebody else
 wrote. Fixed in `0.18.0`.
@@ -1469,7 +1471,8 @@ stored documents for the key
   [0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md).
 - **A rule that looks through its list for each of its rows is good for some three hundred rows**, three such rules for 175. Past that the
   response is refused with `too_much`, though nothing is wrong with it. Hazard D2.
-- **An answer a program sends under a wrong key is not kept**, and `leftOut` in the reply, a `201`, is all that says so. Hazard A4, and
+- **An answer a program sends under a wrong key is not kept**, and all that says so is `leftOut` in the reply, a `201`, which names the first twenty and does
+  not say that there were more. Hazard A4, and
   [0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md).
 - **What stands under `__orphaned` in a response is stored as it was sent**, with a draft or without one, and nothing judges it. Hazard A4.
 - **A pattern the analysis runs out of time over is let through**, as in every release. Hazard D3.
@@ -1790,7 +1793,7 @@ and one a rule had too much to look at for.
 - **What a response may cost has bounds**: 1000 rows a list, a million steps a pass, and the answers a rule reads instead of all there are. What a rule had too
   much to look at for is refused, with the new code `too_much` (*Known anomalies*; hazards A1, D2 and D3;
   [0312](../decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) to [0314](../decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
-- **A response is kept as the answers to its form**, files as they were uploaded, and what was left out is named in the reply (*Known anomalies*; hazards A4 and
+- **A response is kept as the answers to its form**, files as they were uploaded, and the first twenty of what was left out are named in the reply (*Known anomalies*; hazards A4 and
   B10; [0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md)). A draft is begun by whoever may send the form.
 - **What a `check` finds wrong refuses the response, on the server too** (*Known anomalies*; hazard A1;
   [0086](../decisions/0086-a-check-is-named-and-answered-elsewhere.md)). A deployment hands its checks to `createApp`; the image has no way to be given any, and
@@ -1798,7 +1801,8 @@ and one a rule had too much to look at for.
 - **The admin has three places for a form, keeps what is not published, and says what a publish would change** (hazards B17 and E4;
   [0296](../decisions/0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md), [0306](../decisions/0306-publishing-says-first-what-it-comes-to.md)). It is an authoring tool, and no
   respondent is sent to it.
-- **The release is published by a job that runs nothing that came with a dependency**
+- **The packages are published by a job that installs no dependency**, and runs the actions it names, each pinned to a commit. The server image is built
+  in it, inside a container that is not handed the job's rights
   ([0309](../decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md); LIFECYCLE).
 
 ### Characterised by an earlier version of this document, and new in 0.17.0

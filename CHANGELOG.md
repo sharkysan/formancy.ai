@@ -14,19 +14,24 @@ later.
 
 **A minor release; the spec version stays 7.** There is a renderer for Vue. The admin has three places instead of seven tabs, starts a form from a
 template, keeps what is not published, and says what a publish would change before it does. What a `check` finds wrong keeps a form from being sent.
-And the server is harder to keep busy, stores nothing beside the answers, and is released by a job that runs nobody else's code.
-`0.18.0` reads and writes what `0.17.0` does, so a document moves between the two either way; nothing stored converts, no table changes, and a
-`Storage` of your own needs nothing. It is a minor release because some things a host or a form may rely on have changed, each marked **Breaking**
+And the server is harder to keep busy, stores nothing beside the answers, and its packages are published by a job that neither installs nor runs a dependency.
+`0.18.0` reads and writes spec version 7 as `0.17.0` does, and refuses some documents `0.17.0` took: one with a rule that works out the pattern of a
+`matches()` or a time zone, a pattern the analysis cannot read, more than 100 levels of nesting, or a picture whose address begins with `/\`.
+Nothing stored converts, no table changes, and a `Storage` of your own needs nothing. It is a minor release because some things a host or a form may rely on have changed, each marked **Breaking**
 below. A host on `^0.17.0` keeps `0.17.0` until it moves to `^0.18.0`.
 
 - **Whoever runs the server for a public form: take this release.** Through `0.17.0` one response could keep it busy for minutes, and more was
   stored than the form asks for; `docs/regulatory/SOUP-DECLARATION.md` has each defect, and since when it is there. Set `FORMANCY_VERSION=v0.18.0`
-  and replace the container.
+  and replace the container. From `0.16.2` or earlier, read `MIGRATIONS.md` and the entries below from your release on first, and take this release's compose
+  file along.
 - **Read [`MIGRATIONS.md`](MIGRATIONS.md) if a form of yours** has a list of more than 1000 rows, a rule that calls `matches()`, `duration()` or a time
   zone with an answer, or a rule that looks through a list for each of its rows; **if a page of yours** adds something of its own to a response,
   begins drafts of a form that takes responses from people who are signed in, or calls `@formancy/challenge`; **or if you use a `check`**.
-- **Publish your forms again after the upgrade.** The patterns in their rules are looked at then.
-- **A catalogue of words of your own** gains `error.too_much`. Until you translate it, it reads English.
+- **Before the upgrade, look for a rule that hands `matches()` or a time zone anything but a text in quotes**, write it out and publish the form.
+  Once upgraded, every response to such a form is answered `500` until it is published without it; `MIGRATIONS.md` has a query that finds the forms.
+- **Publish your other forms again after the upgrade.** The patterns in their rules are looked at then.
+- **A catalogue of words of your own** gains `error.too_much` for the form and `document.tooDeep` for the builder, and the description of *Maximum rows* has one more
+  sentence, so its key is another. Until you translate them they read English; a catalogue typed as `SchemaErrorSentences` does not compile without the second.
 
 ### What changed, and what a host may have to do
 
@@ -46,7 +51,7 @@ below. A host on `^0.17.0` keeps `0.17.0` until it moves to `^0.18.0`.
   the form refuses by itself, and it asks about `checksPerResponse` answers of one response at the most, 500 unless you say
   otherwise: a response can hold many thousand answers, and anybody may send one. And a publish says which checks the server does not
   have, since every response with an answer there is refused now.
-- **Breaking, if your page adds something of its own to a response: it is stored as the answers to its form**, and what no field asks for is left out and named in the reply, as `leftOut`. Give what you add
+- **Breaking, if your page adds something of its own to a response: it is stored as the answers to its form**, and what no field asks for is left out, and the reply names the first twenty of it, as `leftOut`. Give what you add
   a field ([0315](./docs/decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
 - **Changed: a file is stored in a response as it was uploaded**, by its name, its size and its kind, and the field it is named in decides
   whether it takes it. A response that names more than 1000 files is refused.
@@ -71,12 +76,18 @@ below. A host on `^0.17.0` keeps `0.17.0` until it moves to `^0.18.0`.
   And `duration()` takes a text of 32
   characters at most, room for a number of each unit.
 - **Breaking, if a pattern of yours is one the analysis cannot read: it is refused at publish**, `(?i:…)` for one, in a field as in a rule, with the complexity `unread`.
-- **Breaking, if you call `@formancy/challenge` yourself: a solved challenge is good for the form it was asked for, and is signed with its expiry.** `mintChallenge` takes `form`, and
+- **Breaking, if you call `@formancy/challenge` yourself, or the same functions from `@formancy/server-core`: a solved challenge is good for the form it was asked for, and is signed with its expiry.** `mintChallenge` takes `form`, and
   `verifySolution` takes it last. What a browser gets and sends is unchanged
   ([0310](./docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md), [`MIGRATIONS.md`](./MIGRATIONS.md)).
 - **Breaking, if a form of yours is nested more than 100 levels deep: it is refused with a reason**, `document.tooDeep`, counting each list and each object: 49
   groups inside one another. `validateSchema` threw a `RangeError` at some depth, and which one was up to the machine
   ([0311](./docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
+- **Breaking, if a picture's address begins with `/\`: the form is refused at publish**, and the renderers draw the option without the picture. A browser reads
+  the backslash as a slash, so it was an address on another site and was taken for one on yours ([`MIGRATIONS.md`](./MIGRATIONS.md)).
+- **Breaking, if you compose a server of your own from `@formancy/server-core`:** `createSubmission` can answer `too_many_checks`, and `filesToClaim` can refuse with
+  `errors`, by field, where it only had `unknown`.
+- **Breaking, if you have written a `FormEngine` by hand, for a test say: it needs `refusals()`**, how often the form was refused
+  ([`MIGRATIONS.md`](./MIGRATIONS.md)).
 - **Breaking, if you import one of these from `@formancy/core`, which has them no longer, since nothing called them and every form loaded them:** `arrayInsert`, `arrayRemove` and
   `arrayMove`, `dirtyClosure` of what `buildGraph` returns, and `reset` of `createInteractionState`. A row is added, removed and
   moved by the engine. The room is what the checks needed under the 20 kB the package allows itself.
@@ -119,7 +130,8 @@ below. A host on `^0.17.0` keeps `0.17.0` until it moves to `^0.18.0`.
 - **Added: "Try it" shows a form before it is published**, and sends nothing of it. It said "could not be loaded (404)". A
   response that is sent takes the place of the form, with the way to it, where "Submitted." stood out of sight.
 - **Changed: Publish in the admin says first what would change.** For a form that is out already: each change in a sentence by the name
-  of its question, and how many of the newest 200 responses the new version would no longer accept, and why. A second press
+  of its question, and how many of the newest responses the new version would no longer accept, and why: it tries 200 at the most, and as many as it gets
+  through in a second, and says how many that were. A second press
   publishes it, on the same button too. Until now a version was there for good at one press, and what it did was found out by the next person to fill it in
   ([0306](./docs/decisions/0306-publishing-says-first-what-it-comes-to.md)).
 - **Changed: the admin says what a publish came to right under its bar**, in every view, with "Try it" and "See responses" beside
@@ -204,7 +216,6 @@ below. A host on `^0.17.0` keeps `0.17.0` until it moves to `^0.18.0`.
   first was still out, or two fields were checked at once, `checking` could stay `true` until the answer changed again, and the
   control said `aria-busy` with it. `settle()` was not affected. In every release since `0.3.0`, in both renderers and in the
   snapshot a host reads.
-- **Fixed: `/\example.org/cat.png` is not taken for a picture on your own site**, since a browser reads the backslash as a slash.
 
 ### Angular
 
@@ -275,7 +286,7 @@ a rule reads (0314), and that the admin's Publish says nothing of what it change
 - **What a response costs grows with the rules its form has.** A pass over them has a budget, and how many passes a form takes to settle is its
   author's. The worst responses found took one to four seconds a pass on a busy machine (0314; hazard D2).
 - **A pattern the analysis runs out of time over is let through**, as before (0312; hazard D3).
-- **An answer sent under a wrong key is not kept, and only `leftOut` in the reply says so** (0315; hazard A4).
+- **An answer sent under a wrong key is not kept, and only `leftOut` in the reply says so**, for the first twenty (0315; hazard A4).
 - **What a draft laid aside is stored with the response as it was sent**, under `__orphaned` (0315).
 - **An agent that reads responses reads strangers' words**, and nothing keeps it from taking them for instructions but its key: give it a `viewer`'s
   (0315; hazard C8).
@@ -6404,7 +6415,6 @@ the ids differed, but the names and form owner did not. React reported a mixed-f
 radio group and a selection could uncheck the other preview. Native form boundaries
 isolate them; preview submission is prevented so Enter cannot navigate away.
 
-
 **The Schema view was broken, and the cascade did it again.** Reported as "the schema view
 is broken", and what was broken was the theme editor bleeding into it: `hidden` hides an
 element through `display: none` in the user-agent stylesheet, and **any** author `display`
@@ -6801,7 +6811,6 @@ It is a long entry because the version was prepared on 2026-09-29 and then kept 
 the spec-3 freeze is the oldest thing in here and sits at the end, with everything that
 followed above it. Nothing was published in between — npm went straight from `0.2.0` to
 this — so there is no `0.3.0` anywhere that means something narrower.
-
 
 **The Angular packages were going to publish without their licence, and the release could not
 be cut.** Found by running `node scripts/verify-licenses.mjs`, which is what `RELEASING.md`
@@ -7720,7 +7729,6 @@ with *"No field has the data path"*, in the builder, for as long as pages have e
 `dataPathOf` was in `builder-core` doing exactly this job for renames and layout pruning,
 and is exported now.
 
-
 **The release that freezes spec version 3.** A document written against version 3 will
 validate against every future release that speaks it. What version 3 added — `signature`,
 the `tagpicker` widget, the `check` and `skip` rule kinds, and `optionsSource` on a
@@ -7731,7 +7739,6 @@ The direction that costs something is the other one, and it is worth saying befo
 list rather than after it: **a reader pinned to `0.2.0` refuses a version 3 document**
 rather than ignoring the part it cannot read. That is the whole point of the version line.
 Upgrade the readers before the documents.
-
 
 **A form can be translated in the product now.** `label: { $t: "name" }` has been valid
 since version 1 and the engine has always resolved it — and nothing in the builder could

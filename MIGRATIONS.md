@@ -516,13 +516,15 @@ Nothing to do for a page that asks `GET /f/:path/challenge` and sends the soluti
 another form's path is refused with `challenge_forged`. A challenge given out before the upgrade is refused after it, for the ten minutes one is
 good for: ask for another.
 
-If you call `@formancy/challenge` yourself: `mintChallenge` takes `form`, any name for what is solved for, and `verifySolution` takes the same
+If you call `@formancy/challenge` yourself, or the same functions from `@formancy/server-core`: `mintChallenge` takes `form`, any name for what is solved for, and `verifySolution` takes the same
 name as its fourth argument ([0310](docs/decisions/0310-a-challenge-is-signed-whole-for-one-form.md)).
+
 ## A form is nested 100 levels at most (0.18.0)
 
 `validateSchema` refuses a form that is nested deeper, counting each list and each object, with the code `document.tooDeep`. That is more than 48
 groups inside one another. If you caught a `RangeError` there, you need not any more. What is published stays published
 ([0311](docs/decisions/0311-a-document-is-nested-a-hundred-levels-at-most.md)).
+
 ## A picture's address does not begin with `/\` (0.18.0)
 
 `/\example.org/cat.png` was taken for a path on your own site, and a browser reads it as an address on `example.org`. A form with one is refused at
@@ -536,9 +538,16 @@ publish now, and the renderers draw the option without the picture. Write `https
 ([0313](docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md)).
 
 **`matches()` takes a pattern in quotes.** `code.matches("^[A-Z]{2}$")` is as it was. `code.matches(other)`, or a pattern joined from two
-texts, does not compile any more: the engine refuses the form, with the code `pattern_not_literal`. A version that is published with such a rule
-is refused as well when it is opened. Write the pattern out and publish the form again, or use `contains()` if you look for one answer in
-another. The pattern is analysed at publish, so one that can be made to backtrack is refused there with `unsafe_pattern`, as in a field. So is
+texts, does not compile any more: the engine refuses the form, with the code `pattern_not_literal`. Write the pattern out, or use `contains()` if you look for one answer in another. **Do it before the upgrade**: a form that is published with such a rule can
+still be read afterwards, and every response to it is answered `500` until a version without the rule is published. The same goes for a time zone, below.
+In the server's database, the forms whose rules call either, to look at:
+
+```sql
+SELECT f.path FROM forms f JOIN form_versions v ON v.id = f.current_version_id
+WHERE (v.schema -> 'logic' -> 'rules')::text ~ 'matches\(|\.get[A-Z]';
+```
+
+The pattern is analysed at publish, so one that can be made to backtrack is refused there with `unsafe_pattern`, as in a field. So is
 one the analysis cannot read, in either: `(?i:[a-z]+)` is, `[A-Za-z]+` is not
 ([0312](docs/decisions/0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md)).
 
@@ -554,10 +563,11 @@ list ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)
 characters, refuses the answer it is about. The renderers have the sentence, in English, German and French. If you word the codes yourself, add
 it. If a rule reads a field for long texts, a `maxLength` of 16,384 or less on the field says so while it is written
 ([0314](docs/decisions/0314-the-rules-of-a-form-share-one-budget-a-pass.md)).
+
 ## A response is stored as the answers to its form (0.18.0)
 
 **What no field asks for is not stored**, nor sent to a webhook, nor in the reply of `POST /f/:path/submissions`. If your page adds something of its own,
-a campaign or a customer number, add a field for it. The layout need not show it. The reply names what was left out, in `leftOut`: look at it once if you send responses from a program
+a campaign or a customer number, add a field for it. The layout need not show it. The reply names the first twenty of what was left out, in `leftOut`: look at it once if you send responses from a program
 of your own, since an answer under a wrong key is among it. What is stored already stays as it is.
 
 **Beginning a draft asks who may send the form.** `POST /f/:path/drafts` answers `403 forbidden` where a response would be. If your form takes
@@ -569,7 +579,7 @@ responses from people who are signed in, send the session with it. Saving and re
 ## A check decides whether a form is sent (0.18.0)
 
 A rule of the kind `check` names a validator the deployment answers. Through `0.17.0` its answer was shown and decided nothing, in
-the browser and on the server. From the release after, it does what
+the browser and on the server. From `0.18.0`, it does what
 [0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md) says. Published forms are not converted: the same document is
 enforced from now on.
 
