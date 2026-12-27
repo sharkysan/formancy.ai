@@ -1,6 +1,7 @@
 # 0230 — Every package trusts the release workflow, in the `npm` environment, to publish it
 
-- **Status:** accepted; not yet used by a release, 0.13.0 included
+- **Status:** accepted; not yet used by a release, 0.18.0 included; set again on the day of a tag, and asked for by the release, since
+  [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)
 - **Date:** 2026-11-01
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/docs/src/npm-token-environment.test.ts`, *npm's trusted publisher*: the
@@ -69,6 +70,9 @@ account, `sharkysan`, read with `npm view @formancy/core@0.12.0 _npmUser` on 202
 
 > *Later, 2026-12-23 — a note.* From 12.27.0 pnpm falls back to the token without that warning, so a
 > log without it no longer shows that the exchange worked. The registry's record of the publisher does.
+
+> *Later, 2026-12-27 — a note.* npm drops a trust whose first publish has not succeeded within two days, and 0.13.0 came four days after these were set. That is the likely
+> cause of its 404, and not a proved one. What was read back on 2026-11-01 is taken to be gone.
 
 ## Alternatives considered
 

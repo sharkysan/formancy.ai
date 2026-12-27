@@ -145,7 +145,7 @@ describe('the release workflow', () => {
      * what it publishes with the helper the install gates use, and the job that makes the
      * SBOM installs those very tarballs with npm in a project of their own outside the
      * checkout -- no lifecycle script, no peer -- and runs cdxgen over that, and
-     * `scripts/sbom.mjs` checks the result, in the job that publishes (0309). All of it
+     * `scripts/sbom.mjs` checks the result, in the job that signs it (0309, 0318). All of it
      * before `pnpm publish`: a refusal after it stopped a release whose version was
      * already on npm, without its SBOM, image or GitHub release.
      *
@@ -157,14 +157,14 @@ describe('the release workflow', () => {
     const packAt = steps.findIndex((step) => step.includes('node scripts/pack.mjs'))
     const sbomAt = steps.findIndex((step) => step.includes('@cyclonedx/cdxgen'))
     const publishAt = steps.findIndex((step) => PUBLISHES.test(step))
-    // The last check before publishing, which is the publishing job's own.
+    // The last check before publishing, which is the signing job's own and not the rehearsal's.
     const checkAt = steps.slice(0, publishAt).findLastIndex((step) => step.includes('node scripts/sbom.mjs'))
-    const releaseAt = steps.findIndex((step) => /^ {2}release:$/m.test(step))
+    const signAt = steps.findIndex((step) => /^ {2}sign:$/m.test(step))
     expect(packAt, 'nothing is packed with scripts/pack.mjs').toBeGreaterThan(-1)
     expect(sbomAt, 'no step runs cdxgen, or it runs before the packing').toBeGreaterThan(packAt)
     expect(publishAt, 'no step publishes').toBeGreaterThan(-1)
-    expect(releaseAt, 'no job is called release').toBeGreaterThan(sbomAt)
-    expect(checkAt, 'the publishing job does not run scripts/sbom.mjs before it publishes').toBeGreaterThan(releaseAt)
+    expect(signAt, 'no job is called sign').toBeGreaterThan(sbomAt)
+    expect(checkAt, 'the signing job does not run scripts/sbom.mjs before anything is published').toBeGreaterThan(signAt)
 
     const commands = shell(steps[sbomAt]!)
     const packed = /scripts\/pack\.mjs "?([^"\n]+)"?/.exec(steps[packAt]!)?.[1]

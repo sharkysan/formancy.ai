@@ -18,6 +18,9 @@ later.
 - **Fixed: a message of several lines keeps its lines when it is translated.** The box it was written in had one, so the first letter somebody wrote in it took the breaks out of the
   form. It is as tall as what is in it now.
 - **Fixed: in Angular an empty question for formatted text has no empty box under it** in a theme. The preview of what is written held an element round nothing.
+- **Changed: a release asks npm to take its own identity in the token's place**, and says for which packages npm does not. The token stays until one release has gone out
+  without it. Signing, the image, npm and the GitHub release are a job each. What is published is as before; npm will name `GitHub Actions` as its publisher
+  ([0318](docs/decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
 - **Changed: formancy.ai opens on what formancy does**: a form as a line with a stop for each question, once for the browser and once for the server, and you send
   somebody through it. The page, the ones beside it and the playground stand in the light room of the admin. The code it shows is whole, for React, Angular and Vue
   ([0316](docs/decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md)).

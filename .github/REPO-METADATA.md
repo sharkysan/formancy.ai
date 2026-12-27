@@ -72,15 +72,16 @@ gh repo edit sharkysan/formancy.ai --delete-branch-on-merge
 
 `NPM_TOKEN` is a secret of the environment `npm`, not of the repository
 ([0176](../docs/decisions/0176-the-npm-token-is-a-secret-of-the-npm-environment.md)).
-The environment admits only `v*` tags, so the release job, which runs on a
-tag, gets the token, and a workflow on any other branch or tag that names the
-environment is refused before it starts.
+The environment admits only `v*` tags, so the jobs of a release that name it,
+`token`, `npm-identity` and `publish`, run on a tag, and a workflow on any
+other branch or tag that names the environment is refused before it starts.
 
-npm trusts the environment by its name too: every published package trusts a
+npm trusts the environment by its name too: a package can be set to trust a
 run of `release.yml` in the environment `npm` to publish it
 ([0230](../docs/decisions/0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md)).
 Renamed, it is a stranger to npm. That is a setting of the registry's, not of
-this repository's; `RELEASING.md` has the command that sets it.
+this repository's, and it is set on the day of a tag: `RELEASING.md` has the
+command and the reason.
 
 ```bash
 # The environment, with a deployment policy of its own rather than "any branch"
@@ -97,5 +98,5 @@ gh secret delete NPM_TOKEN --repo sharkysan/formancy.ai
 ```
 
 The order matters: set the environment's secret before deleting the
-repository's, and both only once the release job names the environment, or the
+repository's, and both only once the jobs that read it name the environment, or the
 next tag's release finds no token.

@@ -29,10 +29,12 @@ workflow's job.
 
 ## What the workflow does
 
-Five jobs, of which only the last has any rights, and it runs nothing that came with a dependency
+What builds and tests has no rights, and what has any runs nothing that came with a dependency
 ([0309](docs/decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)).
 
-1. **`token`** asks npm whether the token is good, while the rest is built.
+1. **`token`** asks npm whether the token is good, and **`npm-identity`** whether npm takes the release's own identity in its place, for every
+   package, while the rest is built. A no to the second is a warning on the run's page, and the package goes out with the token
+   ([Trusted publishing](#trusted-publishing-which-pnpm-tries-before-the-token)).
 2. **`gates`** runs the full gate: build, typecheck, the lint rules and the format
    ([0225](docs/decisions/0225-the-four-repositories-lint-and-format-by-one-set-of-rules-published-here.md)), test, `check:pkg`. A release must
    not be the first time these run against this tree.
@@ -40,13 +42,23 @@ Five jobs, of which only the last has any rights, and it runs nothing that came 
    the right name, which cannot be fixed afterwards. It builds, refuses a tarball without its licence (see below), packs, and says the SHA-256 of
    each tarball.
 4. **`sbom`** installs the tarballs as a consumer does and makes a CycloneDX SBOM of it.
-5. **`release`** compares the tarballs and the SBOM with their digests, refuses an SBOM that leaves out a package the release publishes or a
-   dependency one declares (see below), and then:
-   - publishes the tarballs to npm with provenance, each after the ones it needs. If a release breaks off in the middle, run the job again: what npm
-     has already is passed over;
-   - signs the SBOM with cosign, keylessly;
-   - builds, pushes, attests and signs the server image;
-   - creates the GitHub release with the SBOM and its signature.
+
+Then four jobs, one after the other, each with the rights it needs and no other
+([0318](docs/decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+Each first compares what it is handed with the digests of the job that made it.
+
+| Job | What it makes | What can stop it | If it fails, there is already |
+|---|---|---|---|
+| `sign` | a signature of the SBOM, with cosign, keylessly | an SBOM that leaves out a package the release publishes or a dependency one declares (see below); a version with no entry in the changelog; Sigstore | nothing |
+| `image` | the server image, pushed, attested and signed, with the SBOM attached | the registry of images; Sigstore | a signature nobody has seen |
+| `publish` | the packages on npm with provenance, each after the ones it needs | npm; any one of the packages | the image |
+| `github-release` | the GitHub release with the SBOM and its signature | GitHub | the image and the packages |
+
+**If one fails, run the failed job again** (*Re-run failed jobs*), and nothing before it is made twice. `publish` passes over what npm has already.
+A version number on npm is taken for good, so npm comes as late as it can.
+
+No release had run these four by 27 December 2026: up to 0.18.0 they were one job, `release`. A test holds their shape
+(`apps/docs/src/workflow-actions.test.ts`), and the next tag is the first time they run.
 
 **A pull request that changes the workflow, or a script it runs, rehearses it**: `gates`, `pack` and `sbom`, and then the checks before the
 publish, a dry run of it and the text of the release. Look at
@@ -92,7 +104,7 @@ It is a secret of the **`npm` environment**, not of the repository
 A repository secret is handed to any workflow, on any branch a collaborator
 pushes, that asks for it; an environment's only to a job that names the
 environment, and the `npm` environment's deployment policy admits `v*` tags
-alone. The release job names it, and
+alone. The jobs that read the token name it, and
 `apps/docs/src/npm-token-environment.test.ts` fails when a job reads the token
 without naming it. The environment and its policy are repository settings,
 written down in [`.github/REPO-METADATA.md`](.github/REPO-METADATA.md) with
@@ -108,8 +120,7 @@ Error: ERR_PNPM_OTP_NON_INTERACTIVE
   │ in an interactive terminal
 ```
 
-— and it fails *after* the whole gate has run, because publishing is the last
-thing that happens. Use one of these instead, both of which bypass 2FA:
+— and it fails *after* the whole gate has run and the image is out. Use one of these instead, both of which bypass 2FA:
 
 - a classic **Automation** token, or
 - a **Granular Access Token** with read-and-write on the `@formancy` scope.
@@ -124,65 +135,58 @@ rather than an eight-minute one.
 
 ### Trusted publishing, which pnpm tries before the token
 
-pnpm tries npm's **trusted publishing** first, and falls back to `NODE_AUTH_TOKEN`. Every
-published package trusts one publisher: a run of `release.yml` in `sharkysan/formancy.ai`, in
-the `npm` environment ([0230](docs/decisions/0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md)),
-read back for each with `npm trust list` on 2026-11-01. Before then each release
-logged this and published with the token:
+`pnpm publish` offers npm the `publish` job's GitHub identity before it reads the token. Where npm
+has been told that a package trusts a run of `release.yml`, in this repository, in the `npm`
+environment, npm takes it for a short-lived credential of that one package
+([npm's documentation](https://docs.npmjs.com/trusted-publishers),
+[0230](docs/decisions/0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md)).
+Where npm refuses, the package is published with the token, and pnpm does not say so.
+`npm-identity` does, for every package, before anything is signed.
 
-```
-[WARN] Skipped OIDC: ERR_PNPM_AUTH_TOKEN_EXCHANGE: Failed token exchange
-request with body message: Unknown error (status code 404)
-```
+**No release has gone out this way yet, and the token has a date.** npm targets 28 February 2027 to end
+direct publishing with a token that skips two-factor authentication
+([GitHub's changelog](https://github.blog/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/)).
 
-**0.13.0, the first release after the publishers were set up, did not publish through it
-either.** Its run on 2026-11-05 logged the same warning for every package, on Node 22.23.4 and
-pnpm 12.4.2, and published each with the token. The registry records the maintainer's account,
-`sharkysan`, as 0.13.0's publisher, as it does for 0.12.0:
-
-```bash
-npm view @formancy/core@0.13.0 _npmUser
-```
-
-Why the exchange answers 404 has not been found. So the token stays, and the step that checks
-it still fails a release without it, before anything is built. A release shows that the
-exchange works when the registry names no person as the publisher of any package it published,
-each asked for on its own: pnpm publishes them one after another, and one can go through while
-the next falls back. The log no longer tells: from 12.27.0 pnpm falls back to the token without a
-warning, and says why at its debug level alone, and the first release made with a newer one than
-that is `0.16.2`.
-
-Once a release has, for every package, the token can go, and with it that step and the environment's secret; a
-package the registry has not seen then needs one for its first release (below). It has a
-date: npm's notice links a changelog of GitHub's, of 2026-07-31, by which a token that skips
-two-factor authentication is to lose direct publishing, with January 2027 as the target.
-
-npm trusts the workflow by its file name and the environment by its name, so renaming either
-makes a release a stranger to it. `apps/docs/src/npm-token-environment.test.ts` fails when the
-job that publishes is not in `release.yml`, does not name the environment, or cannot ask for
-an OIDC token; it cannot read what npm was told.
-
-**Setting it up for a package** takes an owner's npm login and npm 11 or later, on a Node
-version that npm supports:
+**Set it on the day of the tag.** npm drops a trust whose first publish has not succeeded within two
+days; one a release has used stays. The packages were set up once, on 2026-11-01, and 0.13.0 came on
+2026-11-05: npm answered 404 for every one, and it went out with the token. That is the likely cause and not a
+proved one. It takes an owner's npm login with two-factor authentication, npm 11.15 or later, and a
+terminal: npm prints a link for the second factor, for each package, and waits about five minutes for it.
 
 ```bash
-npm trust github @formancy/<name> --file release.yml --repo sharkysan/formancy.ai --env npm --allow-publish
-npm trust list @formancy/<name>
+npm login
+for name in angular builder-angular builder-core builder-react challenge cli code-style conformance core \
+  expressions mcp react server server-core spec themes tiptap vue; do
+  npm trust github "@formancy/${name}" --file release.yml --repo sharkysan/formancy.ai --env npm --allow-publish
+  npm trust list "@formancy/${name}"
+done
 ```
 
-Run it in a terminal. Each package asks for its own two-factor approval at a link the command
-prints, and the link lasts about five minutes: sixteen created at 18:44:07 on 2026-11-01
-expired, unapproved, at 18:49:19. Without a terminal the command fails `EOTP` rather than
-wait. npm reads the result back as `publish, stage publish`, although the command asked for
-publishing alone.
+npm checks none of it when it is set. The first to ask is `npm-identity`, on the tag, and it cannot
+see whether npm lets the workflow publish or only stage a version for a person to approve:
+`--allow-publish` is what allows it. A trust that expired, or names the wrong thing, is not changed but
+replaced: `npm trust revoke "@formancy/<name>" --id <the id npm trust list gives>`, then the command above.
+Renaming the workflow or the environment makes a release a stranger to npm;
+`apps/docs/src/npm-token-environment.test.ts` fails when the job that publishes leaves either.
+
+**After a release, read who npm says published it**, for each of the packages:
+
+```bash
+npm view @formancy/core@0.18.0 _npmUser
+```
+
+For 0.18.0 that is the maintainer's account, `sharkysan`, by the token. For a release npm took from the
+workflow it is `GitHub Actions`. Ask for each on its own: one can go through while the next falls back. Once
+it is that for every package, the token goes, by a pull request that takes out the `token` job, the token in
+`publish` and `--token-stands-in`. Then delete `NPM_TOKEN` from the `npm` environment, and revoke it on npm if
+no other repository publishes with it.
 
 **A package the registry has not seen** has no trusted publishing to set up, so its first
 release publishes it with the token, whatever the others use by then. For that release the
 token must be one that may create a package in the `@formancy` scope, not only write the
 packages it names; and trusted publishing for the new package can be set up only after it.
-`@formancy/code-style` was the last: the registry answered 404 for it before the tag on
-2026-10-31, and 0.12.0's release published it that day. Its trusted publishing was set up
-with the others' on 2026-11-01.
+`@formancy/code-style` was one: the registry answered 404 for it before the tag on
+2026-10-31, and 0.12.0's release published it that day.
 
 **A new package needs no placeholder published by hand: the registry makes one.** On a new
 package's first publish the registry lists a version `0.0.0-stage`, described as "Temporary
