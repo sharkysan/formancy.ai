@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, input, signal, untracked, viewChild } from '@angular/core'
-import { arrangeDrop, arrangeDropAndSay, flattenLayout, gapNeighbour } from '@formancy/builder-core'
+import { arrangeDrop, arrangeDropAndSay, flattenLayout, gapNeighbour, historyCommandFor, redoAndSay, undoAndSay } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
 import type { ArrangeDrop, BuilderSession, DrawnNode } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
@@ -8,6 +8,9 @@ import { injectBuilderView } from './view.js'
 const LAYOUT_ATTR = 'data-formancy-layout-path'
 const FIELD_ATTR = 'data-formancy-field-path'
 const SELECTOR = `[${LAYOUT_ATTR}],[${FIELD_ATTR}]`
+
+/** What has an undo of its own, for what was typed there. */
+const BOXES = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])'
 
 /** A drop, plus the element to draw the indicator on. */
 type DropTarget = ArrangeDrop & { element: HTMLElement }
@@ -70,6 +73,8 @@ function rowRound(element: HTMLElement): HTMLElement | undefined {
       #surface
       [attr.data-formancy-part]="enabled() ? 'arrange-surface' : null"
       [attr.data-arranging]="enabled() ? 'true' : null"
+      [attr.tabindex]="enabled() ? -1 : null"
+      (keydown)="onKeyDown($event)"
       (dragstart)="onDragStart($event)"
       (dragend)="onDragEnd()"
       (dragover)="onDragOver($event)"
@@ -326,5 +331,19 @@ export class FormancyArrangeSurface {
     // aimed at decides the order, and a new row goes where the thing dropped ON
     // was — the same decision the React surface reads (0117).
     this.announcement.set(arrangeDropAndSay(session, this.layout(), from, target))
+    // A drag leaves the keyboard where it was, which is nowhere near: the next key is about what was just done.
+    this.surface().nativeElement.focus({ preventScroll: true })
+  }
+
+  /** Undo and redo, wherever in the form the keyboard is but in a box, which has an undo of its own for what was typed there. */
+  protected onKeyDown(event: KeyboardEvent): void {
+    if (!this.enabled() || !event.ctrlKey || event.altKey || event.metaKey) return
+    // Where it was pressed, inside an element of the host's own as well, which says of everything in it that it is itself.
+    const [pressed] = event.composedPath()
+    if (pressed instanceof Element && pressed.closest(BOXES) !== null) return
+    const command = historyCommandFor(event.key)
+    if (command === undefined) return
+    event.preventDefault()
+    this.announcement.set(command === 'undo' ? undoAndSay(this.session()) : redoAndSay(this.session()))
   }
 }

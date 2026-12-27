@@ -50,8 +50,8 @@ export const PRODUCT_PAGES = ['/products/data/', '/products/report/', '/products
 /** 320 for reflow, then a phone, and the playground's tablet portrait, tablet landscape and laptop. */
 const WIDTHS = [320, 390, 820, 1180, 1440]
 
-/** The width from which the bar shows "Paid modules": 64rem, at the root's 16px. */
-const ROOMY_FROM = 64 * 16
+/** The width from which the bar shows "Paid modules": 46rem, at the root's 16px. Below it the menu has it. */
+const ROOMY_FROM = 46 * 16
 
 export async function checkProductPages(browser, origin, check) {
   console.log('\nthe paid modules: the product pages and the landing page’s section')
@@ -176,9 +176,9 @@ export async function checkProductPages(browser, origin, check) {
           const rows = new Set([...document.querySelectorAll('.module-card')].map((card) => Math.round(card.getBoundingClientRect().top)))
           const cards = document.querySelectorAll('.module-card').length
 
-          const modules = [...document.querySelectorAll('.bar nav a')].find((link) => link.getAttribute('href')?.endsWith('#modules'))
+          const modules = [...document.querySelectorAll('.bar .links a')].find((link) => link.getAttribute('href')?.endsWith('#modules'))
           const shown = modules === undefined ? null : getComputedStyle(modules).display !== 'none'
-          // `max-width: 64rem` hides it at 64rem itself, so it is shown only past it.
+          // `max-width: 46rem` hides it at 46rem itself, so it is shown only past it.
           return {
             slid,
             past: [...new Set(past)].slice(0, 6),

@@ -10,7 +10,7 @@ import { github } from './product.js'
  * for its release alone, on 2026-12-23 at 0.7.1, which changed its images and no package's
  * code, every sentence again, and on 2026-12-25 at 0.8.0, every sentence once more, for its
  * filter over several values, its search as somebody types and a record's next step, with the
- * number alone turned to 0.8.1 of the same day:
+ * number alone turned to 0.8.1 of the same day, and to 0.9.0 on 2026-12-27, whose notes name no capability that is new, gone or another:
  * each capability names what its README, `docs/guide/capabilities.md` and the files under
  * `packages/data-core/src` and `packages/data-server/src` do today. Each is said as a buyer
  * would ask it; the guide that `further` links says it in full. What it does not do yet its
@@ -141,8 +141,8 @@ export const DATA: Product = {
     </>,
   ],
   release: {
-    version: '0.8.1',
-    date: '2026-12-25',
+    version: '0.9.0',
+    date: '2026-12-27',
     preview: false,
     said:
       'This page describes the repository’s main branch, which can hold work the next release will bring. The examples page and the live ' +

@@ -25,7 +25,7 @@ A script takes them, from the site served as above:
 node scripts/site-share-pictures.mjs http://localhost:4399
 ```
 
-- **`readme/hero.png`** is the plan the start page opens with, after *Change the total* is pressed: the one press that says most.
+- **`readme/hero.png`** is the plan the start page opens with, as it opens: on a total that somebody changed, which says most.
 - **`readme/themes.png`** is the start page's form in each theme it offers, side by side, with one set of answers: *Mara Lindqvist*, *mara@example.ch*, the
   pass *With workshops*, which has a rule ask for the workshop, and the total worked out from it. Each stands on its theme's own ground, as tall as the
   tallest, so that none looks like the real one and the others like copies.

@@ -1,4 +1,4 @@
-import { encloses as layoutEncloses, samePath } from './layout.js'
+import { encloses as layoutEncloses, nodeAt, samePath } from './layout.js'
 import { layoutDropLocation } from './layout-drop.js'
 import type { LayoutLocation } from './layout.js'
 import type { FormSchema } from '@formancy/spec'
@@ -118,6 +118,21 @@ export function arrangeDrop(input: {
   const { document, layout, dragged, over, box, pointer, sideBySide, row, direction } = input
   /** How far into the box the pointer is from the side a line starts on. */
   const fromStart = direction === 'rtl' ? box.right - pointer.x : pointer.x - box.left
+  const level = isLevelWith(box, pointer)
+
+  // ── Past the side of what holds others ─────────────────────────────────────
+  //
+  // A row's is its end: beside the last thing in it, and not a row round the row. Of
+  // anything else, at the height of its heading or between two in it, nothing is meant.
+  const past = fromStart < 0 ? 'before' : fromStart > box.width ? 'after' : undefined
+  if (level && !sideBySide && past !== undefined) {
+    const beside = nodeAt(document, layout, over)
+    if (beside?.kind === 'row' && beside.children.length > 0) {
+      const location = layoutDropLocation(document, layout, dragged, [...over, past === 'before' ? 0 : beside.children.length - 1], past)
+      return location === undefined ? undefined : { kind: 'move', location, edge: past, axis: 'inline' }
+    }
+    if (beside !== undefined && 'children' in beside) return undefined
+  }
 
   // ── Making a row, by aiming at a side ──────────────────────────────────────
   //
@@ -125,16 +140,18 @@ export function arrangeDrop(input: {
   // two sides already mean "before" and "after", and giving them a second
   // meaning would make the commonest drag in a row ambiguous.
   //
-  // And only on the element. A side zone is part of it, and a pointer beside it —
-  // in the gap below, aimed here by `gapNeighbour` — is between two nodes, where a
-  // drop moves and never builds a row.
-  if (!sideBySide && box.width >= SIDE_ZONE_MINIMUM && contains(box, pointer)) {
+  // And only level with the element: on it, or past its side, where a hand that
+  // aims at an edge ends up. In the gap below, aimed here by `gapNeighbour`, the
+  // pointer is between two nodes, where a drop moves and never builds a row.
+  if (!sideBySide && box.width >= SIDE_ZONE_MINIMUM && level) {
     const zone = Math.min(box.width / 4, SIDE_ZONE_MAXIMUM)
     const side = fromStart < zone ? 'start' : fromStart > box.width - zone ? 'end' : undefined
 
     if (side !== undefined) {
       if (samePath(dragged, over)) return undefined
       if (layoutEncloses(dragged, over) || layoutEncloses(over, dragged)) return undefined
+      // A span is of a table's columns, and a row has none.
+      if (nodeAt(document, layout, dragged)?.span !== undefined) return undefined
       return { kind: 'wrap', side, over }
     }
   }
@@ -176,9 +193,14 @@ export function arrangeDrop(input: {
  * Generic so the caller gets back its own object — a surface passes its elements along
  * and draws the indicator on the one returned.
  *
- * Returns undefined when the pointer is not between the children: on one of them, which
- * is aimed at the ordinary way, or outside their extent, over a heading or a padding that
- * belongs to the container.
+ * On the form itself all round them as well: it is nothing to be aimed at, so past the side
+ * of a question, where a hand that aims at an edge ends up, and in the white under the last
+ * one nothing was offered. A section can be aimed at, and its heading and its padding are
+ * its own. Past its side is past the side of the question in it at that height: it may have
+ * no padding, and then the two edges are one.
+ *
+ * Returns undefined on one of the children, which is aimed at the ordinary way, and in a
+ * section outside their extent.
  */
 export function gapNeighbour<Node extends DrawnNode>(
   /** Layout path of the container the pointer is over; `[]` for the form itself. */
@@ -204,7 +226,7 @@ export function gapNeighbour<Node extends DrawnNode>(
     top: Math.min(...drawn.map(({ box }) => box.top)),
     bottom: Math.max(...drawn.map(({ box }) => box.bottom)),
   }
-  if (!contains(extent, pointer)) return undefined
+  if (container.length > 0 && !contains(extent, pointer)) return undefined
 
   let nearest: Node | undefined
   let nearestDistance = Infinity
@@ -215,7 +237,16 @@ export function gapNeighbour<Node extends DrawnNode>(
       nearestDistance = distance
     }
   }
-  return nearest
+  return nearest !== undefined && container.length === 0 && isLevelWith(nearest.box, pointer) ? innermostAt(nearest, nodes, pointer) : nearest
+}
+
+/** What stands alone at the pointer's height inside `node`, all the way in; `node` itself where nothing does, or where several stand side by side. */
+function innermostAt<Node extends DrawnNode>(node: Node, nodes: readonly Node[], pointer: { readonly y: number }): Node {
+  const level = nodes.filter(
+    ({ path, box }) => path.length === node.path.length + 1 && layoutEncloses(node.path, path) && box.width > 0 && box.height > 0 && isLevelWith(box, pointer),
+  )
+  const [alone] = level
+  return alone === undefined || level.length > 1 ? node : innermostAt(alone, nodes, pointer)
 }
 
 type Edges = Pick<Box, 'left' | 'right' | 'top' | 'bottom'>
@@ -223,6 +254,11 @@ type Edges = Pick<Box, 'left' | 'right' | 'top' | 'bottom'>
 /** Edges included: a pointer on a border is on the element. */
 function contains(box: Edges, pointer: { readonly x: number; readonly y: number }): boolean {
   return pointer.x >= box.left && pointer.x <= box.right && pointer.y >= box.top && pointer.y <= box.bottom
+}
+
+/** Whether the pointer is at the element's height, on it or to one side of it. */
+function isLevelWith(box: Edges, pointer: { readonly y: number }): boolean {
+  return pointer.y >= box.top && pointer.y <= box.bottom
 }
 
 /** Squared, since only the order matters. */

@@ -37,7 +37,7 @@ export function Licence(): ReactElement {
       <dl className="licence-terms">
         <div>
           <dt>An express patent grant</dt>
-          <dd>With a retaliation clause, which is the term an acquirer&rsquo;s open-source office looks for first. MIT has none.</dd>
+          <dd>With a retaliation clause. MIT has none.</dd>
         </div>
         <div>
           <dt>Running it is not distributing it</dt>

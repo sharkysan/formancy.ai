@@ -137,6 +137,20 @@ export async function checkBuilderButtonsDressed(browser, url, check) {
           `${builder}, ${view}: no button of the builder is the browser’s own`,
           bare.length === 0 ? null : `${bare.slice(0, 4).join('; ')}${bare.length > 4 ? `; and ${String(bare.length - 4)} more` : ''}`,
         )
+        if (view.includes('dialog')) {
+          // Its name was for a screen reader alone, and the choices stood there with nothing said of what they were for.
+          const { name, shown, room } = await pane.getByRole('dialog').evaluate((dialog) => ({
+            name: dialog.getAttribute('aria-label') ?? '',
+            shown: getComputedStyle(dialog, '::before').content,
+            room: (dialog.firstElementChild?.getBoundingClientRect().top ?? 0) - dialog.getBoundingClientRect().top,
+          }))
+          check(
+            `${builder}, ${view}: what it asks stands over the choices`,
+            name !== '' && (shown.includes(name) || shown.includes('attr(aria-label)')) && room > 30
+              ? null
+              : `“${name}” is its name, ${shown} is shown, ${String(Math.round(room))} pixels over the first choice`,
+          )
+        }
         if (close !== undefined) await close(pane)
 
         if (view === 'a choice field selected') {

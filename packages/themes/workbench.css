@@ -478,6 +478,19 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   padding: 0.75rem;
 }
 
+/* What a dialog asks, which only a screen reader was told: "before Name" and nothing of what goes there. Its name, so that what is seen and what is
+   heard cannot differ, and not read out a second time where a browser knows the second line. */
+[data-formancy-part][role='dialog'][aria-label]::before {
+  display: block;
+  padding: 0.25rem 0.5rem 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--wb-ink);
+  content: attr(aria-label);
+  content: attr(aria-label) / '';
+}
+
 [data-formancy-part='add-palette'] ul,
 [data-formancy-part='add-where'] ul,
 [data-formancy-part='move-palette'] ul,

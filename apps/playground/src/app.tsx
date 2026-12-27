@@ -14,7 +14,7 @@ import '@formancy/themes/pop.css'
 import '@formancy/themes/paper.css'
 import '@formancy/themes/workbench.css'
 import './app.css'
-import { DEMOS, initialDemo, initialLocale, initialTab } from './demos.js'
+import { DEMOS, initialDemo, initialLocale, initialPane, initialTab } from './demos.js'
 import { EngineInspector } from './engine-inspector.js'
 import { FoldPane, PANES, PaneBoundary, usePaneLayout } from './panes.js'
 import { EditorPane } from './editor-pane.js'
@@ -162,7 +162,7 @@ export function App() {
     translation: createTranslationRun(),
     drafting: createDraftRun(),
   }))
-  const [shown, setShown] = useState<PaneId>('form')
+  const [shown, setShown] = useState<PaneId>(() => initialPane(window.location.search))
 
   const panes = usePaneLayout()
 

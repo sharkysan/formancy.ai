@@ -80,7 +80,8 @@ record whose only enforcement is "we remember" says so plainly.
 | [0275](0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md) | The README names the paid modules right after its pitch, and sends a buyer only to their product pages | accepted |
 | [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
 | [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | superseded by 0316 |
-| [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md) | The landing page has the engine make its argument, and the site stands in the light room | accepted |
+| [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md) | The landing page has the engine make its argument, and the site stands in the light room | accepted; changed by 0320 |
+| [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md) | The bar has what everybody looks for, and the builder is shown by a drag | accepted |
 
 ### Architecture
 
@@ -250,7 +251,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0133](0133-the-angular-starter-is-the-builder-and-the-form.md) | The Angular starter is the builder and the form, side by side | accepted |
 | [0134](0134-the-versions-it-says-are-the-versions-it-runs.md) | The versions formancy says it supports are the versions it runs | accepted; extended by 0256, which holds the lowest Node to what every package the engine and the server install declares |
 | [0135](0135-a-block-is-a-field-with-its-rules.md) | A block is a field with its rules and its words, and the host keeps it | accepted |
-| [0136](0136-the-angular-page-runs-the-starter.md) | The Angular page runs the starter, and dates what it says about others | accepted; comparison reversed by 0141 |
+| [0136](0136-the-angular-page-runs-the-starter.md) | The Angular page runs the starter, and dates what it says about others | accepted; comparison reversed by 0141, changed by 0320 |
 | [0137](0137-a-paged-forms-layout-is-drawn-a-page-at-a-time.md) | A paged form's layout is drawn a page at a time | accepted |
 | [0138](0138-a-ranking-stores-the-order-chosen.md) | A ranking stores the order chosen, starts empty, and is put in order with buttons | accepted; its words, English here, decided by 0171 |
 | [0139](0139-a-matrix-answers-one-question-per-row.md) | A matrix answers one question per row, and stores the rows answered | accepted |
@@ -342,7 +343,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0231](0231-a-variable-may-be-declared-by-member.md) | A variable may be declared by member, and is then read one member at a time | accepted |
 | [0232](0232-the-website-keeps-nothing-in-a-browser-the-privacy-notice-does-not-name.md) | The website keeps nothing in a browser the privacy notice does not name | accepted |
 | [0233](0233-a-host-may-add-content-under-a-field.md) | A host may add content of its own under a field, inside the field's wrapper | accepted |
-| [0234](0234-the-website-is-served-under-a-policy-for-each-section.md) | The website is served under a content security policy for each of its sections, which the build writes and the browser gate serves it under | accepted |
+| [0234](0234-the-website-is-served-under-a-policy-for-each-section.md) | The website is served under a content security policy for each of its sections, which the build writes and the browser gate serves it under | accepted; changed by 0320 |
 | [0235](0235-a-date-and-time-in-a-condition-is-the-instant-its-author-chose.md) | A date and time in a condition is the instant its author chose, written as every answer is | accepted; extended by 0236 |
 | [0236](0236-a-temporal-field-compared-with-text-not-in-its-shape-is-named-at-publish.md) | A date or time compared with text not written as its answers are is named at publish, not refused | accepted; extended by 0238, which refuses such a comparison on a field with a precision, and corrects its `has()` for a field at the top |
 | [0237](0237-a-host-may-add-content-beside-a-fields-control.md) | A host may add content of its own beside a select's or a typeahead's box, on the box's line | accepted |

@@ -1,6 +1,7 @@
 # 0234 — The website is served under a content security policy for each of its sections, which the build writes and the browser gate serves it under, failing on anything they refuse
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md): what is named by its content may be compressed
+  and is kept
 - **Date:** 2026-11-05
 - **Extends:** [0154](0154-the-website-makes-no-request-to-any-other-site.md), whose playground
   policy covered pictures and connections and deferred the rest; [0102](0102-what-jsdom-cannot-see-is-checked-in-a-browser.md),

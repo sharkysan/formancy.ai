@@ -82,7 +82,7 @@
   fill: var(--mark-arm);
 }
 
-.bar nav {
+.bar .links {
   margin-inline-start: auto;
   display: flex;
   align-items: center;
@@ -91,13 +91,13 @@
   flex-wrap: wrap;
 }
 
-.bar nav a {
+.bar .links a {
   color: var(--text);
   text-decoration: none;
   transition: color 160ms ease;
 }
 
-.bar nav a:hover {
+.bar .links a:hover {
   color: var(--text);
 }
 
@@ -106,58 +106,109 @@
    bar is where somebody checks whether the link they clicked did anything. A
    product page marks the section it belongs to, "Paid modules", the same way
    (0242). */
-.bar nav a[aria-current='page'],
-.bar nav a[aria-current='true'] {
+.bar .links a[aria-current='page'],
+.bar .links a[aria-current='true'] {
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: var(--client);
   text-decoration-thickness: 2px;
 }
 
-.bar nav .bar-cta {
+.bar .links .bar-cta {
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius-pill);
   color: var(--text);
 }
 
-.bar nav .bar-cta:hover {
+.bar .links .bar-cta:hover {
   border-color: var(--client);
 }
 
-.bar nav .bar-more {
+.bar .links .bar-more {
   display: none;
 }
 
-/* Six optional links and the two that stay are wider than the bar below 64rem, so
-   the sixth, "Paid modules", goes first, and the gaps close up a little before the
-   rest go at 50rem. The footer links every module on every page, so nothing is out
-   of reach when it is hidden (0242). */
-@media (max-width: 64rem) {
-  .bar nav {
-    gap: var(--space-4);
-  }
-
-  .bar nav a.roomy {
-    display: none;
-  }
-}
-
-@media (max-width: 50rem) {
-  .bar nav a.optional,
-  .bar nav .bar-cta {
+/* Below this the links are wider than the bar, and the menu has them. */
+@media (max-width: 46rem) {
+  .bar .links .optional {
     display: none;
   }
 
-  .bar nav .bar-more {
-    display: inline;
-  }
-}
-
-/* 320 CSS pixels still has to fit the wordmark and both links. */
-@media (max-width: 24rem) {
-  .bar nav {
+  .bar .links {
     gap: var(--space-3);
+  }
+
+  .bar .links .bar-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .bar .links .bar-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
+/* The browser puts it over everything, shuts it at Escape and at a press beside it, and gives the focus back. */
+.menu {
+  position: fixed;
+  inset: 4.25rem var(--space-3) auto auto;
+  inline-size: min(18rem, calc(100vw - 2 * var(--space-3)));
+  max-block-size: calc(100dvh - 5rem);
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  border: 1px solid var(--edge-strong);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 1rem 2.5rem rgb(28 25 41 / 18%);
+}
+
+.menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu ul + ul {
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--edge);
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  border-radius: 9px;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.menu a[aria-current] {
+  font-weight: 600;
+}
+
+/* A browser from before there were popovers draws one as any other element, over the page and for good. There the footer has every page. */
+@supports not selector(:popover-open) {
+  .menu,
+  .bar .links .bar-more {
+    display: none;
   }
 }
 
@@ -169,10 +220,29 @@ footer {
   padding-inline: var(--content-edge);
   border-block-start: 1px solid var(--edge);
   color: var(--muted);
-  font-size: 0.875rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-8);
+  font-size: 0.9375rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-8);
+}
+
+/* By its class: the size every section's heading has on this site is a rule of more weight than `footer h2`, and drew these three times as large as
+   the links under them, one into the next. */
+footer .footer-name {
+  margin: 0 0 var(--space-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+
+footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer li {
+  padding-block: 0.25rem;
 }
 
 footer a {
@@ -183,25 +253,18 @@ footer a:hover {
   color: var(--text);
 }
 
-footer .spacer {
-  margin-inline-start: auto;
+/* Whose the name is, on every page and last (0295). */
+footer .footer-mark {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
   font-variant-numeric: tabular-nums;
 }
 
-/* The paid modules, on a line of their own under the links that check the claims, each
-   with its terms beside it (0241). */
-footer .footer-modules {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Whose the name is, on every page and last (0295). */
-footer .footer-mark {
-  flex-basis: 100%;
-  margin: 0;
+@media (pointer: coarse) {
+  footer li a {
+    display: inline-block;
+    padding-block: 0.5rem;
+  }
 }

@@ -1,13 +1,12 @@
 import type { ReactElement } from 'react'
 import './shell.css'
 import './start.css'
+import { BuildByDragging } from './build-by-dragging.js'
 import { PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
 import { DressedForm } from './dressed-form.js'
 import { Licence } from './licence.js'
 import { LinePlan } from './line-plan.js'
 import { Modules } from './modules.js'
-import buildingNarrow from './pictures/building-narrow.webp'
-import building from './pictures/building.webp'
 import publishingNarrow from './pictures/publishing-narrow.webp'
 import publishing from './pictures/publishing.webp'
 import { Code, StartCode } from './start-code.js'
@@ -38,8 +37,8 @@ export function App(): ReactElement {
         <section className="band opening">
           <h1>Same rules, both ends.</h1>
           <p className="lede">
-            formancy is an open-source form builder whose forms run in React, Angular and Vue. One engine checks each answer in the browser and again on your
-            server. Below is a form for a conference ticket: send somebody through and watch.
+            An open-source form builder. Drag a form together and run it in React, Angular or Vue. One engine checks each answer in the browser and again on
+            your server.
           </p>
           <LinePlan />
           <div className="onwards">
@@ -49,28 +48,25 @@ export function App(): ReactElement {
             <a className="onward" href="/docs/">
               Read the documentation
             </a>
-            <p className="terms">Free and open source, Apache-2.0. Beta.</p>
+            <p className="terms">
+              Free and open source, Apache-2.0. <a href="#run">Beta</a>.
+            </p>
           </div>
         </section>
 
         <section className="band sheet" id="build">
           <div className="split">
-            <h2>Build it without writing code.</h2>
+            <h2>Build it by dragging.</h2>
             <p>
-              Add a question, say when it is asked, and see the form beside it. The editor comes with the server, and as a component for your own React or
-              Angular application. Whoever prefers to can write the JSON.
+              Drag a question to its place, and the form follows. The keyboard has the same moves. What comes out is a JSON file, which you show on a page of
+              your own: formancy hosts no forms. The builder comes with the server, and as a component for your own React or{' '}
+              <a href="/angular-form-builder/">Angular</a> application. For Vue there is no builder yet: build the form in one of these, and Vue draws it.
             </p>
           </div>
-          <picture>
-            <source media="(max-width: 46rem)" srcSet={buildingNarrow} width={1172} height={980} />
-            <img
-              src={building}
-              width={1880}
-              height={1280}
-              loading="lazy"
-              alt="The form builder with the conference ticket open. Its fields are listed on the left with Workshop chosen, the form they make is in the middle, and on the right is what can be set for Workshop, among them that it has to be answered."
-            />
-          </picture>
+          <BuildByDragging />
+          <a className="onward" href={`${PLAYGROUND}?template=events-registration&tab=arrangement`}>
+            Open the whole builder
+          </a>
         </section>
 
         <section className="band split" id="frameworks">
@@ -92,8 +88,8 @@ export function App(): ReactElement {
           <div>
             <h2>It looks like your product.</h2>
             <p>
-              Start with one of four themes, or draw every field with components of your own. This is the ticket from the plan above. Fill it in, and give it
-              another dress.
+              Start with one of four themes, or draw every field with components of your own. This is the conference ticket from the top of the page. Fill it
+              in, and give it another dress.
             </p>
           </div>
           <DressedForm />
@@ -181,8 +177,8 @@ export function App(): ReactElement {
             <a className="press" href={PLAYGROUND}>
               Open the playground
             </a>
-            <a className="onward" href="/docs/start/quickstart/">
-              Quickstart
+            <a className="onward" href="/docs/">
+              Read the documentation
             </a>
           </div>
         </section>

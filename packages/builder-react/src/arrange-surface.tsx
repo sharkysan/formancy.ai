@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { ArrangeDrop, BuilderSession, DrawnNode } from '@formancy/builder-core'
 import { arrangeDrop, gapNeighbour } from '@formancy/builder-core'
-import { arrangeDropAndSay, flattenLayout } from '@formancy/builder-core'
+import { arrangeDropAndSay, flattenLayout, historyCommandFor, redoAndSay, undoAndSay } from '@formancy/builder-core'
 import { useBuilder } from './use-builder.js'
 
 /**
@@ -40,6 +40,9 @@ export interface ArrangeSurfaceProps {
 const LAYOUT_ATTR = 'data-formancy-layout-path'
 const FIELD_ATTR = 'data-formancy-field-path'
 const SELECTOR = `[${LAYOUT_ATTR}],[${FIELD_ATTR}]`
+
+/** What has an undo of its own, for what was typed there. */
+const BOXES = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])'
 
 /**
  * A drop, plus the element to draw the indicator on.
@@ -235,6 +238,18 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
       ref={surface}
       data-formancy-part="arrange-surface"
       data-arranging="true"
+      // Where the keyboard is after a drop, and no stop on anybody's way through the page.
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (!event.ctrlKey || event.altKey || event.metaKey || !event.currentTarget.contains(event.target as Node)) return
+        // Where it was pressed, inside an element of the host's own as well, which says of everything in it that it is itself.
+        const [pressed] = event.nativeEvent.composedPath()
+        if (pressed instanceof Element && pressed.closest(BOXES) !== null) return
+        const command = historyCommandFor(event.key)
+        if (command === undefined) return
+        event.preventDefault()
+        setAnnouncement(command === 'undo' ? undoAndSay(session) : redoAndSay(session))
+      }}
       onDragStart={(event) => {
         const node = nodeUnder(event.target as Element)
         if (node === undefined) return
@@ -282,6 +297,8 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
         // where the thing dropped ON was — the same decision the Angular surface
         // reads (0117).
         setAnnouncement(arrangeDropAndSay(session, layout, from, target))
+        // A drag leaves the keyboard where it was, which is nowhere near: the next key is about what was just done.
+        surface.current?.focus({ preventScroll: true })
       }}
     >
       <p data-formancy-part="arrange-hint">{session.text('layout.surfaceHint')}</p>

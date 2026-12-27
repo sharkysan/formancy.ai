@@ -79,9 +79,11 @@
 
   .opening .onwards {
     grid-area: 2 / 2;
-    align-self: center;
+    align-self: start;
     max-width: 24rem;
-    margin: 0;
+    /* From where the sentence begins: in the middle of its row it stood right under the end of the headline. */
+    margin-block: var(--space-6) 0;
+    row-gap: var(--space-2);
   }
 
   /* The words stay beside the code while it is read. */
@@ -231,14 +233,165 @@ p + .code-box {
   margin-block-start: var(--space-3);
 }
 
-#build img,
+/* ------------------------------------------------------ the builder at work */
+.building {
+  margin-block: var(--space-10) var(--space-6);
+}
+
+/* The room the builder takes is kept from the start: it comes after the page, and whoever followed a link to a part further down would see that
+   part move away. In the words `build-by-dragging.tsx` asks by, and not where no script will bring it. The pictures stand in the middle of it until
+   then, and stay there should it not come. */
+@media (min-width: 64rem) and (any-pointer: fine) and (scripting: enabled) {
+  .building {
+    display: grid;
+    align-content: center;
+    min-block-size: 47rem;
+    border-radius: 14px;
+    background: var(--ground);
+  }
+
+  .building > .drag {
+    padding: var(--space-8);
+  }
+}
+
+.building-live {
+  min-block-size: inherit;
+}
+
+/* Two sheets on the room's ground, as the builder stands in the admin: what to try and the form under it, and the list beside both. */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(19rem, 5fr);
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+  min-block-size: inherit;
+  padding: var(--space-5);
+  border-radius: 14px;
+  background: var(--ground);
+}
+
+.bench-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: 2.75rem;
+  padding-inline-start: var(--space-6);
+}
+
+.bench-task p {
+  font-size: 1.1875rem;
+  font-weight: 500;
+}
+
+.bench-task button {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--edge-strong);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bench-task button:hover {
+  border-color: var(--client);
+}
+
+.bench-task button[aria-disabled='true'] {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .bench-task button[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+.bench-form,
+.bench-list {
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* Within what takes the drops, so that a hand that goes over the edge it aims at still finds it. */
+.bench-form [data-formancy-part='arrange-surface'] {
+  padding: var(--space-6);
+}
+
+.bench-note {
+  padding-inline: var(--space-6);
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.bench-list {
+  grid-area: 1 / 2 / span 3;
+  padding: var(--space-5);
+}
+
+/* Said by the sentence over it. */
+.bench-form [data-formancy-part='arrange-hint'] {
+  display: none;
+}
+
+/* The builder's own dress is for a tool that is open all day, and small. This is read by somebody who has never seen it. */
+.bench-list [data-formancy-part='layout-pane'] :is([data-formancy-part='layout-node'], button[data-formancy-part='tree-add']) {
+  min-block-size: 2.5rem;
+  font-size: 1rem;
+}
+
+.bench-list :is([data-formancy-part='tree-guide'] p, [data-formancy-part='layout-keys']) {
+  font-size: 0.9375rem;
+}
+
+/* Which row a command is about matters to whoever is in the list. To anybody else it was the strongest colour here, on a question nobody had spoken of. */
+.bench-list:not(:focus-within) [data-formancy-part='layout-node'][aria-selected='true'] {
+  background: var(--wb-panel);
+  box-shadow: none;
+}
+
+/* The page scrolls, and not the list in it. */
+.bench-list [data-formancy-part='tree-guide'] {
+  position: static;
+}
+
+/* One drag in two pictures, beside each other in the order it is done, and under each other on a phone. */
+.drag {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-8);
+}
+
+.drag figure {
+  margin: 0;
+}
+
+.drag figcaption {
+  margin-block-start: var(--space-3);
+  font-size: 1.1875rem;
+  font-weight: 500;
+}
+
+.drag img,
 #changes img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  margin-block-start: var(--space-10);
   border: 1px solid var(--edge);
   border-radius: 14px;
+}
+
+#changes img {
+  margin-block-start: var(--space-10);
 }
 
 /* ------------------------------------------------------------ the templates */
@@ -289,6 +442,20 @@ p + .code-box {
     max-width: none;
   }
 
+  /* One under the other they are a heading and its text, as in the parts that have no second column. */
+  .split > h2 + p {
+    margin-block-start: calc(var(--space-4) - var(--space-8));
+  }
+
+  /* With the plan's end on the first screen of a phone. */
+  .opening .lede {
+    margin-block-end: var(--space-6);
+  }
+
+  /* Whole: a finger scrolls the page. Cut at the height of the screen it ended on a closing brace, and looked as though that were all of it. */
+  .code-box pre {
+    max-block-size: none;
+  }
 }
 
 /* -------------------------------------------------------- an agent at work */

@@ -1,10 +1,13 @@
 /**
  * The site's own pages, laid out: what a reader of the landing page, a keyboard user on any
  * page and a visitor who asked for less motion each get, measured in Chromium. jsdom performs
- * no layout and runs no animation, so none of the three is a fact it can represent.
+ * no layout and runs no animation, so none of these is a fact it can represent.
  *
  * - **The plan holds the page still** (0316). Each press on it says another sentence, one line long or up to three, and what stands under it is
- *   where somebody presses next. At four widths, the part under the plan stands where it stood, whoever is sent through.
+ *   where somebody presses next. At five widths, the part under the plan stands where it stood, whoever is sent through.
+ * - **The builder on the start page is one** (0320). It comes after the page, for a window that can drag, and a question dropped at another's side stands
+ *   beside it. What is under it stands where it stood, before it came and after the drop. A phone is not sent it, and has the pictures, as has
+ *   whoever runs no script.
  * - **Focus is never drawn under the sticky bar** (WCAG 2.4.11). Tabbing backwards up a
  *   page scrolls each control into view at the very top of the viewport, which is where the
  *   bar is: measured on 2026-12-22, 25 stops tabbing up `/templates/` and 3 up the landing page
@@ -12,6 +15,7 @@
  *   Read where the scroll comes to rest, and asked of what the browser draws on top, at points
  *   across the control, so a control drawn above the bar, as the skip link is, is not under it.
  *   A page that runs out of stops before the bar fails: it stopped after 120 without a word.
+ * - **The menu of a narrow window** is shut until it is asked for, opens without a script, with every link on the screen, and is shut by Escape (0320).
  * - **With reduced motion asked for, nothing moves** on any page, nor in a frame on one. Each
  *   page's cut lived in its own stylesheet, and pages went on moving without one. Asked of `document.getAnimations()`, the browser's own list, so an animation in
  *   any stylesheet is found whatever its selector, and of each frame's document, which that
@@ -19,7 +23,10 @@
  */
 
 /** The start page's plan, across on a laptop and upright on a phone, with the sentence on one line, on two and on three. */
-const PLAN = [320, 390, 768, 1280]
+const PLAN = [320, 390, 768, 900, 1280]
+
+/** The widths of a window that drags: the narrowest that does, where the list under the builder's takes the most lines, and two laptops. */
+const DRAGS = [1024, 1152, 1280, 1440]
 
 /** The most stops tabbing backwards up a page may take before it counts as not having reached the bar. */
 const LONGEST = 400
@@ -28,14 +35,14 @@ const LONGEST = 400
 const PAGES = ['/', '/templates/', '/angular-form-builder/', '/products/data/', '/products/report/', '/products/health/', '/legal/', '/privacy/']
 
 export async function checkSiteLayout(browser, origin, check) {
-  console.log('\nthe site, laid out: the plan, focus under the bar, reduced motion')
+  console.log('\nthe site, laid out: the plan, focus under the bar, the menu, reduced motion')
 
   for (const width of PLAN) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
     try {
       await page.goto(`${origin}/`, { waitUntil: 'load' })
       await page.evaluate(() => document.fonts.ready)
-      const trips = page.getByRole('group', { name: 'Send somebody through' }).getByRole('button')
+      const trips = page.getByRole('group', { name: 'Example: a conference ticket' }).getByRole('button')
       const stood = []
       for (let at = 0; at < (await trips.count()); at += 1) {
         await trips.nth(at).click()
@@ -51,6 +58,136 @@ export async function checkSiteLayout(browser, origin, check) {
       )
     } finally {
       await page.close()
+    }
+  }
+
+  for (const width of DRAGS) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } })
+    try {
+      // Held back, or the place of what is under it would be read after it came.
+      let letThrough = () => undefined
+      const held = new Promise((resolve) => {
+        letThrough = resolve
+      })
+      await page.route(/live-builder-[^/]*\.js$/, async (route) => {
+        await held
+        await route.continue()
+      })
+      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' })
+      await page.evaluate(() => document.fonts.ready)
+      const pictures = page.locator('#build img')
+      await pictures.first().scrollIntoViewIfNeeded()
+      await page.waitForFunction(() => [...document.querySelectorAll('#build img')].every((picture) => picture.complete))
+      const under = () => page.evaluate(() => Math.round((document.querySelector('#frameworks')?.getBoundingClientRect().top ?? NaN) + window.scrollY))
+      const stood = [await under()]
+      const waited = await pictures.count()
+      letThrough()
+      const question = (key) => page.locator(`#build [data-formancy-field-path="${key}"]`)
+      await question('email')
+        .waitFor({ timeout: 10_000 })
+        .catch(() => undefined)
+      if ((await question('email').count()) !== 1) {
+        check(`at ${String(width)} pixels Email is dragged beside Name on the start page`, 'the builder did not come')
+        continue
+      }
+      stood.push(await under())
+      await question('email').scrollIntoViewIfNeeded()
+      const [from, to] = await Promise.all([question('email').boundingBox(), question('name').boundingBox()])
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 })
+      // On the edge it was told of in two of the widths, and a little over it in the others, as a hand goes.
+      await page.mouse.move(to.x + to.width + (width % 256 === 0 ? 14 : -12), to.y + to.height / 2, { steps: 6 })
+      await page.mouse.up()
+      await page
+        .getByText(/^Name and Email share a row\./)
+        .waitFor({ timeout: 5_000 })
+        .catch(() => undefined)
+      const [name, email] = await Promise.all([question('name').boundingBox(), question('email').boundingBox()])
+      check(
+        `at ${String(width)} pixels Email is dragged beside Name on the start page`,
+        name.y === email.y && email.x >= name.x + name.width
+          ? null
+          : `Name is at ${String(name.x)}, ${String(name.y)} and Email at ${String(email.x)}, ${String(email.y)}`,
+      )
+      stood.push(await under())
+      check(
+        `and what stands under the builder stays where it is, before it comes, with it and after the drop`,
+        waited !== 2
+          ? `${String(waited)} pictures were there before it, so nothing was measured`
+          : new Set(stood).size === 1
+            ? null
+            : `it stood at ${stood.join(', ')}`,
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
+  {
+    // On its way for long and then lost, to somebody who reads further down by then: the room kept for it went, and the text with it.
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    try {
+      let lose = () => undefined
+      const held = new Promise((resolve) => {
+        lose = resolve
+      })
+      const lost = page.waitForEvent('requestfailed', { predicate: (request) => request.url().includes('live-builder'), timeout: 10_000 }).catch(() => null)
+      await page.route(/live-builder-[^/]*\.js$/, async (route) => {
+        await held
+        await route.abort()
+      })
+      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' })
+      await page.evaluate(() => document.fonts.ready)
+      const seen = () =>
+        page.evaluate(() => ({
+          under: Math.round((document.querySelector('#frameworks')?.getBoundingClientRect().top ?? NaN) + window.scrollY),
+          pictures: document.querySelectorAll('#build img').length,
+        }))
+      const before = await seen()
+      lose()
+      const went = await lost
+      await page.waitForTimeout(300)
+      const after = await seen()
+      check(
+        'a builder that does not arrive leaves the pictures, and what is under them where it was',
+        went === null
+          ? 'nothing was lost on its way, so nothing was measured'
+          : before.under === after.under && after.pictures === 2
+            ? null
+            : `it stood at ${String(before.under)} and ${String(after.under)}, with ${String(after.pictures)} pictures`,
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
+  // What cannot drag is not sent the builder: a phone, and a page whose scripts do not run, where the room kept for it would be a hole.
+  for (const [who, options] of [
+    ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+    ['a window that runs no script', { viewport: { width: 1280, height: 800 }, javaScriptEnabled: false }],
+  ]) {
+    const context = await browser.newContext(options)
+    try {
+      const page = await context.newPage()
+      const sent = []
+      page.on('request', (request) => sent.push(request.url()))
+      await page.goto(`${origin}/`, { waitUntil: 'networkidle' })
+      const { pictures, hole } = await page.locator('#build').evaluate((section) => {
+        const [room, drag] = ['.building', '.drag'].map((part) => section.querySelector(part)?.getBoundingClientRect().bottom ?? NaN)
+        return { pictures: section.querySelectorAll('img').length, hole: Math.round(room - drag) }
+      })
+      const builder = sent.filter((url) => url.includes('live-builder'))
+      check(
+        `${who} has the two pictures of a drag in the builder's place, and nothing is fetched for it`,
+        !sent.some((url) => url.endsWith('.css'))
+          ? 'no stylesheet was seen on its way, so nothing was measured'
+          : pictures === 2 && hole === 0 && builder.length === 0
+            ? null
+            : `${String(pictures)} pictures, ${String(hole)} pixels of nothing under them, ${String(builder.length)} files of the builder`,
+      )
+    } finally {
+      await context.close()
     }
   }
 
@@ -124,6 +261,77 @@ export async function checkSiteLayout(browser, origin, check) {
               : `${String(hidden.length)} under it: ${[...new Set(hidden)].slice(0, 4).join(', ')}`,
       )
       console.log(`        ${String(stops)} stops to the bar`)
+    } finally {
+      await page.close()
+    }
+  }
+
+  // The menu of a narrow window (0320). jsdom has no popover, so whether it is shut until it is asked for, and opens at all, is seen here and nowhere
+  // else. Without scripts, since the page is sent as it stands and somebody may press before one has arrived.
+  for (const width of [320, 390, 1280]) {
+    const plain = await browser.newContext({ viewport: { width, height: 800 }, javaScriptEnabled: false })
+    try {
+      const page = await plain.newPage()
+      await page.goto(`${origin}/templates/`, { waitUntil: 'load' })
+      const menu = page.getByRole('navigation', { name: 'Menu' })
+      const asks = page.getByRole('button', { name: 'Menu', exact: true })
+      const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+      check(`at ${String(width)} pixels the menu is shut until it is asked for`, (await menu.count()) === 0 ? null : 'it stood open')
+      if (width >= 1000) {
+        const shown = await links.count()
+        check(`and the bar has its links itself`, (await asks.count()) === 0 && shown === 5 ? null : `${String(shown)} links in the bar`)
+        continue
+      }
+      await asks.click()
+      const boxes = await Promise.all((await menu.getByRole('link').all()).map((link) => link.boundingBox()))
+      const out = boxes.filter((box) => box === null || box.x < 0 || box.x + box.width > width || box.y < 0 || box.y + box.height > 800)
+      check(
+        `and opens with every link of it on the screen`,
+        boxes.length > 6 && out.length === 0 ? null : `${String(boxes.length)} links, ${String(out.length)} of them off it`,
+      )
+      const small = boxes.filter((box) => box !== null && box.height < 44)
+      check(`and each tall enough for a thumb`, small.length === 0 ? null : `${String(small.length)} under 44 pixels`)
+      await page.keyboard.press('Escape')
+      check(`and is shut by Escape`, (await menu.count()) === 0 ? null : 'it stayed')
+    } finally {
+      await plain.close()
+    }
+  }
+
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    try {
+      await page.goto(`${origin}/`, { waitUntil: 'load' })
+      await page.getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Paid modules' }).click()
+      const open = await page.getByRole('navigation', { name: 'Menu' }).count()
+      check('a link in the menu to a part of the same page shuts it, and does not leave it over that part', open === 0 ? null : 'it stayed open')
+    } finally {
+      await page.close()
+    }
+  }
+
+  // The footer's groups are headed by words as large as its links. A rule for every section's heading drew them three times that, one into the next.
+  for (const path of PAGES) {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    try {
+      await page.goto(`${origin}${path}`, { waitUntil: 'load' })
+      const heads = await page.evaluate(() =>
+        [...document.querySelectorAll('footer h2')].map((head) => ({
+          text: head.textContent,
+          larger: parseFloat(getComputedStyle(head).fontSize) / parseFloat(getComputedStyle(head.parentElement.querySelector('a')).fontSize),
+          out: head.scrollWidth - head.clientWidth,
+        })),
+      )
+      const wrong = heads.filter(({ larger, out }) => larger > 1.3 || out > 0)
+      check(
+        `on ${path} the footer's groups are headed in the size of their links`,
+        heads.length < 3
+          ? `${String(heads.length)} groups`
+          : wrong.length === 0
+            ? null
+            : wrong.map(({ text, larger }) => `${text}: ${larger.toFixed(1)} times`).join(', '),
+      )
     } finally {
       await page.close()
     }

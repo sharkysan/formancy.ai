@@ -32,7 +32,7 @@ try {
 
   // The plan with a total somebody changed: what formancy does, in one picture.
   const hero = await open('/', { width: 1240, height: 900 }, 2)
-  await hero.getByRole('button', { name: 'Change the total' }).click()
+  await hero.getByRole('button', { name: 'Changes the total' }).click()
   await hero.evaluate(() => document.activeElement?.blur())
   await hero.mouse.move(0, 0)
   const plan = await hero.locator('.line-plan').boundingBox()

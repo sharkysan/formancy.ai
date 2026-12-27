@@ -337,6 +337,28 @@ describe('wrapLayoutNodes', () => {
     ])
   })
 
+  test('stands where the named one stood, from wherever the other came', () => {
+    // Taken from above it, the other one leaves everything after it a place higher, and the row was put in by the number from before that: one too low.
+    const keys = ['a', 'b', 'c', 'd', 'e']
+    const field = (path: string): LayoutNode => ({ kind: 'field', path })
+    for (const [from, moved] of keys.entries()) {
+      for (const [over, named] of keys.entries()) {
+        if (from === over) continue
+        const session = createBuilderSession({
+          specVersion: '1',
+          id: 'five',
+          title: 'Five',
+          model: { fields: keys.map((key) => ({ key, type: 'text' })) },
+          layouts: [{ name: 'web', nodes: keys.map(field) }],
+        })
+        expect(session.wrapLayoutNodes('web', [[over], [from]], row(), [over]).ok).toBe(true)
+        expect(layoutOf(session.document()), `${moved} beside ${named}`).toEqual(
+          keys.filter((key) => key !== moved).map((key) => (key === named ? { kind: 'row', children: [field(named), field(moved)] } : field(key))),
+        )
+      }
+    }
+  })
+
   test('the position is independent of the child order', () => {
     const session = createBuilderSession(base())
 

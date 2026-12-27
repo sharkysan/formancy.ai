@@ -12,6 +12,11 @@
   flex-direction: column;
 }
 
+.band .plan-asks {
+  margin-block: 0 var(--space-2);
+  font-weight: 500;
+}
+
 .trips {
   display: flex;
   flex-wrap: wrap;
@@ -78,6 +83,16 @@
 .plan-name[data-passed] {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* What was answered there. A mistyped email ended in a cross, and what had been typed stood nowhere. */
+.plan-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .plan-end {
@@ -210,9 +225,9 @@
 }
 
 .plan-cell > i {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border: 0.3125rem solid var(--text);
+  /* Within the line and without a ring: a disc with a rim on a bar is what one takes hold of and slides. */
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
   border-radius: 50%;
   background: #fff;
 }
@@ -259,15 +274,29 @@
   max-width: none;
   min-block-size: 1.5em;
   margin-block: var(--space-5) 0;
-  font-size: 1.3125rem;
-  font-weight: 500;
-  line-height: 1.5;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
 }
 
 .band .plan-note {
   max-width: none;
   margin-block-start: var(--space-5);
   color: var(--muted);
+}
+
+/* Across in a window with little room: an answer and the sentence take one line or two, and what stands under the plan stays where it is. */
+@media (46rem < width <= 60rem) {
+  .plan-name small {
+    min-block-size: 2lh;
+    font-size: 0.875rem;
+  }
+
+  .band .plan-said {
+    min-block-size: 2lh;
+  }
 }
 
 /* Upright: the stops one under the other, and the two lines beside each other. */
@@ -284,17 +313,31 @@
 
   .plan {
     --thick: 0.625rem;
-    grid-template: auto repeat(6, 2.75rem) / minmax(0, 1fr) 5.5rem 5.5rem;
+    grid-template: auto repeat(6, 2.5rem) / minmax(0, 1fr) 5rem 5rem;
     column-gap: var(--space-2);
-    margin-block-start: var(--space-6);
+    margin-block-start: var(--space-4);
   }
 
   .plan-name {
     grid-area: calc(var(--stop) + 2) / 1;
     align-self: center;
     padding: 0;
-    font-size: 1.125rem;
+    font-size: 1rem;
+    line-height: 1.2;
     text-align: start;
+  }
+
+  .plan-name small {
+    font-size: 0.875rem;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Which breaks a line that nothing else may. */
+  .plan-name wbr {
+    display: none;
   }
 
   .plan-end,
@@ -364,14 +407,14 @@
   }
 
   .band .plan-said {
-    min-block-size: 3em;
-    margin-block: var(--space-5) 0;
+    min-block-size: 2.7em;
+    margin-block: var(--space-4) 0;
     font-size: 1.1875rem;
   }
 
   .plan-cell > i {
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
   }
 
   .plan-wrong {

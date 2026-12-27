@@ -131,15 +131,15 @@ export async function checkStaticPages(browser, origin, check, site) {
       )
 
       if (path === '/') {
-        // The plan at the top is the page's argument, so a press on it is what has to work once React has the markup: the total somebody
-        // changed is struck out on the browser's line, and the server's line stores its own.
-        await page.getByRole('button', { name: 'Change the total' }).click()
+        // The plan at the top is the page's argument, so a press on it is what has to work once React has the markup. Another case than the one
+        // it opens on, which would stand there without a press.
+        await page.getByRole('button', { name: 'Conference only' }).click()
         const totals = await page.evaluate(() =>
           [...document.querySelectorAll('.plan-cell b')].map(
             (total) => `${total.textContent}${getComputedStyle(total).textDecorationLine.includes('line-through') ? ' struck out' : ''}`,
           ),
         )
-        check('and a press on its plan sends somebody through', totals.join(', ') === '1 struck out, 790, 790' ? null : `the plan says ${totals.join(', ')}`)
+        check('and a press on its plan sends somebody through', totals.join(', ') === '490, 490, 490' ? null : `the plan says ${totals.join(', ')}`)
       }
 
       check(`and nothing went wrong drawing it`, errors.length === 0 ? null : errors.join('; ').slice(0, 400))

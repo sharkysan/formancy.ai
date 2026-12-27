@@ -324,14 +324,172 @@ describe('a drag over the space between two nodes', () => {
     expect(dropBetween({ x: 196, y: 50 })).toMatchObject({ kind: 'move' })
   })
 
-  test('is not a gap on a child, or outside the children altogether', () => {
+  test('is not a gap on a child, or outside the children of a section', () => {
     // On a child, that child is aimed at the ordinary way. Above the first child
     // is a container's own heading, and aiming there still means the container.
+    const inSection = stacked.map(({ path, box }) => ({ path: [0, ...path], box }))
     expect(gapNeighbour([], stacked, { x: 100, y: 20 })).toBeUndefined()
-    expect(gapNeighbour([], stacked, { x: 100, y: -10 })).toBeUndefined()
-    expect(gapNeighbour([], stacked, { x: 100, y: 170 })).toBeUndefined()
-    expect(gapNeighbour([], stacked, { x: 210, y: 50 })).toBeUndefined()
+    expect(gapNeighbour([0], inSection, { x: 100, y: 20 })).toBeUndefined()
+    expect(gapNeighbour([0], inSection, { x: 100, y: -10 })).toBeUndefined()
+    expect(gapNeighbour([0], inSection, { x: 100, y: 170 })).toBeUndefined()
+    expect(gapNeighbour([0], inSection, { x: 210, y: 50 })).toBeUndefined()
     expect(gapNeighbour([], [], { x: 100, y: 50 })).toBeUndefined()
+  })
+
+  test('on the form itself there is no place that is none: over the first is before it, and under the last is the end', () => {
+    // The form is nothing to be aimed at, so all round its questions nothing was offered, and a question let go of in the white under the last went back.
+    const first = (pointer: { x: number; y: number }) => {
+      const neighbour = gapNeighbour([], stacked, pointer)
+      if (neighbour === undefined) return undefined
+      return arrangeDrop({
+        document: document_,
+        layout: 'default',
+        dragged: [0],
+        over: neighbour.path,
+        box: neighbour.box,
+        pointer,
+        sideBySide: false,
+        direction: 'ltr',
+      })
+    }
+    expect(dropBetween({ x: 100, y: -10 })).toMatchObject({ kind: 'move', edge: 'before', location: { parent: [], index: 0 } })
+    expect(first({ x: 100, y: 190 })).toMatchObject({ kind: 'move', edge: 'after', location: { parent: [], index: 2 } })
+    // Level with none of them, off to the side: the nearest, and above or below it, since there is nobody to stand beside.
+    expect(dropBetween({ x: 214, y: 50 })).toMatchObject({ kind: 'move', location: { parent: [], index: 1 } })
+  })
+
+  test('just past the side of a question is its side, since a hand that aims at an edge goes over it', () => {
+    // Released fourteen pixels past the edge it had been told to aim at, a question went back to where it was, with nothing said.
+    expect(dropBetween({ x: 214, y: 20 })).toEqual({ kind: 'wrap', side: 'end', over: [0] })
+    expect(dropBetween({ x: -14, y: 90 })).toEqual({ kind: 'wrap', side: 'start', over: [1] })
+    // Its own side is where it is already.
+    expect(dropBetween({ x: 214, y: 140 })).toBeUndefined()
+  })
+
+  test('past the side of a row is the end of the row, and not a row round it', () => {
+    const rowFirst: FormSchema = {
+      ...document_,
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'row',
+              children: [
+                { kind: 'field', path: 'first' },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    }
+    const beside = (x: number, direction: 'ltr' | 'rtl' = 'ltr') => {
+      const pointer = { x, y: 20 }
+      const neighbour = gapNeighbour([], stacked.slice(0, 2), pointer)
+      if (neighbour === undefined) return undefined
+      return arrangeDrop({
+        document: rowFirst,
+        layout: 'default',
+        dragged: [1],
+        over: neighbour.path,
+        box: neighbour.box,
+        pointer,
+        sideBySide: false,
+        direction,
+      })
+    }
+    const into = (index: number) => ({ kind: 'move', location: { layout: 'default', parent: [0], index }, axis: 'inline' })
+    expect(beside(214)).toEqual({ ...into(2), edge: 'after' })
+    expect(beside(-14)).toEqual({ ...into(0), edge: 'before' })
+    expect(beside(214, 'rtl')).toEqual({ ...into(0), edge: 'before' })
+  })
+
+  test('in the padding of a section is still the section, which has sides of its own', () => {
+    const inSection: DrawnNode[] = [{ path: [0, 0], box: at(20, 60, 20, 180) }]
+    expect(gapNeighbour([0], inSection, { x: 190, y: 40 })).toBeUndefined()
+  })
+
+  describe('past the side of a section', () => {
+    // No theme pads one, so its edge is its questions' as well: ten pixels over the edge of one of them, the whole section was put into a row.
+    const sectioned: FormSchema = {
+      ...document_,
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'section',
+              label: 'Who',
+              children: [
+                { kind: 'field', path: 'first' },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    }
+    const drawn: DrawnNode[] = [
+      { path: [0], box: at(0, 140) },
+      { path: [0, 0], box: at(30, 70) },
+      { path: [0, 1], box: at(90, 130) },
+      { path: [1], box: at(160, 200) },
+    ]
+    const past = (y: number, dragged: readonly number[]) => {
+      const pointer = { x: 210, y }
+      const neighbour = gapNeighbour([], drawn, pointer)
+      if (neighbour === undefined) return undefined
+      return arrangeDrop({
+        document: sectioned,
+        layout: 'default',
+        dragged,
+        over: neighbour.path,
+        box: neighbour.box,
+        pointer,
+        sideBySide: false,
+        direction: 'ltr',
+      })
+    }
+
+    test('it is the question at that height that is meant, from outside and from the same section', () => {
+      expect(past(50, [1])).toEqual({ kind: 'wrap', side: 'end', over: [0, 0] })
+      expect(past(110, [0, 0])).toEqual({ kind: 'wrap', side: 'end', over: [0, 1] })
+    })
+
+    test('and beside its heading, or between two of them, nothing is', () => {
+      expect(past(10, [1])).toBeUndefined()
+      expect(past(80, [1])).toBeUndefined()
+    })
+  })
+
+  test('nothing is offered for what the row would not take: a question that spans the columns of its table', () => {
+    // The mark was drawn, and the drop refused with a sentence about "span".
+    const spanning: FormSchema = {
+      ...document_,
+      specVersion: '7',
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'table',
+              columns: 2,
+              children: [
+                { kind: 'field', path: 'first', span: 'all' },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    } as unknown as FormSchema
+    const onto = (dragged: readonly number[]) => drop({ document: spanning, dragged, over: [1], pointer: { x: 195, y: 20 } })
+    expect(onto([0, 0])).toBeUndefined()
+    expect(onto([0, 1])).toEqual({ kind: 'wrap', side: 'end', over: [1] })
   })
 
   test('side by side, the gap runs across and its halves are before and after', () => {
@@ -395,13 +553,13 @@ describe('a drag over the space between two nodes', () => {
     // children's extent up over the container's heading, and a pointer there was
     // read as a gap.
     const belowAHeading: DrawnNode[] = [
-      { path: [0], box: at(0, 0, 0, 0) },
-      { path: [1], box: at(100, 140) },
-      { path: [2], box: at(160, 200) },
+      { path: [0, 0], box: at(0, 0, 0, 0) },
+      { path: [0, 1], box: at(100, 140) },
+      { path: [0, 2], box: at(160, 200) },
     ]
 
-    expect(gapNeighbour([], belowAHeading, { x: 100, y: 50 })).toBeUndefined()
-    expect(gapNeighbour([], belowAHeading, { x: 100, y: 150 })?.path).toEqual([1])
+    expect(gapNeighbour([0], belowAHeading, { x: 100, y: 50 })).toBeUndefined()
+    expect(gapNeighbour([0], belowAHeading, { x: 100, y: 150 })?.path).toEqual([0, 1])
   })
 
   test('a node drawn twice means two drawings of the form, and between them is no gap', () => {

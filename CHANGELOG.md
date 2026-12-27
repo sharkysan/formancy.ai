@@ -22,11 +22,25 @@ later.
   did nothing from then on, one that reads a question from the top of the form kept it from being published, and the builder said neither. Into a list or out of one no rule can follow, and the move is refused with the rule's name.
 - **Fixed: a question moved out of a group, and those of a group that is taken apart, stay on the form.** The group drew them, and nothing else did.
 - **Added: a question can be dropped above or below a whole row**, at the row's upper or lower edge.
+- **Fixed: a question dragged down to the side of another stands beside it where that one is.** The row the two make was put in one place too low, under the question after it. From below, and
+  by the keyboard, it was right.
+- **Fixed: a question let go of just past the side of another stands beside it.** Only on the question itself did it, so a hand that went over the edge it aimed at did nothing and was told
+  nothing. Past the side of a row it joins the row, and in the white under the last question it goes to the end.
+- **Fixed: a dialog of the builder shows what it asks**, over the choices. Its name was for a screen reader alone. It is `workbench.css`'s, and a host that dresses the builder itself has
+  to say it.
+- **Fixed: Ctrl+Z takes back a question that was dragged on the form**, without a click first, and Ctrl+Y does it again.
 - **Fixed: on a form that Angular draws, a question dropped beside one in a row lands beside it.** No question there was known to be in a row, so a new row was built inside its half.
 - **Changed: the translations pane opens on a language with something to translate**, and on the form's own only where it is the only one.
 - **Fixed: a section of a translated form is called by its heading in the arrangement**, in the form's own language, and not by what is in it.
 - **Fixed: beside a translation, the form no longer runs past the edge of its frame** in a narrow pane. It stands under the table there.
 - **Changed: a question that was just added is the one that is selected.** The builder stayed on the one before, and its properties were what a host showed.
+- **Changed: on formancy.ai a form is built by dragging, in the page itself.** Two parts of the builder are at work on the page's own form, where a window is wide enough and has a
+  pointer. Elsewhere two pictures show the drag. The demonstration opens on the
+  total that somebody changed and says what was answered. The menu has what everybody looks for, and the Angular page is in the footer beside a way in for React and Vue
+  ([0320](docs/decisions/0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md)).
+- **Fixed: the last link of formancy.ai led to a page that was never there.** The build follows every link of the site now and fails for one that leads to nothing.
+- **Added: a link to the playground that names a tab, `?tab=arrangement`, opens on the editor** in a window with room for one pane.
+- **Fixed: formancy.ai's scripts and styles are compressed on their way.** What kept Cloudflare from injecting anything kept it from compressing as well.
 - **Changed: a new form in the admin asks for its language first**, and begins with the browser's. The templates are listed in it, and an empty form has it as well, where it was
   English whoever it was for ([0317](docs/decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)).
 - **Changed: what a template leaves to do stands apart from what is good to know of it**, in the form's language. It was one list, in English.

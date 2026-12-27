@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createPortal } from 'react-dom'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import type { FormSchema } from '@formancy/spec'
@@ -184,6 +185,76 @@ describe('dropping', () => {
     drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
 
     expect(screen.getByRole('status').textContent).toContain('Moved to')
+  })
+
+  test('is taken back by the key for it, straight after the drop', () => {
+    // The hand that dropped it is on the pointer and the keyboard was nowhere, so the key every program takes a step back by did nothing.
+    const session = open()
+    surfaceWith(session)
+    const before = session.document()
+
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    expect(session.document()).not.toEqual(before)
+
+    const here = document.activeElement ?? document.body
+    fireEvent.keyDown(here, { key: 'z', ctrlKey: true })
+    expect(session.document()).toEqual(before)
+    expect(screen.getByRole('status').textContent).toBe('Undone.')
+    fireEvent.keyDown(here, { key: 'y', ctrlKey: true })
+    expect(session.document()).not.toEqual(before)
+  })
+
+  test('and in a box of the form that key is the box’s', () => {
+    const session = open()
+    render(
+      <FormancyArrangeSurface session={session} layout="web" enabled>
+        <Preview />
+        <input aria-label="Email" />
+      </FormancyArrangeSurface>,
+    )
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    const moved = session.document()
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Email' }), { key: 'z', ctrlKey: true })
+    expect(session.document()).toBe(moved)
+
+    // One inside a host's own element says it is the element.
+    const own = document.createElement('div')
+    const inside = document.createElement('input')
+    own.attachShadow({ mode: 'open' }).append(inside)
+    fieldNamed('Email').append(own)
+    fireEvent(inside, new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, composed: true, cancelable: true }))
+    expect(session.document()).toBe(moved)
+  })
+
+  test('and round the form something that says it is not to be written in is no box', () => {
+    const session = open()
+    render(
+      <div contentEditable={false}>
+        <FormancyArrangeSurface session={session} layout="web" enabled>
+          <Preview />
+        </FormancyArrangeSurface>
+      </div>,
+    )
+    const before = session.document()
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'z', ctrlKey: true })
+    expect(session.document()).toEqual(before)
+  })
+
+  test('a key pressed in what the form opens elsewhere on the page is not the form’s', () => {
+    // React hands it up through who drew it, wherever it stands: a dialog of the host's own took the arrangement back.
+    const session = open()
+    render(
+      <FormancyArrangeSurface session={session} layout="web" enabled>
+        <Preview />
+        {createPortal(<button type="button">Elsewhere</button>, document.body)}
+      </FormancyArrangeSurface>,
+    )
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    const moved = session.document()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Elsewhere' }), { key: 'z', ctrlKey: true })
+    expect(session.document()).toBe(moved)
   })
 
   test('a whole row can be picked up, not only the fields in it', () => {

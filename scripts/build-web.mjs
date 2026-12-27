@@ -25,7 +25,8 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SITE_ORIGIN, headersFile, headersFor, inlineOf } from './site-headers.mjs'
+import { SITE_ORIGIN, headersFile, headersFor, inlineOf, refuseUnnamed } from './site-headers.mjs'
+import { deadLinks } from './site-links.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const siteDist = join(root, 'apps', 'site', 'dist')
@@ -185,6 +186,11 @@ for (const app of NESTED) {
   }
 }
 
+const dead = deadLinks(siteDist)
+if (dead.length > 0) {
+  throw new Error(`Links to nothing on the site: ${dead.join(', ')}. Each builds without complaint and is a 404 once it is deployed.`)
+}
+
 /**
  * Links written by hand in the documentation.
  *
@@ -297,6 +303,10 @@ for (const [file, expected] of [
  * as they were built, since the documentation's inline scripts are admitted by their
  * hashes; `inlineOf` refuses a page that no section of the site serves.
  */
+refuseUnnamed(
+  siteDist,
+  [{ name: 'site', base: '/' }, ...NESTED].map(({ name, base }) => ({ base, folder: join(root, 'apps', name, 'public') })),
+)
 writeFileSync(join(siteDist, '_headers'), headersFile(headersFor(SITE_ORIGIN, inlineOf(siteDist))))
 
 console.log(

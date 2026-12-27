@@ -133,3 +133,9 @@ export function initialTab(search: string): BuilderTab {
   const asked = new URLSearchParams(search).get('tab')
   return TABS.find((tab) => tab === asked) ?? TABS[0]
 }
+
+/** Which pane a window with room for one opens on: the form, or the editor where the address names a tab of it. */
+export function initialPane(search: string): 'form' | 'editor' {
+  const asked = new URLSearchParams(search).get('tab')
+  return TABS.some((tab) => tab === asked) ? 'editor' : 'form'
+}

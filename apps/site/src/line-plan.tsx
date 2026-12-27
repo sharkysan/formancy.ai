@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { TRIPS, lineOf } from './ticket.js'
 import type { Line, Stop, Trip } from './ticket.js'
 import './line-plan.css'
@@ -19,10 +19,13 @@ export function LinePlan(): ReactElement {
 
   return (
     <div className="line-plan">
-      <div className="trips" role="group" aria-label="Send somebody through">
+      <p id="plan-asks" className="plan-asks">
+        Example: a conference ticket
+      </p>
+      <div className="trips" role="group" aria-labelledby="plan-asks">
         {TRIPS.map((each, index) => (
           <button key={each.id} type="button" aria-pressed={index === at} onClick={() => send({ at: index, nth: nth + 1 })}>
-            {each.does}
+            {each.case}
           </button>
         ))}
       </div>
@@ -34,7 +37,7 @@ export function LinePlan(): ReactElement {
       {/* Drawn anew with each trip, so the trains leave again. */}
       <Plan key={nth} trip={trip} />
       <PlanInWords trip={trip} />
-      <p className="plan-note">No drawing: the engine runs here twice, as in a browser and as on a server.</p>
+      <p className="plan-note">The real engine works this out twice on this page: as your browser runs it, and as your server would.</p>
     </div>
   )
 }
@@ -51,10 +54,12 @@ export function Plan({ trip }: { trip: Trip }): ReactElement {
       {server.stops.map((stop, index) => (
         <span key={stop.key} className="plan-name" data-stop={index} data-passed={stop.state === 'passed' || undefined}>
           {stop.label}
+          <small>{breakable(saidAt(stop))}</small>
         </span>
       ))}
       <span className="plan-name" data-stop={server.stops.length}>
         Stored
+        {server.arrives ? null : <small>nothing</small>}
       </span>
       {lines.map((line) => (
         <Fragment key={line.end}>
@@ -73,6 +78,24 @@ export function Plan({ trip }: { trip: Trip }): ReactElement {
   )
 }
 
+/** What stands under a question: the answer to it, or why there is none. */
+/** An address goes into a second line at its sign and not in the middle of a word. */
+const breakable = (said: string | undefined): ReactNode => {
+  const at = said?.indexOf('@') ?? -1
+  return said === undefined || at === -1 ? (
+    said
+  ) : (
+    <>
+      {said.slice(0, at + 1)}
+      <wbr />
+      {said.slice(at + 1)}
+    </>
+  )
+}
+
+const saidAt = ({ state, value, answer }: Stop): string | undefined =>
+  state === 'passed' ? 'not asked' : state === 'called' && value !== undefined ? 'worked out' : answer
+
 const STATES: Readonly<Record<Stop['state'], string>> = { called: 'asked', passed: 'not asked', ends: 'refused', after: 'not reached' }
 
 /** What the plan shows, for who does not see it: a row for each end, and a column for each question. */
@@ -82,7 +105,7 @@ function PlanInWords({ trip }: { trip: Trip }): ReactElement {
   return (
     <div className="visually-hidden">
       <table>
-        <caption>{`${trip.does}: what the browser and your server make of it`}</caption>
+        <caption>{`${trip.case}: what the browser and your server make of it`}</caption>
         <thead>
           <tr>
             <th scope="col">Where</th>
@@ -95,6 +118,13 @@ function PlanInWords({ trip }: { trip: Trip }): ReactElement {
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <th scope="row">Answered</th>
+            {lines[1]?.stops.map((stop) => (
+              <td key={stop.key}>{saidAt(stop) ?? 'nothing'}</td>
+            ))}
+            <td />
+          </tr>
           {lines.map(({ end, stops, arrives }) => (
             <tr key={end}>
               <th scope="row">{NAMES[end]}</th>

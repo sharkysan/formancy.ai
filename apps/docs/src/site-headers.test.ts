@@ -3,7 +3,19 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
-import { LINE_LIMIT, RULE_LIMIT, SECTIONS, SITE_ORIGIN, headersAt, headersFile, headersFor, inlineOf, matches } from '../../../scripts/site-headers.mjs'
+import {
+  LINE_LIMIT,
+  NAMED_BY_CONTENT,
+  RULE_LIMIT,
+  SECTIONS,
+  SITE_ORIGIN,
+  headersAt,
+  headersFile,
+  headersFor,
+  inlineOf,
+  matches,
+  refuseUnnamed,
+} from '../../../scripts/site-headers.mjs'
 import type { Inline, Rule, Section } from '../../../scripts/site-headers.mjs'
 
 /**
@@ -123,15 +135,26 @@ describe('the headers as a function of the origin', () => {
   })
 
   test('every response carries the headers no section changes', () => {
-    for (const pathname of ['/', '/assets/main.js', '/docs/', '/playground/monaco/vs/loader.js']) {
+    for (const pathname of ['/', '/assets/main-DRu3927m.js', '/docs/', '/playground/monaco/vs/loader.js']) {
       expect(headersAt(headersFor(SITE_ORIGIN, noInline), pathname), pathname).toMatchObject({
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-        // So that Cloudflare injects nothing the policies would then refuse.
-        'Cache-Control': 'public, max-age=0, must-revalidate, no-transform',
       })
     }
+  })
+
+  test('a page is not to be rewritten on its way, and a script or a style is not to be sent at four times its size', () => {
+    // `no-transform` holds off what Cloudflare injects, which the policies would refuse, and Cloudflare compresses nothing that has it.
+    const caching = (pathname: string): string | undefined => headersAt(headersFor(SITE_ORIGIN, noInline), pathname)['Cache-Control']
+    for (const page of ['/', '/templates/', '/docs/start/react/', '/playground/', '/angular-form-builder/demo/']) {
+      expect(caching(page), page).toBe('public, max-age=0, must-revalidate, no-transform')
+    }
+    // Named by its content, so kept: another content is another file.
+    for (const file of ['/assets/main-DRu3927m.js', '/docs/_astro/ec.0vx5m.js', '/playground/assets/index-Ab12Cd34.css']) {
+      expect(caching(file), file).toBe('public, max-age=31536000, immutable')
+    }
+    expect(caching('/playground/monaco/vs/loader.js')).toBe('public, max-age=0, must-revalidate')
   })
 })
 
@@ -161,6 +184,17 @@ describe('the paths, as Cloudflare matches them', () => {
     expect(headersAt(rules, '/data/examples/')['Content-Security-Policy']).toBeUndefined()
   })
 
+  test('what a rule detaches is what a path that sorts before its own had set, wherever the two stand in the file', () => {
+    // Cloudflare runs matching rules in the order of their paths and not of the file, and a detaching takes away only what was set by then.
+    const rules: Rule[] = [
+      { path: '/assets/*', detach: ['Cache-Control'], headers: { 'Cache-Control': 'immutable' } },
+      { path: '/*', headers: { 'Cache-Control': 'no-transform', 'X-A': 'one' } },
+    ]
+    expect(headersAt(rules, '/assets/a.js')).toEqual({ 'Cache-Control': 'immutable', 'X-A': 'one' })
+    expect(headersAt(rules, '/')).toEqual({ 'Cache-Control': 'no-transform', 'X-A': 'one' })
+    expect(headersFile(rules)).toContain('/assets/*\n  ! Cache-Control\n  Cache-Control: immutable\n')
+  })
+
   test('a header two matching rules set is joined into one value, as Cloudflare joins it', () => {
     // Which is why no page may match two rules that set a policy: the browser would
     // enforce both, and the page would be held to what neither section's alone says.
@@ -176,7 +210,12 @@ describe('_headers', () => {
   test('is the rules in order, one header to an indented line', () => {
     const file = headersFile(headersFor(SITE_ORIGIN, noInline))
     expect(file.startsWith('/*\n  X-Content-Type-Options: nosniff\n')).toBe(true)
-    expect(file.split('\n').filter((line) => line.startsWith('/'))).toEqual(['/*', ...SECTIONS.flatMap(({ paths }) => paths)])
+    expect(file.split('\n').filter((line) => line.startsWith('/'))).toEqual([
+      '/*',
+      ...NAMED_BY_CONTENT,
+      '/playground/monaco/*',
+      ...SECTIONS.flatMap(({ paths }) => paths),
+    ])
   })
 
   test.each<[string, Rule[], RegExp]>([
@@ -204,6 +243,25 @@ describe('the inline scripts and styles of the built pages', () => {
     writeFileSync(file, html)
   }
   const sha = (text: string): string => `sha256-${createHash('sha256').update(text).digest('base64')}`
+
+  test('a file that a browser keeps for a year without asking has its content in its name, or the build stops', () => {
+    const files = ['assets/main-DRu3927m.js', 'docs/_astro/ec.0vx5m.js', 'playground/assets/a-Ab12Cd34.css']
+    for (const file of files) page(file, '')
+    expect(() => refuseUnnamed(site!)).not.toThrow()
+    page('assets/main.js', '')
+    expect(() => refuseUnnamed(site!)).toThrow(/\/assets\/main\.js has no hash of its content/)
+  })
+
+  test('nor is one that was copied there by hand, whatever its name looks like', () => {
+    // "settings" is eight letters, as a hash is. What a build names it names by the content, and what is copied keeps the name it has.
+    page('assets/main-DRu3927m.js', '')
+    page('docs/_astro/ec.0vx5m.js', '')
+    page('playground/assets/a-Ab12Cd34.css', '')
+    page('public/assets/editor-settings.css', '')
+    page('public/favicon.svg', '')
+    expect(() => refuseUnnamed(site!, [{ base: '/docs/', folder: join(site!, 'public') }])).not.toThrow()
+    expect(() => refuseUnnamed(site!, [{ base: '/', folder: join(site!, 'public') }])).toThrow(/\/assets\/editor-settings\.css is copied/)
+  })
 
   test('are hashed per section: a script that runs and a style, never a data block or an external file', () => {
     page('index.html', '<script type="application/ld+json">{"@context":"x"}</script><script type="module" src="/assets/a.js"></script>')
