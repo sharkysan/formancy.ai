@@ -76,6 +76,14 @@ describe('a question that is added is on the form as well', () => {
     expect(web(form)).toEqual([['section', 'name'], 'phone'])
   })
 
+  test('a page that comes with questions by each of them, since a page has no place of its own', () => {
+    // It was no place the arrangement could name, so without this none of a page that is added whole, a copy or a block, was on the form.
+    const page = (key: string, ...fields: FieldDef[]): FieldDef => ({ key, type: 'page', label: key, fields })
+    const form = session([page('one', text('name'))], [section('You', place('name'))])
+    expect(form.insertField({ parent: [], index: 1 }, page('two', text('phone'), text('note'))).ok).toBe(true)
+    expect(web(form)).toEqual([['section', 'name'], 'phone', 'note'])
+  })
+
   test('a group whole, and a question in a group by the group: on the form with it, or beside the others of it', () => {
     const group = (key: string, ...fields: FieldDef[]): FieldDef => ({ key, type: 'group', label: key, fields })
     const whole = session([text('name'), group('address', text('street'))], [place('name'), place('address')])
