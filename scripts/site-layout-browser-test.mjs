@@ -124,6 +124,44 @@ export async function checkSiteLayout(browser, origin, check) {
     }
   }
 
+  {
+    // On its way for long and then lost, to somebody who reads further down by then: the room kept for it went, and the text with it.
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    try {
+      let lose = () => undefined
+      const held = new Promise((resolve) => {
+        lose = resolve
+      })
+      const lost = page.waitForEvent('requestfailed', { predicate: (request) => request.url().includes('live-builder'), timeout: 10_000 }).catch(() => null)
+      await page.route(/live-builder-[^/]*\.js$/, async (route) => {
+        await held
+        await route.abort()
+      })
+      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' })
+      await page.evaluate(() => document.fonts.ready)
+      const seen = () =>
+        page.evaluate(() => ({
+          under: Math.round((document.querySelector('#frameworks')?.getBoundingClientRect().top ?? NaN) + window.scrollY),
+          pictures: document.querySelectorAll('#build img').length,
+        }))
+      const before = await seen()
+      lose()
+      const went = await lost
+      await page.waitForTimeout(300)
+      const after = await seen()
+      check(
+        'a builder that does not arrive leaves the pictures, and what is under them where it was',
+        went === null
+          ? 'nothing was lost on its way, so nothing was measured'
+          : before.under === after.under && after.pictures === 2
+            ? null
+            : `it stood at ${String(before.under)} and ${String(after.under)}, with ${String(after.pictures)} pictures`,
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
   // What cannot drag is not sent the builder: a phone, and a page whose scripts do not run, where the room kept for it would be a hole.
   for (const [who, options] of [
     ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],

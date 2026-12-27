@@ -239,10 +239,19 @@ p + .code-box {
 }
 
 /* The room the builder takes is kept from the start: it comes after the page, and whoever followed a link to a part further down would see that
-   part move away. In the words `build-by-dragging.tsx` asks by, and not where no script will bring it. */
+   part move away. In the words `build-by-dragging.tsx` asks by, and not where no script will bring it. The pictures stand in the middle of it until
+   then, and stay there should it not come. */
 @media (min-width: 64rem) and (any-pointer: fine) and (scripting: enabled) {
-  .building:not([data-missing]) {
+  .building {
+    display: grid;
+    align-content: center;
     min-block-size: 47rem;
+    border-radius: 14px;
+    background: var(--ground);
+  }
+
+  .building > .drag {
+    padding: var(--space-8);
   }
 }
 

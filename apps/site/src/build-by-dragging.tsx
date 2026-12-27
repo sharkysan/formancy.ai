@@ -27,7 +27,7 @@ export function BuildByDragging(): ReactElement {
     () => window.matchMedia(ROOM).matches,
     () => false,
   )
-  const [Builder, setBuilder] = useState<ComponentType | 'missing' | undefined>(undefined)
+  const [Builder, setBuilder] = useState<ComponentType | undefined>(undefined)
   const wanted = room && Builder === undefined
 
   useEffect(() => {
@@ -37,9 +37,8 @@ export function BuildByDragging(): ReactElement {
       ({ LiveBuilder }) => {
         if (!left) setBuilder(() => LiveBuilder)
       },
-      () => {
-        if (!left) setBuilder('missing')
-      },
+      // The pictures stay, in the room that was kept for it.
+      () => undefined,
     )
     return () => {
       left = true
@@ -64,20 +63,15 @@ export function BuildByDragging(): ReactElement {
       </figure>
     </div>
   )
-  if (Builder === undefined || Builder === 'missing') {
-    return (
-      <div className="building" data-missing={Builder === 'missing' ? 'true' : undefined}>
-        {pictures}
-      </div>
-    )
-  }
   return (
     <div className="building">
       {/* Hidden and not taken away in a window that was made narrow, or what somebody has built would be gone when it is wide again. */}
-      <div className="building-live" hidden={!room}>
-        <Builder />
-      </div>
-      {room ? null : pictures}
+      {Builder === undefined ? null : (
+        <div className="building-live" hidden={!room}>
+          <Builder />
+        </div>
+      )}
+      {room && Builder !== undefined ? null : pictures}
     </div>
   )
 }

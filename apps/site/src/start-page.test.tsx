@@ -147,7 +147,12 @@ describe('the builder', () => {
     ;(await list()).getByRole('treeitem', { name: 'Email' }).focus()
     await user.keyboard('{Delete}')
     expect(section().queryByText(task)).toBeNull()
-    expect(section().getByText('That changed the form. Try another.')).toBeTruthy()
+    // Read out as well, since the button that takes it back says nothing.
+    expect(
+      section()
+        .getAllByRole('status')
+        .map(({ textContent }) => textContent),
+    ).toContain('That changed the form. Try another.')
     await user.click(section().getByRole('button', { name: 'Undo' }))
     expect(section().getByText(task)).toBeTruthy()
 

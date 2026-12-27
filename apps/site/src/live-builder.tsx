@@ -54,7 +54,8 @@ export function LiveBuilder(): ReactElement {
   return (
     <div className="bench">
       <div className="bench-task">
-        <p>{said(document, session)}</p>
+        {/* Read out as it changes: the button takes a change back and says nothing itself. */}
+        <p role="status">{said(document, session)}</p>
         {/* Said to be unavailable and not disabled, which would drop the focus of whoever just took back the first change. */}
         <button type="button" aria-disabled={!canUndo} onClick={() => session.undo()}>
           Undo

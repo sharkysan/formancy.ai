@@ -22,8 +22,10 @@ later.
   did nothing from then on, one that reads a question from the top of the form kept it from being published, and the builder said neither. Into a list or out of one no rule can follow, and the move is refused with the rule's name.
 - **Fixed: a question moved out of a group, and those of a group that is taken apart, stay on the form.** The group drew them, and nothing else did.
 - **Added: a question can be dropped above or below a whole row**, at the row's upper or lower edge.
+- **Fixed: a question dragged down to the side of another stands beside it where that one is.** The row the two make was put in one place too low, under the question after it. From below, and
+  by the keyboard, it was right.
 - **Fixed: a question let go of just past the side of another stands beside it.** Only on the question itself did it, so a hand that went over the edge it aimed at did nothing and was told
-  nothing. Past the side of a row, it joins the row.
+  nothing. Past the side of a row it joins the row, and in the white under the last question it goes to the end.
 - **Fixed: a dialog of the builder shows what it asks**, over the choices. Its name was for a screen reader alone. It is `workbench.css`'s, and a host that dresses the builder itself has
   to say it.
 - **Fixed: Ctrl+Z takes back a question that was dragged on the form**, without a click first, and Ctrl+Y does it again.
