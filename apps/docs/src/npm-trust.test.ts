@@ -68,6 +68,7 @@ describe('what npm is asked before a release', () => {
     const answers: (() => Response)[] = [
       () => new Response('<html>', { status: 200 }),
       () => json(201, {}),
+      () => json(403, { token: 'short-lived' }),
       () => {
         throw new Error('socket hang up')
       },
