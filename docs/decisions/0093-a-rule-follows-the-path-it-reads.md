@@ -1,6 +1,6 @@
 # 0093 — A rule follows the path it reads, by splicing spans the parser reports
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0322](0322-a-rule-follows-a-column-it-reads-through-its-list.md): a column read through its list is followed too
 - **Date:** 2026-10-02
 - **Extends:** [0011](0011-declared-renames.md), which made a rename a declaration and
   handled the data; this handles the logic. Builds on

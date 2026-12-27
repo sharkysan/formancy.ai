@@ -87,11 +87,13 @@ const BUILDER_OWN_MESSAGES = {
   'refuse.noContainer': 'No container at "{path}".',
   'refuse.noField': 'No field at "{path}".',
   'refuse.moveIntoItself': 'Cannot move "{path}" inside itself or one of its own children.',
+  'refuse.unwrapReads': 'Unwrapping "{where}" takes the group away, and {refused}',
   'refuse.unwrapRenames': 'Unwrapping "{where}" renames every answer inside it — "{from}" becomes "{to}" — and {refused}',
   'refuse.renameFollows': 'Renaming "{before}" to "{after}" means every rule naming it has to follow, and {refused}',
   'refuse.moveFollows': 'Moving "{before}" makes it "{after}", every rule naming it has to follow, and {refused}',
   // Set into refuse.ruleCannotFollow as {reason}.
   'refuse.answersOfAList': 'a list has an answer for each row, and outside of it there is one.',
+  'refuse.readsTheGroup': 'it asks about “{group}” itself, which would be gone.',
   'refuse.noRule': 'No rule at index {index}.',
   'refuse.noLayout': 'No layout called "{name}".',
   'refuse.crossLayout': 'Cannot move between the "{from}" and "{to}" layouts. Remove it from one and place it in the other.',

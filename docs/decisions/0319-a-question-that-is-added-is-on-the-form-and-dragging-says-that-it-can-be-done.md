@@ -1,6 +1,6 @@
 # 0319 — A question that is added is on the form, and dragging says that it can be done
 
-- **Status:** accepted
+- **Status:** accepted; extended by [0322](0322-a-rule-follows-a-column-it-reads-through-its-list.md): a rule that reads a column through its list is seen
 - **Date:** 2026-12-27
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/builder-core/src/placement.test.ts`: a field, a copy and a block that are added stand in every arrangement of the form, beside their

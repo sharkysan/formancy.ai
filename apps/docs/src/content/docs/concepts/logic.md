@@ -610,9 +610,10 @@ A function that adds a list up is not in the format, and adding one costs a spec
 ## A rule that reads a field you removed
 
 The builder keeps these in step: renaming a field, moving it into a group or out of one, or
-unwrapping a group, rewrites every rule that reads it by its own path, `address.city`, or `item.qty` in its row. **Not one that reads
-the column of a list through the list**, `items.exists(i, i.qty > 0.0)` or `items[0].qty`: rename such a column or move it, and look
-through those rules by hand. A document you write by hand, generate, or have an agent compose has no such help — and a rule reading a path no field provides is the
+unwrapping a group, rewrites every rule that reads it: by its own path, `address.city`, by `item.qty` in its row, and through its
+list, `items.exists(i, i.qty > 0.0)` or `items[0].qty`. What it cannot follow it refuses, and names the rule: a name that is worked out,
+`i["q" + "ty"]`, or a question about a group that is to be unwrapped, `has(item.size)`. **Through `0.19.0` a rule that
+reads a column through its list was left as it was**, without a word: look through those of a form whose columns were renamed or moved. A document you write by hand, generate, or have an agent compose has no such help — and a rule reading a path no field provides is the
 quietest mistake in the format. In a group or a row it compiles and it publishes, and then it
 cannot be evaluated: a field it was to show only sometimes is always
 shown, one it was to require is never required, one it was to work out is empty, and where a
@@ -627,7 +628,7 @@ How far the format catches it:
 | an unknown member of a group — `address.nope` | published, with a **warning** |
 | an unknown member of a row — `item.nope` | published, with a **warning** |
 | the same, of one row — `items[0].nope` | published, with a **warning** |
-| the same, looked for in every row — `items.exists(i, i.nope > 0.0)` | published, and **silent**: nothing says so |
+| the same, looked for in every row — `items.exists(i, i.nope > 0.0)` | published, with a **warning** |
 
 The first is refused because the engine compiles each rule against the fields that
 exist. The others type-check, because a member of a map is dynamic — and they

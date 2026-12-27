@@ -1823,7 +1823,7 @@ was measured rather than assumed:
 | an unknown member of a group — `address.nope` | published, **warned** |
 | an unknown member of a row — `item.nope` | published, **warned** |
 | the same, of one row — `items[0].nope` | published, **warned** |
-| the same, looked for in every row — `items.exists(i, i.nope > 0.0)` | published, **silent** |
+| the same, looked for in every row — `items.exists(i, i.nope > 0.0)` | published, **warned** |
 
 The root is refused because the engine compiles each rule against declarations
 for the fields that exist. The others type-check, because a member of a `map`
@@ -1835,9 +1835,20 @@ when a caller declares the variable by member
 ([0231](../decisions/0231-a-variable-may-be-declared-by-member.md)). The engine does not declare a
 group or a row that way, and that is the refusal the next paragraph says is not available.
 
-*Residual: a rule that reads a list's column through the list is not rewritten*, in any release. `items.exists(i, i.qty > 0.0)` and `items[0].qty` stay as they were when the column
-`qty` is renamed, moved out of the list, or moved out of a group inside it, and the builder says nothing. A publish warns of the second, and of the first nothing does. Shown on 2026-12-27
-with a rename and with a move of each. **Whoever renames or moves a column looks through the rules that name its list.**
+*And a rule that reads a list's column through the list, which was not rewritten through `0.19.0`.* `items.exists(i, i.qty > 0.0)` and `items[0].qty` stayed as they were when the column
+`qty` was renamed, moved out of the list, or moved out of a group inside it, and the builder said nothing. A publish warned of the second, from `0.3.0`, and of the first nothing did. Shown on 2026-12-27
+with a rename and with a move of each. Such a rule follows now, also one that asks for the column by its name, `"qty" in i`, and a move out of the list is refused where one reads the column so. What cannot be followed is refused with the
+rule's name: a member of what may be a row of this list or something else, and one whose name is worked out, `i["q" + "ty"]`
+([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). Held by `reads-through.property.test.ts` in `@formancy/expressions`, which puts such rules together by chance and works each out before and after,
+over the same rows, and by `rules-follow-paths.test.ts`.
+
+*And a rule that asks about a group itself, in every release through `0.19.0`.* `items.all(i, !has(i.dims) || i.dims.width > 1.0)` followed the width when the group `dims` was unwrapped, and went on asking for a group that was gone: it was true
+of every response, so a `validate` rule accepted each. A publish refused such a rule about a group at the top of the form, warned of one about a group in a group or, by `item`, in the rule's own row, from
+`0.3.0`, and said nothing of one that goes through a list. Such a group cannot be unwrapped now, and the refusal names the rule.
+
+**A form that was edited so before is not mended by either.** The warning above names such a rule at the next publish, where what it reads is written out, and not one that asks by a name that is worked out. **A
+manufacturer whose forms had a column renamed or moved, or a group unwrapped, looks through the rules that name the list or the group** and does not wait for the warning: a version that is published is never
+published again.
 
 *Residual, and a manufacturer should read it as the main one here:* **a warning is
 not a refusal.** A document with such a rule is published, and for the life of

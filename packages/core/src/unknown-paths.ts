@@ -1,5 +1,5 @@
-import { parse, referencedPaths } from '@formancy/expressions'
-import { modelDataPaths } from '@formancy/spec'
+import { parse, pathsReadThrough, referencedPaths } from '@formancy/expressions'
+import { ROW_ID, modelDataFields } from '@formancy/spec'
 import type { FormSchema, LogicRule } from '@formancy/spec'
 import { inModel, rowScopeOf } from './row-reads.js'
 
@@ -58,11 +58,33 @@ export interface UnknownReference {
 /** In a row, `index` is the row's position, and names no field. */
 const ROW_INDEX = 'index'
 
+/** The types whose answer is a list. */
+const LISTS: ReadonlySet<string> = new Set(['repeater', 'selectboxes', 'tags', 'ranking', 'file'])
+
+/** The types whose answer has parts of its own, which a rule may read. */
+const HAS_PARTS: ReadonlySet<string> = new Set(['file', 'matrix', 'richtext', 'signature', 'hidden'])
+
 export function unknownReferences(schema: FormSchema): UnknownReference[] {
   const rules = schema.logic?.rules ?? []
   if (rules.length === 0) return []
 
-  const defined = new Set(modelDataPaths(schema.model))
+  const defined = new Map(modelDataFields(schema.model).map(({ path, def }) => [path, def.type]))
+  /** What holds a list: rows, or the values that were chosen. */
+  const listed = new Set([...defined].flatMap(([path, type]) => (LISTS.has(type) ? [path] : [])))
+  /** Whether the form has nothing at a path that is read. */
+  const lacks = (path: string): boolean => {
+    // A row is there where its list is.
+    if (defined.has(path.replace(/\[\]$/, ''))) return false
+    // By what it is in: the nearest thing the form has.
+    for (let at = path.lastIndexOf('.'); at !== -1; at = path.lastIndexOf('.', at - 1)) {
+      const holder = path.slice(0, at)
+      const type = defined.get(holder.replace(/\[\]$/, ''))
+      if (type === undefined) continue
+      // The id of a row is the engine's, and a part of an answer, the size of a file, is not the form's to name.
+      return !HAS_PARTS.has(type) && !(type === 'repeater' && path === `${holder}.${ROW_ID}`)
+    }
+    return true
+  }
   const found: UnknownReference[] = []
 
   for (const rule of rules) {
@@ -85,7 +107,13 @@ export function unknownReferences(schema: FormSchema): UnknownReference[] {
       // In a row, `item` is resolved into the model as the engine binds it; outside one it is a
       // name like any other, reported under its own spelling when no field is keyed so.
       const path = inModel(read, rowScope)
-      if (path !== ROW_INDEX && !defined.has(path)) missing.add(path)
+      if (path !== ROW_INDEX && lacks(path)) missing.add(path)
+    }
+    // And a column through its list, `items.exists(i, i.nope > 0.0)`, which reads `items` as far as the engine is concerned (0322).
+    for (const read of pathsReadThrough(rule.cel)) {
+      const path = inModel(read, rowScope)
+      // `"red" in colours` asks what is in a list, and not for an answer of that name.
+      if (path.includes('.') && !listed.has(path.slice(0, path.lastIndexOf('.'))) && lacks(path)) missing.add(path)
     }
 
     if (missing.size === 0) continue

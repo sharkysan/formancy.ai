@@ -20,7 +20,7 @@ import { moveInto } from './move.js'
 import { placeInsteadOf, placeOnForm } from './placement.js'
 import { carryPrecision } from './reprecision.js'
 import { setProperty } from './properties.js'
-import { repathEverywhere, repathRules, unplaceEverywhere, unplaceOnly, unskipEverywhere } from './repath.js'
+import { repathEverywhere, repathRules, repathUnwrapped, unplaceEverywhere, unplaceOnly, unskipEverywhere } from './repath.js'
 
 /**
  * The headless document engine under the form builder.
@@ -560,20 +560,10 @@ export function createBuilderSession(
             children.map(({ key }) => `${container}.${key}`),
           )
           unplaceOnly(draft, container)
-          const parent = container.includes('.') ? container.slice(0, container.lastIndexOf('.')) : ''
-          for (const child of children) {
-            const from = `${container}.${child.key}`
-            const to = parent === '' ? child.key : `${parent}.${child.key}`
-            repathEverywhere(draft, from, to)
-            // Every rule naming the old path follows it. This used to be a
-            // refusal, on the grounds that a condition is CEL and rewriting it
-            // meant pattern-matching source — true at the time, and no longer:
-            // `rewritePath` splices the spans the parser reports.
-            const refused = repathRules(draft, from, to, text)
-            if (refused !== undefined) {
-              return refuse('/logic/rules', text('refuse.unwrapRenames', { where, from, to, refused }))
-            }
-          }
+          // Every rule naming the old path follows it, and one about the group itself refuses.
+          const keys = children.map(({ key }) => key)
+          const refused = repathUnwrapped(draft, container, where, keys, text)
+          if (refused !== undefined) return refuse('/logic/rules', refused)
         }
 
         if (field.type === 'page') {

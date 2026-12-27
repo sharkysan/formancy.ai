@@ -319,7 +319,8 @@ this release's source, and read in the code of every release. Hazard A1.
 group there, the rule stays as it was, reads what is no longer there and cannot be evaluated. The builder says nothing. A publish warns of the second kind, from `0.3.0`,
 and of the first in no release. What follows depends on the rule: what it was to show only sometimes is always shown, what it was to require is not,
 what it was to work out is empty, and where it was to check an answer every response is refused. **After a column is renamed or moved, look through the rules that name its list by hand.** Run on
-2026-12-27 on this release's source; `0.1.0` rewrites no rule at all. Hazard B1a.
+2026-12-27 on this release's source; `0.1.0` rewrites no rule at all. Mended after `0.19.0`: such a rule follows, what cannot be followed is refused with its name, and a publish warns of
+both kinds. So is a rule that asks about a group itself, `has(i.dims)`, which an unwrapping of the group left asking for what is gone, in every release: it is refused now ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). Hazard B1a.
 
 **From `0.2.0` through `0.18.0` a question somebody adds in a builder is not on the form.** Where the form is drawn by an arrangement, which draws
 what it places and nothing else, the question was in the model and in no arrangement: it was collected and never asked, and only the arrangement's pane said that it was left out. A
