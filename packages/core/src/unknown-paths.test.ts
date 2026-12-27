@@ -207,4 +207,9 @@ describe('what such a rule does once it is published', () => {
     expect(seen('visible', no, target).visible).toBe(false)
     expect(seen('required', yes, target).required).toBe(true)
   })
+
+  test('but one that only asks whether it is there is told that it is not', () => {
+    expect(seen('visible', 'has(address.gone)').visible).toBe(false)
+    expect(seen('required', '!has(address.gone)').required).toBe(true)
+  })
 })

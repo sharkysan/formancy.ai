@@ -1781,7 +1781,8 @@ rule cannot be evaluated, and it fails open
 ([0022](../decisions/0022-fail-open-fail-closed.md), A5). Measured on 2026-12-27 with
 a rule reading a member its group or its row does not have: a field it was to show
 only sometimes was **always shown**, and one it was to require was **never required**,
-for the life of the version. Until then this section said that such a field is never
+for the life of the version. (A condition that only asks whether the member is there, with
+`has()`, is evaluated, to no: what it was to show is hidden then.) Until then this section said that such a field is never
 shown, which was untrue. A condition that reads an unknown name at the top of the
 form is refused at the publish, by the table below.
 
@@ -5635,7 +5636,8 @@ every one that drew it, in the same edit ([0319](../decisions/0319-a-question-th
 held by `placement.test.ts` and `move.test.ts` in `packages/builder-core/src`, which failed on the builder as it was. The
 arrangement's pane goes on naming what the arrangement leaves out.
 
-*Residual:* a document that is written by hand, by a model or by a host through
+*Residual:* a list draws its own questions, so one that is added to a list the arrangement leaves out, or
+moved into it, is not on the form, as the list is not. The arrangement's pane names the list. And a document that is written by hand, by a model or by a host through
 `session.replaceDocument` may still leave a question out, and so may an author who takes it out of the arrangement. A layout is
 allowed to, a print layout for one, so neither the validator nor the publish says anything about it.
 

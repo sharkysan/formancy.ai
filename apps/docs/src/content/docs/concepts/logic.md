@@ -599,7 +599,8 @@ unwrapping a group, rewrites every rule that names it. A document you write by h
 compose has no such help — and a rule reading a path no field provides is the
 quietest mistake in the format. In a group or a row it compiles and it publishes, and then it
 cannot be evaluated, so it does nothing: a field it was to show only sometimes is always
-shown, and one it was to require is never required.
+shown, and one it was to require is never required. A condition that only asks whether the
+answer is there, `has(address.gone)`, can be evaluated, and is told no.
 
 How far the format catches it:
 
