@@ -1,3 +1,4 @@
+import type { BuilderTab } from './builder-tabs.js'
 import { ChangeDetectionStrategy, Component, InjectionToken, inject, signal } from '@angular/core'
 import type { WritableSignal } from '@angular/core'
 import {
@@ -19,7 +20,7 @@ import { PlaygroundSuggestionsList } from './angular-suggestions-list.js'
 import type { Suggestion } from './suggestions.js'
 
 /** Which tab the page is on. The React pane owns this. */
-export type BuilderTab = 'fields' | 'arrangement' | 'rules' | 'translations'
+export type { BuilderTab }
 
 /** What the form pane's preview holds, for the rules tab to explain (0128). */
 export interface PreviewState {
@@ -87,6 +88,8 @@ export interface PlaygroundBuilder {
   readonly suggestions: readonly Suggestion[] | undefined
   /** The theme chosen for the form, pushed in like the preview: a translation is previewed in it. */
   readonly theme: WritableSignal<string>
+  /** Shows the arrangement, which is the page's tab. */
+  readonly onArrange: () => void
 }
 
 /** What this builder hands back to the page, which keeps both lists for both builders. */
@@ -109,6 +112,8 @@ export interface FromThePage {
   readonly runs: ModelRuns
   readonly suggestions: readonly Suggestion[] | undefined
   readonly theme: string
+  /** Shows the arrangement, which is the page's tab. */
+  readonly onArrange: () => void
 }
 
 export const PLAYGROUND_BUILDER = new InjectionToken<PlaygroundBuilder>('playground builder')
@@ -126,6 +131,7 @@ export function playgroundBuilder(session: BuilderSession, tab: BuilderTab, from
     runs: from.runs,
     suggestions: from.suggestions,
     theme: signal(from.theme),
+    onArrange: from.onArrange,
     ...back,
   }
 }
@@ -230,6 +236,7 @@ export function playgroundBuilder(session: BuilderSession, tab: BuilderTab, from
         [session]="host.session"
         [blocks]="host.blocks()"
         (blockSaved)="host.keep($event)"
+        [onArrange]="host.onArrange"
         (selected)="selected.set($event)"
       />
       <!-- The page's examples, drawn from its list and handed back to it on Remove,

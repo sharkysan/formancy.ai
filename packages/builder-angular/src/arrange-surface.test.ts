@@ -54,13 +54,16 @@ const schema = (): FormSchema =>
     ],
   }) as unknown as FormSchema
 
-/** What `@formancy/angular` renders for that layout, reduced to the attributes. */
+/**
+ * What `@formancy/angular` renders for that layout, reduced to the attributes, with the elements of its components round each question. This
+ * had none, and said what the renderer draws all the same: on a form drawn by Angular nothing in a row was known to be in one.
+ */
 const PREVIEW = `
   <formancy-arrange-surface [session]="session" layout="web" [enabled]="enabled">
     <div>
       <div data-formancy-part="layout-row" data-formancy-layout-path="0">
-        <div data-formancy-part="field" data-formancy-field-path="first">First name</div>
-        <div data-formancy-part="field" data-formancy-field-path="last">Last name</div>
+        <div><span><div data-formancy-part="field" data-formancy-field-path="first">First name</div></span></div>
+        <div><span><div data-formancy-part="field" data-formancy-field-path="last">Last name</div></span></div>
       </div>
       <div data-formancy-part="field" data-formancy-field-path="email">Email</div>
     </div>
@@ -147,6 +150,27 @@ describe('enabling', () => {
 
     // Three fields and the row: four nodes in the layout, four marked.
     expect(document.querySelectorAll('[data-arrangeable="true"]')).toHaveLength(4)
+  })
+})
+
+describe('what somebody sees of it', () => {
+  test('says that a question can be dragged, and what the side of another is for', async () => {
+    // As on the React surface: dashed frames and not a word.
+    await mount()
+    expect(screen.getByText('Drag a question to move it. Drop it at another’s side to put the two next to each other.')).toBeTruthy()
+  })
+
+  test('marks the question that is held, until it is let go of or dropped', async () => {
+    await mount()
+    const held = () => [...document.querySelectorAll('[data-dragging]')].map((element) => element.getAttribute('data-formancy-field-path'))
+    const email = document.querySelector<HTMLElement>('[data-formancy-field-path="email"]')!
+    email.dispatchEvent(dragEvent('dragstart', NOWHERE, transfer()))
+    expect(held()).toEqual(['email'])
+    email.dispatchEvent(dragEvent('dragend', NOWHERE, transfer()))
+    expect(held()).toEqual([])
+    email.dispatchEvent(dragEvent('dragstart', NOWHERE, transfer()))
+    email.dispatchEvent(dragEvent('drop', NOWHERE, transfer()))
+    expect(held()).toEqual([])
   })
 })
 

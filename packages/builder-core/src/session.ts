@@ -1,7 +1,7 @@
 import { createBuilderText } from './messages.js'
 import type { BuilderText } from './messages.js'
 import { translationCommands } from './translation.js'
-import { CONTAINER_TYPES, containerAt, containerPaths, dataPathOf, layoutPointer, locate, locateLayout, neighbouringPage } from './navigate.js'
+import { CONTAINER_TYPES, containerAt, containerPaths, dataPathOf, layoutPointer, locate, locateLayout, neighbouringPage, nextPageKey } from './navigate.js'
 import type { FieldDef, FormSchema, LayoutNode, LogicRule, SpecVersion, Text } from '@formancy/spec'
 import { CURRENT_SPEC_VERSION, unreferencedPaths } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
@@ -16,6 +16,7 @@ import {
   samePath,
 } from './layout.js'
 import type { LayoutAddress, LayoutLocation } from './layout.js'
+import { placeOnForm } from './placement.js'
 import { carryPrecision } from './reprecision.js'
 import { setProperty } from './properties.js'
 import { repathEverywhere, repathRules, unplaceEverywhere, unplaceOnly, unskipEverywhere } from './repath.js'
@@ -498,6 +499,7 @@ export function createBuilderSession(
           return refuse('/model/fields', text('refuse.noContainer', { path: location.parent.join('.') }))
         }
         container.splice(clampIndex(location.index, container.length), 0, copy(def))
+        placeOnForm(draft, [...location.parent, def.key])
         return undefined
       })
     },
@@ -1033,28 +1035,6 @@ function isPrefix(prefix: readonly string[], candidate: readonly string[]): bool
 function clampIndex(index: number, length: number): number {
   if (!Number.isInteger(index) || index < 0) return 0
   return Math.min(index, length)
-}
-
-/**
- * `page1`, `page2`, ... counted from the pages there are rather than from 1.
- *
- * A key is an identity a rule may name and an author never types; the label is
- * what the stepper shows. Deriving one from the other would make renaming a step
- * a key change, and a key change is a data migration.
- */
-function nextPageKey(document: FormSchema): string {
-  const taken = new Set<string>()
-  const walk = (fields: readonly FieldDef[]): void => {
-    for (const field of fields) {
-      taken.add(field.key)
-      walk(field.fields ?? [])
-    }
-  }
-  walk(document.model.fields)
-
-  let counter = document.model.fields.filter((field) => field.type === 'page').length + 1
-  while (taken.has(`page${String(counter)}`)) counter += 1
-  return `page${String(counter)}`
 }
 
 /** A palette probe must not fail purely because its placeholder key is taken —

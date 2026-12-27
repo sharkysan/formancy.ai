@@ -1,4 +1,5 @@
-import type { FieldDef, FormSchema } from '@formancy/spec'
+import type { FieldDef, FormSchema, LayoutNode } from '@formancy/spec'
+import { dataPathOf } from './navigate.js'
 import { treeCommands } from './tree-commands.js'
 import type { BuilderText } from './messages.js'
 import { nextSpecVersion, paletteEntries } from './palette.js'
@@ -120,8 +121,10 @@ export function insertAndSay(session: BuilderSession, def: FieldDef, target: Mov
 export function moveAndSay(session: BuilderSession, keyPath: readonly string[], target: MoveTarget): string {
   const { text } = session
   const name = nameAt(session, keyPath)
+  const apart = staysOnTheForm(session.document(), keyPath, target.location)
   const outcome = session.moveField(keyPath, target.location)
-  return outcome.ok ? text('said.moved', { name, where: target.label }) : text('said.cannotMove', { reason: outcome.message })
+  if (!outcome.ok) return text('said.cannotMove', { reason: outcome.message })
+  return inTheList(text, text('said.moved', { name, where: target.label }), apart)
 }
 
 /**
@@ -134,8 +137,31 @@ export function moveAndSay(session: BuilderSession, keyPath: readonly string[], 
 export function dropAndSay(session: BuilderSession, keyPath: readonly string[], location: Location): string {
   const { text } = session
   const name = nameAt(session, keyPath)
+  const apart = staysOnTheForm(session.document(), keyPath, location)
   const outcome = session.moveField(keyPath, location)
-  return outcome.ok ? text('said.dropped', { name }) : text('said.cannotMove', { reason: outcome.message })
+  return outcome.ok ? inTheList(text, text('said.dropped', { name }), apart) : text('said.cannotMove', { reason: outcome.message })
+}
+
+/**
+ * Whether an arrangement says where this field stands, so that moving it in the list moves nothing on the form (0319). To another page it does move:
+ * a form with pages draws of its arrangement what belongs to the page somebody is on.
+ */
+function staysOnTheForm(document: FormSchema, keyPath: readonly string[], to: Location): boolean {
+  const pageOf = (path: readonly string[]): string | undefined => document.model.fields.find((field) => field.type === 'page' && field.key === path[0])?.key
+  if (pageOf(keyPath) !== pageOf(to.parent)) return false
+  const path = dataPathOf(document, keyPath)
+  return (document.layouts ?? []).some(({ nodes }) => path !== undefined && path !== '' && placesUnder(nodes, path))
+}
+
+function placesUnder(nodes: readonly LayoutNode[], path: string): boolean {
+  return nodes.some((node) =>
+    node.kind === 'field' ? node.path === path || node.path.startsWith(`${path}.`) : 'children' in node && placesUnder(node.children, path),
+  )
+}
+
+/** What was said of a move in the list, and that the form did not follow where it did not: it looked as though nothing had happened. */
+function inTheList(text: BuilderText, said: string, arranged: boolean): string {
+  return arranged ? `${said} ${text('said.formKeepsOrder')}` : said
 }
 
 /**

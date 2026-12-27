@@ -38,6 +38,12 @@ export interface TreeNode {
 
 const CONTAINERS = new Set(['group', 'page', 'repeater'])
 
+/** The path of the first field `after` has and `before` had not: the one an edit added, whatever key it was given (0319). */
+export function addedField(before: FormSchema, after: FormSchema): readonly string[] | undefined {
+  const had = new Set(flatten(before).map(({ keyPath }) => keyPath.join('.')))
+  return flatten(after).find(({ keyPath }) => !had.has(keyPath.join('.')))?.keyPath
+}
+
 /**
  * Every field in the document, in the order a person reading the form meets
  * them — a container immediately followed by its contents, which is what makes

@@ -5610,6 +5610,44 @@ PostgreSQL 17.11. The message's address is to `main` in the repository, by an an
 `MIGRATIONS.md` sets: a test holds the anchor to the section in the file, and GitHub's rendering of
 it was seen through GitHub's own Markdown API, not by opening the page.
 
+### D24. A question somebody added to a form is not on it
+
+*How it arises:* a form with an arrangement draws what the arrangement places and nothing else. A
+question that was added in the builder's list, a copy or a block, went into the model alone. In every
+release up to `0.18.0` the builder said "Added", showed the question in its list, and named it as left out only in the arrangement's
+pane. The form was published without it.
+
+*Severity:* the answer is never asked for, and nobody who fills the form in can tell. Where the
+question has to be answered, no response is accepted at all, which is loud. Where it has not, the
+responses lack it silently, and what was not asked cannot be recovered.
+
+*Constraint:* what is added to the model is placed in every arrangement the form has, in the same
+edit ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)),
+held by `packages/builder-core/src/placement.test.ts`, which failed on the builder as it was. The
+arrangement's pane goes on naming what the arrangement leaves out.
+
+*Residual:* a document that is written by hand, by a model or by a host through
+`session.replaceDocument` may still leave a question out, and so may an author who takes it out of the arrangement. A layout is
+allowed to, a print layout for one, so neither the validator nor the publish says anything about it.
+
+### D25. A command in the builder is done to another question than the one that was moved
+
+*How it arises:* the builder marks the item a key is about. In the arrangement an item was known by
+its place, and in the list a question by its path. After a move, the place or the path was another
+item's, or nobody's, and the mark stood on a neighbour. In every release up to `0.18.0`, pressing Delete after a
+move then took that neighbour out: out of the arrangement there, and out of the form in the list
+where the question had gone into another group or page.
+
+*Severity:* the wrong question leaves the form. The builder says by name what it removed, the row is gone from the list, and
+one undo brings it back. Who does not look publishes a form that lacks it, with the consequences of D24.
+
+*Constraint:* what was moved is what is marked and has the focus, by the pointer and by the keyboard
+alike ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+Both builders' tests drag an item, press Delete and compare what is left; they failed on the builder as it was.
+
+*Residual:* two items of an arrangement that are the same in everything, two dividers for one, are not
+told apart. Removing either leaves the same form.
+
 ## E — Provenance is lost
 
 ### E1. A submission cannot be joined to the schema that produced it

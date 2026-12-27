@@ -14,7 +14,7 @@ import '@formancy/themes/pop.css'
 import '@formancy/themes/paper.css'
 import '@formancy/themes/workbench.css'
 import './app.css'
-import { DEMOS, initialDemo, initialLocale } from './demos.js'
+import { DEMOS, initialDemo, initialLocale, initialTab } from './demos.js'
 import { EngineInspector } from './engine-inspector.js'
 import { FoldPane, PANES, PaneBoundary, usePaneLayout } from './panes.js'
 import { EditorPane } from './editor-pane.js'
@@ -115,7 +115,7 @@ export function App() {
    * tree edits. Two sessions over one document would be two documents.
    */
   const [session, setSession] = useState<BuilderSession | null>(null)
-  const [builderTab, setBuilderTab] = useState<BuilderTab>('fields')
+  const [builderTab, setBuilderTab] = useState<BuilderTab>(() => initialTab(window.location.search))
   /**
    * The blocks both builders offer: a demo one, and whatever is saved this visit (0135).
    * Up here because a block outlives the form it was saved from — saved from one
@@ -231,6 +231,14 @@ export function App() {
 
   const [drawnBy, setDrawnBy] = useState(() => askedFor(window.location.search))
 
+  // One state for the two ways to it: the Arrangement tab, and the switch over the form (0319).
+  const arrangeable = validated?.valid === true && validated.schema.layouts?.some(({ name }) => name === 'web') === true
+  const arranging = arrangeable && session !== null && pane === 'build' && builderTab === 'arrangement'
+  const arrange = (on: boolean): void => {
+    setPane('build')
+    setBuilderTab(on ? 'arrangement' : 'fields')
+  }
+
   return (
     <div className="app">
       <header className="bar">
@@ -242,7 +250,7 @@ export function App() {
           /
         </span>
         <h1>Playground</h1>
-        <span className="note">Edit the schema; the form and the engine follow.</span>
+        <span className="note">Build a form: add, drag, or describe a change.</span>
 
         <div className="ways-out">
           <a className="way-out" href={DOCS}>
@@ -382,12 +390,16 @@ export function App() {
               // disagree: the drop edits the document, the document rewrites
               // the JSON, and the JSON rebuilds this engine.
               <>
-                <FormSwitches locale={locale} readOnly={readOnly} onReadOnly={openReadOnly} viewer={viewer} onViewer={viewAs} />
-                <FormancyArrangeSurface
-                  session={session ?? PLACEHOLDER_SESSION}
-                  layout="web"
-                  enabled={session !== null && pane === 'build' && builderTab === 'arrangement'}
-                >
+                <FormSwitches
+                  locale={locale}
+                  arranging={arrangeable ? arranging : undefined}
+                  onArranging={arrange}
+                  readOnly={readOnly}
+                  onReadOnly={openReadOnly}
+                  viewer={viewer}
+                  onViewer={viewAs}
+                />
+                <FormancyArrangeSurface session={session ?? PLACEHOLDER_SESSION} layout="web" enabled={arranging}>
                   <DrawnForm
                     engine={built.engine}
                     opening={`${source}:${String(readOnly)}`}

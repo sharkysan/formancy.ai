@@ -1,6 +1,7 @@
 import { describeLayoutNode, isLayoutContainer, layoutChildrenAt, nodesOfLayout } from './index.js'
 import type { LayoutLocation } from './index.js'
-import type { FieldDef, FormSchema, LayoutNode } from '@formancy/spec'
+import { resolveText } from '@formancy/spec'
+import type { FieldDef, FormSchema, LayoutNode, Text } from '@formancy/spec'
 import { createBuilderText } from './messages.js'
 import type { BuilderText } from './messages.js'
 import { nameOf } from './tree.js'
@@ -29,19 +30,40 @@ export interface LayoutTreeNode {
   name: string
 }
 
+/** What a heading of the form says, in the form's own language, as a field's name is read. */
+const headingIn =
+  (schema: FormSchema) =>
+  (label: Text | undefined): string | undefined =>
+    resolveText(schema, label, schema.i18n?.defaultLocale ?? '')
+
+/**
+ * What each row is, in a word that moving it does not change: a node has no name of its own, and by its place alone the one that slid into it was
+ * taken for it. After a move another row was marked, and Delete took that one out (0319).
+ */
+export function layoutRowKeys(rows: readonly LayoutTreeNode[]): string[] {
+  const seen = new Map<string, number>()
+  return rows.map(({ node }) => {
+    const what = JSON.stringify(node)
+    const nth = seen.get(what) ?? 0
+    seen.set(what, nth + 1)
+    return `${what}#${String(nth)}`
+  })
+}
+
 /** Every node of one layout, a container immediately followed by its contents. */
 export function flattenLayout(schema: FormSchema, layout: string, text: BuilderText = createBuilderText()): LayoutTreeNode[] {
   const roots = nodesOfLayout(schema, layout)
   if (roots === undefined) return []
 
   const naming = (path: string): string => nameOfPath(schema, path)
+  const said = headingIn(schema)
   const rows: LayoutTreeNode[] = []
 
   const walk = (nodes: readonly LayoutNode[], prefix: readonly number[], depth: number): void => {
     for (const [index, node] of nodes.entries()) {
       const path = [...prefix, index]
       const isContainer = isLayoutContainer(node)
-      rows.push({ path, node, depth, isContainer, name: describeLayoutNode(node, naming, text) })
+      rows.push({ path, node, depth, isContainer, name: describeLayoutNode(node, naming, text, said) })
       if (isContainer) walk(node.children, path, depth + 1)
     }
   }
@@ -101,8 +123,9 @@ export function describeLayoutTarget(
   text: BuilderText = createBuilderText(),
 ): string {
   const naming = (path: string): string => nameOfPath(schema, path)
+  const said = headingIn(schema)
   const container = containerNodeAt(schema, location)
-  const where = container === undefined ? text('target.layout', { layout: location.layout }) : describeLayoutNode(container, naming, text)
+  const where = container === undefined ? text('target.layout', { layout: location.layout }) : describeLayoutNode(container, naming, text, said)
 
   const siblings = (layoutChildrenAt(schema, location.layout, location.parent) ?? []).filter((_node, index) => !liftedFromHere(location, moving, index))
 
@@ -111,7 +134,7 @@ export function describeLayoutTarget(
   const before = siblings[location.index - 1]
   const after = siblings[location.index]
 
-  const name = (node: LayoutNode): string => describeLayoutNode(node, naming, text)
+  const name = (node: LayoutNode): string => describeLayoutNode(node, naming, text, said)
   if (before === undefined) return text('target.before', { where, name: name(after!) })
   if (after === undefined) return text('target.after', { where, name: name(before) })
   return text('target.between', { where, before: name(before), after: name(after) })

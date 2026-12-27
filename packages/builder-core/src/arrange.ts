@@ -37,6 +37,8 @@ export type ArrangeDrop =
       readonly edge: 'before' | 'after'
       /** Which way the siblings run, so the indicator is drawn on the side the drop lands. */
       readonly axis: 'block' | 'inline'
+      /** What it lands beside, where that is not what is under the pointer: the row round it, at the row's own edge. */
+      readonly over?: readonly number[]
     }
   | { readonly kind: 'wrap'; readonly side: 'start' | 'end'; readonly over: readonly number[] }
 
@@ -61,6 +63,9 @@ export const SIDE_ZONE_MINIMUM = 80
  * 500-pixel side zone swallowing its middle.
  */
 const SIDE_ZONE_MAXIMUM = 64
+
+/** How far in from its upper or lower edge a row is aimed at, rather than the question in it that is under the pointer. A quarter of a low one, or it were all edge. */
+const ROW_EDGE = 10
 
 /**
  * Where a drag over the rendered form would land, decided from geometry and the
@@ -98,6 +103,8 @@ export function arrangeDrop(input: {
    * predict.
    */
   sideBySide: boolean
+  /** Where the row or table round it was drawn, for a node that sits side by side. Its edges mean above and below all of it. */
+  row?: Box
   /**
    * Which way the node under the pointer reads, as the browser computed it.
    *
@@ -108,7 +115,7 @@ export function arrangeDrop(input: {
    */
   direction: 'ltr' | 'rtl'
 }): ArrangeDrop | undefined {
-  const { document, layout, dragged, over, box, pointer, sideBySide, direction } = input
+  const { document, layout, dragged, over, box, pointer, sideBySide, row, direction } = input
   /** How far into the box the pointer is from the side a line starts on. */
   const fromStart = direction === 'rtl' ? box.right - pointer.x : pointer.x - box.left
 
@@ -130,6 +137,18 @@ export function arrangeDrop(input: {
       if (layoutEncloses(dragged, over) || layoutEncloses(over, dragged)) return undefined
       return { kind: 'wrap', side, over }
     }
+  }
+
+  // ── Above or below a whole row ─────────────────────────────────────────────
+  //
+  // A row is full of its children, so the pointer is never on the row, and "above
+  // these two" could not be aimed at where the row is the first thing in its section.
+  const around = over.slice(0, -1)
+  if (sideBySide && row !== undefined && around.length > 0) {
+    const zone = Math.min(row.height / 4, ROW_EDGE)
+    const edge = zone === 0 ? undefined : pointer.y - row.top < zone ? 'before' : row.bottom - pointer.y < zone ? 'after' : undefined
+    const location = edge === undefined ? undefined : layoutDropLocation(document, layout, dragged, around, edge)
+    if (edge !== undefined && location !== undefined) return { kind: 'move', location, edge, axis: 'block', over: around }
   }
 
   // ── Moving ─────────────────────────────────────────────────────────────────

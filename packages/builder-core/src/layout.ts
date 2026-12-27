@@ -1,5 +1,5 @@
 import { LAYOUT_LEAF_KINDS, layoutChildren } from '@formancy/spec'
-import type { FormSchema, LayoutNode } from '@formancy/spec'
+import type { FormSchema, LayoutNode, Text } from '@formancy/spec'
 import { createBuilderText } from './messages.js'
 import type { BuilderText } from './messages.js'
 
@@ -127,29 +127,37 @@ export function samePath(a: readonly number[], b: readonly number[]): boolean {
  * "Leere Tabelle") — and the list is joined by the language rather than by an
  * English "and" written into the code
  * ([0114](../../../docs/decisions/0114-the-builder-speaks-the-authors-language.md)).
+ *
+ * `said` is what a heading says that names its words rather than holding them: without it a section of a translated form was called by
+ * its contents, and nobody could match it with the one that is headed "About you" on the form.
  */
-export function describeNode(node: LayoutNode, nameOfPath: (path: string) => string, text: BuilderText = createBuilderText()): string {
+export function describeNode(
+  node: LayoutNode,
+  nameOfPath: (path: string) => string,
+  text: BuilderText = createBuilderText(),
+  said: (label: Text | undefined) => string | undefined = (label) => (typeof label === 'string' ? label : undefined),
+): string {
   if (node.kind === 'field') return nameOfPath(node.path)
   // A code is named by what it encodes, not by being a code: "Code for Booking
   // reference" is findable in a tree and "Code" is not — the same reasoning a row is
   // named by what it holds.
   if (node.kind === 'qrcode') return text('layout.codeFor', { name: nameOfPath(node.path) })
 
-  const label = typeof node.label === 'string' ? node.label : undefined
-  if (label !== undefined) return text(`layout.named.${node.kind}`, { label })
+  const label = said(node.label)
+  if (label !== undefined && label !== '') return text(`layout.named.${node.kind}`, { label })
 
   // One level down, and no further. Recursing all the way produced "Section
   // with Row with First name and Last name and Email", where the reader has
   // no way to tell which "and" separates what. A nested container is named as
   // what it is; its own row in the tree says what is in it.
-  const inside = layoutChildren(node).map((child) => shortNameOf(child, nameOfPath, text))
+  const inside = layoutChildren(node).map((child) => shortNameOf(child, nameOfPath, text, said))
   if (inside.length === 0) return text(`layout.empty.${node.kind}`)
   return text(`layout.with.${node.kind}`, { list: text.list(inside) })
 }
 
-function shortNameOf(node: LayoutNode, nameOfPath: (path: string) => string, text: BuilderText): string {
+function shortNameOf(node: LayoutNode, nameOfPath: (path: string) => string, text: BuilderText, said: (label: Text | undefined) => string | undefined): string {
   if (node.kind === 'field') return nameOfPath(node.path)
   if (node.kind === 'qrcode') return text('layout.codeFor.inList', { name: nameOfPath(node.path) })
-  const label = typeof node.label === 'string' ? node.label : undefined
-  return label === undefined ? text(`layout.inList.${node.kind}`) : text(`layout.inList.named.${node.kind}`, { label })
+  const label = said(node.label)
+  return label === undefined || label === '' ? text(`layout.inList.${node.kind}`) : text(`layout.inList.named.${node.kind}`, { label })
 }

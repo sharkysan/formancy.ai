@@ -103,6 +103,8 @@ export const BUILDER_MESSAGES_FR = {
   'target.between': '{where}, entre {before} et {after}',
 
   'tree.label': 'Structure du formulaire',
+  'tree.hint': 'Une question se déplace en la faisant glisser ou avec m.',
+  'tree.arrange': 'Disposer le formulaire',
   'tree.addWhere': 'Où placer « {type} » ?',
   'tree.moveTitle': 'Déplacer {name}',
   'tree.locked': {
@@ -186,6 +188,7 @@ export const BUILDER_MESSAGES_FR = {
   'refuse.blockRulesInRow': 'Un bloc avec des règles ne peut pas aller dans une ligne de répétition : ses règles porteraient sur chaque ligne.',
   'said.moved': '{name} déplacé : {where}.',
   'said.dropped': '{name} déplacé.',
+  'said.formKeepsOrder': 'Dans la liste seulement : sur le formulaire, rien ne bouge.',
   'said.cannotMove': 'Impossible de déplacer : {reason}',
   'said.upgraded': 'Ce formulaire est maintenant en version {version} de la spécification. Rien d’autre n’a changé.',
   'said.cannotUpgrade': 'Impossible de mettre à niveau : {reason}',
@@ -198,6 +201,8 @@ export const BUILDER_MESSAGES_FR = {
   'layout.addLayout': 'Ajouter une disposition',
   'layout.placesNothing': 'Cette disposition ne place encore rien ; le formulaire suit donc l’ordre du modèle.',
   'layout.unplaced': 'Absent de cette disposition',
+  'layout.hint': 'Un élément se déplace en le faisant glisser ou avec m.',
+  'layout.surfaceHint': 'Une question se déplace en la faisant glisser. Déposée au bord d’une autre, elle se place à côté.',
   'layout.addTitle': 'Ajouter à la disposition',
   'layout.addWhere': 'Où placer {what} ?',
   'layout.codeWhich': 'Quelle réponse le code doit-il contenir ?',

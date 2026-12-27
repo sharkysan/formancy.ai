@@ -110,6 +110,13 @@ describe('the arrangement tree', () => {
     expect(levels).toEqual(['1', '2', '2', '1'])
   })
 
+  test('says that a row can be dragged, before the tree and as its description', async () => {
+    await mount()
+    const hint = screen.getByText('Drag an item to move it, or press m.')
+    expect(screen.getByRole('tree').getAttribute('aria-describedby')).toBe(hint.id)
+    expect(hint.compareDocumentPosition(screen.getByRole('tree')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   test('is one tab stop, and the arrows do the rest', async () => {
     const { tab, press } = await mount()
 
@@ -204,6 +211,8 @@ describe('the arrangement tree', () => {
 
     await click(choices(dialog)[0]!)
     expect(screen.getByRole('status').textContent).toMatch(/moved/i)
+    // And stays on it: the next key was about the item that had taken its place.
+    expect(document.activeElement?.textContent?.trim()).toBe('Email')
   })
 
   test('a adds a container, and Escape leaves without adding one', async () => {
@@ -359,6 +368,20 @@ describe('dragging in the arrangement', () => {
     // Through the same live region the keyboard path uses, so a drag is not a
     // silent command for somebody using both — and by name, which "Moved." was not.
     expect(screen.getByRole('status').textContent).toBe('Moved Email.')
+  })
+
+  test('what was dragged is what the next key is about', async () => {
+    // An item was known by its place, and after the move another stood there.
+    const { session, settle, press } = await mount()
+    screen.getByRole('treeitem', { name: 'Last name' }).focus()
+    dragFromTo('Last name', 'Email', 'bottom')
+    await settle()
+    expect(document.activeElement?.textContent?.trim()).toBe('Last name')
+    await press('{Delete}')
+    expect(session.document().layouts?.[0]?.nodes).toEqual([
+      { kind: 'row', children: [{ kind: 'field', path: 'first' }] },
+      { kind: 'field', path: 'email' },
+    ])
   })
 
   test('and a drop the session would refuse changes nothing', async () => {

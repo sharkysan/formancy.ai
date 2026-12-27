@@ -53,20 +53,19 @@ type DropTarget = ArrangeDrop & { element: HTMLElement }
 type Drawn = DrawnNode & { element: HTMLElement }
 
 /**
- * Whether an element already sits side by side with its siblings: a child of a
- * row, or of a table, which lays its children out in columns.
+ * The row or the table an element stands in, beside its siblings; undefined for one that stands on a line of its own.
  *
- * A table child that spans is wrapped in a `layout-cell`, so its parent is the
- * cell and the table is one step further up. Missing that step, or the table
- * altogether, offered side zones on a field in a two-column table -- and a drop
- * there built a new row inside a half-width cell, where the dropped field landed
- * below its target rather than beside it.
+ * The nearest element round it that is a part of the form, and not its parent: Angular leaves an element of its own round each component,
+ * which is no part, and asking the parent found every question of a row on a line of its own. A drop beside it then built a row inside its half.
+ *
+ * A table child that spans is wrapped in a `layout-cell`, and the table is round that. Missing that step offered side zones on a field in a
+ * two-column table, and the dropped field landed below its target rather than beside it.
  */
-function sitsSideBySide(element: HTMLElement): boolean {
-  let parent = element.parentElement
-  if (parent?.dataset['formancyPart'] === 'layout-cell') parent = parent.parentElement
-  const part = parent?.dataset['formancyPart']
-  return part === 'layout-row' || part === 'layout-table'
+function rowRound(element: HTMLElement): HTMLElement | undefined {
+  let round = element.parentElement?.closest<HTMLElement>('[data-formancy-part]')
+  if (round?.dataset['formancyPart'] === 'layout-cell') round = round.parentElement?.closest<HTMLElement>('[data-formancy-part]')
+  const part = round?.dataset['formancyPart']
+  return part === 'layout-row' || part === 'layout-table' ? (round ?? undefined) : undefined
 }
 
 export function FormancyArrangeSurface({ session, layout, enabled = false, children }: ArrangeSurfaceProps): ReactElement {
@@ -180,6 +179,13 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
     }
   }
 
+  /** Nothing is held any more: the marks of where it was and where it would land go. */
+  const letGo = (): void => {
+    clearIndicators()
+    const held = surface.current?.querySelectorAll<HTMLElement>('[data-dragging]') ?? []
+    for (const element of held) delete element.dataset['dragging']
+  }
+
   if (!enabled) {
     return <div ref={surface}>{children}</div>
   }
@@ -208,6 +214,7 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
       gapNeighbour(over, drawnIn(node?.element ?? under), pointer) ?? (node === undefined ? undefined : { ...node, box: node.element.getBoundingClientRect() })
     if (aimed === undefined) return undefined
 
+    const row = rowRound(aimed.element)
     const drop = arrangeDrop({
       document: view.document,
       layout,
@@ -215,10 +222,12 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
       over: aimed.path,
       box: aimed.box,
       pointer,
-      sideBySide: sitsSideBySide(aimed.element),
+      sideBySide: row !== undefined,
+      ...(row === undefined ? {} : { row: row.getBoundingClientRect() }),
       direction: getComputedStyle(aimed.element).direction === 'rtl' ? 'rtl' : 'ltr',
     })
-    return drop === undefined ? undefined : { ...drop, element: aimed.element }
+    if (drop === undefined) return undefined
+    return { ...drop, element: drop.kind === 'move' && drop.over !== undefined && row !== undefined ? row : aimed.element }
   }
 
   return (
@@ -227,18 +236,20 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
       data-formancy-part="arrange-surface"
       data-arranging="true"
       onDragStart={(event) => {
-        const path = nodeUnder(event.target as Element)?.path
-        if (path === undefined) return
+        const node = nodeUnder(event.target as Element)
+        if (node === undefined) return
+        const { path } = node
         // The innermost arrangeable element wins, and the browser has already
         // decided that by dispatching from it.
         event.stopPropagation()
         setDragging(path)
+        node.element.dataset['dragging'] = 'true'
         event.dataTransfer.effectAllowed = 'move'
         event.dataTransfer.setData('text/plain', path.join('.'))
       }}
       onDragEnd={() => {
         setDragging(null)
-        clearIndicators()
+        letGo()
       }}
       onDragOver={(event) => {
         const target = targetFor(event)
@@ -261,7 +272,7 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
         const target = targetFor(event)
         const from = dragging
         setDragging(null)
-        clearIndicators()
+        letGo()
         if (target === undefined || from === null) return
 
         // Announced through a live region either way, because a drag that
@@ -273,6 +284,7 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
         setAnnouncement(arrangeDropAndSay(session, layout, from, target))
       }}
     >
+      <p data-formancy-part="arrange-hint">{session.text('layout.surfaceHint')}</p>
       {children}
       <p role="status" data-formancy-part="arrange-status">
         {announcement}

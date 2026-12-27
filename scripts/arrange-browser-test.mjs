@@ -60,6 +60,40 @@ async function dragInto(page, handle, point) {
   await page.mouse.up()
 }
 
+/**
+ * How much of the mark beside a node is to be seen, as a share of it, while something is held over the node.
+ *
+ * Read from the picture, since the mark takes no pointer and the page would say where it is and not whether anything lies on it: it was drawn inside
+ * the node, and the node's own box covered it.
+ */
+async function markSeen(page, node) {
+  const { bar, colour } = await node.evaluate((element) => {
+    const style = getComputedStyle(element, '::after')
+    const box = element.getBoundingClientRect()
+    const [top, left, width, height] = ['top', 'left', 'width', 'height'].map((side) => Number.parseFloat(style.getPropertyValue(side)))
+    return { bar: { x: box.left + element.clientLeft + left, y: box.top + element.clientTop + top, width, height }, colour: style.backgroundColor }
+  })
+  if (![bar.x, bar.y, bar.width, bar.height].every(Number.isFinite)) return 0
+  const picture = (await page.screenshot({ clip: bar })).toString('base64')
+  return page.evaluate(
+    async ({ picture, colour }) => {
+      // As a picture, which the page's policy admits from such an address, and not fetched, which it refuses.
+      const bitmap = new Image()
+      bitmap.src = `data:image/png;base64,${picture}`
+      await bitmap.decode()
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context = canvas.getContext('2d')
+      context.drawImage(bitmap, 0, 0)
+      const wanted = (colour.match(/[\d.]+/g) ?? []).map(Number)
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
+      let same = 0
+      for (let at = 0; at < data.length; at += 4) if ([0, 1, 2].every((channel) => Math.abs(data[at + channel] - wanted[channel]) < 12)) same += 1
+      return same / (data.length / 4)
+    },
+    { picture, colour },
+  )
+}
+
 /** Polls until `ready` holds or five seconds pass, and returns the last reading. */
 async function settled(read, ready) {
   const started = Date.now()
@@ -142,6 +176,93 @@ export async function checkArrangeGaps(browser, url, check) {
       )
     } finally {
       await inSection.page.close()
+    }
+
+    // ── Taking hold of a question anywhere, and seeing where it will land (0319) ─────────
+    const held = await arranging(browser, url, renderer)
+    try {
+      const { page, pane, section, centred } = held
+      const country = pane.locator('[data-formancy-field-path="country"]').first()
+      const email = pane.locator('[data-formancy-field-path="email"]').first()
+      await centred(email)
+      // From the middle of its box, where no drag began: the pointer has to be over the question and not over what is in it.
+      const box = await country.getByRole('combobox').boundingBox()
+      const target = await email.boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      // The first movement picks it up, and what it is over by then is said at the next.
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 })
+      const seen = []
+      for (const [edge, x, y] of [
+        ['before', target.x + target.width / 2, target.y + 4],
+        ['after', target.x + target.width / 2, target.y + target.height - 4],
+        ['wrap-end', target.x + target.width - 8, target.y + target.height / 2],
+      ]) {
+        await page.mouse.move(x, y, { steps: 6 })
+        const said = await settled(
+          () => email.getAttribute('data-drop'),
+          (value) => value === edge,
+        )
+        seen.push({ edge, said, share: said === edge ? await markSeen(page, email) : 0 })
+      }
+      check(
+        `${renderer}: a question is taken hold of by the middle of its box, and is marked as held`,
+        (await country.getAttribute('data-dragging')) === 'true' ? null : 'nothing was picked up there',
+      )
+      for (const { edge, said, share } of seen) {
+        check(
+          `${renderer}: where it will land is to be seen, ${edge}`,
+          said !== edge ? `the question says ${String(said)}` : share >= 0.9 ? null : `${String(Math.round(share * 100))}% of the mark`,
+        )
+      }
+      await page.mouse.up()
+      check(
+        `${renderer}: let go of at the side of another, the two stand in a row`,
+        (await settled(
+          () =>
+            section('email')
+              .locator('[data-formancy-part="layout-row"]', { has: page.locator('[data-formancy-field-path="country"]') })
+              .count(),
+          (count) => count === 1,
+        )) === 1
+          ? null
+          : 'they do not',
+      )
+    } finally {
+      await held.page.close()
+    }
+
+    // ── Above a whole row ──────────────────────────────────────────────────────────────
+    // A row is full of its questions, so the pointer is never on it, and "above First name" had no place on the form that meant above both (0319).
+    const overRow = await arranging(browser, url, renderer)
+    try {
+      const { page, pane, section, centred } = overRow
+      const email = pane.locator('[data-formancy-field-path="email"]').first()
+      const names = section('email').locator('[data-formancy-part="layout-row"]').first()
+      await centred(names)
+      const from = await email.boundingBox()
+      const row = await names.boundingBox()
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(row.x + row.width / 4, row.y + 40, { steps: 6 })
+      await page.mouse.move(row.x + row.width / 4, row.y + 4, { steps: 6 })
+      const said = await settled(
+        () => names.getAttribute('data-drop'),
+        (value) => value === 'before',
+      )
+      check(`${renderer}: at the upper edge of a row the whole row is marked`, said === 'before' ? null : `the row says ${String(said)}`)
+      await page.mouse.up()
+      const above = await settled(
+        async () => (await email.boundingBox()).y < (await names.boundingBox()).y,
+        (is) => is,
+      )
+      const inside = await section('email').locator('[data-formancy-field-path="email"]').count()
+      check(
+        `${renderer}: and what is let go of there stands above it, in its section`,
+        above && inside === 1 ? null : `above: ${String(above)}, in the section: ${String(inside)}`,
+      )
+    } finally {
+      await overRow.page.close()
     }
 
     // ── What carried no path: a static text and a repeater ─────────────────────────────

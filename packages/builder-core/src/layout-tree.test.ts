@@ -60,6 +60,16 @@ describe('flattenLayout', () => {
     expect(flattenLayout(schema(), 'web')[0]?.name).toBe('Section “About you”')
   })
 
+  test('and by it where the form is translated, in the form’s own language', () => {
+    // The heading was a name of words and not words, and the section headed "About you" was called "Section with a row and Email".
+    const translated: FormSchema = {
+      ...schema(),
+      layouts: [{ name: 'web', nodes: [{ kind: 'section', label: { $t: 'about' }, children: [{ kind: 'field', path: 'contact.email' }] }] }],
+      i18n: { defaultLocale: 'de', messages: { en: { about: 'About you' }, de: { about: 'Über Sie' } } },
+    }
+    expect(flattenLayout(translated, 'web')[0]?.name).toBe('Section “Über Sie”')
+  })
+
   test('a container names a nested one as what it is, not by its contents', () => {
     const unlabelled: FormSchema = {
       ...schema(),

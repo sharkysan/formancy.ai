@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import type { BuilderBlock, BuilderSession, BuilderText, TreeCommand } from '@formancy/builder-core'
+import type { BuilderBlock, BuilderSession, BuilderText, Location, TreeCommand } from '@formancy/builder-core'
 import { blockTargets, dropLocation } from '@formancy/builder-core'
 import { newFieldOfType, nextSpecVersion, paletteEntries, typesNeedingUpgrade } from '@formancy/builder-core'
 import {
+  addedField,
   addPageAndSay,
   dropAndSay,
   historyCommandFor,
@@ -69,9 +70,14 @@ export interface BuilderProps {
    * Without it, saving is not a command: a block handed to nobody would be lost.
    */
   onSaveBlock?: (block: BuilderBlock) => void
+  /**
+   * Called when somebody asks to arrange the form, for a host that has the arrangement to show: `FormancyLayoutPane`, or an arrange surface round
+   * its preview. Where an arrangement says how the form stands, moving a question in this list moves nothing on the form (0319).
+   */
+  onArrange?: () => void
 }
 
-export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock }: BuilderProps): ReactElement {
+export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock, onArrange }: BuilderProps): ReactElement {
   const view = useBuilder(session)
   // Every word this tree shows, in the language the session was opened in. What a
   // command SAYS afterwards is not worded here at all: builder-core decides it,
@@ -100,6 +106,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
   /** The field being saved as a block, and the name it will have. */
   const [saving, setSaving] = useState<{ node: TreeNode; name: string } | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const hint = useId()
   /**
    * The drag in progress, if any.
    *
@@ -295,17 +302,18 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
     settle()
   }
 
-  const completeAdd = (type: string, target: MoveTarget): void => {
+  /** Add, and be on what was added: the tree stayed where it was, and what a host shows beside it was about another question. */
+  const addWith = (insert: () => string): void => {
+    const before = session.document()
     setAdding(null)
-    announce(insertAndSay(session, newFieldOfType(type, existingKeys, session.text), target))
+    announce(insert())
+    focusedKey.current = addedField(before, session.document())?.join('.') ?? focusedKey.current
     settle()
   }
 
-  const completeBlock = (block: BuilderBlock, target: MoveTarget): void => {
-    setAdding(null)
-    announce(insertBlockAndSay(session, block, target))
-    settle()
-  }
+  const completeAdd = (type: string, target: MoveTarget): void => addWith(() => insertAndSay(session, newFieldOfType(type, existingKeys, session.text), target))
+
+  const completeBlock = (block: BuilderBlock, target: MoveTarget): void => addWith(() => insertBlockAndSay(session, block, target))
 
   const completeSave = (): void => {
     if (saving === null) return
@@ -324,16 +332,42 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
     setMoving(null)
     if (node === undefined) return
 
-    announce(moveAndSay(session, node.keyPath, target))
+    moveWith(node.keyPath, target.location, () => moveAndSay(session, node.keyPath, target))
+  }
+
+  /** Move, and stay on what was moved: in another page or group its path is another, and the mark fell on the row that took its place. */
+  const moveWith = (keyPath: readonly string[], location: Location, move: () => string): void => {
+    const before = session.document()
+    announce(move())
+    if (session.document() !== before) focusedKey.current = [...location.parent, keyPath[keyPath.length - 1]!].join('.')
     settle()
   }
 
   return (
     <div data-formancy-part="builder" onKeyDown={onPaneKeyDown}>
+      <div data-formancy-part="tree-guide">
+        <p id={hint} data-formancy-part="tree-hint">
+          {text('tree.hint')}
+        </p>
+        {onArrange === undefined || (view.document.layouts ?? []).length === 0 ? null : (
+          <button type="button" data-formancy-part="tree-arrange" onClick={onArrange}>
+            {text('tree.arrange')}
+          </button>
+        )}
+        {/* One polite region for the whole builder, as in the renderers: a
+            command's result is announced once, by the thing that knows it.
+            role="status" already implies aria-live="polite"; setting both is the
+            classic way to get an announcement twice. Over the tree and not under it,
+            where a long form had it far below what somebody had just moved. */}
+        <p role="status" data-formancy-part="builder-status">
+          {announcement}
+        </p>
+      </div>
       <ul
         ref={tree}
         role="tree"
         aria-label={label ?? text('tree.label')}
+        aria-describedby={hint}
         data-formancy-part="builder-tree"
         tabIndex={count === 0 ? 0 : -1}
         // Once, on the tree. Keys bubble from the focused item, and a handler
@@ -401,7 +435,7 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
               // Announced through the same live region the keyboard path uses,
               // so a drag is not a silent command for somebody using both — and
               // naming the field that moved, not the row it landed on.
-              announce(dropAndSay(session, from, location))
+              moveWith(from, location, () => dropAndSay(session, from, location))
             }}
           >
             {nameOf(view.document, node.def)}
@@ -543,14 +577,6 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock 
           </button>
         </CommandDialog>
       )}
-
-      {/* One polite region for the whole builder, as in the renderers: a
-          command's result is announced once, by the thing that knows it.
-          role="status" already implies aria-live="polite"; setting both is the
-          classic way to get an announcement twice. */}
-      <p role="status" data-formancy-part="builder-status">
-        {announcement}
-      </p>
 
       <CommandLegend part="builder-keys" commands={treeCommands(session, { blocks: onSaveBlock !== undefined })} hasRow={focused !== undefined} onRun={run} />
     </div>

@@ -71,10 +71,10 @@ interface Mounted {
  * and the test waits for the framework rather than the component working around
  * the test.
  */
-const mount = async (form: FormSchema = schema): Promise<Mounted> => {
+const mount = async (form: FormSchema = schema, inputs: { onArrange?: () => void } = {}): Promise<Mounted> => {
   const session = createBuilderSession(form)
   const view = await render(FormancyBuilder, {
-    componentInputs: { session },
+    componentInputs: { session, ...inputs },
     providers: [provideZonelessChangeDetection()],
   })
   await view.fixture.whenStable()
@@ -108,6 +108,42 @@ const choices = (dialog: HTMLElement): HTMLElement[] =>
   within(dialog)
     .getAllByRole('button')
     .filter((button) => !/cancel/i.test(button.textContent ?? ''))
+
+describe('what the tree says of itself', () => {
+  test('that a question can be dragged, to who reads and to who listens', async () => {
+    // As in the React builder: nothing said so, and the word was nowhere on the page.
+    await mount()
+    const hint = screen.getByText('Drag a question to move it, or press m.')
+    expect(screen.getByRole('tree').getAttribute('aria-describedby')).toBe(hint.id)
+    expect(hint.compareDocumentPosition(screen.getByRole('tree')) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the tree').toBeTruthy()
+  })
+
+  test('and leads to the arrangement, where the host has one to show and the form is drawn by it', async () => {
+    const arranged: FormSchema = { ...schema, layouts: [{ name: 'web', nodes: [{ kind: 'field', path: 'customer' }] }] }
+    let asked = 0
+    const { click } = await mount(arranged, { onArrange: () => (asked += 1) })
+    await click(screen.getByRole('button', { name: 'Arrange the form' }))
+    expect(asked).toBe(1)
+  })
+
+  test.each([
+    ['a host that has none to show', { ...schema, layouts: [{ name: 'web', nodes: [] }] }, {}],
+    ['a form that has none', schema, { onArrange: () => undefined }],
+  ])('but not for %s', async (_, form, inputs) => {
+    await mount(form, inputs)
+    expect(screen.queryByRole('button', { name: 'Arrange the form' })).toBeNull()
+  })
+
+  test('and is on a question that was just added, so that what is set beside it is that one’s', async () => {
+    const { click } = await mount()
+    await click(screen.getByRole('button', { name: 'Add a field' }))
+    await click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Number' }))
+    await click(choices(screen.getByRole('dialog'))[1]!)
+    const selected = screen.getAllByRole('treeitem').filter((row) => row.getAttribute('aria-selected') === 'true')
+    expect(selected.map(({ textContent }) => textContent?.trim())).toEqual(['Number'])
+    expect(document.activeElement).toBe(selected[0])
+  })
+})
 
 describe('the structure tree', () => {
   test('is one tab stop, not one per field', async () => {
@@ -266,10 +302,12 @@ describe('moving a field', () => {
     await press('m')
 
     const dialog = screen.getByRole('dialog', { name: /move/i })
-    await click(choices(dialog).at(-1)!)
+    await click(choices(dialog).find(({ textContent }) => textContent?.trim() === 'Billing address, before Street')!)
 
-    expect(session.document().model.fields.map((field) => field.key)).not.toEqual(['customer', 'billing'])
+    expect(session.document().model.fields.map((field) => field.key)).toEqual(['billing'])
     expect(screen.getByRole('status').textContent).toMatch(/moved/i)
+    // And stays on it, though its path is another in there: the next key was about the row that had taken its place.
+    expect(document.activeElement?.textContent?.trim()).toBe('Customer')
   })
 
   test('and a field with nowhere legal to go is told so, rather than shown an empty dialog', async () => {
@@ -385,6 +423,16 @@ describe('dragging', () => {
     expect(keys()).toEqual(['Billing address', 'Street', 'City', 'Customer'])
   })
 
+  test('what was dragged is what the next key is about, in another group as well', async () => {
+    const { settle, press } = await mount()
+    screen.getByRole('treeitem', { name: 'Customer' }).focus()
+    dragFromTo('Customer', 'City', 'top')
+    await settle()
+    expect(document.activeElement?.textContent?.trim()).toBe('Customer')
+    await press('{Delete}')
+    expect(keys()).toEqual(['Billing address', 'Street', 'City'])
+  })
+
   test('a drop is announced by the name of the field that moved, not the row it landed on', async () => {
     const { settle } = await mount()
 
@@ -434,14 +482,14 @@ describe('dragging', () => {
   })
 
   test('the keyboard path still works afterwards, because it never depended on this', async () => {
-    const { press, tab, settle } = await mount()
+    const { press, settle } = await mount()
 
     dragFromTo('Customer', 'City', 'bottom')
     await settle()
-    await tab()
-    await press('{ArrowDown}')
+    // From the question that was dragged, which has the focus: a Tab would leave the list.
+    await press('{ArrowUp}')
 
-    expect(document.activeElement?.getAttribute('role')).toBe('treeitem')
+    expect(document.activeElement?.textContent?.trim()).toBe('City')
   })
 })
 

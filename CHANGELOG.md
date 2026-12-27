@@ -10,6 +10,20 @@ later.
 
 ## Unreleased
 
+- **Changed: a question that is added in the builder is on the form as well**, in every arrangement the form has, beside its neighbour in the list. It was collected and never
+  asked, until somebody placed it. A copy and a block too
+  ([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+- **Added: the builder says that questions can be dragged**, over the list, over the arrangement and over the form that is arranged, and the workbench draws a grip on each row. The word was
+  nowhere. After a move in the list it says that on the form the question stays where it was, and `onArrange` gives a host's visitors the way to where that is set.
+- **Fixed: where a dragged question will land can be seen on the form.** The mark lay under the question's own box. The whole of a question can be taken hold of, and not its edge alone.
+- **Fixed: after a move, what was moved is what the next key is about.** In the arrangement, and for a question moved into another group or page, the row that took its place was marked,
+  and Delete took that one out.
+- **Added: a question can be dropped above or below a whole row**, at the row's upper or lower edge.
+- **Fixed: on a form that Angular draws, a question dropped beside one in a row lands beside it.** No question there was known to be in a row, so a new row was built inside its half.
+- **Changed: the translations pane opens on a language with something to translate**, and on the form's own only where it is the only one.
+- **Fixed: a section of a translated form is called by its heading in the arrangement**, in the form's own language, and not by what is in it.
+- **Fixed: beside a translation, the form no longer runs past the edge of its frame** in a narrow pane. It stands under the table there.
+- **Changed: a question that was just added is the one that is selected.** The builder stayed on the one before, and its properties were what a host showed.
 - **Changed: a new form in the admin asks for its language first**, and begins with the browser's. The templates are listed in it, and an empty form has it as well, where it was
   English whoever it was for ([0317](docs/decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)).
 - **Changed: what a template leaves to do stands apart from what is good to know of it**, in the form's language. It was one list, in English.

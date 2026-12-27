@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import { FormancyArrangeSurface, FormancyBuilder, FormancyLayoutPane, LogicPanel, PromptPane, PropertyPanel, useBuilder } from '@formancy/builder-react'
@@ -128,6 +128,12 @@ function BuilderWorkspace({
    * tree showing both would have to pretend those are the same question.
    */
   const [editor, setEditor] = useState<'structure' | 'arrangement'>('structure')
+  const [arrangeAsked, setArrangeAsked] = useState(0)
+  const pane = useRef<HTMLDivElement | null>(null)
+  // The button that asks goes with the list it stands over, and the keyboard with it, to the top of the page: it goes on in the arrangement.
+  useEffect(() => {
+    if (arrangeAsked > 0) pane.current?.querySelector<HTMLElement>('[data-formancy-part="layout-node"][tabindex="0"]')?.focus()
+  }, [arrangeAsked])
 
   // The JSON text follows the document, so the JSON view and Publish
   // always see what the builder actually built.
@@ -190,6 +196,7 @@ function BuilderWorkspace({
         </header>
 
         <div
+          ref={pane}
           className="wb-body"
           onFocusCapture={(event) => {
             // The tree owns its own focus; this only notices which field it
@@ -213,7 +220,13 @@ function BuilderWorkspace({
             </>
           )}
           {editor === 'structure' ? (
-            <FormancyBuilder session={session} />
+            <FormancyBuilder
+              session={session}
+              onArrange={() => {
+                setEditor('arrangement')
+                setArrangeAsked((times) => times + 1)
+              }}
+            />
           ) : (
             <FormancyLayoutPane session={session} {...(layoutName === undefined ? {} : { layout: layoutName })} />
           )}

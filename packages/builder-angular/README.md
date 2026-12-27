@@ -69,6 +69,11 @@ palette reading "0, 1, 2" is a keyboard route only in the sense that it exists.
 Every command reports through one polite live region. `role="status"` already
 implies `aria-live="polite"`; setting both is the classic way to hear it twice.
 
+A question that is added stands in every arrangement of the form as well, beside its neighbour. Moving one in this tree
+moves nothing on a form that has an arrangement, and the tree says so. Hand it `[onArrange]`, a function that shows the
+arrangement, and it draws a button that leads there. Not in `0.18.0`
+([0319](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+
 ## Two trees, as in the React builder
 
 `FormancyLayoutPane` is the arrangement: rows, columns and sections, which is how

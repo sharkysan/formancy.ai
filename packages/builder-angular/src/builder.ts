@@ -13,6 +13,7 @@ import {
   viewChildren,
 } from '@angular/core'
 import {
+  addedField,
   addPageAndSay,
   blockTargets,
   dropAndSay,
@@ -48,6 +49,8 @@ import { BuilderTextPipe } from './text.pipe.js'
 import { followFocus } from './tree-focus.js'
 import { injectBuilderView } from './view.js'
 
+let nextId = 0
+
 /** The add palette's two steps: which type — or which block — then where it goes. */
 interface Adding {
   type: string
@@ -80,10 +83,23 @@ interface Moving {
   imports: [BuilderTextPipe, FormancyCommandDialog, FormancyCommandLegend, FormancyPaletteBlocks, FormancySaveBlock],
   template: `
     <div data-formancy-part="builder" (keydown)="onPaneKeyDown($event)">
+      <div data-formancy-part="tree-guide">
+        <p [id]="hint" data-formancy-part="tree-hint">{{ 'tree.hint' | builderText: text() }}</p>
+        @if (arrangedElsewhere()) {
+          <button type="button" data-formancy-part="tree-arrange" (click)="onArrange()?.()">{{ 'tree.arrange' | builderText: text() }}</button>
+        }
+        <!-- One polite region for the whole builder, as in the renderers: a
+             command's result is announced once, by the thing that knows it.
+             role="status" already implies aria-live="polite"; setting both is the
+             classic way to get an announcement twice. Over the tree and not under
+             it, where a long form had it far below what somebody had just moved. -->
+        <p role="status" data-formancy-part="builder-status">{{ announcement() }}</p>
+      </div>
       <ul
         #tree
         role="tree"
         [attr.aria-label]="label() ?? ('tree.label' | builderText: text())"
+        [attr.aria-describedby]="hint"
         data-formancy-part="builder-tree"
         [attr.tabindex]="count() === 0 ? 0 : -1"
         (keydown)="onKeyDown($event)"
@@ -197,12 +213,6 @@ interface Moving {
         <formancy-save-block [text]="text()" [initialName]="nameOfNode(node)" (save)="completeSave(node, $event)" (cancel)="cancelDialog()" />
       }
 
-      <!-- One polite region for the whole builder, as in the renderers: a
-           command's result is announced once, by the thing that knows it.
-           role="status" already implies aria-live="polite"; setting both is the
-           classic way to get an announcement twice. -->
-      <p role="status" data-formancy-part="builder-status">{{ announcement() }}</p>
-
       <formancy-command-legend [part]="'builder-keys'" [commands]="commands()" [hasRow]="count() > 0" (run)="run($event)" />
     </div>
   `,
@@ -227,6 +237,11 @@ export class FormancyBuilder {
    */
   readonly blocks = input<readonly BuilderBlock[] | undefined>(undefined)
   readonly blockSaved = output<BuilderBlock>()
+  /**
+   * Shows the arrangement, for a host that has it to show: moving a question in this list moves nothing on a form that is arranged (0319). A function
+   * and not an output, which cannot say whether anybody listens, and a button nobody answers is worse than none.
+   */
+  readonly onArrange = input<(() => void) | undefined>(undefined)
 
   protected readonly view = injectBuilderView(this.session)
   /**
@@ -247,6 +262,8 @@ export class FormancyBuilder {
   protected readonly saving = signal<TreeNode | null>(null)
   protected readonly dialogOpen = computed(() => this.adding() !== null || this.moving() !== null || this.saving() !== null)
   protected readonly announcement = signal('')
+  protected readonly hint = `formancy-tree-hint-${String((nextId += 1))}`
+  protected readonly arrangedElsewhere = computed(() => this.onArrange() !== undefined && (this.view().document.layouts ?? []).length > 0)
   protected readonly dragging = signal<readonly string[] | null>(null)
   protected readonly dropTarget = signal<{ index: number; edge: 'before' | 'after' } | null>(null)
 
@@ -310,8 +327,7 @@ export class FormancyBuilder {
         const listing = nodes.map((node) => node.keyPath.join('.')).join('|')
         if (listing !== this.listed) {
           this.listed = listing
-          const wanted = this.focusedKey
-          const at = wanted === null ? -1 : nodes.findIndex((node) => node.keyPath.join('.') === wanted)
+          const at = nodes.findIndex((node) => node.keyPath.join('.') === this.focusedKey)
           // Gone — deleted — and the clamped index is then the right answer.
           if (at !== -1 && at !== this.focusedIndex()) this.focusedIndex.set(at)
         }
@@ -379,10 +395,8 @@ export class FormancyBuilder {
     const location = dropLocation(this.view().document, from, node.keyPath, edgeOf(event))
     if (location === undefined) return
 
-    // Through the same live region the keyboard path uses, so a drag is not a
-    // silent command for somebody using both — and naming the field that moved,
-    // not the row it landed on.
-    this.announce(dropAndSay(this.session(), from, location))
+    // Through the live region the keyboard path uses, and naming the field that moved, not the row it landed on.
+    this.moveWith(from, location, () => dropAndSay(this.session(), from, location))
   }
 
   protected nameOfNode(node: TreeNode): string {
@@ -512,12 +526,15 @@ export class FormancyBuilder {
 
   protected completeAdd(target: MoveTarget): void {
     const adding = this.adding()
+    const before = this.session().document()
     this.adding.set(null)
     this.announce(
       adding?.block !== undefined
         ? insertBlockAndSay(this.session(), adding.block, target)
         : insertAndSay(this.session(), this.newField(adding?.type ?? ''), target),
     )
+    // On what was added: the tree stayed where it was, and what a host shows beside it was about another question.
+    this.focusedKey = addedField(before, this.session().document())?.join('.') ?? this.focusedKey
     this.settle()
   }
 
@@ -536,7 +553,14 @@ export class FormancyBuilder {
     const node = this.moving()?.node
     this.moving.set(null)
     if (node === undefined) return
-    this.announce(moveAndSay(this.session(), node.keyPath, target))
+    this.moveWith(node.keyPath, target.location, () => moveAndSay(this.session(), node.keyPath, target))
+  }
+
+  /** Move, and stay on what was moved: in another page or group its path is another, and the mark fell on the row that took its place. */
+  private moveWith(keyPath: readonly string[], location: Location, move: () => string): void {
+    const before = this.session().document()
+    this.announce(move())
+    if (this.session().document() !== before) this.focusedKey = [...location.parent, keyPath[keyPath.length - 1] ?? ''].join('.')
     this.settle()
   }
 

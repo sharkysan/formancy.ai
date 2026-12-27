@@ -257,6 +257,8 @@ describe('moving by keyboard', () => {
       { kind: 'field', path: 'email' },
       { kind: 'field', path: 'last' },
     ])
+    // And stays on it: the next key was about the item that had taken its place.
+    expect(globalThis.document.activeElement?.textContent).toBe('Last name')
   })
 
   test('a node with nowhere to go is told so rather than shown an empty dialog', async () => {
@@ -579,6 +581,22 @@ describe('dragging', () => {
     ])
   })
 
+  test('what was dragged is what the next key is about', async () => {
+    // An item was known by its place, and after the move another stood there: it was marked, and Delete took that one out of the form.
+    const user = userEvent.setup()
+    const session = open()
+    render(<FormancyLayoutPane session={session} />)
+    screen.getByRole('treeitem', { name: 'Last name' }).focus()
+    dragFromTo('Last name', 'Email', 'bottom')
+    expect(document.activeElement?.textContent).toBe('Last name')
+    expect(screen.getAllByRole('treeitem', { selected: true }).map(({ textContent }) => textContent)).toEqual(['Last name'])
+    await user.keyboard('{Delete}')
+    expect(session.document().layouts?.[0]?.nodes).toEqual([
+      { kind: 'row', children: [{ kind: 'field', path: 'first' }] },
+      { kind: 'field', path: 'email' },
+    ])
+  })
+
   test('the upper half means before it', () => {
     const session = open()
     render(<FormancyLayoutPane session={session} />)
@@ -623,8 +641,8 @@ describe('dragging', () => {
 
     dragFromTo('Last name', 'Email', 'bottom')
 
-    await user.tab()
-    await user.keyboard('u')
+    // From the item that was dragged, which has the focus: a Tab would leave the list.
+    await user.keyboard('{Home}u')
 
     expect(session.document().layouts?.[0]?.nodes[0]).toEqual({ kind: 'field', path: 'first' })
   })
@@ -778,5 +796,14 @@ describe('adding a code', () => {
 
     expect(outcome.ok).toBe(false)
     expect(session.canPublish().valid).toBe(true)
+  })
+})
+
+describe('what the arrangement says of itself', () => {
+  test('that a row can be dragged, before the tree and as its description', () => {
+    render(<FormancyLayoutPane session={open()} layout="web" />)
+    const hint = screen.getByText('Drag an item to move it, or press m.')
+    expect(screen.getByRole('tree').getAttribute('aria-describedby')).toBe(hint.id)
+    expect(hint.compareDocumentPosition(screen.getByRole('tree')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

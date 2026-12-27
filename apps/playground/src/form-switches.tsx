@@ -9,6 +9,7 @@ import type { Viewer, ViewerId } from './demo-capabilities.js'
  * falls back.
  */
 interface SwitchWords {
+  readonly arrange: string
   readonly readOnly: string
   readonly viewingAs: string
   readonly viewers: Readonly<Record<ViewerId, string>>
@@ -17,6 +18,7 @@ interface SwitchWords {
 }
 
 const ENGLISH: SwitchWords = {
+  arrange: 'Arrange by dragging',
   readOnly: 'Read-only',
   viewingAs: 'Viewing as',
   viewers: { nobody: 'Nobody, with no role', reviewer: 'A reviewer' },
@@ -26,6 +28,7 @@ const ENGLISH: SwitchWords = {
 const WORDS: Readonly<Record<string, SwitchWords>> = {
   en: ENGLISH,
   de: {
+    arrange: 'Durch Ziehen anordnen',
     readOnly: 'Nur lesen',
     viewingAs: 'Anzeigen als',
     viewers: { nobody: 'Niemand, ohne Rolle', reviewer: 'Jemand, der prüft' },
@@ -40,12 +43,17 @@ const WORDS: Readonly<Record<string, SwitchWords>> = {
  */
 export function FormSwitches({
   locale,
+  arranging,
+  onArranging,
   readOnly,
   onReadOnly,
   viewer,
   onViewer,
 }: {
   locale: string
+  /** Whether its questions are dragged about, which is the Arrangement tab's; undefined where nothing arranges the form. */
+  arranging: boolean | undefined
+  onArranging: (arranging: boolean) => void
   readOnly: boolean
   onReadOnly: (readOnly: boolean) => void
   viewer: Viewer
@@ -57,6 +65,14 @@ export function FormSwitches({
   const hint = useId()
   return (
     <div className="form-switches" lang={spoken}>
+      {/* Here too, and not only under a tab of the other pane: somebody who wants a question elsewhere pulls it on the form, and it gave them
+          marked text (0319). */}
+      {arranging === undefined ? null : (
+        <label className="read-only-switch arrange-switch">
+          <input type="checkbox" checked={arranging} onChange={(event) => onArranging(event.target.checked)} />
+          {words.arrange}
+        </label>
+      )}
       <label className="read-only-switch">
         <input type="checkbox" checked={readOnly} onChange={(event) => onReadOnly(event.target.checked)} />
         {words.readOnly}

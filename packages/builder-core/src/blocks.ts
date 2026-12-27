@@ -5,6 +5,7 @@ import { validateSchema } from '@formancy/spec/validate'
 import { referencedMessages } from './logic.js'
 import type { BuilderText } from './messages.js'
 import { containerAt, dataPathOf, locate, rulePathOf } from './navigate.js'
+import { placeOnForm } from './placement.js'
 import { repathRules, underPath } from './repath.js'
 import { createBuilderSession } from './session.js'
 import type { BuilderSession, CommandOutcome, Location } from './session.js'
@@ -149,6 +150,8 @@ export function withBlock(document: FormSchema, location: Location, block: Build
     ...draft.logic,
     rules: [...(draft.logic?.rules ?? []), ...(carried.logic?.rules ?? [])],
   }
+
+  placeOnForm(draft, [...location.parent, placed.key])
 
   return { ok: true, document: draft }
 }

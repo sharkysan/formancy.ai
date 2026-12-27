@@ -30,6 +30,7 @@ export function AngularBuilderPane({
   runs,
   suggestions,
   theme,
+  onArrange,
 }: {
   session: BuilderSession
   tab: BuilderTab
@@ -51,6 +52,8 @@ export function AngularBuilderPane({
   suggestions: readonly Suggestion[] | undefined
   /** The theme chosen for the form, pushed in like the tab. */
   theme: string
+  /** Shows the arrangement, which is the page's tab. */
+  onArrange: () => void
 }): ReactElement {
   const host = useRef<HTMLDivElement | null>(null)
   const mounted = useRef<MountedBuilder | undefined>(undefined)
@@ -74,7 +77,16 @@ export function AngularBuilderPane({
       session,
       tab,
       // Drawn on the first render, so the builder never shows the page's lists empty.
-      { preview: latest.current, blocks: offered.current, ...examples.current, relay, runs, suggestions, theme: dressed.current },
+      {
+        preview: latest.current,
+        blocks: offered.current,
+        ...examples.current,
+        relay,
+        runs,
+        suggestions,
+        theme: dressed.current,
+        onArrange: () => arrange.current(),
+      },
       {
         keep: (block) => saving.current(block),
         keepScenarios: (next) => revising.current(next),
@@ -127,6 +139,10 @@ export function AngularBuilderPane({
     latest.current = preview
     mounted.current?.explain(preview)
   }, [preview])
+
+  // The page's own function, whichever it is now.
+  const arrange = useRef(onArrange)
+  arrange.current = onArrange
 
   // And the theme, held the same way.
   const dressed = useRef(theme)

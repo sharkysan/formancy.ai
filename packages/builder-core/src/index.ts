@@ -15,7 +15,15 @@ export { createDraftRun, draftsOn } from './draft-run.js'
 export type { DraftRun, DraftRunOptions, DraftRunState } from './draft-run.js'
 // A model asked for the messages a language is missing, and its answer reviewed message by
 // message before it lands (0161).
-export { missingMessages, proposeTranslation, translateCatalogue, translationHeading, translationStatus, translationToReview } from './translate.js'
+export {
+  languageToTranslate,
+  missingMessages,
+  proposeTranslation,
+  translateCatalogue,
+  translationHeading,
+  translationStatus,
+  translationToReview,
+} from './translate.js'
 export type {
   TranslationAnswer,
   TranslationFlag,
@@ -113,13 +121,13 @@ export { dropLocation } from './drop.js'
 export { layoutDropLocation } from './layout-drop.js'
 export { SIDE_ZONE_MINIMUM, arrangeDrop, gapNeighbour } from './arrange.js'
 export type { ArrangeDrop, Box, DrawnNode } from './arrange.js'
-export { describeLayoutTarget, flattenLayout, nameOfPath } from './layout-tree.js'
+export { describeLayoutTarget, flattenLayout, layoutRowKeys, nameOfPath } from './layout-tree.js'
 export type { LayoutTreeNode } from './layout-tree.js'
 export { newFieldOfType, nextSpecVersion, paletteEntries, typesNeedingUpgrade } from './palette.js'
 export type { PaletteEntry } from './palette.js'
 export { editableLayoutPropertiesFor, editablePropertiesFor, layoutKinds } from './properties.js'
 export type { EditableProperty, PropertyKind } from './properties.js'
-export { describeTarget, flatten, nameOf } from './tree.js'
+export { addedField, describeTarget, flatten, nameOf } from './tree.js'
 export type { TreeNode } from './tree.js'
 // What a builder says after a command on the structure tree, decided once for both.
 export {

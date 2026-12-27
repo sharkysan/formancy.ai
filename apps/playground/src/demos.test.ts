@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import catalog from '../../../templates/catalog.json'
-import { DEMOS, initialDemo, initialDirection, initialLocale } from './demos.js'
+import { DEMOS, initialDemo, initialDirection, initialLocale, initialTab } from './demos.js'
 
 test('every downloadable template can be opened directly in the editor', () => {
   // The gallery links by id. A curated subset here would make some links silently
@@ -26,4 +26,11 @@ test('a link can open the playground right to left, and nothing else flips it', 
   expect(initialDirection('?dir=rtl')).toBe('rtl')
   expect(initialDirection('?dir=auto')).toBe('ltr')
   expect(initialDirection('')).toBe('ltr')
+})
+
+test('a link may open the builder on the tab it speaks of, and any other opens it on the fields', () => {
+  // The start page says that a form is dragged together, and led to a list beside a form that does not move.
+  expect(initialTab('?tab=arrangement')).toBe('arrangement')
+  expect(initialTab('?tab=elsewhere')).toBe('fields')
+  expect(initialTab('')).toBe('fields')
 })

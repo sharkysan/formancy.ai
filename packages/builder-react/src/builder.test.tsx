@@ -37,6 +37,44 @@ const mount = (): ReturnType<typeof createBuilderSession> => {
 
 const keys = (): string[] => screen.getAllByRole('treeitem').map((item) => item.textContent ?? '')
 
+describe('what the tree says of itself', () => {
+  test('that a question can be dragged, to who reads and to who listens', () => {
+    // Nothing said so: not at rest, not under the pointer, and the word was nowhere on the page.
+    mount()
+    const hint = screen.getByText('Drag a question to move it, or press m.')
+    expect(screen.getByRole('tree').getAttribute('aria-describedby')).toBe(hint.id)
+    expect(hint.compareDocumentPosition(screen.getByRole('tree')) & Node.DOCUMENT_POSITION_FOLLOWING, 'before the tree').toBeTruthy()
+  })
+
+  test('and leads to the arrangement, where the host has one to show and the form is drawn by it', async () => {
+    const user = userEvent.setup()
+    const arranged: FormSchema = { ...schema, layouts: [{ name: 'web', nodes: [{ kind: 'field', path: 'customer' }] }] }
+    const { rerender } = render(<FormancyBuilder session={createBuilderSession(arranged)} />)
+    expect(screen.queryByRole('button', { name: 'Arrange the form' })).toBeNull()
+    let asked = 0
+    rerender(<FormancyBuilder session={createBuilderSession(arranged)} onArrange={() => (asked += 1)} />)
+    await user.click(screen.getByRole('button', { name: 'Arrange the form' }))
+    expect(asked).toBe(1)
+    // The list is the order of a form without one, and there is nothing to arrange it in.
+    rerender(<FormancyBuilder session={createBuilderSession(schema)} onArrange={() => undefined} />)
+    expect(screen.queryByRole('button', { name: 'Arrange the form' })).toBeNull()
+  })
+
+  test('and is on a question that was just added, so that what is set beside it is that one’s', async () => {
+    // The tree stayed where it was, and the properties shown were another question's.
+    const user = userEvent.setup()
+    const chosen: Array<string | undefined> = []
+    render(<FormancyBuilder session={createBuilderSession(schema)} onSelect={(keyPath) => chosen.push(keyPath?.join('.'))} />)
+    await user.click(screen.getByRole('button', { name: 'Add a field' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Number' }))
+    await user.click(within(screen.getByRole('dialog')).getAllByRole('button')[1]!)
+    const selected = screen.getAllByRole('treeitem').filter((row) => row.getAttribute('aria-selected') === 'true')
+    expect(selected.map(({ textContent }) => textContent)).toEqual(['Number'])
+    expect(document.activeElement).toBe(selected[0])
+    expect(chosen.at(-1)).toBe('number')
+  })
+})
+
 describe('the structure tree', () => {
   test('is one tab stop, not one per field', async () => {
     const user = userEvent.setup()
@@ -108,6 +146,8 @@ describe('moving a field without a pointer', () => {
 
     expect(keys()).toEqual(['Billing address', 'Customer', 'Street', 'City'])
     expect(screen.getByRole('status').textContent).toBe('Moved Customer to Billing address, before Street.')
+    // And stays on it, though its path is another in there: the next key was about the row that had taken its place.
+    expect(document.activeElement?.textContent).toBe('Customer')
   })
 
   test('cancelling changes nothing and returns focus to the tree', async () => {
@@ -319,6 +359,18 @@ describe('dragging', () => {
     dragFromTo('Customer', 'City', 'bottom')
 
     expect(keys()).toEqual(['Billing address', 'Street', 'City', 'Customer'])
+  })
+
+  test('what was dragged is what the next key is about, in another group as well', async () => {
+    // Its path is another there. The row that slid into its place was marked instead, and Delete took that one out.
+    const user = userEvent.setup()
+    mount()
+    screen.getByRole('treeitem', { name: 'Customer' }).focus()
+    dragFromTo('Customer', 'City', 'top')
+    expect(keys()).toEqual(['Billing address', 'Street', 'Customer', 'City'])
+    expect(document.activeElement?.textContent).toBe('Customer')
+    await user.keyboard('{Delete}')
+    expect(keys()).toEqual(['Billing address', 'Street', 'City'])
   })
 
   test('the upper half of a row means before it, not after', () => {

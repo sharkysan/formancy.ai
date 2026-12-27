@@ -76,8 +76,10 @@ describe('translating', () => {
     return session
   }
 
-  test('every message is a row, named by what it says rather than by its id', () => {
+  test('every message is a row, named by what it says rather than by its id', async () => {
+    const user = userEvent.setup()
     extracted()
+    await user.selectOptions(screen.getByRole('combobox', { name: /language/i }), 'en')
 
     // A translator reading `email.label` is reading the schema's name for a
     // question, not the question. The default locale's text is what tells them
@@ -198,13 +200,14 @@ describe('seeing the language being translated', () => {
   })
 
   test('and the form’s own language stands in the table once, not beside itself', async () => {
+    // And it opens on one there is something to translate into: on English, the pane for translating had nothing in it to translate.
     const user = userEvent.setup()
     translated()
-    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['en'])
-    expect(screen.queryAllByRole('rowheader')).toEqual([])
-    await user.selectOptions(screen.getByRole('combobox', { name: /language/i }), 'fr')
     expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['en', 'fr'])
     expect(screen.getAllByRole('rowheader').length).toBeGreaterThan(0)
+    await user.selectOptions(screen.getByRole('combobox', { name: /language/i }), 'en')
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['en'])
+    expect(screen.queryAllByRole('rowheader')).toEqual([])
   })
 
   test('a form that asks who is viewing is previewed too, as for a viewer holding no role', async () => {
@@ -607,10 +610,12 @@ describe('asking a model for what is missing', () => {
     ])
   })
 
-  test('and nothing in the default language, which has nothing to translate into', () => {
+  test('and nothing in the default language, which has nothing to translate into', async () => {
     // Prevents an Ask over the language every source is written in: a request to translate
     // the English into English.
+    const user = userEvent.setup()
     mount(() => Promise.resolve(answer(FRENCH)))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'en')
 
     expect(screen.queryByRole('button', { name: /Ask a model/ })).toBeNull()
   })
