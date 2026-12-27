@@ -16,6 +16,8 @@
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@formancy/builder-core": "workspace:*",
+    "@formancy/builder-react": "workspace:*",
     "@formancy/core": "workspace:*",
     "@formancy/react": "workspace:*",
     "@formancy/spec": "workspace:*",

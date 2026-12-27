@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { createMemoryStorage } from '../packages/server-core/dist/index.mjs'
 import { createApp } from '../packages/server/dist/index.mjs'
-import { TICKET } from '../apps/site/src/ticket.ts'
+import { ARRANGED } from '../apps/site/src/ticket.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const WHO = { email: 'admin@example.com', password: randomBytes(12).toString('hex') }
@@ -60,9 +60,7 @@ try {
     )
   }
 
-  // With an arrangement, which is what one drags about: each question on a line of its own.
-  const nodes = TICKET.model.fields.map(({ key }) => ({ kind: 'field', path: key }))
-  await send('/forms', { path: TICKET.id, schema: { ...TICKET, layouts: [{ name: 'web', nodes }] } })
+  await send('/forms', { path: ARRANGED.id, schema: ARRANGED })
 
   const page = await browser.newPage({ viewport: { width: 1240, height: 780 }, deviceScaleFactor: 2, locale: 'en-US', reducedMotion: 'reduce' })
   page.setDefaultTimeout(15_000)
@@ -70,7 +68,7 @@ try {
   await page.getByLabel(/email/i).fill(WHO.email)
   await page.getByLabel(/password/i).fill(WHO.password)
   await page.getByRole('button', { name: /sign in/i }).click()
-  await page.locator('.wb-nav li button', { hasText: TICKET.title }).click()
+  await page.locator('.wb-nav li button', { hasText: ARRANGED.title }).click()
   const still = async () => {
     await page.evaluate(() => {
       document.activeElement?.blur()

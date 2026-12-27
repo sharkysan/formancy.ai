@@ -5,6 +5,9 @@
  *
  * - **The plan holds the page still** (0316). Each press on it says another sentence, one line long or up to three, and what stands under it is
  *   where somebody presses next. At five widths, the part under the plan stands where it stood, whoever is sent through.
+ * - **The builder on the start page is one** (0320). It comes after the page, for a window that can drag, and a question dropped at another's side stands
+ *   beside it. What is under it stands where it stood, before it came and after the drop. A phone is not sent it, and has the pictures, as has
+ *   whoever runs no script.
  * - **Focus is never drawn under the sticky bar** (WCAG 2.4.11). Tabbing backwards up a
  *   page scrolls each control into view at the very top of the viewport, which is where the
  *   bar is: measured on 2026-12-22, 25 stops tabbing up `/templates/` and 3 up the landing page
@@ -21,6 +24,9 @@
 
 /** The start page's plan, across on a laptop and upright on a phone, with the sentence on one line, on two and on three. */
 const PLAN = [320, 390, 768, 900, 1280]
+
+/** The widths of a window that drags: the narrowest that does, where the list under the builder's takes the most lines, and two laptops. */
+const DRAGS = [1024, 1152, 1280, 1440]
 
 /** The most stops tabbing backwards up a page may take before it counts as not having reached the bar. */
 const LONGEST = 400
@@ -52,6 +58,97 @@ export async function checkSiteLayout(browser, origin, check) {
       )
     } finally {
       await page.close()
+    }
+  }
+
+  for (const width of DRAGS) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } })
+    try {
+      // Held back, or the place of what is under it would be read after it came.
+      let letThrough = () => undefined
+      const held = new Promise((resolve) => {
+        letThrough = resolve
+      })
+      await page.route(/live-builder-[^/]*\.js$/, async (route) => {
+        await held
+        await route.continue()
+      })
+      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' })
+      await page.evaluate(() => document.fonts.ready)
+      const pictures = page.locator('#build img')
+      await pictures.first().scrollIntoViewIfNeeded()
+      await page.waitForFunction(() => [...document.querySelectorAll('#build img')].every((picture) => picture.complete))
+      const under = () => page.evaluate(() => Math.round((document.querySelector('#frameworks')?.getBoundingClientRect().top ?? NaN) + window.scrollY))
+      const stood = [await under()]
+      const waited = await pictures.count()
+      letThrough()
+      const question = (key) => page.locator(`#build [data-formancy-field-path="${key}"]`)
+      await question('email')
+        .waitFor({ timeout: 10_000 })
+        .catch(() => undefined)
+      if ((await question('email').count()) !== 1) {
+        check(`at ${String(width)} pixels Email is dragged beside Name on the start page`, 'the builder did not come')
+        continue
+      }
+      stood.push(await under())
+      await question('email').scrollIntoViewIfNeeded()
+      const [from, to] = await Promise.all([question('email').boundingBox(), question('name').boundingBox()])
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 })
+      await page.mouse.move(to.x + to.width - 12, to.y + to.height / 2, { steps: 6 })
+      await page.mouse.up()
+      await page
+        .getByText(/^Name and Email share a row\./)
+        .waitFor({ timeout: 5_000 })
+        .catch(() => undefined)
+      const [name, email] = await Promise.all([question('name').boundingBox(), question('email').boundingBox()])
+      check(
+        `at ${String(width)} pixels Email is dragged beside Name on the start page`,
+        name.y === email.y && email.x >= name.x + name.width
+          ? null
+          : `Name is at ${String(name.x)}, ${String(name.y)} and Email at ${String(email.x)}, ${String(email.y)}`,
+      )
+      stood.push(await under())
+      check(
+        `and what stands under the builder stays where it is, before it comes, with it and after the drop`,
+        waited !== 2
+          ? `${String(waited)} pictures were there before it, so nothing was measured`
+          : new Set(stood).size === 1
+            ? null
+            : `it stood at ${stood.join(', ')}`,
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
+  // What cannot drag is not sent the builder: a phone, and a page whose scripts do not run, where the room kept for it would be a hole.
+  for (const [who, options] of [
+    ['a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+    ['a window that runs no script', { viewport: { width: 1280, height: 800 }, javaScriptEnabled: false }],
+  ]) {
+    const context = await browser.newContext(options)
+    try {
+      const page = await context.newPage()
+      const sent = []
+      page.on('request', (request) => sent.push(request.url()))
+      await page.goto(`${origin}/`, { waitUntil: 'networkidle' })
+      const { pictures, hole } = await page.locator('#build').evaluate((section) => {
+        const [room, drag] = ['.building', '.drag'].map((part) => section.querySelector(part)?.getBoundingClientRect().bottom ?? NaN)
+        return { pictures: section.querySelectorAll('img').length, hole: Math.round(room - drag) }
+      })
+      const builder = sent.filter((url) => url.includes('live-builder'))
+      check(
+        `${who} has the two pictures of a drag in the builder's place, and nothing is fetched for it`,
+        !sent.some((url) => url.endsWith('.css'))
+          ? 'no stylesheet was seen on its way, so nothing was measured'
+          : pictures === 2 && hole === 0 && builder.length === 0
+            ? null
+            : `${String(pictures)} pictures, ${String(hole)} pixels of nothing under them, ${String(builder.length)} files of the builder`,
+      )
+    } finally {
+      await context.close()
     }
   }
 

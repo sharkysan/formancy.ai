@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { FIELD_TYPES } from '@formancy/spec'
 import { App } from './app.js'
 import { START } from './start-snippets.js'
-import { TICKET, TRIPS } from './ticket.js'
+import { ARRANGED, TICKET, TRIPS } from './ticket.js'
 
 /** What the start page demonstrates: that somebody can do it, and that what they see is what the engine says. */
 afterEach(() => {
@@ -82,6 +82,60 @@ describe('the plan', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Changes the total' }))
     expect(row('Changes the total', 'Browser')).toEqual(['asked', 'asked', 'asked', 'asked', '1', 'by the server'])
     expect(row('Changes the total', 'Your server')).toEqual(['asked', 'asked', 'asked', 'asked', '790', '790'])
+  })
+})
+
+describe('the builder', () => {
+  // Fetched by the page when it is wanted, and the first time that takes a test's machine longer than a question waits.
+  beforeAll(() => import('./live-builder.js'))
+
+  /** The window somebody has, as the page asks for it: wide, with a pointer that drags. */
+  const at = (matches: boolean) => {
+    vi.stubGlobal('matchMedia', () => ({ matches, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  }
+  const section = () => within(document.querySelector<HTMLElement>('#build') ?? document.body)
+  const list = async () => within(await section().findByRole('tree', { name: 'Conference ticket: web' }))
+  const questions = async () => (await list()).getAllByRole('treeitem').map(({ textContent }) => textContent)
+
+  test('is in the page where one can drag, at work on the ticket', async () => {
+    // Two pictures of a drag say that it can be done, and not that it is this easy.
+    at(true)
+    render(<App />)
+    expect(await questions()).toEqual(['Name', 'Email', 'Pass', 'Workshop', 'Total, CHF'])
+    // The same five on the form: a rule leaves the workshop out until somebody books it, and the list would name what the form does not have.
+    for (const { label } of ARRANGED.model.fields) expect(section().getAllByText(String(label)).length, String(label)).toBeGreaterThan(1)
+    // It is there to be arranged, and a button that sends it would do nothing.
+    expect(section().queryByRole('button', { name: 'Submit' })).toBeNull()
+    expect(section().queryAllByRole('img')).toEqual([])
+  })
+
+  test('says what to try, sees that it was done by the keyboard as well, and takes it back', async () => {
+    at(true)
+    render(<App />)
+    const user = userEvent.setup()
+    const undo = await section().findByRole('button', { name: 'Undo' })
+    expect(undo.getAttribute('aria-disabled')).toBe('true')
+    expect(section().getByText('Drag Email to the right-hand edge of Name.')).toBeTruthy()
+
+    ;(await list()).getByRole('treeitem', { name: 'Name' }).focus()
+    await user.keyboard('w')
+    await user.click(within(section().getByRole('dialog')).getByRole('button', { name: 'Email' }))
+    expect(section().getByText(/^Name and Email share a row\./)).toBeTruthy()
+    expect(await questions()).toHaveLength(ARRANGED.model.fields.length + 1)
+
+    await user.click(undo)
+    expect(section().getByText('Drag Email to the right-hand edge of Name.')).toBeTruthy()
+    expect(await questions()).toHaveLength(ARRANGED.model.fields.length)
+    // Said to have nothing left to do and not taken from under the hand that pressed it.
+    expect(document.activeElement).toBe(undo)
+  })
+
+  test('is two pictures of a drag where there is no pointer to do it with, or no room', () => {
+    // On a phone two questions side by side stand under each other, and a finger scrolls what it moves over.
+    at(false)
+    render(<App />)
+    expect(section().getAllByRole('img')).toHaveLength(2)
+    expect(section().queryByRole('tree')).toBeNull()
   })
 })
 

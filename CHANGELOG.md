@@ -27,7 +27,8 @@ later.
 - **Fixed: a section of a translated form is called by its heading in the arrangement**, in the form's own language, and not by what is in it.
 - **Fixed: beside a translation, the form no longer runs past the edge of its frame** in a narrow pane. It stands under the table there.
 - **Changed: a question that was just added is the one that is selected.** The builder stayed on the one before, and its properties were what a host showed.
-- **Changed: formancy.ai shows that a form is built by dragging**, in two pictures of the builder, with a link to the playground where one does it. The demonstration opens on the
+- **Changed: on formancy.ai a form is built by dragging, in the page itself.** Two parts of the builder are at work on the page's own form, where a window is wide enough and has a
+  pointer. Elsewhere two pictures show the drag. The demonstration opens on the
   total that somebody changed and says what was answered. The menu has what everybody looks for, and the Angular page is in the footer beside a way in for React and Vue
   ([0320](docs/decisions/0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md)).
 - **Fixed: the last link of formancy.ai led to a page that was never there.** The build follows every link of the site now and fails for one that leads to nothing.

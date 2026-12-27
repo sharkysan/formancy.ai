@@ -48,15 +48,31 @@ export const TICKET: FormSchema = {
   },
 }
 
-/** The browser's engine or the server's, over the same document. The day is fixed: no rule of the form asks for it. */
-export function ticketEngine(mode: 'client' | 'server', initialValue?: Readonly<Record<string, unknown>>): FormEngine {
+/** The ticket with an arrangement, which is what somebody drags about: each question on a line of its own. */
+export const ARRANGED: FormSchema = {
+  ...TICKET,
+  layouts: [{ name: 'web', nodes: TICKET.model.fields.map(({ key }) => ({ kind: 'field', path: key })) }],
+}
+
+/** An engine over a document of the page's. The day is fixed: no rule of the form asks for it. */
+export function engineOf(
+  schema: FormSchema,
+  formId: string,
+  initialValue?: Readonly<Record<string, unknown>>,
+  mode: 'client' | 'server' = 'client',
+): FormEngine {
   return createFormEngine({
-    schema: TICKET,
+    schema,
     mode,
-    formId: `ticket-${mode}`,
+    formId,
     capabilities: { now: () => 0, today: () => '2027-01-01', random: () => 0.5 },
     ...(initialValue === undefined ? {} : { initialValue }),
   })
+}
+
+/** The browser's engine or the server's, over the ticket. */
+export function ticketEngine(mode: 'client' | 'server', initialValue?: Readonly<Record<string, unknown>>): FormEngine {
+  return engineOf(TICKET, `ticket-${mode}`, initialValue, mode)
 }
 
 const VERA = { name: 'Vera Muster', email: 'vera@example.com', pass: 'full', workshop: 'a11y' }

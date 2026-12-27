@@ -1,22 +1,18 @@
 import type { ReactElement } from 'react'
 import './shell.css'
 import './start.css'
+import { BuildByDragging } from './build-by-dragging.js'
 import { PLAYGROUND, SiteBar, SiteFooter } from './chrome.js'
 import { DressedForm } from './dressed-form.js'
 import { Licence } from './licence.js'
 import { LinePlan } from './line-plan.js'
 import { Modules } from './modules.js'
-import dragged from './pictures/dragged.webp'
-import dragging from './pictures/dragging.webp'
 import publishingNarrow from './pictures/publishing-narrow.webp'
 import publishing from './pictures/publishing.webp'
 import { Code, StartCode } from './start-code.js'
 import { runs } from './start-snippets.js'
 import { TemplateBoard } from './template-board.js'
 import { Transcript } from './transcript.js'
-
-/** What `scripts/site-pictures.mjs` takes of a question that is dragged, in the picture's own pixels. */
-const DRAG = { width: 994, height: 504 }
 
 /**
  * formancy.ai.
@@ -67,24 +63,9 @@ export function App(): ReactElement {
               application. For Vue there is no builder yet: build the form in one of these, and Vue draws it.
             </p>
           </div>
-          <div className="drag">
-            <figure>
-              <img
-                src={dragging}
-                width={DRAG.width}
-                height={DRAG.height}
-                loading="lazy"
-                alt="The ticket form in the builder. Email is held by the pointer over the right edge of Name, where a bar shows that it will stand beside it."
-              />
-              <figcaption>Email is dragged to the edge of Name.</figcaption>
-            </figure>
-            <figure>
-              <img src={dragged} width={DRAG.width} height={DRAG.height} loading="lazy" alt="The same form after that. Name and Email stand side by side." />
-              <figcaption>Let go there, and it shares the row.</figcaption>
-            </figure>
-          </div>
+          <BuildByDragging />
           <a className="onward" href={`${PLAYGROUND}?template=events-registration&tab=arrangement`}>
-            Try it in the playground
+            Open the whole builder
           </a>
         </section>
 

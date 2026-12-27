@@ -46,3 +46,12 @@ if (typeof document !== 'undefined') {
     target.getClientRects ??= () => NO_RECTS
   }
 }
+
+/*
+ * jsdom has no `matchMedia` at all. A window no question about it fits, so a test that is not about a kind of window gets the page
+ * everybody gets, and one that is stubs its own.
+ */
+if (typeof window !== 'undefined') {
+  const asked: { matchMedia?: (query: string) => MediaQueryList } = window
+  asked.matchMedia ??= (query) => Object.assign(new EventTarget(), { matches: false, media: query, onchange: null }) as unknown as MediaQueryList
+}
