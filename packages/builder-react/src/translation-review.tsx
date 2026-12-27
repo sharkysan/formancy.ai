@@ -45,6 +45,8 @@ export interface TranslationReviewProps {
    * the part holds its own, and stops it when it goes — another language, another tab (0157).
    */
   run?: TranslationRun | undefined
+  /** The theme the form is previewed in, as the pane has it. */
+  previewTheme?: string | undefined
 }
 
 /** What each mark says, in the catalogue's words. */
@@ -53,7 +55,7 @@ const FLAGS: Readonly<Record<TranslationFlag, BuilderMessageId>> = {
   unchanged: 'translate.flag.unchanged',
 }
 
-export function TranslationReview({ session, ask, locale, attempts, run: given }: TranslationReviewProps): ReactElement | null {
+export function TranslationReview({ session, ask, locale, attempts, run: given, previewTheme }: TranslationReviewProps): ReactElement | null {
   const view = useBuilder(session)
   const { text } = session
   /*
@@ -171,6 +173,7 @@ export function TranslationReview({ session, ask, locale, attempts, run: given }
             locale={locale}
             label={text('translate.preview', { locale })}
             formId={`${reviewed.document.id}.proposed`}
+            theme={previewTheme}
           />
           <button type="button" disabled={busy} onClick={() => run.apply(session)}>
             {text('translate.apply')}

@@ -1,6 +1,6 @@
 # 0298 — A new form in the admin is named, starts from a template, and replaces no other
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0317](0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md): the language is asked for first, and the templates are listed in it
 - **Date:** 2026-12-25
 - **Extends:** [0105](0105-templates-are-documents-with-examples.md), whose templates the admin did not know of, and
   [0092](0092-publishing-declares-what-it-opened.md), by what a publish declares that opened nothing

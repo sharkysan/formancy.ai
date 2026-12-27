@@ -28,10 +28,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Replace position/reference with your vacancy list if needed.",
-        "Add the employer-specific applicant privacy information."
-      ]
+      "toDo": [
+        {
+          "en": "Decide how people name the job: they write it themselves, or choose from a list of your vacancies.",
+          "de": "Festlegen, wie die Stelle angegeben wird: von Hand oder aus einer Liste der offenen Stellen.",
+          "fr": "Décider comment le poste est indiqué : à la main ou dans une liste de vos postes ouverts."
+        },
+        {
+          "en": "Add what applicants have to be told about how you use their data.",
+          "de": "Ergänzen, was Bewerberinnen und Bewerber über die Verwendung ihrer Daten wissen müssen.",
+          "fr": "Ajouter ce que les personnes candidates doivent savoir de l’utilisation de leurs données."
+        }
+      ],
+      "goodToKnow": []
     },
     {
       "id": "hr-employee-onboarding",
@@ -54,9 +63,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Adapt equipment choices and onboarding workflow to the employer.",
-        "Use a separate secure process for payroll and identity documents."
+      "toDo": [
+        {
+          "en": "Change the equipment to choose from to what you hand out.",
+          "de": "Die Geräte zur Auswahl an das anpassen, was abgegeben wird.",
+          "fr": "Adapter le matériel proposé à celui que vous remettez."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "Bank details and identity documents are not asked for. Collect them in another, safer way.",
+          "de": "Bankverbindung und Ausweise werden nicht erfragt. Dafür braucht es einen eigenen, sicheren Weg.",
+          "fr": "Les coordonnées bancaires et les pièces d’identité ne sont pas demandées. Il leur faut une autre voie, plus sûre."
+        }
       ]
     },
     {
@@ -80,9 +99,24 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Configure leave categories and approval rules for your organisation.",
-        "Dates are inclusive; this template does not calculate working days or balances."
+      "toDo": [
+        {
+          "en": "Change the kinds of leave to those you have.",
+          "de": "Die Abwesenheitsarten an die eigenen anpassen.",
+          "fr": "Adapter les types d’absence aux vôtres."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "The first and the last day both count as leave. Working days and the days somebody has left are not worked out.",
+          "de": "Der erste und der letzte Tag zählen beide als Abwesenheit. Arbeitstage und Restguthaben werden nicht berechnet.",
+          "fr": "Le premier et le dernier jour comptent tous deux. Les jours ouvrables et le solde ne sont pas calculés."
+        },
+        {
+          "en": "It does not approve anything. Somebody has to do that.",
+          "de": "Das Formular genehmigt nichts. Das muss jemand tun.",
+          "fr": "Le formulaire n’approuve rien. Quelqu’un doit le faire."
+        }
       ]
     },
     {
@@ -106,9 +140,14 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Replace the areas of interest with your actual offering."
-      ]
+      "toDo": [
+        {
+          "en": "Change the areas of interest to what you offer.",
+          "de": "Die Interessensgebiete an das eigene Angebot anpassen.",
+          "fr": "Adapter les domaines d’intérêt à votre offre."
+        }
+      ],
+      "goodToKnow": []
     },
     {
       "id": "sales-quotation-request",
@@ -131,9 +170,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Adapt currencies and scope to the offering.",
-        "This requests a quotation; it does not calculate a price or accept an order."
+      "toDo": [
+        {
+          "en": "Change the currencies to those you quote in.",
+          "de": "Die Währungen an die eigenen Offerten anpassen.",
+          "fr": "Adapter les devises à celles de vos devis."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It asks for a quotation. It works out no price and is no order.",
+          "de": "Es ist eine Anfrage: Ein Preis wird nicht berechnet, und bestellt ist damit nichts.",
+          "fr": "C’est une demande de devis : aucun prix n’est calculé et rien n’est commandé."
+        }
       ]
     },
     {
@@ -157,9 +206,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Connect to your account setup process.",
-        "Tax identifiers and contractual terms are deliberately not assumed."
+      "toDo": [
+        {
+          "en": "Decide who opens the account once a response is there.",
+          "de": "Festlegen, wer das Konto eröffnet, wenn eine Antwort da ist.",
+          "fr": "Décider qui ouvre le compte lorsqu’une réponse arrive."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "Tax numbers and terms of contract are not in it. Add them if you need them.",
+          "de": "Steuernummern und Vertragsbedingungen fehlen. Wer sie braucht, ergänzt sie.",
+          "fr": "Les numéros fiscaux et les conditions contractuelles n’y figurent pas. Ajoutez-les si nécessaire."
+        }
       ]
     },
     {
@@ -183,9 +242,24 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Replace product and category choices with your support taxonomy.",
-        "Connect to ticket creation; this template defines no SLA or escalation service."
+      "toDo": [
+        {
+          "en": "Change the kinds of problem to those you deal with.",
+          "de": "Die Problemkategorien an die eigenen anpassen.",
+          "fr": "Adapter les catégories de problèmes aux vôtres."
+        },
+        {
+          "en": "Decide who looks at new requests, and how soon.",
+          "de": "Festlegen, wer neue Anfragen ansieht und wie rasch.",
+          "fr": "Décider qui consulte les nouvelles demandes, et dans quel délai."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It promises no time to answer in.",
+          "de": "Eine Antwortzeit wird nicht versprochen.",
+          "fr": "Aucun délai de réponse n’est promis."
+        }
       ]
     },
     {
@@ -209,9 +283,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Set your complaint routing and customer-facing response expectations.",
-        "Selecting a resolution records a request, not an entitlement or promise."
+      "toDo": [
+        {
+          "en": "Decide who deals with a complaint, and say when people will hear from you.",
+          "de": "Festlegen, wer eine Reklamation bearbeitet, und angeben, wann eine Antwort kommt.",
+          "fr": "Décider qui traite une réclamation et indiquer quand une réponse suivra."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "The solution somebody chooses is what they wish for. It promises them nothing.",
+          "de": "Die gewählte Lösung ist ein Wunsch und keine Zusage.",
+          "fr": "La solution choisie est un souhait et non une promesse."
+        }
       ]
     },
     {
@@ -235,9 +319,18 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "The rating is five choices to pick from, 1 to 5. Change it if you want another scale.",
-        "No claim of anonymity is made; hosting and response metadata determine that."
+      "toDo": [],
+      "goodToKnow": [
+        {
+          "en": "Change the five answers, from 1 to 5, if you use another scale.",
+          "de": "Die fünf Antworten von 1 bis 5 ändern, falls eine andere Skala gilt.",
+          "fr": "Modifier les cinq réponses, de 1 à 5, si vous utilisez une autre échelle."
+        },
+        {
+          "en": "It does not say that it is anonymous. Whether it is depends on what else you keep.",
+          "de": "Es sagt nicht, dass es anonym ist. Ob es das ist, hängt davon ab, was sonst gespeichert wird.",
+          "fr": "Il ne dit pas qu’il est anonyme. Cela dépend de ce que vous conservez par ailleurs."
+        }
       ]
     },
     {
@@ -261,9 +354,24 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Add the event name, available attendance formats and actual ticket terms.",
-        "Dietary/allergy handling, capacity, billing and confirmations belong to the organiser."
+      "toDo": [
+        {
+          "en": "Write which event it is for.",
+          "de": "Angeben, um welche Veranstaltung es geht.",
+          "fr": "Indiquer de quel événement il s’agit."
+        },
+        {
+          "en": "Change the ways to take part and the meals to what there is.",
+          "de": "Teilnahmeform und Verpflegung an das Angebot anpassen.",
+          "fr": "Adapter les modes de participation et les repas à ce qui est proposé."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It does not count places, take payments or send a confirmation.",
+          "de": "Plätze werden nicht gezählt, Zahlungen nicht angenommen und keine Bestätigungen verschickt.",
+          "fr": "Il ne compte pas les places, n’encaisse rien et n’envoie pas de confirmation."
+        }
       ]
     },
     {
@@ -287,9 +395,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Adapt session formats, durations, deadlines and programme review process."
-      ]
+      "toDo": [
+        {
+          "en": "Change the formats and lengths to those of your programme.",
+          "de": "Formate und Dauer an das eigene Programm anpassen.",
+          "fr": "Adapter les formats et les durées à votre programme."
+        },
+        {
+          "en": "Write until when proposals can be sent, and who decides.",
+          "de": "Angeben, bis wann Vorschläge möglich sind und wer entscheidet.",
+          "fr": "Indiquer jusqu’à quand proposer et qui décide."
+        }
+      ],
+      "goodToKnow": []
     },
     {
       "id": "events-feedback",
@@ -312,9 +430,13 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Use the actual event name or set it in the host application.",
-        "This is operational feedback, not a validated research questionnaire."
+      "toDo": [],
+      "goodToKnow": [
+        {
+          "en": "Write the name of the event in, or keep the question for it.",
+          "de": "Den Namen der Veranstaltung eintragen oder die Frage danach behalten.",
+          "fr": "Inscrire le nom de l’événement ou garder la question."
+        }
       ]
     },
     {
@@ -338,10 +460,24 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "One expense per submission; combine claims in your approval system.",
-        "Connect the receipt reference to your document system, or add a file field and uploader.",
-        "Currency conversion, tax recovery and reimbursement approval are outside this template."
+      "toDo": [
+        {
+          "en": "Decide where receipts go: add a question for a file, or keep the reference to your own system.",
+          "de": "Festlegen, wohin die Belege kommen: eine Frage für eine Datei ergänzen oder bei der Referenz bleiben.",
+          "fr": "Décider où vont les justificatifs : ajouter une question pour un fichier ou garder la référence."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It takes one expense at a time.",
+          "de": "Pro Formular wird eine einzige Ausgabe erfasst.",
+          "fr": "Il prend une dépense à la fois."
+        },
+        {
+          "en": "It does not convert currencies, reclaim tax or approve anything.",
+          "de": "Währungen werden nicht umgerechnet, Steuern nicht zurückgefordert, und genehmigt wird nichts.",
+          "fr": "Il ne convertit pas les devises, ne récupère pas de taxes et n’approuve rien."
+        }
       ]
     },
     {
@@ -365,10 +501,24 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Replace cost centres and currencies with your organisation’s choices.",
-        "The estimate uses decimal inputs without invoice rounding, taxes or exchange rates.",
-        "Approval thresholds and order placement belong to the host workflow."
+      "toDo": [
+        {
+          "en": "Change the currencies to yours.",
+          "de": "Die Währungen an die eigenen anpassen.",
+          "fr": "Adapter les devises aux vôtres."
+        },
+        {
+          "en": "Decide who approves a request and who places the order.",
+          "de": "Festlegen, wer einen Antrag genehmigt und wer bestellt.",
+          "fr": "Décider qui approuve une demande et qui passe la commande."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "The total is an estimate: quantity times price, without tax or exchange rates.",
+          "de": "Der Gesamtbetrag ist eine Schätzung: Menge mal Preis, ohne Steuern und Wechselkurse.",
+          "fr": "Le total est une estimation : quantité fois prix, sans taxes ni taux de change."
+        }
       ]
     },
     {
@@ -392,9 +542,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Replace the visual checklist with asset-specific inspection instructions.",
-        "This records observations; it does not certify equipment safety or suitability."
+      "toDo": [
+        {
+          "en": "Add what has to be looked at on your equipment.",
+          "de": "Ergänzen, was an den eigenen Geräten zu prüfen ist.",
+          "fr": "Ajouter ce qu’il faut contrôler sur vos appareils."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It records what somebody saw. It does not certify that the equipment is safe.",
+          "de": "Es hält fest, was jemand gesehen hat. Es bescheinigt nicht, dass ein Gerät sicher ist.",
+          "fr": "Il consigne ce que quelqu’un a vu. Il ne certifie pas que l’appareil est sûr."
+        }
       ]
     },
     {
@@ -418,9 +578,24 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Add the practice’s actual services, booking process and approved urgent-contact wording.",
-        "No symptoms, diagnoses or clinical prioritisation are collected."
+      "toDo": [
+        {
+          "en": "Change the kinds of appointment to those of your practice.",
+          "de": "Die Terminarten an die eigene Praxis anpassen.",
+          "fr": "Adapter les types de rendez-vous à votre cabinet."
+        },
+        {
+          "en": "Write whom to call when it is urgent.",
+          "de": "Angeben, wen man im Notfall anruft.",
+          "fr": "Indiquer qui appeler en cas d’urgence."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It asks for no symptoms and sorts nobody by urgency.",
+          "de": "Beschwerden werden nicht erfragt, und nach Dringlichkeit wird nicht geordnet.",
+          "fr": "Il ne demande aucun symptôme et ne trie personne selon l’urgence."
+        }
       ]
     },
     {
@@ -444,9 +619,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Review the identity and contact fields against the practice’s registration process.",
-        "A stated relationship does not establish legal authority to act for the patient."
+      "toDo": [
+        {
+          "en": "Compare the questions with what your practice needs to register somebody.",
+          "de": "Die Fragen mit dem vergleichen, was die Praxis für eine Aufnahme braucht.",
+          "fr": "Comparer les questions avec ce qu’il faut à votre cabinet pour une inscription."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "That somebody says how they are related to a patient does not show that they may act for them.",
+          "de": "Dass jemand eine Beziehung zur Patientin oder zum Patienten angibt, belegt keine Vertretungsbefugnis.",
+          "fr": "Indiquer un lien avec la personne soignée ne prouve pas le droit d’agir pour elle."
+        }
       ]
     },
     {
@@ -470,9 +655,19 @@
         "de",
         "fr"
       ],
-      "adaptBeforeUse": [
-        "Agree patient identifiers and secure document exchange with the receiving service.",
-        "This administrative record contains no clinical referral decision, urgency score or clinical completeness check."
+      "toDo": [
+        {
+          "en": "Agree with the receiving service how patients are named and how documents are sent safely.",
+          "de": "Mit der empfangenden Stelle vereinbaren, wie Patientinnen und Patienten bezeichnet und Dokumente sicher übermittelt werden.",
+          "fr": "Convenir avec le service destinataire de la désignation des patients et de l’envoi sûr des documents."
+        }
+      ],
+      "goodToKnow": [
+        {
+          "en": "It holds no clinical decision and no degree of urgency.",
+          "de": "Es enthält keinen klinischen Entscheid und keine Angabe zur Dringlichkeit.",
+          "fr": "Il ne contient ni décision clinique ni degré d’urgence."
+        }
       ]
     }
   ]

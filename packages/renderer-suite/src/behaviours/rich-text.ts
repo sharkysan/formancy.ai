@@ -100,6 +100,21 @@ export function describeRichText(renderer: PageRenderer): void {
       expect(box.value).toBe('- one\n- two')
     })
 
+    test('the preview has nothing in it while nothing is written, so that a theme can leave it out', async () => {
+      // An element round nothing was something to every theme, and an empty box stood under an empty question.
+      const user = userEvent.setup()
+      await draw(PLAIN)
+      const inPreview = () => document.querySelector('[data-formancy-part="richtext-preview"]')?.childElementCount
+      expect(inPreview()).toBe(0)
+
+      const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' })
+      await user.type(box, 'hello')
+      await waitFor(() => expect(inPreview()).toBe(1))
+      await user.clear(box)
+      await user.type(box, ' ')
+      await waitFor(() => expect(inPreview()).toBe(0))
+    })
+
     test('the preview shows what the toolbar produced', async () => {
       const user = userEvent.setup()
       await draw(PLAIN)

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { LONGEST_ADDRESS, addressOf, suggestedAddress } from './address.js'
 import { Unauthorized, fetchForm } from './api.js'
-import { LANGUAGES, byArea, documentFor } from './templates.js'
+import { LANGUAGES, browsersLanguage, byArea, documentFor } from './templates.js'
 import type { Language, Template } from './templates.js'
 
 /** A form that was begun here and that the server has not heard of. */
@@ -10,8 +10,11 @@ export interface BegunForm {
   readonly title: string
   /** Its document, as it is written. */
   readonly source: string
-  /** What its template says to change before it is used. */
-  readonly adapt: readonly string[]
+  /** The language it is in, and what follows is. */
+  readonly language: Language
+  /** What its template says is still to do before it is used, and what is good to know of it. */
+  readonly toDo: readonly string[]
+  readonly goodToKnow: readonly string[]
 }
 
 /** The same form at another address, as it has been written since. Its id was the address, unless somebody changed it. */
@@ -45,7 +48,7 @@ export function NewForm({
 }) {
   const ids = useId()
   const [template, setTemplate] = useState<Template | undefined>(undefined)
-  const [language, setLanguage] = useState<Language>('en')
+  const [language, setLanguage] = useState<Language>(browsersLanguage)
   // What somebody wrote. Until they do, the name is the template's and the address follows the name.
   const [written, setWritten] = useState<{ title?: string | undefined; path?: string | undefined }>({})
   const [problem, setProblem] = useState<string | undefined>(undefined)
@@ -84,7 +87,14 @@ export function NewForm({
       failed = 'The template could not be fetched.'
       const document = await documentFor({ template, language, path: address, title: title.trim() })
       if (here.current) {
-        onCreate({ path: address, title: title.trim(), source: JSON.stringify(document, null, 2), adapt: template?.adaptBeforeUse ?? [] })
+        onCreate({
+          path: address,
+          title: title.trim(),
+          source: JSON.stringify(document, null, 2),
+          language,
+          toDo: (template?.toDo ?? []).map((task) => task[language]),
+          goodToKnow: (template?.goodToKnow ?? []).map((fact) => fact[language]),
+        })
       }
     } catch (error) {
       if (here.current && !(error instanceof Unauthorized)) setProblem(`${failed} Try again, and if it goes on, load this page again.`)
@@ -93,7 +103,7 @@ export function NewForm({
     }
   }
 
-  const choice = (chosen: Template | undefined, label: string, about: string) => (
+  const choice = (chosen: Template | undefined, label: string, about: string, lang?: Language) => (
     <label key={chosen?.id ?? 'empty'} className="wb-start">
       <input
         type="radio"
@@ -107,7 +117,7 @@ export function NewForm({
           setWritten((was) => (was.title?.trim() === '' ? { ...was, title: undefined } : was))
         }}
       />
-      <span>
+      <span lang={lang}>
         <strong>{label}</strong>
         <small>{about}</small>
       </span>
@@ -117,6 +127,7 @@ export function NewForm({
   return (
     <form
       className="wb-main"
+      aria-label="New form"
       hidden={!shown}
       onSubmit={(event) => {
         event.preventDefault()
@@ -130,10 +141,28 @@ export function NewForm({
       </div>
       <div className="wb-new">
         <div className="wb-new-form">
+          {/* First, since what follows is in it: the templates to choose from, the name each brings and what it asks. */}
+          <label>
+            In which language?
+            <select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
+              {(template?.locales ?? (Object.keys(LANGUAGES) as Language[])).map((locale) => (
+                <option key={locale} value={locale}>
+                  {LANGUAGES[locale]}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             What is it called?
             {/* As long as a title may be. */}
-            <input value={title} maxLength={200} onChange={(event) => setWritten((was) => ({ ...was, title: event.target.value }))} autoComplete="off" />
+            <input
+              value={title}
+              maxLength={200}
+              // The template's name is in the form's language; what somebody writes is in one they know.
+              lang={written.title === undefined && template !== undefined ? language : undefined}
+              onChange={(event) => setWritten((was) => ({ ...was, title: event.target.value }))}
+              autoComplete="off"
+            />
           </label>
           <label>
             Its address
@@ -157,18 +186,6 @@ export function NewForm({
                 ? 'Where the form will be on this server. It follows the name.'
                 : 'The name has no letters an address can have. Write one: small letters, digits and hyphens.'}
           </p>
-          {template === undefined ? null : (
-            <label>
-              In which language?
-              <select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
-                {template.locales.map((locale) => (
-                  <option key={locale} value={locale}>
-                    {LANGUAGES[locale]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
         </div>
         <div className="wb-new-starts" role="radiogroup" aria-labelledby={`${ids}starts`}>
           <h3 id={`${ids}starts`}>What does it start with?</h3>
@@ -176,7 +193,7 @@ export function NewForm({
           {byArea().map(({ area, templates }) => (
             <section key={area} aria-label={area}>
               <h4>{area}</h4>
-              {templates.map((entry) => choice(entry, entry.title.en, entry.description.en))}
+              {templates.map((entry) => choice(entry, entry.title[language], entry.description[language], language))}
             </section>
           ))}
         </div>

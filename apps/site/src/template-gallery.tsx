@@ -290,12 +290,24 @@ function Preview({ entry, locale, onClose }: { entry: Template; locale: Locale; 
         <p role="status">{status}</p>
       </form>
       <details className="template-adapt">
-        <summary>What to adapt before use</summary>
-        <ul>
-          {entry.adaptBeforeUse.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
+        <summary>{entry.toDo.length === 0 ? 'Good to know before you use it' : 'What to do before you use it'}</summary>
+        {entry.toDo.length === 0 ? null : (
+          <ul lang={locale}>
+            {entry.toDo.map((task) => (
+              <li key={task.en}>{task[locale]}</li>
+            ))}
+          </ul>
+        )}
+        {entry.goodToKnow.length === 0 ? null : (
+          <>
+            {entry.toDo.length === 0 ? null : <p>Good to know:</p>}
+            <ul lang={locale}>
+              {entry.goodToKnow.map((fact) => (
+                <li key={fact.en}>{fact[locale]}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </details>
     </dialog>
   )

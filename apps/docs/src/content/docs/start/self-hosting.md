@@ -46,7 +46,7 @@ FORMANCY_VERSION=v0.18.0 docker compose -f compose.published.yaml up -d
 
 Then open `http://localhost:4380/admin/` and sign in with the address and the password you put in
 `.env`: that is [the admin](#the-admin-app), where you build a form and read its answers.
-**New form** asks what it is called and what it starts with, an empty form or a template. (In `v0.17.0`, the first image
+**New form** asks for its language, what it is called and what it starts with, an empty form or a template. (In `v0.17.0`, the first image
 with the admin, you type the form's path under **New form path**.)
 **Publish** puts the form on the server. The server draws no page of its own: a page of yours
 [reads the form](#read-the-form-public) and sends the answers.

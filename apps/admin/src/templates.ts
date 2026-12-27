@@ -17,13 +17,27 @@ export interface Template {
   readonly schema: string
   readonly locales: readonly Language[]
   /** What somebody has to change or add before they use it. */
-  readonly adaptBeforeUse: readonly string[]
+  readonly toDo: readonly InWords[]
+  /** What it does and does not do, that somebody may want to know, and nothing has to be done about. */
+  readonly goodToKnow: readonly InWords[]
 }
+
+/** One sentence in each language. */
+export type InWords = Readonly<Record<Language, string>>
 
 export const TEMPLATES = catalog.templates as readonly Template[]
 
 /** Each in its own words, as somebody looks for theirs. */
 export const LANGUAGES: Readonly<Record<Language, string>> = { en: 'English', de: 'Deutsch', fr: 'Français' }
+
+/** The browser's language where the templates have it: it is the best guess at the one of the form somebody is about to make. */
+export function browsersLanguage(): Language {
+  const short = navigator.language.slice(0, 2).toLowerCase()
+  return short in LANGUAGES ? (short as Language) : 'en'
+}
+
+/** The one question an empty form has. */
+const EMAIL: InWords = { en: 'Email', de: 'E-Mail', fr: 'E-mail' }
 
 const AREAS: Readonly<Record<string, string>> = {
   hr: 'People',
@@ -62,7 +76,14 @@ export async function documentFor({
   title: string
 }): Promise<FormSchema> {
   const own = { specVersion: CURRENT_SPEC_VERSION, id: path, title }
-  if (template === undefined) return { ...own, model: { fields: [{ key: 'email', type: 'text', label: 'Email', required: true }] } }
+  if (template === undefined) {
+    // Its language is said in it as well: the button that sends it and what is said of a mistake are in that one then.
+    return {
+      ...own,
+      model: { fields: [{ key: 'email', type: 'text', label: EMAIL[language], required: true }] },
+      i18n: { defaultLocale: language, messages: { [language]: {} } },
+    }
+  }
   const load = documents[`../../../templates/${template.schema}`]
   if (load === undefined) throw new Error(`There is no ${template.schema}`)
   const { i18n, ...document } = await load()

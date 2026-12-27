@@ -47,8 +47,8 @@ tax, currency conversion and invoice rounding.
 
 Every authored field label, option, instruction and section heading has an
 English (`en`), German (`de`) and French (`fr`) message. Choose the engine locale
-to resolve them. The catalogue also supplies translated template titles and
-summaries. The schema's plain `title`, the builder interface and the renderers'
+to resolve them. The catalogue also supplies each template's title, its summary, what is to do
+before it is used and what is good to know, in the same three languages. The schema's plain `title`, the builder interface and the renderers'
 error-code display are separate from these message catalogues.
 
 ## Examples that can be run
@@ -74,11 +74,12 @@ pnpm --filter @formancy/playground exec vitest run src/templates.test.tsx src/de
 ## Use AI to customise the starting point
 
 Give a [coding agent](/docs/start/agents/) the template, its sample and the
-`adaptBeforeUse` notes in the catalogue. Ask it to preserve existing field keys,
+`toDo` and `goodToKnow` notes in the catalogue, what is still to do in it and what it
+does and does not do, each in English, German and French. Ask it to preserve existing field keys,
 update every language and add scenarios for its new rules. Run `validate_form`
 and `diff_forms`, then review the proposed change before publishing.
 
-These are general-purpose starting points. The adaptation notes identify
-organisation-specific choices such as leave categories, event formats and
+These are general-purpose starting points. What is to do in one names
+the choices that are yours, such as leave categories, event formats and
 approval processes. Healthcare entries cover administration only; their
 executable examples do not establish clinical or legal suitability.

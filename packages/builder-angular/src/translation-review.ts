@@ -128,10 +128,12 @@ const FLAGS: Readonly<Record<'stale' | 'unchanged', BuilderMessageId>> = {
             <section
               [attr.aria-label]="'translate.preview' | builderText: text() : { locale: locale() }"
               data-formancy-part="translations-preview"
+              [attr.data-formancy-theme]="previewTheme()"
             >
               @if (previewInjector(); as injector) {
                 <ng-container
                   [ngComponentOutlet]="form"
+                  [ngComponentOutletInputs]="{ layout: builderView().document.layouts?.[0]?.name }"
                   [ngComponentOutletInjector]="injector"
                 />
               }
@@ -189,6 +191,8 @@ export class FormancyTranslationReview {
    * tab (0157).
    */
   readonly run = input<TranslationRun | undefined>(undefined)
+  /** The theme the form is previewed in, as the pane has it. */
+  readonly previewTheme = input<string | undefined>(undefined)
 
   protected readonly form = FormancyForm
   protected readonly flags = FLAGS

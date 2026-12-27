@@ -10,6 +10,14 @@ later.
 
 ## Unreleased
 
+- **Changed: a new form in the admin asks for its language first**, and begins with the browser's. The templates are listed in it, and an empty form has it as well, where it was
+  English whoever it was for ([0317](docs/decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)).
+- **Changed: what a template leaves to do stands apart from what is good to know of it**, in the form's language. It was one list, in English.
+- **Added: `previewTheme` on the translations pane** of both builders, the theme a translation is previewed in, by its name. The preview has the form's sections as well,
+  and the form's own language stands in the table once. It stood beside itself.
+- **Fixed: a message of several lines keeps its lines when it is translated.** The box it was written in had one, so the first letter somebody wrote in it took the breaks out of the
+  form. It is as tall as what is in it now.
+- **Fixed: in Angular an empty question for formatted text has no empty box under it** in a theme. The preview of what is written held an element round nothing.
 - **Changed: formancy.ai opens on what formancy does**: a form as a line with a stop for each question, once for the browser and once for the server, and you send
   somebody through it. The page, the ones beside it and the playground stand in the light room of the admin. The code it shows is whole, for React, Angular and Vue
   ([0316](docs/decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md)).

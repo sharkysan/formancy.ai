@@ -83,7 +83,7 @@ function Translating({
       <header>Languages</header>
       <div className="wb-body">
         {model === undefined ? null : <ModelNote model={model} sends="this form’s words" />}
-        <TranslationsPane session={session} ask={model === undefined ? undefined : askServerModel} />
+        <TranslationsPane session={session} ask={model === undefined ? undefined : askServerModel} previewTheme="blueprint" />
       </div>
     </div>
   )

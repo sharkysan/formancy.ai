@@ -17,6 +17,8 @@ export interface MountedBuilder {
   offer(blocks: readonly BuilderBlock[]): void
   /** The page's examples now, and the sample they start from, for the scenario pane to run. */
   check(examples: Pick<FromThePage, 'scenarios' | 'sample'>): void
+  /** The theme chosen for the form now, for a translation to be previewed in. */
+  dress(theme: string): void
   unmount(): void
 }
 
@@ -62,6 +64,7 @@ export async function mountAngularBuilder(
     show: (next) => state.tab.set(next),
     explain: (preview) => state.preview.set(preview),
     offer: (blocks) => state.blocks.set(blocks),
+    dress: (theme) => state.theme.set(theme),
     check: ({ scenarios, sample }) => {
       state.scenarios.set(scenarios)
       state.sample.set(sample)

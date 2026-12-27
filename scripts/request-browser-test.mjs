@@ -238,7 +238,7 @@ async function carryATranslation(page, found) {
     await review.getByRole('button', { name: 'Apply these translations', exact: true }).click()
     await review.waitFor({ state: 'detached', timeout: 15_000 })
     const written = await angular
-      .locator('[data-formancy-part="translations-table"] input')
+      .locator('[data-formancy-part="translations-table"] textarea')
       .evaluateAll((inputs) => inputs.filter((input) => input.value.endsWith(' (fr)')).length)
     found.push([
       named('the answer pasted back was reviewed and applied'),

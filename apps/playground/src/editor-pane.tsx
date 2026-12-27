@@ -139,6 +139,7 @@ export function EditorPane({
             relay={relay}
             runs={runs}
             suggestions={suggestions}
+            theme={theme}
           />
         )}
       </div>

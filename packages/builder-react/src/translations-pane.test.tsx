@@ -82,8 +82,9 @@ describe('translating', () => {
     // A translator reading `email.label` is reading the schema's name for a
     // question, not the question. The default locale's text is what tells them
     // what they are translating.
-    const rows = screen.getAllByRole('row')
-    expect(rows.some((row) => within(row).queryByText('Work email') !== null)).toBe(true)
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole<HTMLInputElement>('textbox', { name: 'Work email' }).value).toBe('Work email')
+    expect(within(table).queryByText('email.label')).toBeNull()
   })
 
   test('typing a translation stores it under the chosen language', async () => {
@@ -169,6 +170,41 @@ describe('seeing the language being translated', () => {
     // failure, found again while writing these three.
     const preview = await screen.findByRole('region', { name: /preview/i })
     expect(within(preview).getByRole('textbox', { name: 'Adresse professionnelle' })).toBeTruthy()
+  })
+
+  test('in the host’s theme and its author’s arrangement, where the host names a theme', () => {
+    // It stood there undressed beside the dressed form of every other view, its labels against their boxes, and without its sections' headings.
+    const session = createBuilderSession({
+      ...untranslated,
+      layouts: [{ name: 'web', nodes: [{ kind: 'section', label: 'About you', children: [{ kind: 'field', path: 'email' }] }] }],
+    })
+    session.extractAllText()
+    const { rerender } = render(<TranslationsPane session={session} previewTheme="blueprint" />)
+    const preview = screen.getByRole('region', { name: /preview/i })
+    expect(preview.getAttribute('data-formancy-theme')).toBe('blueprint')
+    expect(within(preview).getByText('About you')).toBeTruthy()
+    rerender(<TranslationsPane session={session} />)
+    expect(screen.getByRole('region', { name: /preview/i }).hasAttribute('data-formancy-theme')).toBe(false)
+  })
+
+  test('and a message of two lines is written in a box that has both', () => {
+    // A box of one line drew them as one, and the first letter somebody wrote in it took the break out of the form.
+    const session = createBuilderSession(untranslated)
+    session.extractAllText()
+    const [id] = Object.keys(session.document().i18n!.messages['en']!)
+    session.setMessage('en', id!, 'One\nTwo')
+    render(<TranslationsPane session={session} />)
+    expect(within(screen.getByRole('table')).getByRole<HTMLTextAreaElement>('textbox', { name: /One\s+Two/ }).value).toBe('One\nTwo')
+  })
+
+  test('and the form’s own language stands in the table once, not beside itself', async () => {
+    const user = userEvent.setup()
+    translated()
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['en'])
+    expect(screen.queryAllByRole('rowheader')).toEqual([])
+    await user.selectOptions(screen.getByRole('combobox', { name: /language/i }), 'fr')
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['en', 'fr'])
+    expect(screen.getAllByRole('rowheader').length).toBeGreaterThan(0)
   })
 
   test('a form that asks who is viewing is previewed too, as for a viewer holding no role', async () => {
@@ -555,6 +591,20 @@ describe('asking a model for what is missing', () => {
     await french(user)
 
     expect(screen.queryByRole('button', { name: /Ask a model/ })).toBeNull()
+  })
+
+  test('and shows what a model proposes in the theme the host names, as the form beside it', async () => {
+    // The proposed form stood undressed under the dressed one, and somebody comparing the two compared two looks.
+    const user = userEvent.setup()
+    const session = createBuilderSession(half)
+    render(<TranslationsPane session={session} ask={() => Promise.resolve(answer(FRENCH))} previewTheme="blueprint" />)
+    await french(user)
+    await user.click(screen.getByRole('button', { name: 'Ask a model for the 3 missing messages' }))
+    await review()
+    expect([...document.querySelectorAll('[data-formancy-part="translations-preview"]')].map((form) => form.getAttribute('data-formancy-theme'))).toEqual([
+      'blueprint',
+      'blueprint',
+    ])
   })
 
   test('and nothing in the default language, which has nothing to translate into', () => {

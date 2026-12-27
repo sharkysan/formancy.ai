@@ -408,8 +408,8 @@ workspace.
 
 ### The admin
 
-"New form" asks for a name and starts from an empty form or one of the
-[templates](./templates/README.md), in English, German or French. The admin has a form in three places. **Form** is where it is made: **Build**, the keyboard-driven builder in a
+"New form" asks for its language, English, German or French, and its name, and starts from an empty form or one of the
+[templates](./templates/README.md). The admin has a form in three places. **Form** is where it is made: **Build**, the keyboard-driven builder in a
 three-pane inspector beside a live preview, which switches between the structure and the arrangement; **Languages**;
 **Try it**, which fills the published form in against the server as a respondent would, and before there is one shows the
 form as it stands and sends nothing; and **JSON**, the document as it
