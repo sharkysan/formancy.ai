@@ -42,7 +42,7 @@ const FIELD_ATTR = 'data-formancy-field-path'
 const SELECTOR = `[${LAYOUT_ATTR}],[${FIELD_ATTR}]`
 
 /** What has an undo of its own, for what was typed there. */
-const BOXES = 'input, select, textarea, [contenteditable]'
+const BOXES = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])'
 
 /**
  * A drop, plus the element to draw the indicator on.

@@ -227,6 +227,21 @@ describe('dropping', () => {
     expect(session.document()).toBe(moved)
   })
 
+  test('and round the form something that says it is not to be written in is no box', () => {
+    const session = open()
+    render(
+      <div contentEditable={false}>
+        <FormancyArrangeSurface session={session} layout="web" enabled>
+          <Preview />
+        </FormancyArrangeSurface>
+      </div>,
+    )
+    const before = session.document()
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'z', ctrlKey: true })
+    expect(session.document()).toEqual(before)
+  })
+
   test('a key pressed in what the form opens elsewhere on the page is not the form’s', () => {
     // React hands it up through who drew it, wherever it stands: a dialog of the host's own took the arrangement back.
     const session = open()

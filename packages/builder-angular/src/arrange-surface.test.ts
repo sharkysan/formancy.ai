@@ -222,6 +222,12 @@ describe('dropping', () => {
     fieldNamed('Email').append(own)
     await press('z', inside)
     expect(arrangement(mounted.session)).not.toEqual(before)
+
+    // Something round the form that says it is not to be written in is no box.
+    document.body.setAttribute('contenteditable', 'false')
+    await press('z')
+    document.body.removeAttribute('contenteditable')
+    expect(arrangement(mounted.session)).toEqual(before)
   })
 
   test('a drop onto itself changes nothing and pushes nothing onto undo', async () => {
