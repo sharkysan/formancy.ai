@@ -206,6 +206,16 @@ describe('a column that is read through its list', () => {
       expect(unknownReferences(document), cel).toEqual([])
     }
     expect(pathsOf('note.gone == "x"'), 'a text has no parts').toEqual([['note.gone']])
+    // Nor are they in a number, and neither are there elements.
+    expect(pathsOf('items[0].qty[0] != null')).toEqual([['items[].qty[]']])
+    for (const type of ['richtext', 'hidden'] as const) {
+      const document = schema([{ target: 'note', kind: 'visible', cel: 'body.nope == "x"' }])
+      document.model.fields.push({ key: 'body', type, label: 'Body' })
+      expect(
+        unknownReferences(document).map(({ paths }) => paths),
+        type,
+      ).toEqual([['body.nope']])
+    }
   })
 
   test('and not where it is there, where it is the id of a row, or where what is gone through is no list of rows', () => {

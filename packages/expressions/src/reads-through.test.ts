@@ -139,6 +139,11 @@ describe('a column that is named by a string', () => {
     ])
       refused(source)
     refused('address[which] == "x"', 'address.city', 'address.town')
+    // And where it is worked out what it is in: `which` may be the group the column is in.
+    refused('items.exists(i, i[which].qty > 0.0)', 'items[].dims.qty', 'items[].dims.amount')
+    refused('order[which][0].qty == 1.0', 'order.items[].qty', 'order.items[].amount')
+    // The number of a row is worked out too, and is of the list and not of a row.
+    expect(rewritten('order.items[which].qty == 1.0', 'order.items[].qty', 'order.items[].amount')).toBe('order.items[which].amount == 1.0')
   })
 
   test('and is a word like any other elsewhere', () => {
@@ -166,6 +171,11 @@ describe('an answer reached by an expression', () => {
     // But what was put into it is of the list again.
     expect(rewritten('{"r": items[0]}.r.qty == 1.0', 'items[].qty', 'items[].amount')).toBe('{"r": items[0]}.r.amount == 1.0')
     expect(rewriteReadsThrough('(b ? items[0] : {"qty": 1.0}).qty == 1.0', 'items[].qty', 'items[].amount')).toMatchObject({ ok: false })
+    // Also where the name it is put there by, or taken from there by, is worked out.
+    for (const map of ['{"r": items[0]}[which]', '{which: items[0]}.r', '{which: items[0]}[which]', '{1: items[0]}[1]']) {
+      expect(rewritten(`${map}.qty == 1.0`, 'items[].qty', 'items[].amount'), map).toBe(`${map}.amount == 1.0`)
+    }
+    expect(rewriteReadsThrough('{"r": items[0], "s": others[0]}[which].qty == 1.0', 'items[].qty', 'items[].amount')).toMatchObject({ ok: false })
   })
 
   test('through a name is never spliced from where the name was given', () => {

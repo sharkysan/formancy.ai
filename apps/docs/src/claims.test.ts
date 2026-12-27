@@ -772,9 +772,12 @@ describe('what the roadmap says is still to do', () => {
      */
     const exported = readFileSync(join(repo, 'packages', 'expressions', 'src', 'index.ts'), 'utf8')
     expect(exported).toMatch(/export \{ rewritePath \}/)
+    expect(exported).toMatch(/export \{[^}]*\brewriteReadsThrough\b[^}]*\}/)
 
     const repath = readFileSync(join(repo, 'packages', 'builder-core', 'src', 'repath.ts'), 'utf8')
-    for (const place of ['next.target =', 'rewritePath(rule.cel', 'repathEditor(rule.editor']) {
+    // What is written to the rule, and not how: it was the line that called the rewriting, which another spelling of the same broke. That each follows is held where it is done,
+    // by `rules-follow-paths.test.ts`.
+    for (const place of ['next.target =', 'next.cel =', 'next.editor =']) {
       expect(repath, `repath.ts no longer moves ${place}`).toContain(place)
     }
 

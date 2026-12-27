@@ -56,7 +56,7 @@ const rowOf = (depth: number, names: readonly string[]): fc.Arbitrary<string> =>
       : [
           list(depth - 1, names).map((of) => `${of}[0]`),
           rowOf(depth - 1, names).map((of) => `dyn(${of})`),
-          fc.constantFrom('(b ? item : items[0])', '{"r": items[0]}.r'),
+          fc.constantFrom('(b ? item : items[0])', '{"r": items[0]}.r', '{"r": items[0], "s": others[0]}[b ? "r" : "s"]', '{(b ? "r" : "s"): items[0]}.r'),
         ]),
   )
 const asked = (depth: number, names: readonly string[]): fc.Arbitrary<string> =>
@@ -74,6 +74,7 @@ const asked = (depth: number, names: readonly string[]): fc.Arbitrary<string> =>
         `${of}.ok`,
         `${of}.exists(k, k == "qty")`,
         `${of}["q" + "ty"] == 1.0`,
+        `${of}[b ? "dims" : "ok"].width > 1.0`,
       ),
     ),
     ...(depth === 0

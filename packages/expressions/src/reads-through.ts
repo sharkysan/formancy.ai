@@ -15,13 +15,13 @@ import type { RewriteOutcome } from './rewrite.js'
  */
 
 /**
- * Where a value is from: a place of the model, a list whose elements are from somewhere, a map the expression wrote, or one of several, where that hangs on the answers. `made` is any
+ * Where a value is from: a place of the model, a list whose elements are from somewhere, a map the expression wrote, or one of several, where that hangs on the answers. `unnamed` are the members whose name is worked out. `made` is any
  * other value the expression made, which has no members, and `nothing` is what may stand for any of them, an empty list or `null`.
  */
 type Origin =
   | { readonly place: string; readonly by?: Selection }
   | { readonly of: Origin }
-  | { readonly members: ReadonlyMap<string, Origin> }
+  | { readonly members: ReadonlyMap<string, Origin>; readonly unnamed: readonly Origin[] }
   | { readonly among: readonly Origin[] }
   | 'made'
   | 'nothing'
@@ -78,8 +78,10 @@ export function rewriteReadsThrough(source: string, from: string, to: string): R
     }),
   })
 
-  const [parent, member] = [from.slice(0, Math.max(0, from.lastIndexOf('.'))), from.slice(from.lastIndexOf('.') + 1)]
-  if (reads.byAnyName.has(parent)) return cannotFollow(`what is read of "${parent}" is named by what the expression works out.`)
+  const member = from.slice(from.lastIndexOf('.') + 1)
+  // Of a list a row is taken by its number, and `items[].qty` is in `items` as in one. Of anything else it is a name, and it may be that of what moves, or of what that is in.
+  const open = [...reads.byAnyName].find((place) => from.startsWith(`${place}.`))
+  if (open !== undefined) return cannotFollow(`what is read of "${open}" is named by what the expression works out.`)
   const splices = new Map<number, { start: number; end: number; text: string }>()
   for (const selection of reads.selections) {
     if (selection.path !== from || !selection.through) continue
@@ -131,11 +133,17 @@ const isWithin = (path: string, place: string): boolean => path.startsWith(`${pl
 function readsOf(ast: ExpressionAst, source: string): Reads {
   const reads: Reads = { selections: [], byAnyName: new Set(), ofItsOwn: new Set() }
 
-  /** A row of a list, or whatever else is in one. */
+  /** What a macro goes through: the rows of a list, and of a map its names. */
   const elementOf = (list: Origin): Origin => {
     if (typeof list !== 'object' || 'members' in list) return 'made'
     if ('among' in list) return among(list.among.map(elementOf))
     return 'of' in list ? list.of : { place: `${list.place}[]` }
+  }
+
+  /** What is taken out by a number or by a name that is worked out: a row, or any member of a map the expression wrote. */
+  const oneOf = (of: Origin): Origin => {
+    if (typeof of !== 'object' || !('members' in of || 'among' in of)) return elementOf(of)
+    return orMade(among('among' in of ? of.among.map(oneOf) : [...of.members.values(), ...of.unnamed]))
   }
 
   const select = (of: Origin, key: string, named: Pick<Selection, 'start' | 'end' | 'how' | 'through'>): Origin => {
@@ -143,7 +151,7 @@ function readsOf(ast: ExpressionAst, source: string): Reads {
     if ('among' in of) return among(of.among.map((one) => select(one, key, named)))
     if ('members' in of) {
       reads.ofItsOwn.add(named.end)
-      return of.members.get(key) ?? 'made'
+      return orMade(among([...(of.members.has(key) ? [of.members.get(key)!] : []), ...of.unnamed]))
     }
     const path = IDENTIFIER.test(key) ? `${of.place}.${key}` : `${of.place}[${JSON.stringify(key)}]`
     const selection: Selection = { ...named, path, from: of.place, through: named.through || of.place.includes('[]'), before: of.by }
@@ -181,7 +189,7 @@ function readsOf(ast: ExpressionAst, source: string): Reads {
           return select(origin, index.args, { start, end: node.end, how: 'brackets', through: !standsThere(of, scope) })
         }
         read(index, scope)
-        return elementOf(origin)
+        return oneOf(origin)
       }
       case 'in': {
         const [key, of] = node.args as [CelNode, CelNode]
@@ -207,13 +215,14 @@ function readsOf(ast: ExpressionAst, source: string): Reads {
         return elements.length === 0 ? 'nothing' : { of: among(elements) }
       }
       case 'map': {
-        const members = new Map<string, Origin>()
+        const [members, unnamed] = [new Map<string, Origin>(), [] as Origin[]]
         for (const [key, value] of node.args as Array<[CelNode, CelNode]>) {
           read(key, scope)
           const origin = apart(read(value, scope))
           if (key.op === 'value' && typeof key.args === 'string') members.set(key.args, origin)
+          else unnamed.push(origin)
         }
-        return { members }
+        return { members, unnamed }
       }
       case 'call': {
         const [name, handed] = node.args as [string, CelNode[]]
@@ -276,6 +285,9 @@ function among(origins: readonly Origin[]): Origin {
   const each = all.filter((origin, index) => all.findIndex((other) => isSame(origin, other)) === index)
   return each.length > 1 ? { among: each } : (each[0] ?? 'nothing')
 }
+
+/** A value that is from nowhere is one the expression made. */
+const orMade = (origin: Origin): Origin => (origin === 'nothing' ? 'made' : origin)
 
 function isSame(a: Origin, b: Origin): boolean {
   if (a === b) return true
