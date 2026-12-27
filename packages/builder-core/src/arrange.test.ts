@@ -406,9 +406,90 @@ describe('a drag over the space between two nodes', () => {
     expect(beside(214, 'rtl')).toEqual({ ...into(0), edge: 'before' })
   })
 
-  test('past the side of a question in a section is still the section, which has sides of its own', () => {
+  test('in the padding of a section is still the section, which has sides of its own', () => {
     const inSection: DrawnNode[] = [{ path: [0, 0], box: at(20, 60, 20, 180) }]
     expect(gapNeighbour([0], inSection, { x: 190, y: 40 })).toBeUndefined()
+  })
+
+  describe('past the side of a section', () => {
+    // No theme pads one, so its edge is its questions' as well: ten pixels over the edge of one of them, the whole section was put into a row.
+    const sectioned: FormSchema = {
+      ...document_,
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'section',
+              label: 'Who',
+              children: [
+                { kind: 'field', path: 'first' },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    }
+    const drawn: DrawnNode[] = [
+      { path: [0], box: at(0, 140) },
+      { path: [0, 0], box: at(30, 70) },
+      { path: [0, 1], box: at(90, 130) },
+      { path: [1], box: at(160, 200) },
+    ]
+    const past = (y: number, dragged: readonly number[]) => {
+      const pointer = { x: 210, y }
+      const neighbour = gapNeighbour([], drawn, pointer)
+      if (neighbour === undefined) return undefined
+      return arrangeDrop({
+        document: sectioned,
+        layout: 'default',
+        dragged,
+        over: neighbour.path,
+        box: neighbour.box,
+        pointer,
+        sideBySide: false,
+        direction: 'ltr',
+      })
+    }
+
+    test('it is the question at that height that is meant, from outside and from the same section', () => {
+      expect(past(50, [1])).toEqual({ kind: 'wrap', side: 'end', over: [0, 0] })
+      expect(past(110, [0, 0])).toEqual({ kind: 'wrap', side: 'end', over: [0, 1] })
+    })
+
+    test('and beside its heading, or between two of them, nothing is', () => {
+      expect(past(10, [1])).toBeUndefined()
+      expect(past(80, [1])).toBeUndefined()
+    })
+  })
+
+  test('nothing is offered for what the row would not take: a question that spans the columns of its table', () => {
+    // The mark was drawn, and the drop refused with a sentence about "span".
+    const spanning: FormSchema = {
+      ...document_,
+      specVersion: '7',
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'table',
+              columns: 2,
+              children: [
+                { kind: 'field', path: 'first', span: 'all' },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    } as unknown as FormSchema
+    const onto = (dragged: readonly number[]) => drop({ document: spanning, dragged, over: [1], pointer: { x: 195, y: 20 } })
+    expect(onto([0, 0])).toBeUndefined()
+    expect(onto([0, 1])).toEqual({ kind: 'wrap', side: 'end', over: [1] })
   })
 
   test('side by side, the gap runs across and its halves are before and after', () => {

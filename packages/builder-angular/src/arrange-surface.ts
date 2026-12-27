@@ -337,7 +337,10 @@ export class FormancyArrangeSurface {
 
   /** Undo and redo, wherever in the form the keyboard is but in a box, which has an undo of its own for what was typed there. */
   protected onKeyDown(event: KeyboardEvent): void {
-    if (!this.enabled() || !event.ctrlKey || event.altKey || event.metaKey || (event.target as Element).closest(BOXES) !== null) return
+    if (!this.enabled() || !event.ctrlKey || event.altKey || event.metaKey) return
+    // Where it was pressed, inside an element of the host's own as well, which says of everything in it that it is itself.
+    const [pressed] = event.composedPath()
+    if (pressed instanceof Element && pressed.closest(BOXES) !== null) return
     const command = historyCommandFor(event.key)
     if (command === undefined) return
     event.preventDefault()

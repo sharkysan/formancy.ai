@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createPortal } from 'react-dom'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import type { FormSchema } from '@formancy/spec'
@@ -215,6 +216,29 @@ describe('dropping', () => {
     const moved = session.document()
 
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Email' }), { key: 'z', ctrlKey: true })
+    expect(session.document()).toBe(moved)
+
+    // One inside a host's own element says it is the element.
+    const own = document.createElement('div')
+    const inside = document.createElement('input')
+    own.attachShadow({ mode: 'open' }).append(inside)
+    fieldNamed('Email').append(own)
+    fireEvent(inside, new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, composed: true, cancelable: true }))
+    expect(session.document()).toBe(moved)
+  })
+
+  test('a key pressed in what the form opens elsewhere on the page is not the form’s', () => {
+    // React hands it up through who drew it, wherever it stands: a dialog of the host's own took the arrangement back.
+    const session = open()
+    render(
+      <FormancyArrangeSurface session={session} layout="web" enabled>
+        <Preview />
+        {createPortal(<button type="button">Elsewhere</button>, document.body)}
+      </FormancyArrangeSurface>,
+    )
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    const moved = session.document()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Elsewhere' }), { key: 'z', ctrlKey: true })
     expect(session.document()).toBe(moved)
   })
 

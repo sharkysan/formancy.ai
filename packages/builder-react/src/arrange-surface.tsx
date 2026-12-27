@@ -241,7 +241,10 @@ export function FormancyArrangeSurface({ session, layout, enabled = false, child
       // Where the keyboard is after a drop, and no stop on anybody's way through the page.
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (!event.ctrlKey || event.altKey || event.metaKey || (event.target as Element).closest(BOXES) !== null) return
+        if (!event.ctrlKey || event.altKey || event.metaKey || !event.currentTarget.contains(event.target as Node)) return
+        // Where it was pressed, inside an element of the host's own as well, which says of everything in it that it is itself.
+        const [pressed] = event.nativeEvent.composedPath()
+        if (pressed instanceof Element && pressed.closest(BOXES) !== null) return
         const command = historyCommandFor(event.key)
         if (command === undefined) return
         event.preventDefault()

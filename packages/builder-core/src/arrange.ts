@@ -120,9 +120,10 @@ export function arrangeDrop(input: {
   const fromStart = direction === 'rtl' ? box.right - pointer.x : pointer.x - box.left
   const level = isLevelWith(box, pointer)
 
-  // ── Past the side of a row ─────────────────────────────────────────────────
+  // ── Past the side of what holds others ─────────────────────────────────────
   //
-  // Its end: beside the last thing in it, and not a row round the row.
+  // A row's is its end: beside the last thing in it, and not a row round the row. Of
+  // anything else, at the height of its heading or between two in it, nothing is meant.
   const past = fromStart < 0 ? 'before' : fromStart > box.width ? 'after' : undefined
   if (level && !sideBySide && past !== undefined) {
     const beside = nodeAt(document, layout, over)
@@ -130,6 +131,7 @@ export function arrangeDrop(input: {
       const location = layoutDropLocation(document, layout, dragged, [...over, past === 'before' ? 0 : beside.children.length - 1], past)
       return location === undefined ? undefined : { kind: 'move', location, edge: past, axis: 'inline' }
     }
+    if (beside !== undefined && 'children' in beside) return undefined
   }
 
   // ── Making a row, by aiming at a side ──────────────────────────────────────
@@ -148,6 +150,8 @@ export function arrangeDrop(input: {
     if (side !== undefined) {
       if (samePath(dragged, over)) return undefined
       if (layoutEncloses(dragged, over) || layoutEncloses(over, dragged)) return undefined
+      // A span is of a table's columns, and a row has none.
+      if (nodeAt(document, layout, dragged)?.span !== undefined) return undefined
       return { kind: 'wrap', side, over }
     }
   }
@@ -192,7 +196,8 @@ export function arrangeDrop(input: {
  * On the form itself all round them as well: it is nothing to be aimed at, so past the side
  * of a question, where a hand that aims at an edge ends up, and in the white under the last
  * one nothing was offered. A section can be aimed at, and its heading and its padding are
- * its own.
+ * its own. Past its side is past the side of the question in it at that height: it may have
+ * no padding, and then the two edges are one.
  *
  * Returns undefined on one of the children, which is aimed at the ordinary way, and in a
  * section outside their extent.
@@ -232,7 +237,16 @@ export function gapNeighbour<Node extends DrawnNode>(
       nearestDistance = distance
     }
   }
-  return nearest
+  return nearest !== undefined && container.length === 0 && isLevelWith(nearest.box, pointer) ? innermostAt(nearest, nodes, pointer) : nearest
+}
+
+/** What stands alone at the pointer's height inside `node`, all the way in; `node` itself where nothing does, or where several stand side by side. */
+function innermostAt<Node extends DrawnNode>(node: Node, nodes: readonly Node[], pointer: { readonly y: number }): Node {
+  const level = nodes.filter(
+    ({ path, box }) => path.length === node.path.length + 1 && layoutEncloses(node.path, path) && box.width > 0 && box.height > 0 && isLevelWith(box, pointer),
+  )
+  const [alone] = level
+  return alone === undefined || level.length > 1 ? node : innermostAt(alone, nodes, pointer)
 }
 
 type Edges = Pick<Box, 'left' | 'right' | 'top' | 'bottom'>

@@ -200,7 +200,7 @@ describe('dropping', () => {
     expect(arrangement(mounted.session)).not.toEqual(before)
 
     const press = async (key: string, on: Element = document.activeElement ?? document.body): Promise<void> => {
-      on.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }))
+      on.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, composed: true, cancelable: true }))
       await mounted.settle()
     }
     await press('z')
@@ -213,6 +213,14 @@ describe('dropping', () => {
     const box = document.createElement('input')
     fieldNamed('Email').append(box)
     await press('z', box)
+    expect(arrangement(mounted.session)).not.toEqual(before)
+
+    // And one inside a host's own element, which says it is the element.
+    const own = document.createElement('div')
+    const inside = document.createElement('input')
+    own.attachShadow({ mode: 'open' }).append(inside)
+    fieldNamed('Email').append(own)
+    await press('z', inside)
     expect(arrangement(mounted.session)).not.toEqual(before)
   })
 

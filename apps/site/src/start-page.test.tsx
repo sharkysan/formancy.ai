@@ -126,11 +126,14 @@ describe('the builder', () => {
 
     ;(await list()).getByRole('treeitem', { name: 'Name' }).focus()
     await user.keyboard('w')
-    await user.click(within(section().getByRole('dialog')).getByRole('button', { name: 'Email' }))
+    await user.tab()
+    expect(document.activeElement).toBe(within(section().getByRole('dialog')).getByRole('button', { name: 'Email' }))
+    await user.keyboard('{Enter}')
     expect(section().getByText(/^Name and Email share a row\./)).toBeTruthy()
     expect(await questions()).toHaveLength(ARRANGED.model.fields.length + 1)
 
-    await user.click(undo)
+    undo.focus()
+    await user.keyboard('{Enter}')
     expect(section().getByText('Drag Email to the right-hand edge of Name.')).toBeTruthy()
     expect(await questions()).toHaveLength(ARRANGED.model.fields.length)
     // Said to have nothing left to do and not taken from under the hand that pressed it.
