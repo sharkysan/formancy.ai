@@ -54,7 +54,7 @@ identity npm takes. npm, which nothing takes back, comes after the signature and
 packages out and the rest not. And a step that fails is run again by itself: a GitHub release that failed meant pushing and signing the image again.
 
 **What it costs.**
-- **A path no rehearsal runs has changed.** The next release is the first to run these four jobs.
+- **A path no rehearsal runs has changed.** The next release is the first to run these four jobs. It was 0.19.0, on 2026-12-27, and each went through at once.
 - **An image can be out before its packages**, where npm fails after it. The job is run again; until then the version is in the registry of images alone.
 - **The trust is set by hand on the day of the tag**, for each package, with a second factor each time, and nothing here can read whether it was.
 - **A yes from npm is not the whole answer.** A trust that allows staging alone passes `npm-identity` and is refused at the publish, with the packages
