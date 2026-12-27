@@ -45,7 +45,8 @@ A third read the code of all that, and found that a move takes nothing along whe
 - **What was moved stays the one that is meant**, by the marks, by the keyboard and by Delete, wherever it stands now. An item of an arrangement is told by what it is and not by where.
 - **A move takes along what names the question**: its rules, as a rename does, and its place on the form. Where its new group is on the form whole it is drawn with that; out of one it
   stands beside its neighbour; and a group that is taken apart leaves its questions where it stood. Into a list or out of one no rule can follow, since a list has an answer
-  for each row, so there the move is refused and names the rule. An arrangement that left the question out goes on leaving it out, unless it draws the list or,
+  for each row, so there the move is refused and names the rule. That is a rule about the question, or one that reads it by its path: one that reads a
+  list's column through the list, `items.exists(i, i.qty > 0.0)`, is not seen, here as in a rename, and stays as it was. An arrangement that left the question out goes on leaving it out, unless it draws the list or,
   whole, the group that it goes into. A list that is not on the form takes what is moved into it off the form.
 - **A move in the list stays in the list**, and says so: "In the list only: the arrangement of the form stays as it was." To another page it goes with the form, and into another
   group with that, and nothing of the kind is said. A host that can show the arrangement hands `onArrange`,
@@ -64,7 +65,7 @@ A second arrangement gets the question too, a print layout for one. Whoever want
 
 Ten pixels at a row's edges no longer put a question beside the one under the pointer.
 
-Two items of an arrangement that are the same in everything, two dividers for one, cannot be told apart, and after a move the mark may be on the other. What a key does to it is the same.
+Two items of an arrangement that are the same in everything, two codes of one answer for one, cannot be told apart, and after one is moved past the other the mark is on the other. Delete takes that one out.
 
 On a phone nobody is told how a question is moved. The commands for it stand under the list, a long way down.
 

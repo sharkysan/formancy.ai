@@ -9,8 +9,8 @@ import type { FormSchema } from '@formancy/spec'
 /**
  * The table in `SAFETY-ANALYSIS.md` B1a, driven through a real publish.
  *
- * It tells a manufacturer which of three mistakes publishing refuses and which
- * two it merely warns about, and they are meant to build their own assessment on
+ * It tells a manufacturer which mistake publishing refuses, which it merely warns
+ * about and which it says nothing of, and they are meant to build their own assessment on
  * that. A wrong row there is worse than an absent one: an absent row prompts the
  * question, a wrong one answers it incorrectly — and this table's rows are
  * exactly the kind that rot, because they depend on how strictly the *engine*
@@ -127,15 +127,16 @@ function rows(table: (typeof TABLES)[number]): Array<{ cel: string; claims: stri
 describe.each(TABLES)('what $name claims publishing does about an unknown path', (table) => {
   test('is a table with every row the document shows', () => {
     // A guard on the guard: a parse that found nothing would make the assertion
-    // below vacuous, and three is what the prose argues with — one refusal and
-    // the two cases CEL cannot see.
-    expect(rows(table).map(({ cel }) => cel)).toEqual(['gone == "8000"', 'address.nope', 'item.nope'])
+    // below vacuous, and these are what the prose argues with — one refusal, the
+    // cases CEL cannot see, and the one the warning does not see either: both
+    // documents said that every one of them is warned of.
+    expect(rows(table).map(({ cel }) => cel)).toEqual(['gone == "8000"', 'address.nope', 'item.nope', 'items[0].nope', 'items.exists(i, i.nope > 0.0)'])
   })
 
   test('and every row is what a real publish actually does', async () => {
     /*
      * The expressions in the table are written as a reader would meet them, so
-     * two of the three are fragments rather than whole conditions — `address.nope`
+     * some are fragments rather than whole conditions — `address.nope`
      * needs comparing to something before it is a `visible` rule. Completed here
      * rather than written out in the document, because the document is explaining
      * which PATH is unknown and a comparison would be noise in that sentence.
@@ -144,6 +145,8 @@ describe.each(TABLES)('what $name claims publishing does about an unknown path',
       'gone == "8000"': { cel: 'gone == "8000"', target: 'note' },
       'address.nope': { cel: 'address.nope == "Zug"', target: 'note' },
       'item.nope': { cel: 'item.nope * 2.0', target: 'items[].total' },
+      'items[0].nope': { cel: 'items[0].nope > 0.0', target: 'note' },
+      'items.exists(i, i.nope > 0.0)': { cel: 'items.exists(i, i.nope > 0.0)', target: 'note' },
     }
 
     const wrong: string[] = []
@@ -154,7 +157,7 @@ describe.each(TABLES)('what $name claims publishing does about an unknown path',
 
       // Read off the verdict cell rather than matched as a phrase: "refused"
       // appears in the surrounding prose too, and a grep would pass on it.
-      const expected = claims.includes('refused') ? 'refused' : 'warned'
+      const expected = (['refused', 'silent'] as const).find((word) => claims.includes(word)) ?? 'warned'
       const actual = await verdictOf(subject.cel, subject.target)
       if (actual !== expected) {
         wrong.push(`${table.name}: ${cel} is called ${expected}, publishing ${actual}`)

@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.18.0`.** Everything below is true of that
+**This document describes version `0.19.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.18.0`, published to npm under the `@formancy` scope |
+| Package version | `0.19.0`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.18.0 read and write version 7 as 0.15.0 does, so the six read each other's documents, save one of the kinds 0.18.0 refuses (*new since 0.17.0*, below) |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.19.0 read and write version 7 as 0.15.0 does, so the seven read each other's documents, save one of the kinds refused from 0.18.0 on (*new in 0.18.0*, below) |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -302,8 +302,51 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.18.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.18.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.19.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.19.0` fix, so that one still running them knows what it is upgrading away from.
+
+**A `validate` or a `required` rule whose target is a group decides nothing, in every release, this one included.** The
+validator accepts such a rule, a publish says nothing of it, and both builders offer it, from the release that has them. The engine puts what
+a rule finds wrong on a question or on a list, and a group is neither, so the response is valid and is stored, whatever
+the rule says, in the browser and on the server. The same is true of `"required": true` on the group itself, which the property panel offers. **A manufacturer whose form has
+one has relied on nothing.** Look for the forms that have one: the target of a `validate` or a `required` rule names a field of the type `group`, or such a field is `required`. Put the rule on
+one of the questions in the group, where it is enforced and may compare any answer of the form, and on one that is always shown, since a rule on a hidden
+question is not asked. `visible` and `disabled` on a group do what they say, and so does a `check`, from `0.18.0`. Run on 2026-12-27 on
+this release's source, and read in the code of every release. Hazard A1.
+
+**A rule that reads a list's column through the list is left behind when the column is renamed or moved, in every release, this one included.** Such a rule says
+`items.exists(i, i.qty > 0.0)`, or `items[0].qty`. When somebody renames the column `qty` in a builder, moves it out of the list, or moves one inside the list out of a
+group there, the rule stays as it was, reads what is no longer there and cannot be evaluated. The builder says nothing. A publish warns of the second kind, from `0.3.0`,
+and of the first in no release. What follows depends on the rule: what it was to show only sometimes is always shown, what it was to require is not,
+what it was to work out is empty, and where it was to check an answer every response is refused. **After a column is renamed or moved, look through the rules that name its list by hand.** Run on
+2026-12-27 on this release's source; `0.1.0` rewrites no rule at all. Hazard B1a.
+
+**From `0.2.0` through `0.18.0` a question somebody adds in a builder is not on the form.** Where the form is drawn by an arrangement, which draws
+what it places and nothing else, the question was in the model and in no arrangement: it was collected and never asked, and only the arrangement's pane said that it was left out. A
+question that was moved out of a group the arrangement places whole left the form in the same way, and so did those of such a group that was taken apart. A form that is published so
+lacks the question; where the answer is required, no response is accepted. Fixed in `0.19.0`, but for a question in a list that the arrangement leaves out, which is not on the form as the list is not
+([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)). **A form that was built before is not
+changed by it**: open it in the builder, whose arrangement names what it leaves out. Hazard D24.
+
+**Through `0.18.0` a question that is moved into a group, or out of one, leaves behind the rules that read it.** A rule that read it where it
+had been could not be evaluated from then on: what it was to show only sometimes is always shown, what it was to require is not, what it was to
+work out is empty, and where it was to check an answer every response is refused. Where the question
+came from a group the form was published all the same, from `0.3.0` with a warning and before it without a word; where it came from the top of the form, the publish was refused. From `0.1.0`.
+Fixed in `0.19.0` for a rule that reads the question by its own path: the rule goes along, and a move into a list or out of one, where none can follow, is refused.
+Not for one that reads a column through its list, which is the anomaly above. A form that was
+edited so before has the warning at its next publish. Hazard B1a.
+
+**From `0.2.0` through `0.18.0` a key pressed after a move in a builder can be about another question.** The mark stayed at the place, and not on what was moved, in the
+arrangement always and in the list where the question went to another group or page. Delete then took out the one beside it. The
+builder says by name what it removed, and one undo brings it back. Fixed in `0.19.0`. Hazard D25.
+
+**Through `0.18.0` a form with several pages can be refused without a word.** Where the host sends the form with a button of its own, by
+`useSubmit` or `injectSubmit`, the page somebody is on has nothing wrong with it and the form has no error summary, a refusal for an answer on another page was shown nowhere.
+Our own button went to that page. In React and in Angular it left the focus behind, on a button that was gone with its page, where the form has no error
+summary: whoever uses a screen reader was told nothing either. Nothing wrong is stored. Fixed in `0.19.0`. Hazard D20.
+
+**From `0.3.0` through `0.18.0` a text of several lines loses its lines when it is edited among the translations.** The box had one line, and
+the first letter somebody wrote in it put them all on one, in the form's own language as well. The words stay. Fixed in `0.19.0`.
 
 **In every release through `0.17.0` one response can keep the server busy for seconds, minutes or longer.** The server works a response
 out in the thread that answers everybody else, so that nobody else is answered meanwhile, and whoever may send a form can send one, an anonymous
@@ -389,7 +432,7 @@ since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
 assessed. `0.15.0`'s image has them, on Node 26.15.0, and has the flaw above in their place; a
-host on an earlier image takes `0.18.0`, or builds the image from its checkout with the newer base
+host on an earlier image takes `0.19.0`, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -807,7 +850,7 @@ Read from the advisories and the server's code, not run:
   something: GHSA-xf8g-mcp2-r5vm, CVE-2026-133326, high. The server's one such hook waits for nothing, so it
   is not reached as far as reading shows.
 
-Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.18.0`.
+Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.19.0`.
 What else those images install was not asked for in this way.
 
 **Every published image through `0.16.0` carries semver 7.8.5, a release with a published
@@ -1463,7 +1506,19 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
-**Found while making `0.18.0`, and not changed by it:**
+**Found while making `0.19.0`, and not changed by it:**
+
+- **A `validate` or a `required` rule about a whole group decides nothing**, and neither does `required` on the group itself, as in every release (*Known anomalies*, the first). Hazard A1.
+- **A rule that reads a list's column through the list is left behind when the column is renamed or moved**, as in every release (*Known anomalies*, the second). Hazard B1a.
+- **Of two items of an arrangement that are the same in everything**, two codes of one answer for one, the mark can be on the other after one is moved past it, and
+  Delete takes that one out. Hazard D25.
+- **An arrangement that places nothing draws nothing**, though its pane says that the form then falls back to the order of the model. A form that is drawn by one
+  asks no question. Hazard D24.
+- **A row whose last question is dragged out stays, empty**, and nothing can be dropped into it. It draws nothing. The command to move puts something into it.
+- **Dragging was tried with a mouse and with no finger.** On a touch screen the hint about it is not shown. The commands under the list and the keys
+  do the same.
+
+**Found while making `0.18.0`, and not changed by it or by `0.19.0`:**
 
 - **What a response costs grows with the rules of its form.** A pass over the rules has a budget, and how many passes a form takes to settle is
   up to its rules. The worst responses found in three rounds of looking for them took one to two seconds a pass on a busy machine, and three to four
@@ -1479,7 +1534,7 @@ stored documents for the key
 - **An agent that reads responses through `@formancy/mcp` reads what strangers wrote**, and may take it for an instruction. A `viewer`'s key keeps it
   from publishing. Hazard C8.
 
-**Found while making `0.17.0`, and not changed by it or by `0.18.0`:**
+**Found while making `0.17.0`, and not changed by it or by a release since:**
 
 - **The admin's session is in reach of any script on the server's address.** It is kept in `sessionStorage`, and the
   server serves the admin on its own origin, so a deployment that serves pages of its own there gives them the
@@ -1779,7 +1834,26 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.17.0
+### Characterised by this document, and new since 0.18.0
+
+`0.19.0` is about the builders, and about a form a host sends with a button of its own. No package, route, table or spec version is added or changed,
+nothing stored converts, no document that `0.18.0` took is refused, and no published range of a dependency moves. The engine, the expressions, the server's use-cases
+and the validator do what they did in `0.18.0`: what changed of them is comments and one description.
+
+- **A question that is added in a builder is on the form, and a move takes the rules along that read it by its path** (*Known anomalies*; hazards B1a, D24 and D25;
+  [0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)). A host whose own code adds a question and
+  then places it has the second refused ([`MIGRATIONS.md`](../../MIGRATIONS.md)).
+- **A question can be dragged on the form and lands where the mark is**: at the side of another, just past it, and above or below a whole row. A builder is an
+  authoring tool, and no respondent is sent to it.
+- **A host may leave our submit button out**, `hideSubmit` in the three renderers, and `useSubmit` and `injectSubmit` go to the page of the first problem and
+  put the focus there, or on the error summary where the form has one (*Known anomalies*; hazard D20).
+- **A new form in the admin says which language it is in**, an empty one too, so that the words round its questions, an error among them, are in that language (hazard D9;
+  [0317](../decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)).
+- **What signs, pushes and publishes a release is a job each**, with the rights it needs and no other, and npm is asked to take the release's own identity in the token's place
+  ([0318](../decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md); LIFECYCLE). Which of the two a package went
+  out with, `npm view` says of each ([`RELEASING.md`](../../RELEASING.md)).
+
+### Characterised by an earlier version of this document, and new in 0.18.0
 
 `0.18.0` adds a renderer, bounds what a response may cost, keeps of a response what its form asks for, and has the server ask the deployment's checks. One
 package is new, `@formancy/vue`, and one route, `POST /forms/preview`. No table or spec version is added or changed, nothing stored converts, and no published

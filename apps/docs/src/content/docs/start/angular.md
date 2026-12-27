@@ -152,8 +152,8 @@ output. The React binding's `review` prop does the same, from the same list
 
 ### A button of your own that sends it
 
-Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is not in
-`0.18.0`, nor does `injectSubmit()` change the page there.
+Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is there
+from `0.19.0`, and from then on `injectSubmit()` changes the page.
 
 ```ts
 import { FormancyForm, injectEngine, injectSubmit } from '@formancy/angular'

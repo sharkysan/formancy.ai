@@ -510,6 +510,45 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A question that is added in a builder is on the form already (0.19.0)
+
+**If your code adds a question to a builder's session and then places it, leave out the second step.** `session.insertField` puts it into every arrangement the form
+has, beside its neighbour in the list, in the same edit. `session.insertLayoutNode` for the same question is refused now, since a question has one place in
+an arrangement, and nothing changes. A block and a copy are placed as well. What you do instead:
+
+- To have the question elsewhere, move it with `session.moveLayoutNode`. That is for one that has a place of its own. One in a group or a list the arrangement places whole is drawn with that, in the order of the model.
+- If you add a group and place its questions one by one, take the group's own place out first, with `session.removeLayoutNode`.
+- "Every arrangement" includes one that is for print. Take the question out of it with `session.removeLayoutNode` where it is not to stand there.
+- A question that is added to a list goes with the list. Where an arrangement leaves the list out, the question is not on the form either: place the list.
+
+**`session.moveField` can be refused where it was not.** It takes along the rules that read the question by its path. Into a list or out of one no rule can follow, and there the move is refused with the rule's name, where a rule that only read
+the question was left behind before. Look at what the command returns if you did not. A rule that reads a list's column through the list, `items.exists(i, i.qty > 0.0)`
+or `items[0].qty`, is still left behind, by a move as by a rename: look through those by hand.
+
+**A form you built before is not changed.** Where its arrangement leaves a question out, the arrangement's pane names it
+([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+
+## The builder's markup has new parts (0.19.0)
+
+Nothing to do with `@formancy/themes/workbench.css`: take its new version. If you dress the builder yourself:
+
+- `tree-guide` stands over the list and over the arrangement, with `tree-hint` and the status, `builder-status` or `layout-status`,
+  which stood under them. Over the list it has the button `tree-arrange` too, where you hand over `onArrange` and the form has an arrangement. `arrange-hint` stands over a form that is arranged.
+- That the whole of a question can be taken hold of, and that the mark is over its box and not under it, is `workbench.css` alone. It takes the pointer from the boxes, buttons and links of a form that is arranged,
+  so that a click there puts no cursor into them, and draws the mark as an element of its own beside the question.
+- What is dragged carries `data-dragging`. While somebody drags over a question that stands in a row, the mark `data-drop` can be on the row.
+- A dialog has its question in `aria-label` alone, as before, and `workbench.css` shows it. Yours has to as well.
+- The arrange surface takes Ctrl+Z and Ctrl+Y where it has the focus, and calls `preventDefault`. A handler of your own round it looks at `event.defaultPrevented`, or one key takes back two steps.
+- The boxes of the translations are `textarea` and were `input`. The form's own language has one column.
+
+A catalogue of your own words for the builder reads English for `tree.hint`, `tree.arrange`, `layout.hint`, `layout.surfaceHint`, `said.formKeepsOrder`,
+`refuse.moveFollows` and `refuse.answersOfAList` until you add them.
+
+## A button of your own goes to the page of the first problem (0.19.0)
+
+`useSubmit` and `injectSubmit` change the page of a form with several pages when it is refused, and put the focus into the first
+problem, or on the error summary where the form has one. If you did that yourself after they returned, you can take it out; it does no harm. A page that is meant to stay where it is calls `engine.submit()`.
+
 ## A challenge is asked for and solved for one form (0.18.0)
 
 Nothing to do for a page that asks `GET /f/:path/challenge` and sends the solution with its response to the same path. One that asked at
