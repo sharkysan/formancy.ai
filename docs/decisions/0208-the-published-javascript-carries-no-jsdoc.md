@@ -9,7 +9,8 @@
   later the same day from 18.5 to 19 kB, to let [0250](0250-two-suggestions-that-read-each-other-are-a-pair.md)'s
   pairs in rather than shrink unrelated code to make room; and on 2026-12-13 from 19 to 20 kB, by the
   owner's decision, to let [0258](0258-a-form-can-be-opened-read-only-and-viewing-it-writes-nothing.md)'s
-  read-only form and the three changes planned after it in.
+  read-only form and the three changes planned after it in; and on 2026-12-27 from 20 to 21 kB, by the
+  owner's decision, to let [0323](0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md) in.
 - **Verified by:** `apps/docs/src/bundles.test.ts`. *Hold every budget they have* fails when a
   bundle with a budget measures more than the Limit its §9.3 row states — watched failing with
   core's limit set to 17 kB against its 17.8 — and excuses only React, by a named reason. *Are the

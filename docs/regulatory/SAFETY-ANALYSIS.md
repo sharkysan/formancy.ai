@@ -90,14 +90,21 @@ document and is enforced from now on, so a submission it would have stored is
 refused. A rule on a field inside each row, or on a field beside the repeater that
 reads `size()` of it, was always evaluated as any other.
 
-*Residual, and a manufacturer should look for it: a rule about a whole group is still told nothing.* A `validate` or a `required` rule whose
-target is a **group** is accepted by the validator and offered by both builders, and the engine evaluates it nowhere, in the browser
-or on the server, in every release: what a rule finds wrong is an error of a question or of a list, and a group is neither. The response is stored
-whatever the rule says, which is this hazard. A publish does not warn of it. Run on 2026-12-27 with a `validate` rule that is always false and a `required`
-one that is always true, each on a group: `submit()` reported the form as valid. It did so as well for a group that is `required` itself, with nothing
-in it answered. The same rule on a question in the group is enforced, while the question is shown. Until the format refuses such a rule or
-the engine heeds it, **a manufacturer searches the forms for a `validate` or a `required` rule whose target is a group, and for a group that is `required`**, and puts the rule on a question in it that is
-always shown (`apps/docs/src/content/docs/concepts/logic.md` says so to whoever writes one). `visible` and `disabled` on a group are heeded, and a `check` is, as above.
+*And a rule about a whole group, which was told nothing through `0.19.0`.* A `validate` or a `required` rule whose target is a **group** was accepted by the validator and offered by both
+builders, and the engine evaluated it nowhere, in the browser or on the server: what a rule finds wrong is an error of a question or of a list, and a group is neither. The
+response was stored whatever the rule said, which is this hazard. Run on 2026-12-27 with a `validate` rule that is always false and a `required` one that is always true, each on a
+group: `submit()` reported the form as valid. After `0.19.0` a `validate` rule about a group is asked on both sides, and what it finds is said at each question of the group that is
+shown ([0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)); a form published before is held to its rule from the upgrade. Held by
+`packages/core/src/group-rules.test.ts`; the cases that say that a response is refused, where and by which side failed before.
+
+*Residual:* such a rule is not asked where nothing of the group is shown, because the group is hidden or because each thing in it is, as a rule about a hidden question is not. A text, or an answer that is of the
+type `hidden`, counts as shown, and then the rule is asked and refuses. Whoever sends a
+response can answer so that all of it is hidden, and an answer that is kept while it is hidden (`clearOnHide: false`) is stored whatever the rule says. A rule that has to hold in any case is
+about a question that is always shown.
+
+*Residual:* `required` on a group or a page, and a `required` rule about a group, still ask for nothing, since the format does not say whether one of the questions is meant or each
+of them. No builder offers it, and a publish names each one it finds in a warning, which does not stop it. **A manufacturer looks for them in the forms that are published already**,
+and marks the questions that have to be answered.
 
 *Residual:* `minItems` is met rather than refused. A submission with fewer rows is
 topped up with empty rows, as the browser opens the form

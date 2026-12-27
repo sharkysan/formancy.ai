@@ -55,7 +55,7 @@ export interface CompiledRule {
   /** Top-level rules: the target path. Row rules: unused (built per row). */
   readonly targetPath: Path
   /** Present when the target is row-scoped (`items[].total`). */
-  readonly row?: { readonly repeater: FieldNode; readonly memberPath: Path; readonly templateWire: string }
+  readonly row?: { readonly repeater: FieldNode; readonly memberPath: Path }
 }
 
 /** What an engine reads of a prepared form: the document's walk, and its rules compiled and ordered. */
@@ -186,7 +186,7 @@ export function prepareForm(schema: FormSchema): PreparedForm {
       rule,
       program: outcome.program,
       targetPath: parsePath(memberWire),
-      row: { repeater, memberPath: parsePath(memberWire), templateWire: rule.target },
+      row: { repeater, memberPath: parsePath(memberWire) },
     }
   })
 

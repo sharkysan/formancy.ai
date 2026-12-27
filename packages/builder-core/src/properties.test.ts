@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import rawSchema from '@formancy/spec/schema.json' with { type: 'json' }
 import { FIELD_TYPES, WIDGETS_BY_FIELD_TYPE } from '@formancy/spec'
-import { editableLayoutPropertiesFor, editablePropertiesFor, layoutKinds } from './properties.js'
+import { editableLayoutPropertiesFor, editablePropertiesFor, layoutKinds, propertiesOffered } from './properties.js'
 import { withFlag } from './editors.js'
 
 const names = (type: string): string[] => editablePropertiesFor(type).map((property) => property.name)
@@ -428,5 +428,27 @@ describe('a list of things the author writes out', () => {
         .map((property) => `${type}.${property.name}`),
     )
     expect(asText).toEqual([])
+  })
+})
+
+describe('what the panel offers for one field', () => {
+  const offered = (type: string, required?: boolean): string[] =>
+    propertiesOffered({ key: 'x', type, ...(required === undefined ? {} : { required }) } as never).map(({ name }) => name)
+
+  test('is not `required` on a group or a page, which are no question and ask for nothing by it', () => {
+    // It could be ticked, and a form nobody had answered was sent all the same (0323).
+    for (const type of ['group', 'page']) expect(offered(type), type).not.toContain('required')
+    for (const type of ['text', 'repeater', 'checkbox']) expect(offered(type), type).toContain('required')
+  })
+
+  test('but is where somebody has ticked it already, or it could not be taken away', () => {
+    // A publish says to take it away, and a panel without it would leave that to the JSON.
+    expect(offered('group', true)).toContain('required')
+    expect(offered('group', false)).not.toContain('required')
+  })
+
+  test('is all the rest the type has', () => {
+    expect(offered('group')).toEqual(names('group').filter((name) => name !== 'required'))
+    expect(offered('text')).toEqual(names('text'))
   })
 })

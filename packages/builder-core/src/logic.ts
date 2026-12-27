@@ -8,6 +8,7 @@ import type { ConditionDraft, ConditionField } from './condition-draft.js'
 import { BUILDER_MESSAGES } from './messages.js'
 import type { BuilderText } from './messages.js'
 import { dataPathOf, rulePathOf } from './navigate.js'
+import { underPath } from './repath.js'
 import { flatten } from './tree.js'
 
 /**
@@ -118,12 +119,22 @@ export function comparisonLabel(part: 'field' | 'comparison' | 'value', at: numb
  * 7 (0249) — so it is offered only where the validator takes one, asked of the document with the
  * rule added rather than decided a second time here. An `offered` rule is offered where it has an
  * option left to name — `offerableOptionsAt` — and the validator takes one naming it (0262). Without
- * `at` neither is offered: where it would go is not known.
+ * `at` neither is offered: where it would go is not known. And `required` is not offered on a group,
+ * which is no question: the validator takes it, and nothing is asked for by it (0323).
  */
 export function ruleKindsFor(on: 'field' | 'page', at?: { document: FormSchema; target: string }): RuleKindChoice[] {
   // Asked only of a field's, where the probed kinds are: a page's panel validates nothing.
   const taken = on === 'field' && at !== undefined ? takenKinds(at.document, at.target) : new Set<LogicRule['kind']>()
-  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (!(choice.id in PROBE) || taken.has(choice.id)))
+  const onGroup = at !== undefined && modelDataFields(at.document.model).some(({ path, def }) => path === at.target && def.type === 'group')
+  return RULE_KIND_CHOICES.filter((choice) => choice.on === on && (!(choice.id in PROBE) || taken.has(choice.id)) && !(choice.id === 'required' && onGroup))
+}
+
+/**
+ * The kind of a rule that is being written: the one picked, while it is offered. Another field may be chosen before the rule is added, and be offered other kinds, a group no `required`: a
+ * panel that kept the one picked showed the first there is and wrote the other (0323).
+ */
+export function kindBeingWritten(offered: readonly RuleKindChoice[], picked: LogicRule['kind'] | undefined): LogicRule['kind'] {
+  return offered.find(({ id }) => id === picked)?.id ?? offered[0]?.id ?? 'visible'
 }
 
 /** The rule each kind offered only where the validator takes it is asked about with. */
@@ -243,9 +254,11 @@ export function composeRule(input: {
   }
 }
 
-/** `condition`, or `condition-2` and on, whichever no rule on the field reports yet. */
+/**
+ * `condition`, or `condition-2` and on, whichever no rule reports yet that is said where this one is: on the field, on a group it is in, or on a question of the group (0323).
+ */
 function freshCode(rules: readonly LogicRule[], target: string): string {
-  const taken = new Set(rules.filter((rule) => rule.target === target).map((rule) => rule.code))
+  const taken = new Set(rules.filter((rule) => underPath(rule.target, target) || underPath(target, rule.target)).map((rule) => rule.code))
   let code = 'condition'
   for (let next = 2; taken.has(code); next++) code = `condition-${String(next)}`
   return code

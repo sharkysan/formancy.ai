@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { FormSchema } from '@formancy/spec'
+import type { FormSchema, LogicRule } from '@formancy/spec'
 import {
   RULE_KIND_CHOICES,
   comparisonLabel,
@@ -598,5 +598,40 @@ describe('the words a logic panel shows', () => {
     expect(operatorLabel('isAnswered', german)).toBe(german('operator.isAnswered'))
     // The English the tables still carry is the same words, not a second copy.
     expect(ruleKindLabel('visible', english)).toBe(RULE_KIND_CHOICES.find((choice) => choice.id === 'visible')?.label)
+  })
+})
+
+describe('a rule about a group', () => {
+  const document: FormSchema = {
+    specVersion: '7',
+    id: 'f',
+    title: 'F',
+    model: { fields: [{ key: 'contact', type: 'group', label: 'Contact', fields: [{ key: 'phone', type: 'text', label: 'Phone' }] }] },
+  }
+  const kinds = (target: string): string[] => ruleKindsFor('field', { document, target }).map(({ id }) => id)
+
+  test('may check it and may not require it, which asks for nothing', () => {
+    // A group is no question. The builder offered the rule all the same, and what it was to require was not asked for (0323).
+    expect(kinds('contact')).toContain('validate')
+    expect(kinds('contact')).not.toContain('required')
+    expect(kinds('contact.phone')).toContain('required')
+  })
+
+  test('has a code of its own beside those of its questions, since both are said at the question', () => {
+    // Each rule used to be `condition`: the question would have shown its own sentence for what is wrong with the group.
+    const written = (target: string, rules: LogicRule[]): string | undefined =>
+      composeRule({
+        kind: 'validate',
+        target,
+        draft: { join: 'all', items: [{ field: 'contact.phone', operator: 'isAnswered', text: '' }] },
+        fields: [{ path: 'contact.phone', label: 'Phone', kind: 'text', options: [] }],
+        check: '',
+        message: 'No.',
+        rules,
+      }).code
+    const at = (target: string): LogicRule => ({ target, kind: 'validate', cel: 'false', code: 'condition', message: 'No.' })
+    expect(written('contact', [at('contact.phone')])).toBe('condition-2')
+    expect(written('contact.phone', [at('contact')])).toBe('condition-2')
+    expect(written('contact', [at('contacts'), at('other')])).toBe('condition')
   })
 })

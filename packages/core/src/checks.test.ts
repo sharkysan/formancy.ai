@@ -542,6 +542,67 @@ describe('a check of a group', () => {
     }
   })
 
+  test('says it at no text and at no hidden answer, while there is a question', async () => {
+    // As a rule about a group does (0323): the list of errors led to an introduction, which nothing can be focused at.
+    const fields: FormSchema['model']['fields'] = [
+      { key: 'intro', type: 'static', label: 'Where do you live?' },
+      { key: 'zip', type: 'text', label: 'Zip' },
+    ]
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: { fields: [{ key: 'address', type: 'group', label: 'Address', fields }] },
+        logic: { rules: [{ target: 'address', kind: 'check', check: 'exists', runsOn: 'both' }] },
+      },
+      checks: { exists: () => Promise.resolve('nowhere') },
+      initialValue: { address: { zip: '0000' } },
+    })
+    await engine.settle()
+    expect(engine.submit().errors).toEqual({ 'address.zip': ['nowhere'] })
+    expect(engine.firstInvalid()).toBe('address.zip')
+  })
+
+  test('is said at a text from when the last question beside it is hidden, and no longer once it is back', async () => {
+    // Sent there by the list of errors, somebody would have found nothing: the text kept what it had said while there was a question.
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: {
+          fields: [
+            { key: 'show', type: 'checkbox', label: 'Show' },
+            {
+              key: 'address',
+              type: 'group',
+              label: 'Address',
+              fields: [
+                { key: 'intro', type: 'static', label: 'Where do you live?' },
+                { key: 'zip', type: 'text', label: 'Zip', clearOnHide: false },
+              ],
+            },
+          ],
+        },
+        logic: {
+          rules: [
+            { target: 'address', kind: 'check', check: 'exists', runsOn: 'both' },
+            { target: 'address.zip', kind: 'visible', cel: 'show == true' },
+          ],
+        },
+      },
+      capabilities: { now: () => 0, today: () => '2026-12-27', random: () => 0.5 },
+      checks: { exists: () => Promise.resolve('nowhere') },
+      initialValue: { show: true, address: { zip: '0000' } },
+    })
+    await engine.settle()
+    const intro = (): readonly string[] => engine.getFieldSnapshot(['address', 'intro']).errors
+    expect(intro()).toEqual([])
+    engine.setValue(['show'], false)
+    // Read before anything is sent: a check that is asked again tells them all.
+    expect(intro()).toEqual(['nowhere'])
+    expect(engine.validate().errors).toEqual({ 'address.intro': ['nowhere'] })
+    engine.setValue(['show'], true)
+    expect(intro()).toEqual([])
+  })
+
   test('is asked about an answer that goes by the name of a row’s id, where it is none', async () => {
     // A table of choices may have a row of that name. Taken for the id the engine gives a row, its answer was nobody's, and stored unasked.
     for (const target of ['grid', 'about']) {

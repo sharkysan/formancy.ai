@@ -312,7 +312,8 @@ the rule says, in the browser and on the server. The same is true of `"required"
 one has relied on nothing.** Look for the forms that have one: the target of a `validate` or a `required` rule names a field of the type `group`, or such a field is `required`. Put the rule on
 one of the questions in the group, where it is enforced and may compare any answer of the form, and on one that is always shown, since a rule on a hidden
 question is not asked. `visible` and `disabled` on a group do what they say, and so does a `check`, from `0.18.0`. Run on 2026-12-27 on
-this release's source, and read in the code of every release. Hazard A1.
+this release's source, and read in the code of every release. Mended after `0.19.0`: a `validate` rule about a group is asked, and `required` on one, which still asks for nothing, is named when the
+form is published and offered by no builder ([0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)). Hazard A1.
 
 **A rule that reads a list's column through the list is left behind when the column is renamed or moved, in every release, this one included.** Such a rule says
 `items.exists(i, i.qty > 0.0)`, or `items[0].qty`. When somebody renames the column `qty` in a builder, moves it out of the list, or moves one inside the list out of a

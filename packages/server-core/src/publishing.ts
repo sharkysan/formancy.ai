@@ -6,7 +6,14 @@ import type { ServerDeps } from './deps.js'
 import { resolveForm } from './use-cases.js'
 import type { ResolvedForm } from './use-cases.js'
 import { createFormEngine } from '@formancy/core'
-import { callVersionErrors, crossWidthComparisons, expressionProblems, misshapenTemporalLiterals, unknownReferences } from '@formancy/core/authoring'
+import {
+  callVersionErrors,
+  crossWidthComparisons,
+  expressionProblems,
+  misshapenTemporalLiterals,
+  requiredContainers,
+  unknownReferences,
+} from '@formancy/core/authoring'
 import { sourceNamesIn } from './options-membership.js'
 import { examplesThatStopHolding } from './examples.js'
 import type { AuditEntry } from './audit.js'
@@ -192,11 +199,12 @@ export async function judgeDocument(deps: ServerDeps, document: unknown): Promis
    * available: documents valid today would become invalid tomorrow, and what a
    * reader accepts is the frozen version contract. So is a date or time compared
    * with text not written as its answers are, which holds at the wrong moment for
-   * the life of the version (0236). Computed before the storage branches below so
+   * the life of the version (0236), and `required` on a group, which asks for nothing (0323). Computed before the storage branches below so
    * that every successful return carries the same answer, including the
    * idempotent one.
    */
-  const warnings = [...[...unknownReferences(schema), ...misshapenTemporalLiterals(schema)].map((found) => found.message), ...checksNobodyAnswers(schema, deps)]
+  const doubtful = [...unknownReferences(schema), ...misshapenTemporalLiterals(schema), ...requiredContainers(schema)]
+  const warnings = [...doubtful.map((found) => found.message), ...checksNobodyAnswers(schema, deps)]
 
   // Before the schema is persisted, because after it is there is no way to
   // time out a regular expression that has already started matching.

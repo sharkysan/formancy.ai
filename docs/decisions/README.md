@@ -423,3 +423,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md) | npm is asked to take the release's own identity, and what signs, pushes and publishes is a job each | accepted |
 | [0319](0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md) | A question that is added is on the form, and dragging says that it can be done | accepted; extended by 0322 |
 | [0322](0322-a-rule-follows-a-column-it-reads-through-its-list.md) | A rule follows a column it reads through its list | accepted |
+| [0323](0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md) | A validate rule about a group is asked, and `required` on one is not offered | accepted |

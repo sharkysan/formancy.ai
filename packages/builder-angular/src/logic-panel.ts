@@ -9,6 +9,7 @@ import {
   emptyDraft,
   groupOf,
   isRowGroup,
+  kindBeingWritten,
   kindWrites,
   offerableOptionsAt,
   removeFromDraft,
@@ -259,7 +260,8 @@ export class FormancyLogicPanel {
   protected readonly text = computed(() => this.session().text)
 
   protected readonly drafting = signal(false)
-  protected readonly kind = signal<LogicRule['kind']>('visible')
+  private readonly picked = signal<LogicRule['kind'] | undefined>(undefined)
+  protected readonly kind = computed(() => kindBeingWritten(this.applicable(), this.picked()))
   protected readonly check = signal('')
   protected readonly expression = signal('')
   protected readonly message = signal('')
@@ -353,7 +355,7 @@ export class FormancyLogicPanel {
   }
 
   protected startDraft(): void {
-    this.kind.set(this.applicable()[0]?.id ?? 'visible')
+    this.picked.set(undefined)
     this.check.set('')
     this.expression.set('')
     this.message.set('')
@@ -363,7 +365,7 @@ export class FormancyLogicPanel {
   }
 
   protected onKind(event: Event): void {
-    this.kind.set((event.target as HTMLSelectElement).value as LogicRule['kind'])
+    this.picked.set((event.target as HTMLSelectElement).value as LogicRule['kind'])
     // Picked for the kind before, so not picked for this one.
     this.option.set('')
   }

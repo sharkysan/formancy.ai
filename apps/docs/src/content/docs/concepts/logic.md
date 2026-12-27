@@ -40,19 +40,31 @@ exception: each is an independent check, so a field can have as many as it needs
 `offered` is one rule per option: a field can withdraw two options by two rules, each
 with its own condition, and not one option by two.
 
-:::caution[Not on a group]
-Put a `validate` or a `required` rule on a question or on a list. On a **group** it is accepted, the builder
-offers it, and it decides nothing: the form is sent whatever the rule says, in the browser and on the server. So is
-`"required": true` on the group itself. A `check` may be on a group.
+## A rule about a whole group
 
-A rule that compares two answers of a group goes on one of the two, and lets an empty one pass. On `stay.until`:
+A `validate` rule may be about a **group**, for what is a question about all of it: that one of two is answered, or that an end is not before its beginning.
+On `contact`:
+
+```json
+{ "target": "contact", "kind": "validate", "code": "reachable", "message": "Give us a phone number or an email address.",
+  "cel": "(has(contact.phone) && contact.phone != null && contact.phone != '') || (has(contact.email) && contact.email != null && contact.email != '')" }
+```
+
+What is wrong is said at each question of the group that is shown, since a group has no place of its own to say it, and goes from all of them once it is
+mended. **Where the group is hidden, or each thing in it is, the rule is not asked**, as a rule on a hidden question is not. Where only a text or a hidden
+answer is left, it is asked and said there, where nobody can mend it: show such a rule's questions, or let it pass while they are hidden.
+
+The rule is asked of a group nobody has touched as well, and one that cannot be worked out refuses, so ask with `has(...)` first: `has(contact.phone)`, and for a group in a
+group `has(trip.stay) && has(trip.stay.from)`. A rule that compares two answers lets an empty one pass. On `stay`, or on `stay.until` alone:
 
 ```
 !has(stay.from) || stay.from == null || !has(stay.until) || stay.until == null || stay.until >= stay.from
 ```
 
-Without what stands before the comparison the form is refused until both are answered. And choose a question that is always
-shown: a rule on one that is hidden is not asked.
+:::caution[Required asks for nothing on a group]
+`"required": true` on a group or a page asks for nothing, and neither does a `required` rule about a group: it could mean one of the questions, or each of them. The builder does not offer
+it, and a publish warns of it. Mark the questions that have to be answered, or write a rule as above. **Through `0.19.0` a `validate` rule about a group is not asked either**
+([0323](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)).
 :::
 
 ## What a rule says

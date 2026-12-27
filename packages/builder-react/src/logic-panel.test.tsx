@@ -923,3 +923,27 @@ describe('a time or a date and time with a precision (0238)', () => {
     expect(box().type).toBe('datetime-local')
   })
 })
+
+describe('a rule that is being written when another field is chosen', () => {
+  test('is of a kind that field may have, which is the one the box shows', async () => {
+    // The kind picked before stayed, though a group is not offered it: the box showed the first there is, and a rule was written that asks for nothing (0323).
+    const session = createBuilderSession({
+      ...schema,
+      model: {
+        fields: [...schema.model.fields, { key: 'contact', type: 'group', label: 'Contact', fields: [{ key: 'phone', type: 'text', label: 'Phone' }] }],
+      },
+    })
+    const user = userEvent.setup()
+    const view = render(<LogicPanel session={session} keyPath={['canton']} />)
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }))
+    const kind = (): HTMLSelectElement => screen.getByLabelText<HTMLSelectElement>('What the rule does')
+    await user.selectOptions(kind(), 'required')
+    view.rerender(<LogicPanel session={session} keyPath={['contact']} />)
+    const shown = kind().value
+    expect(shown).not.toBe('required')
+    await user.selectOptions(screen.getByLabelText('Field'), 'country')
+    await user.type(screen.getByLabelText('Value'), 'CH')
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    expect(rulesOf(session).map((rule) => [rule.target, rule.kind])).toEqual([['contact', shown]])
+  })
+})

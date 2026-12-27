@@ -28,6 +28,7 @@ import {
   ruleRemoveLabel,
   ruleSays,
   ruleTakesMessage,
+  kindBeingWritten,
   ruleKindsFor,
   ruleTargetFor,
   setJoin,
@@ -151,7 +152,8 @@ function RuleDraft({
   onAdd: (rule: LogicRule) => void
   onCancel: () => void
 }): ReactElement {
-  const [kind, setKind] = useState<LogicRule['kind']>(applicable[0]?.id ?? 'visible')
+  const [picked, setPicked] = useState<LogicRule['kind']>()
+  const kind = kindBeingWritten(applicable, picked)
   const [check, setCheck] = useState('')
   const writes = kindWrites(kind)
   const carriesCondition = writes === 'condition'
@@ -201,7 +203,7 @@ function RuleDraft({
         <select
           value={kind}
           onChange={(event) => {
-            setKind(event.target.value as LogicRule['kind'])
+            setPicked(event.target.value as LogicRule['kind'])
             // Picked for the kind before, so not picked for this one.
             setOption('')
           }}

@@ -243,6 +243,15 @@ export function editablePropertiesFor(type: string, widget?: string, text: Build
 }
 
 /**
+ * What the panel offers for one field: what its type has, without `required` on a group or a page. Neither is a question, so it asks for nothing (0323). Where one has it
+ * all the same, it is offered, since it could not be taken away otherwise.
+ */
+export function propertiesOffered(def: Pick<FieldDef, 'type' | 'widget' | 'required'>, text?: BuilderText): EditableProperty[] {
+  const asksNothing = (def.type === 'group' || def.type === 'page') && def.required !== true
+  return editablePropertiesFor(def.type, def.widget, text).filter(({ name }) => name !== 'required' || !asksNothing)
+}
+
+/**
  * Properties a LAYOUT node deliberately does not offer.
  *
  * `kind` is what the node IS — changing it in a text box would turn a table into a
