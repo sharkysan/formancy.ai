@@ -37,6 +37,8 @@ interface Job {
   /** A job's own `uses:`, when it calls a reusable workflow. */
   readonly uses: unknown
   readonly steps: readonly YAMLMap[]
+  /** What the job says of itself, as plain values: its rights, its environment, its condition, what it waits for and what it hands on. */
+  readonly says: Readonly<Record<string, unknown>>
 }
 
 /**
@@ -97,6 +99,7 @@ function jobs(): Job[] {
         canWrite: canWrite(where, job.has('permissions') ? job.get('permissions', true) : workflow.get('permissions', true)),
         uses: job.get('uses', true),
         steps: job.has('steps') ? stepsOf(where, job.get('steps')) : [],
+        says: job.toJSON() as Record<string, unknown>,
       })
     }
   }
@@ -293,12 +296,12 @@ const checksOut = (step: YAMLMap): boolean => {
 
 describe('a checkout in a job whose token can write', () => {
   test('is found at all, so the rule below cannot pass by reading nothing', () => {
-    // The release job's token can write contents, packages and attestations.
+    // The token of the job that makes the image can write packages and attestations.
     expect(
       jobs()
         .filter((job) => job.canWrite && job.steps.some(checksOut))
         .map((job) => `${job.file}: ${job.name}`),
-    ).toContain('release.yml: release')
+    ).toContain('release.yml: image')
   })
 
   test('leaves no credentials behind, or says on the line why it keeps them', () => {
@@ -341,7 +344,7 @@ describe('a job that can publish, sign or write', () => {
       jobs()
         .filter((job) => job.canWrite)
         .map((job) => `${job.file}: ${job.name}`),
-    ).toContain('release.yml: release')
+    ).toContain('release.yml: publish')
     for (const command of [
       'pnpm install --frozen-lockfile',
       'pnpm build',
@@ -366,35 +369,186 @@ describe('a job that can publish, sign or write', () => {
       )
     expect(found).toEqual([])
   })
+})
 
-  test('publishes what it was handed only after comparing it with the digests of the job that made it', () => {
-    // Read from the job's outputs and not from beside the files: whoever could change the one could change the other.
-    const release = jobs().find((job) => job.file === 'release.yml' && job.name === 'release')!
-    const at = (pattern: RegExp): number => release.steps.findIndex((step) => commandsOf(step).some((line) => pattern.test(line)))
-    const compared = (of: string): number =>
-      release.steps.findIndex((step) => {
-        const env = step.get('env')
-        return (
-          isMap(env) &&
-          String(env.get('DIGESTS')).includes(`needs.${of}.outputs.digests`) &&
-          commandsOf(step).some((line) => /scripts\/digests\.mjs .*--check/.test(line))
-        )
-      })
-    const publishes = at(/scripts\/publish-tarballs\.mjs/)
-    expect(publishes).toBeGreaterThan(-1)
-    for (const of of ['pack', 'sbom']) {
-      expect(compared(of), of).toBeGreaterThan(-1)
-      expect(compared(of), of).toBeLessThan(publishes)
+const release = (): readonly Job[] => jobs().filter((job) => job.file === 'release.yml')
+const job = (name: string): Job => {
+  const found = release().find((each) => each.name === name)
+  if (found === undefined) throw new Error(`release.yml has no job ${name}`)
+  return found
+}
+const input = (step: YAMLMap, name: string): string => {
+  const inputs = step.get('with')
+  return String(isMap(inputs) ? inputs.get(name) : undefined)
+}
+const runs = (step: YAMLMap, pattern: RegExp): boolean => commandsOf(step).some((line) => pattern.test(line))
+const uses = (step: YAMLMap, action: string): boolean => String(step.get('uses')).startsWith(`${action}@`)
+/* An input is given the runner's directory by the one name, and a command by the other. */
+const directory = (path: string): string => path.replace('${{ runner.temp }}', '${RUNNER_TEMP}')
+
+/**
+ * What goes from one job of a release to another is what the job that made it made.
+ *
+ * Any job of a run can write over an artifact, and none can change another's outputs. So the digests are an output of the job that made the
+ * files, and whoever takes the files compares them before it does anything else. From `sign` on nothing rehearses this: a directory
+ * named wrongly would be found in a release, and in its last job with the packages on npm.
+ */
+describe('what one job of a release hands to another', () => {
+  const made = release().flatMap((each) =>
+    each.steps.flatMap((step, at) =>
+      uses(step, 'actions/upload-artifact') ? [{ by: each, at, artifact: input(step, 'name'), from: directory(input(step, 'path')) }] : [],
+    ),
+  )
+
+  test('is the tarballs, the SBOM and its signature, with the digests of the very directory it comes from', () => {
+    expect(made.map(({ by, artifact }) => [by.name, artifact])).toEqual([
+      ['pack', 'tarballs'],
+      ['sbom', 'sbom'],
+      ['sign', 'signature'],
+    ])
+    for (const { by, at, from } of made) {
+      expect(by.says['outputs'], by.name).toMatchObject({ digests: '${{ steps.digests.outputs.digests }}' })
+      const says = by.steps[at - 1]!
+      expect(says.get('id'), by.name).toBe('digests')
+      expect(commandsOf(says).join('\n'), by.name).toContain(`node scripts/digests.mjs "${from}"\n`)
     }
-    expect(at(/scripts\/sbom\.mjs/)).toBeLessThan(publishes)
+  })
+
+  test('is compared with those digests before the job that takes it does anything else', () => {
+    const taken = release().flatMap((each) =>
+      each.steps.flatMap((step, at) =>
+        uses(step, 'actions/download-artifact')
+          ? [{ by: each, artifact: input(step, 'name'), into: directory(input(step, 'path')), next: each.steps[at + 1]! }]
+          : [],
+      ),
+    )
+    for (const { by, artifact, into, next } of taken) {
+      const maker = made.find((each) => each.artifact === artifact)
+      expect(maker, `${by.name} takes ${artifact}`).toBeDefined()
+      expect(commandsOf(next), `${by.name} takes ${artifact}`).toEqual([`node scripts/digests.mjs "${into}" --check`])
+      expect((next.get('env') as YAMLMap).get('DIGESTS'), `${by.name} takes ${artifact}`).toBe(`\${{ needs.${maker!.by.name}.outputs.digests }}`)
+      expect(by.says['needs'], `${by.name} takes ${artifact}`).toContain(maker!.by.name)
+    }
+    const of = (name: string): string[] => taken.filter(({ by }) => by.name === name).map(({ artifact }) => artifact)
+    expect({ sign: of('sign'), image: of('image'), publish: of('publish'), 'github-release': of('github-release') }).toEqual({
+      sign: ['sbom'],
+      image: ['sbom'],
+      publish: ['tarballs'],
+      'github-release': ['sbom', 'signature'],
+    })
+  })
+
+  test('is signed only once it names what the release publishes, and with a release text there is', () => {
+    // Both refuse before anything is made that cannot be taken back.
+    const { steps: all } = job('sign')
+    const signs = all.findIndex((step) => runs(step, /\bcosign sign-blob\b/))
+    expect(signs).toBeGreaterThan(-1)
+    for (const checked of [/scripts\/sbom\.mjs/, /scripts\/release-notes\.mjs/]) {
+      const at = all.findIndex((step) => runs(step, checked))
+      expect(at, String(checked)).toBeGreaterThan(-1)
+      expect(at, String(checked)).toBeLessThan(signs)
+    }
+  })
+})
+
+/**
+ * What cannot be taken back is four jobs, each with the rights it needs
+ * ([0318](../../../docs/decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+ *
+ * GitHub gives an identity to a job and npm takes it from any step of one in the `npm` environment. The actions that install Cosign, build
+ * the image and make the GitHub release stood in that job.
+ */
+describe('the jobs of a release that have a right', () => {
+  const ON_A_TAG = "github.event_name == 'push'"
+
+  test('have the ones they need and no other, on a tag alone', () => {
+    const more: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+      'npm-identity': { contents: 'read', 'id-token': 'write' },
+      sign: { contents: 'read', 'id-token': 'write' },
+      image: { contents: 'read', 'id-token': 'write', packages: 'write', attestations: 'write' },
+      publish: { contents: 'read', 'id-token': 'write' },
+      'github-release': { contents: 'write' },
+    }
+    expect(release().map(({ name }) => name)).toEqual([
+      'token',
+      'npm-identity',
+      'gates',
+      'pack',
+      'sbom',
+      'rehearsal',
+      'sign',
+      'image',
+      'publish',
+      'github-release',
+    ])
+    for (const { name, says } of release()) {
+      expect(says['permissions'], name).toEqual(more[name])
+      if (name in more || name === 'token') expect(says['if'], name).toBe(ON_A_TAG)
+    }
+    // What a job is given that says nothing of it.
+    expect(parsed(join(workflows, 'release.yml')).toJSON()).toMatchObject({ permissions: { contents: 'read' } })
+  })
+
+  test('name the npm environment where they read the token or show npm an identity, and nowhere else', () => {
+    // npm trusts the environment by its name (0230), so a job that signs and named it could publish.
+    expect(
+      release()
+        .filter(({ says }) => says['environment'] !== undefined)
+        .map(({ name, says }) => [name, says['environment']]),
+    ).toEqual([
+      ['token', 'npm'],
+      ['npm-identity', 'npm'],
+      ['publish', 'npm'],
+    ])
+  })
+
+  test('run nothing of somebody else’s where npm takes the identity', () => {
+    const PNPM = 'npm install --global --allow-scripts=pnpm "$(node -p "require(\'./package.json\').packageManager")"'
+    const does = (name: string): string[] =>
+      job(name).steps.flatMap((step) => (step.has('uses') ? [String(step.get('uses')).split('@')[0]!] : commandsOf(step)))
+    expect(does('npm-identity')).toEqual(['actions/checkout', 'actions/setup-node', 'node scripts/trust.mjs --token-stands-in'])
+    expect(does('publish')).toEqual([
+      'actions/checkout',
+      'actions/setup-node',
+      PNPM,
+      'actions/download-artifact',
+      'node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs" --check',
+      'node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs"',
+    ])
+  })
+
+  test('come after every check, and npm, which nothing takes back, after the signature and the image', () => {
+    expect(Object.fromEntries(['sign', 'image', 'publish', 'github-release'].map((name) => [name, job(name).says['needs']]))).toEqual({
+      sign: ['token', 'npm-identity', 'gates', 'pack', 'sbom'],
+      image: ['sbom', 'sign'],
+      publish: ['pack', 'image'],
+      'github-release': ['sbom', 'sign', 'publish'],
+    })
+    // A step with a condition of its own can be passed over with its job still green.
+    expect(
+      ['sign', 'image', 'publish', 'github-release'].flatMap((name) => job(name).steps.filter((step) => step.has('if') || step.has('continue-on-error'))),
+    ).toEqual([])
+  })
+
+  test('take npm’s no for a warning exactly as long as one of them reads the token', () => {
+    // With no token to go on with, a no that is found by the publish is a release in part.
+    const asks = job('npm-identity').steps.flatMap(commandsOf).join('\n')
+    expect(asks.includes('--token-stands-in')).toBe(JSON.stringify(job('publish').says).includes('secrets.NPM_TOKEN'))
+  })
+
+  test('are rehearsed by a pull request that changes any script the workflow runs', () => {
+    const { on } = parsed(join(workflows, 'release.yml')).toJSON() as { on: { pull_request: { paths: string[] } } }
+    const run = release().flatMap((each) =>
+      each.steps.flatMap(commandsOf).flatMap((line) => [...line.matchAll(/\bnode (scripts\/[\w-]+\.mjs)/g)].map((match) => match[1]!)),
+    )
+    expect([...on.pull_request.paths].sort()).toEqual([...new Set(['.github/workflows/release.yml', ...run])].sort())
   })
 })
 
 describe('what signs a release', () => {
   test('is a Cosign named by its version, and not whichever the installer takes by default', () => {
-    // The installer's fourth major moved its default from Cosign 2 to 3. Signing runs after the
-    // packages are on npm and nothing before a release runs it, so a new major would have been tried
-    // first where a failure leaves half a release (0286).
+    // The installer's fourth major moved its default from Cosign 2 to 3. Nothing before a release
+    // runs it, so a new major would be tried first in one (0286).
     const versions = jobs()
       .flatMap((job) => ran(job).map(({ step }) => ({ job: `${job.file}: ${job.name}`, step })))
       .filter(({ step }) => String(step.get('uses')).startsWith('sigstore/cosign-installer@'))
@@ -403,6 +557,9 @@ describe('what signs a release', () => {
         return [job, isMap(inputs) ? inputs.get('cosign-release') : undefined]
       })
 
-    expect(versions).toEqual([['release.yml: release', expect.stringMatching(/^v2\.\d+\.\d+$/)]])
+    expect(versions).toEqual([
+      ['release.yml: sign', expect.stringMatching(/^v2\.\d+\.\d+$/)],
+      ['release.yml: image', versions[0]?.[1]],
+    ])
   })
 })

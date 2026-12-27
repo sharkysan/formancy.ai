@@ -420,19 +420,25 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   ([0286](../decisions/0286-the-release-signs-with-a-cosign-it-names-and-stays-on-2-until-3-has-signed-without-a-key.md)).
 - **The checkout's token.** A checkout in a job whose token can write leaves no
   credentials on disk, `persist-credentials: false`, unless the line says why it
-  keeps them. The release job's token can write the repository, and nothing
+  keeps them. The release's last job can write the repository, and nothing
   there needs git to authenticate. The same test fails on a checkout that keeps them
   without a reason, and failed on the release job before the change.
 - **What a job with rights runs.** A job whose token can write runs nothing that came with a
   dependency: no install, build or test, and nothing fetched to be run but the pnpm this
-  repository names. The server's image is built in the publishing job, and its Dockerfile
+  repository names. The server's image is built in a job of its own, and its Dockerfile
   installs and builds inside BuildKit's container, which is handed neither the job's identity
   nor its tokens. The release is built, tested and listed by jobs that can read the
-  repository and no more, and the one that publishes compares what it is handed with
+  repository and no more, and those that sign, push and publish compare what they are handed with
   digests that are an output of the job that made it. The same test fails on any of it,
   and on an action in `release.yml` that is not pinned to a commit
   ([0309](../decisions/0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md)).
-  A pull request that changes the workflow, or a script it runs, runs it up to the job that publishes.
+  A pull request that changes the workflow, or a script it runs, runs it up to the jobs that sign, push and publish.
+- **What each of those jobs may do.** GitHub gives an identity to a job and npm takes it from any step
+  of one, so signing, the image, npm and the GitHub release are a job each, with the rights it
+  needs and no other, and the job npm is set to trust runs no action but GitHub's own
+  ([0318](../decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
+  The same test holds each job's rights, what those two run and the order, which leaves npm, where nothing is
+  taken back, after the signature and the image. It failed on the one job they were.
 - **A scheduled check, not a gate.** `product-pages.yml` runs once a day and on
   demand, never on a pull request, and fails when a paid module's product page,
   read from its file on `main`, names another release than the module's latest
@@ -458,9 +464,10 @@ keystroke on a large form at ≈0.54 ms against a 1 ms budget, re-measured
   ([0230](../decisions/0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md)).
   The same test fails when the job that publishes is not in `release.yml`, does
   not name the environment, or cannot ask for an OIDC token; it failed on each.
-  What npm trusts is held by the registry and read back with `npm trust list`,
-  for every published package on 2026-11-01. No release has published through it
-  yet, so the token is what a release has been shown to publish with.
+  What npm trusts is held by the registry, which drops a trust no release has used within
+  two days, so it is set on the day of a tag. The release asks npm for every package before it signs
+  anything, and a no is a warning while there is a token to go on with (0318). No release has published
+  through it yet, so the token is what a release has been shown to publish with.
 - **Generated artefacts.** The ahead-of-time schema validator is committed and
   stamped with the hash of the schema it was generated from, so a stale artefact
   is detectable rather than silent ([0040](../decisions/0040-no-eval.md)).

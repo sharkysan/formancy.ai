@@ -1,6 +1,6 @@
 # 0309 — A release is published by a job that runs nothing of a dependency's
 
-- **Status:** accepted
+- **Status:** accepted; its `release` job is four since [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `apps/docs/src/workflow-actions.test.ts`: no job whose token can write runs a command that installs, builds, tests or fetches

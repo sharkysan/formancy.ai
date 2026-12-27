@@ -66,7 +66,7 @@ describe('the npm token', () => {
       jobs()
         .filter(readsToken)
         .map((job) => `${job.file}: ${job.name}`),
-    ).toContain('release.yml: release')
+    ).toContain('release.yml: publish')
   })
 
   // A job that reads the token without naming the environment gets it from the

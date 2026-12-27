@@ -613,6 +613,11 @@ admits. Read from GitHub's API on 2026-10-18, it admits `v*` tags only.
 
 So is what npm trusts to publish each package
 ([0230](../decisions/0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md)): a run of
-`release.yml` in the `npm` environment, read back with `npm trust list` for every published
-package on 2026-11-01. The same test holds that the job which publishes keeps the file name and
-the environment npm was told, and nothing here reads what npm was told.
+`release.yml` in the `npm` environment. npm drops a trust no release has used within two days,
+so it is set on the day of a tag, by hand and for each package. The same test holds that the job
+which publishes keeps the file name and the environment npm is told. A release asks npm before it
+signs anything and says for which packages npm refuses
+([0318](../decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)); before a tag, nothing here reads it.
+
+Every release up to `0.18.0` was published with the token instead, a kind npm targets 2027-02-28 to
+stop taking for direct publishing. A release after that, with no trust set, publishes nothing.

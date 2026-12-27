@@ -7,8 +7,8 @@ name: Release
 on:
   push:
     tags: ['v*']
-  # A rehearsal, where what a release runs is changed: all of it but the last job, which publishes. Until the next release a mistake here
-  # is found by nobody, and then with a version half out.
+  # A rehearsal, where what a release runs is changed: all of it but the last four jobs, which sign, push and publish. Until the next
+  # release a mistake here is found by nobody, and then with a version half out.
   pull_request:
     paths:
       - .github/workflows/release.yml
@@ -17,21 +17,24 @@ on:
       - scripts/publish-tarballs.mjs
       - scripts/release-notes.mjs
       - scripts/sbom.mjs
+      - scripts/trust.mjs
       - scripts/verify-licenses.mjs
 
 # Every action is pinned to a commit hash, with the tag in a comment, GitHub's own as well.
 #
-# The job that publishes holds an npm token, an OIDC identity that can sign on the
-# project's behalf, and push rights to the registry; the jobs before it make what it
-# publishes. A tag is a mutable pointer: whoever controls an action's repository can
+# The last four jobs hold, between them, an npm token, an OIDC identity that can sign on
+# the project's behalf, and push rights to the registry; the jobs before them make what
+# they publish. A tag is a mutable pointer: whoever controls an action's repository can
 # move `v3` to different code, and that code would run here. Updating one means
 # reading what changed and writing a new hash. That is the cost, and it is also the point.
 #
-# And the job that publishes runs nothing that came with a dependency (0309). Building,
+# And none of the four runs anything that came with a dependency (0309). Building,
 # testing and listing what is in the packages run hundreds of them, so they are jobs of
 # their own, with a token that can read the repository and no more. What they made is
 # handed over as an artifact, and held against digests that are an output of the job
-# that made it, which no other job can write. workflow-actions.test holds all three.
+# that made it, which no other job can write. Each of the four has the rights it needs
+# and no other, because GitHub gives an identity to a job and npm takes it from any step
+# of one (0318). workflow-actions.test holds all of it.
 permissions:
   contents: read
 
@@ -77,6 +80,28 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+  # Beside the build too: whether npm takes this run's own identity in the token's
+  # place, asked of every package it would publish, and what npm said where it does
+  # not (0318). `pnpm publish` asks the same, says nothing of the answer and goes on
+  # with the token. So a no is a warning and stops nothing, until the token goes.
+  npm-identity:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # the identity npm is asked to take
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+      - name: Whether npm takes this run's identity for every package
+        run: node scripts/trust.mjs --token-stands-in
 
   # The same gates CI runs. A release must not be the first time they run
   # against this tree.
@@ -258,7 +283,7 @@ jobs:
         with:
           name: sbom
           path: ${{ runner.temp }}/formancy-sbom
-      - name: The sbom are what the job that made them says they are
+      - name: The SBOM is what the job that made it says it is
         run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom" --check
         env:
           DIGESTS: ${{ needs.sbom.outputs.digests }}
@@ -283,65 +308,40 @@ jobs:
       - name: What would be published
         run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs" --dry-run
 
-  release:
+  # ── What cannot be taken back ─────────────────────────────────────────
+  #
+  # The four jobs from here on, in the order that leaves npm as late as it can be: a
+  # version number there is taken for good, an image's tag can be deleted and a release
+  # page edited. A job that failed is run again by itself, and nothing before it is.
+  #
+  # Every step of a job can ask for the job's identity. npm takes it from a run of this
+  # file in the environment `npm` (0230), so `publish` alone names that environment, of
+  # these, and runs nothing of somebody else's but the pnpm it publishes with; npm
+  # refuses the identity `sign` and `image` sign with.
+  sign:
     if: github.event_name == 'push'
-    needs: [token, gates, pack, sbom]
+    needs: [token, npm-identity, gates, pack, sbom]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # NPM_TOKEN is a secret of the `npm` environment, not of the repository: a
-    # repository secret is handed to any workflow on any branch a collaborator
-    # pushes, and an environment's only to a job that names it, past a
-    # deployment policy that admits `v*` tags alone (0176, REPO-METADATA.md).
-    # apps/docs/src/npm-token-environment.test.ts fails when a job reads the
-    # token without naming the environment.
-    #
-    # npm trusts this file and this environment by name: every package's
-    # trusted publisher is a run of release.yml in `npm`, which pnpm tries
-    # before the token (0230). Renaming either makes a release a stranger to
-    # npm; the same test fails when the publishing job leaves either.
-    environment: npm
+    timeout-minutes: 10
     permissions:
-      contents: write # create the GitHub release
-      id-token: write # OIDC, for npm provenance and keyless signing
-      packages: write # push the server image to GHCR
-      attestations: write # GitHub's build provenance for the image (0209)
+      contents: read
+      id-token: write # OIDC, for keyless signing
+    outputs:
+      digests: ${{ steps.digests.outputs.digests }}
     steps:
-      # The image is built from the checkout, and the scripts below are read from it. No
-      # credentials are left on disk: this job's token can write the repository, and
-      # nothing here asks git to authenticate. The GitHub release and the registry login
-      # are made by actions that take the token as an input. workflow-actions.test holds it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      # setup-node 7 no longer exports a placeholder NODE_AUTH_TOKEN with the .npmrc it
-      # writes, so a step that does not name the token runs with it unset, where 4 ran
-      # with the placeholder. pnpm 12.4.2 and npm 11.21.3, the npm of Node 26.15.1, install
-      # from the registry with it unset, tried with that .npmrc on 2026-12-22 in the image's
-      # Node and not on a runner; each step that uses the token sets it from the secret.
-      #
-      # Its cache is off: since v6 it caches by itself when `packageManager` names npm,
-      # and the job that publishes restores nothing another run wrote.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .github/node-version
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: tarballs
-          path: ${{ runner.temp }}/formancy-tarballs
-      - name: The tarballs are what the job that made them says they are
-        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs" --check
-        env:
-          DIGESTS: ${{ needs.pack.outputs.digests }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sbom
           path: ${{ runner.temp }}/formancy-sbom
-      - name: The sbom are what the job that made them says they are
+      - name: The SBOM is what the job that made it says it is
         run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom" --check
         env:
           DIGESTS: ${{ needs.sbom.outputs.digests }}
@@ -361,25 +361,17 @@ jobs:
       # The body is this version's section, not the whole changelog. GitHub refuses a
       # release body over 125,000 characters, and it would refuse it at the end -- after
       # the packages are on npm and the signed image is in the registry, neither of which
-      # can be taken back. So it is written before anything is published. The extractor throws when the version has no section, so an
+      # can be taken back. So it is asked for here, before anything is signed, and written
+      # again where it is used. The extractor throws when the version has no section, so an
       # empty body fails loudly rather than quietly.
-      - name: The release body is this version's entry
+      - name: This version has a release text
         run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" RELEASE_NOTES.md
-
-      - name: Publish to npm with provenance
-        run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      # Beside the release's other files, where it is signed and attached from.
-      - run: cp "${RUNNER_TEMP}/formancy-sbom/formancy-${GITHUB_REF_NAME}-sbom.cdx.json" .
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           # Named, where the installer would take its own default, which is Cosign 3 since
           # v4: a new major of what signs would arrive with an update of what installs it,
-          # and first run here, after the packages are on npm (0286). workflow-actions.test
-          # holds that it is named.
+          # and first run in a release (0286). workflow-actions.test holds that it is named.
           cosign-release: v2.6.6
 
       # Keyless: the signature is bound to this workflow's OIDC identity rather
@@ -387,9 +379,59 @@ jobs:
       # no key to lose.
       - name: Sign the SBOM
         run: |
+          mkdir "${RUNNER_TEMP}/formancy-signature"
           cosign sign-blob --yes \
-            --bundle "formancy-${GITHUB_REF_NAME}-sbom.cdx.json.sigstore" \
-            "formancy-${GITHUB_REF_NAME}-sbom.cdx.json"
+            --bundle "${RUNNER_TEMP}/formancy-signature/formancy-${GITHUB_REF_NAME}-sbom.cdx.json.sigstore" \
+            "${RUNNER_TEMP}/formancy-sbom/formancy-${GITHUB_REF_NAME}-sbom.cdx.json"
+
+      - name: Say what the signature is
+        id: digests
+        run: |
+          {
+            echo 'digests<<END_OF_DIGESTS'
+            node scripts/digests.mjs "${RUNNER_TEMP}/formancy-signature"
+            echo END_OF_DIGESTS
+          } >> "${GITHUB_OUTPUT}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signature
+          path: ${{ runner.temp }}/formancy-signature
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    if: github.event_name == 'push'
+    needs: [sbom, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # OIDC, for keyless signing
+      packages: write # push the server image to GHCR
+      attestations: write # GitHub's build provenance for the image (0209)
+    steps:
+      # The image is built from the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/formancy-sbom
+      - name: The SBOM is what the job that made it says it is
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom" --check
+        env:
+          DIGESTS: ${{ needs.sbom.outputs.digests }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          # The one `sign` signs with, which the same test holds.
+          cosign-release: v2.6.6
 
       # ── The server image ────────────────────────────────────────────────
       #
@@ -454,7 +496,7 @@ jobs:
         run: |
           cosign attest --yes \
             --type cyclonedx \
-            --predicate "formancy-${GITHUB_REF_NAME}-sbom.cdx.json" \
+            --predicate "${RUNNER_TEMP}/formancy-sbom/formancy-${GITHUB_REF_NAME}-sbom.cdx.json" \
             "ghcr.io/${{ github.repository_owner }}/formancy-server@${{ steps.image.outputs.digest }}"
 
       - name: Say which image this release is
@@ -468,11 +510,107 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # npm, and nothing else.
+  publish:
+    if: github.event_name == 'push'
+    needs: [pack, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # NPM_TOKEN is a secret of the `npm` environment, not of the repository: a
+    # repository secret is handed to any workflow on any branch a collaborator
+    # pushes, and an environment's only to a job that names it, past a
+    # deployment policy that admits `v*` tags alone (0176, REPO-METADATA.md).
+    # apps/docs/src/npm-token-environment.test.ts fails when a job reads the
+    # token without naming the environment.
+    #
+    # npm trusts this file and this environment by name: every package's
+    # trusted publisher is a run of release.yml in `npm`, which pnpm tries
+    # before the token (0230). Renaming either makes a release a stranger to
+    # npm; the same test fails when the publishing job leaves either.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC, for npm and its provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # setup-node 7 no longer exports a placeholder NODE_AUTH_TOKEN with the .npmrc it
+      # writes, so a step that does not name the token runs with it unset, where 4 ran
+      # with the placeholder. pnpm 12.4.2 and npm 11.21.3, the npm of Node 26.15.1, install
+      # from the registry with it unset, tried with that .npmrc on 2026-12-22 in the image's
+      # Node and not on a runner; each step that uses the token sets it from the secret.
+      #
+      # Its cache is off: since v6 it caches by itself when `packageManager` names npm,
+      # and the job that publishes restores nothing another run wrote.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/formancy-tarballs
+      - name: The tarballs are what the job that made them says they are
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-tarballs" --check
+        env:
+          DIGESTS: ${{ needs.pack.outputs.digests }}
+
+      - name: Publish to npm with provenance
+        run: node scripts/publish-tarballs.mjs "${RUNNER_TEMP}/formancy-tarballs"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # The one job that may write to the repository, and it has no identity: it can neither
+  # sign nor publish.
+  github-release:
+    if: github.event_name == 'push'
+    needs: [sbom, sign, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the GitHub release
+    steps:
+      # No credentials are left on disk: nothing here asks git to authenticate, and the
+      # action below takes the token as an input.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .github/node-version
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/formancy-sbom
+      - name: The SBOM is what the job that made it says it is
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-sbom" --check
+        env:
+          DIGESTS: ${{ needs.sbom.outputs.digests }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signature
+          path: ${{ runner.temp }}/formancy-signature
+      - name: The signature is what the job that made it says it is
+        run: node scripts/digests.mjs "${RUNNER_TEMP}/formancy-signature" --check
+        env:
+          DIGESTS: ${{ needs.sign.outputs.digests }}
+
+      - name: The release body is this version's entry
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" RELEASE_NOTES.md
+      - run: cp "${RUNNER_TEMP}"/formancy-sbom/* "${RUNNER_TEMP}"/formancy-signature/* .
+
       - name: Create the GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           body_path: RELEASE_NOTES.md
           files: |
-            formancy-*-sbom.cdx.json
-            formancy-*-sbom.cdx.json.sigstore
+            formancy-${{ github.ref_name }}-sbom.cdx.json
+            formancy-${{ github.ref_name }}-sbom.cdx.json.sigstore
           fail_on_unmatched_files: true

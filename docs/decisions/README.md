@@ -338,7 +338,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0227](0227-the-row-arrowed-to-is-scrolled-into-view.md) | The row arrowed to in a typeahead's list is scrolled into view, the page with it if it must | accepted |
 | [0228](0228-an-expression-can-be-asked-to-be-reproducible.md) | An expression can be asked to be reproducible, and then reads neither the clock nor a random source | accepted |
 | [0229](0229-a-program-says-what-it-calls-and-where-it-is-not-exact.md) | A compiled program says which functions it calls and where its arithmetic is not exact | accepted; extended by 0255, whose calls say the type of each argument they are handed |
-| [0230](0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md) | Every package trusts the release workflow, in the `npm` environment, to publish it | accepted; not yet used by a release, 0.13.0 included |
+| [0230](0230-every-package-trusts-the-release-workflow-in-the-npm-environment-to-publish-it.md) | Every package trusts the release workflow, in the `npm` environment, to publish it | accepted; not yet used by a release, 0.18.0 included; set again on the day of a tag, and asked for by the release, since 0318 |
 | [0231](0231-a-variable-may-be-declared-by-member.md) | A variable may be declared by member, and is then read one member at a time | accepted |
 | [0232](0232-the-website-keeps-nothing-in-a-browser-the-privacy-notice-does-not-name.md) | The website keeps nothing in a browser the privacy notice does not name | accepted |
 | [0233](0233-a-host-may-add-content-under-a-field.md) | A host may add content of its own under a field, inside the field's wrapper | accepted |
@@ -410,7 +410,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0306](0306-publishing-says-first-what-it-comes-to.md) | Publishing says first what it comes to | accepted |
 | [0307](0307-a-host-says-which-of-its-buttons-under-a-field-is-the-main-one.md) | A host says which of its buttons under a field is the main one | accepted |
 | [0308](0308-the-playground-draws-one-form-and-a-switch-says-with-what.md) | The playground draws one form, and a switch says with what | accepted |
-| [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md) | A release is published by a job that runs nothing of a dependency's | accepted |
+| [0309](0309-a-release-is-published-by-a-job-that-runs-nothing-of-a-dependencys.md) | A release is published by a job that runs nothing of a dependency's | accepted; its `release` job is four since 0318 |
 | [0310](0310-a-challenge-is-signed-whole-for-one-form.md) | A challenge is signed whole, for one form | accepted |
 | [0311](0311-a-document-is-nested-a-hundred-levels-at-most.md) | A document is nested a hundred levels at most | accepted |
 | [0312](0312-a-rule-writes-its-pattern-out-and-it-is-analysed.md) | A rule writes its pattern out, and it is analysed | accepted |
@@ -418,3 +418,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0314](0314-the-rules-of-a-form-share-one-budget-a-pass.md) | The rules of a form share one budget a pass | accepted |
 | [0315](0315-a-response-is-kept-as-the-answers-to-its-form.md) | A response is kept as the answers to its form | accepted |
 | [0317](0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md) | A new form asks for its language first, and what is to do in it stands apart from what is good to know | accepted |
+| [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md) | npm is asked to take the release's own identity, and what signs, pushes and publishes is a job each | accepted |

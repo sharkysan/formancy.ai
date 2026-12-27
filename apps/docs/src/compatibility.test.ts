@@ -245,7 +245,7 @@ describe('the versions formancy says it supports', () => {
     const asked = read('.github/node-version').trim()
     expect(semver.satisfies(image, asked), `CI asks for ${asked}, and the image runs ${image}`).toBe(true)
     expect(onPnpm.map(({ job }) => job)).toEqual(
-      expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: gates', 'release.yml: pack', 'release.yml: release']),
+      expect.arrayContaining(['ci.yml: verify', 'ci.yml: node', 'release.yml: gates', 'release.yml: pack', 'release.yml: publish']),
     )
     expect(Object.fromEntries(onNode.filter(({ node }) => !isDeepStrictEqual(node, [setUp])).map(({ job, node }) => [job, node]))).toEqual({
       // Reads compatibility.json for the others, on the runner's own Node.
