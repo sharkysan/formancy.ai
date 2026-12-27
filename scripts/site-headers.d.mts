@@ -35,6 +35,8 @@ export const SECTIONS: readonly Section[]
 /** One rule of `_headers`: a path and the headers a response for it carries, name to value. */
 export interface Rule {
   readonly path: string
+  /** What is taken away of the headers that rules before it set, before this one sets its own. */
+  readonly detach?: readonly string[]
   readonly headers: Readonly<Record<string, string>>
 }
 
@@ -52,3 +54,9 @@ export function headersFile(rules: readonly Rule[]): string
 
 /** Each section's inline scripts and styles, read from the composed site at `site`. */
 export function inlineOf(site: string): Record<Section['name'], Inline>
+
+/** The paths of the files that are named by their content, which a browser may keep. */
+export const NAMED_BY_CONTENT: readonly string[]
+
+/** Refuses a built site with a file at one of them that has no hash in its name. */
+export function refuseUnnamed(site: string): void

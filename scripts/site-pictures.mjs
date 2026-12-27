@@ -1,5 +1,6 @@
 /**
- * Takes the start page's pictures of the admin, `apps/site/src/pictures/`: the form of the page's plan being built, `building.webp`, and the
+ * Takes the start page's pictures of the admin, `apps/site/src/pictures/`: a question of the page's form that is dragged beside another, `dragging.webp`,
+ * and let go of, `dragged.webp`, and the
  * admin asking before it publishes, `publishing.webp` and, for a phone, `publishing-narrow.webp`.
  *
  * The admin as the server serves it, over a store in memory: a form that is out, thirty responses to it of which ten leave the telephone
@@ -59,7 +60,9 @@ try {
     )
   }
 
-  await send('/forms', { path: TICKET.id, schema: TICKET })
+  // With an arrangement, which is what one drags about: each question on a line of its own.
+  const nodes = TICKET.model.fields.map(({ key }) => ({ kind: 'field', path: key }))
+  await send('/forms', { path: TICKET.id, schema: { ...TICKET, layouts: [{ name: 'web', nodes }] } })
 
   const page = await browser.newPage({ viewport: { width: 1240, height: 780 }, deviceScaleFactor: 2, locale: 'en-US', reducedMotion: 'reduce' })
   page.setDefaultTimeout(15_000)
@@ -68,7 +71,6 @@ try {
   await page.getByLabel(/password/i).fill(WHO.password)
   await page.getByRole('button', { name: /sign in/i }).click()
   await page.locator('.wb-nav li button', { hasText: TICKET.title }).click()
-  await page.getByRole('treeitem', { name: 'Workshop' }).click()
   const still = async () => {
     await page.evaluate(() => {
       document.activeElement?.blur()
@@ -76,10 +78,39 @@ try {
     })
     await page.mouse.move(0, 0)
   }
+
+  // Email, dragged to the side of Name. What is seen is what the builder draws: the question that is held, and the mark of where it will land. The
+  // pointer is drawn in, since a browser without a window has none.
+  // In a window wide enough for two questions beside each other in the preview, which stands them one under the other in a narrow one.
+  await page.setViewportSize({ width: 2100, height: 900 })
+  await page.getByRole('button', { name: 'Arrange the form' }).click()
+  const surface = page.locator('[data-formancy-part="arrange-surface"]')
+  const question = (key) => surface.locator(`[data-formancy-field-path="${key}"]`)
+  await question('email').waitFor()
   await still()
-  // Without the list of forms at the side: what is shown is one form being built. And on a phone its fields and what they make alone.
-  const building = await page.screenshot({ clip: { x: 288, y: 0, width: 940, height: 640 } })
-  const buildingNarrow = await page.screenshot({ clip: { x: 290, y: 124, width: 586, height: 490 } })
+  const [from, to] = await Promise.all([question('email'), question('name')].map((each) => each.boundingBox()))
+  const clip = { x: to.x - 28, y: to.y - 28, width: to.width + 56, height: 252 }
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 })
+  const at = { x: to.x + to.width - 14, y: to.y + to.height / 2 }
+  await page.mouse.move(at.x, at.y, { steps: 6 })
+  await surface.locator('[data-drop="wrap-end"]').waitFor()
+  await page.evaluate(({ x, y }) => {
+    const pointer = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    pointer.id = 'drawn-pointer'
+    pointer.setAttribute('viewBox', '0 0 24 24')
+    pointer.style.cssText = `position:fixed;left:${String(x)}px;top:${String(y)}px;width:26px;height:26px;z-index:99`
+    pointer.innerHTML = '<path d="M4 2v17l4.6-4.3 3 6.8 3-1.3-3-6.7h6.4z" fill="#1c1929" stroke="#fff" stroke-width="1.5"/>'
+    document.body.append(pointer)
+  }, at)
+  const dragging = await page.screenshot({ clip })
+  await page.evaluate(() => document.getElementById('drawn-pointer')?.remove())
+  await page.mouse.up()
+  await surface.locator('[data-formancy-part="layout-row"]').waitFor()
+  await still()
+  const dragged = await page.screenshot({ clip })
+  await page.setViewportSize({ width: 1240, height: 780 })
 
   await page.locator('.wb-nav li button', { hasText: visit.title }).click()
   await page.getByRole('treeitem', { name: 'Telephone' }).click()
@@ -102,8 +133,8 @@ try {
     await writeFile(join(ROOT, 'apps', 'site', 'src', 'pictures', name), Buffer.from(bytes))
     console.log(name, `${String(Math.round(bytes.length / 1024))} kB`)
   }
-  await keep('building.webp', building)
-  await keep('building-narrow.webp', buildingNarrow)
+  await keep('dragging.webp', dragging)
+  await keep('dragged.webp', dragged)
   await keep('publishing.webp', await page.screenshot({ clip: { x: 0, y: 0, width: 1240, height: 620 } }))
 
   // For a phone, on which the whole window is a stamp: the question alone.

@@ -16,11 +16,11 @@ describe('the plan', () => {
   test('sends somebody through at a press, and says what came of it', async () => {
     // The drawing is hidden from who does not see it, and the sentence is read out as it changes.
     render(<App />)
-    const plan = screen.getByRole('group', { name: 'Send somebody through' })
+    const plan = screen.getByRole('group', { name: 'Example: a conference ticket' })
     const said = () => screen.getAllByRole('status').map(({ textContent }) => textContent)
     for (const trip of TRIPS) {
-      await userEvent.click(within(plan).getByRole('button', { name: trip.does }))
-      expect(within(plan).getByRole('button', { name: trip.does }).getAttribute('aria-pressed')).toBe('true')
+      await userEvent.click(within(plan).getByRole('button', { name: trip.case }))
+      expect(within(plan).getByRole('button', { name: trip.case }).getAttribute('aria-pressed')).toBe('true')
       expect(within(plan).getAllByRole('button', { pressed: true })).toHaveLength(1)
       expect(said()).toContain(trip.said)
     }
@@ -30,16 +30,40 @@ describe('the plan', () => {
     render(<App />)
     const states = (end: string) => [...document.querySelectorAll(`.plan-cell[data-end='${end}']`)].map((cell) => cell.getAttribute('data-state'))
     expect(states('server')).toEqual(['called', 'called', 'called', 'called', 'called', 'stored'])
-    await userEvent.click(screen.getByRole('button', { name: 'Mistype the email' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mistypes the email' }))
     expect(states('browser')).toEqual(['called', 'ends', 'after', 'after', 'after', 'after'])
     expect(states('server')).toEqual(states('browser'))
-    await userEvent.click(screen.getByRole('button', { name: 'Change the total' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Changes the total' }))
     // The one that is wrong is struck out, and the server's is not.
     expect([...document.querySelectorAll('.plan-cell b')].map((total) => [total.textContent, total.hasAttribute('data-lies')])).toEqual([
       ['1', true],
       ['790', false],
       ['790', false],
     ])
+  })
+
+  test('says under each stop what was answered there, and where nobody was asked', async () => {
+    // A form's first picture had no answer in it, and a mistyped email ended in a cross with the address nowhere to be seen.
+    render(<App />)
+    const under = () => [...document.querySelectorAll('.plan-name')].map((name) => name.querySelector('small')?.textContent ?? '')
+    expect(under(), 'it opens on the total that was changed').toEqual([
+      'Vera Muster',
+      'vera@example.com',
+      'With workshops',
+      'Accessible forms',
+      'worked out',
+      '',
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'Conference only' }))
+    expect(under()).toEqual(['Vera Muster', 'vera@example.com', 'Conference', 'not asked', 'worked out', ''])
+    await userEvent.click(screen.getByRole('button', { name: 'Mistypes the email' }))
+    expect(under()).toEqual(['Vera Muster', 'vera@', '', '', '', 'nothing'])
+    const table = within(screen.getByRole('table', { name: /^Mistypes the email/ })).getByRole('row', { name: /^Answered/ })
+    expect(
+      within(table)
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Vera Muster', 'vera@', 'nothing', 'nothing', 'nothing', ''])
   })
 
   test('is there in words as well, for who does not see it: what each end asks, and what is stored', async () => {
@@ -51,13 +75,13 @@ describe('the plan', () => {
         .map(({ textContent }) => textContent)
     await userEvent.click(screen.getByRole('button', { name: 'Conference only' }))
     expect(row('Conference only', 'Your server')).toEqual(['asked', 'asked', 'asked', 'not asked', '490', '490'])
-    await userEvent.click(screen.getByRole('button', { name: 'Mistype the email' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mistypes the email' }))
     for (const end of ['Browser', 'Your server']) {
-      expect(row('Mistype the email', end)).toEqual(['asked', 'refused', 'not reached', 'not reached', 'not reached', 'nothing'])
+      expect(row('Mistypes the email', end)).toEqual(['asked', 'refused', 'not reached', 'not reached', 'not reached', 'nothing'])
     }
-    await userEvent.click(screen.getByRole('button', { name: 'Change the total' }))
-    expect(row('Change the total', 'Browser')).toEqual(['asked', 'asked', 'asked', 'asked', '1', 'by the server'])
-    expect(row('Change the total', 'Your server')).toEqual(['asked', 'asked', 'asked', 'asked', '790', '790'])
+    await userEvent.click(screen.getByRole('button', { name: 'Changes the total' }))
+    expect(row('Changes the total', 'Browser')).toEqual(['asked', 'asked', 'asked', 'asked', '1', 'by the server'])
+    expect(row('Changes the total', 'Your server')).toEqual(['asked', 'asked', 'asked', 'asked', '790', '790'])
   })
 })
 

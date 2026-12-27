@@ -6,14 +6,17 @@ import { DressedForm } from './dressed-form.js'
 import { Licence } from './licence.js'
 import { LinePlan } from './line-plan.js'
 import { Modules } from './modules.js'
-import buildingNarrow from './pictures/building-narrow.webp'
-import building from './pictures/building.webp'
+import dragged from './pictures/dragged.webp'
+import dragging from './pictures/dragging.webp'
 import publishingNarrow from './pictures/publishing-narrow.webp'
 import publishing from './pictures/publishing.webp'
 import { Code, StartCode } from './start-code.js'
 import { runs } from './start-snippets.js'
 import { TemplateBoard } from './template-board.js'
 import { Transcript } from './transcript.js'
+
+/** What `scripts/site-pictures.mjs` takes of a question that is dragged, in the picture's own pixels. */
+const DRAG = { width: 994, height: 504 }
 
 /**
  * formancy.ai.
@@ -38,8 +41,8 @@ export function App(): ReactElement {
         <section className="band opening">
           <h1>Same rules, both ends.</h1>
           <p className="lede">
-            formancy is an open-source form builder whose forms run in React, Angular and Vue. One engine checks each answer in the browser and again on your
-            server. Below is a form for a conference ticket: send somebody through and watch.
+            An open-source form builder. Drag a form together and run it in React, Angular or Vue. One engine checks each answer in the browser and again on
+            your server.
           </p>
           <LinePlan />
           <div className="onwards">
@@ -49,28 +52,40 @@ export function App(): ReactElement {
             <a className="onward" href="/docs/">
               Read the documentation
             </a>
-            <p className="terms">Free and open source, Apache-2.0. Beta.</p>
+            <p className="terms">
+              Free and open source, Apache-2.0. <a href="#run">Beta</a>.
+            </p>
           </div>
         </section>
 
         <section className="band sheet" id="build">
           <div className="split">
-            <h2>Build it without writing code.</h2>
+            <h2>Build it by dragging.</h2>
             <p>
-              Add a question, say when it is asked, and see the form beside it. The editor comes with the server, and as a component for your own React or
-              Angular application. Whoever prefers to can write the JSON.
+              Add a question and drag it to its place on the form. The keyboard has the same moves. What comes out is a JSON file for a page of your own:
+              formancy hosts none. The builder comes with the server, and as a component for your own React or <a href="/angular-form-builder/">Angular</a>{' '}
+              application. For Vue there is no builder yet: build the form in one of these, and Vue draws it.
             </p>
           </div>
-          <picture>
-            <source media="(max-width: 46rem)" srcSet={buildingNarrow} width={1172} height={980} />
-            <img
-              src={building}
-              width={1880}
-              height={1280}
-              loading="lazy"
-              alt="The form builder with the conference ticket open. Its fields are listed on the left with Workshop chosen, the form they make is in the middle, and on the right is what can be set for Workshop, among them that it has to be answered."
-            />
-          </picture>
+          <div className="drag">
+            <figure>
+              <img
+                src={dragging}
+                width={DRAG.width}
+                height={DRAG.height}
+                loading="lazy"
+                alt="The ticket form in the builder. Email is held by the pointer over the right edge of Name, where a bar shows that it will stand beside it."
+              />
+              <figcaption>Email is dragged to the edge of Name.</figcaption>
+            </figure>
+            <figure>
+              <img src={dragged} width={DRAG.width} height={DRAG.height} loading="lazy" alt="The same form after that. Name and Email stand side by side." />
+              <figcaption>Let go there, and it shares the row.</figcaption>
+            </figure>
+          </div>
+          <a className="onward" href={`${PLAYGROUND}?template=events-registration&tab=arrangement`}>
+            Try it in the playground
+          </a>
         </section>
 
         <section className="band split" id="frameworks">
@@ -92,8 +107,8 @@ export function App(): ReactElement {
           <div>
             <h2>It looks like your product.</h2>
             <p>
-              Start with one of four themes, or draw every field with components of your own. This is the ticket from the plan above. Fill it in, and give it
-              another dress.
+              Start with one of four themes, or draw every field with components of your own. This is the conference ticket from the top of the page. Fill it
+              in, and give it another dress.
             </p>
           </div>
           <DressedForm />
@@ -181,8 +196,8 @@ export function App(): ReactElement {
             <a className="press" href={PLAYGROUND}>
               Open the playground
             </a>
-            <a className="onward" href="/docs/start/quickstart/">
-              Quickstart
+            <a className="onward" href="/docs/">
+              Read the documentation
             </a>
           </div>
         </section>

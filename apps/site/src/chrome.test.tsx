@@ -41,21 +41,21 @@ afterEach(cleanup)
 describe('the bar', () => {
   test('qualifies a section anchor on every page but the one it belongs to', () => {
     /*
-     * The failure this prevents: `href="#run"` on `/templates/` is a link to
+     * The failure this prevents: `href="#modules"` on `/templates/` is a link to
      * a section of a different document. The browser follows it, the page does
      * not move, and nothing anywhere reports a problem — which is why the
      * gallery's own navigation had simply left those four entries out rather
      * than get them wrong.
      */
+    const modules = () => screen.getAllByRole('link', { name: 'Paid modules', hidden: true }).map((link) => link.getAttribute('href'))
     render(<SiteBar current="templates" />)
-    const away = screen.getByRole('link', { name: 'Run it' })
-    expect(away.getAttribute('href'), 'an anchor on another page goes nowhere').toBe('/#run')
+    expect(modules(), 'an anchor on another page goes nowhere').toEqual(['/#modules', '/#modules'])
 
     cleanup()
     render(<SiteBar current="home" />)
-    // And on the page it belongs to it stays an anchor, because `/#run` there
-    // is a navigation rather than a scroll.
-    expect(screen.getByRole('link', { name: 'Run it' }).getAttribute('href')).toBe('#run')
+    // And on the page it belongs to it stays an anchor, because `/#modules` there
+    // is a navigation rather than a scroll. In the menu as in the bar.
+    expect(modules()).toEqual(['#modules', '#modules'])
   })
 
   test('marks the page you are on, and only that one', () => {
@@ -197,25 +197,41 @@ describe('the footer', () => {
     expect(text).not.toContain(`version ${__FROZEN_SPEC_VERSION__} · packages`)
   })
 
-  test('links every page the bar hides on a phone, so a phone can reach it', () => {
+  test('and the menu link every page there is, by a name that says what it is', () => {
     /*
-     * The bar hides its optional links below 50rem so that the wordmark and the playground fit
-     * at 320 pixels, and on a phone or a tablet in portrait the templates gallery and the Angular
-     * page were then linked from nowhere on the landing page: the footer, which every page
-     * shows at every width, did not name them. Read from the bar rather than listed here, so a
-     * page the bar gains, and hides, has to be in the footer too. A section of the landing page
-     * is not a page, and the landing page links it from its own body.
+     * On a phone the bar has the playground and the menu. What it hides was reached by a link to the foot of the page, which scrolled
+     * past everything, and the footer had the pages and not the documentation of how to run a server.
+     *
+     * "Angular" alone in the bar said that formancy were for Angular. The page behind it is found by whoever searches for it, so it stays linked from
+     * every page, beside a way in for each of the others (0320).
      */
     render(<SiteBar current="home" />)
-    const hidden = [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a.optional')]
-      .map((link) => [(link.textContent ?? '').trim(), link.getAttribute('href') ?? ''] as const)
-      .filter(([, href]) => !href.startsWith('#'))
+    const bar = [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a.optional')].map((link) => link.getAttribute('href'))
+    expect(bar.length, 'the bar hides nothing, so this measures nothing').toBeGreaterThan(2)
+    expect(navigation()).toEqual(['Templates', 'Docs', 'Paid modules', 'GitHub', 'Playground'])
+    const menu = document.querySelector('.menu')!
+    expect(screen.getByRole('button', { name: 'Menu' }).getAttribute('popovertarget')).toBe(menu.id)
+    expect(menu.getAttribute('popover')).toBe('auto')
+    const inMenu = [...menu.querySelectorAll('a')].map((link) => link.getAttribute('href'))
+    expect(inMenu).toEqual(expect.arrayContaining(bar))
     cleanup()
-    expect(hidden.length, 'the bar hides no page, so this measures nothing').toBeGreaterThan(1)
 
     render(<SiteFooter />)
     const footer = within(screen.getByRole('contentinfo'))
-    for (const [name, href] of hidden) expect(footer.getByRole('link', { name }).getAttribute('href'), name).toBe(href)
+    for (const href of inMenu.filter((each) => !each!.startsWith('#'))) {
+      expect(
+        footer.getAllByRole('link').map((link) => link.getAttribute('href')),
+        href ?? '',
+      ).toContain(href)
+    }
+    for (const [name, href] of [
+      ['React quickstart', '/docs/start/react/'],
+      ['Angular form builder', '/angular-form-builder/'],
+      ['Vue quickstart', '/docs/start/vue/'],
+      ['Self-hosting', '/docs/start/self-hosting/'],
+    ] as const) {
+      expect(footer.getByRole('link', { name }).getAttribute('href'), name).toBe(href)
+    }
   })
 
   test('links each paid module by its name from every page, with its terms beside the link', () => {

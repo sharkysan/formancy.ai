@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import catalog from '../../../templates/catalog.json'
-import { DEMOS, initialDemo, initialDirection, initialLocale, initialTab } from './demos.js'
+import { DEMOS, initialDemo, initialDirection, initialLocale, initialPane, initialTab } from './demos.js'
 
 test('every downloadable template can be opened directly in the editor', () => {
   // The gallery links by id. A curated subset here would make some links silently
@@ -33,4 +33,7 @@ test('a link may open the builder on the tab it speaks of, and any other opens i
   expect(initialTab('?tab=arrangement')).toBe('arrangement')
   expect(initialTab('?tab=elsewhere')).toBe('fields')
   expect(initialTab('')).toBe('fields')
+  // On a phone one pane is seen, and somebody sent to the arrangement saw a form with nothing in it to arrange.
+  expect(initialPane('?tab=arrangement')).toBe('editor')
+  expect(initialPane('?template=events-registration')).toBe('form')
 })

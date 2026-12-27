@@ -861,7 +861,7 @@ async function run() {
        */
       const look = async (path) => {
         await page.goto(`${origin}${path}`, { waitUntil: 'load' })
-        await page.waitForSelector('.bar nav a', { timeout: 30_000 })
+        await page.waitForSelector('.bar .links a', { timeout: 30_000 })
         return page.evaluate(() => {
           const body = getComputedStyle(document.body)
           const heading = document.querySelector('h1')
@@ -872,7 +872,7 @@ async function run() {
             text: body.fontFamily,
             display: heading === null ? null : getComputedStyle(heading).fontFamily,
             bar: bar === null ? null : getComputedStyle(bar).backgroundColor,
-            links: [...document.querySelectorAll('.bar nav a')].map((link) => (link.textContent ?? '').trim()),
+            links: [...document.querySelectorAll('.bar .links a')].map((link) => (link.textContent ?? '').trim()),
             mark: document.querySelectorAll('.bar svg.mark').length,
           }
         })
@@ -946,7 +946,7 @@ async function run() {
       // again here.
       for (const path of ['/', '/templates/', '/angular-form-builder/']) {
         await page.goto(`${origin}${path}`, { waitUntil: 'load' })
-        await page.waitForSelector('.bar nav a', { timeout: 30_000 })
+        await page.waitForSelector('.bar .links a', { timeout: 30_000 })
         const reach = await page.evaluate(() => {
           // Instant, as the page's `scroll-behavior: smooth` would otherwise make it: a smooth
           // scroll has not moved yet when it is read back, and read 0 on a landing page that slid

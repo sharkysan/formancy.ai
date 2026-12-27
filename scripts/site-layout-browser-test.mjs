@@ -1,10 +1,10 @@
 /**
  * The site's own pages, laid out: what a reader of the landing page, a keyboard user on any
  * page and a visitor who asked for less motion each get, measured in Chromium. jsdom performs
- * no layout and runs no animation, so none of the three is a fact it can represent.
+ * no layout and runs no animation, so none of these is a fact it can represent.
  *
  * - **The plan holds the page still** (0316). Each press on it says another sentence, one line long or up to three, and what stands under it is
- *   where somebody presses next. At four widths, the part under the plan stands where it stood, whoever is sent through.
+ *   where somebody presses next. At five widths, the part under the plan stands where it stood, whoever is sent through.
  * - **Focus is never drawn under the sticky bar** (WCAG 2.4.11). Tabbing backwards up a
  *   page scrolls each control into view at the very top of the viewport, which is where the
  *   bar is: measured on 2026-12-22, 25 stops tabbing up `/templates/` and 3 up the landing page
@@ -12,6 +12,7 @@
  *   Read where the scroll comes to rest, and asked of what the browser draws on top, at points
  *   across the control, so a control drawn above the bar, as the skip link is, is not under it.
  *   A page that runs out of stops before the bar fails: it stopped after 120 without a word.
+ * - **The menu of a narrow window** is shut until it is asked for, opens without a script, with every link on the screen, and is shut by Escape (0320).
  * - **With reduced motion asked for, nothing moves** on any page, nor in a frame on one. Each
  *   page's cut lived in its own stylesheet, and pages went on moving without one. Asked of `document.getAnimations()`, the browser's own list, so an animation in
  *   any stylesheet is found whatever its selector, and of each frame's document, which that
@@ -19,7 +20,7 @@
  */
 
 /** The start page's plan, across on a laptop and upright on a phone, with the sentence on one line, on two and on three. */
-const PLAN = [320, 390, 768, 1280]
+const PLAN = [320, 390, 768, 900, 1280]
 
 /** The most stops tabbing backwards up a page may take before it counts as not having reached the bar. */
 const LONGEST = 400
@@ -28,14 +29,14 @@ const LONGEST = 400
 const PAGES = ['/', '/templates/', '/angular-form-builder/', '/products/data/', '/products/report/', '/products/health/', '/legal/', '/privacy/']
 
 export async function checkSiteLayout(browser, origin, check) {
-  console.log('\nthe site, laid out: the plan, focus under the bar, reduced motion')
+  console.log('\nthe site, laid out: the plan, focus under the bar, the menu, reduced motion')
 
   for (const width of PLAN) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
     try {
       await page.goto(`${origin}/`, { waitUntil: 'load' })
       await page.evaluate(() => document.fonts.ready)
-      const trips = page.getByRole('group', { name: 'Send somebody through' }).getByRole('button')
+      const trips = page.getByRole('group', { name: 'Example: a conference ticket' }).getByRole('button')
       const stood = []
       for (let at = 0; at < (await trips.count()); at += 1) {
         await trips.nth(at).click()
@@ -124,6 +125,77 @@ export async function checkSiteLayout(browser, origin, check) {
               : `${String(hidden.length)} under it: ${[...new Set(hidden)].slice(0, 4).join(', ')}`,
       )
       console.log(`        ${String(stops)} stops to the bar`)
+    } finally {
+      await page.close()
+    }
+  }
+
+  // The menu of a narrow window (0320). jsdom has no popover, so whether it is shut until it is asked for, and opens at all, is seen here and nowhere
+  // else. Without scripts, since the page is sent as it stands and somebody may press before one has arrived.
+  for (const width of [320, 390, 1280]) {
+    const plain = await browser.newContext({ viewport: { width, height: 800 }, javaScriptEnabled: false })
+    try {
+      const page = await plain.newPage()
+      await page.goto(`${origin}/templates/`, { waitUntil: 'load' })
+      const menu = page.getByRole('navigation', { name: 'Menu' })
+      const asks = page.getByRole('button', { name: 'Menu', exact: true })
+      const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+      check(`at ${String(width)} pixels the menu is shut until it is asked for`, (await menu.count()) === 0 ? null : 'it stood open')
+      if (width >= 1000) {
+        const shown = await links.count()
+        check(`and the bar has its links itself`, (await asks.count()) === 0 && shown === 5 ? null : `${String(shown)} links in the bar`)
+        continue
+      }
+      await asks.click()
+      const boxes = await Promise.all((await menu.getByRole('link').all()).map((link) => link.boundingBox()))
+      const out = boxes.filter((box) => box === null || box.x < 0 || box.x + box.width > width || box.y < 0 || box.y + box.height > 800)
+      check(
+        `and opens with every link of it on the screen`,
+        boxes.length > 6 && out.length === 0 ? null : `${String(boxes.length)} links, ${String(out.length)} of them off it`,
+      )
+      const small = boxes.filter((box) => box !== null && box.height < 44)
+      check(`and each tall enough for a thumb`, small.length === 0 ? null : `${String(small.length)} under 44 pixels`)
+      await page.keyboard.press('Escape')
+      check(`and is shut by Escape`, (await menu.count()) === 0 ? null : 'it stayed')
+    } finally {
+      await plain.close()
+    }
+  }
+
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    try {
+      await page.goto(`${origin}/`, { waitUntil: 'load' })
+      await page.getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Paid modules' }).click()
+      const open = await page.getByRole('navigation', { name: 'Menu' }).count()
+      check('a link in the menu to a part of the same page shuts it, and does not leave it over that part', open === 0 ? null : 'it stayed open')
+    } finally {
+      await page.close()
+    }
+  }
+
+  // The footer's groups are headed by words as large as its links. A rule for every section's heading drew them three times that, one into the next.
+  for (const path of PAGES) {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    try {
+      await page.goto(`${origin}${path}`, { waitUntil: 'load' })
+      const heads = await page.evaluate(() =>
+        [...document.querySelectorAll('footer h2')].map((head) => ({
+          text: head.textContent,
+          larger: parseFloat(getComputedStyle(head).fontSize) / parseFloat(getComputedStyle(head.parentElement.querySelector('a')).fontSize),
+          out: head.scrollWidth - head.clientWidth,
+        })),
+      )
+      const wrong = heads.filter(({ larger, out }) => larger > 1.3 || out > 0)
+      check(
+        `on ${path} the footer's groups are headed in the size of their links`,
+        heads.length < 3
+          ? `${String(heads.length)} groups`
+          : wrong.length === 0
+            ? null
+            : wrong.map(({ text, larger }) => `${text}: ${larger.toFixed(1)} times`).join(', '),
+      )
     } finally {
       await page.close()
     }

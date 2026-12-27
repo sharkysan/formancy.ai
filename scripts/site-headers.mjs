@@ -70,6 +70,25 @@ const EVERY_RESPONSE = {
 }
 
 /**
+ * The files whose name changes with what is in them: a build's scripts, styles, faces and pictures.
+ *
+ * `no-transform` keeps Cloudflare's hands off a page, and it keeps it from compressing as well, which its documentation says and nobody here had
+ * read: until 2026-12-27 the start page's scripts and styles were sent at four times their size. No feature Cloudflare injects rewrites one of
+ * these, so here it may compress. And since another content is another name, a browser that has one never has to ask for it again.
+ *
+ * Set anew and not beside the one for every response: a header that two matching rules set is joined into one value, and this one would then say
+ * both. The rule sorts after `/*`, which is what lets it take that one's away.
+ */
+export const NAMED_BY_CONTENT = ['/assets/*', '/docs/_astro/*', '/playground/assets/*']
+const KEPT = { 'Cache-Control': 'public, max-age=31536000, immutable' }
+
+/** Monaco's files, which keep their names from one version to the next: asked for again each time, and compressed as well. */
+const ASKED_FOR_AGAIN = { path: '/playground/monaco/*', headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } }
+
+/** A file name with the hash of its content in it, as Vite and Astro write one, and Starlight's code boxes a shorter one. */
+const HASHED = /[-.][\w-]{8,}\.[a-z0-9]+$|^ec\.[a-z0-9]{5}\.(?:js|css)$/
+
+/**
  * The sections, the paths each is served at, as `_headers` matches them, and its
  * policy as a function of the origin and of the inline scripts and styles its pages
  * carry, by hash.
@@ -155,6 +174,9 @@ export function headersFor(origin, inline, { report } = {}) {
   }
   return Object.freeze([
     Object.freeze({ path: '/*', headers: Object.freeze({ ...EVERY_RESPONSE }) }),
+    ...[...NAMED_BY_CONTENT.map((path) => ({ path, headers: KEPT })), ASKED_FOR_AGAIN].map(({ path, headers }) =>
+      Object.freeze({ path, detach: Object.freeze(Object.keys(headers)), headers: Object.freeze({ ...headers }) }),
+    ),
     ...SECTIONS.flatMap((section) => {
       const directives = [...REFUSED, ...section.policy(origin, inline[section.name]), ...(report === undefined ? [] : [`report-uri ${report}`])]
       const headers = Object.freeze({ 'Content-Security-Policy': directives.join('; ') })
@@ -168,11 +190,15 @@ export function matches(path, pathname) {
   return path.endsWith('*') ? pathname.startsWith(path.slice(0, -1)) : pathname === path
 }
 
-/** The headers a response for `pathname` carries under `rules`, as Cloudflare applies them: every matching rule's, a header two rules set joined by a comma. */
+/**
+ * The headers a response for `pathname` carries under `rules`, as Cloudflare applies them: every matching rule's in the order of their paths and
+ * not of the file, a header two rules set joined by a comma, and what a rule detaches taken away before it sets its own.
+ */
 export function headersAt(rules, pathname) {
   const headers = {}
-  for (const rule of rules) {
+  for (const rule of rules.toSorted((one, other) => Buffer.compare(Buffer.from(one.path), Buffer.from(other.path)))) {
     if (!matches(rule.path, pathname)) continue
+    for (const name of rule.detach ?? []) delete headers[name]
     for (const [name, value] of Object.entries(rule.headers)) headers[name] = name in headers ? `${headers[name]}, ${value}` : value
   }
   return headers
@@ -184,10 +210,14 @@ const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
 export function headersFile(rules) {
   if (rules.length > RULE_LIMIT) throw new Error(`${String(rules.length)} rules, and Cloudflare reads ${String(RULE_LIMIT)}`)
   const lines = []
-  for (const { path, headers } of rules) {
+  for (const { path, detach = [], headers } of rules) {
     // A path is matched as `matches` matches it: no placeholder, no splat but a last one.
     if (!/^\/[^:*!\s]*\*?$/.test(path)) throw new Error(`a path _headers would read as a pattern this file does not mean: ${JSON.stringify(path)}`)
     lines.push(path)
+    for (const name of detach) {
+      if (!HEADER_NAME.test(name)) throw new Error(`not a header name: ${JSON.stringify(name)}`)
+      lines.push(`  ! ${name}`)
+    }
     for (const [name, value] of Object.entries(headers)) {
       if (!HEADER_NAME.test(name)) throw new Error(`not a header name: ${JSON.stringify(name)}`)
       if (/[\r\n]/.test(value)) throw new Error(`a line break in ${name}, which would end the header there`)
@@ -245,4 +275,19 @@ export function inlineOf(site) {
     for (const [, text] of html.matchAll(/<style(?=[\s/>])[^>]*>([\s\S]*?)<\/style(?=[\s/>])[^>]*>/gi)) inline[owners[0].name].styles.add(sha256(text))
   }
   return Object.fromEntries(Object.entries(inline).map(([name, { scripts, styles }]) => [name, { scripts: [...scripts].sort(), styles: [...styles].sort() }]))
+}
+
+/**
+ * Refuses a file that is kept for a year and has no hash in its name: a later deploy would send another content under it, and no browser would ask.
+ */
+export function refuseUnnamed(site) {
+  for (const path of NAMED_BY_CONTENT) {
+    const directory = join(site, ...path.split('/').filter((part) => part !== '' && part !== '*'))
+    const files = readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    if (files.length === 0) throw new Error(`${path} has no file, so its rule in _headers is for nothing`)
+    for (const { name } of files) {
+      if (!HASHED.test(name))
+        throw new Error(`${path.slice(0, -1)}${name} has no hash of its content in its name, and _headers has a browser keep it for a year`)
+    }
+  }
 }

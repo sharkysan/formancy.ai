@@ -79,9 +79,11 @@
 
   .opening .onwards {
     grid-area: 2 / 2;
-    align-self: center;
+    align-self: start;
     max-width: 24rem;
-    margin: 0;
+    /* From where the sentence begins: in the middle of its row it stood right under the end of the headline. */
+    margin-block: var(--space-6) 0;
+    row-gap: var(--space-2);
   }
 
   /* The words stay beside the code while it is read. */
@@ -231,14 +233,35 @@ p + .code-box {
   margin-block-start: var(--space-3);
 }
 
-#build img,
+/* One drag in two pictures, beside each other in the order it is done, and under each other on a phone. */
+.drag {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-8);
+  margin-block: var(--space-10) var(--space-6);
+}
+
+.drag figure {
+  margin: 0;
+}
+
+.drag figcaption {
+  margin-block-start: var(--space-3);
+  font-size: 1.1875rem;
+  font-weight: 500;
+}
+
+.drag img,
 #changes img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  margin-block-start: var(--space-10);
   border: 1px solid var(--edge);
   border-radius: 14px;
+}
+
+#changes img {
+  margin-block-start: var(--space-10);
 }
 
 /* ------------------------------------------------------------ the templates */
@@ -289,6 +312,20 @@ p + .code-box {
     max-width: none;
   }
 
+  /* One under the other they are a heading and its text, as in the parts that have no second column. */
+  .split > h2 + p {
+    margin-block-start: calc(var(--space-4) - var(--space-8));
+  }
+
+  /* With the plan's end on the first screen of a phone. */
+  .opening .lede {
+    margin-block-end: var(--space-6);
+  }
+
+  /* Whole: a finger scrolls the page. Cut at the height of the screen it ended on a closing brace, and looked as though that were all of it. */
+  .code-box pre {
+    max-block-size: none;
+  }
 }
 
 /* -------------------------------------------------------- an agent at work */
