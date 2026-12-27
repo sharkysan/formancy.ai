@@ -14,7 +14,8 @@ import { inModel, rowScopeOf } from './row-reads.js'
  * cannot be evaluated for the life of an immutable version. Such a rule fails
  * open (0022): a field it was to show only sometimes is always shown, one it was
  * to require is never required, and nothing says so at authoring time, at publish
- * time or at run time.
+ * time or at run time. One that only asks with `has()` whether the member is
+ * there is evaluated, to no.
  *
  * That is also the half that matters most, because a grouped path is exactly
  * where a rename leaves a rule behind: inside a group the data path and the

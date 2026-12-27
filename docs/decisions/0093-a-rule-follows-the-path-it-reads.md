@@ -43,7 +43,7 @@ field that was conditionally visible is simply never shown again. Nothing report
 authoring time, at publish time, or at run time.
 
 *Corrected on 2026-12-27, measured for [0319](0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md):* an unknown name at the top of the form is refused at the
-publish. In a group or a row the condition cannot be evaluated, and the rule fails open ([0022](0022-fail-open-fail-closed.md)): such a field is always shown, and one it was to
+publish. In a group or a row the condition cannot be evaluated, unless it only asks with `has()` whether the answer is there, and the rule fails open ([0022](0022-fail-open-fail-closed.md)): such a field is always shown, and one it was to
 require is never required. And a third command changes where an answer lives, `moveField`, which carried no rule until 0319.
 
 The roadmap said `renameField` refused, and a comment in `session.test.ts` said the same —

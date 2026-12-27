@@ -1824,8 +1824,8 @@ when a caller declares the variable by member
 group or a row that way, and that is the refusal the next paragraph says is not available.
 
 *Residual, and a manufacturer should read it as the main one here:* **a warning is
-not a refusal.** A document with such a rule is published, and the rule does
-nothing for the life of that immutable version. Refusing is not available: it
+not a refusal.** A document with such a rule is published, and for the life of
+that immutable version the rule does nothing, or, where it asks with `has()`, acts on an answer that is never there. Refusing is not available: it
 would make documents that are valid today invalid tomorrow, and what a reader
 accepts is the frozen version contract. A manufacturer whose process requires that
 such a document never reach production must **treat the publish warnings as a

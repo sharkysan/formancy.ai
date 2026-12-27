@@ -32,7 +32,7 @@ A second person tried what came of that, without having been told what had chang
 A third read the code of all that, and found that a move takes nothing along where the address of an answer changes, which is in a group and in a list:
 
 - A rule that read the question went on reading the address it had left. Out of a group it could not be evaluated from then on, so what it was to show only
-  sometimes was always shown, and what it was to require never required. From the top of the form it is a name the form does not have, and the server refuses to publish it. The builder
+  sometimes was always shown, and what it was to require never required. (A condition that only asks with `has()` whether the answer is there is evaluated, to no.) From the top of the form it is a name the form does not have, and the server refuses to publish it. The builder
   said nothing in either case. Records before this one, 0093 first, say that such a field is never shown. Measured, it is the other way round.
 - A question that was moved out of a group, or whose group was taken apart, was drawn by the group and by nothing else, and was gone from the form. One that was
   placed could not be moved into a group at all, and with the first point below every new one is placed.
@@ -45,8 +45,8 @@ A third read the code of all that, and found that a move takes nothing along whe
 - **What was moved stays the one that is meant**, by the marks, by the keyboard and by Delete, wherever it stands now. An item of an arrangement is told by what it is and not by where.
 - **A move takes along what names the question**: its rules, as a rename does, and its place on the form. Where its new group is on the form whole it is drawn with that; out of one it
   stands beside its neighbour; and a group that is taken apart leaves its questions where it stood. Into a list or out of one no rule can follow, since a list has an answer
-  for each row, so there the move is refused and names the rule. An arrangement that left the question out goes on leaving it out, unless it draws the group it
-  goes into whole. A list that is not on the form takes what is moved into it off the form.
+  for each row, so there the move is refused and names the rule. An arrangement that left the question out goes on leaving it out, unless it draws the list or,
+  whole, the group that it goes into. A list that is not on the form takes what is moved into it off the form.
 - **A move in the list stays in the list**, and says so: "In the list only: the arrangement of the form stays as it was." To another page it goes with the form, and into another
   group with that, and nothing of the kind is said. A host that can show the arrangement hands `onArrange`,
   and the builder draws a button that leads there.
