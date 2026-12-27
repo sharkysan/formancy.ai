@@ -11,7 +11,7 @@ later.
 ## Unreleased
 
 - **Fixed: a `validate` rule about a whole group is asked**, in the browser and on the server, and what it finds is said at each question of the group that is shown. It was accepted, offered by both builders and asked by nothing, in every
-  release, so "a phone number or an email address" on the group they are in stopped nobody. It is not asked where no question of the group is shown. **A form that is published already is held to such a rule from the upgrade on**, and refuses what it took; what is stored
+  release, so "a phone number or an email address" on the group they are in stopped nobody. It is not asked where the group, or each thing in it, is hidden. **A form that is published already is held to such a rule from the upgrade on**, and refuses what it took; what is stored
   stays as it is ([0323](docs/decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)).
 - **Changed: the builders do not offer `required` on a group or a page, and a publish warns of it.** It asked for nothing and still does, since it could mean one of the questions or each of them. Where it is ticked already the box
   is shown, so that it can be taken away. For one of them, write a `validate` rule on the group. A rule the condition editor writes for a group has a code of its own beside those of its questions. New for a panel of your

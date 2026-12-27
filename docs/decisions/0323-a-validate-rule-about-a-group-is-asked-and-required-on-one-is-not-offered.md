@@ -21,7 +21,8 @@ A `check` about a group has been asked since `0.18.0`, and what it finds is said
 - **A `validate` rule about a group is asked**, where the rule says it runs, and what it finds is said at each question and list in the group that is shown. A text or a hidden answer says it only where
   none of those is: a list of errors would send somebody to where there is nothing to mend. So does a `check` now. The sentence of the rule goes along, and where a question has a rule of its own with
   the same code, the one that failed is said. The condition editor gave every rule one code, and gives a rule about a group another from here on.
-- **It is not asked where nothing of the group is shown**: the group is hidden, or each of its questions is. That is how a rule about a question is treated, and a `check`.
+- **It is not asked where nothing of the group is shown**: the group is hidden, or each thing in it is. That is how a rule about a question is treated, and a `check`. Where a text or a hidden answer is
+  left when each question is hidden, it is asked, and said there.
 - **`required` on a group or on a page still asks for nothing, and nobody is offered it.** It could mean that one of the questions has to be answered, or each of them. The format says
   neither. "One of them" is a `validate` rule on the group, which works now, and "each of them" is `required` on each.
 - **A publish warns of `required` where it asks for nothing**, and takes the form, as it does with a rule that reads what is not there ([0097](0097-a-publish-may-warn.md)). A builder shows the box where
@@ -32,7 +33,7 @@ A `check` about a group has been asked since `0.18.0`, and what it finds is said
 **A form that is out there refuses what it took.** A rule about a group in a version published before is asked from the upgrade on, so a response it would have stored is refused, for the reason
 its author wrote down. Responses that are stored stay as they are.
 
-**The engine weighs 0.8 kB more**, compressed, and its budget is 21 kB for it (arc42 §9.3).
+**The engine weighs about 1 kB more**, compressed, and its budget is 21 kB for it (arc42 §9.3).
 
 **What is wrong is said several times.** A group with ten questions says it ten times, in the summary of errors too. A group has no place of its own to say it, and one question picked for it
 would be blamed for what stands in another.
@@ -40,7 +41,7 @@ would be blamed for what stands in another.
 **A rule about a group has to allow for a group nobody has touched**, as one about two questions does: `has(contact.phone)` before `contact.phone`, and for a group in a group
 `has(trip.stay)` before that. One that cannot be worked out refuses, and none of those that are out there has ever been run.
 
-**Whoever sends a response can answer so that all questions of a group are hidden**, and then the rule about it is not asked. What they hold is not stored, unless a field keeps its answer while
+**Whoever sends a response can answer so that all that is in a group is hidden**, and then the rule about it is not asked. What they hold is not stored, unless a field keeps its answer while
 it is hidden (`clearOnHide: false`).
 
 **What the server said of a group goes with an edit in it, and what it said of a question for another reason stays.** Which of the two a code is from is told by the rule's code. A rule that works its code

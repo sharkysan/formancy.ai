@@ -51,7 +51,8 @@ On `contact`:
 ```
 
 What is wrong is said at each question of the group that is shown, since a group has no place of its own to say it, and goes from all of them once it is
-mended. **Where no question of the group is shown, the rule is not asked**, as a rule on a hidden question is not.
+mended. **Where the group is hidden, or each thing in it is, the rule is not asked**, as a rule on a hidden question is not. Where only a text or a hidden
+answer is left, it is asked and said there, where nobody can mend it: show such a rule's questions, or let it pass while they are hidden.
 
 The rule is asked of a group nobody has touched as well, and one that cannot be worked out refuses, so ask with `has(...)` first: `has(contact.phone)`, and for a group in a
 group `has(trip.stay) && has(trip.stay.from)`. A rule that compares two answers lets an empty one pass. On `stay`, or on `stay.until` alone:

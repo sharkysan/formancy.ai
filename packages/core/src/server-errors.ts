@@ -11,6 +11,11 @@ import type { LogicRule } from '@formancy/spec'
  */
 export interface ServerErrors {
   of(wire: string): readonly string[]
+  /**
+   * Which group's rule a code at a field is from, as `ruleMessages` takes it. The server sends the code and not the rule, so it is told by what the browser knows: `here` is what it found wrong
+   * itself, and a rule about the field that ran here and is not in it holds. Where that ran nowhere but on the server too, nobody can tell, and nothing is said of it.
+   */
+  failed(wire: string, here: readonly string[]): readonly string[]
   /** Takes over what the server said, and answers where. */
   set(errors: Readonly<Record<string, readonly string[]>>): string[]
   /** Takes back what a write at `written` answers, `related` being the fields it changes, and answers at which others there was some. */
@@ -26,14 +31,24 @@ export function createServerErrors(rules: readonly LogicRule[], compiled: readon
   const mayBeFrom = new Map<string, Array<(code: string) => boolean>>()
   const add = (target: string, of: (code: string) => boolean): void => void mayBeFrom.set(target, [...(mayBeFrom.get(target) ?? []), of])
   for (const { kind, target, runsOn = 'server' } of rules) if (kind === 'check' && runsOn !== 'client') add(target, () => true)
+  /** The rules only the server asks, each as its target and its code. */
+  const onServerAlone = new Set<string>()
   for (const { rule, program } of compiled) {
     if (rule.kind !== 'validate' || rule.runsOn === 'client') continue
     const own = rule.code ?? ('invalid' satisfies BuiltInErrorCode)
+    if (rule.runsOn === 'server') onServerAlone.add(`${rule.target} ${own}`)
     add(rule.target, program.resultType === 'bool' ? (code) => code === own || code === ('too_much' satisfies BuiltInErrorCode) : () => true)
   }
 
   return {
     of: (wire) => said.get(wire) ?? NONE,
+    failed(wire, here) {
+      const [own, ...groups] = withGroups(templateWire(wire))
+      return (said.get(wire) ?? NONE).flatMap((code) => {
+        const group = groups.find((target) => onServerAlone.has(`${target} ${code}`))
+        return group === undefined || here.includes(code) || onServerAlone.has(`${own!} ${code}`) ? [] : [code, group]
+      })
+    },
     set(errors) {
       for (const [wire, codes] of Object.entries(errors)) said.set(wire, [...codes])
       return Object.keys(errors)

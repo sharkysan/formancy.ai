@@ -97,8 +97,9 @@ group: `submit()` reported the form as valid. After `0.19.0` a `validate` rule a
 shown ([0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)); a form published before is held to its rule from the upgrade. Held by
 `packages/core/src/group-rules.test.ts`; the cases that say that a response is refused, where and by which side failed before.
 
-*Residual:* such a rule is not asked where nothing of the group is shown, because the group is hidden or because each of its questions is, as a rule about a hidden question is not. Whoever sends a
-response can answer so that they are, and an answer that is kept while it is hidden (`clearOnHide: false`) is stored whatever the rule says. A rule that has to hold in any case is
+*Residual:* such a rule is not asked where nothing of the group is shown, because the group is hidden or because each thing in it is, as a rule about a hidden question is not. A text, or an answer that is of the
+type `hidden`, counts as shown, and then the rule is asked and refuses. Whoever sends a
+response can answer so that all of it is hidden, and an answer that is kept while it is hidden (`clearOnHide: false`) is stored whatever the rule says. A rule that has to hold in any case is
 about a question that is always shown.
 
 *Residual:* `required` on a group or a page, and a `required` rule about a group, still ask for nothing, since the format does not say whether one of the questions is meant or each

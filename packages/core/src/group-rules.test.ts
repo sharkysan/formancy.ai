@@ -95,6 +95,22 @@ describe('a validate rule about a group', () => {
     expect(both.getFieldSnapshot(['contact', 'phone']).messages).toEqual({ one_of_them: 'Not this number.' })
   })
 
+  test('and says it as well where only the server asks the rule', () => {
+    // The server sends the code and not the rule. The question's own rule ran here and holds, so it is not the one.
+    const own: LogicRule = { target: 'contact.phone', kind: 'validate', cel: 'contact.phone != "x"', code: 'one_of_them', message: 'Not this number.' }
+    const said = (rules: LogicRule[], phone = ''): string | undefined => {
+      const engine = form([contact], rules, { initialValue: { contact: { phone } } })
+      engine.validate()
+      engine.applyServerErrors({ 'contact.phone': ['one_of_them'] })
+      return engine.getFieldSnapshot(['contact', 'phone']).messages['one_of_them']
+    }
+    const onServer: LogicRule = { ...either, runsOn: 'server' }
+    expect(said([own, onServer])).toBe('Give us a phone number or an email address.')
+    expect(said([own, onServer], 'x'), 'its own rule fails too').toBe('Not this number.')
+    // Where neither ran here nobody can tell, and what is about the question alone is said.
+    expect(said([{ ...own, runsOn: 'server' }, onServer])).toBe('Not this number.')
+  })
+
   test('is not said at a text or at a hidden answer, where nobody could be sent, while there is a question', () => {
     // An introduction first in a group is ordinary. The list of errors named it, with a link to nothing, and the first problem was where nothing can be focused.
     const intro: FieldDef = { key: 'intro', type: 'static', label: 'How can we reach you?' }

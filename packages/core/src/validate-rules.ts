@@ -41,6 +41,13 @@ export function spokenFor(node: FieldNode, shown: () => readonly FieldNode[]): r
   return groups.filter((group) => !asked.has(group))
 }
 
+/** The texts and hidden answers beside `wire`, which may speak for a group it is in from when it is hidden, and no longer once it is shown. */
+export function besideIt(wire: string, nodes: readonly FieldNode[]): string[] {
+  const groups = withGroups(wire).slice(1)
+  if (groups.length === 0) return []
+  return nodes.filter((node) => !isAsked(node) && withGroups(node.wire).some((group) => groups.includes(group))).map((node) => node.wire)
+}
+
 export function createValidateRules(
   rules: readonly CompiledRule[],
   runs: Pick<RuleRuns, 'rowBag'>,

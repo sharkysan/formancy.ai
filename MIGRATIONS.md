@@ -517,7 +517,8 @@ enforced on the next response, without a republish, in the browser and on the se
 ([0323](docs/decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)). **It has never run before**, so nothing has ever shown it to be right: one written wrong, or
 one that does not allow for a group nobody has touched, refuses every response. Run it against the form's examples, or a response you know is good.
 
-- **If you keep examples for such a form**, the error is expected at each question of the group that is shown, with the rule's `code`, or `invalid` where it has none.
+- **If you keep examples for such a form**, the error is expected at each question of the group that is shown, with the rule's `code`, or `invalid` where it has none. A rule that works out
+  a text gives that text as the code.
 - `"required": true` on a group or a page, and a `required` rule about a group, still ask for nothing. A publish names them in a warning now, and the builders do not offer them.
   Mark the questions that have to be answered.
 - **If you draw the property panel yourself**, take `propertiesOffered(def, text)` for `editablePropertiesFor(def.type, def.widget, text)`, and `kindBeingWritten(offered, picked)` for the kind of a rule that is

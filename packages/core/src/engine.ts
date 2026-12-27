@@ -31,7 +31,7 @@ import { assertCapabilities } from './capability-check.js'
 import { readNullListAsNoRows } from './top-level-fields.js'
 import { createCheckRuns } from './check-runs.js'
 import { createServerErrors } from './server-errors.js'
-import { createValidateRules, spokenFor } from './validate-rules.js'
+import { besideIt, createValidateRules, spokenFor } from './validate-rules.js'
 import { sameList } from './same-list.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
@@ -279,7 +279,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
                 // A group's and a repeater's own `clearOnHide` too, which a lookup that knew
                 // only leaf fields never read: their answers were cleared whatever it said.
                 const def = resolveNode(path)?.def ?? repeaterByWire.get(wire)?.def ?? groupDefs.get(wire)
-                metaChanged.push(wire)
+                metaChanged.push(wire, ...besideIt(wire, activeNodes(true)))
                 if (visible) {
                   hiddenWires.delete(wire)
                   const reopens = clearedWires.delete(wire) && !handed
@@ -550,7 +550,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         type: node.def.type,
         label: resolveText(schema, node.def.label, locale),
         description: resolveText(schema, node.def.description, locale),
-        messages: messagesOf(templateWire(wire), failedByWire.get(wire)),
+        messages: messagesOf(templateWire(wire), [...(failedByWire.get(wire) ?? NO_ERRORS), ...serverErrors.failed(wire, errorsByWire.get(wire) ?? NO_ERRORS)]),
         optionOrder: orders.get(templateWire(wire)),
         withdrawn: offered.withdrawn(wire),
         def: node.def,
