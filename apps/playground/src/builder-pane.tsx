@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   FormancyBuilder,
   FormancyLayoutPane,
@@ -27,6 +27,7 @@ import type { Scenario } from '@formancy/core/authoring'
 import type { BuilderBlock, BuilderSession, BuilderText, Relay } from '@formancy/builder-core'
 import { AngularBuilderPane } from './angular-builder-pane.js'
 import type { BuilderTab, ModelRuns, PreviewState } from './angular-builder-host.js'
+import { TABS } from './builder-tabs.js'
 import { RELAY_CHAT } from './demo-capabilities.js'
 import { SuggestionsList } from './suggestions-list.js'
 import type { Suggestion } from './suggestions.js'
@@ -173,6 +174,22 @@ export function BuilderBody({
   }, [view.document, onChange])
 
   const editing = selected ?? view.nodes[0]?.keyPath ?? null
+  // The form can be dragged about under Arrangement, and nobody who has not been there knows.
+  const [arrangeAsked, setArrangeAsked] = useState(0)
+  const arrange = useCallback(() => {
+    onTab('arrangement')
+    setArrangeAsked((times) => times + 1)
+  }, [onTab])
+  // The button goes with the list it stands over, and the keyboard with it, to the top of the page: it goes on in the arrangement. A frame later,
+  // since the Angular builder draws its own tab in a turn of its own.
+  const surface = useRef<HTMLDivElement | null>(null)
+  // The form pane draws the arrangement called "web", and so does the tab: in a form without one there is nothing there to lead to.
+  const arranged = view.document.layouts?.some(({ name }) => name === 'web') === true
+  useEffect(() => {
+    if (arrangeAsked === 0) return undefined
+    const frame = requestAnimationFrame(() => surface.current?.querySelector<HTMLElement>(ARRANGEMENT)?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [arrangeAsked])
 
   /*
    * Not marked with a language, though the builder's own words are in the one chosen: its parts
@@ -182,7 +199,7 @@ export function BuilderBody({
    * its own is the builders' to do, and is in arc42 §11 until it is done.
    */
   return (
-    <div className="builder-pane">
+    <div ref={surface} className="builder-pane">
       <div className="builder-tools">
         <button onClick={() => session.undo()} disabled={!view.canUndo}>
           Undo
@@ -202,7 +219,7 @@ export function BuilderBody({
           </select>
         </label>
         <span className="builder-tabs">
-          {(['fields', 'arrangement', 'rules', 'translations'] as const).map((candidate) => (
+          {TABS.map((candidate) => (
             <button key={candidate} aria-pressed={tab === candidate} onClick={() => onTab(candidate)}>
               {TAB_NAMES[candidate]}
             </button>
@@ -227,6 +244,7 @@ export function BuilderBody({
           runs={runs}
           suggestions={suggestions}
           theme={theme}
+          onArrange={arranged ? arrange : undefined}
         />
       ) : (
         <>
@@ -284,7 +302,13 @@ export function BuilderBody({
               <SuggestionsList feature="prompt" {...suggesting} />
               <PromptPane session={session} ask={relay.ask} run={runs.prompt} scenarios={scenarios} initialValue={sample} />
 
-              <FormancyBuilder session={session} onSelect={setSelected} blocks={blocks} onSaveBlock={onSaveBlock} />
+              <FormancyBuilder
+                session={session}
+                onSelect={setSelected}
+                blocks={blocks}
+                onSaveBlock={onSaveBlock}
+                {...(arranged ? { onArrange: arrange } : {})}
+              />
 
               {/* What this form is supposed to do, rerun after every edit. The
                   check nothing else can make: a condition compiles whichever way
@@ -314,6 +338,9 @@ export function BuilderBody({
     </div>
   )
 }
+
+/** The item the keyboard is on in the arrangement, or the arrangement itself while it holds nothing. */
+const ARRANGEMENT = ':is([data-formancy-part="layout-node"], [data-formancy-part="layout-tree"])[tabindex="0"]'
 
 /** What the tabs are called; exported so a test can visit every one, not a list of its own. */
 export const TAB_NAMES: Readonly<Record<BuilderTab, string>> = {

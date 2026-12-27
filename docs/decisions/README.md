@@ -419,3 +419,4 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0315](0315-a-response-is-kept-as-the-answers-to-its-form.md) | A response is kept as the answers to its form | accepted |
 | [0317](0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md) | A new form asks for its language first, and what is to do in it stands apart from what is good to know | accepted |
 | [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md) | npm is asked to take the release's own identity, and what signs, pushes and publishes is a job each | accepted |
+| [0319](0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md) | A question that is added is on the form, and dragging says that it can be done | accepted |

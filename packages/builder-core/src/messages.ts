@@ -89,6 +89,9 @@ const BUILDER_OWN_MESSAGES = {
   'refuse.moveIntoItself': 'Cannot move "{path}" inside itself or one of its own children.',
   'refuse.unwrapRenames': 'Unwrapping "{where}" renames every answer inside it — "{from}" becomes "{to}" — and {refused}',
   'refuse.renameFollows': 'Renaming "{before}" to "{after}" means every rule naming it has to follow, and {refused}',
+  'refuse.moveFollows': 'Moving "{before}" makes it "{after}", every rule naming it has to follow, and {refused}',
+  // Set into refuse.ruleCannotFollow as {reason}.
+  'refuse.answersOfAList': 'a list has an answer for each row, and outside of it there is one.',
   'refuse.noRule': 'No rule at index {index}.',
   'refuse.noLayout': 'No layout called "{name}".',
   'refuse.crossLayout': 'Cannot move between the "{from}" and "{to}" layouts. Remove it from one and place it in the other.',
@@ -179,6 +182,8 @@ const BUILDER_OWN_MESSAGES = {
   'target.between': '{where}, between {before} and {after}',
   // ------------------------------------------------------------ the structure tree
   'tree.label': 'Form structure',
+  'tree.hint': 'Drag a question to move it, or press m.',
+  'tree.arrange': 'Arrange the form',
   'tree.addWhere': 'Where should the {type} go?',
   'tree.moveTitle': 'Move {name}',
   'tree.locked': {
@@ -233,6 +238,7 @@ const BUILDER_OWN_MESSAGES = {
   'said.cannotAdd': 'Cannot add: {reason}',
   'said.moved': 'Moved {name} to {where}.',
   'said.dropped': 'Moved {name}.',
+  'said.formKeepsOrder': 'In the list only: the arrangement of the form stays as it was.',
   'said.cannotMove': 'Cannot move: {reason}',
   'said.upgraded': 'Moved this form to spec version {version}. Nothing else changed.',
   'said.cannotUpgrade': 'Cannot upgrade: {reason}',
@@ -245,6 +251,8 @@ const BUILDER_OWN_MESSAGES = {
   'layout.addLayout': 'Add an arrangement',
   'layout.placesNothing': "This arrangement places nothing yet, so the form falls back to the model's own order.",
   'layout.unplaced': 'Not in this arrangement',
+  'layout.hint': 'Drag an item to move it, or press m.',
+  'layout.surfaceHint': 'Drag a question to move it. Drop it at another’s side to put the two next to each other.',
   'layout.addTitle': 'Add to the arrangement',
   'layout.addWhere': 'Where should {what} go?',
   'layout.codeWhich': 'Which answer should the code hold?',

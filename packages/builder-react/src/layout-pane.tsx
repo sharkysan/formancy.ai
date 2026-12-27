@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { BuilderSession, LayoutCommand, LayoutLocation } from '@formancy/builder-core'
 import type { FormSchema, LayoutNode } from '@formancy/spec'
 import { layoutDropLocation } from '@formancy/builder-core'
 import { describeLayoutTarget, flattenLayout, nameOfPath } from '@formancy/builder-core'
 import {
+  layoutRowKeys,
   addLayoutAndSay,
   dropLayoutAndSay,
   historyCommandFor,
@@ -85,6 +86,7 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
   const [adding, setAdding] = useState<{ layout: string; time: number } | null>(null)
   const times = useRef(0)
   const [announcement, setAnnouncement] = useState('')
+  const hint = useId()
   const [dragging, setDragging] = useState<readonly number[] | null>(null)
   const [dropTarget, setDropTarget] = useState<{ index: number; edge: 'before' | 'after' } | null>(null)
 
@@ -97,8 +99,21 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
 
   const items = name === undefined ? [] : flattenLayout(view.document, name, session.text)
   const count = items.length
+
+  // On the ITEM across an edit and not on the number, as the structure tree is: during render for the reason given there.
+  const keys = layoutRowKeys(items)
+  const listing = keys.join('|')
+  const listed = useRef(listing)
+  const focusedKey = useRef<string | null>(null)
+  if (listed.current !== listing) {
+    listed.current = listing
+    const at = focusedKey.current === null ? -1 : keys.indexOf(focusedKey.current)
+    if (at !== -1 && at !== focusedIndex) setFocusedIndex(at)
+  }
+
   const index = count === 0 ? 0 : Math.min(focusedIndex, count - 1)
   const focused = items[index]
+  focusedKey.current = keys[index] ?? null
   // Report the focused node outward, so a consumer can show a property panel beside
   // the tree without reading our DOM. Keyed on the PATH rather than the index: an edit
   // that reorders the arrangement leaves the index pointing at a different node.
@@ -171,6 +186,8 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
       case 'remove':
         // Said plainly by builder-core: the field is still collected, it only has
         // no place in this arrangement. Anything else reads as a deletion.
+        // By its number from here on: a second one that is the same in everything would be taken for it.
+        focusedKey.current = null
         announce(removeLayoutAndSay(session, { layout: name, path: focused.path }))
         return
     }
@@ -260,9 +277,25 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
     settle()
   }
 
+  const guide = (
+    <div data-formancy-part="tree-guide">
+      {name === undefined ? null : (
+        <p id={hint} data-formancy-part="tree-hint">
+          {text('layout.hint')}
+        </p>
+      )}
+      {/* One polite region for this pane. role="status" already implies
+          aria-live="polite"; setting both announces everything twice. */}
+      <p role="status" data-formancy-part="layout-status">
+        {announcement}
+      </p>
+    </div>
+  )
+
   if (name === undefined) {
     return (
       <div data-formancy-part="layout-pane" onKeyDown={onPaneKeyDown}>
+        {guide}
         <p data-formancy-part="layout-empty">{text('layout.none')}</p>
         <button
           type="button"
@@ -273,18 +306,17 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
         >
           {text('layout.addLayout')}
         </button>
-        <p role="status" data-formancy-part="layout-status">
-          {announcement}
-        </p>
       </div>
     )
   }
 
   return (
     <div data-formancy-part="layout-pane" onKeyDown={onPaneKeyDown}>
+      {guide}
       <ul
         ref={tree}
         role="tree"
+        aria-describedby={hint}
         aria-label={text('layout.treeName', { label: label ?? text('layout.label'), name })}
         data-formancy-part="layout-tree"
         tabIndex={count === 0 ? 0 : -1}
@@ -348,7 +380,10 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
               // Through the same live region the keyboard path uses, so a drag
               // is not a silent command for somebody who uses both — and naming
               // what moved, which "Moved." did not.
+              // And the one that moved is the one that is meant next, by a key as well.
+              focusedKey.current = keys[items.findIndex(({ path }) => samePath(path, from))] ?? null
               announce(dropLayoutAndSay(session, { layout: name, path: from }, location))
+              settle()
             }}
           >
             {row.name}
@@ -423,12 +458,6 @@ export function FormancyLayoutPane({ session, layout, label, onSelect }: LayoutP
           </button>
         </CommandDialog>
       )}
-
-      {/* One polite region for this pane. role="status" already implies
-          aria-live="polite"; setting both announces everything twice. */}
-      <p role="status" data-formancy-part="layout-status">
-        {announcement}
-      </p>
 
       <CommandLegend part="layout-keys" commands={layoutCommands(session)} hasRow={focused !== undefined} onRun={run} />
     </div>

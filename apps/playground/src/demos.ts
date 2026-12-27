@@ -6,6 +6,8 @@ import { STARTER_SAMPLE, STARTER_SCENARIOS } from './starter-scenarios.js'
 import { STARTER_SUGGESTIONS } from './starter-suggestions.js'
 import type { Suggestion } from './suggestions.js'
 import { WIZARD_SCHEMA } from './wizard.js'
+import { TABS } from './builder-tabs.js'
+import type { BuilderTab } from './builder-tabs.js'
 
 /**
  * The two demo documents, and why there are two.
@@ -124,4 +126,10 @@ export function initialDirection(search: string): 'ltr' | 'rtl' {
 export function initialLocale(search: string): 'en' | 'de' | 'fr' {
   const locale = new URLSearchParams(search).get('locale')
   return locale === 'de' || locale === 'fr' ? locale : 'en'
+}
+
+/** `?tab=arrangement` opens the builder there, for a link that promises a form one can drag about: under Fields, only its list can be. */
+export function initialTab(search: string): BuilderTab {
+  const asked = new URLSearchParams(search).get('tab')
+  return TABS.find((tab) => tab === asked) ?? TABS[0]
 }

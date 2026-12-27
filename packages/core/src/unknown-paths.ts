@@ -11,9 +11,11 @@ import { inModel, rowScopeOf } from './row-reads.js'
  * exist, so `gone == "8000"` is `Unknown variable: gone` and publishing refuses
  * it. What gets through is everything deeper, because a member of a `map` is
  * `dyn` — `address.nope` and `item.nope` both type-check, publish, and then
- * evaluate as `null == "Zug"` for the life of an immutable version. A
- * conditionally visible field is simply never shown again, and nothing says so
- * at authoring time, at publish time or at run time.
+ * cannot be evaluated for the life of an immutable version. Such a rule fails
+ * open (0022): a field it was to show only sometimes is always shown, one it was
+ * to require is never required, and nothing says so at authoring time, at publish
+ * time or at run time. One that only asks with `has()` whether the member is
+ * there is evaluated, to no.
  *
  * That is also the half that matters most, because a grouped path is exactly
  * where a rename leaves a rule behind: inside a group the data path and the

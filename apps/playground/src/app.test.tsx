@@ -255,6 +255,45 @@ describe('the arrangement', () => {
     expect(fields[0]).toBe('Email')
   })
 
+  test('is asked for over the form too, where somebody pulls a question first', async () => {
+    // Dragging was under a tab of the other pane, and a pull on the form itself marked its text.
+    const user = userEvent.setup()
+    render(<App />)
+    const dragging = screen.getByRole('checkbox', { name: 'Arrange by dragging' })
+    expect(dragging).toHaveProperty('checked', false)
+
+    await user.click(dragging)
+    expect(arrangementTree()).toBeTruthy()
+    expect(screen.getByText(/^Drag a question to move it\. Drop it at another’s side/)).toBeTruthy()
+
+    // One state for the two ways to it.
+    await user.click(screen.getByRole('button', { name: 'Fields' }))
+    expect(dragging).toHaveProperty('checked', false)
+    // From the text of the form as well, which has no builder of its own.
+    await user.click(screen.getByRole('button', { name: 'Schema' }))
+    await user.click(dragging)
+    await waitFor(() => expect(arrangementTree()).toBeTruthy())
+    await user.click(dragging)
+    expect(screen.getByRole('tree', { name: 'Form structure' })).toBeTruthy()
+  })
+
+  test('is offered by neither where the form has none', async () => {
+    // The demo with pages is drawn in the order of its questions, and there is nothing to arrange.
+    const user = userEvent.setup()
+    render(<App />)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Demo' }), 'wizard')
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Arrange by dragging' })).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Arrange the form' })).toBeNull()
+  })
+
+  test('takes the keyboard with it when it is asked for over the list', async () => {
+    // The button goes with the list, and what had the focus with it: the next Tab began at the top of the page.
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Arrange the form' }))
+    await waitFor(() => expect(arrangementTree().contains(document.activeElement)).toBe(true))
+  })
+
   test('names the fields it leaves out, because they are invisible in the form', async () => {
     const user = userEvent.setup()
     render(<App />)

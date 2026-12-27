@@ -684,11 +684,11 @@ async function run() {
      *
      * The question above, asked of the builder's own chrome, which `workbench.css`
      * styles and which no reading-order check read until 2026-10-09: the source guard
-     * kept only the stylesheets that style a form. And the one mark CSS cannot write
-     * in reading order — a bar down a side, an inset shadow, which says where what is
-     * dragged will land — has to be SEEN to move: a `:dir(rtl)` rule that lost on
-     * specificity would satisfy the source guard and change nothing on screen. The mark is
-     * drawn here on a part made for it, since a drag held still is not a page to measure.
+     * kept only the stylesheets that style a form. And the bar down a side that says where
+     * what is dragged will land has to be SEEN to move: it was a shadow, whose `:dir(rtl)`
+     * rule could lose on specificity and change nothing on screen, and is placed by a
+     * logical inset now (0319). The mark is drawn here on a part made for it, since a drag
+     * held still is not a page to measure.
      * The selected node had such a bar until its line went all round (0292).
      */
     {
@@ -727,12 +727,11 @@ async function run() {
         const mark = surface.appendChild(document.createElement('div'))
         mark.setAttribute('data-drop', 'inline-before')
         root.append(surface)
-        const offset = () =>
-          parseFloat(
-            getComputedStyle(mark)
-              .boxShadow.replace(/rgba?\([^)]*\)/g, '')
-              .trim(),
-          )
+        // A bar beside the element, drawn after it: how far it is from either edge, which is less than nothing at the one it stands outside of.
+        const offset = () => {
+          const { left, right } = getComputedStyle(mark, '::after')
+          return { left: parseFloat(left), right: parseFloat(right) }
+        }
         const before = offset()
         const chosen = getComputedStyle(selected)
           .boxShadow.replace(/rgba?\([^)]*\)/g, '')
@@ -772,7 +771,9 @@ async function run() {
       check(
         'and the bar that says where a drop lands moves to the side a line starts on',
         builder.error ??
-          (builder.before > 0 && builder.after < 0 ? null : `its offset was ${String(builder.before)}px and is ${String(builder.after)}px right to left`),
+          (builder.before.left < 0 && builder.before.right > 0 && builder.after.left > 0 && builder.after.right < 0
+            ? null
+            : `from its edges it was ${JSON.stringify(builder.before)} and is ${JSON.stringify(builder.after)} right to left`),
       )
 
       check(

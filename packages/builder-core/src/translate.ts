@@ -112,6 +112,16 @@ export interface TranslationProposal extends EditProposal {
   readonly stillMissing: readonly string[]
 }
 
+/**
+ * The language a translator is shown first: one with something missing, or else another than the form's own, or the form's own where it is the
+ * only one (0319).
+ */
+export function languageToTranslate(document: FormSchema): string {
+  const own = document.i18n?.defaultLocale ?? 'en'
+  const others = Object.keys(document.i18n?.messages ?? {}).filter((locale) => locale !== own)
+  return others.find((locale) => missingMessages(document, locale).length > 0) ?? others[0] ?? own
+}
+
 /** The ids of every message the form refers to that has no target in `locale`. */
 export function missingMessages(document: FormSchema, locale: string): string[] {
   return catalogueFile(document, locale)

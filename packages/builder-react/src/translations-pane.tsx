@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactElement } from 'react'
-import { referencedMessages } from '@formancy/builder-core'
+import { languageToTranslate, referencedMessages } from '@formancy/builder-core'
 import type { AskModel, BuilderSession, CatalogueFile, TranslationRun } from '@formancy/builder-core'
 import { TranslationReview } from './translation-review.js'
 import { TranslationsPreview } from './translations-preview.js'
@@ -64,8 +64,9 @@ export function TranslationsPane({ session, ask, attempts, run, previewTheme }: 
   const defaultLocale = i18n?.defaultLocale ?? 'en'
 
   // Opened where a held run's work is — its language — rather than on the default, where a
-  // translation waiting for French would only be named (0164).
-  const [showing, setShowing] = useState<string>(() => run?.state().locale ?? defaultLocale)
+  // translation waiting for French would only be named (0164). Without one, where there is something to translate: on the form's own
+  // language the pane named for translating had nothing in it to do.
+  const [showing, setShowing] = useState<string>(() => run?.state().locale ?? languageToTranslate(document))
   const [adding, setAdding] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const report = session.lastImportReport()

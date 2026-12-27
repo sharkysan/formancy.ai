@@ -108,6 +108,14 @@ describe('the arrangement editor', () => {
     expect(screen.getByRole('tree', { name: /Arrangement/ })).toBeTruthy()
     expect(screen.queryByRole('tree', { name: 'Form structure' })).toBeNull()
   })
+
+  test('takes the keyboard with it when it is asked for over the list', async () => {
+    // The button goes with the list, and what had the focus with it: the next Tab began at the top of the page.
+    const user = userEvent.setup()
+    mount()
+    await user.click(screen.getByRole('button', { name: 'Arrange the form' }))
+    expect(screen.getByRole('tree', { name: /Arrangement/ }).contains(document.activeElement)).toBe(true)
+  })
 })
 
 describe('the preview', () => {

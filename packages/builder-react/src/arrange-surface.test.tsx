@@ -133,6 +133,32 @@ describe('enabling', () => {
   })
 })
 
+describe('what somebody sees of it', () => {
+  test('says that a question can be dragged, and what the side of another is for, only where it can', () => {
+    // The form was drawn with dashed frames and not a word, and that two questions can stand side by side was found by accident.
+    const { unmount } = surfaceWith(open())
+    expect(screen.getByText('Drag a question to move it. Drop it at another’s side to put the two next to each other.')).toBeTruthy()
+    unmount()
+    surfaceWith(open(), false)
+    expect(screen.queryByText('Drag a question to move it. Drop it at another’s side to put the two next to each other.')).toBeNull()
+  })
+
+  test('marks the question that is held, until it is let go of or dropped', () => {
+    // A theme fades it, as a row of either tree: on the form nothing showed which one was held.
+    const session = open()
+    surfaceWith(session)
+    const held = () => [...document.querySelectorAll('[data-dragging]')].map((element) => element.getAttribute('data-formancy-field-path'))
+    const email = document.querySelector<HTMLElement>('[data-formancy-field-path="email"]')!
+    fireEvent(email, dragEvent('dragstart', NOWHERE, transfer()))
+    expect(held()).toEqual(['email'])
+    fireEvent(email, dragEvent('dragend', NOWHERE, transfer()))
+    expect(held()).toEqual([])
+    fireEvent(email, dragEvent('dragstart', NOWHERE, transfer()))
+    fireEvent(email, dragEvent('drop', NOWHERE, transfer()))
+    expect(held()).toEqual([])
+  })
+})
+
 describe('dropping', () => {
   test('a field outside a row joins it, and the session is what changed', () => {
     const session = open()
@@ -372,6 +398,32 @@ describe('the indicator', () => {
     // every field, with equal weight, and the later one won. The value now names
     // the axis, so no two rules compete for it.
     expect(fieldNamed('First name').dataset['drop']).toBe('inline-before')
+  })
+})
+
+describe('a form that another renderer drew', () => {
+  test('a question in a row is known to be in one through the elements of its component', () => {
+    // The playground draws the form with Angular on this surface, and Angular leaves an element round each component. The parent was asked,
+    // which was one of those: a drop beside a question in a row built a row inside its half.
+    render(
+      <FormancyArrangeSurface session={open()} layout="web" enabled>
+        <div data-formancy-part="layout-row" data-formancy-layout-path="0">
+          <span>
+            <div data-formancy-part="field" data-formancy-field-path="first">
+              First name
+            </div>
+          </span>
+        </div>
+        <div data-formancy-part="field" data-formancy-field-path="email">
+          Email
+        </div>
+      </FormancyArrangeSurface>,
+    )
+    const over = screen.getByText('First name')
+    const dataTransfer = transfer()
+    fireEvent(screen.getByText('Email'), dragEvent('dragstart', NOWHERE, dataTransfer))
+    fireEvent(over, dragEvent('dragover', boxOf(over, 'start'), dataTransfer))
+    expect(over.dataset['drop']).toMatch(/^inline-/)
   })
 })
 

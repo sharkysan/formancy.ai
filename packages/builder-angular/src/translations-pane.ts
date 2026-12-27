@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, EnvironmentInjector, Injector, computed, inject, input, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, EnvironmentInjector, Injector, computed, inject, input, signal, untracked } from '@angular/core'
 import { NgComponentOutlet } from '@angular/common'
-import { referencedMessages } from '@formancy/builder-core'
+import { languageToTranslate, referencedMessages } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
 import { BuilderTextPipe } from './text.pipe.js'
 import { FormancyForm } from '@formancy/angular'
@@ -254,9 +254,14 @@ export class FormancyTranslationsPane {
   /**
    * Where a held run's work is when the pane is drawn — its language — read once per run, so
    * the pane opens there rather than on the default, where a translation waiting for French
-   * would only be named (0164). Not a subscription: once open, the language is the person's.
+   * would only be named (0164). Without one, where there is something to translate: on the form's own language the pane
+   * named for translating had nothing in it to do. Not a subscription: once open, the language is the person's.
    */
-  private readonly opened = computed(() => this.run()?.state().locale ?? null)
+  private readonly opened = computed(() => {
+    const held = this.run()?.state().locale
+    const session = this.session()
+    return held ?? untracked(() => languageToTranslate(session.document()))
+  })
   protected readonly chosen = computed(() => {
     const showing = this.showing() ?? this.opened()
     return showing !== null && this.locales().includes(showing) ? showing : this.defaultLocale()

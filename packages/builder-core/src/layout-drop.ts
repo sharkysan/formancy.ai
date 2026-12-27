@@ -1,4 +1,4 @@
-import { layoutChildrenAt, layoutEncloses } from './index.js'
+import { layoutChildrenAt, layoutEncloses, layoutNodeAt } from './index.js'
 import type { LayoutLocation } from './index.js'
 import type { FormSchema } from '@formancy/spec'
 
@@ -17,7 +17,8 @@ import type { FormSchema } from '@formancy/spec'
  * stayed valid — so nothing complained.
  *
  * Returns undefined when the drop should not be offered at all: onto itself,
- * into its own subtree, or somewhere that would not move it. Refusing here
+ * into its own subtree, somewhere that would not move it, or, for one that spans
+ * a table's columns, out of every table. Refusing here
  * rather than letting the session refuse afterwards is what stops a row
  * snapping back with no explanation.
  */
@@ -35,6 +36,9 @@ export function layoutDropLocation(
   const parent = over.slice(0, -1)
   const siblings = layoutChildrenAt(schema, layout, parent)
   if (siblings === undefined) return undefined
+
+  // A span is of columns, and only a table has them: the validator refuses it anywhere else.
+  if (layoutNodeAt(schema, layout, dragged)?.span !== undefined && layoutNodeAt(schema, layout, parent)?.kind !== 'table') return undefined
 
   const overIndex = over[over.length - 1]!
   if (overIndex >= siblings.length) return undefined

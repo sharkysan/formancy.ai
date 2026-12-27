@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
-import { describeTarget, flatten, nameOf } from './tree.js'
+import { describeTarget, flatten, nameOf, rowAfterEdit } from './tree.js'
 
 const schema: FormSchema = {
   specVersion: '1',
@@ -167,5 +167,32 @@ describe('a form written in message references', () => {
     // document, and the default locale is the only one every reference is
     // required to resolve in.
     expect(nameOf(translated, translated.model.fields[0]!)).toBe('Customer')
+  })
+})
+
+describe('which row somebody is on after an edit', () => {
+  const list = (text: string): string[] => text.split(' ')
+  test.each([
+    ['its path, wherever that is now', 'a b c', 'c a b', 'c', 'c'],
+    ['the new path of what was moved out of a group', 'g g.a g.b', 'a g g.b', 'g.a', 'a'],
+    [
+      'a question in a group that was renamed, and not the group: Delete took all of it out',
+      'x invoice invoice.street invoice.city',
+      'x billing billing.street billing.city',
+      'invoice.street',
+      'billing.street',
+    ],
+    ['the group itself, where that was the one', 'x invoice invoice.street', 'x billing billing.street', 'invoice', 'billing'],
+  ])('%s', (_, before, after, marked, expected) => {
+    expect(list(after)[rowAfterEdit(list(before), list(after), marked)]).toBe(expected)
+  })
+
+  test.each([
+    ['it was deleted', 'a b c', 'a c', 'b'],
+    ['its group was taken apart, and several are new', 'g g.a g.b', 'a b', 'g'],
+    ['another one is new and it is gone', 'a b c d', 'a b e', 'c'],
+    ['nobody was on one', 'a b', 'b a', null],
+  ])('and none that is known where %s', (_, before, after, marked) => {
+    expect(rowAfterEdit(list(before), list(after), marked)).toBe(-1)
   })
 })

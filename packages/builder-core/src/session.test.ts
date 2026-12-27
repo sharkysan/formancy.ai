@@ -1179,16 +1179,17 @@ describe('unwrapField and the group that was placed as one thing', () => {
       ],
     }) as unknown as FormSchema
 
-  test('takes the placement of the group itself, and leaves the rest of the arrangement alone', () => {
+  test('puts what was inside where the group stood, and leaves the rest of the arrangement alone', () => {
     const session = createBuilderSession(placedAsOne())
 
     expect(session.unwrapField(['address']).ok).toBe(true)
 
     // `address` is gone from the arrangement because the group is gone from the
-    // model. `note` is untouched: unwrapping one container is not a reason to
-    // rearrange what stood beside it.
+    // model, and `city`, which it drew, stands there: it was collected and never
+    // asked after this (0319). `note` is untouched: unwrapping one container is not a
+    // reason to rearrange what stood beside it.
     const nodes = session.document().layouts?.[0]?.nodes ?? []
-    expect(nodes.map((node) => (node as { path?: string }).path)).toEqual(['note'])
+    expect(nodes.map((node) => (node as { path?: string }).path)).toEqual(['city', 'note'])
   })
 
   test('and the answer that came out is not left placed under a path no field has', () => {

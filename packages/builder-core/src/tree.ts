@@ -38,6 +38,36 @@ export interface TreeNode {
 
 const CONTAINERS = new Set(['group', 'page', 'repeater'])
 
+/** The path of the first field `after` has and `before` had not: the one an edit added, whatever key it was given (0319). */
+export function addedField(before: FormSchema, after: FormSchema): readonly string[] | undefined {
+  const had = new Set(flatten(before).map(({ keyPath }) => keyPath.join('.')))
+  return flatten(after).find(({ keyPath }) => !had.has(keyPath.join('.')))?.keyPath
+}
+
+/**
+ * Where the row somebody was on is after an edit, or -1 where it is gone. Each list is the key paths joined by dots.
+ *
+ * By its path; and where one thing has another path than before, moved out of a group by an undo or renamed, by that, for what is inside it as well. Its old
+ * number was somebody else's by then, and Delete took that one out.
+ */
+export function rowAfterEdit(before: readonly string[], after: readonly string[], marked: string | null): number {
+  if (marked === null) return -1
+  const at = after.indexOf(marked)
+  if (at !== -1) return at
+  // Several that are gone, or several that are new, are no one thing under another path, and it is not known which is which.
+  const was = onlyRoot(before, after)
+  const is = onlyRoot(after, before)
+  if (was === undefined || is === undefined || !(marked === was || marked.startsWith(`${was}.`))) return -1
+  return after.indexOf(is + marked.slice(was.length))
+}
+
+/** The one path `paths` has and `others` has not, with everything else that is so inside it. */
+function onlyRoot(paths: readonly string[], others: readonly string[]): string | undefined {
+  const had = new Set(others)
+  const [first, ...rest] = paths.filter((path) => !had.has(path))
+  return first !== undefined && rest.every((path) => path.startsWith(`${first}.`)) ? first : undefined
+}
+
 /**
  * Every field in the document, in the order a person reading the form meets
  * them — a container immediately followed by its contents, which is what makes

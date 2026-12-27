@@ -13,6 +13,7 @@ import {
   viewChildren,
 } from '@angular/core'
 import {
+  layoutRowKeys,
   addLayoutAndSay,
   describeLayoutTarget,
   dropLayoutAndSay,
@@ -51,6 +52,8 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((step, at) => b[at] === step)
 }
 
+let nextId = 0
+
 /**
  * The arrangement editor for Angular: rows, columns, sections, codes and fields,
  * by keyboard.
@@ -74,6 +77,14 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
   imports: [BuilderTextPipe, FormancyCommandDialog, FormancyCommandLegend, FormancyLayoutAdd],
   template: `
     <div data-formancy-part="layout-pane" (keydown)="onPaneKeyDown($event)">
+      <div data-formancy-part="tree-guide">
+        @if (name() !== undefined) {
+          <p [id]="hint" data-formancy-part="tree-hint">{{ 'layout.hint' | builderText: text() }}</p>
+        }
+        <!-- One polite region for this pane. role="status" already implies
+             aria-live="polite"; setting both announces everything twice. -->
+        <p role="status" data-formancy-part="layout-status">{{ announcement() }}</p>
+      </div>
       @if (name() === undefined) {
         <p data-formancy-part="layout-empty">{{ 'layout.none' | builderText: text() }}</p>
         <button type="button" (click)="addLayout()">
@@ -84,6 +95,7 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
           #tree
           role="tree"
           [attr.aria-label]="treeName()"
+          [attr.aria-describedby]="hint"
           data-formancy-part="layout-tree"
           [attr.tabindex]="count() === 0 ? 0 : -1"
           (keydown)="onKeyDown($event)"
@@ -188,10 +200,6 @@ function samePath(a: readonly number[], b: readonly number[]): boolean {
         </div>
       }
 
-      <!-- One polite region for this pane. role="status" already implies
-           aria-live="polite"; setting both announces everything twice. -->
-      <p role="status" data-formancy-part="layout-status">{{ announcement() }}</p>
-
       @if (name() !== undefined) {
         <formancy-command-legend [part]="'layout-keys'" [commands]="commands()" [hasRow]="count() > 0" (run)="run($event)" />
       }
@@ -240,13 +248,14 @@ export class FormancyLayoutPane {
   protected readonly wrapping = linkedSignal<FormSchema, LayoutTreeNode | null>({ source: () => this.view().document, computation: () => null })
   protected readonly dialogOpen = computed(() => this.adding() !== null || this.moving() !== null || this.wrapping() !== null)
   protected readonly announcement = signal('')
+  protected readonly hint = `formancy-layout-hint-${String((nextId += 1))}`
   protected readonly dragging = signal<readonly number[] | null>(null)
   protected readonly dropTarget = signal<{ index: number; edge: 'before' | 'after' } | null>(null)
 
   private readonly tree = viewChild<ElementRef<HTMLElement>>('tree')
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item')
   private listed = ''
-  private focusedPath: string | null = null
+  private focusedKey: string | null = null
 
   protected readonly treeName = computed(() =>
     this.text()('layout.treeName', {
@@ -293,19 +302,25 @@ export class FormancyLayoutPane {
     effect(() => {
       const rows = this.rows()
       untracked(() => {
-        const listing = rows.map((row) => row.path.join('.')).join('|')
+        // By what each is and not by where: after a move, the place is another item's.
+        const keys = layoutRowKeys(rows)
+        const listing = keys.join('|')
         if (listing === this.listed) return
         this.listed = listing
-        const wanted = this.focusedPath
-        const at = wanted === null ? -1 : rows.findIndex((row) => row.path.join('.') === wanted)
+        const at = this.focusedKey === null ? -1 : keys.indexOf(this.focusedKey)
         if (at !== -1 && at !== this.focusedIndex()) this.focusedIndex.set(at)
       })
+    })
+
+    // After the one above, which reads what this wrote before the edit.
+    effect(() => {
+      const key = layoutRowKeys(this.rows())[this.index()] ?? null
+      untracked(() => (this.focusedKey = key))
     })
 
     effect(() => {
       const path = this.selectedPath()
       untracked(() => {
-        this.focusedPath = path
         this.selected.emit(path === null ? null : path.split('.').map(Number))
       })
     })
@@ -361,7 +376,11 @@ export class FormancyLayoutPane {
     if (location === undefined) return
 
     // Naming what moved, which "Moved." did not.
+    // And the one that moved is the one that is meant next, by a key as well.
+    const rows = this.rows()
+    this.focusedKey = layoutRowKeys(rows)[rows.findIndex(({ path }) => samePath(path, from))] ?? null
     this.announcement.set(dropLayoutAndSay(this.session(), { layout: name, path: from }, location))
+    this.settle()
   }
 
   protected nameOf(path: string): string {
@@ -417,6 +436,8 @@ export class FormancyLayoutPane {
       case 'remove':
         // Said plainly by builder-core: the field is still collected, it only has
         // no place in this arrangement. Anything else reads as a deletion.
+        // By its number from here on: a second one that is the same in everything would be taken for it.
+        this.focusedKey = null
         this.announcement.set(removeLayoutAndSay(this.session(), { layout: name, path: focused.path }))
         return
     }

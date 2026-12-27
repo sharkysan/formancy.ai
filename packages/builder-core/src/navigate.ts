@@ -172,3 +172,25 @@ export function locateLayout(document: FormSchema, address: LayoutAddress): Loca
 export function layoutPointer(address: LayoutAddress): string {
   return `/layouts/${address.layout}/nodes/${address.path.join('/')}`
 }
+
+/**
+ * `page1`, `page2`, ... counted from the pages there are rather than from 1.
+ *
+ * A key is an identity a rule may name and an author never types; the label is
+ * what the stepper shows. Deriving one from the other would make renaming a step
+ * a key change, and a key change is a data migration.
+ */
+export function nextPageKey(document: FormSchema): string {
+  const taken = new Set<string>()
+  const walk = (fields: readonly FieldDef[]): void => {
+    for (const field of fields) {
+      taken.add(field.key)
+      walk(field.fields ?? [])
+    }
+  }
+  walk(document.model.fields)
+
+  let counter = document.model.fields.filter((field) => field.type === 'page').length + 1
+  while (taken.has(`page${String(counter)}`)) counter += 1
+  return `page${String(counter)}`
+}

@@ -253,22 +253,39 @@
   padding: 0.5rem;
 }
 
+/* What stands over a tree: that a row can be dragged, and what the last command did. It stays while the tree is scrolled under it, since what
+   it says is about the row under the hand, and a long form had it a screen away. */
+[data-formancy-part='tree-guide'] {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--wb-muted);
+  background: var(--wb-surface);
+}
+
+[data-formancy-part='tree-guide'] p {
+  margin: 0;
+}
+
+[data-formancy-part='tree-hint'] {
+  flex: 1 1 12rem;
+}
+
 /* The live region. Present for assistive technology, and shown as a status
    line rather than hidden, because a sighted keyboard user needs the same
    confirmation that a command landed. */
 [data-formancy-part='builder-status'],
 [data-formancy-part='layout-status'] {
-  margin: 0.5rem 0 0;
-  padding: 0.375rem 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--wb-muted);
-  min-height: 1.5rem;
-  border-block-start: 1px solid var(--wb-rule);
-}
-
-[data-formancy-part='builder-status']:empty,
-[data-formancy-part='layout-status']:empty {
-  border-block-start: none;
+  flex: 1 0 100%;
+  /* Held for it while it says nothing, or the list goes down a line under the hand that has just dropped something. */
+  min-block-size: 1lh;
+  color: var(--wb-ink);
 }
 
 /* Key help: a compact legend, not a definition list sprawling down the pane. */
@@ -362,6 +379,29 @@
 
   [data-formancy-part='builder-node'],
   [data-formancy-part='layout-node'] {
+    min-block-size: 2.75rem;
+  }
+}
+
+button[data-formancy-part='tree-arrange'] {
+  flex: none;
+  min-block-size: 1.75rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--wb-field-edge);
+  border-radius: 4px;
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button[data-formancy-part='tree-arrange']:hover:not(:disabled) {
+  border-color: var(--wb-signal);
+}
+
+@media (pointer: coarse) {
+  button[data-formancy-part='tree-arrange'] {
     min-block-size: 2.75rem;
   }
 }
@@ -1060,6 +1100,20 @@ kbd {
   cursor: grab;
 }
 
+/* Six dots at the start of a row, which is what a thing that can be dragged looks like. Drawn and not a letter, so that nothing reads it out. */
+:is([data-formancy-part='builder-node'], [data-formancy-part='layout-node'])[draggable='true']::after {
+  content: '';
+  order: -1;
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.875rem;
+  background: radial-gradient(circle at center, var(--wb-muted) 1.25px, transparent 1.75px) 0 0 / 0.25rem 0.291rem;
+}
+
+:is([data-formancy-part='builder-node'], [data-formancy-part='layout-node']):hover:not([aria-selected='true']) {
+  background: var(--wb-panel);
+}
+
 [data-formancy-part='builder-node'][data-dragging='true'] {
   opacity: 0.4;
   cursor: grabbing;
@@ -1206,8 +1260,8 @@ kbd {
  */
 
 [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'] {
-  cursor: grab;
-  outline: 1px dashed color-mix(in srgb, var(--wb-signal) 45%, transparent);
+  /* Of the form's own ink, so that it is seen on a dark form as on a light one. */
+  outline: 1px dashed color-mix(in srgb, currentColor 50%, transparent);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -1217,17 +1271,43 @@ kbd {
   outline-color: var(--wb-signal);
 }
 
-/* The line shows where it will land. Drawn only for a drop the session will
-   accept, because an indicator over an illegal target promises a move that
-   will not happen. Side-by-side siblings get their own values below. */
-[data-formancy-part='arrange-surface'] [data-drop='before'] {
-  box-shadow: inset 0 3px 0 var(--wb-signal);
+/* The whole of a question is what one takes hold of. Its label had an arrow for a pointer and its box a text cursor, and from inside a box no drag
+   starts: that left the edge of it, a sixteenth. The boxes are for the keyboard while the form is arranged. Not a tab: the questions behind it
+   are reached through it. */
+@media (hover: hover) and (pointer: fine) {
+  [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'],
+  [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'] * {
+    cursor: grab;
+  }
+
+  [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true']
+    :is(input, select, textarea, button:not([role='tab']), a, [contenteditable]) {
+    pointer-events: none;
+  }
 }
 
-[data-formancy-part='arrange-surface'] [data-drop='after'] {
-  box-shadow: inset 0 -3px 0 var(--wb-signal);
+[data-formancy-part='arrange-hint'] {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--wb-muted);
 }
 
+/* A finger scrolls what it moves over, and drags nothing here: what says that it can is not for it. The commands under the tree are. */
+@media (pointer: coarse) {
+  [data-formancy-part='tree-hint'],
+  [data-formancy-part='arrange-hint'],
+  :is([data-formancy-part='builder-node'], [data-formancy-part='layout-node'])[draggable='true']::after {
+    display: none;
+  }
+
+  [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'] {
+    outline: none;
+  }
+}
+
+[data-formancy-part='arrange-surface'] [data-dragging='true'] {
+  opacity: 0.4;
+}
 
 /* Present for assistive technology, and out of the way visually: the drop
    itself is the visible feedback for anyone who can see it. */
@@ -1242,71 +1322,68 @@ kbd {
   white-space: nowrap;
 }
 
-/* ── Dragging on the form itself ───────────────────────────────────────────
+/* ── Where it will land, on the form itself ────────────────────────────────
  *
- * The arrange surface sets `data-drop` on the RENDERED FORM's own elements,
- * which no stylesheet dressed — so a drag on the preview gave no indication
- * of where the thing would land, which makes it a guess rather than a gesture.
+ * The arrange surface sets `data-drop` on the RENDERED FORM's own elements, for a drop the session will accept and for no other: a mark over an
+ * illegal target promises a move that will not happen. The mark is of the TOOL and lives here, not in a form's theme, which should not have to
+ * know that somebody is editing it; a form in production carries the attributes with nothing reading them.
  *
- * It lives here rather than in a form theme on purpose. The indicator is an
- * affordance of the TOOL; a form's own theme should not have to know that
- * somebody is editing it, and a form in production carries these attributes
- * with nothing reading them.
+ * A bar in the gap beside the element and over everything in it. It was a shadow inside the element, and the box of a question is painted on
+ * that: after most questions nothing of it was to be seen.
+ *
+ * Across an edge it is a move, down a side the two will stand side by side, so that the gestures are told apart before the drop. The value says
+ * which, and the sides are where a line starts and ends, whichever way the page reads.
  */
-[data-formancy-layout-path][data-drop='before'],
-[data-formancy-field-path][data-drop='before'] {
-  box-shadow: inset 0 3px 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] [data-drop] {
+  position: relative;
 }
 
-[data-formancy-layout-path][data-drop='after'],
-[data-formancy-field-path][data-drop='after'] {
-  box-shadow: inset 0 -3px 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] [data-drop]::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: auto;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--wb-signal);
+  /* The tool's blue is dark, and so may the form be. */
+  box-shadow: 0 0 0 1px var(--wb-surface);
+  pointer-events: none;
 }
 
-/* Among siblings that sit side by side -- in a row, or in a table's columns --
- * a move lands beside the field, so the line goes down that side. The surface
- * says so in the value rather than leaving it to a selector: a left-edge rule for
- * row children used to lose to the top-edge rule above on source order alone. */
-[data-formancy-part='arrange-surface'] [data-drop='inline-before'] {
-  box-shadow: inset 3px 0 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] :is([data-drop='before'], [data-drop='after'])::after {
+  inset-inline: 0;
+  block-size: 4px;
 }
 
-[data-formancy-part='arrange-surface'] [data-drop='inline-after'] {
-  box-shadow: inset -3px 0 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] [data-drop='before']::after {
+  inset-block-start: -7px;
 }
 
-/* Before is the right-hand side of a field in a right-to-left row, and the surface
- * now says so (it measured from the left whatever the page read). */
-/* CSS has no logical box-shadow, so every bar drawn down a side is drawn again on
- * the other side for a right-to-left page: the mark belongs where a line starts. */
-[data-formancy-part='arrange-surface'] [data-drop='inline-before']:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] [data-drop='after']::after {
+  inset-block-end: -7px;
 }
 
-[data-formancy-part='arrange-surface'] [data-drop='inline-after']:dir(rtl) {
-  box-shadow: inset 3px 0 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] :is([data-drop^='inline-'], [data-drop^='wrap-'])::after {
+  inset-block: 0;
+  inline-size: 4px;
 }
 
-/* A row, not a move. Down the SIDE rather than across the edge, because the
- * two gestures have to be told apart before the drop and not after it. */
-[data-formancy-layout-path][data-drop='wrap-start'],
-[data-formancy-field-path][data-drop='wrap-start'] {
-  box-shadow: inset 3px 0 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] :is([data-drop='inline-before'], [data-drop='wrap-start'])::after {
+  inset-inline-start: -7px;
 }
 
-[data-formancy-layout-path][data-drop='wrap-end'],
-[data-formancy-field-path][data-drop='wrap-end'] {
-  box-shadow: inset -3px 0 0 var(--wb-signal);
+[data-formancy-part='arrange-surface'] :is([data-drop='inline-after'], [data-drop='wrap-end'])::after {
+  inset-inline-end: -7px;
 }
 
-[data-formancy-layout-path][data-drop='wrap-start']:dir(rtl),
-[data-formancy-field-path][data-drop='wrap-start']:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--wb-signal);
-}
-
-[data-formancy-layout-path][data-drop='wrap-end']:dir(rtl),
-[data-formancy-field-path][data-drop='wrap-end']:dir(rtl) {
-  box-shadow: inset 3px 0 0 var(--wb-signal);
+@media (forced-colors: active) {
+  [data-formancy-part='arrange-surface'] [data-drop]::after {
+    background: Highlight;
+  }
 }
 
 /* One comparison inside a rule draft.
@@ -2312,15 +2389,15 @@ kbd {
   font-size: 0.8125rem;
 }
 
-@media (min-width: 70rem) {
-  [data-formancy-part='translations'] {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    align-items: start;
-  }
+/* The form beside the table where the PANE has room for both, and under it where not: asked of the window, a pane of 26rem in a wide one had
+   the form at a third of that, with its boxes past the edge. Two columns at the most. */
+[data-formancy-part='translations'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(26rem, 40%)), 1fr));
+  align-items: start;
+}
 
-  [data-formancy-part='translations-toolbar'],
-  [data-formancy-part='translations-orphaned'],
-  [data-formancy-part='translations-hint'] {
-    grid-column: 1 / -1;
-  }
+[data-formancy-part='translations-toolbar'],
+[data-formancy-part='translations-orphaned'],
+[data-formancy-part='translations-hint'] {
+  grid-column: 1 / -1;
 }

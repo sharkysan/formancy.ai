@@ -582,6 +582,13 @@ body {
   color: var(--soft);
 }
 
+/* A finger scrolls what it moves over: nothing is dragged with one, and what offers it is not for it. */
+@media (pointer: coarse) {
+  .arrange-switch {
+    display: none;
+  }
+}
+
 /* Which panes follow the viewer: a line of its own under the switches, at any width. */
 .viewer-hint {
   flex-basis: 100%;

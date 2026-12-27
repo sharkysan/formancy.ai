@@ -530,7 +530,9 @@ describe('asking a model for what is missing', () => {
   test('and nothing in the default language, which has nothing to translate into', async () => {
     // Prevents an Ask over the language every source is written in: a request to translate
     // the English into English.
-    await mountWith(() => Promise.resolve(answer(FRENCH)))
+    const { user } = await mountWith(() => Promise.resolve(answer(FRENCH)))
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Language' }).value, 'it opens where something is missing').toBe('fr')
+    await choose(user, 'en')
 
     expect(screen.queryByRole('button', { name: /Ask a model/ })).toBeNull()
   })

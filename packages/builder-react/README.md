@@ -32,6 +32,14 @@ allowing one and refusing it afterwards makes the field snap back with no
 explanation. Every drop is announced through the same live region a keyboard
 move uses, so a drag is not a silent command for somebody using both.
 
+A question that is added stands in every arrangement of the form as well, beside its neighbour. Moving one in this tree
+takes the rules that name it along. On a form whose arrangement places its questions one by one, a move among those of its
+page and its group changes nothing, and the tree says so; a group that is placed whole draws its questions in the order of
+this tree. In another group a question stands where that is drawn, and to another page it goes with the page. Hand the
+tree `onArrange`, a function that shows the arrangement, and for a form that has one it draws a button that leads there. Not
+in `0.18.0`
+([0319](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+
 | Key | What it does |
 |---|---|
 | `↑` `↓` | Move between fields, in the order a person reading the form meets them |

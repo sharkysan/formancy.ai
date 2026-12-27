@@ -1769,21 +1769,30 @@ difference from intent. Publishing reports this as a lossy change.
 
 ### B1a. Logic is orphaned when a field is renamed, and nothing reports it
 
-*How it arises:* a form author renames a field, or unwraps a group so the fields
-inside it move up a level. A rule's `target`, its `cel` condition and the
+*How it arises:* a form author renames a field, unwraps a group so the fields
+inside it move up a level, or moves a field into a group or out of one. A rule's `target`, its `cel` condition and the
 metadata the visual editor reopens from each name a data path, and a path left
 behind names a field that no longer exists.
 
 This is **B1 seen from the other side**, and the quieter of the two. An orphaned
 *answer* is detectable — the data is there under a key nothing reads. An orphaned
-*condition* is not: the engine types an unknown leaf as `dyn`, so the rule still
-compiles and still publishes, and `postcode == "8000"` becomes `null == "8000"`,
-which is `false` for the life of the version. A conditionally visible field is
-then simply never shown, and nothing at authoring time, publish time or run time
-says so.
+*condition* in a group or a row is not: the member it reads is not there, so the
+rule cannot be evaluated, and it fails open
+([0022](../decisions/0022-fail-open-fail-closed.md), A5). Measured on 2026-12-27 with
+a rule reading a member its group or its row does not have: a field it was to show
+only sometimes was **always shown**, and one it was to require was **never required**,
+for the life of the version. (A condition that only asks whether the member is there, with
+`has()`, is evaluated, to no: what it was to show is hidden then.) Until then this section said that such a field is never
+shown, which was untrue. A condition that reads an unknown name at the top of the
+form is refused at the publish, by the table below.
 
 *Constraint:* a path rewrite moves all three
-([0093](../decisions/0093-a-rule-follows-the-path-it-reads.md)). The condition is
+([0093](../decisions/0093-a-rule-follows-the-path-it-reads.md)). **In every release up to `0.18.0` a move did not**: a
+rule that only read the moved field was left behind, and the builder said nothing. By the table below it was refused at the publish
+where the field had stood at the top of the form, and published with a warning where it had stood in a group. A rule about the field
+had the move refused. It is rewritten by the same function now, and a move into a list or out of one, where no rule can follow, is refused and names the rule
+([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md), `move.test.ts`).
+A form that was edited so before has the warning below at its next publish. The condition is
 rewritten by splicing the spans the CEL parser reports, never by matching source,
 so a field whose name is a prefix of another's is untouched and a field name
 inside a string literal is left as the data it is. A rewrite that cannot be made
@@ -1815,8 +1824,8 @@ when a caller declares the variable by member
 group or a row that way, and that is the refusal the next paragraph says is not available.
 
 *Residual, and a manufacturer should read it as the main one here:* **a warning is
-not a refusal.** A document with such a rule is published, and the rule evaluates
-to nothing for the life of that immutable version. Refusing is not available: it
+not a refusal.** A document with such a rule is published, and for the life of
+that immutable version the rule does nothing, or, where it asks with `has()`, acts on an answer that is never there. Refusing is not available: it
 would make documents that are valid today invalid tomorrow, and what a reader
 accepts is the frozen version contract. A manufacturer whose process requires that
 such a document never reach production must **treat the publish warnings as a
@@ -5609,6 +5618,46 @@ every request that opens, submits to or publishes a form — measured at 14–24
 PostgreSQL 17.11. The message's address is to `main` in the repository, by an anchor
 `MIGRATIONS.md` sets: a test holds the anchor to the section in the file, and GitHub's rendering of
 it was seen through GitHub's own Markdown API, not by opening the page.
+
+### D24. A question somebody added to a form is not on it
+
+*How it arises:* a form with an arrangement draws what the arrangement places and nothing else. A
+question that was added in the builder's list, a copy or a block, went into the model alone. One that was moved out of a
+group the arrangement draws whole, and those of such a group when it was taken apart, had been drawn by the group and by nothing
+else. In every release up to `0.18.0` the builder said "Added", "Moved" or "kept", showed the question in its list, and named it as
+left out only in the arrangement's pane. The form was published without it.
+
+*Severity:* the answer is never asked for, and nobody who fills the form in can tell. Where the
+question has to be answered, no response is accepted at all, which is loud. Where it has not, the
+responses lack it silently, and what was not asked cannot be recovered.
+
+*Constraint:* what is added to the model is placed in every arrangement the form has, and what is moved or unwrapped in
+every one that drew it, in the same edit ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)),
+held by `placement.test.ts` and `move.test.ts` in `packages/builder-core/src`, which failed on the builder as it was. The
+arrangement's pane goes on naming what the arrangement leaves out.
+
+*Residual:* a list draws its own questions, so one that is added to a list the arrangement leaves out, or
+moved into it, is not on the form, as the list is not. The arrangement's pane names the list. And a document that is written by hand, by a model or by a host through
+`session.replaceDocument` may still leave a question out, and so may an author who takes it out of the arrangement. A layout is
+allowed to, a print layout for one, so neither the validator nor the publish says anything about it.
+
+### D25. A command in the builder is done to another question than the one that was moved
+
+*How it arises:* the builder marks the item a key is about. In the arrangement an item was known by
+its place, and in the list a question by its path. After a move, the place or the path was another
+item's, or nobody's, and the mark stood on a neighbour. In every release up to `0.18.0`, pressing Delete after a
+move then took that neighbour out: out of the arrangement there, and out of the form in the list
+where the question had gone into another group or page.
+
+*Severity:* the wrong question leaves the form. The builder says by name what it removed, the row is gone from the list, and
+one undo brings it back. Who does not look publishes a form that lacks it, with the consequences of D24.
+
+*Constraint:* what was moved is what is marked and has the focus, by the pointer and by the keyboard
+alike, and after an undo of the move ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+Both builders' tests drag an item, press Delete and compare what is left; they failed on the builder as it was.
+
+*Residual:* two items of an arrangement that are the same in everything, two dividers for one, are not
+told apart. Removing either leaves the same form.
 
 ## E — Provenance is lost
 

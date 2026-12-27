@@ -9,7 +9,15 @@ import { BUILDER_MESSAGES_DE } from './messages-de.js'
 import { BUILDER_MESSAGES_FR } from './messages-fr.js'
 import { applyProposal } from './proposal.js'
 import { createBuilderSession } from './session.js'
-import { missingMessages, proposeTranslation, translateCatalogue, translationHeading, translationStatus, translationToReview } from './translate.js'
+import {
+  languageToTranslate,
+  missingMessages,
+  proposeTranslation,
+  translateCatalogue,
+  translationHeading,
+  translationStatus,
+  translationToReview,
+} from './translate.js'
 import type { TranslationAnswer } from './translate.js'
 import { TRANSLATION_COMPLAINTS, translationComplaint, translationPrompt } from './translate-prompt.js'
 
@@ -752,5 +760,24 @@ describe('what a pane says', () => {
 
     expect(translationStatus({ busy: false, result: stopped, proposal, refusal: undefined }, text)).toBe(text('prompt.status.stopped'))
     expect(translationStatus({ busy: true, result: undefined, proposal, refusal: undefined }, text)).toBe(text('translate.status.asking'))
+  })
+})
+
+describe('the language a translator is shown first', () => {
+  const form = (messages: Record<string, Record<string, string>>): FormSchema => ({
+    specVersion: '4',
+    id: 'a',
+    title: 'A',
+    model: { fields: [{ key: 'x', type: 'text', label: { $t: 'x' } }] },
+    i18n: { defaultLocale: 'en', messages },
+  })
+
+  test.each([
+    ['one with something missing, before one that is whole', { en: { x: 'X' }, de: { x: 'X' }, fr: {} }, 'fr'],
+    ['another than the form’s own, where nothing is missing', { en: { x: 'X' }, de: { x: 'X' } }, 'de'],
+    // Nothing to translate into yet: what the pane then has to offer is the language to add.
+    ['the form’s own, where it is the only one', { en: { x: 'X' } }, 'en'],
+  ])('is %s', (_, messages, expected) => {
+    expect(languageToTranslate(form(messages))).toBe(expected)
   })
 })

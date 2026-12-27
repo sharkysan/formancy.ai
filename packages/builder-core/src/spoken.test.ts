@@ -150,6 +150,53 @@ describe('moving', () => {
     expect(moveAndSay(session, ['intro', 'email'], target)).toBe(english('said.moved', { name: 'email', where: target.label }))
   })
 
+  test('in the list says that the form does not follow, where an arrangement says how it stands', () => {
+    // The row moved, the form beside it did not, and "Moved email." was all that was said: it looked broken.
+    const form = {
+      specVersion: '2',
+      id: 'a',
+      title: 'A',
+      model: { fields: ['name', 'email', 'note'].map((key) => ({ key, type: 'text', label: key })) },
+    } as FormSchema
+    const arranged = {
+      ...form,
+      layouts: [
+        {
+          name: 'web',
+          nodes: [
+            {
+              kind: 'row',
+              children: [
+                { kind: 'field', path: 'name' },
+                { kind: 'field', path: 'email' },
+              ],
+            },
+          ],
+        },
+      ],
+    } as FormSchema
+    const keeps = english('said.formKeepsOrder')
+    const top = { location: { parent: [], index: 0 }, label: 'the top' }
+
+    expect(dropAndSay(createBuilderSession(arranged), ['email'], { parent: [], index: 0 })).toBe(`${english('said.dropped', { name: 'email' })} ${keeps}`)
+    expect(moveAndSay(createBuilderSession(arranged), ['email'], top)).toBe(`${english('said.moved', { name: 'email', where: 'the top' })} ${keeps}`)
+    // To another page it moves with the list: that page asks it now, and "on the form it stays" was not so.
+    const paged = {
+      ...arranged,
+      model: {
+        fields: [
+          { key: 'one', type: 'page', label: 'One', fields: form.model.fields },
+          { key: 'two', type: 'page', label: 'Two', fields: [] },
+        ],
+      },
+    } as FormSchema
+    expect(dropAndSay(createBuilderSession(paged), ['one', 'email'], { parent: ['two'], index: 0 })).toBe(english('said.dropped', { name: 'email' }))
+    expect(dropAndSay(createBuilderSession(paged), ['one', 'email'], { parent: ['one'], index: 0 })).toContain(keeps)
+    // One the arrangement leaves out stands nowhere on the form, and without an arrangement the list is the order.
+    expect(dropAndSay(createBuilderSession(arranged), ['note'], { parent: [], index: 0 })).toBe(english('said.dropped', { name: 'note' }))
+    expect(dropAndSay(createBuilderSession(form), ['email'], { parent: [], index: 0 })).toBe(english('said.dropped', { name: 'email' }))
+  })
+
   test('by dragging names the field that MOVED, not the row it was dropped on', () => {
     // Both builders announced the drop handler's own argument — the row under
     // the pointer — so dragging email onto summary said "Moved summary."

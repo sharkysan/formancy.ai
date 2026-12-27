@@ -99,6 +99,82 @@ describe('what a drag over the rendered form would do', () => {
     expect(drop({ box: huge, pointer: { x: 10, y: 20 } })).toMatchObject({ kind: 'wrap' })
   })
 
+  test('the upper edge of a row is above the row, wherever in it the pointer is', () => {
+    // A row is full of its questions, so a pointer is never on the row itself: "above First name" put a third question beside the two,
+    // and there was no place on the form that meant above both.
+    const inRow = {
+      ...document_,
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'row',
+              children: [
+                { kind: 'field', path: 'first' },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    } as unknown as FormSchema
+    const at = (y: number, dragged: readonly number[] = [1], row = wide) =>
+      arrangeDrop({ document: inRow, layout: 'default', dragged, over: [0, 1], box: wide, row, pointer: { x: 150, y }, sideBySide: true, direction: 'ltr' })
+
+    expect(at(3)).toEqual({ kind: 'move', location: { layout: 'default', parent: [], index: 0 }, edge: 'before', axis: 'block', over: [0] })
+    // One of the row's own goes out of it the same way.
+    expect(at(3, [0, 0])).toMatchObject({ location: { parent: [], index: 0 }, over: [0] })
+    // Under the row the one below it already stands: nothing to do there, so its sides go on meaning what they do. So does the middle.
+    expect(at(20)).toMatchObject({ axis: 'inline', edge: 'after' })
+    expect(at(20)).not.toHaveProperty('over')
+    // A low row keeps a middle, and one of no height, which jsdom's are, has no edge at all.
+    expect(at(6, [1], { ...wide, bottom: 20, height: 20 })).toMatchObject({ axis: 'inline' })
+    expect(at(0, [1], { ...wide, bottom: 0, height: 0 })).toMatchObject({ axis: 'inline' })
+    // The row itself is not put above itself.
+    expect(at(3, [0])).toBeUndefined()
+  })
+
+  test('one that spans columns is not offered a place outside of its table, which the validator refuses', () => {
+    const table = {
+      ...document_,
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'table',
+              columns: 3,
+              children: [
+                { kind: 'field', path: 'first', span: 2 },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    } as unknown as FormSchema
+    const at = (dragged: readonly number[], over: readonly number[], y: number, sideBySide: boolean) =>
+      arrangeDrop({
+        document: table,
+        layout: 'default',
+        dragged,
+        over,
+        box: wide,
+        ...(sideBySide ? { row: wide } : {}),
+        pointer: { x: 150, y },
+        sideBySide,
+        direction: 'ltr',
+      })
+    // At the table's edge it is beside its neighbour as before, and under the table it is nowhere.
+    expect(at([0, 0], [0, 1], 3, true)).toMatchObject({ kind: 'move', axis: 'inline' })
+    expect(at([0, 0], [1], 30, false)).toBeUndefined()
+    // One without a span goes.
+    expect(at([0, 1], [1], 30, false)).toMatchObject({ location: { parent: [], index: 2 } })
+  })
+
   test('something already side by side has no side zones, and its halves run across', () => {
     /*
      * Inside a row or a table, left and right already mean before and after.

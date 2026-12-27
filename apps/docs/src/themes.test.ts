@@ -1082,12 +1082,14 @@ describe('which side a theme puts things on', () => {
     /*
      * The case above, in a property it was not written to see. `box-shadow: inset
      * 2px 0 0` draws a bar down the LEFT edge — the mark on a selected tree item, on
-     * the option a typeahead has active, the line where a drag will land — and CSS
+     * the option a typeahead has active, once the line where a drag will land — and CSS
      * has no logical box-shadow. Read right to left the bar stayed on the left, and
      * the drop indicator showed a field landing on the side opposite to where it did.
      *
-     * Per rule, not per stylesheet: the drop indicators name both sides between
-     * them, so asking whether each side is flipped *somewhere* passes with none of
+     * Those lines are boxes now, placed by logical insets, which turn by themselves (0319).
+     *
+     * Per rule, not per stylesheet: where rules name both sides between
+     * them, asking whether each side is flipped *somewhere* passes with none of
      * them flipped. Each rule that draws a bar needs a `:dir(rtl)` rule for the same
      * selector drawing it on the other side.
      *
@@ -1121,7 +1123,7 @@ describe('which side a theme puts things on', () => {
     })
 
     // Absence of a fault proves nothing if no bar was found to judge.
-    expect(bars).toBeGreaterThan(5)
+    expect(bars).toBeGreaterThan(0)
     expect(unpaired, 'a marker stays on one side while the text it marks reads from the other').toEqual([])
   })
 
