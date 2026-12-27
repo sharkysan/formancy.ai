@@ -5,7 +5,7 @@ import type { BuilderSession, BuilderText } from '@formancy/builder-core'
 import { ColumnsEditor } from './columns-editor.js'
 import { leftEmpty } from './left-empty.js'
 import { OptionsEditor } from './options-editor.js'
-import { addOtherOption, changeFieldType, editablePropertiesFor, offersOther, paletteEntries, retypeTargets } from '@formancy/builder-core'
+import { addOtherOption, changeFieldType, propertiesOffered, offersOther, paletteEntries, retypeTargets } from '@formancy/builder-core'
 import type { EditableProperty } from '@formancy/builder-core'
 import { inWords, languageEdited, nameOf, offerFieldWords } from '@formancy/builder-core'
 import { useBuilder } from './use-builder.js'
@@ -39,7 +39,7 @@ export function PropertyPanel({ session, keyPath }: PropertyPanelProps): ReactEl
   if (node === undefined || shown === undefined) return null
 
   const def = node.def
-  const properties = editablePropertiesFor(def.type, def.widget, session.text)
+  const properties = propertiesOffered(def, session.text)
   const language = languageEdited(view.document, def)
 
   return (

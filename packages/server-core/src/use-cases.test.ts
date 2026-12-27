@@ -1607,3 +1607,19 @@ describe('a date or time compared with text not written as its answers are', () 
     expect(outcome).toMatchObject({ ok: true, warnings: [] })
   })
 })
+
+describe('required on a group', () => {
+  test('publishes, and says that nothing is asked for by it', async () => {
+    // It was accepted and offered by both builders, and decided nothing: whoever set it learned that from the responses that came in without an answer (0323).
+    const outcome = await publishForm(deps, {
+      path: 'group-required',
+      schema: {
+        specVersion: '7',
+        id: 'group-required',
+        title: 'Contact',
+        model: { fields: [{ key: 'contact', type: 'group', label: 'Contact', required: true, fields: [{ key: 'phone', type: 'text', label: 'Phone' }] }] },
+      },
+    })
+    expect(outcome).toMatchObject({ ok: true, version: 1, warnings: [expect.stringContaining('"contact" is marked as required and is a group')] })
+  })
+})

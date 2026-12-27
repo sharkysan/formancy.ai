@@ -723,3 +723,29 @@ describe('a translated form edited in steps the document refuses, or beside anot
     expect(held.document()).toEqual(twice)
   })
 })
+
+describe('a group', () => {
+  const grouped = (required?: true): FormSchema => ({
+    ...schema,
+    model: {
+      fields: [{ key: 'contact', type: 'group', label: 'Contact', ...(required && { required }), fields: [{ key: 'phone', type: 'text', label: 'Phone' }] }],
+    },
+  })
+  const mount = (form: FormSchema): ReturnType<typeof createBuilderSession> => {
+    const session = createBuilderSession(form)
+    render(<PropertyPanel session={session} keyPath={['contact']} />)
+    return session
+  }
+
+  test('is not offered to be required, which would ask for nothing, and can be freed of it', async () => {
+    // The box stood there for a group as for a question, and ticking it changed nothing for whoever fills the form in (0323).
+    mount(grouped())
+    expect(screen.getByLabelText('Clear when hidden')).toBeTruthy()
+    expect(screen.queryByLabelText('Required')).toBeNull()
+    cleanup()
+
+    const session = mount(grouped(true))
+    await userEvent.click(screen.getByLabelText('Required'))
+    expect(fieldNamed('contact', session)['required']).not.toBe(true)
+  })
+})

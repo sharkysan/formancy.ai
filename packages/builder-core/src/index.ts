@@ -125,7 +125,7 @@ export { describeLayoutTarget, flattenLayout, layoutRowKeys, nameOfPath } from '
 export type { LayoutTreeNode } from './layout-tree.js'
 export { newFieldOfType, nextSpecVersion, paletteEntries, typesNeedingUpgrade } from './palette.js'
 export type { PaletteEntry } from './palette.js'
-export { editableLayoutPropertiesFor, editablePropertiesFor, layoutKinds } from './properties.js'
+export { editableLayoutPropertiesFor, editablePropertiesFor, layoutKinds, propertiesOffered } from './properties.js'
 export type { EditableProperty, PropertyKind } from './properties.js'
 export { addedField, describeTarget, flatten, nameOf, rowAfterEdit } from './tree.js'
 export type { TreeNode } from './tree.js'
@@ -179,6 +179,7 @@ export {
   ruleKindLabel,
   kindCarriesCondition,
   kindWrites,
+  kindBeingWritten,
   ruleKindsFor,
   referencedMessages,
   ruleTargetFor,

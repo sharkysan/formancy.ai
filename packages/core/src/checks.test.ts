@@ -542,6 +542,26 @@ describe('a check of a group', () => {
     }
   })
 
+  test('says it at no text and at no hidden answer, while there is a question', async () => {
+    // As a rule about a group does (0323): the list of errors led to an introduction, which nothing can be focused at.
+    const fields: FormSchema['model']['fields'] = [
+      { key: 'intro', type: 'static', label: 'Where do you live?' },
+      { key: 'zip', type: 'text', label: 'Zip' },
+    ]
+    const engine = createFormEngine({
+      schema: {
+        ...schema,
+        model: { fields: [{ key: 'address', type: 'group', label: 'Address', fields }] },
+        logic: { rules: [{ target: 'address', kind: 'check', check: 'exists', runsOn: 'both' }] },
+      },
+      checks: { exists: () => Promise.resolve('nowhere') },
+      initialValue: { address: { zip: '0000' } },
+    })
+    await engine.settle()
+    expect(engine.submit().errors).toEqual({ 'address.zip': ['nowhere'] })
+    expect(engine.firstInvalid()).toBe('address.zip')
+  })
+
   test('is asked about an answer that goes by the name of a row’s id, where it is none', async () => {
     // A table of choices may have a row of that name. Taken for the id the engine gives a row, its answer was nobody's, and stored unasked.
     for (const target of ['grid', 'about']) {

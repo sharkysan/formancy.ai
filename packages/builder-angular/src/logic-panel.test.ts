@@ -719,3 +719,37 @@ describe('a time or a date and time with a precision (0238)', () => {
     expect(box().type).toBe('datetime-local')
   })
 })
+
+describe('a rule that is being written when another field is chosen', () => {
+  test('is of a kind that field may have, which is the one the box shows', async () => {
+    // The kind picked before stayed, though a group is not offered it: the box showed the first there is, and a rule was written that asks for nothing (0323).
+    const session = createBuilderSession({
+      specVersion: '7',
+      id: 'order',
+      title: 'Order',
+      model: {
+        fields: [
+          { key: 'country', type: 'text', label: 'Country' },
+          { key: 'canton', type: 'text', label: 'Canton' },
+          { key: 'contact', type: 'group', label: 'Contact', fields: [{ key: 'phone', type: 'text', label: 'Phone' }] },
+        ],
+      },
+    })
+    const user = userEvent.setup()
+    const view = await render(FormancyLogicPanel, { componentInputs: { session, keyPath: ['canton'] }, providers: [provideZonelessChangeDetection()] })
+    await view.fixture.whenStable()
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }))
+    await view.fixture.whenStable()
+    const kind = (): HTMLSelectElement => screen.getByLabelText<HTMLSelectElement>('What the rule does')
+    await user.selectOptions(kind(), 'required')
+    view.fixture.componentRef.setInput('keyPath', ['contact'])
+    await view.fixture.whenStable()
+    const shown = kind().value
+    expect(shown).not.toBe('required')
+    await user.selectOptions(screen.getByLabelText('Field'), 'country')
+    await user.type(screen.getByLabelText('Value'), 'CH')
+    await view.fixture.whenStable()
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    expect((session.document().logic?.rules ?? []).map((rule) => [rule.target, rule.kind])).toEqual([['contact', shown]])
+  })
+})

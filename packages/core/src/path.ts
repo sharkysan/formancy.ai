@@ -108,3 +108,12 @@ export function withinAny(wires: ReadonlySet<string>, path: Path): boolean {
 export function topSegment(reference: string): string {
   return /^[^.[]*/.exec(reference)![0]
 }
+
+/**
+ * A wire and that of each group it stands in, the nearest first: `people[0].address.zip` stands in `people[0].address`. What is wrong with a
+ * group is shown at each of its fields, since a group has no place to say it: an answer given in several boxes is wrong in all of them.
+ */
+export function withGroups(wire: string): string[] {
+  const at = wire.lastIndexOf('.')
+  return at === -1 ? [wire] : [wire, ...withGroups(wire.slice(0, at))]
+}

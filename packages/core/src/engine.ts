@@ -1,5 +1,5 @@
 import { resolveText } from '@formancy/spec'
-import { capturePass, evaluate, wasTooMuch } from '@formancy/expressions'
+import { capturePass } from '@formancy/expressions'
 import type { PassBudget } from '@formancy/expressions'
 import type { FormEngine, FormEngineOptions } from './engine-contract.js'
 import { fieldIds } from './ids.js'
@@ -27,10 +27,11 @@ import { createSuggestions } from './suggestions.js'
 import { createOfferedOptions } from './offered-options.js'
 import { createPersonsWrite } from './persons-write.js'
 import { preparationFor, resolveTemplate, walkTemplate } from './prepared-form.js'
-import type { CompiledRule } from './prepared-form.js'
 import { assertCapabilities } from './capability-check.js'
 import { readNullListAsNoRows } from './top-level-fields.js'
-import { createCheckRuns, withGroups } from './check-runs.js'
+import { createCheckRuns } from './check-runs.js'
+import { createServerErrors } from './server-errors.js'
+import { createValidateRules, spokenFor } from './validate-rules.js'
 import { sameList } from './same-list.js'
 import { createWizard } from './wizard.js'
 import type { Wizard } from './wizard.js'
@@ -145,13 +146,6 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   // The side a rule must be marked for in order NOT to run here.
   const otherSide = mode === 'client' ? 'server' : 'client'
   const validateRules = compiledRules.filter((entry) => entry.rule.kind === 'validate' && (entry.rule.runsOn ?? 'both') !== otherSide)
-  const validateByTemplateWire = new Map<string, CompiledRule[]>()
-  for (const entry of validateRules) {
-    const key = entry.row ? entry.row.templateWire : entry.rule.target
-    const list = validateByTemplateWire.get(key)
-    if (list) list.push(entry)
-    else validateByTemplateWire.set(key, [entry])
-  }
 
   // ------------------------------------------------------------------- state
 
@@ -169,7 +163,9 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const interaction = createInteractionState()
   const rows = createRows(store, interaction, { written: (repeater) => withinTarget(computed, repeater.wire), readOnly })
   const errorsByWire = new Map<string, string[]>()
-  const serverErrorsByWire = new Map<string, string[]>()
+  /** Of a code at a field, which group's rule it is from, as `ruleMessages` takes it. */
+  const failedByWire = new Map<string, readonly string[]>()
+  const serverErrors = createServerErrors(allRules, compiledRules)
   const skips = createSkips(compiledSkips, pageDefs)
 
   /** Absence means visible, enabled, and not expression-required. Row-scoped
@@ -235,6 +231,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   const storable = computedWriter(schema.model)
 
   const ruleRuns = createRuleRuns(rows)
+  const validates = createValidateRules(validateRules, ruleRuns, repeaterOf)
 
   /** Where the rules run: a row rule once a row, so a chain down the rows settles; on the server once, since the rows are the client's to choose (0247). */
   const runs = (): number => compiledRules.reduce((sum, entry) => sum + (entry.row === undefined || mode === 'server' ? 1 : rows.count(entry.row.repeater)), 0)
@@ -380,19 +377,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
   }
 
   /** All that is wrong with a field: by the last validation, by the server, by the checks. One that is hidden is not asked, and no check speaks of it. */
-  const errorsOn = ({ path, wire }: FieldNode): readonly string[] => [
-    ...(errorsByWire.get(wire) ?? NO_ERRORS),
-    ...(serverErrorsByWire.get(wire) ?? NO_ERRORS),
-    ...(hiddenAt(path) ? NO_ERRORS : checkRuns.codes(wire)),
+  const errorsOn = (node: FieldNode): readonly string[] => [
+    ...(errorsByWire.get(node.wire) ?? NO_ERRORS),
+    ...serverErrors.of(node.wire),
+    ...(hiddenAt(node.path) ? NO_ERRORS : checkRuns.codes(node.wire, speaksFor(node))),
   ]
+  const speaksFor = (node: FieldNode): readonly string[] => spokenFor(node, () => activeNodes(true).filter(({ path }) => !hiddenAt(path)))
 
   store.subscribe((written) => {
-    // A new value invalidates the server's old verdict about the old value, and about a group it is in that a check is about: what
-    // is wrong with the group is said at each of its fields.
-    const about = [...written].flatMap(withGroups).filter((wire) => written.has(wire) || checkRules.some(({ target }) => target === templateWire(wire)))
-    const related = valueRelated(new Set(about))
-    for (const wire of related) serverErrorsByWire.delete(wire)
-    invalidate(related)
+    const related = valueRelated(written)
+    invalidate([...related, ...serverErrors.answered(written, related)])
     for (const wire of written) unasked?.add(wire)
     // Which pages are live can change with any answer, and the fields on a page
     // that has just been walked past have to stop being validated in the same
@@ -425,6 +419,8 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     const pass = capabilitySource === undefined ? undefined : capturePass(capabilitySource)
     const bag = compiledRules.length > 0 ? buildBag() : undefined
 
+    const wrong = bag === undefined || pass === undefined ? undefined : validates.over(bag, pass)
+
     const nodes = activeNodes(true)
     const blamed = ruleRuns.blamed(skipBudget?.tooMuch === true, nodes, hiddenAt)
     for (const wire of blamed) report[wire] = ['too_much' satisfies BuiltInErrorCode]
@@ -432,6 +428,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       // A hidden field is not part of the conversation: not validated, required or otherwise, nor is anything inside a hidden group or a hidden
       // repeater. The server applies the same reading.
       if (hiddenAt(node.path)) {
+        failedByWire.delete(node.wire)
         if (errorsByWire.delete(node.wire)) changedWires.push(node.wire)
         continue
       }
@@ -439,30 +436,16 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
       const value = store.get(node.path)
       const codes = modelCodes(node, value)
       if (blamed.has(node.wire)) codes.push('too_much' satisfies BuiltInErrorCode)
+      const found = wrong?.(node, speaksFor(node)) ?? []
+      codes.push(...found.map(({ code }) => code))
+      const failed = found.flatMap(({ code, about }) => (about === undefined ? [] : [code, about]))
 
-      // A rule aimed at the repeater itself reads the form's bag, as a field's does.
-      const checks = validateByTemplateWire.get(templateWire(node.wire))
-      if (checks !== undefined && bag !== undefined && pass !== undefined) {
-        const repeater = repeaterOf(node.path)
-        const evaluationBag = repeater === undefined ? bag : ruleRuns.rowBag(bag, repeater, node.path[repeater.path.length] as number)
-        for (const entry of checks) {
-          const outcome = evaluate(entry.program, evaluationBag, (entry.rule.runsOn ?? 'both') === 'both' ? pass : pass.apart)
-          // Fail CLOSED: a validate rule that cannot evaluate cannot vouch for
-          // the value; the author sees the broken rule instead of bad data.
-          const code = wasTooMuch(outcome)
-            ? ('too_much' satisfies BuiltInErrorCode)
-            : !outcome.ok || outcome.value === false
-              ? (entry.rule.code ?? ('invalid' satisfies BuiltInErrorCode))
-              : outcome.value
-          if (typeof code === 'string' && code !== '') codes.push(code)
-        }
-      }
-
-      const said = [...codes, ...checkRuns.codes(node.wire)]
+      const said = [...codes, ...checkRuns.codes(node.wire, speaksFor(node))]
       if (said.length > 0) report[node.wire] = said
 
       const previous = errorsByWire.get(node.wire) ?? []
-      if (!sameList(previous, codes)) {
+      if (!sameList(previous, codes) || !sameList(failedByWire.get(node.wire) ?? NO_ERRORS, failed)) {
+        failedByWire.set(node.wire, failed)
         if (codes.length > 0) errorsByWire.set(node.wire, codes)
         else errorsByWire.delete(node.wire)
         changedWires.push(node.wire)
@@ -567,7 +550,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         type: node.def.type,
         label: resolveText(schema, node.def.label, locale),
         description: resolveText(schema, node.def.description, locale),
-        messages: messagesOf(templateWire(wire)),
+        messages: messagesOf(templateWire(wire), failedByWire.get(wire)),
         optionOrder: orders.get(templateWire(wire)),
         withdrawn: offered.withdrawn(wire),
         def: node.def,
@@ -620,7 +603,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
         if (!interaction.isTouched(node.path)) continue
         // Before a validation there is only the server's: a check's answer comes while somebody is in the next field, and nobody has
         // sent the form yet.
-        const codes = validatedOnce ? errorsOn(node) : (serverErrorsByWire.get(node.wire) ?? NO_ERRORS)
+        const codes = validatedOnce ? errorsOn(node) : serverErrors.of(node.wire)
         if (codes.length > 0) list.push(Object.freeze({ path: node.wire, codes: Object.freeze(codes) }))
       }
       return (visibleErrorsCache = Object.freeze(list))
@@ -643,12 +626,7 @@ export function createFormEngine(options: FormEngineOptions): FormEngine {
     },
 
     applyServerErrors(errors) {
-      const changed: string[] = []
-      for (const [wire, codes] of Object.entries(errors)) {
-        serverErrorsByWire.set(wire, [...codes])
-        changed.push(wire)
-      }
-      invalidate(changed)
+      invalidate(serverErrors.set(errors))
       if (Object.values(errors).flat().length > 0) refused()
     },
     refusals: () => refusals,

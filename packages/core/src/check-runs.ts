@@ -2,7 +2,7 @@ import { ROW_ID } from '@formancy/spec'
 import type { LogicRule } from '@formancy/spec'
 import type { Check } from './checks.js'
 import type { BuiltInErrorCode } from './error-codes.js'
-import { parsePath } from './path.js'
+import { parsePath, withGroups } from './path.js'
 import { relatedWires } from './related-wires.js'
 import { sameList } from './same-list.js'
 import type { ValueStore } from './store.js'
@@ -33,8 +33,8 @@ export interface CheckRuns {
   ask(written: ReadonlySet<string>): void
   /** Ask once more about what was refused: a directory that was away may be back, and what was wrong may have stood in another answer. */
   askAgain(): void
-  /** What the checks found wrong with what stands at a field or a list, or with a group it is in. */
-  codes(wire: string): readonly string[]
+  /** What the checks found wrong with what stands at a field or a list, and with the groups it speaks for. */
+  codes(wire: string, groups: readonly string[]): readonly string[]
   /** Whether an answer about it is still to come. */
   isOut(wire: string): boolean
   settle(this: void): Promise<void>
@@ -127,20 +127,11 @@ export function createCheckRuns({
   return {
     ask,
     askAgain: () => ask(new Set(), true),
-    codes: (wire) => about(wire).flatMap(({ code }) => code ?? []),
+    codes: (wire, groups) => [wire, ...groups].flatMap((at) => [...(asked.get(at)?.values() ?? [])]).flatMap(({ code }) => code ?? []),
     isOut: (wire) => about(wire).some(({ out }) => out),
     // Resolves at once where nothing is out, so a host may await it without asking whether this form has checks at all.
     settle: () => new Promise((resolve) => (inFlight === 0 ? resolve() : waiting.push(resolve))),
   }
-}
-
-/**
- * A wire and that of each group it stands in: `people[0].address.zip` stands in `people[0].address`. What is wrong with a group is
- * shown at each of its fields, since a group has no place to say it: an answer given in several boxes is wrong in all of them.
- */
-export function withGroups(wire: string): string[] {
-  const at = wire.lastIndexOf('.')
-  return at === -1 ? [wire] : [wire, ...withGroups(wire.slice(0, at))]
 }
 
 /**

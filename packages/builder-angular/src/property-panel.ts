@@ -3,7 +3,7 @@ import {
   addOtherOption,
   changeFieldType,
   createBuilderText,
-  editablePropertiesFor,
+  propertiesOffered,
   inWords,
   languageEdited,
   nameOf,
@@ -311,7 +311,7 @@ export class FormancyPropertyPanel {
   protected readonly language = computed(() => languageEdited(this.view().document, this.def()))
   protected readonly properties = computed((): EditableProperty[] => {
     const field = this.def()
-    return field === undefined ? [] : editablePropertiesFor(field.type, field.widget, this.session().text)
+    return field === undefined ? [] : propertiesOffered(field, this.session().text)
   })
 
   constructor() {
