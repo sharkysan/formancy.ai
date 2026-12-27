@@ -253,8 +253,8 @@ issues by Deque's own published figure, and only about **30%** of WCAG 2.2
 criteria are machine-testable at all. Zero axe violations is a floor, not a
 conformance claim.
 
-The expression evaluator passes 586 of 704 in-scope CEL specification cases.
-The 118 failures are enumerated rather than averaged away, because a percentage
+The expression evaluator passes 589 of 704 in-scope CEL specification cases.
+The 115 failures are enumerated rather than averaged away, because a percentage
 would let a reader assume their expressions are in the passing set.
 
 ## Starter templates

@@ -15,12 +15,12 @@ in any of them is a review item rather than a silent drift.
 | --- | ---: |
 | In the official corpus | 2344 |
 | **Run through formancy's facade** | **704** |
-| — passed | 586 |
-| — failed | 118 |
+| — passed | 589 |
+| — failed | 115 |
 | Refused by formancy's own limits (by design) | 2 |
 | Excluded, with a stated reason | 1638 |
 
-**Of what is run, 83% passes.** The remaining 17% is not a single "we are
+**Of what is run, 84% passes.** The remaining 16% is not a single "we are
 incomplete" number — it decomposes into five classes, and most of them are
 formancy being deliberately *stricter* than CEL rather than failing to
 implement it.
@@ -43,9 +43,9 @@ A form value is JSON. Unsigned integers, byte strings and protobuf messages are
 not, so a conformance number that counted them would be measuring the wrong
 thing.
 
-## The 118 failures, by class
+## The 115 failures, by class
 
-### 1. Undeclared variables — 50 cases (42% of failures)
+### 1. Undeclared variables — 50 cases (43% of failures)
 
 ```cel
 x || true          // corpus expects: true
@@ -112,9 +112,9 @@ formancy normalises CEL's `int64` to a JavaScript number, so integers outside
 `number` one. This is the only class here that is a genuine limitation rather
 than a deliberate narrowing, and it is the one worth revisiting.
 
-### Remainder — 11 cases
+### Remainder — 8 cases
 
-`invalid_logical_operand` (4), `cel_error` (3), ternary branch typing (1),
+`invalid_logical_operand` (4), ternary branch typing (1),
 variable type mismatch (1), and two cases where a boolean came back inverted
 under mixed-type comparison. Small enough to enumerate, not yet grouped into a
 principle.
