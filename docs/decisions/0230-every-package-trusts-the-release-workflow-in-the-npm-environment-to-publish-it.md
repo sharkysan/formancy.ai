@@ -1,6 +1,6 @@
 # 0230 — Every package trusts the release workflow, in the `npm` environment, to publish it
 
-- **Status:** accepted; not yet used by a release, 0.18.0 included; set again on the day of a tag, and asked for by the release, since
+- **Status:** accepted; not yet used by a release, 0.19.0 included; set again on the day of a tag, and asked for by the release, since
   [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)
 - **Date:** 2026-11-01
 - **Deciders:** Daniel Bacher

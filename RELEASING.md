@@ -57,8 +57,8 @@ Each first compares what it is handed with the digests of the job that made it.
 **If one fails, run the failed job again** (*Re-run failed jobs*), and nothing before it is made twice. `publish` passes over what npm has already.
 A version number on npm is taken for good, so npm comes as late as it can.
 
-No release had run these four by 27 December 2026: up to 0.18.0 they were one job, `release`. A test holds their shape
-(`apps/docs/src/workflow-actions.test.ts`), and the next tag is the first time they run.
+0.19.0, on 27 December 2026, was the first release these four made; up to 0.18.0 they were one job, `release`. None of them had to be run again, so that a
+second run makes nothing twice has not been seen yet. A test holds their shape (`apps/docs/src/workflow-actions.test.ts`).
 
 **A pull request that changes the workflow, or a script it runs, rehearses it**: `gates`, `pack` and `sbom`, and then the checks before the
 publish, a dry run of it and the text of the release. Look at
@@ -172,10 +172,10 @@ Renaming the workflow or the environment makes a release a stranger to npm;
 **After a release, read who npm says published it**, for each of the packages:
 
 ```bash
-npm view @formancy/core@0.18.0 _npmUser
+npm view @formancy/core@0.19.0 _npmUser
 ```
 
-For 0.18.0 that is the maintainer's account, `sharkysan`, by the token. For a release npm took from the
+For 0.19.0 that is the maintainer's account, `sharkysan`, by the token, for each of the packages: no trust had been set for that tag, and `npm-identity` said so. For a release npm took from the
 workflow it is `GitHub Actions`. Ask for each on its own: one can go through while the next falls back. Once
 it is that for every package, the token goes, by a pull request that takes out the `token` job, the token in
 `publish` and `--token-stands-in`. Then delete `NPM_TOKEN` from the `npm` environment, and revoke it on npm if
