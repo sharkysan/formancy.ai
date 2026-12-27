@@ -308,22 +308,32 @@ that `0.5.0` to `0.19.0` fix, so that one still running them knows what it is up
 **A `validate` or a `required` rule whose target is a group decides nothing, in every release, this one included.** The
 validator accepts such a rule, a publish says nothing of it, and both builders offer it, from the release that has them. The engine puts what
 a rule finds wrong on a question or on a list, and a group is neither, so the response is valid and is stored, whatever
-the rule says, in the browser and on the server. **A manufacturer whose form has one has relied on nothing.** Put the rule on
-one of the questions in the group, where it is enforced and may compare any answer of the form, and look for the forms that have one: the target of a rule names a field of the
-type `group`. `visible` and `disabled` on a group do what they say, and so does a `check`, from `0.18.0`. Run on 2026-12-27 on
-this release's source, and read in the code of `0.1.0` and `0.18.0`. Hazard A1.
+the rule says, in the browser and on the server. The same is true of `"required": true` on the group itself, which the property panel offers. **A manufacturer whose form has
+one has relied on nothing.** Look for the forms that have one: the target of a `validate` or a `required` rule names a field of the type `group`, or such a field is `required`. Put the rule on
+one of the questions in the group, where it is enforced and may compare any answer of the form, and on one that is always shown, since a rule on a hidden
+question is not asked. `visible` and `disabled` on a group do what they say, and so does a `check`, from `0.18.0`. Run on 2026-12-27 on
+this release's source, and read in the code of every release. Hazard A1.
+
+**A rule that reads a list's column through the list is left behind when the column is renamed or moved, in every release, this one included.** Such a rule says
+`items.exists(i, i.qty > 0.0)`, or `items[0].qty`. When somebody renames the column `qty` in a builder, moves it out of the list, or moves one inside the list out of a
+group there, the rule stays as it was, reads what is no longer there and cannot be evaluated. The builder says nothing. A publish warns of the second kind, from `0.3.0`,
+and of the first in no release. What follows depends on the rule: what it was to show only sometimes is always shown, what it was to require is not,
+what it was to work out is empty, and where it was to check an answer every response is refused. **After a column is renamed or moved, look through the rules that name its list by hand.** Run on
+2026-12-27 on this release's source; `0.1.0` rewrites no rule at all. Hazard B1a.
 
 **From `0.2.0` through `0.18.0` a question somebody adds in a builder is not on the form.** Where the form is drawn by an arrangement, which draws
 what it places and nothing else, the question was in the model and in no arrangement: it was collected and never asked, and only the arrangement's pane said that it was left out. A
 question that was moved out of a group the arrangement places whole left the form in the same way, and so did those of such a group that was taken apart. A form that is published so
-lacks the question; where the answer is required, no response is accepted. Fixed in `0.19.0`
+lacks the question; where the answer is required, no response is accepted. Fixed in `0.19.0`, but for a question in a list that the arrangement leaves out, which is not on the form as the list is not
 ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)). **A form that was built before is not
 changed by it**: open it in the builder, whose arrangement names what it leaves out. Hazard D24.
 
 **Through `0.18.0` a question that is moved into a group, or out of one, leaves behind the rules that read it.** A rule that read it where it
-had been did nothing from then on: what it was to show only sometimes is always shown, and what it was to require is not. Where the question
-came from a group the form was published all the same, with a warning; where it came from the top of the form, the publish was refused. From `0.1.0`.
-Fixed in `0.19.0`, where the rules go along, and a move into a list or out of one, where none can follow, is refused. A form that was
+had been could not be evaluated from then on: what it was to show only sometimes is always shown, what it was to require is not, what it was to
+work out is empty, and where it was to check an answer every response is refused. Where the question
+came from a group the form was published all the same, from `0.3.0` with a warning and before it without a word; where it came from the top of the form, the publish was refused. From `0.1.0`.
+Fixed in `0.19.0` for a rule that reads the question by its own path: the rule goes along, and a move into a list or out of one, where none can follow, is refused.
+Not for one that reads a column through its list, which is the anomaly above. A form that was
 edited so before has the warning at its next publish. Hazard B1a.
 
 **From `0.2.0` through `0.18.0` a key pressed after a move in a builder can be about another question.** The mark stayed at the place, and not on what was moved, in the
@@ -1498,10 +1508,13 @@ stored documents for the key
 
 **Found while making `0.19.0`, and not changed by it:**
 
-- **A `validate` or a `required` rule about a whole group decides nothing**, as in every release (*Known anomalies*, the first). Hazard A1.
+- **A `validate` or a `required` rule about a whole group decides nothing**, and neither does `required` on the group itself, as in every release (*Known anomalies*, the first). Hazard A1.
+- **A rule that reads a list's column through the list is left behind when the column is renamed or moved**, as in every release (*Known anomalies*, the second). Hazard B1a.
+- **Of two items of an arrangement that are the same in everything**, two codes of one answer for one, the mark can be on the other after one is moved past it, and
+  Delete takes that one out. Hazard D25.
 - **An arrangement that places nothing draws nothing**, though its pane says that the form then falls back to the order of the model. A form that is drawn by one
   asks no question. Hazard D24.
-- **A row whose last question is dragged out stays, empty**, and nothing can be dropped into it. It draws nothing.
+- **A row whose last question is dragged out stays, empty**, and nothing can be dropped into it. It draws nothing. The command to move puts something into it.
 - **Dragging was tried with a mouse and with no finger.** On a touch screen the hint about it is not shown. The commands under the list and the keys
   do the same.
 
@@ -1827,13 +1840,13 @@ format's own vocabulary, so it cannot happen again in that direction.
 nothing stored converts, no document that `0.18.0` took is refused, and no published range of a dependency moves. The engine, the expressions, the server's use-cases
 and the validator do what they did in `0.18.0`: what changed of them is comments and one description.
 
-- **A question that is added in a builder is on the form, and a move takes the rules along** (*Known anomalies*; hazards B1a, D24 and D25;
+- **A question that is added in a builder is on the form, and a move takes the rules along that read it by its path** (*Known anomalies*; hazards B1a, D24 and D25;
   [0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)). A host whose own code adds a question and
   then places it has the second refused ([`MIGRATIONS.md`](../../MIGRATIONS.md)).
 - **A question can be dragged on the form and lands where the mark is**: at the side of another, just past it, and above or below a whole row. A builder is an
   authoring tool, and no respondent is sent to it.
 - **A host may leave our submit button out**, `hideSubmit` in the three renderers, and `useSubmit` and `injectSubmit` go to the page of the first problem and
-  put the focus there (*Known anomalies*; hazard D20).
+  put the focus there, or on the error summary where the form has one (*Known anomalies*; hazard D20).
 - **A new form in the admin says which language it is in**, an empty one too, so that the words round its questions, an error among them, are in that language (hazard D9;
   [0317](../decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)).
 - **What signs, pushes and publishes a release is a job each**, with the rights it needs and no other, and npm is asked to take the release's own identity in the token's place

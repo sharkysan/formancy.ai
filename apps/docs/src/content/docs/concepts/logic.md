@@ -42,8 +42,17 @@ with its own condition, and not one option by two.
 
 :::caution[Not on a group]
 Put a `validate` or a `required` rule on a question or on a list. On a **group** it is accepted, the builder
-offers it, and it decides nothing: the form is sent whatever the rule says, in the browser and on the server. A rule
-that compares two answers of a group goes on one of the two: `stay.until >= stay.from` on `stay.until`. A `check` may be on a group.
+offers it, and it decides nothing: the form is sent whatever the rule says, in the browser and on the server. So is
+`"required": true` on the group itself. A `check` may be on a group.
+
+A rule that compares two answers of a group goes on one of the two, and lets an empty one pass. On `stay.until`:
+
+```
+!has(stay.from) || stay.from == null || !has(stay.until) || stay.until == null || stay.until >= stay.from
+```
+
+Without what stands before the comparison the form is refused until both are answered. And choose a question that is always
+shown: a rule on one that is hidden is not asked.
 :::
 
 ## What a rule says
@@ -601,11 +610,13 @@ A function that adds a list up is not in the format, and adding one costs a spec
 ## A rule that reads a field you removed
 
 The builder keeps these in step: renaming a field, moving it into a group or out of one, or
-unwrapping a group, rewrites every rule that names it. A document you write by hand, generate, or have an agent
-compose has no such help — and a rule reading a path no field provides is the
+unwrapping a group, rewrites every rule that reads it by its own path, `address.city`, or `item.qty` in its row. **Not one that reads
+the column of a list through the list**, `items.exists(i, i.qty > 0.0)` or `items[0].qty`: rename such a column or move it, and look
+through those rules by hand. A document you write by hand, generate, or have an agent compose has no such help — and a rule reading a path no field provides is the
 quietest mistake in the format. In a group or a row it compiles and it publishes, and then it
-cannot be evaluated, so it does nothing: a field it was to show only sometimes is always
-shown, and one it was to require is never required. A condition that only asks whether the
+cannot be evaluated: a field it was to show only sometimes is always
+shown, one it was to require is never required, one it was to work out is empty, and where a
+`validate` rule asks, every response is refused. A condition that only asks whether the
 answer is there, `has(address.gone)`, can be evaluated, and is told no.
 
 How far the format catches it:
@@ -615,9 +626,11 @@ How far the format catches it:
 | an unknown top-level field — `gone == "8000"` | **refused**, `422` |
 | an unknown member of a group — `address.nope` | published, with a **warning** |
 | an unknown member of a row — `item.nope` | published, with a **warning** |
+| the same, of one row — `items[0].nope` | published, with a **warning** |
+| the same, looked for in every row — `items.exists(i, i.nope > 0.0)` | published, and **silent**: nothing says so |
 
 The first is refused because the engine compiles each rule against the fields that
-exist. The other two type-check, because a member of a map is dynamic — and they
+exist. The others type-check, because a member of a map is dynamic — and they
 are the cases that bite, since inside a group the data path (`address.city`) and
 the field's own key (`city`) are different things.
 

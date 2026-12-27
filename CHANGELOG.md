@@ -13,35 +13,39 @@ later.
 ## 0.19.0 — 2026-12-27
 
 **A minor release; the spec version stays 7.** It is about building a form: a question that is added is on the form, questions are dragged on the form itself and land where the mark is, and a
-move takes the rules along that name it. A host may leave our submit button out and send the form with its own. A new form in the admin says which language it is in.
-No package, route or table is new, nothing stored converts, and no form `0.18.0` took is refused. It is a minor release because one thing a host's code may rely on has changed, marked **Breaking** below. A host on
+move takes the rules along that read it by its path. A host may leave our submit button out and send the form with its own. A new form in the admin says which language it is in.
+No package, route or table is new, nothing stored converts, and no form `0.18.0` took is refused. It is a minor release because two things a host's code may rely on have changed, each marked **Breaking** below. A host on
 `^0.18.0` keeps `0.18.0` until it moves to `^0.19.0`.
 
 - **Whoever builds forms with an arrangement: open those you have in the builder once.** From `0.2.0` through `0.18.0` a question that was added was not on
   the form until somebody placed it. The arrangement names what it leaves out.
 - **Whoever runs the server**: set `FORMANCY_VERSION=v0.19.0` and replace the container. Nothing else is to be done from `0.18.0`. From an earlier release, read `MIGRATIONS.md` and the entries below from yours on first.
-- **Read [`MIGRATIONS.md`](MIGRATIONS.md) if your code** adds questions to a builder's session, **or if you dress the builder yourself**.
+- **Read [`MIGRATIONS.md`](MIGRATIONS.md) if your code** adds or moves questions in a builder's session, **or if you dress the builder yourself**.
 
 ### Known, and not mended by this release
 
-- **A `validate` or a `required` rule about a whole group decides nothing**, in the browser and on the server, in every release. The builder offers it all the same. Put the rule on one of the questions in the group, or on a
-  list, where it is heeded, and look for the forms that have one: `docs/regulatory/SOUP-DECLARATION.md` says how.
+- **A `validate` or a `required` rule about a whole group decides nothing**, and neither does `required` on the group itself, in the browser and on the server, in every release. The builder offers them all the same. Put the rule on
+  a question in the group that is always shown, or on a list, where it is heeded, and look for the forms that have one: `docs/regulatory/SOUP-DECLARATION.md` says how.
+- **A rule that reads a list's column through the list is left behind when the column is renamed or moved**, `items.exists(i, i.qty > 0.0)` or `items[0].qty`, in every release. The builder says nothing. Look
+  through the rules that name the list after such a change.
 - An arrangement that places nothing draws nothing, though its pane says that the form follows the order of the model then. And a row whose last question is dragged out stays as an empty one.
 
 ### What changed, and what a host may have to do
 
 - **Breaking, if your code adds a question to a builder's session and places it as well: it is placed already**, and the second is refused. Move it with `moveLayoutNode` where it is to stand elsewhere
   ([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md), [`MIGRATIONS.md`](MIGRATIONS.md)).
+- **Breaking, if your code moves questions in a builder's session: a move into a list or out of one is refused where a rule reads the question by its path**, and names the rule. It was made, and the rule was left behind.
 - **Changed: a question that is added in the builder is on the form as well**, in every arrangement the form has, beside its neighbour in the list. It was collected and never
   asked, until somebody placed it. A copy and a block too
   ([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
 - **Added: the builder says that questions can be dragged**, over the list, over the arrangement and over the form that is arranged, and the workbench draws a grip on each row. The word was
   nowhere. After a move in the list it says that the arrangement of the form stays as it was, and `onArrange` gives a host's visitors the way to where that is set.
-- **Fixed: where a dragged question will land can be seen on the form.** The mark lay under the question's own box. The whole of a question can be taken hold of, and not its edge alone.
+- **Fixed: where a dragged question will land can be seen on the form.** The mark lay under the question's own box. The whole of a question can be taken hold of, and not its edge alone: while
+  a form is arranged its boxes do not answer a mouse. Both are `workbench.css`'s.
 - **Fixed: after a move, what was moved is what the next key is about.** In the arrangement, and for a question moved into another group or page, the row that took its place was marked,
   and Delete took that one out.
-- **Fixed: a question that is moved into a group, or out of one, takes the rules that name it along.** They went on reading where it had been: one that reads a question that left its group
-  did nothing from then on, one that reads a question from the top of the form kept it from being published, and the builder said neither. Into a list or out of one no rule can follow, and the move is refused with the rule's name.
+- **Fixed: a question that is moved into a group, or out of one, takes along the rules that read it by its path.** They went on reading where it had been: one that reads a question that left its group
+  could not be evaluated from then on, one that reads a question from the top of the form kept it from being published, and the builder said neither. Into a list or out of one no rule can follow, and the move is refused with the rule's name.
 - **Fixed: a question moved out of a group, and those of a group that is taken apart, stay on the form.** The group drew them, and nothing else did.
 - **Added: a question can be dropped above or below a whole row**, at the row's upper or lower edge.
 - **Fixed: a question dragged down to the side of another stands beside it where that one is.** The row the two make was put in one place too low, under the question after it. From below, and
@@ -72,7 +76,7 @@ No package, route or table is new, nothing stored converts, and no form `0.18.0`
   form. It is as tall as what is in it now.
 - **Fixed: in Angular an empty question for formatted text has no empty box under it** in a theme. The preview of what is written held an element round nothing.
 - **Changed: a release asks npm to take its own identity in the token's place**, and says for which packages npm does not. The token stays until one release has gone out
-  without it. Signing, the image, npm and the GitHub release are a job each. What is published is as before; npm will name `GitHub Actions` as its publisher
+  without it. Signing, the image, npm and the GitHub release are a job each. What is published is as before; where npm takes it, npm names `GitHub Actions` as the publisher
   ([0318](docs/decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)).
 - **Changed: formancy.ai opens on what formancy does**: a form as a line with a stop for each question, once for the browser and once for the server, and you send
   somebody through it. The page, the ones beside it and the playground stand in the light room of the admin. The code it shows is whole, for React, Angular and Vue

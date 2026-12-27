@@ -70,7 +70,7 @@ Every command reports through one polite live region. `role="status"` already
 implies `aria-live="polite"`; setting both is the classic way to hear it twice.
 
 A question that is added stands in every arrangement of the form as well, beside its neighbour. Moving one in this tree
-takes the rules that name it along. On a form whose arrangement places its questions one by one, a move among those of its
+takes along the rules that read it by its path. On a form whose arrangement places its questions one by one, a move among those of its
 page and its group changes nothing, and the tree says so; a group that is placed whole draws its questions in the order of
 this tree. In another group a question stands where that is drawn, and to another page it goes with the page. Hand the
 tree `[onArrange]`, a function that shows the arrangement, and for a form that has one it draws a button that leads there. From

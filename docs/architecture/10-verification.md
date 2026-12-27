@@ -3,7 +3,7 @@
 What is checked, how, and what each check actually proves. The organising
 principle is **one conformance suite, N drivers**
 ([0033](../decisions/0033-one-suite-n-drivers.md)): correctness is specified
-once, as data, and executed against every implementation.
+once, as data, and executed against every renderer.
 
 ## 10.1 The fixture
 

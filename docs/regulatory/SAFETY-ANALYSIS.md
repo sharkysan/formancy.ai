@@ -94,9 +94,10 @@ reads `size()` of it, was always evaluated as any other.
 target is a **group** is accepted by the validator and offered by both builders, and the engine evaluates it nowhere, in the browser
 or on the server, in every release: what a rule finds wrong is an error of a question or of a list, and a group is neither. The response is stored
 whatever the rule says, which is this hazard. A publish does not warn of it. Run on 2026-12-27 with a `validate` rule that is always false and a `required`
-one that is always true, each on a group: `submit()` reported the form as valid. The same rule on a question in the group is enforced. Until the format refuses such a rule or
-the engine heeds it, **a manufacturer searches the forms for a rule whose target is a group** and puts it on one of its questions
-(`apps/docs/src/content/docs/concepts/logic.md` says so to whoever writes one). `visible` and `disabled` on a group are heeded, and a `check` is, as above.
+one that is always true, each on a group: `submit()` reported the form as valid. It did so as well for a group that is `required` itself, with nothing
+in it answered. The same rule on a question in the group is enforced, while the question is shown. Until the format refuses such a rule or
+the engine heeds it, **a manufacturer searches the forms for a `validate` or a `required` rule whose target is a group, and for a group that is `required`**, and puts the rule on a question in it that is
+always shown (`apps/docs/src/content/docs/concepts/logic.md` says so to whoever writes one). `visible` and `disabled` on a group are heeded, and a `check` is, as above.
 
 *Residual:* `minItems` is met rather than refused. A submission with fewer rows is
 topped up with empty rows, as the browser opens the form
@@ -1785,11 +1786,12 @@ behind names a field that no longer exists.
 This is **B1 seen from the other side**, and the quieter of the two. An orphaned
 *answer* is detectable — the data is there under a key nothing reads. An orphaned
 *condition* in a group or a row is not: the member it reads is not there, so the
-rule cannot be evaluated, and it fails open
+rule cannot be evaluated, and what follows depends on its kind
 ([0022](../decisions/0022-fail-open-fail-closed.md), A5). Measured on 2026-12-27 with
 a rule reading a member its group or its row does not have: a field it was to show
-only sometimes was **always shown**, and one it was to require was **never required**,
-for the life of the version. (A condition that only asks whether the member is there, with
+only sometimes was **always shown**, one it was to require was **never required**, one it was to
+work out was **empty**, and where a `validate` rule asked, **every response was refused**,
+for the life of the version. The last is loud, and the others are not. (A condition that only asks whether the member is there, with
 `has()`, is evaluated, to no: what it was to show is hidden then.) Until then this section said that such a field is never
 shown, which was untrue. A condition that reads an unknown name at the top of the
 form is refused at the publish, by the table below.
@@ -1797,8 +1799,8 @@ form is refused at the publish, by the table below.
 *Constraint:* a path rewrite moves all three
 ([0093](../decisions/0093-a-rule-follows-the-path-it-reads.md)). **In every release through `0.18.0` a move did not**: a
 rule that only read the moved field was left behind, and the builder said nothing. By the table below it was refused at the publish
-where the field had stood at the top of the form, and published with a warning where it had stood in a group. A rule about the field
-had the move refused. It is rewritten by the same function now, and a move into a list or out of one, where no rule can follow, is refused and names the rule
+where the field had stood at the top of the form, and published where it had stood in a group, from `0.3.0` with a warning and before it without a word. A rule about the field
+had the move refused. It is rewritten by the same function now, and a move into a list or out of one, where no rule can follow, is refused and names a rule that is about the field or reads it by its path
 ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md), `move.test.ts`).
 A form that was edited so before has the warning below at its next publish. The condition is
 rewritten by splicing the spans the CEL parser reports, never by matching source,
@@ -1820,9 +1822,11 @@ was measured rather than assumed:
 | an unknown **root** — `gone == "8000"` | **refused**, `invalid_logic` |
 | an unknown member of a group — `address.nope` | published, **warned** |
 | an unknown member of a row — `item.nope` | published, **warned** |
+| the same, of one row — `items[0].nope` | published, **warned** |
+| the same, looked for in every row — `items.exists(i, i.nope > 0.0)` | published, **silent** |
 
 The root is refused because the engine compiles each rule against declarations
-for the fields that exist. The other two type-check, because a member of a `map`
+for the fields that exist. The others type-check, because a member of a `map`
 is `dyn`, and they are the cases a rename inside a group leaves behind — inside a
 group the data path and the builder's tree path differ.
 
@@ -1831,9 +1835,13 @@ when a caller declares the variable by member
 ([0231](../decisions/0231-a-variable-may-be-declared-by-member.md)). The engine does not declare a
 group or a row that way, and that is the refusal the next paragraph says is not available.
 
+*Residual: a rule that reads a list's column through the list is not rewritten*, in any release. `items.exists(i, i.qty > 0.0)` and `items[0].qty` stay as they were when the column
+`qty` is renamed, moved out of the list, or moved out of a group inside it, and the builder says nothing. A publish warns of the second, and of the first nothing does. Shown on 2026-12-27
+with a rename and with a move of each. **Whoever renames or moves a column looks through the rules that name its list.**
+
 *Residual, and a manufacturer should read it as the main one here:* **a warning is
 not a refusal.** A document with such a rule is published, and for the life of
-that immutable version the rule does nothing, or, where it asks with `has()`, acts on an answer that is never there. Refusing is not available: it
+that immutable version the rule cannot be evaluated, with what follows above, or, where it asks with `has()`, acts on an answer that is never there. Refusing is not available: it
 would make documents that are valid today invalid tomorrow, and what a reader
 accepts is the frozen version contract. A manufacturer whose process requires that
 such a document never reach production must **treat the publish warnings as a
@@ -4728,6 +4736,11 @@ the form are the host's: a `submitLabel` is one string, and this repository's ad
 template gallery dropped theirs, or gave it per language, because each had put an English word
 under a German form.
 
+*And a form that says no language.* The admin's empty form had none through `0.18.0`: one question in English and a German author's questions
+after it, with the words round them, an error among them, in English. From `0.19.0` a new form asks for its language first and has it, an empty one too. Verified by
+`apps/admin/src/new-form.test.tsx`
+([0317](../decisions/0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md)).
+
 *How it also arose — an author's correction in one language:* the builders' property panels showed
 an empty box for a text held as a reference, and wrote what was typed there over the reference. One
 word typed into *Label* became the label in every language of the form, and the reader of each other
@@ -5493,7 +5506,7 @@ rejects an answer without its message, where the document can hold one. Verified
 drawn. The submit button of the renderers went there. One of the host's own, by `useSubmit` or `injectSubmit`, did not in any release through
 `0.18.0`: on a page with nothing wrong, and without an error summary, the form was not sent and nothing said so. And in React and Angular the focus was left on a button that had gone with
 its page, so that a screen reader had nothing to say either. From `0.19.0` both go to the page of the first problem and put the
-focus into its control. Verified in each renderer by its case about a button of the host's own, in `packages/react/src/hooks.test.tsx`,
+focus into its control, or on the error summary where the form has one. Verified in each renderer by its case about a button of the host's own, in `packages/react/src/hooks.test.tsx`,
 `packages/angular/src/submit.test.ts` and `packages/vue/src/composables.test.ts`.
 
 *Residual:*
@@ -5672,8 +5685,8 @@ one undo brings it back. Who does not look publishes a form that lacks it, with 
 alike, and after an undo of the move ([0319](../decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
 Both builders' tests drag an item, press Delete and compare what is left; they failed on the builder as it was.
 
-*Residual:* two items of an arrangement that are the same in everything, two dividers for one, are not
-told apart. Removing either leaves the same form.
+*Residual:* two items of an arrangement that are the same in everything, two codes of one answer for one, are not
+told apart. Where one is moved past the other the mark stands on the other, and Delete takes that one out.
 
 ## E — Provenance is lost
 

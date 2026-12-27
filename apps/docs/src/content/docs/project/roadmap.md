@@ -407,8 +407,9 @@ spans the CEL parser reports — so a field whose name is a prefix of another's 
 and a field name inside a string literal stays the data it is. This list used to say both
 commands *refused*. One did; `renameField` did not, and that was the defect: it succeeded
 and left the condition reading a path no field had, which still compiles, still publishes,
-and does nothing for the life of an immutable version, with nothing to say so. A move into a
-group or out of one was left out of that through `0.18.0`
+and cannot be evaluated for the life of an immutable version, with nothing to say so. A move into a
+group or out of one was left out of that through `0.18.0`, and a rule that reads a list's column through
+the list, `items.exists(i, i.qty > 0.0)`, still is, whatever is done to the column
 ([0093](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0093-a-rule-follows-the-path-it-reads.md)).
 
 **Collision control on form editing** is built. A publish may declare the version it
