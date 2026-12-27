@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { FIELD_TYPES } from '@formancy/spec'
 import { App } from './app.js'
@@ -91,7 +91,13 @@ describe('the builder', () => {
 
   /** The window somebody has, as the page asks for it: wide, with a pointer that drags. */
   const at = (matches: boolean) => {
-    vi.stubGlobal('matchMedia', () => ({ matches, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const asked = Object.assign(new EventTarget(), { matches })
+    vi.stubGlobal('matchMedia', () => asked)
+    return (now: boolean) =>
+      act(() => {
+        asked.matches = now
+        asked.dispatchEvent(new Event('change'))
+      })
   }
   const section = () => within(document.querySelector<HTMLElement>('#build') ?? document.body)
   const list = async () => within(await section().findByRole('tree', { name: 'Conference ticket: web' }))
@@ -101,9 +107,10 @@ describe('the builder', () => {
     // Two pictures of a drag say that it can be done, and not that it is this easy.
     at(true)
     render(<App />)
-    expect(await questions()).toEqual(['Name', 'Email', 'Pass', 'Workshop', 'Total, CHF'])
+    const asked = ['Name', 'Email', 'Pass', 'Workshop', 'Total, CHF']
+    expect(await questions()).toEqual(asked)
     // The same five on the form: a rule leaves the workshop out until somebody books it, and the list would name what the form does not have.
-    for (const { label } of ARRANGED.model.fields) expect(section().getAllByText(String(label)).length, String(label)).toBeGreaterThan(1)
+    for (const name of asked) expect(section().getAllByText(name).length, name).toBeGreaterThan(1)
     // It is there to be arranged, and a button that sends it would do nothing.
     expect(section().queryByRole('button', { name: 'Submit' })).toBeNull()
     expect(section().queryAllByRole('img')).toEqual([])
@@ -128,6 +135,54 @@ describe('the builder', () => {
     expect(await questions()).toHaveLength(ARRANGED.model.fields.length)
     // Said to have nothing left to do and not taken from under the hand that pressed it.
     expect(document.activeElement).toBe(undo)
+  })
+
+  test('says no more what to do once it is not to be done, until the form is what it was', async () => {
+    // With Email taken off the form the sentence went on asking for it to be dragged.
+    at(true)
+    render(<App />)
+    const user = userEvent.setup()
+    const task = 'Drag Email to the right-hand edge of Name.'
+    await section().findByText(task)
+    ;(await list()).getByRole('treeitem', { name: 'Email' }).focus()
+    await user.keyboard('{Delete}')
+    expect(section().queryByText(task)).toBeNull()
+    expect(section().getByText('That changed the form. Try another.')).toBeTruthy()
+    await user.click(section().getByRole('button', { name: 'Undo' }))
+    expect(section().getByText(task)).toBeTruthy()
+
+    // In a row of three they are side by side still.
+    for (const [on, other] of [
+      ['Name', 'Email'],
+      ['Row with Name and Email', 'Pass'],
+    ] as const) {
+      ;(await list()).getByRole('treeitem', { name: on }).focus()
+      await user.keyboard('w')
+      await user.click(within(section().getByRole('dialog')).getByRole('button', { name: other }))
+    }
+    expect(section().getByText(/^Name and Email share a row\./)).toBeTruthy()
+  })
+
+  test('keeps what was typed into the form through a change of it, and the change through a narrow window', async () => {
+    // Each change makes the form anew. An answer given by the keyboard went with the old one, and a window made narrow for a moment took all of it.
+    const window = at(true)
+    render(<App />)
+    const user = userEvent.setup()
+    await list()
+    const name = () => section().getByRole<HTMLInputElement>('textbox', { name: 'Name' })
+    name().focus()
+    await user.keyboard('Ada')
+    ;(await list()).getByRole('treeitem', { name: 'Name' }).focus()
+    await user.keyboard('w')
+    await user.click(within(section().getByRole('dialog')).getByRole('button', { name: 'Email' }))
+    expect(name().value).toBe('Ada')
+
+    window(false)
+    expect(section().getAllByRole('img')).toHaveLength(2)
+    expect(section().queryByRole('tree')).toBeNull()
+    window(true)
+    expect(section().getByText(/^Name and Email share a row\./)).toBeTruthy()
+    expect(name().value).toBe('Ada')
   })
 
   test('is two pictures of a drag where there is no pointer to do it with, or no room', () => {

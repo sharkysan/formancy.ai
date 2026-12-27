@@ -58,9 +58,9 @@ export function App(): ReactElement {
           <div className="split">
             <h2>Build it by dragging.</h2>
             <p>
-              Add a question and drag it to its place on the form. The keyboard has the same moves. What comes out is a JSON file for a page of your own:
-              formancy hosts none. The builder comes with the server, and as a component for your own React or <a href="/angular-form-builder/">Angular</a>{' '}
-              application. For Vue there is no builder yet: build the form in one of these, and Vue draws it.
+              Drag a question to its place, and the form follows. The keyboard has the same moves. What comes out is a JSON file, which you show on a page of
+              your own: formancy hosts no forms. The builder comes with the server, and as a component for your own React or{' '}
+              <a href="/angular-form-builder/">Angular</a> application. For Vue there is no builder yet: build the form in one of these, and Vue draws it.
             </p>
           </div>
           <BuildByDragging />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { createBuilderSession, flattenLayout } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
@@ -8,20 +8,35 @@ import type { FormSchema } from '@formancy/spec'
 import '@formancy/themes/workbench.css'
 import { ARRANGED, engineOf } from './ticket.js'
 
-/** The two questions somebody is asked to put side by side, and what the form calls them. */
+/** What somebody is asked to do first. */
+const TASK = 'Drag Email to the right-hand edge of Name.'
+
+/** The two questions that is about, and what the form calls them. */
 const PAIR = new Map([
   ['name', 'Name'],
   ['email', 'Email'],
 ])
 
-/** The pair in the order it stands in, once the two are alone in a row; undefined until then. */
-function sideBySide(document: FormSchema, session: BuilderSession): readonly string[] | undefined {
+/** What to say of the form as it is: what to do, that it was done, or that it is another form now, on which that may not be to be done any more. */
+function said(document: FormSchema, session: BuilderSession): string {
+  if (!session.canUndo()) return TASK
   for (const { node } of flattenLayout(document, 'web', session.text)) {
     if (node.kind !== 'row') continue
-    const names = node.children.flatMap((child) => (child.kind === 'field' ? [PAIR.get(child.path) ?? ''] : ['']))
-    if (names.length === PAIR.size && names.every((name) => name !== '')) return names
+    const names = node.children.flatMap((child) => (child.kind === 'field' ? (PAIR.get(child.path) ?? []) : []))
+    if (names.length === PAIR.size) return `${names.join(' and ')} share a row. Try another.`
   }
-  return undefined
+  return 'That changed the form. Try another.'
+}
+
+/** A session, and the engine of the form as it stands. Each change makes the form anew, and it goes on with the answers of the one before. */
+function atWork() {
+  const session = createBuilderSession(ARRANGED)
+  // With the workshops booked, or two of the five questions of the list would not be on the form.
+  let engine = engineOf(ARRANGED, 'ticket-built', { pass: 'full' })
+  session.subscribe(() => {
+    engine = engineOf(session.document(), 'ticket-built', engine.value() as Readonly<Record<string, unknown>>)
+  })
+  return { session, engine: () => engine }
 }
 
 /**
@@ -34,15 +49,12 @@ function sideBySide(document: FormSchema, session: BuilderSession): readonly str
  * sees after a drop is what the builder would hand them.
  */
 export function LiveBuilder(): ReactElement {
-  const [session] = useState(() => createBuilderSession(ARRANGED))
+  const [{ session, engine }] = useState(atWork)
   const { document, canUndo } = useBuilder(session)
-  // With the workshops booked, or two of the five questions of the list would not be on the form.
-  const engine = useMemo(() => engineOf(document, 'ticket-built', { pass: 'full' }), [document])
-  const pair = sideBySide(document, session)
   return (
     <div className="bench">
       <div className="bench-task">
-        <p>{pair === undefined ? 'Drag Email to the right-hand edge of Name.' : `${pair.join(' and ')} share a row. Drag on: this is the builder itself.`}</p>
+        <p>{said(document, session)}</p>
         {/* Said to be unavailable and not disabled, which would drop the focus of whoever just took back the first change. */}
         <button type="button" aria-disabled={!canUndo} onClick={() => session.undo()}>
           Undo
@@ -50,11 +62,12 @@ export function LiveBuilder(): ReactElement {
       </div>
       <div className="bench-form" data-formancy-theme="blueprint">
         <FormancyArrangeSurface session={session} layout="web" enabled>
-          <FormancyProvider engine={engine}>
+          <FormancyProvider engine={engine()}>
             <FormancyForm layout="web" hideSubmit />
           </FormancyProvider>
         </FormancyArrangeSurface>
       </div>
+      <p className="bench-note">This is the builder itself: two parts of it, at work on the ticket from the top of the page. What you do here stays here.</p>
       <div className="bench-list">
         <FormancyLayoutPane session={session} layout="web" label={String(ARRANGED.title)} />
       </div>

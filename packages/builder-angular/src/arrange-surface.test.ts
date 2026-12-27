@@ -192,6 +192,30 @@ describe('dropping', () => {
     expect(screen.getByRole('status').textContent).toMatch(/moved to/i)
   })
 
+  test('is taken back by the key for it, straight after the drop', async () => {
+    // The hand that dropped it is on the pointer and the keyboard was nowhere, so the key every program takes a step back by did nothing.
+    const mounted = await mount()
+    const before = arrangement(mounted.session)
+    await drag(mounted, fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    expect(arrangement(mounted.session)).not.toEqual(before)
+
+    const press = async (key: string, on: Element = document.activeElement ?? document.body): Promise<void> => {
+      on.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }))
+      await mounted.settle()
+    }
+    await press('z')
+    expect(arrangement(mounted.session)).toEqual(before)
+    expect(screen.getByRole('status').textContent).toBe('Undone.')
+    await press('y')
+    expect(arrangement(mounted.session)).not.toEqual(before)
+
+    // In a box of the form it is the box's.
+    const box = document.createElement('input')
+    fieldNamed('Email').append(box)
+    await press('z', box)
+    expect(arrangement(mounted.session)).not.toEqual(before)
+  })
+
   test('a drop onto itself changes nothing and pushes nothing onto undo', async () => {
     const mounted = await mount()
     const before = JSON.stringify(arrangement(mounted.session))

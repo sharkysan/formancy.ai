@@ -46,31 +46,38 @@ export function BuildByDragging(): ReactElement {
     }
   }, [wanted])
 
-  if (room && Builder !== undefined && Builder !== 'missing') {
+  const pictures = (
+    <div className="drag">
+      <figure>
+        <img
+          src={dragging}
+          width={DRAG.width}
+          height={DRAG.height}
+          loading="lazy"
+          alt="The ticket form in the builder. Email is held by the pointer over the right edge of Name, where a bar shows that it will stand beside it."
+        />
+        <figcaption>Email is dragged to the edge of Name.</figcaption>
+      </figure>
+      <figure>
+        <img src={dragged} width={DRAG.width} height={DRAG.height} loading="lazy" alt="The same form after that. Name and Email stand side by side." />
+        <figcaption>Let go there, and it shares the row.</figcaption>
+      </figure>
+    </div>
+  )
+  if (Builder === undefined || Builder === 'missing') {
     return (
-      <div className="building">
-        <Builder />
+      <div className="building" data-missing={Builder === 'missing' ? 'true' : undefined}>
+        {pictures}
       </div>
     )
   }
   return (
-    <div className="building" data-missing={Builder === 'missing' ? 'true' : undefined}>
-      <div className="drag">
-        <figure>
-          <img
-            src={dragging}
-            width={DRAG.width}
-            height={DRAG.height}
-            loading="lazy"
-            alt="The ticket form in the builder. Email is held by the pointer over the right edge of Name, where a bar shows that it will stand beside it."
-          />
-          <figcaption>Email is dragged to the edge of Name.</figcaption>
-        </figure>
-        <figure>
-          <img src={dragged} width={DRAG.width} height={DRAG.height} loading="lazy" alt="The same form after that. Name and Email stand side by side." />
-          <figcaption>Let go there, and it shares the row.</figcaption>
-        </figure>
+    <div className="building">
+      {/* Hidden and not taken away in a window that was made narrow, or what somebody has built would be gone when it is wide again. */}
+      <div className="building-live" hidden={!room}>
+        <Builder />
       </div>
+      {room ? null : pictures}
     </div>
   )
 }

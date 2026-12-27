@@ -242,22 +242,19 @@ p + .code-box {
    part move away. In the words `build-by-dragging.tsx` asks by, and not where no script will bring it. */
 @media (min-width: 64rem) and (any-pointer: fine) and (scripting: enabled) {
   .building:not([data-missing]) {
-    min-block-size: 45rem;
+    min-block-size: 47rem;
   }
 }
 
-/* The list is narrower here, and what stands under it takes more lines. */
-@media (min-width: 64rem) and (max-width: 72rem) and (any-pointer: fine) and (scripting: enabled) {
-  .building:not([data-missing]) {
-    min-block-size: 47rem;
-  }
+.building-live {
+  min-block-size: inherit;
 }
 
 /* Two sheets on the room's ground, as the builder stands in the admin: what to try and the form under it, and the list beside both. */
 .bench {
   display: grid;
   grid-template-columns: minmax(0, 8fr) minmax(19rem, 5fr);
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   gap: var(--space-4) var(--space-5);
   align-items: start;
   min-block-size: inherit;
@@ -303,18 +300,32 @@ p + .code-box {
   cursor: default;
 }
 
+@media (forced-colors: active) {
+  .bench-task button[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
 .bench-form,
 .bench-list {
   border-radius: 10px;
   background: #fff;
 }
 
-.bench-form {
+/* Within what takes the drops, so that a hand that goes over the edge it aims at still finds it. */
+.bench-form [data-formancy-part='arrange-surface'] {
   padding: var(--space-6);
 }
 
+.bench-note {
+  padding-inline: var(--space-6);
+  color: var(--muted);
+  font-size: 1rem;
+}
+
 .bench-list {
-  grid-area: 1 / 2 / span 2;
+  grid-area: 1 / 2 / span 3;
   padding: var(--space-5);
 }
 
@@ -331,6 +342,12 @@ p + .code-box {
 
 .bench-list :is([data-formancy-part='tree-guide'] p, [data-formancy-part='layout-keys']) {
   font-size: 0.9375rem;
+}
+
+/* Which row a command is about matters to whoever is in the list. To anybody else it was the strongest colour here, on a question nobody had spoken of. */
+.bench-list:not(:focus-within) [data-formancy-part='layout-node'][aria-selected='true'] {
+  background: var(--wb-panel);
+  box-shadow: none;
 }
 
 /* The page scrolls, and not the list in it. */

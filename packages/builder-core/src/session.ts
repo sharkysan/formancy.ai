@@ -778,8 +778,8 @@ export function createBuilderSession(
         const anchorPath = positionOf !== undefined && addresses.some((path) => samePath(path, positionOf)) ? positionOf : [...addresses].sort(comparePaths)[0]!
         const home = locateLayout(draft, { layout, path: anchorPath })
         if (home === undefined) return noSuchNode(text, { layout, path: anchorPath })
-        const parent = home.siblings
-        const at = home.index
+        // By the first after it that stays, and not by its number, which what is taken out before it makes one too high.
+        const next = home.siblings.slice(home.index).find((node) => !taken.includes(node))
 
         // Removed deepest-last so that removing one cannot invalidate the
         // address of another still to be removed.
@@ -789,7 +789,7 @@ export function createBuilderSession(
           found.siblings.splice(found.index, 1)
         }
 
-        parent.splice(Math.min(at, parent.length), 0, { ...container, children: taken })
+        home.siblings.splice(next === undefined ? home.siblings.length : home.siblings.indexOf(next), 0, { ...container, children: taken })
         return undefined
       })
     },

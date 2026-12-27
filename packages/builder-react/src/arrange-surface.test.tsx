@@ -186,6 +186,38 @@ describe('dropping', () => {
     expect(screen.getByRole('status').textContent).toContain('Moved to')
   })
 
+  test('is taken back by the key for it, straight after the drop', () => {
+    // The hand that dropped it is on the pointer and the keyboard was nowhere, so the key every program takes a step back by did nothing.
+    const session = open()
+    surfaceWith(session)
+    const before = session.document()
+
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    expect(session.document()).not.toEqual(before)
+
+    const here = document.activeElement ?? document.body
+    fireEvent.keyDown(here, { key: 'z', ctrlKey: true })
+    expect(session.document()).toEqual(before)
+    expect(screen.getByRole('status').textContent).toBe('Undone.')
+    fireEvent.keyDown(here, { key: 'y', ctrlKey: true })
+    expect(session.document()).not.toEqual(before)
+  })
+
+  test('and in a box of the form that key is the box’s', () => {
+    const session = open()
+    render(
+      <FormancyArrangeSurface session={session} layout="web" enabled>
+        <Preview />
+        <input aria-label="Email" />
+      </FormancyArrangeSurface>,
+    )
+    drag(fieldNamed('Email'), fieldNamed('First name'), boxOf(fieldNamed('First name'), 'start'))
+    const moved = session.document()
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Email' }), { key: 'z', ctrlKey: true })
+    expect(session.document()).toBe(moved)
+  })
+
   test('a whole row can be picked up, not only the fields in it', () => {
     const session = open()
     surfaceWith(session)

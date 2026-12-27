@@ -22,6 +22,11 @@ later.
   did nothing from then on, one that reads a question from the top of the form kept it from being published, and the builder said neither. Into a list or out of one no rule can follow, and the move is refused with the rule's name.
 - **Fixed: a question moved out of a group, and those of a group that is taken apart, stay on the form.** The group drew them, and nothing else did.
 - **Added: a question can be dropped above or below a whole row**, at the row's upper or lower edge.
+- **Fixed: a question let go of just past the side of another stands beside it.** Only on the question itself did it, so a hand that went over the edge it aimed at did nothing and was told
+  nothing. Past the side of a row, it joins the row.
+- **Fixed: a dialog of the builder shows what it asks**, over the choices. Its name was for a screen reader alone. It is `workbench.css`'s, and a host that dresses the builder itself has
+  to say it.
+- **Fixed: Ctrl+Z takes back a question that was dragged on the form**, without a click first, and Ctrl+Y does it again.
 - **Fixed: on a form that Angular draws, a question dropped beside one in a row lands beside it.** No question there was known to be in a row, so a new row was built inside its half.
 - **Changed: the translations pane opens on a language with something to translate**, and on the form's own only where it is the only one.
 - **Fixed: a section of a translated form is called by its heading in the arrangement**, in the form's own language, and not by what is in it.

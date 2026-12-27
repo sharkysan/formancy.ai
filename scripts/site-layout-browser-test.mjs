@@ -96,7 +96,8 @@ export async function checkSiteLayout(browser, origin, check) {
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
       await page.mouse.down()
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 })
-      await page.mouse.move(to.x + to.width - 12, to.y + to.height / 2, { steps: 6 })
+      // On the edge it was told of in two of the widths, and a little over it in the others, as a hand goes.
+      await page.mouse.move(to.x + to.width + (width % 256 === 0 ? 14 : -12), to.y + to.height / 2, { steps: 6 })
       await page.mouse.up()
       await page
         .getByText(/^Name and Email share a row\./)

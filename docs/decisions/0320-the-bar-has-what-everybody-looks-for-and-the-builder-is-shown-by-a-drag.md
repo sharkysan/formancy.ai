@@ -34,6 +34,10 @@ The owner asked why there is an Angular entry in the menu, and why nothing on th
 - **The section on building has the builder in it**: the form that is arranged and its arrangement as a list, `@formancy/builder-react`'s own, over the page's ticket. A sentence says
   what to try, and sees from the document that it was done. The form stands first, under that sentence, since only there does a question have a side to be dropped at. The
   demonstration at the top stays about what the engine does: a line with stops is not a thing one builds.
+- **What somebody typed into that form stays through a change of it**, and the change through a window that was made narrow. The sentence asks for the drag only while the form is as it
+  was, and says of any other that it changed.
+- **What the page showed of the builder is mended in the builder**: a drop just past the side of a question counts as at its side, and Ctrl+Z after a drag takes it back. Two people who
+  had not built it ran into both.
 - **It is fetched after the page, and by a window that can use it**: 64rem wide, with a pointer. It is 68 kB of script compressed, beside 81 for the rest of the page's
   (measured 2026-12-27). A phone, a page without its script and a page the builder did not reach have two pictures of the same drag, taken of the admin. The room it takes is
   kept from the start, so nothing under it moves when it comes.
