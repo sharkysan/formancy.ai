@@ -127,6 +127,35 @@ A question the form asks and nobody answered is listed too, as *Not answered*, s
 mistake is seen; one a rule hides or disables is not asked and has no line
 ([0214](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0214-the-review-names-a-question-left-unanswered.md)).
 
+### A button of your own that sends it
+
+Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is not in
+`0.18.0`, nor does `useSubmit()` change the page there.
+
+```tsx
+import { FormancyForm, useFormEngine, useSubmit } from '@formancy/react'
+
+function SaveButton() {
+  const engine = useFormEngine()
+  const submit = useSubmit()
+  return (
+    <button type="button" onClick={() => { if (submit().ok) save(engine.value()) }}>
+      Save
+    </button>
+  )
+}
+
+<FormancyProvider engine={engine}>
+  <SaveButton />
+  <FormancyForm hideSubmit />
+</FormancyProvider>
+```
+
+It stands inside the provider and does what ours does: every question is checked, and a refused form goes to the page of the first
+problem and puts the focus there, or on the error summary where you have one. What becomes of the answers is yours. On a form with several pages it can be
+pressed on any of them. With `review`, **Check your answers** stays, and nothing follows the answers. As with our button, a check
+that is still running is not waited for: `await engine.settle()` first where its word matters ([checks](/docs/concepts/logic/#asking-somebody-else-check)).
+
 ### Showing a record, read-only
 
 To show answers somebody sent to a person who may read them and not change them, open the engine

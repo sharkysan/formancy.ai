@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/dom'
+import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import { describe, expect, test } from 'vitest'
 import { createFormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
@@ -46,6 +46,42 @@ export function describeReview(renderer: PageRenderer): void {
     await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Next' })))
     await screen.findByRole('spinbutton', { name: 'Nights' })
   }
+
+  describe('a form whose host sends it', () => {
+    test('has no button that does, on one page and on the last of several, and goes from page to page as before', async () => {
+      // A record that a host saves with a button of its own had two at its end that did the same thing, and hidden with a style ours was still there for
+      // a keyboard, in the one place the host does not look.
+      const flat: FormSchema = { specVersion: '1', id: 'note', title: 'Note', model: { fields: [{ key: 'name', type: 'text', label: 'Name' }] } }
+      await mount(flat, { hideSubmit: true })
+      expect(screen.getByRole('textbox', { name: 'Name' })).toBeTruthy()
+      expect(screen.queryAllByRole('button')).toEqual([])
+      renderer.clear()
+
+      await mount(paged, { hideSubmit: true }, { name: 'Ada' })
+      await toLastPage()
+      expect(screen.getAllByRole('button').map(({ textContent }) => textContent?.trim())).toEqual(['Back'])
+    })
+
+    test('and shows its answers first where it asks for it, with nothing under them but the host’s own', async () => {
+      await mount(paged, { hideSubmit: true, review: true }, { name: 'Ada', nights: 3 })
+      await toLastPage()
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Check your answers' })))
+      expect(screen.getByRole('heading', { name: 'Check your answers before you send them' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull()
+    })
+  })
+
+  describe('a form that is refused on a page that is right', () => {
+    test('puts the focus in the first problem, on the page that has it', async () => {
+      // The page changed and the focus stayed behind, on a button that was gone with its page: somebody at a keyboard began again at the top.
+      const { engine, sent } = await mount(paged, {}, { name: 'Ada' })
+      await toLastPage()
+      await settle(() => engine.setValue(['name'], ''))
+      await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Submit' })))
+      expect(sent).toEqual([expect.objectContaining({ ok: false })])
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /^Name/ })))
+    })
+  })
 
   describe('checking the answers', () => {
     test('is offered on the last step in place of sending, and shows every answer in words', async () => {

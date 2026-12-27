@@ -34,6 +34,7 @@ import {
       [labels]="form().labels"
       [submitLabel]="form().submitLabel"
       [review]="form().review ?? false"
+      [hideSubmit]="form().hideSubmit ?? false"
       (submitted)="form().onSubmit($event)"
     />
   `,

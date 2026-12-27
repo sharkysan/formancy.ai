@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { createFormEngine } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
-import { FormancyErrorSummary, injectField, injectSubmit, provideFormancy } from './index'
+import { FormancyErrorSummary, FormancyForm, injectField, injectSubmit, provideFormancy } from './index'
 
 type Outcome = { ok: boolean; errors: Record<string, string[]> }
 
@@ -50,6 +50,39 @@ class SubmitHostWithSummary {
   readonly submit = injectSubmit()
   outcome: Outcome | undefined
 }
+
+@Component({
+  selector: 'formancy-test-own-button',
+  imports: [FormancyForm],
+  template: `
+    <formancy-form hideSubmit />
+    <button type="button" (click)="submit()">Save</button>
+  `,
+})
+class OwnButtonHost {
+  readonly submit = injectSubmit()
+}
+
+test('from a button of the host’s own a refused form goes to the page of the first problem, as it does from ours', async () => {
+  // Pressed on the last page, which is right, it did nothing anybody could see: only our own button knew to change the page.
+  const page = (key: string, required: boolean) => ({
+    key,
+    type: 'page',
+    label: key,
+    fields: [{ key: `${key}_name`, type: 'text', label: `Name ${key}`, required }],
+  })
+  const engine = createFormEngine({
+    schema: { specVersion: '1', id: 'two', title: 'Two', model: { fields: [page('one', true), page('two', false)] } } as FormSchema,
+  })
+  engine.wizard()?.goTo(1)
+  const view = await render(OwnButtonHost, { providers: [provideZonelessChangeDetection(), provideFormancy(engine)] })
+  await view.fixture.whenStable()
+  expect(screen.queryByRole('textbox', { name: /Name one/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await view.fixture.whenStable()
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /Name one/ }))
+})
 
 async function renderHost(component: typeof SubmitHost | typeof SubmitHostWithSummary, engine: FormEngine) {
   const view = await render(component, {

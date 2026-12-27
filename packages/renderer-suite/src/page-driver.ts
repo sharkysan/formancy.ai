@@ -40,6 +40,7 @@ export interface FormProps {
   readonly labels?: Record<string, string>
   readonly submitLabel?: string
   readonly review?: boolean
+  readonly hideSubmit?: boolean
 }
 
 /** A form as the driver asks for it to be drawn. */

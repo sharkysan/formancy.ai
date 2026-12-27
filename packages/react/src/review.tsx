@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { parsePath } from '@formancy/core'
 import type { FormEngine } from '@formancy/core'
 import { answersToReview } from '@formancy/core/words'
 import type { ReviewedAnswer } from '@formancy/core/words'
@@ -14,20 +13,17 @@ import { useSubmit } from './use-submit.js'
  * (0204). Apart from the form, which has no lines to give, and because this is one subject: what
  * the last control does and what follows it.
  */
-export function SubmitButton({ submitLabel, onSubmit, onFailedNavigate }: FormancyFormProps & { onFailedNavigate?: (page: number) => void }) {
+export function SubmitButton({ submitLabel, hideSubmit, onSubmit }: FormancyFormProps) {
   const engine = useFormEngine()
   const text = useFormText()
   const submit = useSubmit()
+  if (hideSubmit === true) return null
   return (
     <button
       type="button"
       data-formancy-part="submit"
       onClick={() => {
         const outcome = submit()
-        if (!outcome.ok && onFailedNavigate !== undefined) {
-          const firstInvalid = engine.firstInvalid()
-          if (firstInvalid !== null) onFailedNavigate(engine.pageOf(parsePath(firstInvalid)))
-        }
         onSubmit?.(outcome.ok ? { ok: true, errors: outcome.errors, data: engine.value() } : { ok: false, errors: outcome.errors })
       }}
     >
@@ -46,7 +42,7 @@ export function SubmitButton({ submitLabel, onSubmit, onFailedNavigate }: Forman
  * engine the host swaps in is not being reviewed. A flag outlived the swap, and an engine opened
  * read-only in its place was drawn as a review ending in a Submit that threw (0258).
  */
-export function useReview(goTo?: (page: number) => void) {
+export function useReview() {
   const engine = useFormEngine()
   const submit = useSubmit()
   const [checked, setChecked] = useState<FormEngine | null>(null)
@@ -55,10 +51,7 @@ export function useReview(goTo?: (page: number) => void) {
   return {
     reviewing: checked === engine,
     check: (): void => {
-      const outcome = submit()
-      if (outcome.ok) return setChecked(engine)
-      const firstInvalid = engine.firstInvalid()
-      if (firstInvalid !== null) goTo?.(engine.pageOf(parsePath(firstInvalid)))
+      if (submit().ok) setChecked(engine)
     },
     change: (answer: ReviewedAnswer): void => {
       setChecked(null)
