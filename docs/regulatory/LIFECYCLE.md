@@ -350,8 +350,8 @@ Each gate exists for a reason that was paid for at least once:
   and the chosen controls', the rating step's and the typeahead's take or read their pictures by one more,
   `scripts/control-pictures.mjs`, so they cannot come to differ in how a picture is taken.
   Since 2026-12-22 it also reads the site's own pages laid out, by
-  `scripts/site-layout-browser-test.mjs`: what stands under the landing page's plan stays where it is at four widths, whoever is sent
-  through it; tabbing backwards up three pages to the bar with no focused control
+  `scripts/site-layout-browser-test.mjs`: what stands under the landing page's plan stays where it is at five widths, whoever is sent
+  through it; a question of the builder on that page is dragged beside another at four, and nothing under it moves; tabbing backwards up three pages to the bar with no focused control
   under it; and every page the build makes, and every frame on one, still under reduced motion.
   The last two failed on `0.16.0`'s build before the fix. And its sideways
   checks scroll instantly, where a smooth scroll read back at once had read 0 on a landing page

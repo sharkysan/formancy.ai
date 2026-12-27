@@ -34,7 +34,7 @@ The owner asked why there is an Angular entry in the menu, and why nothing on th
 - **The section on building has the builder in it**: the form that is arranged and its arrangement as a list, `@formancy/builder-react`'s own, over the page's ticket. A sentence says
   what to try, and sees from the document that it was done. The form stands first, under that sentence, since only there does a question have a side to be dropped at. The
   demonstration at the top stays about what the engine does: a line with stops is not a thing one builds.
-- **It is fetched after the page, and by a window that can use it**: 64rem wide, with a pointer. It is 68 kB of script compressed, as much again as the rest of the page's
+- **It is fetched after the page, and by a window that can use it**: 64rem wide, with a pointer. It is 68 kB of script compressed, beside 81 for the rest of the page's
   (measured 2026-12-27). A phone, a page without its script and a page the builder did not reach have two pictures of the same drag, taken of the admin. The room it takes is
   kept from the start, so nothing under it moves when it comes.
 - **The plan opens on the changed total**, says under each stop what was answered, and has discs without a rim, since a disc with one on a bar is what one slides.
