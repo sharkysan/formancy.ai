@@ -44,6 +44,15 @@ describe('a question that is added is on the form as well', () => {
     expect(web(form)).toEqual([['section', ['row', 'first', 'last'], 'middle']])
   })
 
+  test('and under a table, whose cells it would push one along', () => {
+    const form = session(
+      [text('from'), text('to'), text('name'), text('mail')],
+      [{ kind: 'table', columns: 2, children: ['from', 'to', 'name', 'mail'].map(place) }],
+    )
+    form.insertField({ parent: [], index: 1 }, text('phone'))
+    expect(web(form)).toEqual([['table', 'from', 'to', 'name', 'mail'], 'phone'])
+  })
+
   test('before the one that follows it, where none that is on the form comes first', () => {
     const form = session([text('name')], [section('You', place('name'))])
     form.insertField({ parent: [], index: 0 }, text('title'))

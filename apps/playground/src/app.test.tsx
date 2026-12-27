@@ -277,6 +277,15 @@ describe('the arrangement', () => {
     expect(screen.getByRole('tree', { name: 'Form structure' })).toBeTruthy()
   })
 
+  test('is offered by neither where the form has none', async () => {
+    // The demo with pages is drawn in the order of its questions, and there is nothing to arrange.
+    const user = userEvent.setup()
+    render(<App />)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Demo' }), 'wizard')
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Arrange by dragging' })).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Arrange the form' })).toBeNull()
+  })
+
   test('takes the keyboard with it when it is asked for over the list', async () => {
     // The button goes with the list, and what had the focus with it: the next Tab began at the top of the page.
     const user = userEvent.setup()

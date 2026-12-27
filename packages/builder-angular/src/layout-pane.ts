@@ -436,6 +436,8 @@ export class FormancyLayoutPane {
       case 'remove':
         // Said plainly by builder-core: the field is still collected, it only has
         // no place in this arrangement. Anything else reads as a deletion.
+        // By its number from here on: a second one that is the same in everything would be taken for it.
+        this.focusedKey = null
         this.announcement.set(removeLayoutAndSay(this.session(), { layout: name, path: focused.path }))
         return
     }

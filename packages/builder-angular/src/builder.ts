@@ -28,6 +28,7 @@ import {
   paletteEntries,
   redoAndSay,
   removeAndSay,
+  rowAfterEdit,
   saveBlockAndSay,
   treeCommandFor,
   treeCommands,
@@ -258,7 +259,6 @@ export class FormancyBuilder {
   protected readonly adding = signal<Adding | null>(null)
   /** Gone with the form it was asked of: where a field may go is said of that one. */
   protected readonly moving = linkedSignal<FormSchema, Moving | null>({ source: () => this.view().document, computation: () => null })
-  /** The field being saved as a block. */
   protected readonly saving = signal<TreeNode | null>(null)
   protected readonly dialogOpen = computed(() => this.adding() !== null || this.moving() !== null || this.saving() !== null)
   protected readonly announcement = signal('')
@@ -273,7 +273,7 @@ export class FormancyBuilder {
   /** The key path focus was on, so an edit hands the position back to the field. */
   private focusedKey: string | null = null
   /** The list as it was, so a correction happens on an edit and not on a keystroke. */
-  private listed = ''
+  private listed: readonly string[] = []
 
   protected readonly count = computed(() => this.view().nodes.length)
   protected readonly index = computed(() => (this.count() === 0 ? 0 : Math.min(this.focusedIndex(), this.count() - 1)))
@@ -324,10 +324,10 @@ export class FormancyBuilder {
     effect(() => {
       const nodes = this.view().nodes
       untracked(() => {
-        const listing = nodes.map((node) => node.keyPath.join('.')).join('|')
-        if (listing !== this.listed) {
+        const listing = nodes.map((node) => node.keyPath.join('.'))
+        if (listing.join('|') !== this.listed.join('|')) {
+          const at = rowAfterEdit(this.listed, listing, this.focusedKey)
           this.listed = listing
-          const at = nodes.findIndex((node) => node.keyPath.join('.') === this.focusedKey)
           // Gone — deleted — and the clamped index is then the right answer.
           if (at !== -1 && at !== this.focusedIndex()) this.focusedIndex.set(at)
         }

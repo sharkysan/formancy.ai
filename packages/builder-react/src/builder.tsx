@@ -14,6 +14,7 @@ import {
   moveAndSay,
   redoAndSay,
   removeAndSay,
+  rowAfterEdit,
   saveBlockAndSay,
   treeCommandFor,
   treeCommands,
@@ -141,12 +142,11 @@ export function FormancyBuilder({ session, label, onSelect, blocks, onSaveBlock,
    * this: the output is discarded and the component runs again before anything is
    * committed.
    */
-  const listing = view.nodes.map((node) => node.keyPath.join('.')).join('|')
+  const listing = view.nodes.map((node) => node.keyPath.join('.'))
   const listed = useRef(listing)
-  if (listed.current !== listing) {
+  if (listed.current.join('|') !== listing.join('|')) {
+    const at = rowAfterEdit(listed.current, listing, focusedKey.current)
     listed.current = listing
-    const wanted = focusedKey.current
-    const at = wanted === null ? -1 : view.nodes.findIndex((node) => node.keyPath.join('.') === wanted)
     // Gone — deleted — and the clamped index below is then the right answer.
     if (at !== -1 && at !== focusedIndex) setFocusedIndex(at)
   }

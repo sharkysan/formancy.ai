@@ -183,9 +183,11 @@ export function BuilderBody({
   // The button goes with the list it stands over, and the keyboard with it, to the top of the page: it goes on in the arrangement. A frame later,
   // since the Angular builder draws its own tab in a turn of its own.
   const surface = useRef<HTMLDivElement | null>(null)
+  // The form pane draws the arrangement called "web", and so does the tab: in a form without one there is nothing there to lead to.
+  const arranged = view.document.layouts?.some(({ name }) => name === 'web') === true
   useEffect(() => {
     if (arrangeAsked === 0) return undefined
-    const frame = requestAnimationFrame(() => surface.current?.querySelector<HTMLElement>('[data-formancy-part="layout-node"][tabindex="0"]')?.focus())
+    const frame = requestAnimationFrame(() => surface.current?.querySelector<HTMLElement>(ARRANGEMENT)?.focus())
     return () => cancelAnimationFrame(frame)
   }, [arrangeAsked])
 
@@ -242,7 +244,7 @@ export function BuilderBody({
           runs={runs}
           suggestions={suggestions}
           theme={theme}
-          onArrange={arrange}
+          onArrange={arranged ? arrange : undefined}
         />
       ) : (
         <>
@@ -300,7 +302,13 @@ export function BuilderBody({
               <SuggestionsList feature="prompt" {...suggesting} />
               <PromptPane session={session} ask={relay.ask} run={runs.prompt} scenarios={scenarios} initialValue={sample} />
 
-              <FormancyBuilder session={session} onSelect={setSelected} blocks={blocks} onSaveBlock={onSaveBlock} onArrange={arrange} />
+              <FormancyBuilder
+                session={session}
+                onSelect={setSelected}
+                blocks={blocks}
+                onSaveBlock={onSaveBlock}
+                {...(arranged ? { onArrange: arrange } : {})}
+              />
 
               {/* What this form is supposed to do, rerun after every edit. The
                   check nothing else can make: a condition compiles whichever way
@@ -330,6 +338,9 @@ export function BuilderBody({
     </div>
   )
 }
+
+/** The item the keyboard is on in the arrangement, or the arrangement itself while it holds nothing. */
+const ARRANGEMENT = ':is([data-formancy-part="layout-node"], [data-formancy-part="layout-tree"])[tabindex="0"]'
 
 /** What the tabs are called; exported so a test can visit every one, not a list of its own. */
 export const TAB_NAMES: Readonly<Record<BuilderTab, string>> = {

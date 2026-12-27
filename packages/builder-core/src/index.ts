@@ -127,7 +127,7 @@ export { newFieldOfType, nextSpecVersion, paletteEntries, typesNeedingUpgrade } 
 export type { PaletteEntry } from './palette.js'
 export { editableLayoutPropertiesFor, editablePropertiesFor, layoutKinds } from './properties.js'
 export type { EditableProperty, PropertyKind } from './properties.js'
-export { addedField, describeTarget, flatten, nameOf } from './tree.js'
+export { addedField, describeTarget, flatten, nameOf, rowAfterEdit } from './tree.js'
 export type { TreeNode } from './tree.js'
 // What a builder says after a command on the structure tree, decided once for both.
 export {

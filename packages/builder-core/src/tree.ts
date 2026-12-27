@@ -45,6 +45,22 @@ export function addedField(before: FormSchema, after: FormSchema): readonly stri
 }
 
 /**
+ * Where the row somebody was on is after an edit, or -1 where it is gone. Each list is the key paths joined by dots.
+ *
+ * By its path; and where that is gone, by the one path that is new, which is the same question under another: moved out of a group by an undo, or renamed.
+ * Its old number was somebody else's by then, and Delete took that one out.
+ */
+export function rowAfterEdit(before: readonly string[], after: readonly string[], marked: string | null): number {
+  if (marked === null) return -1
+  const at = after.indexOf(marked)
+  if (at !== -1) return at
+  const had = new Set(before)
+  const [first, ...rest] = after.filter((path) => !had.has(path))
+  // With more than one that is new it is not known which. What is inside the first came with it.
+  return first === undefined || !before.includes(marked) || rest.some((path) => !path.startsWith(`${first}.`)) ? -1 : after.indexOf(first)
+}
+
+/**
  * Every field in the document, in the order a person reading the form meets
  * them — a container immediately followed by its contents, which is what makes
  * arrow-key navigation match what the eye expects.

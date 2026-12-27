@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
+import { createFormEngine } from './engine.js'
 import { unknownReferences } from './unknown-paths.js'
 
 /**
@@ -159,5 +160,51 @@ describe('a rule that reads a path no field provides', () => {
 
     expect(unknownReferences(keyed)).toEqual([])
     expect(pathsOf([{ target: 'note', kind: 'visible', cel: 'item == "bolt"' }])).toEqual([['item']])
+  })
+})
+
+describe('what such a rule does once it is published', () => {
+  // The guide, the safety analysis and record 0093 said that a field it was to show is never shown again. It is the other way round, and somebody who
+  // builds a risk assessment on that sentence looks for the wrong failure (0319).
+  const seen = (kind: 'visible' | 'required', cel: string, target = 'why') => {
+    const engine = createFormEngine({
+      schema: {
+        specVersion: '7',
+        id: 'form',
+        title: 'Form',
+        model: {
+          fields: [
+            { key: 'why', type: 'text', label: 'Why' },
+            { key: 'address', type: 'group', label: 'Address', fields: [{ key: 'town', type: 'text', label: 'Town' }] },
+            {
+              key: 'items',
+              type: 'repeater',
+              label: 'Items',
+              fields: [
+                { key: 'what', type: 'text', label: 'What' },
+                { key: 'note', type: 'text', label: 'Note' },
+              ],
+            },
+          ],
+        },
+        logic: { rules: [{ kind, target, cel }] },
+      },
+      initialValue: { address: { town: 'Bern' }, items: [{ what: 'Tea' }] },
+      capabilities: { now: () => 0, today: () => '2027-01-01', random: () => 0.5 },
+    })
+    engine.validate()
+    const { visible, required } = engine.getFieldSnapshot(target === 'why' ? ['why'] : ['items', 0, 'note'])
+    return { visible, required }
+  }
+
+  test.each([
+    ['a group', 'address.gone == "Bern"', 'address.town == "Chur"', 'address.town == "Bern"', 'why'],
+    ['a row', 'item.gone == "Tea"', 'item.what == "Rum"', 'item.what == "Tea"', 'items[].note'],
+  ])('one that reads what %s does not have does nothing: it hides nothing and requires nothing', (_, gone, no, yes, target) => {
+    expect(seen('visible', gone, target).visible).toBe(true)
+    expect(seen('required', gone, target).required).toBe(false)
+    // Beside one that reads what is there, so that "always shown" is not how this test asks.
+    expect(seen('visible', no, target).visible).toBe(false)
+    expect(seen('required', yes, target).required).toBe(true)
   })
 })

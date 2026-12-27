@@ -407,8 +407,8 @@ spans the CEL parser reports — so a field whose name is a prefix of another's 
 and a field name inside a string literal stays the data it is. This list used to say both
 commands *refused*. One did; `renameField` did not, and that was the defect: it succeeded
 and left the condition reading a path no field had, which still compiles, still publishes,
-and evaluates as null for the life of an immutable version. A conditionally visible field
-was simply never shown again, with nothing to say so
+and does nothing for the life of an immutable version, with nothing to say so. A move into a
+group or out of one was left out of that until after `0.18.0`
 ([0093](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0093-a-rule-follows-the-path-it-reads.md)).
 
 **Collision control on form editing** is built. A publish may declare the version it

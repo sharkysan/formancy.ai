@@ -16,7 +16,8 @@ import {
   samePath,
 } from './layout.js'
 import type { LayoutAddress, LayoutLocation } from './layout.js'
-import { placeOnForm } from './placement.js'
+import { moveInto } from './move.js'
+import { placeInsteadOf, placeOnForm } from './placement.js'
 import { carryPrecision } from './reprecision.js'
 import { setProperty } from './properties.js'
 import { repathEverywhere, repathRules, unplaceEverywhere, unplaceOnly, unskipEverywhere } from './repath.js'
@@ -553,6 +554,11 @@ export function createBuilderSession(
           // a node placing a group that no longer exists is refused — which would
           // make the command unavailable on exactly the forms somebody arranged.
           // Its children's placements are repointed rather than pruned.
+          placeInsteadOf(
+            draft,
+            container,
+            children.map(({ key }) => `${container}.${key}`),
+          )
           unplaceOnly(draft, container)
           const parent = container.includes('.') ? container.slice(0, container.lastIndexOf('.')) : ''
           for (const child of children) {
@@ -597,15 +603,8 @@ export function createBuilderSession(
         return refuse('/model/fields', text('refuse.moveIntoItself', { path: from.join('.') }))
       }
       return attempt((draft) => {
-        const found = locate(draft, from)
-        if (found === undefined) return refuse('/model/fields', text('refuse.noField', { path: from.join('.') }))
-        const [moved] = found.siblings.splice(found.index, 1)
-        const container = containerAt(draft, to.parent)
-        if (container === undefined) {
-          return refuse('/model/fields', text('refuse.noContainer', { path: to.parent.join('.') }))
-        }
-        container.splice(clampIndex(to.index, container.length), 0, moved!)
-        return undefined
+        const refused = moveInto(draft, from, to, text)
+        return refused === undefined ? undefined : refuse(refused.path, refused.message)
       })
     },
 
@@ -634,8 +633,7 @@ export function createBuilderSession(
           repathEverywhere(draft, before, after)
           // And every rule. Leaving these behind did not refuse and did not
           // fail: the condition went on compiling against a path no field had,
-          // evaluated as null, and silently held a conditional field hidden
-          // for the life of the form.
+          // could not be evaluated, and did nothing for the life of the form.
           const refused = repathRules(draft, before, after, text)
           if (refused !== undefined) {
             return refuse('/logic/rules', text('refuse.renameFollows', { before, after, refused }))
@@ -944,14 +942,10 @@ export function createBuilderSession(
         // Legality is decided by TRYING the edit against the validator, so
         // these rules can never drift from the ones publish enforces.
         const draft = copy(present)
-        if (movingPath !== undefined) {
-          const found = locate(draft, movingPath)
-          if (found === undefined) continue
-          found.siblings.splice(found.index, 1)
-        }
+        if (movingPath !== undefined && moveInto(draft, movingPath, { parent, index: Infinity }, text) !== undefined) continue
         const container = containerAt(draft, parent)
         if (container === undefined) continue
-        container.push(movingPath === undefined ? withUniqueKey(copy(probe), draft) : copy(probe))
+        if (movingPath === undefined) container.push(withUniqueKey(copy(probe), draft))
 
         // Legality is tested once per container, at the end, and then every
         // position in that container is offered. Nothing the validator checks

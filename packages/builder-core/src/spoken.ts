@@ -149,6 +149,8 @@ export function dropAndSay(session: BuilderSession, keyPath: readonly string[], 
 function staysOnTheForm(document: FormSchema, keyPath: readonly string[], to: Location): boolean {
   const pageOf = (path: readonly string[]): string | undefined => document.model.fields.find((field) => field.type === 'page' && field.key === path[0])?.key
   if (pageOf(keyPath) !== pageOf(to.parent)) return false
+  // In another group its answer has another address, and it goes to where that is drawn.
+  if ((dataPathOf(document, keyPath.slice(0, -1)) ?? '') !== (dataPathOf(document, to.parent) ?? '')) return false
   const path = dataPathOf(document, keyPath)
   return (document.layouts ?? []).some(({ nodes }) => path !== undefined && path !== '' && placesUnder(nodes, path))
 }

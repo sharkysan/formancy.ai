@@ -1,5 +1,5 @@
 import type { BuilderTab } from './builder-tabs.js'
-import { ChangeDetectionStrategy, Component, InjectionToken, inject, signal } from '@angular/core'
+import { computed, ChangeDetectionStrategy, Component, InjectionToken, inject, signal } from '@angular/core'
 import type { WritableSignal } from '@angular/core'
 import {
   FormancyBuilder,
@@ -12,6 +12,7 @@ import {
   FormancyRulesOverview,
   FormancyTranslationsPane,
   FormancyScenarioPane,
+  injectBuilderView,
 } from '@formancy/builder-angular'
 import type { BuilderBlock, BuilderSession, Capabilities, DraftRun, PromptRun, Relay, TranslationRun } from '@formancy/builder-core'
 import type { Scenario } from '@formancy/core/authoring'
@@ -236,7 +237,7 @@ export function playgroundBuilder(session: BuilderSession, tab: BuilderTab, from
         [session]="host.session"
         [blocks]="host.blocks()"
         (blockSaved)="host.keep($event)"
-        [onArrange]="host.onArrange"
+        [onArrange]="arranged() ? host.onArrange : undefined"
         (selected)="selected.set($event)"
       />
       <!-- The page's examples, drawn from its list and handed back to it on Remove,
@@ -286,6 +287,10 @@ export class AngularBuilderHost {
    * from then on the language is the visitor's (0164).
    */
   protected readonly translationsOpened = signal(0)
+
+  /** Whether the form has the arrangement the tab shows, as the React pane asks: in one without there is nothing there to lead to. */
+  private readonly view = injectBuilderView(() => this.host.session)
+  protected readonly arranged = computed(() => this.view().document.layouts?.some(({ name }) => name === 'web') === true)
 
   protected openTranslations(): void {
     this.translationsOpened.update((opened) => opened + 1)

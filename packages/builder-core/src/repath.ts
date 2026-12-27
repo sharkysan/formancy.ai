@@ -161,13 +161,38 @@ export function repathRules(draft: FormSchema, before: string, after: string, te
 }
 
 /**
+ * The first rule that names the field at `before`, as a sentence, where the field goes into a list or out of one and no rule can follow it: a list has an
+ * answer for each row, and what is outside of it has one.
+ */
+export function ruleLeftBehind(draft: FormSchema, before: string, text: BuilderText): string | undefined {
+  const from = rulePathOf(draft, before)
+  const inRow = readInRow(from, from)?.from
+  // What a rewriting would change is what reads it, and one that cannot be read may.
+  const reads = (cel: string, path: string): boolean => {
+    const outcome = rewritePath(cel, path, `${path}_`)
+    return !outcome.ok || outcome.source !== cel
+  }
+  for (const [index, rule] of (draft.logic?.rules ?? []).entries()) {
+    const about = !PAGE_TARGETED_RULE_KINDS.includes(rule.kind as never) && underPath(rule.target, from)
+    if (!about && (rule.cel === undefined || !(reads(rule.cel, before) || (inRow !== undefined && reads(rule.cel, inRow))))) continue
+    return text('refuse.ruleCannotFollow', {
+      number: index + 1,
+      kind: ruleKindLabel(rule.kind, text),
+      target: rule.target,
+      reason: text('refuse.answersOfAList'),
+    })
+  }
+  return undefined
+}
+
+/**
  * How a rule in the row reads what moved — `item.qty` to `item.amount` — or nothing
  * when what moved is not inside a row. Renaming the repeater itself is not a move
  * inside its row: `item` is still `item`.
  *
- * Both commands that move a path keep it under the containers it was under — a
- * rename changes the last key, an unwrap removes one group — so a path in a row
- * stays in that row, at the same `[]`.
+ * What moves a path keeps it in its row: a rename changes the last key, an unwrap
+ * removes one group, and a move out of the row is refused before it comes here
+ * (`ruleLeftBehind`). So a path in a row stays at the same `[]`.
  */
 function readInRow(from: string, to: string): { from: string; to: string } | undefined {
   const marker = from.indexOf('[]')

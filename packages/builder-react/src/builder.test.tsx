@@ -373,6 +373,18 @@ describe('dragging', () => {
     expect(keys()).toEqual(['Billing address', 'Street', 'City'])
   })
 
+  test('and after an undo of that as well, where its path is the old one again', async () => {
+    // The path that was remembered was gone, and the row that had its number by then was marked: Delete took that one out.
+    const user = userEvent.setup()
+    mount()
+    screen.getByRole('treeitem', { name: 'Customer' }).focus()
+    dragFromTo('Customer', 'City', 'top')
+    await user.keyboard('{Control>}z{/Control}')
+    expect(keys()).toEqual(['Customer', 'Billing address', 'Street', 'City'])
+    await user.keyboard('{Delete}')
+    expect(keys()).toEqual(['Billing address', 'Street', 'City'])
+  })
+
   test('the upper half of a row means before it, not after', () => {
     mount()
 

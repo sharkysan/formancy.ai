@@ -433,6 +433,17 @@ describe('dragging', () => {
     expect(keys()).toEqual(['Billing address', 'Street', 'City'])
   })
 
+  test('and after an undo of that as well, where its path is the old one again', async () => {
+    const { settle, press } = await mount()
+    screen.getByRole('treeitem', { name: 'Customer' }).focus()
+    dragFromTo('Customer', 'City', 'top')
+    await settle()
+    await press('{Control>}z{/Control}')
+    expect(keys()).toEqual(['Customer', 'Billing address', 'Street', 'City'])
+    await press('{Delete}')
+    expect(keys()).toEqual(['Billing address', 'Street', 'City'])
+  })
+
   test('a drop is announced by the name of the field that moved, not the row it landed on', async () => {
     const { settle } = await mount()
 

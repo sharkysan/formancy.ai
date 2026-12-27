@@ -597,6 +597,29 @@ describe('dragging', () => {
     ])
   })
 
+  test('what is taken out leaves its mark where it was, and not on another that is the same in everything', async () => {
+    const user = userEvent.setup()
+    const session = open({
+      ...schema(),
+      layouts: [
+        {
+          name: 'web',
+          nodes: [
+            { kind: 'row', children: [] },
+            { kind: 'field', path: 'first' },
+            { kind: 'row', children: [] },
+            { kind: 'field', path: 'last' },
+            { kind: 'row', children: [] },
+          ],
+        },
+      ],
+    })
+    render(<FormancyLayoutPane session={session} />)
+    await user.tab()
+    await user.keyboard('{ArrowDown}{ArrowDown}{Delete}')
+    expect(document.activeElement?.textContent).toBe('Last name')
+  })
+
   test('the upper half means before it', () => {
     const session = open()
     render(<FormancyLayoutPane session={session} />)

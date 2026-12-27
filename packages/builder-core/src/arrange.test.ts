@@ -136,6 +136,45 @@ describe('what a drag over the rendered form would do', () => {
     expect(at(3, [0])).toBeUndefined()
   })
 
+  test('one that spans columns is not offered a place outside of its table, which the validator refuses', () => {
+    const table = {
+      ...document_,
+      layouts: [
+        {
+          name: 'default',
+          nodes: [
+            {
+              kind: 'table',
+              columns: 3,
+              children: [
+                { kind: 'field', path: 'first', span: 2 },
+                { kind: 'field', path: 'last' },
+              ],
+            },
+            { kind: 'field', path: 'email' },
+          ],
+        },
+      ],
+    } as unknown as FormSchema
+    const at = (dragged: readonly number[], over: readonly number[], y: number, sideBySide: boolean) =>
+      arrangeDrop({
+        document: table,
+        layout: 'default',
+        dragged,
+        over,
+        box: wide,
+        ...(sideBySide ? { row: wide } : {}),
+        pointer: { x: 150, y },
+        sideBySide,
+        direction: 'ltr',
+      })
+    // At the table's edge it is beside its neighbour as before, and under the table it is nowhere.
+    expect(at([0, 0], [0, 1], 3, true)).toMatchObject({ kind: 'move', axis: 'inline' })
+    expect(at([0, 0], [1], 30, false)).toBeUndefined()
+    // One without a span goes.
+    expect(at([0, 1], [1], 30, false)).toMatchObject({ location: { parent: [], index: 2 } })
+  })
+
   test('something already side by side has no side zones, and its halves run across', () => {
     /*
      * Inside a row or a table, left and right already mean before and after.

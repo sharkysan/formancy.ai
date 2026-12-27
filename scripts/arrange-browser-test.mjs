@@ -265,6 +265,22 @@ export async function checkArrangeGaps(browser, url, check) {
       await overRow.page.close()
     }
 
+    // ── A tab of the form, which leads to the questions behind it ──────────────────────
+    // The boxes of a question do not answer the pointer while the form is arranged, and with them no tab did: what is in a closed one was out of reach.
+    const tabbed = await arranging(browser, url, renderer)
+    try {
+      const shut = tabbed.pane.locator('[role="tab"][aria-selected="false"]').first()
+      await tabbed.centred(shut)
+      await shut.click({ timeout: 5000 }).catch(() => undefined)
+      const opened = await settled(
+        () => tabbed.pane.locator('[role="tab"]').evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('aria-selected')).join()),
+        (chosen) => chosen !== 'true,false',
+      )
+      check(`${renderer}: a tab of the form is opened by the pointer while it is arranged`, opened === 'false,true' ? null : `the tabs say ${opened}`)
+    } finally {
+      await tabbed.page.close()
+    }
+
     // ── What carried no path: a static text and a repeater ─────────────────────────────
     // Both renderers drew the intro as a bare paragraph and a repeater's fieldset naming
     // nothing, so neither could be picked up on the preview (0150).

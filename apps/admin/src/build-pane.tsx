@@ -100,6 +100,9 @@ export function BuildPane({
   )
 }
 
+/** The item the keyboard is on in the arrangement, or the arrangement itself while it holds nothing. */
+const ARRANGEMENT = ':is([data-formancy-part="layout-node"], [data-formancy-part="layout-tree"])[tabindex="0"]'
+
 function BuilderWorkspace({
   session,
   onChange,
@@ -132,7 +135,7 @@ function BuilderWorkspace({
   const pane = useRef<HTMLDivElement | null>(null)
   // The button that asks goes with the list it stands over, and the keyboard with it, to the top of the page: it goes on in the arrangement.
   useEffect(() => {
-    if (arrangeAsked > 0) pane.current?.querySelector<HTMLElement>('[data-formancy-part="layout-node"][tabindex="0"]')?.focus()
+    if (arrangeAsked > 0) pane.current?.querySelector<HTMLElement>(ARRANGEMENT)?.focus()
   }, [arrangeAsked])
 
   // The JSON text follows the document, so the JSON view and Publish

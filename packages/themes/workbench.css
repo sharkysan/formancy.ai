@@ -1272,14 +1272,16 @@ kbd {
 }
 
 /* The whole of a question is what one takes hold of. Its label had an arrow for a pointer and its box a text cursor, and from inside a box no drag
-   starts: that left the edge of it, a sixteenth. The boxes are for the keyboard while the form is arranged. */
+   starts: that left the edge of it, a sixteenth. The boxes are for the keyboard while the form is arranged. Not a tab: the questions behind it
+   are reached through it. */
 @media (hover: hover) and (pointer: fine) {
   [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'],
   [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'] * {
     cursor: grab;
   }
 
-  [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true'] :is(input, select, textarea, button, a, [contenteditable]) {
+  [data-formancy-part='arrange-surface'][data-arranging='true'] [data-arrangeable='true']
+    :is(input, select, textarea, button:not([role='tab']), a, [contenteditable]) {
     pointer-events: none;
   }
 }
