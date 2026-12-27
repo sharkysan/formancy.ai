@@ -61,7 +61,7 @@ services:
       # insecure server. There is no default, here or in the image.
       FORMANCY_AUTH_SECRET: ${FORMANCY_AUTH_SECRET:?set it in .env — see .env.example}
 
-      # The first admin, created only while no user exists. Also no default: an
+      # The first admin, created if no user has this email. Also no default: an
       # admin password that ships in a repository is not a password.
       FORMANCY_ADMIN_EMAIL: ${FORMANCY_ADMIN_EMAIL:?set it in .env — see .env.example}
       FORMANCY_ADMIN_PASSWORD: ${FORMANCY_ADMIN_PASSWORD:?set it in .env — see .env.example}

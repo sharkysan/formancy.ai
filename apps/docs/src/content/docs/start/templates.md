@@ -23,7 +23,7 @@ Open [Templates](https://formancy.ai/templates/) to search, filter by area and
 preview a form in English, Swiss High German or French. **Download JSON** gives
 you the importable document directly. **Use template** opens the selected form
 and language in the playground, where **Build** edits it and **Schema** exposes
-the JSON. Both renderers start blank. The playground also lists the collection
+the JSON. The form starts blank. The playground also lists the collection
 in its **Demo** selector.
 
 The job application is the collection's wizard: its questions are on pages, so a person
@@ -37,7 +37,7 @@ For a direct import, use the complete `*.form.json` document as the engine's
 the integration. Validate the JSON before constructing an engine, and choose a
 new form `id` for each independent form you create.
 
-These documents use frozen spec version 2. No required external uploader,
+These documents use spec version 2, and the leave request and the patient registration version 5, which needs `0.8.0`. No required external uploader,
 options source, named API check or AI provider is involved. The expense claim
 and purchase request cover one item per submission; document fields accept
 references rather than uploads. The purchase total is an estimate excluding

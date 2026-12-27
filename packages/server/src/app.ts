@@ -51,9 +51,10 @@ export interface AppOptions {
   /** Signs the short-lived session tokens. At least 32 characters. */
   authSecret: string
   /**
-   * Created at startup IF no user exists yet — the docker-compose path to a
-   * first login. Ignored once any user exists, so it cannot re-seed an admin
-   * into a running installation.
+   * Created at startup if no user has this email — the docker-compose path to a
+   * first login. A user who has it is left as they are, password and role; another
+   * email makes another admin. Whoever sets this sets `authSecret` too, and could
+   * sign themselves a session, so it opens nothing that was closed.
    */
   bootstrapAdmin?: { email: string; password: string }
   /**

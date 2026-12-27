@@ -199,6 +199,42 @@ describe('the root Markdown files', () => {
   })
 })
 
+/** Every Markdown file under a directory, but for what is installed or built there. */
+function markdownUnder(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return ['node_modules', 'dist'].includes(entry.name) ? [] : markdownUnder(join(directory, entry.name))
+    return entry.name.endsWith('.md') ? [join(directory, entry.name)] : []
+  })
+}
+
+/** Whether a link names a file from where it stands: with no scheme, not from the root, and not a heading of its own page. */
+const isRelative = (link: string): boolean => !/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(link)
+
+describe('the other Markdown files', () => {
+  test('link only to files that exist', () => {
+    const files = ['docs', 'packages', 'templates'].flatMap((directory) => markdownUnder(join(repo, directory)))
+    expect(files.length, 'no file was read').toBeGreaterThan(300)
+    const broken = files.flatMap((file) =>
+      linksOf(readFileSync(file, 'utf8'))
+        .filter((link) => isRelative(link) && !existsSync(resolve(dirname(file), decodeURIComponent(link.split('#')[0]!))))
+        .map((link) => `${relative(repo, file)}: ${link}`),
+    )
+    expect(broken).toEqual([])
+  })
+
+  // The site keeps such a link as it is written, and there is no such file on it. Four of them on the page about the schema went nowhere.
+  test('and a page of the site links to no file of the repository as though it stood beside it', () => {
+    const pages = markdownUnder(join(here, 'content', 'docs'))
+    expect(pages.length, 'no page was read').toBeGreaterThan(15)
+    const relativeOnes = pages.flatMap((page) =>
+      linksOf(readFileSync(page, 'utf8'))
+        .filter(isRelative)
+        .map((link) => `${relative(repo, page)}: ${link}`),
+    )
+    expect(relativeOnes).toEqual([])
+  })
+})
+
 describe('the link reader', () => {
   // The rule is GitHub's, and a slug that kept a dot or dropped a dash would report a good
   // anchor broken or, worse, a broken one good.

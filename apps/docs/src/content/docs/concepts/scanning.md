@@ -24,8 +24,8 @@ what it collects** — that is the line the whole widget mechanism exists to hol
 ## formancy does not scan anything
 
 There is no decoder in here, and there will not be one. Reading a QR code is a
-locator pass, a perspective transform and Reed–Solomon decoding: a dependency in a
-package budgeted at 4 kB brotli, and a row in `SOUP-DECLARATION.md` for every
+locator pass, a perspective transform and Reed–Solomon decoding: a dependency for everybody who
+draws a form, and a row in `SOUP-DECLARATION.md` for every
 consumer of it, including the Node engine that never sees a camera.
 
 Two more things a renderer must not own:

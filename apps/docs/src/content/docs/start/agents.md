@@ -7,7 +7,7 @@ description: Install the formancy MCP server so an agent can write a form, be to
 claude mcp add formancy -- npx -y @formancy/mcp
 ```
 
-That is the whole installation. Seven tools appear in the agent, and **four of
+That is the whole installation. Its tools appear in the agent, and **four of
 them work immediately with no server, no API key and no account** — so you can
 have an agent write and check a complete form before deciding whether to run
 anything.
@@ -45,8 +45,8 @@ looks right and computes nothing.
 The same goes for the mistakes the engine refuses outright — a misspelled field
 name, a cycle between two computed fields, or a checkbox written as a condition
 on its own. `validate_form` builds the same engine the server's publish gate and
-every renderer build, so it does not call a form valid whose logic the server
-would then refuse, and it says what to write instead:
+every renderer build, and it says what to write instead. Two things only the server's publish refuses: a pattern that could keep it
+busy for too long, and a rule that asks `hasRole` where the server has nobody to ask, as the image has not:
 
 ```
 Rule on "phone" (visible): A visible expression must produce bool, but this one
@@ -205,12 +205,11 @@ server ([0109](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions
 ## What a tool says about itself
 
 Every tool carries annotations, which is the only thing a client has to decide
-whether a call needs your agreement before it happens. The five that need no server
-— `describe_spec`, `validate_form`, `diff_forms`, `check_scenarios` and the checking
-half of publishing — declare themselves read-only and closed-world, so a host can run
+whether a call needs your agreement before it happens. The four that need no server
+— `describe_spec`, `validate_form`, `diff_forms` and `check_scenarios` — declare themselves read-only and closed-world, so a host can run
 them freely. `publish_form` declares that it writes, that it is **not** destructive
 (a published version is immutable, so a publish adds rather than overwrites) and that
-it is **not** idempotent (publishing twice makes two versions).
+it is **not** idempotent.
 
 Each answers with a structured result beside the prose — the same envelope every
 time: whether it worked, a sentence to read, and the part to act on. Refusals too,
@@ -228,7 +227,7 @@ and paste, and they give the **order** rather than the tool names:
   written — otherwise they agree with whatever the rules happen to say.
 - **Changing** goes `get_form` → edit → `propose_form_edit` → show the person →
   `publish_form` with the hash. Never straight to publish.
-- **Embedding** answers for one framework, not both.
+- **Embedding** answers for one framework.
 
 ## Connecting it to a server
 
@@ -448,6 +447,7 @@ export const askModel: AskModel = async ({ system, user }, turn) => {
 
   const controller = new AbortController()
   turn.onCancel(() => controller.abort())
+  // `/api` is your own proxy to the server, whose route is `/model/complete`.
   const response = await fetch('/api/model/complete', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session}` },

@@ -275,7 +275,7 @@ form with English, Swiss High German and French text, a fictional sample and
 executable behaviour cases. Browse [Templates](https://formancy.ai/templates/)
 to preview or download a form, then open it in the playground to edit it and
 try the renderers. You can also copy its `*.form.json` straight into your app.
-The forms use frozen spec version 2 and need no external services.
+The forms need no external services.
 
 ## Integrate a form into your app
 
@@ -341,8 +341,8 @@ translation is held for its language and drafts for their form
 claude mcp add formancy -- npx -y @formancy/mcp
 ```
 
-`describe_spec`, `validate_form`, `diff_forms`, `check_scenarios` and the checking
-half of `publish_form` need **no server and no credentials**, so an agent can write
+`describe_spec`, `validate_form`, `diff_forms` and `check_scenarios`
+need **no server and no credentials**, so an agent can write
 a whole form and be told exactly what is wrong with it before anybody deploys
 anything. Set `FORMANCY_URL` and `FORMANCY_API_KEY` together to add publishing and
 reading submissions.
@@ -396,8 +396,8 @@ cp .env.example .env
 
 There are no defaults, here or in the image. A form platform that boots with a
 signing key printed in its own repository is one that anyone who has read the
-repository can forge a session for. The admin is created only while no user
-exists, so it cannot re-seed an admin into a running installation.
+repository can forge a session for. The admin is created at a start if no user has
+its email; another email makes another admin.
 
 Without a checkout, the
 [self-hosting quickstart](https://formancy.ai/docs/start/self-hosting/) runs the
@@ -463,8 +463,8 @@ only when validated *and* invalid, `aria-required` reactive because
 requiredness can be expression-driven, real `fieldset`/`legend` for groups,
 and an error summary that takes focus without `role="alert"` — focusing it
 already announces it. The one polite live region per form that 0021 intends is
-not built; instead a typeahead, a select fed by a source, a file field and a
-scanner each carry their own `role="status"` line.
+not built; instead each control that has something to say carries its own
+`role="status"` line, a typeahead, a file field and a list that is full among them.
 
 **Side-by-side layouts** are where reading order and visual order most easily
 come apart, so four criteria shape how they are built:
@@ -488,8 +488,8 @@ that one fact.
 | **2.5.8** Target Size | A tab is at least 24 CSS pixels tall, which is exactly where a tab strip is tempting to shrink |
 
 **A formatted-text answer is never HTML.** It is stored as a small closed
-grammar, parsed once into a typed tree, and rendered as elements by both
-renderers — so there is no path from an answer somebody typed to
+grammar, parsed once into a typed tree, and rendered as elements by every
+renderer — so there is no path from an answer somebody typed to
 `innerHTML`, and a `javascript:` link renders as the text they wrote
 ([0052](./docs/decisions/0052-richtext-is-not-html.md)). That is a security
 decision before it is an accessibility one, but it is the same principle: the

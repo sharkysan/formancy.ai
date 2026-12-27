@@ -9,6 +9,7 @@ which the workflow reads as its job matrices — and a test requires the lowest 
 the lower bound of the range the packages declare, so a range cannot widen without a run at
 its new bound
 ([0134](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0134-the-versions-it-says-are-the-versions-it-runs.md)).
+The one for Node.js is this repository's, and the packages do not declare it: npm installs them on an older one without a word.
 
 | | Declared | Lowest tested | Newest tested |
 | --- | --- | --- | --- |

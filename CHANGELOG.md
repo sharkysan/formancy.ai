@@ -31,6 +31,10 @@ later.
 - **Fixed: in React and Angular the focus follows a refused form to another page**, into the first problem, where the form has no error summary. It stayed behind on a button that was
   gone with its page.
 
+- **Fixed, in the documentation: the walk through a server of your own can be followed.** Its first form was refused, for a spec version there no longer is, and its first response as
+  well, since a new form takes responses only from people who are signed in and no step opened it. The guides, the README and the roadmap were read against the code, and what was not so
+  is put right: among it that the server keeps the clock and the draw of a response, which it does not, and which runs the shared fixtures have.
+
 ## 0.18.0 — 2026-12-26
 
 **A minor release; the spec version stays 7.** There is a renderer for Vue. The admin has three places instead of seven tabs, starts a form from a

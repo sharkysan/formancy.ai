@@ -103,7 +103,7 @@ export function ContactForm() {
 
 `FormancyForm` renders every field through unstyled built-in components (zero
 CSS; style them via the `data-formancy-part` attributes), shows validation
-errors once a field has been touched, and hides `invoiceNumber` until the
+errors from the first press on Submit or Next on, and hides `invoiceNumber` until the
 reason is `"invoice"`. When a rule hides a field, its answer is removed from
 the value by default (`clearOnHide`), so a hidden branch cannot smuggle data
 into the submission.
@@ -199,7 +199,8 @@ lookup points to, a link that opens it. It is called with each field's path, a r
 own (the path its wrapper carries in `data-formancy-field-path`), and what it returns is drawn as
 the last thing in that field's wrapper, after its label, help, control and error, in a
 `data-formancy-part="field-addition"` the themes dress. Return nothing and nothing is drawn, not
-even the wrapper. The content renders inside the form, so it reads the field with `useField`
+even the wrapper. It is not asked about text that is no question, a list as a whole, or a field
+that a control of your own draws. The content renders inside the form, so it reads the field with `useField`
 ([0233](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0233-a-host-may-add-content-under-a-field.md)):
 
 ```tsx
@@ -298,8 +299,8 @@ const engine = createFormEngine({ schema, locale: 'de', capabilities })
 ```
 
 A language that does not ship, or a word you want said differently, is yours to give, by
-locale, a message at a time — anything you leave out is English. English is a language like
-the others: `en` changes it, on a form with no catalogue too.
+locale, a message at a time. What you leave out of German or French is ours, and of a language that
+does not ship, English. English is a language like the others: `en` changes it, on a form with no catalogue too.
 
 ```tsx
 import type { FormWordsByLocale } from '@formancy/react'

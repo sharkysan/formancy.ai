@@ -49,7 +49,9 @@ Then open `http://localhost:4380/admin/` and sign in with the address and the pa
 **New form** asks for its language, what it is called and what it starts with, an empty form or a template. (In `v0.17.0`, the first image
 with the admin, you type the form's path under **New form path**.)
 **Publish** puts the form on the server. The server draws no page of its own: a page of yours
-[reads the form](#read-the-form-public) and sends the answers.
+[reads the form](#read-the-form-public) and sends the answers. The server sets no CORS headers, so a page in a browser asks through
+your own server, or through a proxy on your page's address that passes on the [public routes](#two-planes) and no other. And a new
+form takes responses only from people who are signed in to the server, until [you open it](#open-the-form-to-everybody-management).
 
 :::danger[Do not expose v0.15.0 or v0.16.0]
 Their images run Node 26.15.0, which has
@@ -77,7 +79,7 @@ and the commands are in
 ### From a checkout
 
 ```bash
-docker compose up -d          # builds the server; Postgres on host port 5439
+docker compose up -d postgres   # the database alone, on host port 5439
 
 DATABASE_URL=postgres://formancy:formancy@localhost:5439/formancy \
 FORMANCY_AUTH_SECRET=$(openssl rand -base64 33) \
@@ -101,7 +103,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Postgres connection string. The database's or the role's default isolation level may be any: each of the server's connections asks for `READ COMMITTED` as it starts. The server refuses to start, before it connects, if the query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one its connections ask for — take it out, and set it on the database or the role if you need it. It also asks one connection at start what level it started at, and refuses to start if that is not `read committed`. Behind a connection pooler, which no release was run against: one that drops a startup parameter it does not know leaves the connections at the database's default, which that check catches at start; one that refuses such a parameter refuses the connection, and the error is the pooler's. Keeping the database's or the role's default at `READ COMMITTED` holds whatever the pooler does ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)). |
 | `FORMANCY_AUTH_SECRET` | in production | Signs session tokens, every draft's key and the token every form is handed out with; ≥ 32 characters. If unset, an ephemeral one is generated, and every restart ends every session, loses every draft and refuses once the response of everybody filling in a form — the server warns when it does this. Changing it does the same. |
-| `FORMANCY_ADMIN_EMAIL` / `..._PASSWORD` | first run | Creates the first admin, and **only** while no such user exists. It cannot re-seed an admin into a running installation. |
+| `FORMANCY_ADMIN_EMAIL` / `..._PASSWORD` | first run | Creates an admin with this email at a start, if no user has it. It changes nothing for a user who has, the password neither, and another email makes another admin, so leave both as they are. |
 | `FORMANCY_FILES_DIR` | no | Where uploaded bytes go on local disk. Unset — or empty — means this deployment accepts no files, which is a supported state — see [Files](/docs/concepts/files/). One replica only. Both compose files set it to their volume unless `.env` says otherwise. |
 | `FORMANCY_S3_ENDPOINT` | no | An S3-compatible object store instead of a directory, which is what more than one replica needs. Setting it makes the four below required and refuses a non-empty `FORMANCY_FILES_DIR` alongside it. Empty is unset. |
 | `FORMANCY_S3_BUCKET` / `..._REGION` | with the endpoint | No defaults: a guessed bucket uploads into nothing, and the region is part of the request signature rather than a label — a wrong one is rejected. |
@@ -139,7 +141,7 @@ const app = await createApp(database.storage, {
   senderRoles, // and whatever else the image cannot say
 })
 const work = startBackgroundWork(database.storage, { log: app.log })
-await app.listen({ port: 4380 })
+await app.listen({ port: 4380, host: '0.0.0.0' })
 
 // On shutdown, in this order: the workers, the app, the database.
 work.stop()
@@ -361,8 +363,9 @@ replica delivers each one, and the local file store, which the
 
 The API is split deliberately.
 
-**The public plane** needs no identity, because it is what a person filling in a
-form needs: read the form, save a draft, submit.
+**The public plane** is what a person filling in a form needs: read the form, save a
+draft, submit. Reading needs no identity. Beginning a draft and sending need one until you
+[open the form](#open-the-form-to-everybody-management), since a new one takes responses only from people who are signed in.
 
 **The management plane** is everything an operator does, and requires either a
 session token or an API key. `401` means you have no identity; `403` means you
@@ -374,7 +377,7 @@ log in or to give up.
 | | `viewer` | `editor` | `admin` |
 | --- | --- | --- | --- |
 | read forms, read submissions | ✅ | ✅ | ✅ |
-| publish forms, export CSV, write drafts | | ✅ | ✅ |
+| publish forms, open and close them to the public, export CSV | | ✅ | ✅ |
 | create users and API keys | | | ✅ |
 
 An action nobody has been granted is denied. Permissions are granted by
@@ -411,7 +414,7 @@ curl -X POST localhost:4380/forms \
   -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
   -d '{"path":"contact-us","schema":{
-        "specVersion":"0","id":"contact","title":"Contact us",
+        "specVersion":"1","id":"contact","title":"Contact us",
         "model":{"fields":[{"key":"email","type":"text","label":"Email","required":true}]}}}'
 # → 201 {"version":1,"schemaHash":"52b5…"}
 ```
@@ -443,9 +446,11 @@ every time it tries, when it too is `409 FORM_VERSION_CHANGED`.
 The publish **succeeded** — the version is there and the form is live. The
 warnings are things worth checking that are not grounds to refuse: a rule whose
 condition reads a data path the model does not define, a rule that compares a
-date, a time or a date and time with text not written as its answers are, and an
+date, a time or a date and time with text not written as its answers are, a `check`
+that the server is to ask and has nothing to ask with, and an
 example the form keeps that held against the version it had and does not hold
-against this one ([below](#a-forms-examples)).
+against this one ([below](#a-forms-examples)). The one about a `check` is not to be passed over: every response with an answer there
+is refused, and the image comes with no checks, so there it is so of every form that has one.
 
 A rule compares a temporal answer as text, which orders as time does only between
 strings of the answers' one shape: `"9:30"` sorts after `"10:00"`, and
@@ -532,6 +537,23 @@ The `jq` gate above fails on these too.
 `v0.4.0` and every image before it has no `/f/:path/examples` route, and its
 publish runs no examples.
 :::
+
+### Open the form to everybody (management)
+
+A form that was just published takes responses, drafts and files only from people who are signed in to the server, and answers
+anybody else with `403`. Open it once:
+
+```bash
+curl -X PUT localhost:4380/f/contact-us/access \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"submit":"public"}'
+# → 204
+```
+
+It stays so through every later version. `"submit":"authenticated"` closes it again, and `"allowedOrigins":["https://www.example.ch"]`
+beside `"public"` takes responses from pages of that address alone; left out, there is no such list. The questions are not covered: whoever reaches the server can
+read a form, open or not. The admin has no switch for this yet
+([0044](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0044-access-outside-the-document.md)).
 
 ### Read the form (public)
 
@@ -680,6 +702,7 @@ for lookup and a hash for verification. Present it as `x-formancy-api-key`.
 | --- | --- | --- | --- |
 | `POST` | `/auth/login` | public | — |
 | `POST` | `/users` | management | `user.create` |
+| `GET` | `/audit` | management | `user.create` (100 entries, or `limit`, at most 500) |
 | `POST` | `/api-keys` | management | `apiKey.create` |
 | `POST` | `/forms` | management | `form.publish` (optional `x-formancy-schema-hash`) |
 | `POST` | `/forms/preview` | management | `form.publish` (as `/forms`, and publishes nothing) |
@@ -699,8 +722,11 @@ for lookup and a hash for verification. Present it as `x-formancy-api-key`.
 | `GET` | `/f/:path/files/:fileId` | management | `submission.read` |
 | `PUT` `GET` | `/f/:path/examples` | management | `form.publish` |
 | `PUT` | `/f/:path/access` | management | `form.publish` |
+| `GET` | `/webhooks` | management | `form.publish` |
+| `GET` | `/deliveries/dead` | management | `form.publish` |
+| `POST` | `/deliveries/:id/replay` | management | `form.publish` |
 | `GET` | `/model` | management | `form.publish` |
-| `POST` | `/model/complete` | management | `form.publish` (ten a minute per session) |
+| `POST` | `/model/complete` | management | `form.publish` (ten a minute for each user or API key) |
 
 ### Reading submissions a page at a time
 
@@ -867,7 +893,7 @@ an error that stops the server.
 
 Every publish, permission change, change to a form's examples, login (including
 the failures), submission, **submission read and export** is recorded. `GET /audit` reads it back, newest
-first, and needs an admin.
+first, and needs an admin. Three things are not recorded: a user or an API key that is created, and a file that is downloaded.
 
 The reads are the point: a log of mutations tells you who changed the form, not
 who downloaded four thousand people's answers. What it never holds is the
@@ -948,7 +974,7 @@ provider's. The admin says which provider and model a request goes to before any
 answers `{ "text": … }`, or `{ "declined": … }` when the provider refused. The server writes
 the system part for each kind itself and never reads one from the request, which narrows the
 endpoint to formancy's three kinds of request without closing it (below). It takes
-`form.publish` — editors and admins, not viewers — ten requests a minute per session, and a
+`form.publish` — editors and admins, not viewers — ten requests a minute for each user or API key, and a
 body cap of its own, which holds what the builders send about the largest form the server
 publishes when its questions are about a sentence long; the translation of a form whose
 questions are long and have many answers can be larger, and is refused with a `413`. Each
