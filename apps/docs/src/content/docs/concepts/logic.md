@@ -480,16 +480,14 @@ comparison, `&&`, `||`, `? :`, `in` and indexing work in every kind.
 | Money | `dec` `round` `roundSignificant` `divide` | every kind |
 | The clock, injected ([below](#nothing-ambient)) | `now` `today` | every kind |
 | Who is filling the form in, injected ([below](#who-is-filling-the-form-in)) | `hasRole` | every kind |
-| Chance, stored with the answer | `random` | `computed` `suggest` |
+| Chance | `random` | `computed` `suggest` |
 
 `random` is the one a kind withholds: a `visible` or `required` rule that flipped on a coin toss
 would make a form behave differently each time it was opened, and unverifiable on the server.
 
-**A caller with nothing to capture them in can refuse the clock and chance.** A form captures
-`now`, `today` and `random` with the submission ([below](#nothing-ambient)), so replaying it gives
-what the person saw. A program that calls `@formancy/expressions` itself and must give the same
-answer for the same values every time, such as a report whose preview has to be the PDF, has
-nowhere to keep them. It compiles with `reproducible: true`, which refuses all three, and `hasRole`, in any kind,
+**A caller that must get the same answer every time can refuse the clock and chance.** The server works out a rule that
+reads them again, with its own ([below](#nothing-ambient)). A program that calls `@formancy/expressions` itself and must give the same
+answer for the same values every time, such as a report whose preview has to be the PDF, cannot have that. It compiles with `reproducible: true`, which refuses all three, and `hasRole`, in any kind,
 at the call, with the reason in the hint
 ([0228](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0228-an-expression-can-be-asked-to-be-reproducible.md)):
 
@@ -746,9 +744,14 @@ createFormEngine({
 })
 ```
 
-This is why the server can replay a submission months later and get
-byte-identical computed values, and why a schema with logic rules refuses to
-build without capabilities rather than quietly reaching for `Date.now`.
+So one pass sees one clock and one draw, a test can say which, and a schema with
+logic rules refuses to build without capabilities rather than quietly reaching for `Date.now`.
+
+**They are not kept with the response.** The server replays what was sent with its own clock and its own draw, and stores what comes of
+that. So a `computed` field that reads `now()` can hold a slightly later time than the screen showed, `today()` is the server's day, and `random()` is
+another number. A `suggest` rule fills a field that is sent as an answer, and the server keeps that one. But until
+somebody writes in the field it is drawn again with every change of the form, so a number that has to stay as it was first shown is your page's to
+draw and to hand in as the answer.
 
 ### Who is filling the form in
 
@@ -890,14 +893,14 @@ somebody typed arrives as the number they typed, `19.90` as 19.9:
 round(dec(qty) * dec(unitPrice), 2)   // 3 × 19.90 is 59.70, where qty * unitPrice is 59.699999999999996
 ```
 
-A double worked out by arithmetic prints with its noise, and `dec` keeps it: `0.1 * 0.0003` prints
-as `0.000029999999999999997`. `dec(x, n)` keeps the first `n` significant digits instead, 1 to 17,
+A double worked out by arithmetic prints with its noise, and `dec` keeps it: `0.1 + 0.2` prints
+as `0.30000000000000004`. `dec(x, n)` keeps the first `n` significant digits instead, 1 to 17,
 rounded on the double's exact value, and with 15 — the fifteen significant digits a spreadsheet
 keeps, as many as any decimal keeps through a double unchanged — the noise goes:
 `1.2449999999999999` rounds to 1.24 through `dec(x)` and to 1.25 through `dec(x, 15)`. Use `dec(x)`
 on what a person typed, and `dec(x, 15)` on a double something else computed. Fifteen digits is not
 always the answer: `dec(x, 15)` of a typed `1234567.891234567` is `1234567.89123457`. Either way
-the decimal has the fewest places that hold its digits: `dec(3, 15)` is 3, not 3.00000000000000, and
+the decimal has the fewest places that hold its digits: `dec(3.0, 15)` is 3, not 3.00000000000000, and
 `dec(59.699999999999996, 15)` is 59.7.
 
 ### Rounding takes a mode, or a number of significant digits

@@ -124,8 +124,10 @@ where no policy governs it. The cost is that a theme cannot override that rule: 
 style outranks a stylesheet.
 
 And the editor is still **untrusted**, because it runs in the browser: every link
-is re-checked against the same scheme list the parser uses on the way out, and
-the server re-parses the stored string regardless of what a client sends. A
+is re-checked against the same scheme list the parser uses on the way out. The server
+stores the string as it was sent, and it is safe to show because everything that shows it
+parses it with `parseRichText` and draws what comes out as elements and text. A page of your own does the same: the text in
+the tree is what somebody typed, a tag included, so it goes in as text and never as HTML. A
 configuration is a defence against accidents, not against a person.
 
 ## Writing your own editor

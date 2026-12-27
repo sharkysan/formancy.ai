@@ -10,7 +10,7 @@ Requires Angular 22. Built with ng-packagr to the Angular Package Format.
 ## The load-bearing decision
 
 `injectField` creates one signal per field and writes to it exactly when the
-engine says that field changed. There is no `zone.js`, no `ChangeDetectorRef`
+engine says that field changed. There is no `zone.js`
 and no whole-form re-render: identity-stable snapshots mean an `OnPush`
 component sees a real reference change precisely when something it shows is
 different. An engine mutation from outside Angular — a server prefill, devtools
@@ -44,7 +44,7 @@ readonly field = injectField('email')
 ```
 
 Also exported: `injectRepeater`, `injectWizard`, `injectSubmit`,
-`FORMANCY_REGISTRY` for replacing field components, and an `ErrorSummary` with
+`FORMANCY_REGISTRY` for replacing field components, and a `FormancyErrorSummary` with
 the focus semantics WCAG expects.
 
 Docs: `apps/docs` (Quickstart: Angular).

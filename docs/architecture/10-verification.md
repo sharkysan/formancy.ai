@@ -24,9 +24,9 @@ once, as data, and executed against every implementation.
 }
 ```
 
-One file feeds five runners: the engine in Node, the engine in a browser, the
-React driver, the Angular driver, and the server's revalidation endpoint.
-A behaviour is written once and verified in five places.
+One file feeds a driver for each renderer: React, Angular, Angular with Material's
+controls, and Vue, each in jsdom with the engine under it. A behaviour is written
+once and verified in each. The server's replay has no driver, and tests of its own.
 
 The fixture format has its own validator, which refuses a case that could not
 run honestly — including a field with no resolvable accessible name, since a

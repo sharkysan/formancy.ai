@@ -145,7 +145,7 @@ outcome follows:
 | --- | --- | --- |
 | `compatible` | optional field added, label changed, validation relaxed | rebinds silently |
 | `lossy` | field removed, type changed, validation tightened | rebinds **with a report**; removed values move to `data.__orphaned` rather than being deleted; declared renames carry their value across |
-| `breaking` | spec version bump | does not rebind; the draft comes back read-only against its own version, with "start over" as the honest option |
+| `breaking` | going back to an older spec version | does not rebind; the draft comes back read-only against its own version, with "start over" as the honest option |
 
 Migration is lazy because most drafts are abandoned — migrating eagerly on every
 publish multiplies every publish by every draft. A successful rebind is
@@ -167,9 +167,10 @@ artifact with real switching costs — your forms and submissions are written
 against it. Packages 0.9 and 1.4 can both speak spec `"1"`.
 
 Spec **`"1"` is frozen.** A document that validates today will validate against
-every future release that speaks spec 1 — save one that keys a field `__proto__`, which no
-release could store an answer under, and which is refused since
-[0185](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md).
+every future release that speaks spec 1, save for a few a release had to refuse: one that keys a field `__proto__`, which none
+could store an answer under
+([0185](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)), and since `0.18.0` those
+that [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md) lists, such as one nested more than 100 levels deep.
 It was deliberately shipped as `"0"`
 and unstable first, because three things about the model turned out to be
 undiscoverable without a renderer and a server in the loop: what happens to a

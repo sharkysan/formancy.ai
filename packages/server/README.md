@@ -6,7 +6,7 @@ The self-hostable formancy backend: Fastify routes and Postgres storage over
 `@formancy/server-core`.
 
 ```bash
-docker compose up -d     # Postgres on :5439
+docker compose up -d postgres     # on :5439
 DATABASE_URL=… FORMANCY_AUTH_SECRET=… pnpm --filter @formancy/server dev
 ```
 
@@ -20,7 +20,9 @@ impossible. Both are proven by integration tests that try to break them against
 a real Postgres.
 
 **Two planes, split on purpose.** The public plane (resolve, submit, drafts)
-needs no identity, because that is what a person filling in a form needs. The
+is what a person filling in a form needs. Reading a form needs no identity, and
+sending needs none once the form is opened with `PUT /f/:path/access`: a new one
+takes responses only from people who are signed in. The
 management plane (publish, catalog, submissions, export, users, keys) requires a
 session token or an API key. `401` means you have no identity; `403` means you
 have one that lacks the permission.

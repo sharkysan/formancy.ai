@@ -178,7 +178,8 @@ your server decides who may read the record and refuses a write it did not autho
 
 `field-addition` draws something of yours **under** a field: a summary of the record a lookup points to,
 a link that opens it. `field-beside` draws something **beside the box** of a select or a typeahead, on its
-line: a button that clears it. Both are given the field's path, a row's field by its own.
+line: a button that clears it. Both are given the field's path, a row's field by its own. Neither is drawn for text that is no question, a
+list as a whole, or a field that a control of your own draws.
 
 ```vue
 <FormancyForm @submit="sent">
@@ -260,7 +261,7 @@ What each function is given and returns is the same for all three renderers, and
 
 The questions are yours. The words round them — Next, Back, Submit, a list's Add and Remove, what a field
 says while a file is sent — are the renderer's, in the language the questions are read in: the engine's
-locale, never the browser's. English, German and French ship.
+locale where the document has a catalogue for it and the document's default where it has not, never the browser's. English, German and French ship.
 
 ```vue
 <script setup lang="ts">
@@ -361,7 +362,7 @@ A page that lays everything out by itself asks for each part. All of them are ca
 | `useRepeater(path)` | `rows`, with a key for each row, and whether one may be added or removed; `addRow`, `removeRow`, `moveRow` |
 | `useWizard()` | `position`, the page and whether there is one after and before it; `next`, `back`, `goTo`. It throws for a form with no pages |
 | `useAnswers()` | a ref of all the answers, for a total or a draft that saves itself |
-| `useSubmit()` | a function that sends, and brings the person to the first problem |
+| `useSubmit()` | a function that checks every answer, returns `{ ok, errors }` and brings the person to the first problem. It sends nothing: the answers are `useFormEngine().value()` |
 | `useGoToField()` | a function that brings the person to a question, on whichever page it is |
 | `useFormEngine()` | the engine itself |
 | `useFormText()` | the form's own words |

@@ -157,7 +157,7 @@ because the only thing they need in common is SigV4 and path-style addressing.
 
 **Bytes still pass through the server.** A presigned upload straight from the
 browser is the eventual shape and is the only way to accept a file larger than
-the request body cap; this replaces where the bytes land without changing how
+the server takes through itself, `FORMANCY_MAX_FILE_BYTES`; this replaces where the bytes land without changing how
 they arrive, which is what a second replica needs.
 
 ## What is refused, and where
@@ -355,7 +355,7 @@ above quotes ClamAV's configuration rather than a measurement
   largest single file.
 - **A presigned upload path.** Bytes go through the server on their way to the
   object store. Removing it from the data path changes the upload flow end to
-  end, including every renderer, and is what would lift the request-body ceiling.
+  end, including every renderer, and is what would lift that ceiling.
 - **Garage in the supplied compose files.** They pass the settings through, and
   neither runs a store: a fresh Garage node accepts no data until a layout is
   assigned, which is four commands after the container starts rather than

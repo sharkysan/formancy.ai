@@ -1,9 +1,9 @@
 ---
 title: Typed submissions
-description: The TypeScript type of what a form's submissions hold, printed from the table the engine checks every answer against — what it promises, the one place it is wider than the data, and how to generate it.
+description: The TypeScript type of what a form's submissions hold, printed from the table the engine checks every answer against — what it promises, where it is wider than the data, and how to generate it.
 ---
 
-A form's submissions reach your code as `unknown`: `onSubmit` in either renderer, the body a
+A form's submissions reach your code as `unknown`: `onSubmit` in any renderer, the body a
 webhook receives and `GET /f/:path/submissions` all hand over the data without saying what it
 is. `formancy types` prints the type it has:
 
@@ -123,9 +123,9 @@ this repository.
   from. A submission bound to another version holds that version's answers; generate the type
   again when the form changes, and keep one per version if you read old submissions.
 
-**The one place the type is wider than the data:** a type has no spelling for "a non-empty
-string", so `''` for a date, a time or a choice with no listed options compiles although the
-engine refuses it. That is the safe direction — your code is prepared for a value that never
+**Where the type is wider than the data:** a type has no spelling for "a non-empty
+string" or for the shape of a date, so `''` for a choice with no listed options, and `''` or `'tomorrow'` for a date or a time, compile although the
+engine refuses them. That is the safe direction — your code is prepared for a value that never
 arrives, never surprised by one that does.
 
 ## Using it

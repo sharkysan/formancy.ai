@@ -109,8 +109,8 @@ A stored theme needs somewhere to put it, which is a backend decision nobody has
 about, in words where the condition editor wrote it and as CEL where somebody did. Given the
 answers a preview holds, each says what it does now and why — "Hidden now. Country is
 Switzerland: no — it is Germany" — and a rule that cannot be decided says so, and that its
-field is shown because of it. The verdicts are tested to agree with the engine; a rule on a
-field in a repeater row is listed, and has no verdict, because it has one per row
+field is shown because of it. The verdicts are tested to agree with the engine, and a rule on a
+field in a repeater row has one for each row
 ([0128](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0128-a-form-says-why-a-field-is-hidden.md)).
 
 **Spec version 7 is frozen** ([0269](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)), with rule kinds,
@@ -125,7 +125,7 @@ have: whichever of the two is typed fills the other, even if it was answered bef
 ([0250](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0250-two-suggestions-that-read-each-other-are-a-pair.md)).
 The `offered` rule kind keeps one of a choice's own options on offer while its condition holds — a
 status only an administrator may set to *rejected* — and withdraws it from what can be newly chosen
-while it does not, in every choice control of both renderers; a value already chosen stays, listed
+while it does not, in every choice control of every renderer; a value already chosen stays, listed
 and chosen, so a record somebody else set opens as it was. It is presentation, not access control
 ([0262](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0262-a-rule-can-withdraw-an-option-and-a-value-already-chosen-stays.md)).
 A sourced list may name the other answers its source is told, `optionsReads`, so the cantons on
@@ -144,7 +144,7 @@ written in, and `0.15.0` is the first release that reads it.
 **Spec version 6 is frozen** ([0239](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)), with one property: a
 `time`'s or a `datetime`'s `precision`, how many digits follow the seconds, 0 to 9, so that a test
 run timed to the second and a device's log to the microsecond are collected as they are. Every
-answer to such a field has that one width; it is typed into in both renderers, and both
+answer to such a field has that one width; it is typed into in every renderer, and both
 builders' condition editors use the renderers' own control for it
 ([0238](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)). `0.14.0` is
 the first release that reads it, and writes it.
@@ -154,7 +154,7 @@ read out with the control rather than as its name; its `autocomplete`, the input
 WCAG 1.3.5 asks for, set on the control for a browser to fill ([0195](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0195-a-field-says-what-its-answer-is-for-autofill.md)); its
 `placeholder`, an example of the answer that never stands in for the label ([0196](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0196-a-placeholder-is-an-example-never-the-label.md)); and its
 `default`, the answer a new form, a new row or a field shown again starts with, which the field checks as an answer and nothing handed in is given ([0197](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0197-a-default-is-where-something-fresh-starts.md)) — the first three
-drawn by both renderers and the fourth applied by the engine, all offered by the builder's panel, and the texts extracted for translation ([0194](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0194-spec-5-opens-with-a-fields-description.md)). A `validate` rule says its own `message`, in the form's language, for its code, where its code used to be shown as written, and the builder asks for it ([0198](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0198-a-rule-says-its-own-message.md)). An option of a list of ticks may be one chosen alone — "None of these" — which every control ticks by one function and the engine refuses with anything else ([0199](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0199-an-option-can-be-chosen-only-on-its-own.md)). And a choice's options may be shown in an order the engine chooses once, with the ones that keep their place where they are written, while the answer keeps the written order ([0200](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0200-options-can-be-shown-in-a-shuffled-order.md)). `0.8.0` is the
+drawn by every renderer and the fourth applied by the engine, all offered by the builder's panel, and the texts extracted for translation ([0194](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0194-spec-5-opens-with-a-fields-description.md)). A `validate` rule says its own `message`, in the form's language, for its code, where its code used to be shown as written, and the builder asks for it ([0198](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0198-a-rule-says-its-own-message.md)). An option of a list of ticks may be one chosen alone — "None of these" — which every control ticks by one function and the engine refuses with anything else ([0199](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0199-an-option-can-be-chosen-only-on-its-own.md)). And a choice's options may be shown in an order the engine chooses once, with the ones that keep their place where they are written, while the answer keeps the written order ([0200](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0200-options-can-be-shown-in-a-shuffled-order.md)). `0.8.0` is the
 first release that reads it.
 
 **Spec version 4 is frozen**, with two field types, two widgets and three properties
@@ -203,8 +203,8 @@ holding only what was typed ([0125](https://github.com/sharkysan/formancy.ai/blo
   What is not built is a thumbnail of a file stored before the page was opened,
   whose bytes are not in the browser.
 - **A presigned upload path.** The object store landed, so bytes survive more
-  than one replica — but they still travel through the server, so the request
-  body cap is also the largest file anybody can send.
+  than one replica — but they still travel through the server, so what it takes
+  through itself, `FORMANCY_MAX_FILE_BYTES`, is the largest file anybody can send.
 - **Form actions** beyond webhooks.
 - **OIDC / SAML.** Local users and API keys only for now.
 - ~~**A worked example of saving a partly-filled form.**~~ **Built.** The admin's
@@ -251,18 +251,12 @@ holding only what was typed ([0125](https://github.com/sharkysan/formancy.ai/blo
   that turns a list of amounts into their total, so a total over a repeater's rows is written out
   one row at a time under a cap — [Logic](/docs/concepts/logic/#no-function-adds-up-a-list) shows
   how, and what it costs. What adding one would take:
-  - **A spec version.** A function is something a document can say, and version 4 is frozen
-    ([0140](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)).
-    A version 4 reader handed a document calling it would find the document valid and then fail
+  - **A spec version.** A function is something a document can say, and version 7 is frozen
+    ([0269](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)).
+    A version 7 reader handed a document calling it would find the document valid and then fail
     to build the form; the version a document declares is how a reader knows beforehand whether
     it can read it
     ([0051](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0051-spec-2-adds-types.md)).
-  - **A version gate that reads inside an expression.** The version ledger names a document's
-    constructs and not the functions in its rules
-    ([0145](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0145-a-version-for-everything-a-document-can-say.md)),
-    and `validateSchema` cannot parse one, since the expression language is a layer above the
-    spec: today it passes a version 4 document calling `sum`, and only building the engine
-    refuses it. What a kind may call would have to depend on the version the document declares.
   - **One definition, in `@formancy/expressions`.** Both renderers and the server's replay run the
     same engine build
     ([0006](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0006-one-engine-build.md)),
@@ -295,8 +289,8 @@ at a time.** Each bump is an event for every consumer: a pinned reader, a
 regulatory characterisation, a line in `MIGRATIONS.md`. Shipping `signature` on
 its own and `datagrid` a fortnight later spends two of those where one would do.
 
-Rule-level properties are reserved one at a time, and **both of the two are there now.**
-`runsOn` is in the format and enforced — `both | client | server` on a validate rule and
+Rule-level properties are reserved one at a time, and **of the two named here one is there now.**
+`runsOn` is in the format and enforced — `both | client | server` on a `validate` and a `check` rule and
 deliberately nowhere else, because visibility that differed between the browser and the
 server would leave the server unable to check what the browser did
 ([0043](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0043-runs-on.md)).
@@ -327,11 +321,11 @@ the next reserved name to ship cannot sit here quietly either.
 | Type | What it is | Why it is not trivial |
 |---|---|---|
 | ~~`signature`~~ | **Shipped, in spec 3.** A mark stored as points, or a name typed — never both, and never stroke timing ([0083](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0083-a-signature-is-points-or-a-name.md)) | This row said it needs a pointer *and* a keyboard route, and that is how it was built: typing your name is the second route rather than a fallback, because it is the only one a keyboard has. The legal weight the row mentions is answered by saying plainly what this is not — there is no identity proof, no certificate and no timestamp authority, so a qualified signature under eIDAS needs a qualified provider. Timing is refused rather than omitted: velocity is what makes a signature biometric |
-| ~~`datagrid`~~ | **Not a type, and now shipped.** `widget: "datagrid"` on a repeater, with `columns` configuring the arrangement ([0066](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0066-a-widget-may-be-configured.md)), drawn as a grid in both renderers ([0075](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0075-a-datagrid-is-drawn-not-tabulated.md)) | The repeater's data model already handled it, as this row said. The control is built: column headings, per-column width and alignment, row reordering, and a row count that stays out of the accessible name of every field inside it — asserted element for element against the same schema rendered as blocks. **Tab-through-cells is refused rather than missing**: this is not a `role="grid"`, so it never takes the arrow keys, which the controls in the cells already own — a `typeahead` in a row claims Up, Down, Home, End, Enter and Escape. A grid's rows are also flat, because a column holding several answers is a heading that names none of them ([0078](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0078-a-grid-row-is-flat.md)) |
+| ~~`datagrid`~~ | **Not a type, and now shipped.** `widget: "datagrid"` on a repeater, with `columns` configuring the arrangement ([0066](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0066-a-widget-may-be-configured.md)), drawn as a grid in every renderer ([0075](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0075-a-datagrid-is-drawn-not-tabulated.md)) | The repeater's data model already handled it, as this row said. The control is built: column headings, per-column width and alignment, row reordering, and a row count that stays out of the accessible name of every field inside it — asserted element for element against the same schema rendered as blocks. **Tab-through-cells is refused rather than missing**: this is not a `role="grid"`, so it never takes the arrow keys, which the controls in the cells already own — a `typeahead` in a row claims Up, Down, Home, End, Enter and Escape. A grid's rows are also flat, because a column holding several answers is a heading that names none of them ([0078](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0078-a-grid-row-is-flat.md)) |
 | ~~`qrcode`~~ | **Split, as this row said, and both halves are shipped.** Showing is a `qrcode` layout node that collects nothing ([0070](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0070-a-code-is-an-arrangement-not-a-field.md)); scanning is `widget: "scanner"` on a text field ([0071](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0071-a-scanner-is-supplied-not-built.md)) | Neither half ships a codec. The display half shows the value as text and no picture; the scanning half renders a button and awaits a string from a scanner **the host supplies**, because no renderer may own camera permission policy, a decoder in every consumer's dependency closure, or a viewfinder in a design system it knows nothing about. With no scanner supplied there is no button and the field is the ordinary text input — typing is the primary route, the fallback and the accessibility floor at once |
-| ~~`autocomplete`~~ / ~~`tagpicker`~~ | **Both shipped, and neither as a type.** One answer from a list the document already carries is `widget: "typeahead"` on a select, built in both renderers ([0072](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0072-a-typeahead-is-a-combobox-over-the-same-answer.md)); the name `autocomplete` is still spent on the HTML autofill token and not on this. `optionsSource` — a list the deployment resolves rather than the document carrying it — is built too, in both renderers and on the server, which checks membership because the frozen document cannot ([0077](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0077-options-may-come-from-a-named-source.md)). The many-answer tag picker is built too, as `widget: "tagpicker"` on a `selectboxes` and for the same reason: the answer is an array of offered option values in the options' own order, which is what that type stores without it ([0085](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0085-a-tag-picker-is-a-widget-and-a-widget-has-a-version.md)) | This row said the combobox pattern gets built once rather than per renderer. Half of that held: the filter is one function in `@formancy/spec`, so it cannot fold one way in React and another in Angular. The markup was written twice on purpose, because a shared control would be a third renderer and the agreement it reported would be agreement with itself |
+| ~~`autocomplete`~~ / ~~`tagpicker`~~ | **Both shipped, and neither as a type.** One answer from a list the document already carries is `widget: "typeahead"` on a select, built in every renderer ([0072](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0072-a-typeahead-is-a-combobox-over-the-same-answer.md)); the name `autocomplete` is still spent on the HTML autofill token and not on this. `optionsSource` — a list the deployment resolves rather than the document carrying it — is built too, in every renderer and on the server, which checks membership because the frozen document cannot ([0077](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0077-options-may-come-from-a-named-source.md)). The many-answer tag picker is built too, as `widget: "tagpicker"` on a `selectboxes` and for the same reason: the answer is an array of offered option values in the options' own order, which is what that type stores without it ([0085](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0085-a-tag-picker-is-a-widget-and-a-widget-has-a-version.md)) | This row said the combobox pattern gets built once rather than per renderer. Half of that held: the filter is one function in `@formancy/spec`, so it cannot fold one way in React and another in Angular. The markup was written twice on purpose, because a shared control would be a third renderer and the agreement it reported would be agreement with itself |
 | ~~`time`, `datetime`~~ | **Shipped.** One canonical fixed-width string each, per field with a `precision` ([0238](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0238-a-time-or-an-instant-declares-its-precision.md)), with `earliest`/`latest` bounds ([0067](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0067-a-temporal-answer-is-one-fixed-width-string.md)) | This row said time zones are where form platforms lose data, and the semantics are written down now: a `datetime` is an instant in UTC, a `time` is a wall clock with no zone, and there is deliberately no per-field `timezone` — a zone *name* would put the host's IANA data into the replay contract |
-| ~~`toggle`~~ | **Shipped, and not as a type.** `widget: "toggle"` on a checkbox, in spec 2 — still a checkbox, which both renderers mark `data-formancy-part="toggle"`, each with its own test file, and drawn as a switch by every shipped theme, which `pnpm test:browser` asks Chromium about | This row was in a table of things that are not here, unstruck, while the widget had been in the spec since version 2. Its reasoning still holds and is why it is a widget rather than a type: a switch is a checkbox with different paint *unless* it commits immediately, and in a form it must not. What was wrong was the heading above it, not the argument in it — found by somebody reading the repository against a competitor's feature list, which is one of the two stale claims a reader found that nineteen guards had not |
+| ~~`toggle`~~ | **Shipped, and not as a type.** `widget: "toggle"` on a checkbox, in spec 2 — still a checkbox, which every renderer marks `data-formancy-part="toggle"`, each with its own test file, and drawn as a switch by every shipped theme, which `pnpm test:browser` asks Chromium about | This row was in a table of things that are not here, unstruck, while the widget had been in the spec since version 2. Its reasoning still holds and is why it is a widget rather than a type: a switch is a checkbox with different paint *unless* it commits immediately, and in a form it must not. What was wrong was the heading above it, not the argument in it — found by somebody reading the repository against a competitor's feature list, which is one of the two stale claims a reader found that nineteen guards had not |
 
 `signature`, `datagrid` and `qrcode` are the three most asked about. That is the
 reason they are named here rather than left out as v2-era omissions. All three are
@@ -484,7 +478,7 @@ each item there says what would have to exist for it to go.*
 and the token that this said were missing.** A resumed draft is rebound against the exact
 version it was written under — `compatible` silently, `lossy` with a migration report,
 `breaking` read-only — and the routes are there: `POST /f/:path/drafts` starts one and
-hands back the only key to it, `PUT` and `GET` require that key, and both renderers show
+hands back the only key to it, `PUT` and `GET` require that key, and every renderer has
 the notice when a resumed draft was migrated. The server picks the id and signs it, and
 the token comes back exactly once, because an id the caller chose meant anybody who
 guessed one could read and overwrite a stranger's part-filled form
@@ -574,7 +568,6 @@ one we treat as load-bearing. Submissions never migrate — see
 
 ## Contributing
 
-The contributor agreement policy is not settled yet, and the repository is not
-open to outside contributions until it is — deliberately, because that choice
-cannot be made retroactively. `GOVERNANCE.md` says so plainly rather than
-leaving a well-meant pull request to be refused later.
+Contributions are taken under a contributor licence agreement, which a check asks for on the pull request:
+[`CONTRIBUTING.md`](https://github.com/sharkysan/formancy.ai/blob/main/CONTRIBUTING.md) says how, and
+[`GOVERNANCE.md`](https://github.com/sharkysan/formancy.ai/blob/main/GOVERNANCE.md) why.

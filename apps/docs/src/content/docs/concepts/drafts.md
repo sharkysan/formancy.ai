@@ -61,7 +61,7 @@ X-Formancy-Draft-Token: 8f2c…
   "schema": { "…": "…" },
   "schemaHash": "…",
   "data": { "email": "wip@example.ch" },
-  "migration": { "severity": "lossy", "changes": [{ "kind": "field.removed", "path": "fax" }] },
+  "migration": { "severity": "lossy", "changes": [{ "kind": "field.removed", "path": "model.fields.fax" }] },
   "submissionToken": "0193….77b1…"
 }
 ```
@@ -114,7 +114,7 @@ any analytics that logs query strings. Decide that deliberately.
 A response is sent with a token naming the id it will be stored under, and stored once
 under it ([0169](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0169-a-response-is-stored-once.md)).
 Reading the form hands out one; so does starting a draft, and that one names the **draft**.
-Every resume hands back the same one, so a draft is one response however late and however
+Every resume that can still be sent hands back the same one, so a draft is one response however late and however
 often it is resumed — a draft picked up weeks later still submits, once, **with its files**,
 as long as it is still kept. A saved draft holds the files it names, and the collector leaves
 a held file alone
@@ -182,8 +182,7 @@ rather than read about it, and the tests beside it hold each of the three by nam
 
 One thing it does not demonstrate: the **anonymous** submission path. The admin is
 signed in, so its submissions skip the proof-of-work challenge an anonymous one has to
-solve. The draft routes themselves take no identity at all, so those are exactly the
-public ones.
+solve. A draft is started by whoever may send the form, and saved and read back with its token alone.
 
 ## The three things to get right
 
@@ -287,8 +286,8 @@ under B2 rather than glossed over.
 
 When the form changed too much to rebind, `outcome` is `readOnly` and the draft
 comes back against its **own** version rather than the current one. The honest
-thing is to show it as it was and say it cannot be submitted, which is what the
-notice does for `severity: 'breaking'`. Offering "start over" is the other half,
+thing is to show it as it was and say it cannot be submitted. The answer carries no
+`migration` and no `submissionToken`, so give the notice `{ severity: 'breaking', changes: [] }` yourself, and it says so. Offering "start over" is the other half,
 and only you know where that should lead.
 
 ## What a draft is not
