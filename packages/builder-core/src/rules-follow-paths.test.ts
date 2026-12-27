@@ -289,3 +289,119 @@ describe('unwrapField and the rules that read inside the group', () => {
     expect(rulesOf(session.document())[0]?.cel).toBe('note == "address"')
   })
 })
+
+describe('a rule that reads a column through its list', () => {
+  /*
+   * `items.exists(i, i.qty > 0.0)` or `items[0].qty` (0322). Such a rule was left as it was by a rename and by a move, in every release: it read a column that is not there, and what
+   * it was to show only sometimes was always shown, or every response was refused. The builder said nothing.
+   */
+  const items = {
+    key: 'items',
+    type: 'repeater',
+    label: 'Items',
+    fields: [
+      { key: 'qty', type: 'number', label: 'Quantity' },
+      { key: 'sku', type: 'text', label: 'Article' },
+      { key: 'dims', type: 'group', label: 'Size', fields: [{ key: 'width', type: 'number', label: 'Width' }] },
+    ],
+  }
+  const reading = (...cel: string[]) =>
+    createBuilderSession(
+      schema(
+        cel.map((each) => ({ kind: 'validate', target: 'note', cel: each })),
+        [items],
+      ),
+    )
+  const celOf = (session: ReturnType<typeof reading>): (string | undefined)[] => rulesOf(session.document()).map(({ cel }) => cel)
+
+  test('follows a rename of the column', () => {
+    const session = reading('items.exists(i, i.qty > 0.0)', 'items[0].qty == 1.0', 'items.filter(i, i.qty > 0.0).map(j, j.qty).size() > 1')
+    expect(session.renameField(['items', 'qty'], 'amount').ok).toBe(true)
+    expect(celOf(session)).toEqual(['items.exists(i, i.amount > 0.0)', 'items[0].amount == 1.0', 'items.filter(i, i.amount > 0.0).map(j, j.amount).size() > 1'])
+  })
+
+  test('and in a rule of a row, beside what that reads of its own', () => {
+    const session = createBuilderSession(schema([{ kind: 'visible', target: 'items[].sku', cel: 'items.exists(o, o.qty > item.qty)' }], [items]))
+    expect(session.renameField(['items', 'qty'], 'amount').ok).toBe(true)
+    expect(celOf(session)).toEqual(['items.exists(o, o.amount > item.amount)'])
+  })
+
+  test('follows it into a group in the row, and out of one', () => {
+    const into = reading('items.exists(i, i.qty > 0.0)')
+    expect(into.moveField(['items', 'qty'], { parent: ['items', 'dims'], index: 0 }).ok).toBe(true)
+    expect(celOf(into)).toEqual(['items.exists(i, i.dims.qty > 0.0)'])
+
+    const out = reading('items.exists(i, i.dims.width > 0.0)', 'items[0].dims.width > 1.0')
+    expect(out.moveField(['items', 'dims', 'width'], { parent: ['items'], index: 0 }).ok).toBe(true)
+    expect(celOf(out)).toEqual(['items.exists(i, i.width > 0.0)', 'items[0].width > 1.0'])
+
+    const unwrapped = reading('items.exists(i, i.dims.width > 0.0)')
+    expect(unwrapped.unwrapField(['items', 'dims']).ok).toBe(true)
+    expect(celOf(unwrapped)).toEqual(['items.exists(i, i.width > 0.0)'])
+  })
+
+  test('keeps the column in its list, since outside of it there is no row to read', () => {
+    for (const cel of ['items.exists(i, i.qty > 0.0)', 'items[0].qty == 1.0']) {
+      const session = reading(cel)
+      const refused = session.moveField(['items', 'qty'], { parent: [], index: 0 })
+      expect(refused, cel).toMatchObject({ ok: false })
+      expect(refused.ok ? '' : refused.message).toContain('note')
+      expect(session.document().model.fields.find(({ key }) => key === 'items')?.fields?.[0]?.key, 'nothing has changed').toBe('qty')
+    }
+    // A column that no rule reads goes where it is dragged.
+    expect(reading('items.exists(i, i.qty > 0.0)').moveField(['items', 'sku'], { parent: [], index: 0 }).ok).toBe(true)
+  })
+
+  test('refuses a rename it cannot follow, by the rule that is in the way, and changes nothing', () => {
+    // A row of either list: whose `qty` it is cannot be told, and a rename that went past it would leave it reading nothing.
+    const others = { ...items, key: 'others', label: 'Others', fields: [{ key: 'count', type: 'number', label: 'Count' }] }
+    const cel = '(note == "x" ? items : others).exists(i, i.qty > 0.0)'
+    const session = createBuilderSession(schema([{ kind: 'visible', target: 'note', cel }], [items, others]))
+    const refused = session.renameField(['items', 'qty'], 'amount')
+    expect(refused).toMatchObject({ ok: false })
+    expect(refused.ok ? '' : refused.message).toMatch(/1.*note/)
+    expect(celOf(session)).toEqual([cel])
+  })
+
+  test('is not in the way of another list’s column of the same name', () => {
+    const others = { ...items, key: 'others', label: 'Others', fields: [{ key: 'count', type: 'number', label: 'Count' }] }
+    const session = createBuilderSession(schema([{ kind: 'visible', target: 'note', cel: 'items.exists(i, i.qty > 0.0)' }], [items, others]))
+    expect(session.renameField(['others', 'count'], 'number').ok).toBe(true)
+    expect(celOf(session)).toEqual(['items.exists(i, i.qty > 0.0)'])
+  })
+})
+
+describe('unwrapField and a rule about the group itself', () => {
+  test('is refused by the rule, since what it asks about would be gone', () => {
+    // The answers in it were followed and the group was not: `!has(i.dims)` is true of every row from then on, so a rule that checks an answer took each response.
+    for (const cel of ['!has(address.city) || size(address) > 0', 'address == null', '"address" == note || address != null']) {
+      const session = createBuilderSession(schema([{ kind: 'visible', target: 'note', cel }]))
+      const refused = session.unwrapField(['address'])
+      expect(refused, cel).toMatchObject({ ok: false })
+      expect(refused.ok ? '' : refused.message).toMatch(/rule 1.*address/)
+      expect(rulesOf(session.document())[0]?.cel).toBe(cel)
+    }
+  })
+
+  test('and so is one about a group in a row, by whichever way the row is read', () => {
+    const items = {
+      key: 'items',
+      type: 'repeater',
+      label: 'Items',
+      fields: [
+        { key: 'sku', type: 'text', label: 'Article' },
+        { key: 'dims', type: 'group', label: 'Size', fields: [{ key: 'width', type: 'number', label: 'Width' }] },
+      ],
+    }
+    for (const [target, cel] of [
+      ['note', 'items.all(i, !has(i.dims) || i.dims.width > 1.0)'],
+      ['note', 'items.exists(i, "dims" in i)'],
+      ['items[].sku', 'has(item.dims)'],
+    ] as const) {
+      const session = createBuilderSession(schema([{ kind: 'visible', target, cel }], [items]))
+      expect(session.unwrapField(['items', 'dims']), cel).toMatchObject({ ok: false })
+    }
+    const session = createBuilderSession(schema([{ kind: 'visible', target: 'note', cel: 'items.exists(i, i.dims.width > 1.0)' }], [items]))
+    expect(session.unwrapField(['items', 'dims']).ok).toBe(true)
+  })
+})

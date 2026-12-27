@@ -209,7 +209,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0090](0090-a-check-defaults-to-the-server.md) | A check defaults to the server, and the page says which default it gets | accepted |
 | [0091](0091-a-second-builder-is-a-binding.md) | A second builder is a binding, not a second builder | accepted |
 | [0092](0092-publishing-declares-what-it-opened.md) | Publishing declares what it opened, and declaring is optional | accepted; its comparison, made before the write rather than in it, made good by the write in 0266 |
-| [0093](0093-a-rule-follows-the-path-it-reads.md) | A rule follows the path it reads, by splicing spans the parser reports | accepted |
+| [0093](0093-a-rule-follows-the-path-it-reads.md) | A rule follows the path it reads, by splicing spans the parser reports | accepted; extended by 0322 |
 | [0094](0094-the-second-builder-reaches-parity.md) | The second builder reaches parity, and the drop geometry is shared rather than copied | accepted |
 | [0095](0095-one-schema-two-renderers.md) | One schema, two renderers, on one page — and an engine may be told its id namespace | accepted; the playground showing both renderers at once superseded in part by 0308 |
 | [0096](0096-two-builders-one-session.md) | Two builders over one session, and a package that could not be imported | accepted |
@@ -421,4 +421,5 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0315](0315-a-response-is-kept-as-the-answers-to-its-form.md) | A response is kept as the answers to its form | accepted |
 | [0317](0317-a-new-form-asks-for-its-language-first-and-what-is-to-do-stands-apart-from-what-is-good-to-know.md) | A new form asks for its language first, and what is to do in it stands apart from what is good to know | accepted |
 | [0318](0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md) | npm is asked to take the release's own identity, and what signs, pushes and publishes is a job each | accepted |
-| [0319](0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md) | A question that is added is on the form, and dragging says that it can be done | accepted |
+| [0319](0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md) | A question that is added is on the form, and dragging says that it can be done | accepted; extended by 0322 |
+| [0322](0322-a-rule-follows-a-column-it-reads-through-its-list.md) | A rule follows a column it reads through its list | accepted |

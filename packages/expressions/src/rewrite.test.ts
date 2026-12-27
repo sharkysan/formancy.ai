@@ -83,6 +83,13 @@ describe('rewriting a data path through a condition', () => {
     expect(after).toBe('items.all(x, x.price > 0) && y == 1')
   })
 
+  test('and when one read of several would be, while another still reads the name', () => {
+    // What is read was compared as a set, and `goods` is read before the name is taken: the second read was captured and nobody was told.
+    const outcome = rewritePath('items.exists(goods, goods.qty > double(size(items)))', 'items', 'goods')
+    expect(outcome.ok).toBe(false)
+    expect(rewritten('items.exists(i, i.qty > double(size(items)))', 'items', 'goods')).toBe('goods.exists(i, i.qty > double(size(goods)))')
+  })
+
   test('refuses when the new name would be captured by a local', () => {
     /*
      * The one case where a correct splice still changes meaning:

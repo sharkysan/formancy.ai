@@ -1,5 +1,5 @@
-import { parse, referencedPaths } from '@formancy/expressions'
-import { modelDataPaths } from '@formancy/spec'
+import { parse, pathsReadThrough, referencedPaths } from '@formancy/expressions'
+import { ANSWER_KINDS, ROW_ID, modelDataFields } from '@formancy/spec'
 import type { FormSchema, LogicRule } from '@formancy/spec'
 import { inModel, rowScopeOf } from './row-reads.js'
 
@@ -58,11 +58,31 @@ export interface UnknownReference {
 /** In a row, `index` is the row's position, and names no field. */
 const ROW_INDEX = 'index'
 
+/** Whether an answer of the type is a list: rows, files, or the values that were chosen. */
+const isList = (type: string): boolean => type === 'repeater' || ['choices', 'files'].includes(shapeOf(type))
+/** Whether it has parts of its own, which a rule may read and the form does not name: the size of a file. */
+const hasParts = (type: string): boolean => ['files', 'matrix', 'signature'].includes(shapeOf(type))
+const shapeOf = (type: string): string => (ANSWER_KINDS as Readonly<Record<string, { readonly shape: string } | undefined>>)[type]?.shape ?? ''
+
 export function unknownReferences(schema: FormSchema): UnknownReference[] {
   const rules = schema.logic?.rules ?? []
   if (rules.length === 0) return []
 
-  const defined = new Set(modelDataPaths(schema.model))
+  const defined = new Map(modelDataFields(schema.model).map(({ path, def }) => [path, def.type]))
+  /** Whether the form has nothing at a path that is read. */
+  const lacks = (path: string): boolean => {
+    // What is in a list is there where the list is.
+    if (defined.has(path) || (path.endsWith('[]') && isList(defined.get(path.slice(0, -2)) ?? ''))) return false
+    // By what it is in: the nearest thing the form has.
+    for (let at = path.lastIndexOf('.'); at !== -1; at = path.lastIndexOf('.', at - 1)) {
+      const holder = path.slice(0, at)
+      const type = defined.get(holder.replace(/\[\]$/, ''))
+      if (type === undefined) continue
+      // The id of a row is the engine's, and a part of an answer, the size of a file, is not the form's to name.
+      return !hasParts(type) && !(type === 'repeater' && path === `${holder}.${ROW_ID}`)
+    }
+    return true
+  }
   const found: UnknownReference[] = []
 
   for (const rule of rules) {
@@ -85,7 +105,13 @@ export function unknownReferences(schema: FormSchema): UnknownReference[] {
       // In a row, `item` is resolved into the model as the engine binds it; outside one it is a
       // name like any other, reported under its own spelling when no field is keyed so.
       const path = inModel(read, rowScope)
-      if (path !== ROW_INDEX && !defined.has(path)) missing.add(path)
+      if (path !== ROW_INDEX && lacks(path)) missing.add(path)
+    }
+    // And a column through its list, `items.exists(i, i.nope > 0.0)`, which reads `items` as far as the engine is concerned (0322).
+    for (const read of pathsReadThrough(rule.cel)) {
+      const path = inModel(read, rowScope)
+      // `"red" in colours` asks what is in a list, and not for an answer of that name.
+      if (path.includes('.') && !isList(defined.get(path.slice(0, path.lastIndexOf('.'))) ?? '') && lacks(path)) missing.add(path)
     }
 
     if (missing.size === 0) continue

@@ -163,6 +163,74 @@ describe('a rule that reads a path no field provides', () => {
   })
 })
 
+describe('a column that is read through its list', () => {
+  const pathsOf = (cel: string, target = 'note'): (readonly string[])[] =>
+    unknownReferences(schema([{ target, kind: 'visible', cel }])).map(({ paths }) => paths)
+
+  test('is reported where the list has none of that name, whichever way it is read', () => {
+    // It was reported for a row by its number and for no other: a rule left behind, or written with a typing error, was published without a word (0322).
+    expect(pathsOf('items.exists(i, i.nope > 0.0)')).toEqual([['items[].nope']])
+    expect(pathsOf('items[size(items) - 1].nope > 0.0')).toEqual([['items[].nope']])
+    expect(pathsOf('items.filter(i, i.qty > 0.0).all(j, j.nope == j.gone)')).toEqual([['items[].gone', 'items[].nope']])
+    expect(pathsOf('items.exists(o, o.nope > item.qty)', 'items[].total')).toEqual([['items[].nope']])
+  })
+
+  test('and once, where it is read both ways', () => {
+    expect(pathsOf('items[0].nope > 0.0 || items.exists(i, i.nope > 0.0)')).toEqual([['items[].nope']])
+  })
+
+  test('is reported by a group the row does not have, which is what an unwrapped one leaves', () => {
+    expect(pathsOf('items.exists(i, i.size.width > 1.0)')).toEqual([['items[].size.width']])
+    expect(pathsOf('items.exists(i, "nope" in i)')).toEqual([['items[].nope']])
+  })
+
+  test('is not reported of a whole row, its id or a part of an answer, by whichever way it is read', () => {
+    // A rule against two rows that are the same was told that it does nothing, which is untrue.
+    const rows = schema([{ target: 'items[].total', kind: 'validate', cel: 'items.exists(o, o._id != item._id && o.qty == item.qty)' }])
+    expect(unknownReferences(rows)).toEqual([])
+    for (const cel of [
+      'items[0] != null',
+      'items[0]._id == "r1"',
+      'files[0].size > 100.0',
+      'files.exists(f, f.size > 100.0)',
+      'grid.line == "a"',
+      '"red" in colours',
+      '"x" in files',
+    ]) {
+      const document = schema([{ target: 'note', kind: 'visible', cel }])
+      document.model.fields.push(
+        { key: 'files', type: 'file', label: 'Files' },
+        { key: 'colours', type: 'selectboxes', label: 'Colours', options: [{ value: 'red', label: 'Red' }] },
+        { key: 'grid', type: 'matrix', label: 'Grid', rows: [{ value: 'line', label: 'Line' }], options: [{ value: 'a', label: 'A' }] },
+      )
+      expect(unknownReferences(document), cel).toEqual([])
+    }
+    expect(pathsOf('note.gone == "x"'), 'a text has no parts').toEqual([['note.gone']])
+    // Nor are they in a number, and neither are there elements.
+    expect(pathsOf('items[0].qty[0] != null')).toEqual([['items[].qty[]']])
+    for (const type of ['richtext', 'hidden'] as const) {
+      const document = schema([{ target: 'note', kind: 'visible', cel: 'body.nope == "x"' }])
+      document.model.fields.push({ key: 'body', type, label: 'Body' })
+      expect(
+        unknownReferences(document).map(({ paths }) => paths),
+        type,
+      ).toEqual([['body.nope']])
+    }
+  })
+
+  test('and not where it is there, where it is the id of a row, or where what is gone through is no list of rows', () => {
+    // What is in a list of files or of ticks is no field of the form, and what it has is not the model's to say.
+    for (const cel of [
+      'items.exists(i, i.qty > 0.0)',
+      'items.exists(i, i._id == "r1")',
+      'note.split(",").exists(n, n == "x")',
+      '[{"a": 1}].exists(e, e.a == 1)',
+    ]) {
+      expect(pathsOf(cel), cel).toEqual([])
+    }
+  })
+})
+
 describe('what such a rule does once it is published', () => {
   // The guide, the safety analysis and record 0093 said that a field it was to show is never shown again. It is the other way round, and somebody who
   // builds a risk assessment on that sentence looks for the wrong failure (0319).

@@ -1,3 +1,4 @@
+import type { ExpressionAst } from './ast.js'
 import { readChains } from './chains.js'
 import { ExpressionError } from './errors.js'
 import { parse } from './parse.js'
@@ -80,9 +81,10 @@ export function rewritePath(source: string, from: string, to: string, options?: 
     }
   }
 
-  const expected = [...referencedPaths(parsed.ast)].map((path) => (path === from || isUnder(path, from) ? `${to}${path.slice(from.length)}` : path)).sort()
-  const actual = referencedPaths(after.ast)
-  if (actual.join('\u0000') !== expected.join('\u0000')) {
+  // Each read by itself, and not each path once: of two reads of one path a local can capture one, and the other hides it.
+  const expected = eachRead(parsed.ast).map((path) => (path === from || isUnder(path, from) ? `${to}${path.slice(from.length)}` : path))
+  const actual = eachRead(after.ast)
+  if (actual.sort().join('\u0000') !== expected.sort().join('\u0000')) {
     return {
       ok: false,
       error: new ExpressionError({
@@ -135,6 +137,9 @@ function onePath(to: string, source: string): ExpressionError | undefined {
   }
   return undefined
 }
+
+/** What an expression reads, a path for each time it is read. */
+const eachRead = (ast: ExpressionAst): string[] => readChains(ast).map(({ prefixes }) => prefixes[prefixes.length - 1]!.path)
 
 /** Whether `path` sits inside `prefix`, as a member rather than as a name that starts the same way. */
 function isUnder(path: string, prefix: string): boolean {

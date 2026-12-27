@@ -21,6 +21,7 @@ export { comparedFields, comparedLiterals, rewriteComparedLiterals } from './com
 export type { ComparedFields, ComparedLiteral, ComparisonOperator } from './compared-literals.js'
 
 export { rewritePath } from './rewrite.js'
+export { pathsReadThrough, rewriteReadsThrough } from './reads-through.js'
 export type { RewriteOutcome } from './rewrite.js'
 
 export { check } from './check.js'

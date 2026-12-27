@@ -138,6 +138,10 @@ author's spacing and notation survive a rename, and it verifies itself by asking
 the result what it reads — which is what catches a replacement name that a
 comprehension would capture.
 
+`reads-through.ts` is another walk, for another question: where in the model a value comes from, a row or an answer in one, whatever name the rule gave it. Whoever
+changes the model asks it, a builder that renames a column and a publish that looks for a column there is not. The engine's order does not: a rule that goes through a list waits
+for all of it ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)).
+
 ### `@formancy/core` (L2)
 
 | Module | Responsibility |

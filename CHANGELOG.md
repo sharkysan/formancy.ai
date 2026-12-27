@@ -10,6 +10,16 @@ later.
 
 ## Unreleased
 
+- **Fixed: a rule that reads a list's column through the list follows a rename of the column and a move of it.** `items.exists(i, i.qty > 0.0)` and `items[0].qty` stayed as they were, in every release, and read what was no
+  longer there: a question that was to be shown only sometimes was always shown, and where such a rule checks an answer every response was refused. The builder said nothing. What it cannot follow it refuses now and names the rule: a row that may be of
+  one list or of another, or a name that is worked out. **Look through the rules of a form whose columns you renamed or moved.** The next publish warns of one that was left behind
+  ([0322](docs/decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)).
+- **Fixed: a group that a rule asks about itself is not unwrapped**, `has(i.dims)` or `address == null`, and the refusal names the rule. The answers in it were followed and the question about it was not: it had
+  the same answer for everybody from then on, and a rule that checks an answer took each (0322).
+- **Fixed: a rename is refused where the new name is taken in one place of a rule that reads the old one in several.** `items.exists(goods, … size(items) …)` with `items` renamed to `goods` read the row where it had read the list (0322).
+- **Changed: a publish warns of a rule that looks through a list for what its rows do not have**, `items.exists(i, i.nope > 0.0)`. It warned of a row by its number and of no other. And it no longer says of the id of
+  a row, of a whole row or of a part of an answer, `files[0].size`, that no field provides it. New in `@formancy/expressions`: `rewriteReadsThrough` and `pathsReadThrough` (0322).
+- **Changed: a move of a column out of its list is refused where a rule reads it through the list**, as it is where one reads it by its path (0322).
 - **Fixed: a rule may go through a list that is written empty and compare what is in it.** `[].exists(e, e == 2)` is false in CEL, and formancy refused to compile it, with a message about
   overloads that overlap: what an empty list holds has no type, the library lets it be every type at once, and that fitted our own guard on a decimal beside a number. The same went for
   `all`, `exists_one`, `filter` and `map`, for `{}`, and for each comparison but the ones only one type has. A list that a form fills was never concerned, empty or not. Three more cases of the

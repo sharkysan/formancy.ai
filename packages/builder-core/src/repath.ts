@@ -17,7 +17,8 @@ import type { BuilderText } from './messages.js'
 import { rulePathOf } from './navigate.js'
 import type { FormSchema, LayoutNode, LogicRule } from '@formancy/spec'
 import { PAGE_TARGETED_RULE_KINDS, layoutChildren } from '@formancy/spec'
-import { rewritePath } from '@formancy/expressions'
+import { parse, pathsReadThrough, referencedPaths, rewritePath, rewriteReadsThrough } from '@formancy/expressions'
+import type { RewriteOutcome } from '@formancy/expressions'
 
 /**
  * Whether `path` is `prefix` itself or a field inside it — including a field in its
@@ -110,7 +111,6 @@ export function repathRules(draft: FormSchema, before: string, after: string, te
   // publishing only warned.
   const from = rulePathOf(draft, before)
   const to = rulePathOf(draft, after)
-  const row = readInRow(from, to)
 
   for (const [index, rule] of rules.entries()) {
     const next: LogicRule = { ...rule }
@@ -135,17 +135,11 @@ export function repathRules(draft: FormSchema, before: string, after: string, te
     // refuses `cel: ""` and `draftIsComplete` will not compose one — so there is
     // no third case here.
     if (rule.cel !== undefined) {
-      const outcome = rewritePath(rule.cel, before, after)
-      if (!outcome.ok) return cannotFollow(outcome.error.message)
-      let cel = outcome.source
-      // Every rule, not only those targeting this row: only a rule in a row can read
-      // `item` at all, and keys are unique across the form, so `item.qty` in another
-      // repeater's row reads a field that row lacks — nothing before the rename and
-      // nothing after it, which publishing warns about either way (`unknownReferences`).
-      if (row !== undefined) {
-        const inRow = rewritePath(cel, row.from, row.to)
-        if (!inRow.ok) return cannotFollow(inRow.error.message)
-        cel = inRow.source
+      let cel = rule.cel
+      for (const [rewrite, was, is] of waysToRead(before, after, from, to)) {
+        const outcome = rewrite(cel, was, is)
+        if (!outcome.ok) return cannotFollow(outcome.error.message)
+        cel = outcome.source
       }
       if (cel !== rule.cel) next.cel = cel
     }
@@ -161,20 +155,51 @@ export function repathRules(draft: FormSchema, before: string, after: string, te
 }
 
 /**
+ * What an unwrapping of the group at `container` does to the rest of the document: what was in it is named without it, everywhere. Returns why it refuses, `where` being the group as the author sees it, or undefined.
+ *
+ * A rule about the group itself, or one that reads it whole, refuses: `!has(i.dims)` is true of every row once there is no such group, so a rule that checks an answer would take each,
+ * and what it was about would still be followed (0322).
+ */
+export function repathUnwrapped(draft: FormSchema, container: string, where: string, keys: readonly string[], text: BuilderText): string | undefined {
+  const parent = container.slice(0, Math.max(0, container.lastIndexOf('.')))
+  const group = rulePathOf(draft, container)
+  const inRow = readInRow(group, group)?.from
+  for (const [index, rule] of (draft.logic?.rules ?? []).entries()) {
+    const ast = rule.cel === undefined ? undefined : parse(rule.cel)
+    const reads = ast?.ok === true ? [...referencedPaths(ast.ast), ...pathsReadThrough(rule.cel!)] : []
+    if (!reads.some((path) => path === container || path === group || path === inRow)) continue
+    const refused = text('refuse.ruleCannotFollow', {
+      number: index + 1,
+      kind: ruleKindLabel(rule.kind, text),
+      target: rule.target,
+      reason: text('refuse.readsTheGroup', { group: container }),
+    })
+    return text('refuse.unwrapReads', { where, refused })
+  }
+  for (const key of keys) {
+    const [from, to] = [`${container}.${key}`, parent === '' ? key : `${parent}.${key}`]
+    repathEverywhere(draft, from, to)
+    const refused = repathRules(draft, from, to, text)
+    if (refused !== undefined) return text('refuse.unwrapRenames', { where, from, to, refused })
+  }
+  return undefined
+}
+
+/**
  * The first rule that names the field at `before`, as a sentence, where the field goes into a list or out of one and no rule can follow it: a list has an
  * answer for each row, and what is outside of it has one.
  */
 export function ruleLeftBehind(draft: FormSchema, before: string, text: BuilderText): string | undefined {
   const from = rulePathOf(draft, before)
-  const inRow = readInRow(from, from)?.from
   // What a rewriting would change is what reads it, and one that cannot be read may.
-  const reads = (cel: string, path: string): boolean => {
-    const outcome = rewritePath(cel, path, `${path}_`)
-    return !outcome.ok || outcome.source !== cel
-  }
+  const reads = (cel: string): boolean =>
+    waysToRead(before, `${before}_`, from, `${from}_`).some(([rewrite, was, is]) => {
+      const outcome = rewrite(cel, was, is)
+      return !outcome.ok || outcome.changed
+    })
   for (const [index, rule] of (draft.logic?.rules ?? []).entries()) {
     const about = !PAGE_TARGETED_RULE_KINDS.includes(rule.kind as never) && underPath(rule.target, from)
-    if (!about && (rule.cel === undefined || !(reads(rule.cel, before) || (inRow !== undefined && reads(rule.cel, inRow))))) continue
+    if (!about && (rule.cel === undefined || !reads(rule.cel))) continue
     return text('refuse.ruleCannotFollow', {
       number: index + 1,
       kind: ruleKindLabel(rule.kind, text),
@@ -183,6 +208,32 @@ export function ruleLeftBehind(draft: FormSchema, before: string, text: BuilderT
     })
   }
   return undefined
+}
+
+/**
+ * The ways a rule's condition reads what is at `before`, each with what to rewrite there: by its own path, by `item` in a rule of its row, and through something else, a list it is a
+ * column of or a name given to what it is in (0322). `from` and `to` are the same move as a rule names it.
+ *
+ * For every rule, not only those targeting the row: only a rule in a row can read `item` at all, and keys are unique across the form, so `item.qty` in another repeater's row reads a
+ * field that row lacks — nothing before the rename and nothing after it, which publishing warns about either way (`unknownReferences`).
+ */
+function waysToRead(
+  before: string,
+  after: string,
+  from: string,
+  to: string,
+): Array<[(source: string, from: string, to: string) => RewriteOutcome, string, string]> {
+  const row = readInRow(from, to)
+  return [
+    [rewritePath, before, after],
+    ...(row === undefined
+      ? []
+      : ([
+          [rewritePath, row.from, row.to],
+          [rewriteReadsThrough, row.from, row.to],
+        ] as Array<[typeof rewriteReadsThrough, string, string]>)),
+    [rewriteReadsThrough, from, to],
+  ]
 }
 
 /**
