@@ -142,6 +142,46 @@ describe('comprehension macros', () => {
     expect(value('xs.exists(x, true)', list, { xs: [] })).toBe(false)
   })
 
+  // What is in a list that is written empty has no type, and the library stands a placeholder in for it that is every type at once: `==` fitted a
+  // number beside a number and our guard on a decimal beside one, and it refused the rule for not knowing which. Reported in #353 with the two
+  // cases of the CEL corpus. Each shape here goes through such a list by another way.
+  test.each<[string, unknown]>([
+    ['[].exists(e, e == 2)', false],
+    ['[].exists_one(a, a == 7)', false],
+    ['[].all(e, e != 2)', true],
+    ['[].exists(e, 2 == e)', false],
+    ['[].exists(e, e == "a")', false],
+    ['[].exists(e, e == 2.0)', false],
+    ['[].exists(e, e == e)', false],
+    ['[].exists(e, e < 2)', false],
+    ['[].filter(e, e == 2)', []],
+    ['[].map(e, e == 2)', []],
+    ['[].map(e, e == 2, e)', []],
+    ['[].filter(e, e == 2).exists(e, e == 2)', false],
+    ['[[]].exists(l, l.exists(e, e == 2))', false],
+    ['[[], []].map(l, l.filter(e, e > 1))', [[], []]],
+    ['{}.exists(k, k == 2)', false],
+    ['{"a": []}.a.exists(e, e == 2)', false],
+    ['(true ? [] : []).exists(e, e == 2)', false],
+    ['([] + []).exists(e, e == 2)', false],
+    // The library keeps the first list's type, so what is in the second is looked at when it runs.
+    ['([] + [1]).exists(e, e == 1)', true],
+    ['([] + ["a"]).exists(e, e == 2)', false],
+  ])('goes through a list that is written empty: %s', (source, expected) => {
+    expect(value(source)).toEqual(expected)
+  })
+
+  test('and an empty list beside a full one keeps the type of what is in the full one', () => {
+    // The placeholder gives way to a type where there is one, and a comparison that can never be is still refused at save.
+    expect(value('(b ? [] : [1, 2]).exists(e, e == 2)', { b: 'bool' }, { b: false })).toBe(true)
+    expect(failure('(b ? [] : [dec("1")]).exists(e, e == 2)', { b: 'bool' }, { b: false }).code).toBe('decimal_equality_mismatch')
+  })
+
+  test('and a decimal that turns up in one beside a number is an error when it runs, never false', () => {
+    // The guard the placeholder ran into still stands: a sum of money is not quietly unequal to its own amount.
+    expect(failure('([] + [dec("2")]).exists_one(e, e == 2)').message).toContain('A decimal can only be compared to another decimal')
+  })
+
   test('filter and map build new lists', () => {
     expect(value('xs.filter(x, x > 1)', list, values)).toEqual([2, 3])
     // The literal is written 2.0: a number out of the value bag is a double,

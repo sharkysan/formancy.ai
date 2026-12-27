@@ -8,6 +8,7 @@
 import { childNodes } from './ast.js'
 import type { CelNode } from './ast.js'
 import type { Meter } from './budget.js'
+import { withoutPlaceholders } from './placeholder-types.js'
 import { ASKS_THE_CALENDAR } from './program-facts.js'
 
 /** What this needs of the library's environment: somewhere to register a function, and to have a call parsed. */
@@ -222,6 +223,8 @@ export function instrumentForMetering(root: MeteredNode, environment: Registry):
     evaluate: template.meta.evaluate,
   }
   const wrapCall = (name: string, inner: MeteredNode): MeteredNode => inner.clone(callOp, [name, [inner]])
+  // What is gone through is wrapped anyway, and the variable has its type from the wrapper: there an empty list's elements become `dyn`.
+  const iterableOp: OperatorHandle = { ...callOp, check: withoutPlaceholders(callOp.check) }
 
   /** Nodes some wrapper already prices, so a second one would double-charge. */
   const sizeCharged = new Set<MeteredNode>()
@@ -256,7 +259,7 @@ export function instrumentForMetering(root: MeteredNode, environment: Registry):
         const args = alternate.args as ComprehensionArgs
         args.step = wrapCall(STEP_FUNCTION, args.step)
         sizeCharged.add(args.iterable)
-        args.iterable = wrapCall(SIZE_FUNCTION, args.iterable)
+        args.iterable = args.iterable.clone(iterableOp, [SIZE_FUNCTION, [args.iterable]])
       }
     }
     for (const child of childNodes(node as unknown as CelNode)) {

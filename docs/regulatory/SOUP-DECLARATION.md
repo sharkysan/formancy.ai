@@ -1489,7 +1489,9 @@ total, 704 in scope and run, **586 passed and 118 failed**, 2 refused
 deliberately by formancy's own policy, 1,638 excluded as out of scope. The 118
 failures are real gaps in the expression evaluator, enumerated in
 `packages/expressions/CEL-CONFORMANCE.md`. A manufacturer whose forms use
-expressions should read that file rather than this summary.
+expressions should read that file rather than this summary. Three of the 118 are a rule that goes through a list
+written empty in the rule itself, `[].exists(e, e == 2)`: every release through `0.19.0` refuses it when the form is
+published, and stores nothing. Mended after `0.19.0`.
 
 **Declared scope limits**, refused by the validator rather than mishandled:
 

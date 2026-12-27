@@ -10,6 +10,10 @@ later.
 
 ## Unreleased
 
+- **Fixed: a rule may go through a list that is written empty and compare what is in it.** `[].exists(e, e == 2)` is false in CEL, and formancy refused to compile it, with a message about
+  overloads that overlap: what an empty list holds has no type, the library lets it be every type at once, and that fitted our own guard on a decimal beside a number. The same went for
+  `all`, `exists_one`, `filter` and `map`, for `{}`, and for each comparison but the ones only one type has. A list that a form fills was never concerned, empty or not. Three more cases of the
+  official CEL corpus pass, 589 of the 704 that are run. Reported by DicksonWu654 ([#353](https://github.com/sharkysan/formancy.ai/issues/353)).
 - **Changed, on formancy.ai: "Frameworks" in the menu and the footer has a quickstart for each of React, Angular and Vue.** Angular's place was taken by the page that shows the builder,
   as though there were no guide for it. That page is linked beside the playground and the templates now. The footer no longer says whose the name is; the README and
   [`TRADEMARK.md`](TRADEMARK.md) do ([0321](docs/decisions/0321-the-footer-has-a-quickstart-for-each-framework-and-leaves-the-name-to-one-page.md)).

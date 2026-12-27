@@ -330,8 +330,8 @@ describe('the official CEL conformance corpus', () => {
     expect(summary).toEqual({
       total: 2344,
       run: 704,
-      passed: 586,
-      failed: 118,
+      passed: 589,
+      failed: 115,
       refusedByPolicy: 2,
       excluded: 1638,
     })
