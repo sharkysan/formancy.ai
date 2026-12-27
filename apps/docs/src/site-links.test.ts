@@ -18,7 +18,7 @@ beforeAll(() => {
   }
   page(
     'index.html',
-    '<h2 id="modules">Modules</h2><a href="/docs/">there</a><a href="#modules">there</a><a href="/docs/#start">there</a><a class="x" href="/docs/gone/">gone</a><a href="/docs/#gone">gone</a>' +
+    '<h2 id="modules">Modules</h2><a href="/docs/">there</a><a href="#modules">there</a><a href="/docs/#start">there</a><a class="x" href="/docs/gone/">gone</a><a href="/docs/#gone">gone</a><a href="https://formancy.ai/templates/gone/">gone</a><a href="https://formancy.ai/docs/">there</a>' +
       '<a href="/data/demo/">of another repository</a><a href="https://example.com/gone">of another site</a><a href="mailto:info@example.com">mail</a>',
   )
   page('docs/index.html', '<h2 id="start">Start</h2><a href="../">there</a><a href="./also-gone/?a=1&amp;b=2">gone</a><a href="picture.png">there</a>')
@@ -31,5 +31,6 @@ test('a link to a page or to a part of one that is not there is named, and no ot
     '/docs/index.html -> ./also-gone/?a=1&amp;b=2',
     '/index.html -> /docs/#gone, which has no such part',
     '/index.html -> /docs/gone/',
+    '/index.html -> https://formancy.ai/templates/gone/',
   ])
 })

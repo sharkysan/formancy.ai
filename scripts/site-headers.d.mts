@@ -58,5 +58,5 @@ export function inlineOf(site: string): Record<Section['name'], Inline>
 /** The paths of the files that are named by their content, which a browser may keep. */
 export const NAMED_BY_CONTENT: readonly string[]
 
-/** Refuses a built site with a file at one of them that has no hash in its name. */
-export function refuseUnnamed(site: string): void
+/** Refuses a built site with a file at one of them that has no hash in its name, or that is copied there from a folder under the name it has. */
+export function refuseUnnamed(site: string, copied?: ReadonlyArray<{ readonly base: string; readonly folder: string }>): void

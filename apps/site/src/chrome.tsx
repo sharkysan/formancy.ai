@@ -150,7 +150,7 @@ export function SiteBar({ current }: { current: Page }): ReactElement {
         popover="auto"
         aria-label="Menu"
         onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest('a') !== null) event.currentTarget.hidePopover()
+          if (event.target instanceof Element && event.target.closest('a') !== null && 'hidePopover' in event.currentTarget) event.currentTarget.hidePopover()
         }}
       >
         <ul>

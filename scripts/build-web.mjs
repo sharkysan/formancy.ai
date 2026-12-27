@@ -303,7 +303,10 @@ for (const [file, expected] of [
  * as they were built, since the documentation's inline scripts are admitted by their
  * hashes; `inlineOf` refuses a page that no section of the site serves.
  */
-refuseUnnamed(siteDist)
+refuseUnnamed(
+  siteDist,
+  [{ name: 'site', base: '/' }, ...NESTED].map(({ name, base }) => ({ base, folder: join(root, 'apps', name, 'public') })),
+)
 writeFileSync(join(siteDist, '_headers'), headersFile(headersFor(SITE_ORIGIN, inlineOf(siteDist))))
 
 console.log(

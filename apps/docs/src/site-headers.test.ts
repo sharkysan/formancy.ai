@@ -252,6 +252,17 @@ describe('the inline scripts and styles of the built pages', () => {
     expect(() => refuseUnnamed(site!)).toThrow(/\/assets\/main\.js has no hash of its content/)
   })
 
+  test('nor is one that was copied there by hand, whatever its name looks like', () => {
+    // "settings" is eight letters, as a hash is. What a build names it names by the content, and what is copied keeps the name it has.
+    page('assets/main-DRu3927m.js', '')
+    page('docs/_astro/ec.0vx5m.js', '')
+    page('playground/assets/a-Ab12Cd34.css', '')
+    page('public/assets/editor-settings.css', '')
+    page('public/favicon.svg', '')
+    expect(() => refuseUnnamed(site!, [{ base: '/docs/', folder: join(site!, 'public') }])).not.toThrow()
+    expect(() => refuseUnnamed(site!, [{ base: '/', folder: join(site!, 'public') }])).toThrow(/\/assets\/editor-settings\.css is copied/)
+  })
+
   test('are hashed per section: a script that runs and a style, never a data block or an external file', () => {
     page('index.html', '<script type="application/ld+json">{"@context":"x"}</script><script type="module" src="/assets/a.js"></script>')
     page('legal/index.html', '<style>body{margin:0}</style>')

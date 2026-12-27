@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { SPEC_VERSIONS } from '@formancy/spec'
 import { AngularBuilderPage } from './angular-builder-page.js'
 import { App } from './app.js'
@@ -232,6 +232,25 @@ describe('the footer', () => {
     ] as const) {
       expect(footer.getByRole('link', { name }).getAttribute('href'), name).toBe(href)
     }
+  })
+
+  test('a link in it is followed in a browser from before there were menus of its own as well', () => {
+    // jsdom is one. Shutting the menu called what such a browser does not have, and the press ended in an error.
+    expect('hidePopover' in document.body).toBe(false)
+    const errors: unknown[] = []
+    const heard = (event: ErrorEvent): void => {
+      event.preventDefault()
+      errors.push(event.error)
+    }
+    window.addEventListener('error', heard)
+    try {
+      render(<SiteBar current="home" />)
+      // It is shut, so no role finds it.
+      fireEvent.click(document.querySelector('.menu a[href="#modules"]')!)
+    } finally {
+      window.removeEventListener('error', heard)
+    }
+    expect(errors).toEqual([])
   })
 
   test('links each paid module by its name from every page, with its terms beside the link', () => {

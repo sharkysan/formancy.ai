@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { SITE_ORIGIN } from './site-headers.mjs'
 
 /**
  * What formancy.ai serves from another repository, under this site's own address: each paid module's pages (0242). They are not in this build, so
@@ -25,10 +26,10 @@ export function deadLinks(site) {
 
   const dead = new Set()
   for (const page of pages) {
-    const at = `https://site.invalid/${page.replace(/(^|\/)index\.html$/, '$1')}`
+    const at = `${SITE_ORIGIN}/${page.replace(/(^|\/)index\.html$/, '$1')}`
     for (const [, written] of html(page).matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)) {
       const url = new URL(written.replaceAll('&amp;', '&'), at)
-      if (url.host !== 'site.invalid' || ELSEWHERE.some((path) => url.pathname.startsWith(path))) continue
+      if (url.origin !== SITE_ORIGIN || ELSEWHERE.some((path) => url.pathname.startsWith(path))) continue
       const path = decodeURIComponent(url.pathname)
       const file = [path, join(path, 'index.html')].map((each) => each.replaceAll('\\', '/').slice(1)).find((each) => each !== '' && isFile(join(site, each)))
       if (file === undefined) dead.add(`/${page} -> ${written}`)

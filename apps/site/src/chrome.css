@@ -204,6 +204,14 @@
   font-weight: 600;
 }
 
+/* A browser from before there were popovers draws one as any other element, over the page and for good. There the footer has every page. */
+@supports not selector(:popover-open) {
+  .menu,
+  .bar .links .bar-more {
+    display: none;
+  }
+}
+
 footer {
   position: relative;
   z-index: 1;

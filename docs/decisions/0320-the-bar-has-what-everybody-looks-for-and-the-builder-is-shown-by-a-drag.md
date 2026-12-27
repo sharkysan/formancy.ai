@@ -8,7 +8,8 @@
   [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md): the plan opens on the total that somebody changed, and says what was
   answered.
 - **Verified by:** `apps/site/src/chrome.test.tsx`: what the bar has, that the menu has all the bar hides and the footer every page. `start-page.test.tsx`: what is said under each
-  stop. `apps/docs/src/site-headers.test.ts`: which responses may be compressed, and that a file kept for a year has the hash of its content in its name. `site-links.test.ts` there: a
+  stop. `apps/docs/src/site-headers.test.ts`: which responses may be compressed, and that a file kept for a year has a name as the builds write one for
+  its content, and is not copied there under a name of its own. `site-links.test.ts` there: a
   link to nothing is named. `scripts/site-layout-browser-test.mjs`, in `test:browser`: the menu is shut until it is asked for and opens without a script, the plan never moves what is
   under it, and the footer's groups are headed in the size of their links.
 

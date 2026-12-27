@@ -47,7 +47,7 @@
 // matches no section or two.
 
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 /** Where formancy.ai is served, which the deploy's `_headers` is written for. */
@@ -191,8 +191,9 @@ export function matches(path, pathname) {
 }
 
 /**
- * The headers a response for `pathname` carries under `rules`, as Cloudflare applies them: every matching rule's in the order of their paths and
- * not of the file, a header two rules set joined by a comma, and what a rule detaches taken away before it sets its own.
+ * The headers a response for `pathname` carries under `rules`, as Cloudflare applies them to a Worker's static assets, which this site is
+ * (CONTRIBUTING.md): every matching rule's in the order of their paths and not of the file, a header two rules set joined by a comma, and what a
+ * rule detaches taken away before it sets its own. Cloudflare Pages goes by the order of the file, and the rules here stand in both.
  */
 export function headersAt(rules, pathname) {
   const headers = {}
@@ -279,8 +280,18 @@ export function inlineOf(site) {
 
 /**
  * Refuses a file that is kept for a year and has no hash in its name: a later deploy would send another content under it, and no browser would ask.
+ *
+ * A word of eight letters looks like a hash. So none of the folders that are `copied` into the site as they are, each at its `base`, may put a file there.
  */
-export function refuseUnnamed(site) {
+export function refuseUnnamed(site, copied = []) {
+  for (const { base, folder } of copied) {
+    if (!existsSync(folder)) continue
+    for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
+      const address = `${base}${file.split(sep).join('/')}`
+      if (NAMED_BY_CONTENT.some((path) => matches(path, address)))
+        throw new Error(`${address} is copied from ${folder} under the name it has, and _headers has a browser keep it for a year`)
+    }
+  }
   for (const path of NAMED_BY_CONTENT) {
     const directory = join(site, ...path.split('/').filter((part) => part !== '' && part !== '*'))
     const files = readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())

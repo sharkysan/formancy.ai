@@ -36,4 +36,6 @@ test('a link may open the builder on the tab it speaks of, and any other opens i
   // On a phone one pane is seen, and somebody sent to the arrangement saw a form with nothing in it to arrange.
   expect(initialPane('?tab=arrangement')).toBe('editor')
   expect(initialPane('?template=events-registration')).toBe('form')
+  expect(initialPane('?tab=elsewhere')).toBe('form')
+  expect(initialPane('?tab=')).toBe('form')
 })
