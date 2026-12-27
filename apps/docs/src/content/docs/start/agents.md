@@ -687,7 +687,7 @@ Without `ask` the pane is the translator's table it always was.
 The pane previews the form in the language that is chosen. Name the theme your page loads, `previewTheme="blueprint"`, in
 Angular `[previewTheme]="'blueprint'"`, and the preview is dressed in it; without one it is yours to dress.
 Only the name is taken: a density or variables you set on your own sheet do not reach the preview.
-`0.18.0` has no `previewTheme`: there the preview is always undressed.
+`previewTheme` is there from `0.19.0`: before it the preview is always undressed.
 
 **What is sent.** The request is built from the form alone, by `translationPrompt(form,
 locale)`: every message the form refers to with no target in that language — never one

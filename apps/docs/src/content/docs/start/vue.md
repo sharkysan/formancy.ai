@@ -128,8 +128,8 @@ and sends from there
 
 ### A button of your own that sends it
 
-Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hide-submit` is not in
-`0.18.0`, nor does `useSubmit()` change the page there.
+Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hide-submit` is there
+from `0.19.0`, and from then on `useSubmit()` changes the page.
 
 ```vue
 <!-- save-button.vue -->

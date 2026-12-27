@@ -510,6 +510,36 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A question that is added in a builder is on the form already (0.19.0)
+
+**If your code adds a question to a builder's session and then places it, leave out the second step.** `session.insertField` puts it into every arrangement the form
+has, beside its neighbour in the list, in the same edit. `session.insertLayoutNode` for the same question is refused now, since a question has one place in
+an arrangement, and nothing changes. To have it elsewhere, move it with `session.moveLayoutNode`. A block and a copy are placed as well.
+
+`session.moveField` takes the rules that name the question along. Into a list or out of one no rule can follow, and there the move is refused with the rule's name, where a rule that only read
+the question was left behind before. Look at what the command returns if you did not.
+
+**A form you built before is not changed.** Where its arrangement leaves a question out, the arrangement's pane names it
+([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).
+
+## The builder's markup has new parts (0.19.0)
+
+Nothing to do with `@formancy/themes/workbench.css`: take its new version. If you dress the builder yourself:
+
+- `tree-guide` stands over the list and over the arrangement, with `tree-hint`, the button `tree-arrange` where you hand over `onArrange`, and the status, `builder-status` or `layout-status`,
+  which stood under the list. `arrange-hint` stands over a form that is arranged.
+- What is dragged carries `data-dragging`. While somebody drags over a question that stands in a row, the mark `data-drop` can be on the row.
+- A dialog has its question in `aria-label` alone, as before, and `workbench.css` shows it. Yours has to as well.
+- The boxes of the translations are `textarea` and were `input`. The form's own language has one column.
+
+A catalogue of your own words for the builder reads English for `tree.hint`, `tree.arrange`, `layout.hint`, `layout.surfaceHint`, `said.formKeepsOrder`,
+`refuse.moveFollows` and `refuse.answersOfAList` until you add them.
+
+## A button of your own goes to the page of the first problem (0.19.0)
+
+`useSubmit` and `injectSubmit` change the page of a form with several pages when it is refused, and put the focus into the first
+problem. If you did that yourself after they returned, you can take it out; it does no harm. A page that is meant to stay where it is calls `engine.submit()`.
+
 ## A challenge is asked for and solved for one form (0.18.0)
 
 Nothing to do for a page that asks `GET /f/:path/challenge` and sends the solution with its response to the same path. One that asked at

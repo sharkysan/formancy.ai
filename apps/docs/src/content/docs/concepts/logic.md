@@ -40,6 +40,12 @@ exception: each is an independent check, so a field can have as many as it needs
 `offered` is one rule per option: a field can withdraw two options by two rules, each
 with its own condition, and not one option by two.
 
+:::caution[Not on a group]
+Put a `validate` or a `required` rule on a question or on a list. On a **group** it is accepted, the builder
+offers it, and it decides nothing: the form is sent whatever the rule says, in the browser and on the server. A rule
+that compares two answers of a group goes on one of the two: `stay.until >= stay.from` on `stay.until`. A `check` may be on a group.
+:::
+
 ## What a rule says
 
 A `validate` rule's `code` is what the field carries and a submission's report holds — a word

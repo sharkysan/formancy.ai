@@ -10,6 +10,28 @@ later.
 
 ## Unreleased
 
+## 0.19.0 — 2026-12-27
+
+**A minor release; the spec version stays 7.** It is about building a form: a question that is added is on the form, questions are dragged on the form itself and land where the mark is, and a
+move takes the rules along that name it. A host may leave our submit button out and send the form with its own. A new form in the admin says which language it is in.
+No package, route or table is new, nothing stored converts, and no form `0.18.0` took is refused. It is a minor release because one thing a host's code may rely on has changed, marked **Breaking** below. A host on
+`^0.18.0` keeps `0.18.0` until it moves to `^0.19.0`.
+
+- **Whoever builds forms with an arrangement: open those you have in the builder once.** From `0.2.0` through `0.18.0` a question that was added was not on
+  the form until somebody placed it. The arrangement names what it leaves out.
+- **Whoever runs the server**: set `FORMANCY_VERSION=v0.19.0` and replace the container. Nothing else is to be done from `0.18.0`. From an earlier release, read `MIGRATIONS.md` and the entries below from yours on first.
+- **Read [`MIGRATIONS.md`](MIGRATIONS.md) if your code** adds questions to a builder's session, **or if you dress the builder yourself**.
+
+### Known, and not mended by this release
+
+- **A `validate` or a `required` rule about a whole group decides nothing**, in the browser and on the server, in every release. The builder offers it all the same. Put the rule on one of the questions in the group, or on a
+  list, where it is heeded, and look for the forms that have one: `docs/regulatory/SOUP-DECLARATION.md` says how.
+- An arrangement that places nothing draws nothing, though its pane says that the form follows the order of the model then. And a row whose last question is dragged out stays as an empty one.
+
+### What changed, and what a host may have to do
+
+- **Breaking, if your code adds a question to a builder's session and places it as well: it is placed already**, and the second is refused. Move it with `moveLayoutNode` where it is to stand elsewhere
+  ([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md), [`MIGRATIONS.md`](MIGRATIONS.md)).
 - **Changed: a question that is added in the builder is on the form as well**, in every arrangement the form has, beside its neighbour in the list. It was collected and never
   asked, until somebody placed it. A copy and a block too
   ([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).

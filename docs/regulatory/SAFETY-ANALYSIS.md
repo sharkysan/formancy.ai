@@ -90,6 +90,14 @@ document and is enforced from now on, so a submission it would have stored is
 refused. A rule on a field inside each row, or on a field beside the repeater that
 reads `size()` of it, was always evaluated as any other.
 
+*Residual, and a manufacturer should look for it: a rule about a whole group is still told nothing.* A `validate` or a `required` rule whose
+target is a **group** is accepted by the validator and offered by both builders, and the engine evaluates it nowhere, in the browser
+or on the server, in every release: what a rule finds wrong is an error of a question or of a list, and a group is neither. The response is stored
+whatever the rule says, which is this hazard. A publish does not warn of it. Run on 2026-12-27 with a `validate` rule that is always false and a `required`
+one that is always true, each on a group: `submit()` reported the form as valid. The same rule on a question in the group is enforced. Until the format refuses such a rule or
+the engine heeds it, **a manufacturer searches the forms for a rule whose target is a group** and puts it on one of its questions
+(`apps/docs/src/content/docs/concepts/logic.md` says so to whoever writes one). `visible` and `disabled` on a group are heeded, and a `check` is, as above.
+
 *Residual:* `minItems` is met rather than refused. A submission with fewer rows is
 topped up with empty rows, as the browser opens the form
 ([0023](../decisions/0023-model-properties-in-engine.md)), and is refused only if a
@@ -1787,7 +1795,7 @@ shown, which was untrue. A condition that reads an unknown name at the top of th
 form is refused at the publish, by the table below.
 
 *Constraint:* a path rewrite moves all three
-([0093](../decisions/0093-a-rule-follows-the-path-it-reads.md)). **In every release up to `0.18.0` a move did not**: a
+([0093](../decisions/0093-a-rule-follows-the-path-it-reads.md)). **In every release through `0.18.0` a move did not**: a
 rule that only read the moved field was left behind, and the builder said nothing. By the table below it was refused at the publish
 where the field had stood at the top of the form, and published with a warning where it had stood in a group. A rule about the field
 had the move refused. It is rewritten by the same function now, and a move into a list or out of one, where no rule can follow, is refused and names the rule
@@ -5481,6 +5489,13 @@ rejects an answer without its message, where the document can hold one. Verified
 `packages/renderer-suite/src/behaviours/rule-message.ts`, run against each renderer, and both builders'
 `logic-panel.test`.
 
+*And a refusal on another page.* In a form with several pages the answer that is refused can stand on a page that is not
+drawn. The submit button of the renderers went there. One of the host's own, by `useSubmit` or `injectSubmit`, did not in any release through
+`0.18.0`: on a page with nothing wrong, and without an error summary, the form was not sent and nothing said so. And in React and Angular the focus was left on a button that had gone with
+its page, so that a screen reader had nothing to say either. From `0.19.0` both go to the page of the first problem and put the
+focus into its control. Verified in each renderer by its case about a button of the host's own, in `packages/react/src/hooks.test.tsx`,
+`packages/angular/src/submit.test.ts` and `packages/vue/src/composables.test.ts`.
+
 *Residual:*
 
 - **The message is the author's, and nothing checks it against the rule.** A sentence that
@@ -5624,7 +5639,7 @@ it was seen through GitHub's own Markdown API, not by opening the page.
 *How it arises:* a form with an arrangement draws what the arrangement places and nothing else. A
 question that was added in the builder's list, a copy or a block, went into the model alone. One that was moved out of a
 group the arrangement draws whole, and those of such a group when it was taken apart, had been drawn by the group and by nothing
-else. In every release up to `0.18.0` the builder said "Added", "Moved" or "kept", showed the question in its list, and named it as
+else. From `0.2.0` through `0.18.0` the builder said "Added", "Moved" or "kept", showed the question in its list, and named it as
 left out only in the arrangement's pane. The form was published without it.
 
 *Severity:* the answer is never asked for, and nobody who fills the form in can tell. Where the
@@ -5639,13 +5654,14 @@ arrangement's pane goes on naming what the arrangement leaves out.
 *Residual:* a list draws its own questions, so one that is added to a list the arrangement leaves out, or
 moved into it, is not on the form, as the list is not. The arrangement's pane names the list. And a document that is written by hand, by a model or by a host through
 `session.replaceDocument` may still leave a question out, and so may an author who takes it out of the arrangement. A layout is
-allowed to, a print layout for one, so neither the validator nor the publish says anything about it.
+allowed to, a print layout for one, so neither the validator nor the publish says anything about it. One that places nothing draws nothing, and its
+pane in the builders says the opposite, that the form then follows the order of the model.
 
 ### D25. A command in the builder is done to another question than the one that was moved
 
 *How it arises:* the builder marks the item a key is about. In the arrangement an item was known by
 its place, and in the list a question by its path. After a move, the place or the path was another
-item's, or nobody's, and the mark stood on a neighbour. In every release up to `0.18.0`, pressing Delete after a
+item's, or nobody's, and the mark stood on a neighbour. From `0.2.0` through `0.18.0`, pressing Delete after a
 move then took that neighbour out: out of the arrangement there, and out of the form in the list
 where the question had gone into another group or page.
 

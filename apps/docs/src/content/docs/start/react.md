@@ -129,8 +129,8 @@ mistake is seen; one a rule hides or disables is not asked and has no line
 
 ### A button of your own that sends it
 
-Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is not in
-`0.18.0`, nor does `useSubmit()` change the page there.
+Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is there
+from `0.19.0`, and from then on `useSubmit()` changes the page.
 
 ```tsx
 import { FormancyForm, useFormEngine, useSubmit } from '@formancy/react'
