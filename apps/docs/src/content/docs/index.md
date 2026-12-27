@@ -40,12 +40,11 @@ The release each spec version needs:
 - `specVersion: "2"` needs `0.2.0` or newer. `0.1.0` predates spec versioning entirely: its schema pins `"specVersion"` to
   `{ "const": "1" }`, so it does not merely ignore a newer document, it refuses it.
 
-Write the version your installed packages actually speak, which is what the
-[React](/docs/start/react/), [Angular](/docs/start/angular/) and [Vue](/docs/start/vue/) quickstarts say.
+A document may name any version up to the one your installed packages speak, and has to name one that has everything in it. The
+[React](/docs/start/react/), [Angular](/docs/start/angular/) and [Vue](/docs/start/vue/) quickstarts name `1`, which every release reads.
 
-**Every version only adds**, so an older document still validates, save one that keys a field
-`__proto__`, which every release since `0.7.0` refuses because none could store an answer under it, and
-upgrading one is a single line with nothing rebinding — see
+**Every version only adds**, so an older document still validates, save for a few that a later release refuses whatever version they name, such as one nested more than 100 levels
+deep, and upgrading one is a single line with nothing rebinding — see
 [`MIGRATIONS.md`](https://github.com/sharkysan/formancy.ai/blob/main/MIGRATIONS.md), which
 lists what each version added and what freezing one costs. The direction that costs
 something is the other one: a reader pinned to an older version refuses a newer document

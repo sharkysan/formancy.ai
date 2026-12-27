@@ -25,9 +25,9 @@ A behaviour is written down **once**, as data:
 }
 ```
 
-The same file then runs against the engine in Node, the engine in a browser, the
-React renderer, the Angular renderer and the server's revalidation endpoint.
-Write it once, verify it in five places.
+The same file then runs against **every renderer**: React, Angular, Angular with Material’s controls, and Vue, each drawing the
+form in jsdom with the engine under it. The server's replay is not among them: it runs the same engine, and
+has tests of its own.
 
 A renderer adapts itself to the suite through a small driver interface —
 `mount`, `fill`, `activate`, `visibleFields`, `valueOf`, `errorsFor`,

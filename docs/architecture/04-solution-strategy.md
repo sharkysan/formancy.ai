@@ -51,8 +51,8 @@ Designing for both at once is why Angular was built second rather than last.
 
 ## 5. Specify behaviour once, as data
 
-Correctness is a set of JSON fixtures executed against every implementation —
-the engine in Node, the engine in a browser, the renderers, and the server
+Correctness is a set of JSON fixtures executed against every renderer, each with
+the engine under it; the server's replay runs the same engine and has tests of its own
 ([0033](../decisions/0033-one-suite-n-drivers.md)). The driver may find
 elements only by role and accessible name
 ([0034](../decisions/0034-accessible-name-only.md)).

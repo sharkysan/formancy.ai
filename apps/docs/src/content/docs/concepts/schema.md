@@ -75,7 +75,7 @@ client asks `POST /f/:path/files` where to put a file, PUTs the bytes to the
 URL it gets back, and puts the reply in the submission. The server claims those
 files inside the submission's own transaction, so a submission exists if and
 only if the files it names belong to it, and a file nobody claims is deleted a
-day later ([0055](../../../../../docs/decisions/0055-files-are-claimed.md)).
+day later ([0055](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0055-files-are-claimed.md)).
 
 `minItems` and `maxItems` bound the list types, the same two properties a
 repeater uses: "how many" is one question however it is asked. An empty list is
@@ -85,11 +85,11 @@ with `minItems` rows — one a rule hides, when it is shown
 ([0248](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0248-a-list-a-rule-hides-is-given-its-first-rows-when-it-is-shown.md))
 — and offers no button to remove one below it, offers no add
 button at `maxItems` and says it is full where that button was
-([0220](../../../../../docs/decisions/0220-a-full-repeater-says-so.md)), and refuses a submission
+([0220](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0220-a-full-repeater-says-so.md)), and refuses a submission
 with more. A repeater without `maxItems` holds 1000, which is the most it can say
-([0313](../../../../../docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md)); `required` on a repeater
+([0313](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0313-a-list-holds-at-most-a-thousand-rows.md)); `required` on a repeater
 asks for a row
-([0184](../../../../../docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md)). On a ranking they bound how many options are put in order: "your
+([0184](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0184-a-repeater-is-validated-as-a-field-is.md)). On a ranking they bound how many options are put in order: "your
 top three" is `maxItems: 3`, and a complete order is `minItems` set to the number of
 options. A ranking starts empty rather than in the options' written order, because an
 order nobody chose is not an answer.
@@ -300,7 +300,7 @@ preview, rendered by the same parser that will render the stored answer.
 
 That is a toolbar over a `<textarea>`, which is the default and needs nothing
 installed. The control stays something every assistive technology already
-understands, the value cannot express anything the grammar cannot, and both
+understands, the value cannot express anything the grammar cannot, and all
 renderers run the same transformation — it lives in `@formancy/spec`, so a
 **Bold** button cannot mean one thing in React and another in Angular.
 
@@ -341,7 +341,7 @@ browser to fill and their own tools to mark — WCAG 1.3.5's input purposes, as 
 { "key": "email", "type": "text", "label": "Email", "autocomplete": "email" }
 ```
 
-On text, long text, number, date and choice fields, from a closed list that leaves out the
+On text, long text, number and date fields and on a select, from a closed list that leaves out the
 password and payment-card purposes on purpose: a form platform keeps its answers, and a hint that
 invites a browser to put a card number into a stored submission is not one to offer. Spec
 version 5 ([0195](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0195-a-field-says-what-its-answer-is-for-autofill.md)).
@@ -486,8 +486,8 @@ Three things are deliberate here:
 
 `validateSchema` from `@formancy/spec/validate` is the gate, and the server runs
 it before anything is persisted. It enforces what JSON Schema alone cannot:
-duplicate keys, the `renamedFrom` rules above, the two refused keys, and — in
-spec v0 — repeaters nested inside repeaters.
+duplicate keys, the `renamedFrom` rules above, the two refused keys, and
+repeaters nested inside repeaters.
 
 ```ts
 import { validateSchema } from '@formancy/spec/validate'
@@ -641,7 +641,7 @@ Layouts are optional too. Without any, fields render in the order the model
 declares them, which is what the renderers did before this section existed and
 still do.
 
-Version 2 adds two more kinds. A **`tabs`** node shows one child section at a
+Version 2 adds three more kinds, one of them the [`qrcode`](/docs/reference/spec/) that shows a value as a code. A **`tabs`** node shows one child section at a
 time, each section's heading supplying its tab's name — presentation only, so
 a field in a closed tab is still validated and still submitted, unlike one on a
 page the reader has not reached. A **`table`** node declares a column count and

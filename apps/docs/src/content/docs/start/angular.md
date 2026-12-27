@@ -23,7 +23,7 @@ worth checking against the version a document declares — `MIGRATIONS.md` lists
 :::
 
 formancy's Angular binding targets **Angular 22** and is **zoneless**: it never
-touches `zone.js`, never calls `ChangeDetectorRef`, and never re-renders a whole
+touches `zone.js` and never re-renders a whole
 form. One signal per field, set exactly when the engine says that field changed.
 
 ## Provide an engine
@@ -100,8 +100,8 @@ for it, and the document's default when it has not — never the browser's. Buil
 with `locale: 'de'` and the buttons are German; English, German and French ship.
 
 A language that does not ship, or a word you want said differently, is yours to give, by
-locale, a message at a time — anything you leave out is English. English is a language like
-the others: `en` changes it, on a form with no catalogue too.
+locale, a message at a time. What you leave out of German or French is ours, and of a language that
+does not ship, English. English is a language like the others: `en` changes it, on a form with no catalogue too.
 
 ```ts
 provideFormancy(engine, {
@@ -218,7 +218,8 @@ a lookup points to, a link that opens it. It is called with each field's path, a
 its own (the path its wrapper carries in `data-formancy-field-path`), and the template it returns
 is drawn as the last thing in that field's wrapper, after its label, help, control and error, in a
 `data-formancy-part="field-addition"` the themes dress. Return nothing and nothing is drawn, not
-even the wrapper. The template is given the path and the field's binding, since a component cannot
+even the wrapper. It is not asked about text that is no question, a list as a whole, a field that Material draws, or one that a
+control of your own draws, unless that asks for it with `injectFieldAddition`. The template is given the path and the field's binding, since a component cannot
 ask for a binding by a path that only arrives as its input ([0233](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0233-a-host-may-add-content-under-a-field.md)):
 
 ```ts
@@ -437,7 +438,7 @@ error at mount beats a component that silently renders nothing.
 ## Replacing the built-in components
 
 The defaults ship **zero CSS**. Every part carries a `data-formancy-part`
-attribute and a `data-state`, so a design system can style them without
+attribute, and a field and a list a `data-state` too, so a design system can style them without
 overrides. One exception, and it is the only one: a control sets the
 CSS it needs in order to **work**, never how it looks — the signature surface
 declares `touch-action: none` on the element, because a touch drag on a drawing
@@ -542,7 +543,7 @@ npm install @formancy/builder-angular @formancy/builder-core
 ```
 
 ```ts
-import { Component } from '@angular/core'
+import { Component, signal } from '@angular/core'
 import { createBuilderSession } from '@formancy/builder-core'
 import { FormancyBuilder } from '@formancy/builder-angular'
 
@@ -552,6 +553,8 @@ import { FormancyBuilder } from '@formancy/builder-angular'
 })
 export class Editor {
   protected readonly session = createBuilderSession(schema)
+  /** The field that is selected, by its path. */
+  protected readonly chosen = signal<readonly string[] | null>(null)
 }
 ```
 

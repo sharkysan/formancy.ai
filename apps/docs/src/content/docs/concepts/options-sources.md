@@ -279,7 +279,7 @@ so a screen reader hears it once — when it first appears, when it changes, or 
 — rather than after every keystroke. A failure, a refused answer and a query under the minimum
 each empty the list, and a sentence is not held past any of them.
 
-What a control says is decided once, by `optionsStatus` in `@formancy/core/words`, and both
+What a control says is decided once, by `optionsStatus` in `@formancy/core/words`, and all
 renderers draw what it returns; the words are in the form's language, English, German or French,
 or a host's own, given a message at a time under the `options.` ids of `FORM_WORDS`. A plain
 select has ids of its own where its sentence differs from the typeahead's, so words a host gave

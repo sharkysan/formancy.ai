@@ -22,7 +22,7 @@ correct:
 ```tsx
 const field = useField('email')
 <label {...field.labelProps}>Email</label>
-<input {...field.controlProps} value={field.value as string} />
+<input {...field.controlProps} value={(field.value as string) ?? ''} onChange={(event) => field.setValue(event.target.value)} />
 ```
 
 ## Use

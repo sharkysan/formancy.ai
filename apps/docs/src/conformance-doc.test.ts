@@ -42,3 +42,39 @@ describe('the conformance page', () => {
     expect(section).not.toMatch(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+) cases\b/i)
   })
 })
+
+/** What each package that runs the fixtures is called where they are listed. */
+const RUNNERS: Readonly<Record<string, string>> = {
+  'packages/react/src': 'React',
+  'packages/angular/src': 'Angular',
+  'packages/angular/material/src': 'Angular with Material’s controls',
+  'packages/vue/src': 'Vue',
+}
+
+/*
+ * The page, and the document a manufacturer builds on, said that the fixtures run against the engine alone, in Node and in a browser, and
+ * against the server's replay as well. No such run was ever written. Which there are is read from the calls that start them.
+ */
+describe('what runs the fixtures', () => {
+  const started = (directory: string): string[] =>
+    readdirSync(join(repo, directory), { withFileTypes: true }).flatMap((entry) => {
+      const at = `${directory}/${entry.name}`
+      if (entry.isDirectory()) return ['node_modules', 'dist'].includes(entry.name) ? [] : started(at)
+      return /\.test\.tsx?$/.test(entry.name) && /^describeConformance\(/m.test(readFileSync(join(repo, at), 'utf8')) ? [directory] : []
+    })
+  const runs = started('packages').sort()
+
+  test('is known by name', () => {
+    expect(runs).toEqual(Object.keys(RUNNERS).sort())
+  })
+
+  // The list itself, entry by entry: "Angular" is in "Angular with Material's controls" as well, and a paragraph below names Vue for another reason.
+  test.each([
+    ['the page', page],
+    ['LIFECYCLE.md', readFileSync(join(repo, 'docs/regulatory/LIFECYCLE.md'), 'utf8')],
+  ])('and %s lists each of them, and nothing else', (_, document) => {
+    const listed = /\*\*every renderer\*\*: ([^.]*?), each drawing/.exec(document.replace(/\s+/g, ' '))?.[1]
+    expect(listed, 'no list was found').toBeDefined()
+    expect(listed!.split(/, (?:and )?/).sort()).toEqual(runs.map((run) => RUNNERS[run]!).sort())
+  })
+})
