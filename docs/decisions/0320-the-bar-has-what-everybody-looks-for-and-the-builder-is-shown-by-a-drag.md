@@ -1,6 +1,6 @@
 # 0320 — The bar has what everybody looks for, and the builder is shown by a drag
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0321](0321-the-footer-has-a-quickstart-for-each-framework-and-leaves-the-name-to-one-page.md): Angular's way in is its quickstart
 - **Date:** 2026-12-27
 - **Deciders:** Daniel Bacher
 - **Changes:** [0136](0136-the-angular-page-runs-the-starter.md): the Angular page is linked from the menu and the footer, and no longer from the bar.

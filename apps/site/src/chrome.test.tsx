@@ -203,7 +203,7 @@ describe('the footer', () => {
      * past everything, and the footer had the pages and not the documentation of how to run a server.
      *
      * "Angular" alone in the bar said that formancy were for Angular. The page behind it is found by whoever searches for it, so it stays linked from
-     * every page, beside a way in for each of the others (0320).
+     * every page (0320), among what there is to see. It stood between the quickstarts of React and Vue as though Angular had none (0321).
      */
     render(<SiteBar current="home" />)
     const bar = [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a.optional')].map((link) => link.getAttribute('href'))
@@ -225,13 +225,37 @@ describe('the footer', () => {
       ).toContain(href)
     }
     for (const [name, href] of [
-      ['React quickstart', '/docs/start/react/'],
       ['Angular form builder', '/angular-form-builder/'],
-      ['Vue quickstart', '/docs/start/vue/'],
       ['Self-hosting', '/docs/start/self-hosting/'],
     ] as const) {
       expect(footer.getByRole('link', { name }).getAttribute('href'), name).toBe(href)
     }
+  })
+
+  test('a way in for each framework is its quickstart, in the menu and in the footer', () => {
+    // Angular's was the page that shows the builder, between two quickstarts: whoever looked for how to begin with it took it for the one without a guide (0321).
+    const quickstarts = [
+      ['React quickstart', '/docs/start/react/'],
+      ['Angular quickstart', '/docs/start/angular/'],
+      ['Vue quickstart', '/docs/start/vue/'],
+    ]
+    const linksIn = (list: Element): (string | null)[][] => [...list.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')])
+
+    render(<SiteBar current="home" />)
+    // It is shut, so no role finds it.
+    expect(linksIn(document.querySelector('.menu [aria-label="Frameworks"]')!)).toEqual(quickstarts)
+    cleanup()
+
+    render(<SiteFooter />)
+    expect(linksIn(screen.getByRole('region', { name: 'Frameworks' }))).toEqual(quickstarts)
+  })
+
+  test('the footer leaves whose the name is to the page that says it', () => {
+    // The owner had the sentence taken out (0321). TRADEMARK.md and the README have it, which `trademark.test.ts` in the docs holds to one another.
+    render(<SiteFooter />)
+    expect(screen.getByRole('contentinfo').textContent).toContain('Apache-2.0')
+    expect(screen.getByRole('contentinfo').textContent).not.toMatch(/trademark|®/i)
+    expect(document.querySelector('a[href*="TRADEMARK"]')).toBeNull()
   })
 
   test('a link in it is followed in a browser from before there were menus of its own as well', () => {

@@ -81,7 +81,8 @@ record whose only enforcement is "we remember" says so plainly.
 | [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
 | [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | superseded by 0316 |
 | [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md) | The landing page has the engine make its argument, and the site stands in the light room | accepted; changed by 0320 |
-| [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md) | The bar has what everybody looks for, and the builder is shown by a drag | accepted |
+| [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md) | The bar has what everybody looks for, and the builder is shown by a drag | accepted; changed by 0321 |
+| [0321](0321-the-footer-has-a-quickstart-for-each-framework-and-leaves-the-name-to-one-page.md) | The footer has a quickstart for each framework, and leaves the name to one page | accepted |
 
 ### Architecture
 
@@ -397,7 +398,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0292](0292-the-room-is-light-and-has-one-accent.md) | The room is light and has one accent, under the names it had | accepted |
 | [0293](0293-the-server-says-which-answered-questions-a-form-no-longer-asks.md) | The server says which answered questions a form no longer asks, in their words | accepted |
 | [0294](0294-one-match-says-which-field-is-which-and-a-drafts-answers-follow-it.md) | One match says which field is which, and a draft's answers follow it | accepted |
-| [0295](0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md) | The name is a trademark, and one page says what may be done with it | accepted |
+| [0295](0295-the-name-is-a-trademark-and-one-page-says-what-may-be-done-with-it.md) | The name is a trademark, and one page says what may be done with it | accepted; changed by 0321 |
 | [0296](0296-a-form-has-three-places-in-the-admin-and-what-concerns-the-server-stands-outside-it.md) | A form has three places in the admin, and what concerns the server stands outside it | accepted; its *nothing asks before the page itself is closed*, and that Try it shows the published form and no other, superseded in part by 0301 |
 | [0297](0297-what-was-begun-in-the-admin-outlives-the-session.md) | What was begun in the admin outlives the session it was begun in, and only for the same account | accepted; its *nothing holds the page back* superseded in part by 0301 |
 | [0298](0298-a-new-form-in-the-admin-is-named-and-starts-from-a-template.md) | A new form in the admin is named, starts from a template, and replaces no other | accepted; changed by 0317 |
