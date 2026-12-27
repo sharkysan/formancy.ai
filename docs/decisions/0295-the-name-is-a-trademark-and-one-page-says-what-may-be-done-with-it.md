@@ -1,6 +1,6 @@
 # 0295 — The name is a trademark, and one page says what may be done with it
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0321](0321-the-footer-has-a-quickstart-for-each-framework-and-leaves-the-name-to-one-page.md): the site's footer no longer says it
 - **Date:** 2026-12-24
 - **Extends:** [0002](0002-apache-2-0.md), which asked for the mark
 - **Deciders:** Daniel Bacher

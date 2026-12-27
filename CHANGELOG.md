@@ -10,6 +10,10 @@ later.
 
 ## Unreleased
 
+- **Changed, on formancy.ai: "Frameworks" in the menu and the footer has a quickstart for each of React, Angular and Vue.** Angular's place was taken by the page that shows the builder,
+  as though there were no guide for it. That page is linked beside the playground and the templates now. The footer no longer says whose the name is; the README and
+  [`TRADEMARK.md`](TRADEMARK.md) do ([0321](docs/decisions/0321-the-footer-has-a-quickstart-for-each-framework-and-leaves-the-name-to-one-page.md)).
+
 ## 0.19.0 — 2026-12-27
 
 **A minor release; the spec version stays 7.** It is about building a form: a question that is added is on the form, questions are dragged on the form itself and land where the mark is, and a

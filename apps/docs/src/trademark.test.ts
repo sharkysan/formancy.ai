@@ -9,13 +9,13 @@ const read = (...path: string[]): string => readFileSync(join(repo, ...path), 'u
 /** Of prose, where a line may end anywhere. */
 const inOneLine = (text: string): string => text.replace(/\s+/g, ' ')
 
-// Whose the name is, and where it is registered, is said in three places and is one fact. Said another
+// Whose the name is, and where it is registered, is said in two places and is one fact. Said another
 // way in one of them, a reader would be told of a mark that is not there, or of another owner (0295).
-test('the README and the site say of the name what TRADEMARK.md says', () => {
+// The footer of the site said it as well, until 0321.
+test('the README says of the name what TRADEMARK.md says', () => {
   const said = /"formancy" is (a trademark of [^.]+)\./.exec(inOneLine(read('TRADEMARK.md')))?.[1]
   expect(said).toBeDefined()
   expect(inOneLine(read('README.md'))).toContain(said)
-  expect(inOneLine(read('apps', 'site', 'src', 'chrome.tsx'))).toContain(said)
 })
 
 // The sign says "registered" to a reader anywhere, and in some countries saying so of a mark that is not

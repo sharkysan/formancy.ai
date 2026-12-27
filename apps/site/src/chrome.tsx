@@ -86,10 +86,13 @@ const LINKS: readonly Link[] = [
 
 const SELF_HOSTING: Link = { href: '/docs/start/self-hosting/', label: 'Self-hosting' }
 
-/** A way in for each framework: a guide, or for Angular the page that runs the builder. */
+/** The page for whoever searches for a form builder for Angular. It shows the builder at work, so it stands with what there is to see (0321). */
+const ANGULAR_BUILDER: Link = { href: '/angular-form-builder/', label: 'Angular form builder', page: 'angular' }
+
+/** A way in for each framework: its quickstart. */
 const FRAMEWORKS: readonly Link[] = [
   { href: '/docs/start/react/', label: 'React quickstart' },
-  { href: '/angular-form-builder/', label: 'Angular form builder', page: 'angular' },
+  { href: '/docs/start/angular/', label: 'Angular quickstart' },
   { href: '/docs/start/vue/', label: 'Vue quickstart' },
 ]
 
@@ -154,7 +157,7 @@ export function SiteBar({ current }: { current: Page }): ReactElement {
         }}
       >
         <ul>
-          {[...LINKS, SELF_HOSTING].map((link) => (
+          {[...LINKS, ANGULAR_BUILDER, SELF_HOSTING].map((link) => (
             <li key={link.href}>
               <BarLink link={link} current={current} />
             </li>
@@ -195,6 +198,7 @@ export function SiteFooter(): ReactElement {
         {[
           { href: PLAYGROUND, label: 'Playground' },
           ...LINKS.filter(({ href }) => !href.startsWith('#') && href !== REPO),
+          ANGULAR_BUILDER,
           SELF_HOSTING,
           { href: REPO, label: 'Source on GitHub' },
         ].map((link) => (
@@ -228,14 +232,7 @@ export function SiteFooter(): ReactElement {
           <a href="/privacy/">Privacy</a>
         </li>
       </FooterGroup>
-      <p className="footer-mark">
-        {`Apache-2.0 · packages ${__PACKAGE_VERSION__}, beta · spec version ${__FROZEN_SPEC_VERSION__} is the newest frozen`}
-        <br />
-        “formancy” is a trademark of Daniel Bacher, registered in Switzerland and applied for in the European Union.{' '}
-        <a href={`${REPO}/blob/main/TRADEMARK.md`} rel="noreferrer noopener">
-          What you may do with the name
-        </a>
-      </p>
+      <p className="footer-mark">{`Apache-2.0 · packages ${__PACKAGE_VERSION__}, beta · spec version ${__FROZEN_SPEC_VERSION__} is the newest frozen`}</p>
     </footer>
   )
 }
