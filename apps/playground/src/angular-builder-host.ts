@@ -289,7 +289,7 @@ export class AngularBuilderHost {
   protected readonly translationsOpened = signal(0)
 
   /** Whether the form has the arrangement the tab shows, as the React pane asks: in one without there is nothing there to lead to. */
-  private readonly view = injectBuilderView(() => this.host.session)
+  private readonly view = injectBuilderView(signal(this.host.session))
   protected readonly arranged = computed(() => this.view().document.layouts?.some(({ name }) => name === 'web') === true)
 
   protected openTranslations(): void {

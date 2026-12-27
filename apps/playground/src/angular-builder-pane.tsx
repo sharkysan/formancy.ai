@@ -52,8 +52,8 @@ export function AngularBuilderPane({
   suggestions: readonly Suggestion[] | undefined
   /** The theme chosen for the form, pushed in like the tab. */
   theme: string
-  /** Shows the arrangement, which is the page's tab. */
-  onArrange: () => void
+  /** Shows the arrangement, which is the page's tab; undefined in a form that has none. */
+  onArrange: (() => void) | undefined
 }): ReactElement {
   const host = useRef<HTMLDivElement | null>(null)
   const mounted = useRef<MountedBuilder | undefined>(undefined)
@@ -85,7 +85,7 @@ export function AngularBuilderPane({
         runs,
         suggestions,
         theme: dressed.current,
-        onArrange: () => arrange.current(),
+        onArrange: () => arrange.current?.(),
       },
       {
         keep: (block) => saving.current(block),
