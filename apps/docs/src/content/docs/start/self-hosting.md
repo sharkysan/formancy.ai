@@ -1001,7 +1001,8 @@ credential, the organisation and project, and the log level itself, so `ANTHROPI
 `OPENAI_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID`,
 `ANTHROPIC_LOG` and `OPENAI_LOG` change nothing. Nor does `ANTHROPIC_OPEN_TELEMETRY` or a
 variable that begins with it: where you load a tracer into the server's process, Anthropic's SDK
-records nothing in it, so no trace holds a form. `ANTHROPIC_CUSTOM_HEADERS` and
+records nothing in it, neither the form nor that it was asked. What an instrumentation of your own
+records of the server is for you to look at. `ANTHROPIC_CUSTOM_HEADERS` and
 `OPENAI_CUSTOM_HEADERS` would add headers to every request, and nothing undoes them, so the
 server does not start with the one its provider's SDK reads set; xAI goes through OpenAI's.
 
