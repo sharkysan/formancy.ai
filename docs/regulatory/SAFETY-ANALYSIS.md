@@ -3314,7 +3314,9 @@ to exactly one host per provider, named in the adapter, and not to wherever an a
 `ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL` points; nor does it send an organisation or project
 from the environment to xAI, or `ANTHROPIC_AUTH_TOKEN` beside the key, and an SDK's log level
 set to `debug` in the environment does not write the form to the console
-(`anthropic-completer.test.ts`, `openai-completer.test.ts`, `completers.test.ts`). Headers
+(`anthropic-completer.test.ts`, `openai-completer.test.ts`, `completers.test.ts`). Anthropic's SDK
+can record each call with a tracer registered in the process, the form with it, and is told not
+to, whatever the environment says (`anthropic-completer.test.ts`). Headers
 the provider's SDK would add from `ANTHROPIC_CUSTOM_HEADERS` or `OPENAI_CUSTOM_HEADERS`
 stop the server at startup (`model-settings.test.ts`). OpenAI and xAI are asked with `store: false`. The browser sends the
 request only to its own server, never to a provider: the key is not in the page

@@ -999,7 +999,9 @@ the provider.
 **The providers' SDKs read the environment too.** Each adapter names the address, the
 credential, the organisation and project, and the log level itself, so `ANTHROPIC_BASE_URL`,
 `OPENAI_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID`,
-`ANTHROPIC_LOG` and `OPENAI_LOG` change nothing. `ANTHROPIC_CUSTOM_HEADERS` and
+`ANTHROPIC_LOG` and `OPENAI_LOG` change nothing. Nor does `ANTHROPIC_OPEN_TELEMETRY` or a
+variable that begins with it: where you load a tracer into the server's process, Anthropic's SDK
+records nothing in it, so no trace holds a form. `ANTHROPIC_CUSTOM_HEADERS` and
 `OPENAI_CUSTOM_HEADERS` would add headers to every request, and nothing undoes them, so the
 server does not start with the one its provider's SDK reads set; xAI goes through OpenAI's.
 

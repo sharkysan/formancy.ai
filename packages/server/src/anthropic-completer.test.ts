@@ -1,3 +1,4 @@
+import { propagation, trace } from '@opentelemetry/api'
 import { describe, expect, test, vi } from 'vitest'
 import type { Cancellation } from '@formancy/server-core'
 import { ANTHROPIC_MAX_OUTPUT_TOKENS, createAnthropicCompleter } from './anthropic-completer.js'
@@ -100,7 +101,9 @@ describe('what is sent to Anthropic', () => {
     const [request] = sent
     expect(new URL(request?.url ?? '').origin).toBe('https://api.anthropic.com')
     expect(new URL(request?.url ?? '').pathname).toBe('/v1/messages')
-    expect(request?.headers.get('x-api-key')).toBe('sk-ant-test')
+    // One credential, in the header the SDK sends a key in from its 1.0 on.
+    expect(request?.headers.get('authorization')).toBe('Bearer sk-ant-test')
+    expect(request?.headers.get('x-api-key')).toBeNull()
     expect(request?.body).toEqual({
       model: 'claude-opus-5',
       max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
@@ -114,8 +117,8 @@ describe('what is sent to Anthropic', () => {
 
 describe('what the environment cannot add', () => {
   test('a second credential, or a copy of the form in the console', async () => {
-    // The SDK reads ANTHROPIC_AUTH_TOKEN and sends it as `Authorization` beside the key,
-    // and with ANTHROPIC_LOG=debug writes every request, the whole form, to the console —
+    // The key is sent as `Authorization`, the header a token in ANTHROPIC_AUTH_TOKEN would
+    // take, and with ANTHROPIC_LOG=debug the SDK writes every request, the whole form, to the console —
     // a second request log, outside the rule the server's own is built by (SAFETY-ANALYSIS C3). A variable set
     // for something else on the same host would do either without anybody reading this file.
     const ambient = { token: process.env['ANTHROPIC_AUTH_TOKEN'], log: process.env['ANTHROPIC_LOG'] }
@@ -137,9 +140,63 @@ describe('what the environment cannot add', () => {
     }
 
     expect(sent).toHaveLength(1)
-    expect(sent[0]?.headers.get('authorization')).toBeNull()
+    expect(sent[0]?.headers.get('authorization')).toBe('Bearer sk-ant-test')
+    expect(JSON.stringify([...(sent[0]?.headers ?? [])])).not.toContain('ambient-bearer')
     expect(JSON.stringify(written)).not.toContain(PROMPT.user)
     expect(written).toEqual([])
+  })
+
+  test('a trace of the request, or an id of ours with it', async () => {
+    // From 1.0 on the SDK records each call with whatever tracer the process has registered, as
+    // a host's own instrumentation loaded before the server does, and with one variable set the
+    // whole form is in the record: a second copy of it, outside the rule the log is built by
+    // (SAFETY-ANALYSIS C3). It also sends the trace's id to Anthropic. Neither is the environment's
+    // to switch on.
+    const recorded: unknown[] = []
+    const span: unknown = new Proxy(
+      {},
+      {
+        get: (_target, name) => {
+          if (name === 'spanContext') return () => ({ traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 })
+          if (name === 'isRecording') return () => true
+          return (...args: unknown[]) => {
+            recorded.push(name, ...args)
+            return span
+          }
+        },
+      },
+    )
+    const startSpan = (...args: unknown[]): unknown => {
+      recorded.push('startSpan', args[0], args[1])
+      return span
+    }
+    const variables = { ANTHROPIC_OPEN_TELEMETRY: 'true', ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE: 'content' }
+    const ambient = Object.keys(variables).map((name) => [name, process.env[name]] as const)
+    Object.assign(process.env, variables)
+    trace.setGlobalTracerProvider({ getTracer: () => ({ startSpan, startActiveSpan: startSpan }) } as unknown as Parameters<
+      typeof trace.setGlobalTracerProvider
+    >[0])
+    propagation.setGlobalPropagator({
+      inject: (_context, carrier, setter) => setter.set(carrier, 'traceparent', '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'),
+      extract: (context) => context,
+      fields: () => ['traceparent'],
+    })
+    const { completer, sent } = over(() => streamed([{ type: 'text', text: '{}' }], 'end_turn'))
+    try {
+      await completer.complete(PROMPT, never)
+    } finally {
+      trace.disable()
+      propagation.disable()
+      for (const [name, value] of ambient) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
+    }
+
+    expect(sent).toHaveLength(1)
+    expect(JSON.stringify(recorded)).not.toContain(PROMPT.user)
+    expect(recorded).toEqual([])
+    expect(sent[0]?.headers.get('traceparent')).toBeNull()
   })
 
   test('but headers of its own it would add, which is why the server will not start with them', async () => {
