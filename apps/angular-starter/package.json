@@ -11,11 +11,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@angular/cdk": "22.3.3",
+    "@angular/cdk": "22.3.4",
     "@angular/common": "^22.3.3",
     "@angular/core": "^22.3.3",
-    "@angular/forms": "22.3.3",
-    "@angular/material": "22.3.3",
+    "@angular/forms": "22.3.4",
+    "@angular/material": "22.3.4",
     "@angular/platform-browser": "^22.3.3",
     "@fontsource/roboto": "^5.3.0",
     "@formancy/angular": "workspace:*",
