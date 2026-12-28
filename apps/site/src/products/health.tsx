@@ -5,13 +5,14 @@ import { HL7_MARK, github } from './product.js'
 
 /**
  * `/products/health/` (0242), read from formancy.ai-health on 2026-11-25 at 0.1.0's `main`, and
- * again on 2026-12-21 at 0.2.0, for its release, the forms formancy 0.15.0's admin writes and a
- * PDF/A-2b from Formancy Report with its declaration checked, the two things it brought (0273):
- * each capability names what its README's *What it does* and the packages under
+ * again on 2026-12-21 at 0.2.0, and on 2026-12-29 at 0.3.0's tag, every sentence, for the
+ * Observations it brought (0273). `docs/release/limitations.json` at the tag says what each
+ * decision leaves out, and says less than the README of a number typed into a form. Each
+ * capability names what its README's *What it does* and the packages under
  * `packages/health-*` do today, and the validator's caveat what its README's *The validator
- * gate* says offline leaves unchecked. What is not in 0.2.0 its README says, which `further`
+ * gate* says offline leaves unchecked. What is not in 0.3.0 its README says, which `further`
  * links, and the page leaves it there (0245). `further`'s anchors are the headings of the
- * README on `main` as read on 2026-12-21, and the README renames *What 0.2.0 is* at each
+ * README on `main` as read on 2026-12-29, and the README renames *What 0.3.0 is* at each
  * release, so a reading for the next release reads them again. That it is not intended as a
  * medical device is its intended purpose, not an absence, and `whoFor` says it in its README's
  * words. HL7's marks name the standard and never the module, a page or an address (Health
@@ -53,7 +54,7 @@ export const HEALTH: Product = {
       label: 'A formancy form as an SDC Questionnaire',
       detail:
         'A form becomes an SDC 4.0.0 Questionnaire (HL7’s Structured Data Capture guide), one item per field, translated into the languages the host ' +
-        'asks for. It reads the forms formancy 0.15.0’s admin writes and carries such properties as their help texts, example answers and defaults ' +
+        'asks for. It reads the forms formancy 0.17.0’s admin writes and carries such properties as their help texts, example answers and defaults ' +
         'into the Questionnaire. A form that cannot be one is refused whole.',
     },
     {
@@ -63,17 +64,24 @@ export const HEALTH: Product = {
         'cannot be one.',
     },
     {
+      label: 'Measurements in the answers, as Observations',
+      detail:
+        'Your application names the fields that are observations, each by a code such as LOINC’s and, for a number, its unit. From a completed response ' +
+        'each answer comes out as an Observation, a blood pressure as one with its two numbers. A number without a unit is refused; whether a code fits ' +
+        'its question is yours to say.',
+    },
+    {
       label: 'A PDF in a DocumentReference, and a document Bundle',
       detail:
         'A PDF, such as a Formancy Report referral letter, is carried by its own bytes. A document Bundle holds the Composition first and then only ' +
         'what it refers to, every reference resolved.',
     },
     {
-      label: 'A PDF/A-2b from Formancy Report, its declaration checked',
+      label: 'A PDF/A-2b from Formancy Report 0.3.0, its declaration checked',
       detail:
         'A PDF your application declares PDF/A-2b, naming Formancy Report 0.3.0’s Node renderer as what drew it, is attached when the PDF’s own ' +
-        'metadata says it is one; any other PDF declared PDF/A is refused. That is what the PDF says of itself, not proof it conforms: in the ' +
-        'validator gate, veraPDF judges the synthetic corpus’s letter alone.',
+        'metadata says it is one; any other PDF declared PDF/A is refused, a later Formancy Report’s too. That is what the PDF says of itself, not proof ' +
+        'it conforms: in the validator gate, veraPDF judges the synthetic corpus’s letter alone.',
     },
     {
       label: 'Swiss referrals as CH ORF 3.0.2 on CH Core 6.0.0',
@@ -87,11 +95,15 @@ export const HEALTH: Product = {
     },
     {
       label: 'Refused whole, never half exported',
-      detail: 'What a profile cannot say refuses the whole export, with every refusal at once, each naming where it is and never quoting a value.',
+      detail:
+        'What a profile cannot say refuses the whole export, with the refusals listed together, each naming where it is and never quoting a value. Widgets ' +
+        'and layouts, which say only how a form looks, are not carried.',
     },
     {
-      label: 'Every digit kept',
-      detail: 'A decimal travels as its text, so 70.50 stays 70.50, never through a JavaScript number, and the same input gives the same bytes.',
+      label: 'Exact decimals, and the same bytes each time',
+      detail:
+        'A decimal handed over as text is written as that text, so 70.50 stays 70.50. A number somebody answers is written as formancy stores it, so 70.50 ' +
+        'typed into a form is 70.5. The same input gives the same bytes.',
     },
     {
       label: 'Judged by the HL7 FHIR validator',
@@ -104,7 +116,7 @@ export const HEALTH: Product = {
     lede: 'Formancy Health’s README says each of these in full, with the decision record behind it.',
     links: [
       { label: 'What it does', href: `${README}#what-it-does` },
-      { label: 'What 0.2.0 is, and is not', href: `${README}#what-020-is` },
+      { label: 'What 0.3.0 is, and is not', href: `${README}#what-030-is` },
       { label: 'Its intended purpose', href: `${README}#intended-purpose` },
       { label: 'The validator gate', href: `${README}#the-validator-gate` },
       { label: 'The formats it targets', href: `${README}#the-formats-it-targets` },
@@ -117,13 +129,14 @@ export const HEALTH: Product = {
     'Publishing a formancy form to a partner system as an SDC Questionnaire, in several languages',
     'Handing a FHIR server the QuestionnaireResponse of a submission, which your application sends',
     'Attaching a Formancy Report referral letter PDF to a FHIR document Bundle',
+    'Handing on a weight or a blood pressure from a completed form as an Observation, under the code your application names',
     'Catching a wrong GLN or AHV check digit before the document leaves your application',
   ],
   whoFor: (
     <>
-      Vendors of the software that hospitals, clinics and practices run. Their forms, a patient’s answers and the letters they print have to leave the
-      application as FHIR R4 JSON for a Swiss partner system: a referral (<span lang="de">Zuweisung</span>) as CH ORF, its people in CH Core. The vendor’s
-      application calls the packages, gets the JSON back and sends it itself. It is a library, not a server. It is not intended as a medical device.
+      Vendors of the software that hospitals and practices run. Their forms, a patient’s answers and the letters they print have to leave the application as
+      FHIR R4 JSON for a Swiss partner system: a referral (<span lang="de">Zuweisung</span>) as CH ORF, its people in CH Core. The vendor’s application calls
+      the packages, gets the JSON back and sends it itself. It is a library, not a server. It is not intended as a medical device.
     </>
   ),
   fits: [
@@ -139,14 +152,14 @@ export const HEALTH: Product = {
     </>,
   ],
   release: {
-    version: '0.2.0',
-    date: '2026-12-21',
+    version: '0.3.0',
+    date: '2026-12-26',
     preview: true,
     said:
       'A developer preview, not yet for the production export of a person’s record. No lawyer has read the licence, the intended purpose or the ' +
       'trademark position.',
   },
-  readOn: '2026-12-21',
+  readOn: '2026-12-29',
   licence: {
     line: 'Formancy Health Source-Available Licence, Version 1, in force from 16 October 2026. Not reviewed by a lawyer.',
     rows: [
