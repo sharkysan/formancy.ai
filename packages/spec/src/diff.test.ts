@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { diffSchemas } from './diff.js'
 import type { FormSchema } from './types.js'
@@ -183,16 +183,16 @@ const arbSchema = fc
   .map(({ fields, ...rest }): FormSchema => ({ ...rest, model: { fields } }))
 
 describe('diffSchemas invariants', () => {
-  test('a schema never differs from itself', () => {
-    fc.assert(
+  test('a schema never differs from itself', async () => {
+    await fc.assert(
       fc.property(arbSchema, (schema) => {
         expect(diffSchemas(schema, schema)).toEqual([])
       }),
     )
   })
 
-  test('never reports a change without a severity and a path', () => {
-    fc.assert(
+  test('never reports a change without a severity and a path', async () => {
+    await fc.assert(
       fc.property(arbSchema, arbSchema, (before, after) => {
         for (const change of diffSchemas(before, after)) {
           expect(change.severity).toMatch(/^(compatible|lossy|breaking)$/)

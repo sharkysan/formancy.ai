@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { parse } from './parse.js'
 import { referencedPaths } from './references.js'
@@ -121,8 +121,8 @@ describe('referencedPaths scoping, over generated names', () => {
   const name = fc.constantFrom('a', 'b', 'x', 'y', 'item', 'total', 'row', 'value')
   const macro = fc.constantFrom('all', 'exists', 'exists_one', 'filter')
 
-  test('never reports the iteration variable and always reports the collection', () => {
-    fc.assert(
+  test('never reports the iteration variable and always reports the collection', async () => {
+    await fc.assert(
       fc.property(name, name, name, macro, (collection, iterator, external, kind) => {
         fc.pre(new Set([collection, iterator, external]).size === 3)
 
@@ -136,8 +136,8 @@ describe('referencedPaths scoping, over generated names', () => {
     )
   })
 
-  test('reports every identifier of a conjunction exactly once', () => {
-    fc.assert(
+  test('reports every identifier of a conjunction exactly once', async () => {
+    await fc.assert(
       fc.property(fc.uniqueArray(name, { minLength: 1, maxLength: 5 }), (names) => {
         expect(pathsOf(names.map((each) => `${each} != 0`).join(' && '))).toEqual([...names].sort())
       }),

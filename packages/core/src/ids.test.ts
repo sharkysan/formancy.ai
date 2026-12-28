@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { describedBy, fieldIds } from './ids.js'
 
@@ -18,10 +18,10 @@ describe('fieldIds', () => {
     }
   })
 
-  test('two different fields can never share an id', () => {
+  test('two different fields can never share an id', async () => {
     const arbKey = fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_-]{0,8}$/)
     const arbPath = fc.array(fc.oneof(arbKey, fc.nat({ max: 99 })), { minLength: 1, maxLength: 4 })
-    fc.assert(
+    await fc.assert(
       fc.property(arbKey, arbPath, arbKey, arbPath, (formA, pathA, formB, pathB) => {
         fc.pre(formA !== formB || JSON.stringify(pathA) !== JSON.stringify(pathB))
         // The dashed flattening trap: formId "a-b" + path "c" must not collide

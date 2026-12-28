@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { canonicalize } from './canonical.js'
 import { schemaHash } from './hash.js'
@@ -379,10 +379,10 @@ describe('validateSchema, canonicalize and schemaHash together', () => {
   // validateSchema accepts is about to be hashed and stored against every
   // submission made under it, so a document it accepts but canonicalize
   // rejects would be an unpublishable form with no diagnosis.
-  test('every accepted document canonicalizes and hashes without throwing', () => {
+  test('every accepted document canonicalizes and hashes without throwing', async () => {
     let accepted = 0
 
-    fc.assert(
+    await fc.assert(
       fc.property(arbDocument, (document) => {
         const result = validateSchema(document)
         if (!result.valid) return
@@ -398,8 +398,8 @@ describe('validateSchema, canonicalize and schemaHash together', () => {
     expect(accepted).toBeGreaterThan(0)
   })
 
-  test('the generator produces documents validateSchema rejects too', () => {
-    const rejected = fc.sample(arbDocument, { numRuns: 500, seed: 1 }).filter((document) => !validateSchema(document).valid)
+  test('the generator produces documents validateSchema rejects too', async () => {
+    const rejected = (await fc.sample(arbDocument, { numRuns: 500, seed: 1 })).filter((document) => !validateSchema(document).valid)
 
     expect(rejected.length).toBeGreaterThan(0)
   })

@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { formatPath, parsePath } from './path.js'
 
@@ -45,9 +45,9 @@ describe('formatPath', () => {
     expect(formatPath([])).toBe('')
   })
 
-  test('round-trips every path parsePath accepts', () => {
+  test('round-trips every path parsePath accepts', async () => {
     const arbSegment = fc.oneof(fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_]{0,10}$/), fc.nat({ max: 999 }))
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(arbSegment, { maxLength: 6 }), (segments) => {
         // An index cannot be the first segment in the wire form we emit; skip those.
         fc.pre(typeof segments[0] !== 'number' || segments.length === 0)
