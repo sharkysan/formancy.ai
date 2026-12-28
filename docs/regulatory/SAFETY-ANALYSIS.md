@@ -93,7 +93,7 @@ reads `size()` of it, was always evaluated as any other.
 *And a rule about a whole group, which was told nothing through `0.19.0`.* A `validate` or a `required` rule whose target is a **group** was accepted by the validator and offered by both
 builders, and the engine evaluated it nowhere, in the browser or on the server: what a rule finds wrong is an error of a question or of a list, and a group is neither. The
 response was stored whatever the rule said, which is this hazard. Run on 2026-12-27 with a `validate` rule that is always false and a `required` one that is always true, each on a
-group: `submit()` reported the form as valid. After `0.19.0` a `validate` rule about a group is asked on both sides, and what it finds is said at each question of the group that is
+group: `submit()` reported the form as valid. From `0.20.0` a `validate` rule about a group is asked on both sides, and what it finds is said at each question of the group that is
 shown ([0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)); a form published before is held to its rule from the upgrade. Held by
 `packages/core/src/group-rules.test.ts`; the cases that say that a response is refused, where and by which side failed before.
 
@@ -1817,7 +1817,9 @@ safely — an unparseable condition, or a new name a comprehension would capture
 **refuses the whole command** and names the rule, rather than applying half of it.
 The rewrite is verified by comparing what the result reads against what the input
 read with the rename applied, so a splice that lost, invented or captured a
-reference is refused rather than written.
+reference is refused rather than written. **From `0.3.0` through `0.19.0` it compared which paths are read and not how often**, so one of several reads could be
+captured: `items.exists(goods, goods.qty > 0.0 && size(items) > 1)`, with `items` renamed to `goods`, was written as `… size(goods) > 1` and read the row. Run on 2026-12-29 on the published `0.19.0`: a `validate` rule
+took a response it had refused. Each read is counted from `0.20.0` ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). A form that was edited so before is not mended, and no publish warns of it.
 
 *Constraint, for a document the builder did not write:* publishing **reports** a
 rule reading a path the model does not define, as a warning on a successful
@@ -1844,10 +1846,12 @@ group or a row that way, and that is the refusal the next paragraph says is not 
 
 *And a rule that reads a list's column through the list, which was not rewritten through `0.19.0`.* `items.exists(i, i.qty > 0.0)` and `items[0].qty` stayed as they were when the column
 `qty` was renamed, moved out of the list, or moved out of a group inside it, and the builder said nothing. A publish warned of the second, from `0.3.0`, and of the first nothing did. Shown on 2026-12-27
-with a rename and with a move of each. Such a rule follows now, also one that asks for the column by its name, `"qty" in i`, and a move out of the list is refused where one reads the column so. What cannot be followed is refused with the
+with a rename and with a move of each. From `0.20.0` such a rule follows, also one that asks for the column by its name, `"qty" in i`, and a move out of the list is refused where one reads the column so. What cannot be followed is refused with the
 rule's name: a member of what may be a row of this list or something else, and one whose name is worked out, `i["q" + "ty"]`
 ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). Held by `reads-through.property.test.ts` in `@formancy/expressions`, which puts such rules together by chance and works each out before and after,
 over the same rows, and by `rules-follow-paths.test.ts`.
+
+*Residual:* a rule that compares a whole group or row with one it writes out, `address == {"city": "Bern"}`, is neither followed nor refused, and no publish names it. After a question in the group is renamed or moved it is never true.
 
 *And a rule that asks about a group itself, in every release through `0.19.0`.* `items.all(i, !has(i.dims) || i.dims.width > 1.0)` followed the width when the group `dims` was unwrapped, and went on asking for a group that was gone: it was true
 of every response, so a `validate` rule accepted each. A publish refused such a rule about a group at the top of the form, warned of one about a group in a group or, by `item`, in the rule's own row, from

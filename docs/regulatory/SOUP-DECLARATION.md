@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.19.0`.** Everything below is true of that
+**This document describes version `0.20.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.19.0`, published to npm under the `@formancy` scope |
+| Package version | `0.20.0`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.19.0 read and write version 7 as 0.15.0 does, so the seven read each other's documents, save one of the kinds refused from 0.18.0 on (*new in 0.18.0*, below) |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.20.0 read and write version 7 as 0.15.0 does, so the eight read each other's documents, save one of the kinds refused from 0.18.0 on (*new in 0.18.0*, below) and one with a rule that goes through a list written empty, `[].exists(e, e == 2)`, which only 0.20.0 takes |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -306,26 +306,32 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.19.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.19.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.20.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.20.0` fix, so that one still running them knows what it is upgrading away from.
 
-**A `validate` or a `required` rule whose target is a group decides nothing, in every release, this one included.** The
-validator accepts such a rule, a publish says nothing of it, and both builders offer it, from the release that has them. The engine puts what
-a rule finds wrong on a question or on a list, and a group is neither, so the response is valid and is stored, whatever
-the rule says, in the browser and on the server. The same is true of `"required": true` on the group itself, which the property panel offers. **A manufacturer whose form has
-one has relied on nothing.** Look for the forms that have one: the target of a `validate` or a `required` rule names a field of the type `group`, or such a field is `required`. Put the rule on
+**Through `0.19.0` a `validate` or a `required` rule whose target is a group decides nothing.** The
+validator accepted such a rule, a publish said nothing of it, and both builders offered it, from the release that has them. The engine put what
+a rule finds wrong on a question or on a list, and a group is neither, so the response was valid and was stored, whatever
+the rule said, in the browser and on the server. The same is true of `"required": true` on the group itself, which the property panel offered. **A manufacturer whose form has
+one has relied on nothing.** Fixed in `0.20.0` for a `validate` rule, which is asked on both sides, **also in a form that is published already: read each before the upgrade**, since it has never run and refuses every response where it is written wrong. `required` on a group
+or a page, and a `required` rule about a group, still ask for nothing; no builder offers them, and a publish names each in a warning ([0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)). Look for the forms that have one: the target of a `validate` or a `required` rule names a field of the type `group`, or such a field is `required`. On an earlier release, and for a `required` one on this one, put the rule on
 one of the questions in the group, where it is enforced and may compare any answer of the form, and on one that is always shown, since a rule on a hidden
 question is not asked. `visible` and `disabled` on a group do what they say, and so does a `check`, from `0.18.0`. Run on 2026-12-27 on
-this release's source, and read in the code of every release. Mended after `0.19.0`: a `validate` rule about a group is asked, and `required` on one, which still asks for nothing, is named when the
-form is published and offered by no builder ([0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)). Hazard A1.
+the source of `0.19.0`, and read in the code of every release before it. Hazard A1.
 
-**A rule that reads a list's column through the list is left behind when the column is renamed or moved, in every release, this one included.** Such a rule says
-`items.exists(i, i.qty > 0.0)`, or `items[0].qty`. When somebody renames the column `qty` in a builder, moves it out of the list, or moves one inside the list out of a
-group there, the rule stays as it was, reads what is no longer there and cannot be evaluated. The builder says nothing. A publish warns of the second kind, from `0.3.0`,
-and of the first in no release. What follows depends on the rule: what it was to show only sometimes is always shown, what it was to require is not,
-what it was to work out is empty, and where it was to check an answer every response is refused. **After a column is renamed or moved, look through the rules that name its list by hand.** Run on
-2026-12-27 on this release's source; `0.1.0` rewrites no rule at all. Mended after `0.19.0`: such a rule follows, what cannot be followed is refused with its name, and a publish warns of
-both kinds. So is a rule that asks about a group itself, `has(i.dims)`, which an unwrapping of the group left asking for what is gone, in every release: it is refused now ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). Hazard B1a.
+**Through `0.19.0` a rule that reads a list's column through the list is left behind when the column is renamed or moved.** Such a rule says
+`items.exists(i, i.qty > 0.0)`, or `items[0].qty`. When a host's code renamed the column `qty` with `session.renameField`, which no screen of the builders calls, or somebody moved it out of the list in a builder, or moved one inside the list out of a
+group there, the rule stayed as it was, read what was no longer there and could not be evaluated. The builder said nothing. A publish warned of the second kind, from `0.3.0`,
+and of the first not before `0.20.0`. What follows depends on the rule, as soon as the list has a row: what it was to show only sometimes is always shown, what it was to require is not,
+what it was to work out is empty, and where it was to check an answer every response is refused. Run on
+2026-12-27 on the source of `0.19.0`; `0.1.0` and `0.2.0` rewrite no rule at all. Fixed in `0.20.0`: such a rule follows, what cannot be followed is refused with its name, and a publish warns of
+both kinds. A rule that asks about a group itself, `has(i.dims)`, was left asking for what is gone when the group was unwrapped; that is refused from `0.20.0`. **A form that was edited so before is not mended: where a column was renamed or moved, or a group
+unwrapped, look through the rules that name the list or the group by hand** ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). Hazard B1a.
+
+**From `0.3.0` through `0.19.0` a rename can make a rule read something else.** Where a rule gives a row a name, `items.exists(goods, goods.qty > 0.0 && size(items) > 1)`, and a host's code renames `items` to `goods` with
+`session.renameField`, which no screen of the builders calls, the rule became `… size(goods) > 1` and read the size of the row where it had read that of the list. The same went for a group that was unwrapped, where a question in it got such a name. The command said that it was done. Run on 2026-12-29 on the
+published `0.19.0`: a `validate` rule that refused a response took the same one afterwards. `0.20.0` refuses the command and names the rule. **A form that was edited so before is not mended, and no publish warns of it**: where a list or a question was
+renamed, or a group unwrapped, look for a rule that gives a row the name of a list or a question ([0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)). Hazard B1a.
 
 **From `0.2.0` through `0.18.0` a question somebody adds in a builder is not on the form.** Where the form is drawn by an arrangement, which draws
 what it places and nothing else, the question was in the model and in no arrangement: it was collected and never asked, and only the arrangement's pane said that it was left out. A
@@ -339,7 +345,7 @@ had been could not be evaluated from then on: what it was to show only sometimes
 work out is empty, and where it was to check an answer every response is refused. Where the question
 came from a group the form was published all the same, from `0.3.0` with a warning and before it without a word; where it came from the top of the form, the publish was refused. From `0.1.0`.
 Fixed in `0.19.0` for a rule that reads the question by its own path: the rule goes along, and a move into a list or out of one, where none can follow, is refused.
-Not for one that reads a column through its list, which is the anomaly above. A form that was
+Not for one that reads a column through its list, which is the anomaly above, fixed in `0.20.0`. A form that was
 edited so before has the warning at its next publish. Hazard B1a.
 
 **From `0.2.0` through `0.18.0` a key pressed after a move in a builder can be about another question.** The mark stayed at the place, and not on what was moved, in the
@@ -438,7 +444,7 @@ since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
 assessed. `0.15.0`'s image has them, on Node 26.15.0, and has the flaw above in their place; a
-host on an earlier image takes `0.19.0`, or builds the image from its checkout with the newer base
+host on an earlier image takes `0.20.0`, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -856,7 +862,7 @@ Read from the advisories and the server's code, not run:
   something: GHSA-xf8g-mcp2-r5vm, CVE-2026-133326, high. The server's one such hook waits for nothing, so it
   is not reached as far as reading shows.
 
-Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.19.0`.
+Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.20.0`.
 What else those images install was not asked for in this way.
 
 **Every published image through `0.16.0` carries semver 7.8.5, a release with a published
@@ -1491,13 +1497,12 @@ reply drops a header Node would refuse
 ([0175](../decisions/0175-a-name-goes-into-a-header-encoded.md)).
 
 **Measured functional gaps.** Against the official CEL corpus: 2,344 cases
-total, 704 in scope and run, **586 passed and 118 failed**, 2 refused
-deliberately by formancy's own policy, 1,638 excluded as out of scope. The 118
+total, 704 in scope and run, **589 passed and 115 failed**, 2 refused
+deliberately by formancy's own policy, 1,638 excluded as out of scope. The 115
 failures are real gaps in the expression evaluator, enumerated in
 `packages/expressions/CEL-CONFORMANCE.md`. A manufacturer whose forms use
-expressions should read that file rather than this summary. Three of the 118 are a rule that goes through a list
-written empty in the rule itself, `[].exists(e, e == 2)`: every release through `0.19.0` refuses it when the form is
-published, and stores nothing. Mended after `0.19.0`.
+expressions should read that file rather than this summary. Three more failed through `0.19.0`, 118: a rule that goes through a list
+written empty in the rule itself, `[].exists(e, e == 2)`, was refused when the form was published, and nothing was stored.
 
 **Declared scope limits**, refused by the validator rather than mishandled:
 
@@ -1514,10 +1519,18 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
-**Found while making `0.19.0`, and not changed by it:**
+**Found while making `0.20.0`, and not changed by it:**
 
-- **A `validate` or a `required` rule about a whole group decides nothing**, and neither does `required` on the group itself, as in every release (*Known anomalies*, the first). Hazard A1.
-- **A rule that reads a list's column through the list is left behind when the column is renamed or moved**, as in every release (*Known anomalies*, the second). Hazard B1a.
+- **`required` on a group or a page asks for nothing**, and neither does a `required` rule about a group, as in every release (*Known anomalies*, the first). Hazard A1.
+- **A rule about a group is not asked where nothing of the group is shown**, and whoever sends a response can answer so that all of it is hidden. A rule that has to hold in any case is about a question that is always
+  shown. Hazard A1.
+- **The warning at a publish does not see a name that is worked out**, `i["q" + "ty"]`, where such a rule was left behind by an earlier release. Hazard B1a.
+- **Nor does it see a part that an answer does not have**, `files[0].szie`, or a row that a matrix does not have. Through `0.19.0` it named these, and named those there are as well, so that it told nobody which was which. Hazard B1a.
+- **A rule that compares a whole group or row with one it writes out**, `address == {"city": "Bern"}`, is neither followed nor refused when a question in the group is renamed or moved, as in every release, and no publish names it: it is
+  never true again. Hazard B1a.
+
+**Found while making `0.19.0`, and not changed by it or by `0.20.0`:**
+
 - **Of two items of an arrangement that are the same in everything**, two codes of one answer for one, the mark can be on the other after one is moved past it, and
   Delete takes that one out. Hazard D25.
 - **An arrangement that places nothing draws nothing**, though its pane says that the form then falls back to the order of the model. A form that is drawn by one
@@ -1526,7 +1539,7 @@ stored documents for the key
 - **Dragging was tried with a mouse and with no finger.** On a touch screen the hint about it is not shown. The commands under the list and the keys
   do the same.
 
-**Found while making `0.18.0`, and not changed by it or by `0.19.0`:**
+**Found while making `0.18.0`, and not changed by it or by a release since:**
 
 - **What a response costs grows with the rules of its form.** A pass over the rules has a budget, and how many passes a form takes to settle is
   up to its rules. The worst responses found in three rounds of looking for them took one to two seconds a pass on a busy machine, and three to four
@@ -1842,7 +1855,22 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.18.0
+### Characterised by this document, and new since 0.19.0
+
+`0.20.0` is about the rules of a form. No package, route, table or spec version is added or changed, nothing stored converts, and no document that `0.19.0` took is refused. One published range of a runtime
+dependency moves, `@anthropic-ai/sdk` in the server, from `^0.132.1` to `^1.23.0` (*Composition*). **Some responses that `0.19.0` took are refused**: those a `validate` rule about a group says no to.
+
+- **A `validate` rule about a whole group is asked**, in the browser and on the server, and what it finds is said at each question of the group that is shown, **in a form that is published already as well** (*Known anomalies*; hazard A1;
+  [0323](../decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md), [`MIGRATIONS.md`](../../MIGRATIONS.md)). A manufacturer whose forms have one verifies each before the upgrade.
+- **What a `check` finds wrong with a group is not said at a text or a hidden answer in it**, while a question of it is shown (0323). The response was refused before as it is now.
+- **A rule follows a list's column that it reads through the list** when the column is renamed or moved in a builder's session, and what is seen and cannot be followed is refused with the rule's name. A publish warns of more of the
+  rules that read what is not there, and no longer of a row's id, a whole row or a part of an answer, whether there is such a part or not (*Known anomalies*; hazard B1a;
+  [0322](../decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)).
+- **A rule may go through a list that is written empty** and compare what is in it, with anything but a decimal: 589 of the 704 CEL cases that are run pass, 586 before. A reader before `0.20.0` does not open a form with such a rule.
+- **The server asks Anthropic through version 1 of its SDK**, where a deployment configures a model, and the SDK is told to record nothing in a tracer the process has registered (hazard C3;
+  [0165](../decisions/0165-a-deployments-model-is-asked-through-its-server.md)).
+
+### Characterised by an earlier version of this document, and new in 0.19.0
 
 `0.19.0` is about the builders, and about a form a host sends with a button of its own. No package, route, table or spec version is added or changed,
 nothing stored converts, no document that `0.18.0` took is refused, and no published range of a dependency moves. The engine, the expressions, the server's use-cases
