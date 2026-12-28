@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { parse, referencedPaths } from '@formancy/expressions'
 import { computedOrder } from './computed-order.js'
 import type { Computation } from './computed-order.js'
@@ -389,14 +389,14 @@ describe("the order keeps a rule's place in main's order where it can", () => {
     return done.map((place) => places[place]!)
   }
 
-  test("runs the free rule with the least key, its own rank's waiters pulling it to their place, as main did", () => {
+  test("runs the free rule with the least key, its own rank's waiters pulling it to their place, as main did", async () => {
     // The depth-first order put what a rule waits for just before it, wherever that rule ranked. The
     // order by place alone held a waiting rule back instead, so a row rule in a group waiting for one
     // placed later let a whole read placed between them run first and read a pass behind where main
     // read this pass. Checked against the order by hand, over acyclic sets of top-level fields, each
     // its own rank, and row rules of one list inside a group, all of one rank and placed by the
     // document's order, each reading some of those a random order puts before it.
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc
           .tuple(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 5 }))
@@ -584,7 +584,7 @@ describe('every other loop through a suggestion is refused, as one among compute
 })
 
 describe('a form with no pair', () => {
-  test('is ordered and refused alike whichever of its rules are suggestions, as though all were computed', () => {
+  test('is ordered and refused alike whichever of its rules are suggestions, as though all were computed', async () => {
     // A pair found where there is none drops an edge: a rule runs before what it reads, or a loop is
     // accepted. Over random rules on top-level fields and on fields of a group, loops among them,
     // marking any of them suggestions changes neither the order nor the loop a form is refused
@@ -597,7 +597,7 @@ describe('a form with no pair', () => {
       const loop = cycle(rules, fields)
       return loop === undefined ? ordered(rules, fields) : { loop }
     }
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ target: fc.constantFrom(...targets), reads: fc.subarray(targets), suggests: fc.boolean() }), { maxLength: 5 }).map((drawn) =>
           // One rule a field, as validation has it.

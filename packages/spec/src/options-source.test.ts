@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import schema from '../formancy.schema.json' with { type: 'json' }
 import { acceptRemoteAnswer, acceptRemoteOptions, capRemoteAnswer, capRemoteOptions } from './options-source.js'
@@ -271,11 +271,11 @@ describe('capRemoteAnswer', () => {
     }
   })
 
-  test('a list is never silently partial', () => {
+  test('a list is never silently partial', async () => {
     // The property the rest exists for, over every answer and limit: no more is shown than
     // fits, and "complete" is said only when nothing was cut by the control, nothing more
     // matches, and nothing was withheld.
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.nat(30),
         fc.boolean(),

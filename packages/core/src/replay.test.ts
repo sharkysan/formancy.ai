@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import type { FieldDef, FormSchema } from '@formancy/spec'
 import { instancePaths } from './computed-targets.js'
 import { createFormEngine } from './engine.js'
@@ -577,10 +577,10 @@ describe('the replay of what the browser hands over, by random roads', () => {
   for (const { name, schema, drafts } of forms) {
     test(
       name,
-      () => {
+      async () => {
         const walk = walkable(schema.model.fields)
         const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
-        fc.assert(
+        await fc.assert(
           fc.property(walksOf(walk), start, (road, draft) => {
             const browser = createFormEngine({ schema, capabilities, ...(draft === undefined ? {} : { initialValue: draft }) })
             for (const step of road) take(browser, walk, step)
@@ -624,10 +624,10 @@ describe('a body whose rows carry no ids replays as the same body with them', ()
   for (const { name, schema, drafts } of forms) {
     test(
       name,
-      () => {
+      async () => {
         const walk = walkable(schema.model.fields)
         const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
-        fc.assert(
+        await fc.assert(
           fc.property(walksOf(walk), start, fc.nat(), (road, draft, leftOut) => {
             const browser = createFormEngine({ schema, capabilities, ...(draft === undefined ? {} : { initialValue: draft }) })
             for (const step of road) take(browser, walk, step)
@@ -690,7 +690,7 @@ describe('a record opened read-only holds what was stored', () => {
   for (const { name, schema, drafts } of forms) {
     test(
       name,
-      () => {
+      async () => {
         const walk = walkable(schema.model.fields)
         const start = drafts === true ? fc.option(draftsOf(walk, schema), { nil: undefined }) : fc.constant(undefined)
         const wireOf = (leaf: Leaf): string => (leaf.row === undefined ? leaf.path.join('.') : `${leaf.row.join('.')}[].${leaf.path.join('.')}`)
@@ -699,7 +699,7 @@ describe('a record opened read-only holds what was stored', () => {
           .filter((rule) => rule.kind === 'computed')
           .map((rule) => walk.leaves.find((leaf) => wireOf(leaf) === rule.target)!)
         const stale = fc.tuple(...computedLeaves.map((leaf) => fc.option(fc.constantFrom(...leaf.pool), { nil: undefined })))
-        fc.assert(
+        await fc.assert(
           fc.property(
             walksOf(walk),
             start,
