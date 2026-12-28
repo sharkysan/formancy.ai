@@ -49,14 +49,15 @@ export interface AnthropicCompleterOptions {
 export function createAnthropicCompleter(options: AnthropicCompleterOptions): Completer {
   const client = new Anthropic({
     apiKey: options.apiKey,
-    // The SDK would also send ANTHROPIC_AUTH_TOKEN, as a second credential beside the key,
-    // and with ANTHROPIC_LOG=debug write every request — the whole form — to the console:
-    // a second request log, outside the rule the server's own is built by
-    // (SAFETY-ANALYSIS C3). Neither is the
+    // The key is the one credential: given one, the SDK reads no other from the environment.
+    // With ANTHROPIC_LOG=debug it would write every request — the whole form — to the console,
+    // and where the process has a tracer registered it would record every call there, the form
+    // with it if a variable says so, and send the trace's id to Anthropic: second copies,
+    // outside the rule the server's own log is built by (SAFETY-ANALYSIS C3). Neither is the
     // environment's to switch on. ANTHROPIC_CUSTOM_HEADERS cannot be undone here, so
     // `modelSettings` refuses to start with it.
-    authToken: null,
     logLevel: 'off',
+    openTelemetry: false,
     baseURL: ANTHROPIC_BASE_URL,
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
   })

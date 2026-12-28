@@ -25,7 +25,8 @@
   against ambient `OPENAI_ORG_ID` and `OPENAI_PROJECT_ID`; the credential left to it fails
   against an ambient `ANTHROPIC_AUTH_TOKEN`, and the log level left to it fails both
   providers' *what the environment cannot add* against `ANTHROPIC_LOG` and `OPENAI_LOG` at
-  `debug`. Each adapter test also shows that the SDK still sends `*_CUSTOM_HEADERS` with
+  `debug`; tracing left to Anthropic's SDK, which has it from its 1.0 on, fails *a trace of the
+  request, or an id of ours with it*. Each adapter test also shows that the SDK still sends `*_CUSTOM_HEADERS` with
   every option the adapter sets, which is why the server refuses to start with them; undone
   by a header set to `null` for its one name, those cases fail. `completers.test.ts` fails with
   xAI mapped to OpenAI's base URL. `model-route.test.ts`, through `createApp`: without the
@@ -84,7 +85,8 @@ with `store: false`, streamed and read with `finalResponse()`, status first: inc
 the output limit is `truncated`, withheld by the filter or a refusal part is `refused`. Each
 answer may be up to 64,000 tokens. Each base URL is named in the adapter, and the SDKs'
 habit of reading a base URL, an organisation, a project, a second credential or a log level
-from the environment is overridden. Headers of their own, which both SDKs read from a
+from the environment is overridden, and so is Anthropic's of recording each call with a tracer the
+process has registered (from its 1.0 on, taken up 2026-12-29). Headers of their own, which both SDKs read from a
 variable and no option undoes, stop the server at startup instead.
 
 **Configured by environment, and off unless set.** `FORMANCY_MODEL_PROVIDER` (`anthropic`,
@@ -183,7 +185,7 @@ model that has it, Opus 4.6 or Sonnet 4.6 or later; an older one answers 400 to 
 
 **Two SDKs in the image whether or not a model is configured.** `@anthropic-ai/sdk` brings
 `json-schema-to-ts` and `standardwebhooks`, and through them `@babel/runtime`, `ts-algebra`,
-`@stablelib/base64` and `fast-sha256`. `openai` has no dependencies of its own, only optional
+`@stablelib/base64` and `fast-sha256`; from its 1.0 on `@opentelemetry/api` too. `openai` has no dependencies of its own, only optional
 peers, and two of them resolve: `undici`, which the server has already, and `zod`. Both SDKs
 name `zod` as an optional peer, and because the workspace has it for `@formancy/mcp`, the
 lockfile resolves it for them and it is installed into the image — through these two SDKs

@@ -107,7 +107,7 @@ not separately assessing `@formancy/spec`.
 | `@formancy/angular` | `tslib ^2.8.0`, `uqr ^0.1.3` (Angular Material and its CDK are optional peers, for `/material` only; Angular is a peer) |
 | `@formancy/vue` | `uqr ^0.1.3` (from `0.18.0`; Vue is a peer) |
 | `@formancy/server-core` | `@noble/hashes ^2.4.0`, `recheck ^4.5.0` |
-| `@formancy/server` | `@anthropic-ai/sdk ^0.132.1`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.11`, `undici ^8.14.1` |
+| `@formancy/server` | `@anthropic-ai/sdk ^1.23.0`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.11`, `undici ^8.14.1` |
 | `@formancy/mcp` | `@modelcontextprotocol/sdk ^1.30.1`, `zod ^4.6.5` |
 | `@formancy/cli` | none |
 | `@formancy/themes` | none (CSS only) |
@@ -283,15 +283,19 @@ model a deployment may configure for its builders
 the server's image whether or not a model is configured, and loaded when it starts; neither
 sends anything unless `FORMANCY_MODEL_PROVIDER` names its provider. `openai` (Apache-2.0) has
 no dependencies of its own, only optional peers; of those, `undici`, which the server depends
-on already, and `zod` resolve. `@anthropic-ai/sdk` (MIT) brings `json-schema-to-ts` and
-`standardwebhooks`, and through them `@babel/runtime`, `ts-algebra` and `@stablelib/base64`
-(MIT) and `fast-sha256` (Unlicense). **`zod` (MIT) is in the image through these two SDKs
+on already, and `zod` resolve. `@anthropic-ai/sdk` (Apache-2.0 from its 1.0, MIT before it, which
+is what an image up to `0.19.0` holds) brings `json-schema-to-ts` and `standardwebhooks`, through
+them `@babel/runtime`, `ts-algebra` and `@stablelib/base64` (MIT) and `fast-sha256` (Unlicense), and
+from its 1.0 `@opentelemetry/api` (Apache-2.0), with which it can record each call in a tracer the
+process has registered. formancy registers none, and turns the recording off for one a host loads.
+`drizzle-orm` names that package as an optional peer, so it resolves for it as well; read on
+2026-12-29, nothing in the installed version uses it. **`zod` (MIT) is in the image through these two SDKs
 alone**: both name it as an optional peer, and because the workspace has it for
 `@formancy/mcp`, the lockfile resolves it for them and the image installs it — read from the
 installed manifests, `pnpm why zod --prod` on `@formancy/server` and a `pnpm deploy` of its
 production closure on 2026-10-10. Each adapter names its provider's base URL, and sets the
 credential, organisation, project and log level, rather than taking them from the
-environment, which both SDKs would otherwise do; headers the SDKs would read from
+environment, which both SDKs would otherwise do, and Anthropic's that nothing is traced; headers the SDKs would read from
 `ANTHROPIC_CUSTOM_HEADERS` or `OPENAI_CUSTOM_HEADERS` stop the server at startup instead. Their tests drive the real clients over a fake transport; **no
 test reaches a provider**, so a provider that changes its API changes what they read, and
 xAI's compatibility with OpenAI's client is xAI's documented claim, not something exercised

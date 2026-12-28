@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { canonicalize } from './canonical.js'
 
@@ -12,8 +12,8 @@ describe('canonicalize', () => {
 })
 
 describe('canonicalize round-trip', () => {
-  test('is stable: re-canonicalizing a parsed canonical form is a fixed point', () => {
-    fc.assert(
+  test('is stable: re-canonicalizing a parsed canonical form is a fixed point', async () => {
+    await fc.assert(
       fc.property(fc.jsonValue(), (value) => {
         const once = canonicalize(value)
         expect(canonicalize(JSON.parse(once))).toBe(once)

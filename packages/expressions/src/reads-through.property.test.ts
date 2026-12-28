@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { fixedCapabilities } from './capabilities.js'
 import { compile } from './compile.js'
@@ -113,9 +113,9 @@ function followed(cel: string, { from, to }: Move): string | undefined {
 }
 
 describe('a rule that has followed a column', () => {
-  test('says the same of the same answers', { timeout: 60_000 }, () => {
+  test('says the same of the same answers', { timeout: 60_000 }, async () => {
     let [compared, changed] = [0, 0]
-    fc.assert(
+    await fc.assert(
       fc.property(asked(3, []), fc.constantFrom(...MOVES), (cel, move) => {
         const before = said(cel, answers)
         const source = followed(cel, move)
