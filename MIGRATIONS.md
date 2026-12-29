@@ -510,12 +510,12 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
-## A rule about a whole group is asked (the release after 0.19.0)
+## A rule about a whole group is asked (0.20.0)
 
 **If a published form has a `validate` rule whose target is a group, read it again before you upgrade.** A form version is immutable and the engine that reads it is not, so the rule is
 enforced on the next response, without a republish, in the browser and on the server
-([0323](docs/decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)). **It has never run before**, so nothing has ever shown it to be right: one written wrong, or
-one that does not allow for a group nobody has touched, refuses every response. Run it against the form's examples, or a response you know is good.
+([0323](docs/decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)). **It has never run before**, so nothing has ever shown it to be right: one written wrong refuses
+every response, and one that does not allow for a group nobody has touched refuses each in which nobody did. Run it against the form's examples, or a response you know is good.
 
 - **If you keep examples for such a form**, the error is expected at each question of the group that is shown, with the rule's `code`, or `invalid` where it has none. A rule that works out
   a text gives that text as the code.
@@ -523,6 +523,22 @@ one that does not allow for a group nobody has touched, refuses every response. 
   Mark the questions that have to be answered.
 - **If you draw the property panel yourself**, take `propertiesOffered(def, text)` for `editablePropertiesFor(def.type, def.widget, text)`, and `kindBeingWritten(offered, picked)` for the kind of a rule that is
   being written.
+
+## A rename, a move and an unwrapping can be refused where they were not (0.20.0)
+
+**If your code changes a form through a builder's session, look at what the command returns.** Each of these was done, and left a rule that read what was no longer there, or something else. Now nothing changes, and the refusal names the rule
+([0322](docs/decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)):
+
+- `session.moveField`, out of a list or into another one, where a rule reads the column through the list, `items.exists(i, i.qty > 0.0)`.
+- `session.unwrapField`, where a rule asks about the group itself, `has(address)` or `address == null`.
+- Either of them, `session.renameField`, and `insertBlock` where the block's keys have to change, where a rule may read the question and it cannot be told, in a group as in a list: by a name that is worked out,
+  `address["ci" + "ty"]` or `i[note]`, or of a row that may be of this list or of another.
+- `session.renameField` and `session.unwrapField`, where the new name is taken in one place of a rule that reads the old one in several, `items.exists(goods, … size(items) …)` with `items` renamed to `goods`.
+
+A form that is built already is not changed. **Look through the rules of one whose columns, lists or questions were renamed or moved, or that had a group unwrapped, in an earlier release.** What was left behind then stays so, and the
+next publish warns of it where the name is written out. It does not warn of a rule that a rename made read something else, the last of the points above.
+
+A catalogue of your own words for the builder reads English for `refuse.readsTheGroup` and `refuse.unwrapReads` until you add them.
 
 ## A question that is added in a builder is on the form already (0.19.0)
 
@@ -537,7 +553,7 @@ an arrangement, and nothing changes. A block and a copy are placed as well. What
 
 **`session.moveField` can be refused where it was not.** It takes along the rules that read the question by its path. Into a list or out of one no rule can follow, and there the move is refused with the rule's name, where a rule that only read
 the question was left behind before. Look at what the command returns if you did not. A rule that reads a list's column through the list, `items.exists(i, i.qty > 0.0)`
-or `items[0].qty`, is still left behind, by a move as by a rename: look through those by hand.
+or `items[0].qty`, is still left behind, by a move as by a rename: look through those by hand. From 0.20.0 it goes along or the command is refused, above.
 
 **A form you built before is not changed.** Where its arrangement leaves a question out, the arrangement's pane names it
 ([0319](docs/decisions/0319-a-question-that-is-added-is-on-the-form-and-dragging-says-that-it-can-be-done.md)).

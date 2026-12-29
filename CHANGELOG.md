@@ -10,7 +10,28 @@ later.
 
 ## Unreleased
 
-- **Fixed: a `validate` rule about a whole group is asked**, in the browser and on the server, and what it finds is said at each question of the group that is shown. It was accepted, offered by both builders and asked by nothing, in every
+## 0.20.0 — 2026-12-29
+
+**A minor release; the spec version stays 7.** It is about the rules of a form: a `validate` rule about a whole group is asked, for the first time in any release, and a rule that reads a list's column through the list
+goes along when the column is renamed or moved. No package, route or table is new, nothing stored converts, and no form `0.19.0` took is refused. It is a minor release because a form that is published already can refuse
+a response it took, and because a builder's session can refuse what it did, each marked **Breaking** below. A host on `^0.19.0` keeps `0.19.0` until it moves to `^0.20.0`.
+
+- **Whoever has published forms: look for a `validate` rule whose target is a group, before you upgrade.** It has never run, so nothing has shown it to be right, and one written wrong refuses every response.
+  [`MIGRATIONS.md`](MIGRATIONS.md) says how to try it.
+- **Whoever moved a list's column in a builder or unwrapped a group there, or whose code renamed a column, a list or a question with `session.renameField`: look through the rules that name the list, the group or the question.** What an
+  earlier release left behind, or made read something else, is not mended by this one.
+- **Whoever runs the server**: set `FORMANCY_VERSION=v0.20.0` and replace the container. Nothing else is to be done from `0.19.0` but the first point. Move the apps that draw the forms along with it: one on `0.19.0` does not ask such a
+  rule, and the server refuses what it sends. From an earlier release, read `MIGRATIONS.md` and the entries below from yours on first.
+- **Read [`MIGRATIONS.md`](MIGRATIONS.md) if your code** renames, moves or unwraps in a builder's session, **or draws the property panel itself**.
+
+### Known, and not mended by this release
+
+- **`required` on a group or a page asks for nothing**, and neither does a `required` rule about a group, as in every release. A publish names each and goes on.
+- An arrangement that places nothing draws nothing, though its pane says that the form follows the order of the model then. And a row whose last question is dragged out stays as an empty one.
+
+### What changed, and what a host may have to do
+
+- **Breaking, if a published form has one: a `validate` rule about a whole group is asked**, in the browser and on the server, and what it finds is said at each question of the group that is shown. It was accepted, offered by both builders and asked by nothing, in every
   release, so "a phone number or an email address" on the group they are in stopped nobody. It is not asked where the group, or each thing in it, is hidden. **A form that is published already is held to such a rule from the upgrade on**, and refuses what it took; what is stored
   stays as it is ([0323](docs/decisions/0323-a-validate-rule-about-a-group-is-asked-and-required-on-one-is-not-offered.md)).
 - **Changed: the builders do not offer `required` on a group or a page, and a publish warns of it.** It asked for nothing and still does, since it could mean one of the questions or each of them. Where it is ticked already the box
@@ -20,19 +41,22 @@ later.
   where nobody can type (0323).
 - **Fixed: a rule that is being written when another field is chosen is of the kind the box shows.** Where that field is not offered the kind that was picked, the box showed the first there is and the rule was of the other (0323).
 - **Fixed: a rule that reads a list's column through the list follows a rename of the column and a move of it.** `items.exists(i, i.qty > 0.0)` and `items[0].qty` stayed as they were, in every release, and read what was no
-  longer there: a question that was to be shown only sometimes was always shown, and where such a rule checks an answer every response was refused. The builder said nothing. What it cannot follow it refuses now and names the rule: a row that may be of
+  longer there: as soon as the list had a row, a question that was to be shown only sometimes was always shown, and where such a rule checks an answer every response was refused. The builder said nothing. What it cannot follow it refuses now and names the rule: a row that may be of
   one list or of another, or a name that is worked out. **Look through the rules of a form whose columns you renamed or moved.** The next publish warns of one that was left behind
   ([0322](docs/decisions/0322-a-rule-follows-a-column-it-reads-through-its-list.md)).
-- **Fixed: a group that a rule asks about itself is not unwrapped**, `has(i.dims)` or `address == null`, and the refusal names the rule. The answers in it were followed and the question about it was not: it had
-  the same answer for everybody from then on, and a rule that checks an answer took each (0322).
-- **Fixed: a rename is refused where the new name is taken in one place of a rule that reads the old one in several.** `items.exists(goods, … size(items) …)` with `items` renamed to `goods` read the row where it had read the list (0322).
+- **Fixed: a group that a rule asks about itself is not unwrapped**, `has(i.dims)` or `address == null`, and the refusal names the rule. The answers in it were followed and the question about it was not. One that goes
+  through a list had the same answer for every row from then on: a rule that checks an answer took each, `!has(i.dims) || …`, or refused each. One about a group at the top of the form kept the form from being published (0322).
+- **Fixed: a rename is refused where the new name is taken in one place of a rule that reads the old one in several.** `items.exists(goods, … size(items) …)` with `items` renamed to `goods` read the row where it had read the list, from `0.3.0`
+  on, and a rule that checks an answer could take what it had refused. **No publish warns of a rule that was changed so**: look for one that gives a row the name of a list or a question (0322).
 - **Changed: a publish warns of a rule that looks through a list for what its rows do not have**, `items.exists(i, i.nope > 0.0)`. It warned of a row by its number and of no other. And it no longer says of the id of
-  a row, of a whole row or of a part of an answer, `files[0].size`, that no field provides it. New in `@formancy/expressions`: `rewriteReadsThrough` and `pathsReadThrough` (0322).
-- **Changed: a move of a column out of its list is refused where a rule reads it through the list**, as it is where one reads it by its path (0322).
+  a row, of a whole row or of a part of an answer, `files[0].size`, that no field provides it, and so not of a part that is misspelt or of a row a matrix does not have either. New in `@formancy/expressions`: `rewriteReadsThrough` and `pathsReadThrough` (0322).
+- **Breaking, if your code moves questions in a builder's session: a move of a column out of its list is refused where a rule reads it through the list**, as it is where one reads it by its path (0322). A rename and an
+  unwrapping can be refused too, above ([`MIGRATIONS.md`](MIGRATIONS.md)).
 - **Fixed: a rule may go through a list that is written empty and compare what is in it.** `[].exists(e, e == 2)` is false in CEL, and formancy refused to compile it, with a message about
   overloads that overlap: what an empty list holds has no type, the library lets it be every type at once, and that fitted our own guard on a decimal beside a number. The same went for
   `all`, `exists_one`, `filter` and `map`, for `{}`, and for each comparison but the ones only one type has. A list that a form fills was never concerned, empty or not. Three more cases of the
-  official CEL corpus pass, 589 of the 704 that are run. Reported by DicksonWu654 ([#353](https://github.com/sharkysan/formancy.ai/issues/353)).
+  official CEL corpus pass, 589 of the 704 that are run. Beside a decimal it is refused
+  still, `e == dec("1")`, as for a list that is filled. An app on `0.19.0` does not open a form with such a rule. Reported by DicksonWu654 ([#353](https://github.com/sharkysan/formancy.ai/issues/353)).
 - **Changed: the server asks Anthropic through version 1 of its SDK**, where a model is configured. The key goes out as `Authorization: Bearer` and no longer as `X-Api-Key`, which matters only to a
   proxy on the way out that looks for the old header. The SDK can record each call with a tracer that is loaded into the process, the form with it, and is told not to
   ([0165](docs/decisions/0165-a-deployments-model-is-asked-through-its-server.md)).
