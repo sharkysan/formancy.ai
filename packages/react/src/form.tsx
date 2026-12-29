@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { hasReadOnlyControl, parsePath, placedGroup, placedPage } from '@formancy/core'
 import type { PlacedGroup } from '@formancy/core'
 import { datagridColumns, resolveText } from '@formancy/spec'
@@ -83,12 +84,15 @@ function PagedForm(props: FormancyFormProps) {
   const text = useFormText()
   const wizard = useWizard()
   const review = useReview()
-  // The form of the box Enter was pressed in, until the page it asked for is drawn.
-  const turned = useRef<HTMLFormElement | null>(null)
-  useEffect(() => {
-    if (turned.current !== null) focusPage(turned.current)
-    turned.current = null
-  }, [wizard.page])
+  const steps = useRef<HTMLElement>(null)
+  const buttons = useRef<HTMLDivElement>(null)
+  // Whoever pressed Enter in a box goes on typing on the next page: theirs went with its page. The page is drawn first, and outside an
+  // effect, in which a tab that hides the question cannot open.
+  const goOn = async (inBox: boolean): Promise<void> => {
+    if (!(await wizard.next()) || !inBox) return
+    flushSync(() => undefined)
+    if (steps.current !== null && buttons.current !== null) focusPage(steps.current, buttons.current)
+  }
   // The live pages, with the index they have in the form kept beside them: a
   // form that named a step Next never reaches reads as a broken button rather
   // than as a page that does not apply, and `aria-current` has to compare
@@ -108,7 +112,7 @@ function PagedForm(props: FormancyFormProps) {
 
   return (
     <>
-      <nav data-formancy-part="stepper" aria-label={text('form.progress')}>
+      <nav ref={steps} data-formancy-part="stepper" aria-label={text('form.progress')}>
         <ol>
           {pages.map((page) => (
             <li key={page.key} aria-current={page.index === wizard.page ? 'step' : undefined}>
@@ -119,24 +123,14 @@ function PagedForm(props: FormancyFormProps) {
       </nav>
       <PageDescription page={wizard.page} />
       <FieldList {...props} page={wizard.page} />
-      <div data-formancy-part="wizard-nav">
+      <div ref={buttons} data-formancy-part="wizard-nav">
         {wizard.canGoBack ? (
           <button type="button" onClick={() => wizard.back()}>
             {text('form.back')}
           </button>
         ) : null}
         {wizard.canGoNext ? (
-          <EnterButton
-            onPress={(typedIn) => {
-              turned.current = typedIn
-              // Refused, the page stays, and whatever turns it later was not this Enter.
-              void wizard.next().then((moved) => {
-                if (!moved) turned.current = null
-              })
-            }}
-          >
-            {text('form.next')}
-          </EnterButton>
+          <EnterButton onPress={(inBox) => void goOn(inBox)}>{text('form.next')}</EnterButton>
         ) : engine.readOnly ? null : props.review === true ? (
           <CheckAnswersButton onCheck={review.check} />
         ) : (

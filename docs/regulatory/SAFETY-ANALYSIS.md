@@ -934,6 +934,9 @@ decides it.
 
 *Residual:*
 
+- **Enter in a tag picker over a source can take a row of the search before.** The rows stay until the source has answered for what was typed since, and Enter takes the first of them: `a` typed, its
+  rows waited for, `Bern` typed and Enter pressed at once stores Aarau (run in React on 2026-12-29, and read in the other renderers). From `0.10.0`, and not mended yet. The chip names what was taken. A typeahead is not
+  affected: it takes a row that was gone to with the arrow keys, or whose name was typed.
 - **The control believes the source.** A page that says `more: false` when more rows match, or a
   source that drops a row without counting it, is the silently partial list again, and nothing
   here can detect it. A deployment's source is part of the device's own verification.
@@ -1180,7 +1183,8 @@ amount, and `12abc` as 12; the box showed the wrong number and nothing was said.
 wheel over the box counted the number up or down while it had the focus. Measured on 2026-12-29 in Chromium in four languages, and in Firefox and WebKit.
 
 *Constraint:* a number field is a text box, which keeps every key, in every renderer and under Material. What is typed is read by one function, `parseNumberEntry`: with a point or a comma where only one number can be meant, and with one mark for its groups and another for its places. What can be two numbers is read with the form's own decimal separator, `1.234` in an English form as it always was, and refused with the other: `1,234` there. What is
-none is refused: `12abc`, `12,34,5`, `1.234 567`. The sentence shows how to write one. What was read stands in the box once the person leaves it
+none is refused: `12abc`, `12,34,5`, `1.234 567`. The sentence shows how to write one. Before an exponent the mark is
+the decimal one in every form: `1,234e5` is 123400. What was read stands in the box once the person leaves it
 ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). Verified by *in a field that says nothing of its look* in `packages/spec/src/number-display.test.ts`, by *a number field with neither* in
 `packages/renderer-suite/src/behaviours/number-field.ts`, run against each renderer, by its twin for Material, and in Chromium by `checkTypedAtPace`. Each failed before.
 
@@ -2895,7 +2899,8 @@ box, which a browser sends without a button, the browser sent it itself: the pag
 
 *Constraint:* the buttons that go on, open the check and send are submit buttons, and each stops the browser's own sending, so that Enter does once what the button does, a key held down included: what has to be answered is asked for, the check is not passed over, and a button that adds or removes
 a row is never the one that is pressed. **Nor is an answer sent that the box does not show.** A press on the button leaves the box first, which puts a typeahead back to the answer it holds, and Enter does not: over text that is no answer yet, in a typeahead or a tag picker, it shows the list and
-sends nothing; found in review before it was merged. A page turned by Enter puts the person in its first box ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). Verified by `packages/renderer-suite/src/behaviours/enter-key.ts`, run against each renderer, which
+sends nothing; found in review before it was merged. A page turned by Enter puts the person in its first question, and never on a button, which the next Enter would press: it was "Remove" over an answer that was
+given already, or "Bold" over a text, found in the same review ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). Verified by `packages/renderer-suite/src/behaviours/enter-key.ts`, run against each renderer, which
 failed before and fails where the browser's sending is not stopped, and by `checkEnterSends` in `scripts/number-entry-browser-test.mjs`.
 
 *Residual:* **a code scanner that types what it reads ends with Enter as a rule**, and in a `<form>` it sends the form or goes to the next page after the first code, with what is optional left unanswered. The browser cannot tell it from a person. A host whose forms are filled in with one

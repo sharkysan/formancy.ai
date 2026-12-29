@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { foldForMatch, narrowOptionsByLabel } from './typeahead.js'
+import { foldForMatch, narrowOptionsByLabel, optionByLabel } from './typeahead.js'
 
 /**
  * Narrowing a list of options by what somebody typed.
@@ -140,5 +140,22 @@ describe('narrowOptionsByLabel', () => {
     // an id, a source -- survives the narrowing.
     const [only] = narrowOptionsByLabel(OPTIONS, 'francais')
     expect(only).toBe(OPTIONS[1])
+  })
+})
+
+describe('an option typed out in full', () => {
+  const ZURICH = { label: 'Zürich' }
+  const TOWN = { label: 'Zürich, town' }
+
+  // Without the accent and in small letters, as the list is narrowed: the row on the screen would be refused under its own name.
+  test('is that option, and not the longer one it begins', () => {
+    expect(optionByLabel([TOWN, ZURICH], ' zurich ')).toBe(ZURICH)
+  })
+
+  // The first of two that are called the same is a guess, and half a name is no name.
+  test('is none where two are called so, or none is', () => {
+    expect(optionByLabel([ZURICH, { label: 'ZURICH' }], 'Zürich')).toBeUndefined()
+    expect(optionByLabel([ZURICH, TOWN], 'Zür')).toBeUndefined()
+    expect(optionByLabel([ZURICH], '')).toBeUndefined()
   })
 })

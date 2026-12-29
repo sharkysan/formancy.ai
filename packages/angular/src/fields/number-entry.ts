@@ -77,6 +77,15 @@ export class FormancyNumberEntry {
   private pressed = false
 
   constructor() {
+    // A host that writes over what was typed, back to the answer drawn last, changes nothing that the binding looks at. So the box is looked
+    // at once each text typed in it is drawn.
+    afterRenderEffect({
+      write: () => {
+        this.draft()
+        const shown = this.shown()
+        if (this.box.value !== shown) this.box.value = shown
+      },
+    })
     // Taking focus rewrites the text, which moves the browser's selection to its end: a keyboard's
     // select-all would be lost, and a digit typed to replace the answer appended to it. Once the
     // plain text is drawn, the selection goes back between the same digits (0254).
@@ -126,9 +135,6 @@ export class FormancyNumberEntry {
     const wrote = answer === undefined ? text : answer
     this.draft.set({ text, wrote })
     this.formancyNumberEntry().setValue(wrote)
-    // A host that writes over what was typed, back to the answer drawn last, changes nothing that a binding looks at.
-    const shown = this.shown()
-    if (this.box.value !== shown) this.box.value = shown
   }
 
   /** Shaped as the field shows it once the person leaves, and touched; nothing is written. */

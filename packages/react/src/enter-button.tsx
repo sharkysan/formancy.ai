@@ -7,7 +7,8 @@ import type { ReactNode } from 'react'
  * first submit button of a form for that, and then sends the form itself, which would leave the page, so that is stopped.
  *
  * A key that is held down is pressed again and again, and each time counts for the browser: the same answers were sent three times. The
- * press on the button does not say that it was one of those, so the key is stopped before it.
+ * press on the button does not say that it was one of those, so the key is stopped before it. And before whatever has the focus by then:
+ * a page it turned puts the person in another question, where it would write empty lines.
  */
 export function EnterButton({
   part,
@@ -15,16 +16,20 @@ export function EnterButton({
   children,
 }: {
   part?: string
-  /** `typedIn` is the form of the box Enter was pressed in, and nothing where the button itself was pressed. */
-  onPress: (typedIn: HTMLFormElement | null) => void
+  /** `inBox` says that it was Enter in a box, and not a press on the button itself. */
+  onPress: (inBox: boolean) => void
   children: ReactNode
 }) {
   const button = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const form = button.current?.form
     if (form === null || form === undefined) return undefined
+    // Where the key went down. Only a text of several lines, or a button of a list, has a use for it again.
+    let at: EventTarget | null = null
     const once = (event: KeyboardEvent): void => {
-      if (event.key === 'Enter' && event.repeat && (event.target as Element).matches('input, [type="submit"]')) event.preventDefault()
+      if (event.key !== 'Enter') return
+      if (!event.repeat) at = event.target
+      else if (event.target !== at || (event.target as Element).matches('input, [type="submit"]')) event.preventDefault()
     }
     form.addEventListener('keydown', once)
     return () => form.removeEventListener('keydown', once)
@@ -38,7 +43,7 @@ export function EnterButton({
         event.preventDefault()
         const { form, ownerDocument } = event.currentTarget
         const at = ownerDocument.activeElement
-        onPress(at !== event.currentTarget && form !== null && form.contains(at) ? form : null)
+        onPress(at !== event.currentTarget && form?.contains(at) === true)
       }}
     >
       {children}

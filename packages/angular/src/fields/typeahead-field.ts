@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, signal, viewChild } from '@angular/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 
@@ -328,12 +328,9 @@ export class FormancyTypeaheadSelect extends FieldComponentBase {
         return
       }
       event.preventDefault()
-      const index = this.activeIndex()
-      if (index === -1) {
-        this.opened.set(false)
-        return
-      }
-      this.choose(matches[index]!.value)
+      const meant = matches[this.activeIndex()] ?? optionByLabel(matches, this.query() ?? '')
+      if (meant === undefined) this.opened.set(false)
+      else this.choose(meant.value)
       return
     }
 

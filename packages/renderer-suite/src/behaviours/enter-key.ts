@@ -97,6 +97,75 @@ export function describeEnterKey(renderer: PageRenderer): void {
       expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'City' }))
     })
 
+    // A button is not what somebody types on in: "Remove" or "Bold" would be pressed by the next Enter, or by this one while it is held.
+    const OPTIONS = [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+    ]
+    test.each([
+      ['a tag picker with an answer', { key: 'first', type: 'selectboxes', label: 'First', widget: 'tagpicker', options: OPTIONS }, { first: ['a'] }, 'INPUT'],
+      ['a formatted text', { key: 'first', type: 'richtext', label: 'First' }, {}, 'TEXTAREA'],
+      ['a ranking', { key: 'first', type: 'ranking', label: 'First', options: OPTIONS }, {}, undefined],
+      ['an empty list', { key: 'first', type: 'repeater', label: 'First', fields: [CITY] }, {}, undefined],
+    ])('nor in a button, where the page begins with %s', async (_, first, initialValue, box) => {
+      const pages = [
+        { key: 'one', type: 'page', label: 'One', fields: [NAME] },
+        // A list is drawn after the single questions, so on a page of its own here.
+        { key: 'two', type: 'page', label: 'Two', fields: first.type === 'repeater' ? [first] : [first, CITY] },
+      ]
+      const engine = await draw({ ...form(pages), specVersion: '3' }, { inForm: true, initialValue })
+      const before = engine.value()
+      await enterIn('Name')
+      const at = document.activeElement
+      // In the question the page begins with, and not in the next that has a box: it would be passed over without a word.
+      expect(at?.closest('[data-formancy-field-path]')?.getAttribute('data-formancy-field-path')).toBe('first')
+      expect(at?.tagName).not.toBe('BUTTON')
+      if (box !== undefined) expect(at?.tagName).toBe(box)
+      // The key is held still: whatever has the focus now is not what it was pressed in.
+      expect(fireEvent.keyDown(at!, { key: 'Enter', repeat: true })).toBe(false)
+      expect(engine.value()).toEqual(before)
+    })
+
+    // What is hidden takes no focus: the tab it stands behind has to open first, or the person is left nowhere.
+    test('opens the tab that the first question to answer stands behind', async () => {
+      const pages = [
+        { key: 'one', type: 'page', label: 'One', fields: [NAME] },
+        { key: 'two', type: 'page', label: 'Two', fields: [{ key: 'shut', type: 'text', label: 'Shut' }, CITY] },
+      ]
+      const tabs = [
+        { kind: 'section', label: 'First', children: [{ kind: 'field', path: 'shut' }] },
+        { kind: 'section', label: 'Second', children: [{ kind: 'field', path: 'city' }] },
+      ]
+      const schema = {
+        ...form(pages),
+        logic: { rules: [{ target: 'shut', kind: 'disabled', cel: 'true' }] },
+        layouts: [
+          {
+            name: 'web',
+            nodes: [
+              { kind: 'field', path: 'name' },
+              { kind: 'tabs', children: tabs },
+            ],
+          },
+        ],
+      }
+      await draw(schema as unknown as FormSchema, { inForm: true, layout: 'web' })
+      await enterIn('Name')
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'City' }))
+    })
+
+    // The answer that is chosen, as the arrow keys would come to it.
+    test('puts the person on the answer a group of radios has', async () => {
+      const choice = { key: 'choice', type: 'radio', label: 'Choice', options: OPTIONS }
+      const pages = [
+        { key: 'one', type: 'page', label: 'One', fields: [NAME] },
+        { key: 'two', type: 'page', label: 'Two', fields: [choice] },
+      ]
+      await draw(form(pages), { inForm: true, initialValue: { choice: 'b' } })
+      await enterIn('Name')
+      expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'B' }))
+    })
+
     // A box that takes the focus from somebody who presses buttons opens the keyboard of a phone over the page.
     test('and a press on the button does not', async () => {
       await draw(paged, { inForm: true })
@@ -115,6 +184,14 @@ export function describeEnterKey(renderer: PageRenderer): void {
       expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Submit' }), { key: 'Enter', repeat: true })).toBe(false)
       // Its own keys are left alone.
       expect(fireEvent.keyDown(box, { key: 'a', repeat: true })).toBe(true)
+    })
+
+    // In a text of several lines Enter is a new line, and held down it is several.
+    test('and is left to a text of several lines that it was pressed in', async () => {
+      await draw(form([{ key: 'text', type: 'textarea', label: 'Text' }, CITY]), { inForm: true })
+      const text = screen.getByRole('textbox', { name: 'Text' })
+      expect(fireEvent.keyDown(text, { key: 'Enter' })).toBe(true)
+      expect(fireEvent.keyDown(text, { key: 'Enter', repeat: true })).toBe(true)
     })
   })
 
@@ -146,6 +223,20 @@ export function describeEnterKey(renderer: PageRenderer): void {
       expect(box.value).toBe('Switzerland')
       await enter()
       expect(onSubmit.mock.calls).toEqual([[expect.objectContaining({ data: { country: 'ch' } })]])
+    })
+
+    // Typed out, an option is the one that is meant. Enter opened and closed the list over it for as long as somebody pressed it.
+    test('takes the option whose name was typed in full, and sends it with the next', async () => {
+      const onSubmit = vi.fn()
+      await draw(picking([COUNTRY, NAME]), { inForm: true, initialValue: { country: 'ch' }, onSubmit })
+      const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Country' })
+      await settle(() => userEvent.clear(box))
+      await settle(() => userEvent.type(box, 'germany'))
+      await enter()
+      expect(box.value).toBe('Germany')
+      expect(onSubmit).not.toHaveBeenCalled()
+      await enter()
+      expect(onSubmit.mock.calls).toEqual([[expect.objectContaining({ data: { country: 'de' } })]])
     })
 
     // Emptied is an answer: none. The first Enter puts the list away that is open over the empty box.

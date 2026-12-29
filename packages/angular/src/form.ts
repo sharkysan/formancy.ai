@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, booleanAttribute, computed, inject, input, output, signal } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core'
+import type { ElementRef } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
 import { parsePath } from '@formancy/core'
 import type { FieldDef, LayoutNode } from '@formancy/spec'
@@ -65,7 +78,7 @@ export interface SubmitOutcome {
         }
       </formancy-review>
     } @else if (wizard; as w) {
-      <nav data-formancy-part="stepper" [attr.aria-label]="'form.progress' | formancyText">
+      <nav #steps data-formancy-part="stepper" [attr.aria-label]="'form.progress' | formancyText">
         <ol>
           @for (page of w.livePages(); track page.key) {
             <li [attr.aria-current]="page.index === w.page() ? 'step' : null">{{ pageLabel(page) }}</li>
@@ -89,7 +102,7 @@ export interface SubmitOutcome {
           <formancy-repeater [wire]="wire" [labels]="labels()" />
         }
       }
-      <div data-formancy-part="wizard-nav">
+      <div #buttons data-formancy-part="wizard-nav">
         @if (w.canGoBack()) {
           <button type="button" (click)="w.back()">{{ 'form.back' | formancyText }}</button>
         }
@@ -117,6 +130,8 @@ export class FormancyForm {
   private readonly engine = injectEngine()
   private readonly submit = injectSubmit()
   private readonly injector = inject(Injector)
+  private readonly steps = viewChild<ElementRef<HTMLElement>>('steps')
+  private readonly buttons = viewChild<ElementRef<HTMLElement>>('buttons')
 
   protected readonly wizard: WizardBinding | undefined = this.engine.wizard() === undefined ? undefined : injectWizard()
 
@@ -218,8 +233,15 @@ export class FormancyForm {
   }
 
   /** Whoever pressed Enter in a box goes on typing on the next page: theirs went with its page. */
-  protected async onNext(typedIn: HTMLFormElement | null): Promise<void> {
-    if ((await this.wizard?.next()) === true && typedIn !== null) afterNextRender(() => focusPage(typedIn), { injector: this.injector })
+  protected async onNext(inBox: boolean): Promise<void> {
+    if ((await this.wizard?.next()) !== true || !inBox) return
+    afterNextRender(
+      () => {
+        const [steps, buttons] = [this.steps()?.nativeElement, this.buttons()?.nativeElement]
+        if (steps !== undefined && buttons !== undefined) focusPage(steps, buttons)
+      },
+      { injector: this.injector },
+    )
   }
 
   /** Validate everything as a send would; open the review only when nothing is wrong. */

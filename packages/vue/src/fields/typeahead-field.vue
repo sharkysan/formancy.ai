@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { FieldControlRow } from '../host-content.js'
 import { useField } from '../use-field.js'
@@ -99,7 +99,7 @@ const press = (event: KeyboardEvent): void => {
   // The list's keys while it is open, and otherwise the caret's, and the form's.
   else if ((key === 'Home' || key === 'End') && expanded.value) active.value = (key === 'Home' ? matches.value[0]! : matches.value.at(-1)!).value
   else if (key === 'Enter' && expanded.value) {
-    const row = matches.value[activeIndex.value]
+    const row = matches.value[activeIndex.value] ?? optionByLabel(matches.value, query.value ?? '')
     if (row === undefined) opened.value = false
     else choose(row.value)
   }

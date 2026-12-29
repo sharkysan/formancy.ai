@@ -40,8 +40,11 @@ button, the browser sent it itself: the page was left, the host was handed nothi
 - **The buttons that send, go on and open the check are submit buttons**, and their click stops the browser's own sending. So Enter does in a `<form>` what the button does, and nothing leaves the page. The renderers
   draw no `<form>` of their own: whether there is one is the host's to say, and a form cannot stand in a form.
 - **Enter sends nothing that the box does not show.** A press on the button leaves the box first, which puts a typeahead back to the answer it holds, and Enter does not. So over text that is no answer yet, in a typeahead or a tag
-  picker, it shows the list instead. An emptied typeahead is no answer, as when it is left.
-- **A key held down counts once**, and a page turned by Enter puts the person in its first box, since theirs went with the page before.
+  picker, it shows the list instead. An emptied typeahead is no answer, as when it is left. And where the text is the
+  name of one option, typed in full, Enter takes it, or the list would open and close over it for as long as somebody presses.
+- **A key held down counts once**, whatever has the focus by then.
+- **A page turned by Enter puts the person in its first question**, since the box they were in went with the page before. Never on a button, "Remove" or "Bold", which the next Enter would press: a question that is all
+  buttons, a ranking or an empty list, takes the focus itself.
 - **In Angular the box is a directive**, `FormancyNumberEntry`, since the default control's box and Material's are one. A host's own number control can use it.
 
 ## Consequences

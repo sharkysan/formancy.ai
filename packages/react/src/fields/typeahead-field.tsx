@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { optionsStatus } from '@formancy/core/words'
 import { useFormText } from '../context.js'
 import type { FieldBinding } from '../use-field.js'
@@ -136,11 +136,9 @@ export function TypeaheadSelectField({
         return
       }
       event.preventDefault()
-      if (activeIndex === -1) {
-        setOpen(false)
-        return
-      }
-      choose(matches[activeIndex]!.value)
+      const meant = matches[activeIndex] ?? optionByLabel(matches, query ?? '')
+      if (meant === undefined) setOpen(false)
+      else choose(meant.value)
       return
     }
     if (event.key === 'Escape') {
