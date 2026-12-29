@@ -50,6 +50,7 @@ export interface DeclaredByMember {
 
 /** A parsed, reusable program. Parsing is the expensive step; evaluation is hot. */
 export interface CelProgram {
+  /** The tree that is checked and run: another one after a check that had to read the source a second time. */
   readonly node: CelNode
   /**
    * What is declared by member, by the name of the type the checker gives it, which no value of
@@ -144,13 +145,25 @@ export function createRuntime(spec: RuntimeSpec): CelRuntime {
 
   return {
     parse(source) {
-      const parsed = environment.parse(source)
-      instrumentForMetering(parsed.ast as unknown as MeteredNode, environment)
+      const read = (emptyIsDyn: boolean) => {
+        const made = environment.parse(source)
+        instrumentForMetering(made.ast as unknown as MeteredNode, environment, emptyIsDyn)
+        return made
+      }
+      let parsed = read(false)
       return {
-        node: parsed.ast,
+        get node() {
+          return parsed.ast
+        },
         declaredByMember,
         check() {
-          const result = parsed.check()
+          let result = parsed.check()
+          if (!result.valid) {
+            // Once more with `dyn` for what a list that is written empty holds, which takes `[].exists(e, e == 2)` (#353). Second and not
+            // first: it refuses some of what goes without it, and a rule in a version that is published is never refused by a later release.
+            parsed = read(true)
+            result = parsed.check()
+          }
           if (!result.valid) return { valid: false, error: result.error }
           const name = result.type ?? 'dyn'
           return { valid: true, type: RESULT_TYPE_NAMES[name] ?? (name as ResultType) }

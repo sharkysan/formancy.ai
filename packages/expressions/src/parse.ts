@@ -55,7 +55,9 @@ export function parse(source: string, options?: ParseOptions): ParseOutcome {
 
   const ast: ParsedExpression = {
     source,
-    node: program.node,
+    get node() {
+      return program.node
+    },
     program,
     declared: options?.variables !== undefined,
   }

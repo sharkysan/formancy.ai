@@ -177,6 +177,20 @@ describe('comprehension macros', () => {
     expect(failure('(b ? [] : [dec("1")]).exists(e, e == 2)', { b: 'bool' }, { b: false }).code).toBe('decimal_equality_mismatch')
   })
 
+  // A version that is published is opened by every release after it, so a rule one release took cannot be refused by the next. With `dyn` for what an
+  // empty list holds, and nothing else tried, each of these was: the list beside it, or the rule, has a type, and `dyn` is not that type.
+  test.each<[string, unknown]>([
+    ['size([[].filter(e, true), [1]][0]) == 0', true],
+    ['[[].map(e, e), ["a"]].exists(l, "a" in l)', true],
+  ])('and a rule that did without knowing what is in one is taken as it was: %s', (source, expected) => {
+    expect(value(source)).toEqual(expected)
+  })
+
+  test('and has the type it had, where the kind of the rule asks for one', () => {
+    // A condition has to be a bool, and this one was refused for being `dyn`.
+    expect(compile('[].map(e, (b ? true : e))[0]', { kind: 'visible', variables: { b: 'bool' } })).toMatchObject({ ok: true, program: { resultType: 'bool' } })
+  })
+
   test('and a decimal that turns up in one beside a number is an error when it runs, never false', () => {
     // The guard the placeholder ran into still stands: a sum of money is not quietly unequal to its own amount.
     expect(failure('([] + [dec("2")]).exists_one(e, e == 2)').message).toContain('A decimal can only be compared to another decimal')

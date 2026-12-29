@@ -212,8 +212,10 @@ const ARGUMENT_METERED_CALLS: ReadonlySet<string> = new Set(['size', 'int', 'dou
  * at what the author wrote; walkers over `node.args` (policy allow-list,
  * referencedPaths) never see them because they live in `meta.alternate` and in
  * the expansion, not in the visible tree.
+ *
+ * `emptyIsDyn` is for an expression the library refuses without it (`cel.ts`).
  */
-export function instrumentForMetering(root: MeteredNode, environment: Registry): void {
+export function instrumentForMetering(root: MeteredNode, environment: Registry, emptyIsDyn: boolean): void {
   // A genuine call node to steal the `call` operator functions from: nodes can
   // only be built through clone(), and the operator table is not exported.
   const template = environment.parse(`${STEP_FUNCTION}(true)`).ast as MeteredNode
@@ -224,7 +226,7 @@ export function instrumentForMetering(root: MeteredNode, environment: Registry):
   }
   const wrapCall = (name: string, inner: MeteredNode): MeteredNode => inner.clone(callOp, [name, [inner]])
   // What is gone through is wrapped anyway, and the variable has its type from the wrapper: there an empty list's elements become `dyn`.
-  const iterableOp: OperatorHandle = { ...callOp, check: withoutPlaceholders(callOp.check) }
+  const iterableOp: OperatorHandle = emptyIsDyn ? { ...callOp, check: withoutPlaceholders(callOp.check) } : callOp
 
   /** Nodes some wrapper already prices, so a second one would double-charge. */
   const sizeCharged = new Set<MeteredNode>()
