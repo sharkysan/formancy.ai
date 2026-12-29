@@ -10,6 +10,11 @@ later.
 
 ## Unreleased
 
+- **Fixed: a number with a decimal comma is the number that was typed in the builder too**, for React and for Angular: a bound or another number of a question, the width of a column, and the value a condition compares with. `0,5` was written as 5 where the browser was a
+  Chrome set to English, in every release that has a builder. **Look at the bounds with places of a form that was built so.** What was read stands in the box with a point once it is left, as the document and its rules write it
+  ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).
+- **Fixed: text that is no number leaves the form as it was**, and a sentence under the box says so. It took away the bound the form had. And a rule that compares with a number cannot be added without one: it could, was a comparison with a
+  text, and was refused only at the publish.
 - **Fixed: a number with a decimal comma is the number that was typed**, in React, Angular, Material and Vue. `500,50` was stored as 50050 in a Chrome set to English, with nothing said, and in Firefox as no answer, with the sentence that the question needs one. In every release
   through `0.20.0`, in a number field without `grouping`, `decimals` or a widget. A number field is a text box now, which keeps what is typed. It takes a point or a comma in every form where only one number can be meant, shows what it read once it is left, and refuses the
   rest, `1,234` in an English form or `12abc`. **Look at what was collected** where people write a comma and an amount may be a hundred times too high ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { BuilderSession, BuilderText } from '@formancy/builder-core'
 import { TypedTemporalInput } from '@formancy/react'
@@ -11,6 +11,7 @@ import {
   composeRule,
   conditionFields,
   draftIsComplete,
+  numberTyped,
   emptyDraft,
   groupOf,
   isRowGroup,
@@ -326,7 +327,7 @@ function RuleDraft({
               }),
             )
           }
-          disabled={!draftIsComplete({ kind, draft, check, expression, option, ...(asked === undefined ? {} : { message: asked }) })}
+          disabled={!draftIsComplete({ kind, draft, fields, check, expression, option, ...(asked === undefined ? {} : { message: asked }) })}
         >
           {text('logic.addRule')}
         </button>
@@ -386,6 +387,10 @@ function Comparison({
 }): ReactElement {
   const field = fields.find((candidate) => candidate.path === row.field)
   const kind = field?.kind ?? 'other'
+  const problemId = useId()
+  // Said once somebody has left the box, and not while a number is half typed.
+  const [left, setLeft] = useState(false)
+  const wrong = left && kind === 'number' && operatorTakesValue(row.operator) && numberTyped(row.text) === undefined
   return (
     <div data-formancy-part="logic-comparison">
       <label>
@@ -413,8 +418,21 @@ function Comparison({
       {operatorTakesValue(row.operator) ? (
         <label>
           {labelOf('value')}
-          <ValueControl field={field} value={row.text} text={text} onChange={(value) => onChange({ text: value })} />
+          <ValueControl
+            field={field}
+            value={row.text}
+            text={text}
+            onChange={(value) => onChange({ text: value })}
+            {...(wrong ? { problemId } : {})}
+            onLeft={setLeft}
+          />
         </label>
+      ) : null}
+      {/* Beside the label and not in it, or the sentence would be part of the box's name. */}
+      {wrong ? (
+        <p id={problemId} data-formancy-part="logic-problem">
+          {text('logic.notANumber')}
+        </p>
       ) : null}
 
       {onRemove === undefined ? null : (
@@ -430,12 +448,18 @@ function ValueControl({
   field,
   value,
   text,
+  problemId,
   onChange,
+  onLeft,
 }: {
   field: ConditionField | undefined
   value: string
   text: BuilderText
+  /** Names the sentence that says what is wrong with a number, while one is said. */
+  problemId?: string
   onChange: (value: string) => void
+  /** A number's box has been left, or is typed in again. */
+  onLeft: (left: boolean) => void
 }): ReactElement {
   const kind = field?.kind ?? 'other'
   if (kind === 'choice' || kind === 'list') {
@@ -463,12 +487,30 @@ function ValueControl({
   if (isTypedTemporal(field)) {
     return <TypedTemporalInput type={field.kind} precision={field.precision} value={value} onChange={(answer) => onChange(answer ?? '')} />
   }
+  if (kind === 'number') {
+    return (
+      <input
+        type="text"
+        value={value}
+        aria-invalid={problemId === undefined ? undefined : true}
+        aria-describedby={problemId}
+        onChange={(event) => {
+          onLeft(false)
+          onChange(event.target.value)
+        }}
+        onBlur={() => {
+          const typed = numberTyped(value)
+          if (typeof typed === 'number') onChange(String(typed))
+          onLeft(true)
+        }}
+      />
+    )
+  }
   return <input type={INPUT_TYPE[kind] ?? 'text'} value={value} onChange={(event) => onChange(event.target.value)} />
 }
 
 /** The box a value is typed into, by what the field holds. */
 const INPUT_TYPE: Partial<Record<ConditionField['kind'], string>> = {
-  number: 'number',
   date: 'date',
   time: 'time',
   datetime: 'datetime-local',

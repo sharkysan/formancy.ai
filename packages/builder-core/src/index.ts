@@ -185,6 +185,7 @@ export {
   ruleTargetFor,
 } from './logic.js'
 export type { RuleKindChoice } from './logic.js'
+export { numberTyped } from './number-box.js'
 export { describeCondition, explainRows, explainRule, rulesOverview } from './rules-overview.js'
 export type { RowVerdict, RuleSummary, RuleVerdict, RulesOn } from './rules-overview.js'
 // The clock an explanation is given, as the engine takes it: the host's, never ambient.

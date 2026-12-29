@@ -3,6 +3,7 @@ import { createBuilderText } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
 import { onceLeftEmpty } from './left-empty.js'
+import { FormancyNumberBox } from './number-box.js'
 import type { DataGridColumn, FieldDef } from './types.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
@@ -31,7 +32,7 @@ let nextId = 0
 @Component({
   selector: 'formancy-columns-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderTextPipe],
+  imports: [BuilderTextPipe, FormancyNumberBox],
   template: `
     <div data-formancy-part="columns-editor">
       <div [attr.id]="headingId" data-formancy-part="columns-heading">
@@ -70,14 +71,7 @@ let nextId = 0
                    choosing the consumer's design system for them, and no renderer
                    can honour one on a narrow screen. -->
               <label [attr.for]="widthId(at)">{{ 'columns.width' | builderText: text() }}</label>
-              <input
-                [attr.id]="widthId(at)"
-                type="number"
-                min="0"
-                step="0.5"
-                [value]="column.width ?? ''"
-                (input)="setWidth(at, $event)"
-              />
+              <formancy-builder-number-box [boxId]="widthId(at)" [value]="column.width" [minimum]="0" [text]="text()" (changed)="setWidth(at, $event)" />
 
               <label [attr.for]="alignId(at)">{{ 'columns.align' | builderText: text() }}</label>
               <select [attr.id]="alignId(at)" (change)="setAlign(at, $event)">
@@ -185,9 +179,8 @@ export class FormancyColumnsEditor {
     this.replace(at, { field: (event.target as HTMLSelectElement).value })
   }
 
-  protected setWidth(at: number, event: Event): void {
-    const raw = (event.target as HTMLInputElement).value
-    this.replace(at, { width: raw === '' ? undefined : Number(raw) })
+  protected setWidth(at: number, width: number | undefined): void {
+    this.replace(at, { width })
   }
 
   protected setAlign(at: number, event: Event): void {

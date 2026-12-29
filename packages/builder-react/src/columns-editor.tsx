@@ -4,6 +4,7 @@ import type { DataGridColumn, FieldDef } from '@formancy/spec'
 import { createBuilderText } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { leftEmpty } from './left-empty.js'
+import { NumberBox } from './number-box.js'
 
 /**
  * The editor for a datagrid's columns.
@@ -142,18 +143,7 @@ export function ColumnsEditor({ columns, children, onChange, onLeft, text = ENGL
                   the consumer's design system for them, and no renderer can honour one
                   on a narrow screen. */}
               <label htmlFor={`${id}-width-${String(index)}`}>{text('columns.width')}</label>
-              <input
-                id={`${id}-width-${String(index)}`}
-                type="number"
-                min={0}
-                step={0.5}
-                value={column.width ?? ''}
-                onChange={(event) =>
-                  replace(index, {
-                    width: event.target.value === '' ? undefined : Number(event.target.value),
-                  })
-                }
-              />
+              <NumberBox id={`${id}-width-${String(index)}`} value={column.width} minimum={0} text={text} onChange={(width) => replace(index, { width })} />
 
               <label htmlFor={`${id}-align-${String(index)}`}>{text('columns.align')}</label>
               <select

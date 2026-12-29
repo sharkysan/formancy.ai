@@ -2,12 +2,13 @@ import { modelDataFields, offerableOptions, resolveText } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import type { FormSchema, LogicRule, SpecVersion } from '@formancy/spec'
 import type { Operator } from './conditions.js'
-import { compileGroup } from './conditions.js'
+import { compileGroup, operatorTakesValue } from './conditions.js'
 import { groupOf, rowsOf } from './condition-draft.js'
-import type { ConditionDraft, ConditionField } from './condition-draft.js'
+import type { ConditionDraft, ConditionField, ConditionRow } from './condition-draft.js'
 import { BUILDER_MESSAGES } from './messages.js'
 import type { BuilderText } from './messages.js'
 import { dataPathOf, rulePathOf } from './navigate.js'
+import { numberTyped } from './number-box.js'
 import { underPath } from './repath.js'
 import { flatten } from './tree.js'
 
@@ -323,6 +324,12 @@ export function ownOptionsAt(document: FormSchema, target: string): Array<{ valu
   }))
 }
 
+/** A comparison with a number that has none: it would compare with a text, and be refused only when the form is published. */
+function lacksNumber(row: ConditionRow, fields: readonly ConditionField[]): boolean {
+  const isNumber = fields.find((field) => field.path === row.field)?.kind === 'number'
+  return isNumber && operatorTakesValue(row.operator) && typeof numberTyped(row.text) !== 'number'
+}
+
 /** Whether what is on screen is enough to add. */
 export function draftIsComplete(input: {
   kind: LogicRule['kind']
@@ -331,6 +338,8 @@ export function draftIsComplete(input: {
   expression?: string
   message?: string
   option?: string
+  /** The fields a comparison may be about, so that one with a number is held to having one (0326). */
+  fields?: readonly ConditionField[]
 }): boolean {
   // A check with no name asks nobody, an empty expression calculates nothing,
   // and an empty comparison compiles to an expression about nothing. Which of
@@ -346,7 +355,7 @@ export function draftIsComplete(input: {
       // not asked: a document older than spec 5 cannot hold one (0198).
       // An offered rule names the option it keeps on offer, without which it withdraws nothing (0262).
       return (
-        rowsOf(input.draft).every((row) => row.field !== '') &&
+        rowsOf(input.draft).every((row) => row.field !== '' && !lacksNumber(row, input.fields ?? [])) &&
         (input.kind !== 'validate' || input.message === undefined || input.message.trim() !== '') &&
         (input.kind !== 'offered' || (input.option ?? '') !== '')
       )

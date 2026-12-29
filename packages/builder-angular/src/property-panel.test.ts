@@ -499,11 +499,11 @@ describe('editing a datagrid’s columns', () => {
     const { session, click, type, clear } = await onGrid()
     await click(screen.getByRole('button', { name: /configure the sku column/i }))
 
-    await type(screen.getByRole('spinbutton', { name: /width, as a share/i }), '2')
+    await type(screen.getByRole('textbox', { name: /width, as a share/i }), '2')
     let columns = (session.document().model.fields[0] as unknown as Record<string, unknown>)['columns'] as Array<Record<string, unknown>>
     expect(columns[0]?.['width']).toBe(2)
 
-    await clear(screen.getByRole('spinbutton', { name: /width, as a share/i }))
+    await clear(screen.getByRole('textbox', { name: /width, as a share/i }))
     columns = (session.document().model.fields[0] as unknown as Record<string, unknown>)['columns'] as Array<Record<string, unknown>>
     // Absent means "an even share"; `width: 0` is refused outright as a column
     // nobody can see.

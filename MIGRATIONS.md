@@ -525,6 +525,15 @@ Nothing stored converts and no document changes ([0325](docs/decisions/0325-a-nu
 - **If your own Angular control for a number uses `[formancyBoxValue]`** on an `<input type="number">`, it has the fault above. `[formancyNumberEntry]` on a text box is what ours do:
   `<input type="text" #entry="formancyNumberEntry" [formancyNumberEntry]="field" [value]="entry.shown()" />`, in this order.
 
+## The builder's boxes for a number are text boxes (the release after 0.20.0)
+
+Nothing stored converts ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).
+
+- **If forms were built by people who write a decimal comma, look at their bounds and rules.** `0,5` typed in a Chrome set to English is a 5 in the form.
+- **If your tests look for one of these boxes by its role**, ask for `textbox` where you asked for `spinbutton`. A stylesheet of your own for `input[type="number"]` in the builder has nothing left to match, and two new parts to style, the
+  sentence under a box: `property-problem` and `logic-problem`. `workbench.css` has both.
+- **If you draw the logic panel yourself**, hand the condition's `fields` to `draftIsComplete`, so that a comparison with a number is not complete without one, and read a number with `numberTyped`.
+
 ## A rule about a whole group is asked (0.20.0)
 
 **If a published form has a `validate` rule whose target is a group, read it again before you upgrade.** A form version is immutable and the engine that reads it is not, so the rule is

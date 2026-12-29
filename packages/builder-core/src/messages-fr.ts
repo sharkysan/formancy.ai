@@ -155,6 +155,7 @@ export const BUILDER_MESSAGES_FR = {
   'said.cannotUnwrap': 'Impossible de défaire {name} : {reason}',
   'keys.duplicate.what': 'dupliquer le champ sélectionné',
   'retype.label': 'Type de question',
+  'property.notANumber': 'Ce n’est pas un nombre\u00a0: le formulaire garde ce qu’il avait. Écrivez-le comme 1234.5.',
   'property.language': 'Les textes affichés ici sont ceux de la langue propre du formulaire, {locale}. Ses autres langues gardent les leurs.',
   'said.duplicated': '{name} dupliqué.',
   'said.cannotDuplicate': 'Impossible de dupliquer {name} : {reason}',
@@ -283,6 +284,7 @@ export const BUILDER_MESSAGES_FR = {
 
   'logic.heading': 'Règles',
   'logic.empty': 'Ce champ se comporte toujours de la même façon.',
+  'logic.notANumber': 'Saisissez un nombre, par exemple 1234.5.',
   'logic.remove': 'Supprimer la règle « {rule} » sur {target}',
   'logic.remove.option': 'Supprimer la règle « {rule} » ({option}) sur {target}',
   'logic.add': 'Ajouter une règle',
