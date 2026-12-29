@@ -21,7 +21,7 @@ const schema: FormSchema = {
   title: 'Order',
   model: {
     fields: [
-      { key: 'qty', type: 'number', label: 'Quantity', min: 2, max: 500, decimals: 2 },
+      { key: 'qty', type: 'number', label: 'Quantity', min: 2, max: 500, decimals: 4 },
       { key: 'note', type: 'text', label: 'Note' },
       {
         key: 'items',
@@ -117,15 +117,54 @@ describe('a box of the builder that takes a number', () => {
     expect(box.value).toBe('2')
   })
 
-  // The document takes no more than twenty places. The box went on showing the 21 that was refused.
-  test('shows what the form has again where it refused the number', async () => {
+  // The document takes twenty places at most, and whole ones. The 2 on the way was left in it, and the 4 was gone.
+  test.each(['21', '2,5'])('puts back what the form had where it refuses %s, and says so', async (text) => {
     const { session, user } = await panel('qty')
     const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Places shown' })
-    await user.type(box, '1')
-    expect(box.value).toBe('21')
+    await user.clear(box)
+    await user.type(box, text)
+    expect(field(session, 'qty')['decimals']).toBe(4)
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(saidOf(box)).toContain('The form does not take this number here, so it keeps what it had.')
     await user.tab()
-    expect(field(session, 'qty')['decimals']).toBe(2)
-    expect(box.value).toBe('2')
+    expect(field(session, 'qty')['decimals']).toBe(4)
+    expect(box.value).toBe(text)
+    await user.clear(box)
+    await user.type(box, '3')
+    expect(field(session, 'qty')['decimals']).toBe(3)
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  // On a busy page the keys come faster than the box is drawn. Angular's asked what it had drawn last, and 1.23 stayed in the form.
+  test('puts it back too where the keys come before anything is drawn', async () => {
+    const { session, settle } = await panel('qty')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Maximum' })
+    // As the browser tells it, since the test library's own events have each one drawn. Past the setter a framework may have put on the box.
+    const write = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    const type = (...texts: string[]) =>
+      settle(() =>
+        texts.forEach((value) => {
+          write.call(box, value)
+          box.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        }),
+      )
+    await type('1', '1,', '1,2', '1,23', '1,234')
+    expect(field(session, 'qty')['max']).toBe(500)
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    // Left before it is drawn, too: a sign alone, which is forgotten, and a number that is refused, which is not.
+    const leave = () => box.dispatchEvent(new FocusEvent('focusout', { bubbles: true })) && box.dispatchEvent(new FocusEvent('blur'))
+    await type('')
+    await type('500')
+    await settle(leave)
+    await settle(() => {
+      write.call(box, '-')
+      box.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      leave()
+    })
+    expect(box.value).toBe('500')
+    await type('5', '50', '500')
+    expect(field(session, 'qty')['max']).toBe(500)
+    expect(box.getAttribute('aria-invalid')).toBeNull()
   })
 
   test('shows a bound that comes from elsewhere', async () => {
@@ -149,12 +188,12 @@ describe('a box of the builder that takes a number', () => {
   })
 
   // The width that was refused stayed in the editor and went along with the next change, which was refused for it.
-  test('forgets a width the form refused once it is left', async () => {
+  test('keeps a width the form refused out of the next change', async () => {
     const { session, user } = await panel('items')
     const box = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Width, as a share' })[0]!
     await user.type(box, '0')
     await user.tab()
-    expect(box.value).toBe('')
+    expect(field(session, 'items')['columns']).toEqual([{ field: 'sku' }, { field: 'size' }])
     await user.click(screen.getByRole('button', { name: 'Remove the size column' }))
     expect(field(session, 'items')['columns']).toEqual([{ field: 'sku' }])
   })

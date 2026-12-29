@@ -20,16 +20,18 @@ with a text, which can never be worked out. It could be added like any other, an
 - **The three are boxes of text**, read by one function in `@formancy/builder-core`, `numberTyped`, on 0325's terms: a point or a comma, where only one number can be meant.
 - **What was read is shown with a point**, once the box is left, in every language the builder speaks. It is how the document writes it and the rule that is shown beside it, and an author who reads `0.5` there would have to know a `0,5`
   above it for the same.
-- **Text that is no number leaves the form with what it had as the typing began.** Every number on the way is offered to the document, so that the form beside the builder follows, and `1,234` passes through 1.23: what was there is put back. Emptying
-  the box takes the number away, as before. A sign alone is the beginning of a number, and forgotten if nothing follows.
+- **Text that is no number leaves the form with what it had as the typing began, and so does a number the document refuses**, 21 places or a width of nought. Every number on the way is offered to the document, so that the form beside the builder
+  follows, and `1,234` passes through 1.23, and 21 through 2: what was there is put back. Emptying the box takes the number away, as before. A sign alone is the beginning of a number, and forgotten if nothing follows.
 - **A sentence says so as it is typed**, and not once the box is left, when it would move the button that is being pressed. It is named by the box and no live region, since it may come and go within one number.
-- **Left, the box shows what the document holds**, also where it refused the number.
+- **Once the box is left, a number that was taken is shown as the document writes it**, and a text that was not stays, with its sentence.
 - **A comparison with a number needs one.** The rule cannot be added without it.
 
 ## Consequences
 
 The boxes have no arrows and no longer count by the arrow keys. An author with a German keyboard sees the comma they typed become a point. `1,234` is refused in a German builder too, where it would be 1.234 to most, since the box's own mark is the
 point.
+
+Each number on the way is a step of its own to undo, as each letter of a word is, so the first undo after `1,234` over 500 shows 1.23.
 
 A host that draws the logic panel itself hands `fields` to `draftIsComplete` for the last of these. Without them it answers as before.
 

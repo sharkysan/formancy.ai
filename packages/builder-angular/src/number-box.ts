@@ -1,24 +1,31 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, input, output, signal, viewChild } from '@angular/core'
+import type { ElementRef } from '@angular/core'
 import { numberOffered, numberTyped } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { decimalKeypad } from '@formancy/spec'
 import { takeHostOutOfLayout } from './host.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
+/** What stands in a box while it is another text than the document's number. */
 interface Typed {
   readonly text: string
   /** What the document held as the typing began. */
   readonly held: number | undefined
+  /** What was offered to the document for the text. */
   readonly offered: number | undefined
+  readonly isRefused: boolean
+  /** The box was left, and gives way to the document's number once that is known to be the one typed. */
+  readonly isLeft: boolean
 }
 
 /**
  * A box for a number the document holds: a bound, the width of a column (0326).
  *
  * It keeps the text as it is typed, since the document refuses states a person passes through: "0" on the way to "0,5" is a width nobody
- * may have. A number is offered at once and an emptied box takes the number away. Text that is neither puts back what the document held,
- * and a sentence says so as it is typed: one that came as the box is left would move the button that is being pressed. Left, the box shows
- * what the document holds, and so a number that was refused is not taken for one that is in it.
+ * may have. A number is offered at once and an emptied box takes the number away. Text that is no number, and a number the document
+ * refuses, put back what the document held as the typing began, and a sentence says so while it is typed: one that came as the box is left
+ * would move the button that is being pressed. Such a text stays in the box with its sentence; any other gives way, once the box is left,
+ * to the number as the document writes it.
  */
 @Component({
   selector: 'formancy-builder-number-box',
@@ -26,17 +33,18 @@ interface Typed {
   imports: [BuilderTextPipe],
   template: `
     <input
+      #box
       type="text"
       [attr.id]="boxId()"
       [attr.inputmode]="keypad()"
       [attr.aria-describedby]="described()"
-      [attr.aria-invalid]="wrong() ? 'true' : null"
+      [attr.aria-invalid]="problem() === undefined ? null : 'true'"
       [value]="draft()"
       (input)="type($event)"
       (blur)="leave()"
     />
-    @if (wrong()) {
-      <p [attr.id]="problemId()" data-formancy-part="property-problem">{{ 'property.notANumber' | builderText: text() }}</p>
+    @if (problem(); as id) {
+      <p [attr.id]="problemId()" data-formancy-part="property-problem">{{ id | builderText: text() }}</p>
     }
   `,
 })
@@ -51,25 +59,18 @@ export class FormancyNumberBox {
   readonly about = input('')
   readonly changed = output<number | undefined>()
 
-  /**
-   * The text, while it is another than the document's number. A refused number leaves the document as it was, so nothing changes here and
-   * the text stays; the echo of what was offered leaves it alone too; and any other number is a change from elsewhere, an undo, and is
-   * shown over it, as another column is.
-   */
-  private readonly typed = linkedSignal<{ value: number | undefined; about: string }, Typed | undefined>({
-    source: () => ({ value: this.value(), about: this.about() }),
-    computation: ({ value, about }, previous) =>
-      previous?.value !== undefined && previous.source.about === about && previous.value.offered === value ? previous.value : undefined,
-  })
+  private readonly typed = signal<Typed | undefined>(undefined)
 
   protected readonly draft = computed(() => {
     const value = this.value()
     return this.typed()?.text ?? (value === undefined ? '' : String(value))
   })
-  protected readonly wrong = computed(() => numberTyped(this.draft()) === undefined)
+  protected readonly problem = computed((): 'property.notANumber' | 'property.refusedNumber' | undefined =>
+    numberTyped(this.draft()) === undefined ? 'property.notANumber' : this.typed()?.isRefused === true ? 'property.refusedNumber' : undefined,
+  )
   protected readonly problemId = computed(() => `${this.boxId()}-problem`)
   protected readonly described = computed(() => {
-    const names = [this.describedBy(), this.wrong() ? this.problemId() : null].filter((name) => name !== null)
+    const names = [this.describedBy(), this.problem() === undefined ? null : this.problemId()].filter((name) => name !== null)
     return names.length === 0 ? null : names.join(' ')
   })
   protected readonly keypad = computed(() => {
@@ -77,20 +78,55 @@ export class FormancyNumberBox {
     return min !== undefined && decimalKeypad({ min }) ? 'decimal' : null
   })
 
+  private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box')
+
   constructor() {
     takeHostOutOfLayout()
+    // A text that came and went between two draws changes nothing that the binding looks at, and would stay in the box.
+    afterRenderEffect({
+      write: () => {
+        this.typed()
+        const box = this.box().nativeElement
+        const draft = this.draft()
+        if (box.value !== draft) box.value = draft
+      },
+    })
+    let drawn: { readonly value?: number | undefined; readonly about?: string; readonly typed?: Typed | undefined } = {}
+    // Once the document's number has arrived for the text: keys may come before anything is drawn, and the input is stale until then.
+    effect(() => {
+      const [now, value, about] = [this.typed(), this.value(), this.about()]
+      const before = drawn
+      drawn = { value, about, typed: now }
+      if (now === undefined) return
+      const isTyped = now !== before.typed
+      // What is typed for one column is not the next one's.
+      if (about !== before.about) return this.typed.set(undefined)
+      if (now.offered === value) {
+        // Taken: it gives way to the document's number once the box is left. Text that was not stays, with its sentence.
+        if (now.isLeft && !now.isRefused && numberTyped(now.text) !== undefined) this.typed.set(undefined)
+        return
+      }
+      // Nothing new was typed, so the number is a change from elsewhere, an undo, and is shown over the text.
+      if (!isTyped) {
+        if (value !== before.value) this.typed.set(undefined)
+        return
+      }
+      const back: Typed = { ...now, offered: now.held, isRefused: true }
+      drawn = { value, about, typed: back }
+      this.typed.set(back)
+      if (now.held !== value) this.changed.emit(now.held)
+    })
   }
 
   protected type(event: Event): void {
     const text = (event.target as HTMLInputElement).value
-    const typed = this.typed()
-    const held = typed === undefined ? this.value() : typed.held
-    const offered = numberOffered(text, held)
-    this.typed.set({ text, held, offered })
-    if (offered !== this.value()) this.changed.emit(offered)
+    const before = this.typed() ?? { held: this.value(), offered: this.value() }
+    const offered = numberOffered(text, before.held)
+    this.typed.set({ text, held: before.held, offered, isRefused: false, isLeft: false })
+    if (offered !== before.offered) this.changed.emit(offered)
   }
 
   protected leave(): void {
-    if (!this.wrong()) this.typed.set(undefined)
+    this.typed.update((typed) => (typed === undefined ? undefined : { ...typed, isLeft: true }))
   }
 }

@@ -11,9 +11,9 @@ later.
 ## Unreleased
 
 - **Fixed: a number with a decimal comma is the number that was typed in the builder too**, for React and for Angular: a bound or another number of a question, the width of a column, and the value a condition compares with. `0,5` was written as 5 where the browser was a
-  Chrome set to English, in every release through `0.20.0`. **Look at the numbers of a form that was built so, the whole ones too**: a 5 may have been meant as a half. What was read stands in the box with a point once it is left, as the document and its rules write it
+  Chrome set to English, through `0.20.0`. **Look at the numbers of a form that was built so, the whole ones too**: a 5 may have been meant as a half. What was read stands in the box with a point once it is left, as the document and its rules write it
   ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).
-- **Fixed: text that is no number leaves the form with the number it had**, and a sentence under the box says so. It took away the bound the form had. Once a box is left it shows what the form holds, also where the form refused the number. And a rule that compares with a number cannot be added without one: it could, was a comparison with a
+- **Fixed: text that is no number leaves the form with the number it had**, and a sentence under the box says so. It took away the bound the form had. So does a number the form refuses, 21 places or a width of nought, which was dropped without a word. And a rule that compares with a number cannot be added without one: it could, was a comparison with a
   text, and was refused only at the publish.
 - **Fixed: a number with a decimal comma is the number that was typed**, in React, Angular, Material and Vue. `500,50` was stored as 50050 in a Chrome set to English, with nothing said, and in Firefox as no answer, with the sentence that the question needs one. In every release
   through `0.20.0`, in a number field without `grouping`, `decimals` or a widget. A number field is a text box now, which keeps what is typed. It takes a point or a comma in every form where only one number can be meant, shows what it read once it is left, and refuses the

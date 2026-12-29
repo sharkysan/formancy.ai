@@ -147,14 +147,12 @@ export function ColumnsEditor({ columns, children, onChange, onLeft, text = ENGL
                 // The rows are told apart by their place, and what is typed is this column's.
                 key={column.field}
                 id={`${id}-width-${String(index)}`}
-                value={column.width}
+                // The document's, and not this copy's, which has a width that was refused as well.
+                value={columns[index]?.field === column.field ? columns[index].width : column.width}
                 minimum={0}
                 text={text}
                 onChange={(width) => replace(index, { width })}
-                onLeft={() => {
-                  // A width that was refused is in this copy and not in the document, and would go along with the next change.
-                  if (columns[index]?.width !== column.width) setDraft([...columns])
-                }}
+                onRefused={() => setDraft([...columns])}
               />
 
               <label htmlFor={`${id}-align-${String(index)}`}>{text('columns.align')}</label>
