@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core'
 import { ticked } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionToTag } from '@formancy/spec'
 import { FormancyTextPipe, injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 import { FormancyErrorText } from './error-text.js'
@@ -198,19 +198,15 @@ export class FormancyTagPickerField extends FieldComponentBase {
       this.open.set(false)
       return
     }
-    if (event.key === 'Enter' && this.expanded()) {
+    if (event.key === 'Enter' && (this.expanded() || this.query().trim() !== '')) {
+      // Never the form's: text that is none of the answers would be left out of what it sends (0325).
       event.preventDefault()
-      // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
-      if (this.remote.sourced() && !this.remote.isCurrent()) return
-      // The option whose name was typed in full, which may be chosen already and in no row, or the first.
-      const meant = optionByLabel(this.offered(), this.query()) ?? this.matches()[0]
-      if (meant !== undefined) this.add(meant.value)
-      return
-    }
-    // Text that is none of the answers would be left out of what Enter sends (0325).
-    if (event.key === 'Enter' && this.query().trim() !== '') {
-      event.preventDefault()
+      const isOpen = this.open()
       this.open.set(true)
+      // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
+      if (!isOpen || (this.remote.sourced() && !this.remote.isCurrent())) return
+      const meant = optionToTag(this.offered(), this.matches(), this.query())
+      if (meant !== undefined) this.add(meant.value)
       return
     }
     // Backspace on an empty box takes the last chip back.

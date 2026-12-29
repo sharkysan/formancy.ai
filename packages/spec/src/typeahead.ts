@@ -51,3 +51,12 @@ export function optionByLabel<T extends { label: string }>(options: readonly T[]
   const only = (found: readonly T[]): T | undefined => (found.length === 1 ? found[0] : undefined)
   return only(options.filter((option) => option.label === name)) ?? only(options.filter((option) => foldForMatch(option.label) === foldForMatch(name)))
 }
+
+/**
+ * What Enter takes in a tag picker: the option whose name was typed in full, which may be chosen already and so in no row; then the first
+ * row that is called so, where several are; and otherwise the first row.
+ */
+export function optionToTag<T extends { label: string }>(options: readonly T[], rows: readonly T[], typed: string): T | undefined {
+  const called = foldForMatch(typed.trim())
+  return optionByLabel(options, typed) ?? rows.find((row) => foldForMatch(row.label) === called) ?? rows[0]
+}

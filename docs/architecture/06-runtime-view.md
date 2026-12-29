@@ -971,7 +971,7 @@ spec 3, and the server checks every value in its answer
   but for a failure: they draw a **Try again** button, which keeps the focus while it asks and
   hands it to the first box when the rows arrive.
 - **A tag picker asks with what is typed, as a typeahead does.** In both, the rows stay until the source has
-  answered for what was typed since, and Enter takes none of them until then
+  answered for what was typed since, and with a text typed Enter takes none of them until then
   ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)).
 - **What is stored is a list.** The names of every value not yet named are asked for in one
   `labels` request, and every value the rows lack is offered first. A tick is stored in the order

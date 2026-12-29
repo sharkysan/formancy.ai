@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionToTag } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import { useSourcedOptions } from '../use-sourced-options.js'
@@ -185,19 +185,14 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
                 setOpen(false)
                 return
               }
-              if (event.key === 'Enter' && expanded) {
+              if (event.key === 'Enter' && (expanded || query.trim() !== '')) {
+                // Never the form's: text that is none of the answers would be left out of what it sends (0325).
                 event.preventDefault()
+                if (!open) setOpen(true)
                 // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
-                if (remote?.isCurrent === false) return
-                // The option whose name was typed in full, which may be chosen already and in no row, or the first.
-                const meant = optionByLabel(options, query) ?? matches[0]
+                if (!open || remote?.isCurrent === false) return
+                const meant = optionToTag(options, matches, query)
                 if (meant !== undefined) add(meant.value)
-                return
-              }
-              // Text that is none of the answers would be left out of what Enter sends (0325).
-              if (event.key === 'Enter' && query.trim() !== '') {
-                event.preventDefault()
-                setOpen(true)
                 return
               }
               // Backspace on an empty box takes the last chip back, which is what

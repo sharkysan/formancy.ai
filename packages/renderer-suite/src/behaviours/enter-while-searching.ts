@@ -36,9 +36,10 @@ export function describeEnterWhileSearching(renderer: PageRenderer): void {
       initialValue,
       minQueryLength = 0,
       fromDocument = false,
-    }: { initialValue?: Record<string, unknown>; minQueryLength?: number; fromDocument?: boolean } = {},
+      options = TOWNS,
+    }: { initialValue?: Record<string, unknown>; minQueryLength?: number; fromDocument?: boolean; options?: typeof TOWNS } = {},
   ): Promise<FormEngine> => {
-    const town = { key: 'town', type, widget, label: 'Town', ...(fromDocument ? { options: TOWNS } : { optionsSource: 'towns' }) }
+    const town = { key: 'town', type, widget, label: 'Town', ...(fromDocument ? { options } : { optionsSource: 'towns' }) }
     const schema = { specVersion: '3', id: 'f', title: 'F', model: { fields: [town] } } as unknown as FormSchema
     return draw(schema, { optionsSources: finding(minQueryLength), ...(initialValue === undefined ? {} : { initialValue }) })
   }
@@ -102,6 +103,27 @@ export function describeEnterWhileSearching(renderer: PageRenderer): void {
       await waitFor(() => expect(shown()).toEqual(['Near Bern', 'Bern', 'Bern-Land']), WAITING)
       await press('Enter')
       expect(engine.value()).toEqual({ town: ['bern'] })
+    })
+
+    // Two of one name cannot be told apart by it, and one of them is still nearer than a third that has it in its own.
+    test('takes the first of two that are called so, and then the other', async () => {
+      const PEOPLE = ['Dr Anna Meier', 'Anna Meier', 'Anna Meier'].map((label, index) => ({ value: String(index), label }))
+      const engine = await mount('selectboxes', 'tagpicker', { fromDocument: true, options: PEOPLE })
+      for (const chosen of [['1'], ['1', '2']]) {
+        await enter(box(), 'anna meier')
+        await press('Enter')
+        expect(engine.value()).toEqual({ town: chosen })
+      }
+    })
+
+    test('lets go of the name where that one is chosen already and nothing else was found', async () => {
+      const engine = await mount('selectboxes', 'tagpicker', { initialValue: { town: ['basel'] } })
+      await enter(box(), 'basel')
+      await waitFor(() => expect(box().getAttribute('aria-busy')).toBe('true'), WAITING)
+      await waitFor(() => expect(box().getAttribute('aria-busy')).toBeNull(), WAITING)
+      expect(await press('Enter')).toBe(false)
+      expect((box() as HTMLInputElement).value).toBe('')
+      expect(engine.value()).toEqual({ town: ['basel'] })
     })
 
     // It is not in the list any more, and the first that is was added for it. Nor is it moved: a list from a source keeps the order ticked.

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionToTag } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import { useSourcedOptions } from '../use-sourced-options.js'
@@ -58,17 +58,15 @@ const type = (event: Event): void => {
 const press = (event: KeyboardEvent): void => {
   const last = chosen.value.at(-1)
   if (event.key === 'Escape') open.value = false
-  else if (event.key === 'Enter' && expanded.value) {
+  else if (event.key === 'Enter' && (expanded.value || query.value.trim() !== '')) {
+    // Never the form's: text that is none of the answers would be left out of what it sends (0325).
     event.preventDefault()
+    if (!open.value) open.value = true
     // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
-    if (remote.value?.isCurrent === false) return
-    // The option whose name was typed in full, which may be chosen already and in no row, or the first.
-    const meant = optionByLabel(options.value, query.value) ?? matches.value[0]
-    if (meant !== undefined) add(meant.value)
-  } else if (event.key === 'Enter' && query.value.trim() !== '') {
-    // Text that is none of the answers would be left out of what Enter sends (0325).
-    event.preventDefault()
-    open.value = true
+    else if (remote.value?.isCurrent !== false) {
+      const meant = optionToTag(options.value, matches.value, query.value)
+      if (meant !== undefined) add(meant.value)
+    }
   } else if (event.key === 'Backspace' && query.value === '' && last !== undefined) remove(last)
 }
 const leave = (): void => {
