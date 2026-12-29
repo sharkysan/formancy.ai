@@ -309,12 +309,13 @@ defects found by review are named there rather than summarised away. What follow
 manufacturer characterising `0.21.0` needs on one page, with the anomalies of earlier releases
 that `0.5.0` to `0.21.0` fix, so that one still running them knows what it is upgrading away from.
 
-**Through `0.20.0` a number typed with a decimal comma can be stored as another number.** In a number field without `grouping`, `decimals` or a widget, in every renderer and from `0.1.0`: a Chrome set to English leaves the comma of `500,50` out, and 50050 is stored, with nothing
-said. So does WebKit as Playwright builds it; Safari itself was not asked. In Chrome it is the language of the browser that decides, and not the form's. Firefox stores no answer, where the page is in a language that writes a point. **Nothing in a stored response tells such a number from one that was meant**: where people who write a comma have filled in such a field, compare the amounts with what they can be.
+**Through `0.20.0` a number typed with a decimal comma can be stored as another number.** In a number field without `grouping` or `decimals`, a rating or a slider that lacks a bound among them, in every renderer and from `0.1.0`: some browsers leave the comma of `500,50` out, and 50050 is stored, with nothing
+said. Neither the form nor the page decides which. **A Chrome set to English does, and on Windows also a Chrome whose language is that of the region set there, where that region writes a point: a German Chrome on a Windows set to Switzerland.** Measured on 2026-12-29 in Chromium on Windows, set to the
+United States and then to Switzerland; how it is on another system was not asked. WebKit does as Playwright builds it; Safari itself was not asked. Firefox stores no answer, where the page is in a language that writes a point. **Nothing in a stored response tells such a number from one that was meant**: where people who write a comma have filled in such a field, compare the amounts with what they can be.
 On an earlier release from `0.15.0` on, give the field `grouping` or `decimals`: their box keeps the comma, and reads `500,50` where the comma is the form's decimal separator and refuses it where it is not. Before that there is only a `max`, which catches what is above it and nothing else: `5,00` stored as 500 passes one of 1000. Fixed in `0.21.0`
 ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). The builders' own boxes for a number had the same fault, and are mended with it ([0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)). **A form that was built before is not**: compare its bounds, the widths of its columns and the values its rules compare with to what was meant, the whole numbers among them, since a half was stored as 5. Hazard A10a.
 
-**Through `0.20.0` Enter in a box does not send a form that a host has put in a `<form>`**, and where the form has a single box the browser sends it itself and leaves the page: the host is handed nothing, and the answer
+**Through `0.20.0` Enter in a box does not send a form that a host has put in a `<form>`**, unless the host has a submit button of its own in it, and where there is none and the form has a single box the browser sends it itself and leaves the page: the host is handed nothing, and the answer
 stands in the new page's address, and so in the browser's history and in the log of whatever served it. From `0.1.0`. Fixed in `0.21.0`, but where the form has no button of ours, opened read-only or with
 `hideSubmit`: stop the browser's sending on the `<form>`, as the guides do. Hazard B18.
 
@@ -1532,7 +1533,7 @@ stored documents for the key
 
 **Found while making `0.21.0`, and not changed by it:**
 
-- **A thousand and more, typed with the group mark of another language, is stored as one and a bit**: `1,234` in a form whose decimal separator is the comma, and `25.000` in an English one, as Firefox and a German Chrome read them before. The box shows what was read once it is
+- **A thousand and more, typed with the group mark of another language, is stored as one and a bit**: `1,234` in a form whose decimal separator is the comma, and `25.000` in an English one, as Firefox and a Chrome that takes a comma read them before. The box shows what was read once it is
   left. Hazard A10a.
 - **A code scanner that ends what it types with Enter sends a form that stands in a `<form>`**, or goes to its next page, after the first code, now that Enter does what the button does. A host leaves out the `<form>`. Hazard B18.
 - **A form without a button of ours in a `<form>`**, opened read-only or with `hideSubmit`, is still the browser's to send where it has a single box. Hazard B18.
@@ -1879,10 +1880,10 @@ format's own vocabulary, so it cannot happen again in that direction.
 `0.21.0` is about what somebody types. No package, route, table or spec version is added or changed, nothing stored converts, no document that `0.20.0` took is refused, and no published range of a dependency moves. The expressions, the validator, the server
 and what the engine works out are those of `0.20.0`: a sentence was added to the engine's words, in three languages, and one description in the format's schema was shortened.
 
-- **A number field is a text box**, in every renderer and under Angular Material, unless it is a rating or a slider. It takes a point or a comma where only one number can be meant, and refuses the rest with a sentence that shows how to write a number (*Known anomalies*;
+- **A number field is a text box**, in every renderer and under Angular Material, unless it is a rating or a slider that has both its bounds. It takes a point or a comma where only one number can be meant, and refuses the rest with a sentence that shows how to write a number (*Known anomalies*;
   hazard A10a; [0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). A person meets a box without arrows, and assistive technology says a text box. Checked in Chromium for every change, and tried in Firefox 162 and in WebKit 27.2 as Playwright builds
   it on 2026-12-29; not in Safari.
-- **Enter in a box of a form that a host has put in a `<form>` does what the button does**: the next page, the check, or sending (*Known anomalies*; hazard B18; 0325). **A manufacturer whose forms stand in one tells whoever fills them in with a scanner**, or takes it away.
+- **Enter in a box of a form that a host has put in a `<form>` does what our button does**, unless a submit button of the host's stands before it: the next page, the check, or sending (*Known anomalies*; hazard B18; 0325). **A manufacturer whose forms stand in one tells whoever fills them in with a scanner**, or takes it away.
 - **Enter over a list from a source takes only what was found for the text typed** (*Known anomalies*; hazard A7a;
   [0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). In a tag picker the option whose name was typed in full goes before the first row, over the document's own options as well.
 - **The builders' boxes for a number are text boxes too**, and text that is no number, or a number the document refuses, leaves the document with what it had (hazard A10a;
