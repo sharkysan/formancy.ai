@@ -29,7 +29,7 @@ button, the browser sent it itself: the page was left, the host was handed nothi
 
 ## Decision
 
-- **Every number field is the text box of 0254**, in the three renderers and under Material. The text typed is kept, so what is wrong with it can be said.
+- **Every number field without a rating or a slider is the text box of 0254**, in the three renderers and under Material. The text typed is kept, so what is wrong with it can be said.
 - **A field that says nothing of its look takes a number written either way, where only one can be meant.** `500,50` and `500.50` are 500.5 in every form. So are groups with a second mark or a second group to go by: `1,234.50`, `1'500`.
   `1,234` is a thousand and more to one reader and one and a bit to the next: it is 1.234 in a form whose decimal separator is the comma, as `1.234` is in one whose separator is the point, and in the other form it is
   refused. One mark is for the groups and another for the places, or `1.234 567`, a number of six places to a scientist, would be a million and

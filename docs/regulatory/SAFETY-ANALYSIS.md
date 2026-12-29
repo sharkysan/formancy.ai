@@ -1194,7 +1194,7 @@ browser's still**, so an author with an English Chrome who types `0,5` as a boun
 
 *Residual, and it is the general one:* the cases that existed typed a number at once, or asked only for the end of it. The
 box was right again whenever the next key came before the renderer had drawn, which a test's always does. A control that a
-host writes itself has the same trap. In Angular the way round it is `[formancyNumberEntry]` for a number and `[formancyBoxValue]` for a date or a time, in place of `[value]`.
+host writes itself has the same trap. In Angular the way round it is, for a number, `[formancyNumberEntry]` with `[value]` bound to what it shows, as `MIGRATIONS.md` writes it, and for a date or a time `[formancyBoxValue]` in place of `[value]`.
 
 ### A11. A condition the builder wrote compares another moment than the one its author chose
 
