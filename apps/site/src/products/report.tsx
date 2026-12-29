@@ -5,7 +5,7 @@ import { github } from './product.js'
 
 /**
  * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`, and
- * again on 2026-12-23 at 0.4.0's tag and on 2026-12-29 at 0.5.0's, every sentence:
+ * again on 2026-12-23 at 0.4.0's tag and on 2026-12-29 at 0.5.0's and, the day it came out, at 0.6.0's, every sentence:
  * each capability names what its README and the packages under `packages/` do today, each
  * said as a buyer would ask it. Report's own pages at `/report/<language>/` speak to the
  * searches for each topic; this one is the overview in formancy.ai's room, and links each of
@@ -67,13 +67,26 @@ export const REPORT: Product = {
       label: 'Word files your customers can keep editing',
       detail:
         'The same report comes out as a .docx, with repeating table headers, page numbers, pictures, QR codes, Word’s own charts and the ' +
-        'QR-bill’s slip. What only a PDF can hold is refused, never silently dropped.',
+        'QR-bill’s slip. What it cannot carry, such as a place to sign, is refused with the reason. Word lays out the lines and the pages.',
     },
     {
       label: 'Swiss QR-bill and EPC QR code',
       detail:
         'The QR-bill follows SIX’s implementation guidelines 2.3 and 2.4, and the EPC QR code for a SEPA transfer follows EPC069-12. Account, ' +
-        'reference and texts are checked before the PDF is made, and the amount is exactly what the invoice asks for.',
+        'reference and texts are checked before the PDF is made. The amount is the one your template names, never rounded, and beside an e-invoice ' +
+        'it has to be the amount due.',
+    },
+    {
+      label: 'A new account, typed once',
+      detail:
+        'A new IBAN typed in the designer changes the QR-bill, the payment codes, the e-invoice and the lines of text it is written in, in every ' +
+        'language of the report, in one step that can be undone.',
+    },
+    {
+      label: 'An address that stands in the envelope’s window',
+      detail:
+        'Choose left or right, and page 1 has the address where a Swiss C5 envelope shows it, by the Swiss Post’s measures, in the PDF and, as far ' +
+        'as Word’s layout keeps it, in the Word file. A PDF whose letterhead leaves no room for it is refused, with the reason.',
     },
     {
       label: 'E-invoices: Factur-X / ZUGFeRD and XRechnung 3.0',
@@ -86,7 +99,7 @@ export const REPORT: Product = {
       label: 'Bar, line and pie charts',
       detail:
         'A person adds a chart in the designer, drawn from the report’s own rows and totalled exactly as its tables are. Apache ECharts lays it ' +
-        'out in the PDF, and the .docx gets Word’s own chart.',
+        'out in the PDF, where a long name under a bar is broken between its words, and the .docx gets Word’s own chart.',
     },
     {
       label: 'One template in several languages',
@@ -104,15 +117,15 @@ export const REPORT: Product = {
     {
       label: 'Places to sign on the PDF',
       detail:
-        'A report marks where each signer signs or dates, and the renderer says where each place landed on the PDF. Formancy Report writes what one ' +
-        'hosted and one self-hosted signing service take to create an envelope, and your application sends it.',
+        'A report marks where each signer signs or dates, and the renderer says where each place landed on the PDF. Formancy Report writes the ' +
+        'request for one hosted and one self-hosted signing service, after each one’s documentation, and your application sends it.',
     },
     {
       label: 'Your data where it lives',
       detail:
-        'Data comes from your application’s own JSON, from a Formancy Data server at exactly 0.8.0, best-effort, or from a formancy form’s ' +
-        'submissions, each read against the form version that collected it, with its photos and its drawn signature. Your application hands over every ' +
-        'image; none is fetched from an address.',
+        'Data comes from your application’s own JSON, from a Formancy Data 0.8.0 server, that release only, read page by page and not at one moment, ' +
+        'or from a formancy form’s submissions, each read against the form version that collected it, with its photos and its drawn signature. Your ' +
+        'application hands over every image; none is fetched from an address.',
     },
   ],
   further: {
@@ -131,33 +144,32 @@ export const REPORT: Product = {
     'Euro invoices with an EPC QR code for a SEPA transfer, held to the EPC’s rules',
     'Factur-X / ZUGFeRD e-invoices, and XRechnung 3.0 for German public buyers',
     'Payment reminders with the QR-bill and what is overdue',
-    'Quotations and order confirmations with several tables and a first page of their own',
+    'Quotations, and order confirmations with several tables and a first page of their own',
     'A monthly sales report with a bar chart and a pie, totalled from the same lines as its table',
     'Product data sheets in several languages from one template',
-    'Service inspection and site visit reports from a formancy form’s submissions',
+    'Site visit reports from a formancy form’s submissions, and service inspection reports with a photo',
     'A flat’s handover report with its defects by room, photos of the flat and a place for the owner to sign',
     'Referral letters, medical reports and invoices to patients as paginated PDFs',
     'Handing a customer the Word file of a document so they can go on editing it',
   ],
   whoFor:
-    'Software vendors and in-house teams whose Angular or React application has to send documents: invoices paid by a Swiss QR-bill or an EPC QR ' +
-    'code, e-invoices for German buyers, quotations, order confirmations, payment reminders, product data sheets, sales reports with charts, and ' +
-    'healthcare letters. A person designs the template in your application. Your application hands over the data and prints it, on your server or ' +
-    'in the browser.',
+    'Software vendors and in-house teams whose Angular or React application has to send documents. A person designs the template in your ' +
+    'application. Your application hands over the data and prints it, on your server or in the browser.',
   fits: [
     'formancy — the spec, the engine, the renderers, the builder and the backend — is Apache-2.0 and free, and stays so. Formancy Report depends on ' +
       'its released packages at exact versions.',
     'In your application, a person designs a report in Formancy Report’s builder for React or for Angular. Your application prints it with its PDF ' +
       'renderer, on your server or in the browser, or writes it with its Word writer, and reads formancy submissions through its forms package, each ' +
       'against the form version that collected it. Its README names each package.',
+    'The Studio opens on a simpler editor, our example, which is in no package. Press “Build the template” there for the builder your application gets.',
     <>
       The forms those submissions come from are formancy’s: try the <a href={PLAYGROUND}>playground</a>, or, for an Angular application, the{' '}
       <a href="/angular-form-builder/">Angular form builder</a>.
     </>,
   ],
   release: {
-    version: '0.5.0',
-    date: '2026-12-26',
+    version: '0.6.0',
+    date: '2026-12-29',
     preview: true,
     said: 'A developer preview. The report format is still version 0, a draft: a report written now is not promised to be read by a later release.',
   },
