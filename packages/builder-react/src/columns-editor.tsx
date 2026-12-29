@@ -143,7 +143,19 @@ export function ColumnsEditor({ columns, children, onChange, onLeft, text = ENGL
                   the consumer's design system for them, and no renderer can honour one
                   on a narrow screen. */}
               <label htmlFor={`${id}-width-${String(index)}`}>{text('columns.width')}</label>
-              <NumberBox id={`${id}-width-${String(index)}`} value={column.width} minimum={0} text={text} onChange={(width) => replace(index, { width })} />
+              <NumberBox
+                // The rows are told apart by their place, and what is typed is this column's.
+                key={column.field}
+                id={`${id}-width-${String(index)}`}
+                value={column.width}
+                minimum={0}
+                text={text}
+                onChange={(width) => replace(index, { width })}
+                onLeft={() => {
+                  // A width that was refused is in this copy and not in the document, and would go along with the next change.
+                  if (columns[index]?.width !== column.width) setDraft([...columns])
+                }}
+              />
 
               <label htmlFor={`${id}-align-${String(index)}`}>{text('columns.align')}</label>
               <select

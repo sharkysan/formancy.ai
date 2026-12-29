@@ -14,7 +14,7 @@ export const LOGIC_MESSAGES = {
   // ------------------------------------------------------------------ the logic panel
   'logic.heading': 'Rules',
   'logic.empty': 'This field always behaves the same way.',
-  /** Under the value a number is compared with, once somebody has left it without one (0326). */
+  /** Under the value a number is compared with, where the text in the box is none (0326). */
   'logic.notANumber': 'Enter a number, such as 1234.5.',
   'logic.remove': 'Remove the rule “{rule}” on {target}',
   // An offered rule's, with its option: two on one field are otherwise one name (0262).

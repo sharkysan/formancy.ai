@@ -529,10 +529,10 @@ Nothing stored converts and no document changes ([0325](docs/decisions/0325-a-nu
 
 Nothing stored converts ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).
 
-- **If forms were built by people who write a decimal comma, look at their bounds and rules.** `0,5` typed in a Chrome set to English is a 5 in the form.
+- **If forms were built by people who write a decimal comma, look at their numbers**: bounds, widths of columns, and the values that rules compare with. `0,5` typed in a Chrome set to English is a 5 in the form, so it is the whole ones that may be wrong.
 - **If your tests look for one of these boxes by its role**, ask for `textbox` where you asked for `spinbutton`. A stylesheet of your own for `input[type="number"]` in the builder has nothing left to match, and two new parts to style, the
   sentence under a box: `property-problem` and `logic-problem`. `workbench.css` has both.
-- **If you draw the logic panel yourself**, hand the condition's `fields` to `draftIsComplete`, so that a comparison with a number is not complete without one, and read a number with `numberTyped`.
+- **If you draw the logic panel yourself**, hand the condition's `fields` to `draftIsComplete`, so that a comparison with a number is not complete without one, read a number with `numberTyped`, and hand on what `numberOffered` says of a half-typed one.
 
 ## A rule about a whole group is asked (0.20.0)
 

@@ -13,7 +13,18 @@ import { parseNumberEntry } from '@formancy/spec'
  */
 const AS_WRITTEN = { group: '', decimal: '.' } as const
 
-/** The number; `null` where there is none yet; and `undefined` where the text is none, which is not the same as taking the number away. */
+/** The number; `null` where there is none yet, an empty box or a sign alone; and `undefined` where the text is no number and no beginning of one. */
 export function numberTyped(text: string): number | null | undefined {
   return parseNumberEntry(text, {}, AS_WRITTEN)
+}
+
+/**
+ * What a box puts into the document for the text in it, given what the document held as somebody began to type.
+ *
+ * Every number on the way is offered, so that the form beside the builder follows. So text that turns out to be none has to put back what
+ * was there: `1,234` passes through 1.23. Only an emptied box takes the number away.
+ */
+export function numberOffered(text: string, held: number | undefined): number | undefined {
+  if (text.trim() === '') return undefined
+  return numberTyped(text) ?? held
 }

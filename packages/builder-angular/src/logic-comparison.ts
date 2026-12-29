@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { FormancyTypedTemporalInput } from '@formancy/angular'
 import { comparisonLabel, isTypedTemporal, numberTyped, operatorLabel, operatorTakesValue, operatorsFor } from '@formancy/builder-core'
 import type { BuilderText, ConditionField, ConditionRow, Operator } from '@formancy/builder-core'
@@ -92,7 +92,7 @@ const INPUT_TYPE: Partial<Record<ConditionField['kind'], string>> = {
                 [value]="row().text"
                 [attr.aria-invalid]="wrong() ? 'true' : null"
                 [attr.aria-describedby]="wrong() ? problemId : null"
-                (input)="onNumber($event)"
+                (input)="changed.emit({ text: valueOf($event) })"
                 (blur)="leaveNumber()"
               />
             }
@@ -146,23 +146,17 @@ export class FormancyLogicComparison {
   protected readonly inputType = computed(() => INPUT_TYPE[this.field()?.kind ?? 'other'] ?? 'text')
 
   protected readonly problemId = `formancy-logic-value-${String((nextId += 1))}`
-  /** Whether a number's box has been left: what is wrong with it is said then, and not while it is half typed. */
-  private readonly left = signal(false)
-  protected readonly wrong = computed(() => this.left() && this.control() === 'number' && this.takesValue() && numberTyped(this.row().text) === undefined)
+  /** Said as it is typed: a sentence that came as the box is left would move the button that is being pressed. */
+  protected readonly wrong = computed(() => this.control() === 'number' && this.takesValue() && numberTyped(this.row().text) === undefined)
 
   constructor() {
     takeHostOutOfLayout()
   }
 
-  protected onNumber(event: Event): void {
-    this.left.set(false)
-    this.changed.emit({ text: this.valueOf(event) })
-  }
-
+  /** As the rule writes it; and a sign alone is no value. */
   protected leaveNumber(): void {
     const number = numberTyped(this.row().text)
-    if (typeof number === 'number') this.changed.emit({ text: String(number) })
-    this.left.set(true)
+    if (number !== undefined) this.changed.emit({ text: number === null ? '' : String(number) })
   }
 
   /** Numbered from 1, and only when there is more than one — builder-core decides. */

@@ -71,7 +71,7 @@ let nextId = 0
                    choosing the consumer's design system for them, and no renderer
                    can honour one on a narrow screen. -->
               <label [attr.for]="widthId(at)">{{ 'columns.width' | builderText: text() }}</label>
-              <formancy-builder-number-box [boxId]="widthId(at)" [value]="column.width" [minimum]="0" [text]="text()" (changed)="setWidth(at, $event)" />
+              <formancy-builder-number-box [boxId]="widthId(at)" [value]="column.width" [minimum]="0" [about]="column.field" [text]="text()" (changed)="setWidth(at, $event)" />
 
               <label [attr.for]="alignId(at)">{{ 'columns.align' | builderText: text() }}</label>
               <select [attr.id]="alignId(at)" (change)="setAlign(at, $event)">

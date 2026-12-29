@@ -155,7 +155,7 @@ export const BUILDER_MESSAGES_FR = {
   'said.cannotUnwrap': 'Impossible de défaire {name} : {reason}',
   'keys.duplicate.what': 'dupliquer le champ sélectionné',
   'retype.label': 'Type de question',
-  'property.notANumber': 'Ce n’est pas un nombre\u00a0: le formulaire garde ce qu’il avait. Écrivez-le comme 1234.5.',
+  'property.notANumber': 'Ceci ne se lit pas comme un nombre\u00a0: le formulaire garde ce qu’il avait. Écrivez-le comme 1234.',
   'property.language': 'Les textes affichés ici sont ceux de la langue propre du formulaire, {locale}. Ses autres langues gardent les leurs.',
   'said.duplicated': '{name} dupliqué.',
   'said.cannotDuplicate': 'Impossible de dupliquer {name} : {reason}',

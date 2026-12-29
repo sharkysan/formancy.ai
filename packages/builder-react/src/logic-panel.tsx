@@ -388,9 +388,8 @@ function Comparison({
   const field = fields.find((candidate) => candidate.path === row.field)
   const kind = field?.kind ?? 'other'
   const problemId = useId()
-  // Said once somebody has left the box, and not while a number is half typed.
-  const [left, setLeft] = useState(false)
-  const wrong = left && kind === 'number' && operatorTakesValue(row.operator) && numberTyped(row.text) === undefined
+  // Said as it is typed: a sentence that came as the box is left would move the button that is being pressed.
+  const wrong = kind === 'number' && operatorTakesValue(row.operator) && numberTyped(row.text) === undefined
   return (
     <div data-formancy-part="logic-comparison">
       <label>
@@ -418,14 +417,7 @@ function Comparison({
       {operatorTakesValue(row.operator) ? (
         <label>
           {labelOf('value')}
-          <ValueControl
-            field={field}
-            value={row.text}
-            text={text}
-            onChange={(value) => onChange({ text: value })}
-            {...(wrong ? { problemId } : {})}
-            onLeft={setLeft}
-          />
+          <ValueControl field={field} value={row.text} text={text} onChange={(value) => onChange({ text: value })} {...(wrong ? { problemId } : {})} />
         </label>
       ) : null}
       {/* Beside the label and not in it, or the sentence would be part of the box's name. */}
@@ -450,7 +442,6 @@ function ValueControl({
   text,
   problemId,
   onChange,
-  onLeft,
 }: {
   field: ConditionField | undefined
   value: string
@@ -458,8 +449,6 @@ function ValueControl({
   /** Names the sentence that says what is wrong with a number, while one is said. */
   problemId?: string
   onChange: (value: string) => void
-  /** A number's box has been left, or is typed in again. */
-  onLeft: (left: boolean) => void
 }): ReactElement {
   const kind = field?.kind ?? 'other'
   if (kind === 'choice' || kind === 'list') {
@@ -494,14 +483,11 @@ function ValueControl({
         value={value}
         aria-invalid={problemId === undefined ? undefined : true}
         aria-describedby={problemId}
-        onChange={(event) => {
-          onLeft(false)
-          onChange(event.target.value)
-        }}
+        onChange={(event) => onChange(event.target.value)}
         onBlur={() => {
           const typed = numberTyped(value)
-          if (typeof typed === 'number') onChange(String(typed))
-          onLeft(true)
+          // As the rule writes it; and a sign alone is no value.
+          if (typed !== undefined) onChange(typed === null ? '' : String(typed))
         }}
       />
     )

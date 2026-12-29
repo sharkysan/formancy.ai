@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { conditionOf } from './condition-draft.js'
 import type { ConditionField } from './condition-draft.js'
 import { draftIsComplete } from './logic.js'
-import { numberTyped } from './number-box.js'
+import { numberOffered, numberTyped } from './number-box.js'
 
 const FIELDS: ConditionField[] = [
   { path: 'amount', label: 'Amount', kind: 'number', options: [] },
@@ -27,6 +27,18 @@ describe('a number typed in a box of the builder', () => {
 
   // A thousand and more, or one and a bit; and what is none. Left as cleared, either would take away a bound the form has.
   test.each(['1,234', '12abc', '1e'])('%s is none', (text) => expect(numberTyped(text)).toBeUndefined())
+})
+
+describe('what a box puts into the document', () => {
+  // `1,234` passes through 1.23, which stood in the form under a sentence that it had kept what it had.
+  test('is the number, or what was there where the text is none or only begins one', () => {
+    expect(numberOffered('1,23', 500)).toBe(1.23)
+    expect(numberOffered('1,234', 500)).toBe(500)
+    expect(numberOffered('-', 500)).toBe(500)
+    expect(numberOffered('x', undefined)).toBeUndefined()
+  })
+
+  test('and nothing once it is emptied', () => expect(numberOffered(' ', 500)).toBeUndefined())
 })
 
 describe('a number a condition compares with', () => {

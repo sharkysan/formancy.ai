@@ -21,9 +21,19 @@ const schema: FormSchema = {
   title: 'Order',
   model: {
     fields: [
-      { key: 'qty', type: 'number', label: 'Quantity', min: 2 },
+      { key: 'qty', type: 'number', label: 'Quantity', min: 2, max: 500, decimals: 2 },
       { key: 'note', type: 'text', label: 'Note' },
-      { key: 'items', type: 'repeater', widget: 'datagrid', label: 'Items', fields: [{ key: 'sku', type: 'text', label: 'SKU' }], columns: [{ field: 'sku' }] },
+      {
+        key: 'items',
+        type: 'repeater',
+        widget: 'datagrid',
+        label: 'Items',
+        fields: [
+          { key: 'sku', type: 'text', label: 'SKU' },
+          { key: 'size', type: 'text', label: 'Size' },
+        ],
+        columns: [{ field: 'sku' }, { field: 'size' }],
+      },
     ],
   },
 } as unknown as FormSchema
@@ -72,21 +82,50 @@ describe('a box of the builder that takes a number', () => {
     expect(box.value).toBe('0.5')
   })
 
-  // Read as cleared, as the browser's box handed it over, half a number took the bound away that the form had.
-  test('keeps what the form has where the text is no number, and says so once it is left', async () => {
+  /** What is said of a box, by the ids it names. */
+  const saidOf = (box: HTMLElement): (string | undefined)[] =>
+    (box.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent?.trim())
+
+  // Every number on the way is offered as it is typed: 1.23 stood in the form for "1,234", under a sentence that it kept what it had. And as
+  // the browser's box handed it over, half a number took the bound away.
+  test.each(['1,234', '12abc', '1e', '-x'])('puts back what the form had where %s is no number, and says so', async (text) => {
+    const { session, user } = await panel('qty')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Maximum' })
+    await user.clear(box)
+    await user.type(box, text)
+    expect(field(session, 'qty')['max']).toBe(500)
+    // While it is typed, and not once it is left: a sentence that comes then moves the button that is being pressed.
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(saidOf(box)).toContain('This cannot be read as a number, so the form keeps what it had. Write it like 1234.')
+    await user.tab()
+    expect(box.value).toBe(text)
+    expect(field(session, 'qty')['max']).toBe(500)
+    await user.clear(box)
+    expect(field(session, 'qty')['max']).toBeUndefined()
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  // A sign alone is the beginning of a number and wrong only if nothing follows. It took the bound away.
+  test('shows what the form has again where only a sign was typed', async () => {
     const { session, user } = await panel('qty')
     const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Minimum' })
-    await user.type(box, 'x')
-    expect(field(session, 'qty')['min']).toBe(2)
-    expect(box.getAttribute('aria-invalid')).toBeNull()
-    await user.tab()
-    expect(box.getAttribute('aria-invalid')).toBe('true')
-    const said = (box.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent?.trim())
-    expect(said).toContain('This is no number, so the form keeps what it had. Write it like 1234.5.')
     await user.clear(box)
-    expect(field(session, 'qty')['min']).toBeUndefined()
-    await user.tab()
+    await user.type(box, '-')
     expect(box.getAttribute('aria-invalid')).toBeNull()
+    await user.tab()
+    expect(field(session, 'qty')['min']).toBe(2)
+    expect(box.value).toBe('2')
+  })
+
+  // The document takes no more than twenty places. The box went on showing the 21 that was refused.
+  test('shows what the form has again where it refused the number', async () => {
+    const { session, user } = await panel('qty')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Places shown' })
+    await user.type(box, '1')
+    expect(box.value).toBe('21')
+    await user.tab()
+    expect(field(session, 'qty')['decimals']).toBe(2)
+    expect(box.value).toBe('2')
   })
 
   test('shows a bound that comes from elsewhere', async () => {
@@ -103,10 +142,32 @@ describe('a box of the builder that takes a number', () => {
   // "0" on the way to "0,5" is a width nobody may have, and the box went back to empty under the hand that typed it.
   test('lets a width of a column be typed that begins with nought', async () => {
     const { session, user } = await panel('items')
-    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Width, as a share' })
+    const box = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Width, as a share' })[0]!
     await user.type(box, '0,5')
     expect(box.value).toBe('0,5')
-    expect(field(session, 'items')['columns']).toEqual([{ field: 'sku', width: 0.5 }])
+    expect(field(session, 'items')['columns']).toEqual([{ field: 'sku', width: 0.5 }, { field: 'size' }])
+  })
+
+  // The width that was refused stayed in the editor and went along with the next change, which was refused for it.
+  test('forgets a width the form refused once it is left', async () => {
+    const { session, user } = await panel('items')
+    const box = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Width, as a share' })[0]!
+    await user.type(box, '0')
+    await user.tab()
+    expect(box.value).toBe('')
+    await user.click(screen.getByRole('button', { name: 'Remove the size column' }))
+    expect(field(session, 'items')['columns']).toEqual([{ field: 'sku' }])
+  })
+
+  // The rows are told apart by their place, and the text typed for a column that was taken away stood in the next one.
+  test('takes the text of a column along with the column', async () => {
+    const { user } = await panel('items')
+    await user.type(screen.getAllByRole('textbox', { name: 'Width, as a share' })[0]!, 'x')
+    await user.click(screen.getByRole('button', { name: 'Remove the sku column' }))
+    const [box, ...more] = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Width, as a share' })
+    expect(more).toEqual([])
+    expect(box?.value).toBe('')
+    expect(box?.getAttribute('aria-invalid')).toBeNull()
   })
 
   test('compares with the number typed, and adds no rule without one', async () => {
@@ -117,7 +178,6 @@ describe('a box of the builder that takes a number', () => {
     expect(add.disabled).toBe(true)
     await user.type(box, '1,234')
     expect(add.disabled).toBe(true)
-    await user.tab()
     expect(box.getAttribute('aria-invalid')).toBe('true')
     expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent?.trim()).toBe('Enter a number, such as 1234.5.')
     // The sentence is about the box and no part of its name.

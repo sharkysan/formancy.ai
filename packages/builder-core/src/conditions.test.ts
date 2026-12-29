@@ -29,6 +29,8 @@ describe('celLiteral', () => {
     expect(celLiteral(5)).toBe('5.0')
     expect(celLiteral(2.5)).toBe('2.5')
     expect(celLiteral(-3)).toBe('-3.0')
+    // `1e+21.0` is a syntax error, in a rule nobody could publish.
+    expect(celLiteral(1e21)).toBe('1e+21')
   })
 
   test('booleans and null are themselves', () => {

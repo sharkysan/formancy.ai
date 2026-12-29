@@ -13,8 +13,8 @@ export const FIELD_EDIT_MESSAGES = {
   'retype.label': 'Kind of question',
   /** `{locale}` is the form's default locale as the document writes it, as in `translations.default`. */
   'property.language': 'The words here are the form’s own language, {locale}. Its other languages keep what they say.',
-  /** Under a box whose text is no number, once somebody has left it (0326). */
-  'property.notANumber': 'This is no number, so the form keeps what it had. Write it like 1234.5.',
+  /** Under a box whose text is no number (0326). The example has no places, since some of them take whole numbers only. */
+  'property.notANumber': 'This cannot be read as a number, so the form keeps what it had. Write it like 1234.',
   'said.duplicated': 'Duplicated {name}.',
   'said.cannotDuplicate': 'Cannot duplicate {name}: {reason}',
   /** `{type}` is the palette's word for the type, "Multi-line text". */
