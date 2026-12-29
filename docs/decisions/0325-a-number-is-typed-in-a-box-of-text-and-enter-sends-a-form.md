@@ -55,7 +55,7 @@ button, the browser sent it itself: the page was left, the host was handed nothi
 are a key further away; with a `min` of nought or more it offers digits. A host's test or stylesheet that looks for `spinbutton` or `input[type="number"]` finds nothing. `1,234` typed in an English form is refused, where an English Chrome made 1234 of
 it.
 
-**A few numbers are read otherwise than an English Chrome read them.** `1,234` in a form whose decimal separator is the comma was 1234 there and is 1.234 now, as Firefox and a German Chrome read it.
+**A few numbers are read otherwise than a Chrome that drops the comma read them.** `1,234` in a form whose decimal separator is the comma was 1234 there and is 1.234 now, as Firefox and a Chrome that takes a comma read it.
 
 **Enter sends a form that a host has put in a `<form>`**, from this change on. A scanner that types a code ends it with Enter as a rule, and would send such a form, or go to its next page. What has to be answered is asked for first, as with the button. A host that does not want it leaves out
 the `<form>`. And a form without a button of ours, one opened read-only or with `hideSubmit`, is still the browser's to send where it has a single box: the guides stop that on the host's `<form>`.

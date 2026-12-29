@@ -1180,10 +1180,9 @@ React's own number box leaves a text alone that means the same number, so its re
 `checkTypedAtPace` in `scripts/number-entry-browser-test.mjs`, which types into both renderers in Chromium at the pace of
 a person. Each failed before, in Angular.
 
-*And a key that the browser leaves out.* Through `0.20.0` a number field with neither `grouping` nor `decimals` was the browser's number input in every renderer, Material's included. Chromium takes a decimal comma there only where the browser itself
-is in a language that writes one, whatever the page and the form are in, and leaves out a key it does not take, as WebKit does. `500,50` typed in an English Chrome was stored as 50050, a hundred times the
-amount, and `12abc` as 12; the box showed the wrong number and nothing was said. Firefox kept the text and handed out nothing, so the answer was stored as none, and a question that has to be answered said that it needs an answer. In Chromium the mouse
-wheel over the box counted the number up or down while it had the focus. Measured on 2026-12-29 in Chromium in four languages, and in Firefox and WebKit.
+*And a key that the browser leaves out.* Through `0.20.0` a number field with neither `grouping` nor `decimals`, a rating or a slider that lacks a bound among them, was the browser's number input in every renderer, Material's included. Which decimal mark that takes is decided by neither the page nor the form in Chromium, but by the browser's own
+language, and on Windows, where the region set there has the same language, by how that region writes a number. A key it does not take it leaves out, as WebKit does. `500,50` was stored as 50050, a hundred times the amount, in a Chrome set to English **and in a German one on a Windows set to Switzerland**, and `12abc` as 12; the box showed the wrong number and nothing was said. Firefox kept the text and handed out nothing, so the answer was stored as none, and a question that has to be answered said that it needs an answer. In Chromium the mouse
+wheel over the box counted the number up or down while it had the focus. Measured on 2026-12-29 on Windows, in Chromium in four languages with the region set to the United States and to Switzerland, and in Firefox and WebKit.
 
 *Constraint:* a number field is a text box, which keeps every key, in every renderer and under Material. What is typed is read by one function, `parseNumberEntry`: with a point or a comma where only one number can be meant, and with one mark for its groups and another for its places. What can be two numbers is read with the form's own decimal separator, `1.234` in an English form as it always was, and refused with the other: `1,234` there. What is
 none is refused: `12abc`, `12,34,5`, `1.234 567`. The sentence shows how to write one. Before an exponent the mark is
@@ -1191,9 +1190,9 @@ the decimal one in every form: `1,234e5` is 123400. What was read stands in the 
 ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). Verified by *in a field that says nothing of its look* in `packages/spec/src/number-display.test.ts`, by *a number field with neither* in
 `packages/renderer-suite/src/behaviours/number-field.ts`, run against each renderer, by its twin for Material, and in Chromium by `checkTypedAtPace`. Each failed before.
 
-*Residual of that:* a thousand and more, typed with the group mark of another language, is stored as one and a bit: `1,234` in a form whose decimal separator is the comma, which Firefox and a German Chrome read so before and an English Chrome as 1234, and `25.000` in an English form, stored as 25 as in every
+*Residual of that:* a thousand and more, typed with the group mark of another language, is stored as one and a bit: `1,234` in a form whose decimal separator is the comma, which Firefox and a Chrome that takes a comma read so before, and one that drops it as 1234, and `25.000` in an English form, stored as 25 as in every
 release. The box then says 25, and `1,234` stays as it was typed. `12,50` typed for `1250` is 12.5, and only the box says so. **The builders' own boxes** for a bound, the width of a column and the value of a condition had the same fault, so an author with
-an English Chrome who typed `0,5` wrote 5 into the form, and half a number took a bound away. They are read by the same function from the same release on ([0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md); verified by `packages/builder-core/src/number-box.test.ts`, and by the same cases in `packages/builder-react/src/number-box.test.tsx` and `packages/builder-angular/src/number-box.test.ts`). **A form that was
+such a browser who typed `0,5` wrote 5 into the form, and half a number took a bound away. They are read by the same function from `0.21.0` on ([0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md); verified by `packages/builder-core/src/number-box.test.ts`, and by the same cases in `packages/builder-react/src/number-box.test.tsx` and `packages/builder-angular/src/number-box.test.ts`). **A form that was
 built before is not changed by it**: compare its bounds, the widths of its columns and the values its rules compare with to what was meant, the whole numbers among them, since a half was stored as 5.
 
 *Residual, and it is the general one:* the cases that existed typed a number at once, or asked only for the end of it. The
@@ -2898,7 +2897,7 @@ not answer. And responses whose version could not be fetched are shown as they a
 
 ### B18. A form is sent, or not sent, by the Enter key against what the person expects
 
-*How it arises:* a browser presses the first submit button of a `<form>` for somebody who presses Enter in a box. Through `0.20.0` the renderers' own buttons were none, so Enter did nothing in a form a host had put in a `<form>`. In one with a single
+*How it arises:* a browser presses the first submit button of a `<form>` for somebody who presses Enter in a box. Through `0.20.0` the renderers' own buttons were none, so Enter pressed one of the host's, on whichever page somebody was, or did nothing. In one with a single
 box, which a browser sends without a button, the browser sent it itself: the page was left, the host was handed nothing, and the answer stood in the new page's address, so in the browser's history and in the log of whatever served it (run in Chromium on 2026-12-29). The person had seen the page do something and could take the answer as sent.
 
 *Constraint:* the buttons that go on, open the check and send are submit buttons, and each stops the browser's own sending, so that Enter does once what the button does, a key held down included: what has to be answered is asked for, the check is not passed over, and a button that adds or removes

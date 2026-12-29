@@ -10,29 +10,53 @@ later.
 
 ## Unreleased
 
+## 0.21.0 — 2026-12-29
+
+**A minor release; the spec version stays 7.** It is about what somebody types: a number with a decimal comma, Enter, and a name in a list that is searched for. In each, the form could hold something else than what was typed, and say nothing. No package, route or table is new,
+nothing stored converts, no form `0.20.0` took is refused, and the server does what it did. It is a minor release because a number field is another box than it was, and because Enter sends a form it did not send, each marked **Breaking** below. A host on
+`^0.20.0` keeps `0.20.0` until it moves to `^0.21.0`.
+
+- **Whoever has collected numbers from people who write a decimal comma: look at them.** `500,50` was stored as 50050 in a Chrome set to English, **and in a German one on a Windows set to Switzerland**, whose region writes a point. Nothing in the response says so, and no upgrade mends it. The same goes for the numbers of a form that was built so, where `0,5` is a 5.
+- **Whoever has put our form in a `<form>`: Enter sends it now**, or goes to its next page. Take the `<form>` away where codes are read in with a scanner that ends each with Enter.
+- **Whoever runs the server**: set `FORMANCY_VERSION=v0.21.0` and replace the container. Nothing in the server's own code changed; its admin has the builder with these fixes. What was wrong is mended in the apps that draw the forms, so it is those that have to move. From an earlier
+  release, read `MIGRATIONS.md` and the entries below from yours on first.
+- **Read [`MIGRATIONS.md`](MIGRATIONS.md) if your tests or stylesheets** look for a number field, **if you have words of your own** for `error.type`, or **if you draw a builder's panels yourself**.
+
+### Known, and not mended by this release
+
+- `1,234` in a form whose decimal separator is the comma is 1.234, as Firefox and a Chrome that takes a comma read it before, and not 1234, as one that drops it did. And `25.000` in an English one is 25, as in every release. The box shows what was read once it is left, `1,234` and `25`.
+- A form without a button of ours in a `<form>`, read-only or with `hideSubmit`, is still sent by the browser where it has a single box. The guides show the line that stops it.
+- What `0.20.0` lists as known still stands.
+
+### What changed, and what a host may have to do
+
+- **Fixed: a number with a decimal comma is the number that was typed**, in React, Angular, Material and Vue. `500,50` was stored as 50050 with nothing said, in a Chrome set to English, and on Windows in one whose language is that of the region set there, where that region writes a point, German in Switzerland for one; and in Firefox as no answer, with the sentence that the question needs one. In every release
+  through `0.20.0`, in a number field without `grouping` or `decimals`, a rating or a slider that lacks a bound among them. A number field is a text box now, which keeps what is typed. It takes a point or a comma in every form where only one number can be meant, and the digits of a Japanese, an Arabic or a Persian keyboard, shows what it read once it is left, and refuses the
+  rest, `1,234` in an English form or `12abc`. **Look at what was collected** where people write a comma and an amount may be a hundred times too high ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
+- **Breaking, if your tests or styles look for it: that box has no arrows, does not count by the arrow keys or the mouse wheel, and is a `textbox` to a test**, where it was a `spinbutton`. [`MIGRATIONS.md`](MIGRATIONS.md) says what a host may have to change.
+- **Breaking, if you have put our form in a `<form>`: Enter in a box does what the button does, where the form stands in a `<form>` and no submit button of the host's comes before ours**: it goes on, opens the check, or sends. It pressed a submit button of the host's, where there was one, and otherwise did nothing; and in a form with a single box and no such button the browser sent it itself: the page was left, and the answer stood in the new page's address. The renderers' own buttons are submit buttons now, and the
+  page stays. A key held down counts once, and whoever turns a page with Enter goes on in its first question. Enter over text in a typeahead or a tag picker that is no answer yet shows its list and sends nothing,
+  and in a typeahead takes the option whose name was typed in full. A form with no button of ours, read-only or with `hideSubmit`, is not mended by that: the guides show the line that stops the browser there.
 - **Fixed: Enter in a typeahead or a tag picker over a source takes only what was found for the text typed**, in React, Angular and Vue. The rows of the search before stay on the screen until the source has answered, and Enter took one of them: Aarau, found
   for `a`, for somebody who had typed `land` by then. In a tag picker from `0.10.0`; in a typeahead from `0.2.0`, with Down and Enter right after the typing. Until the rows are there it does nothing, so a test that types and chooses with the keys at once has
   to wait for them ([0327](docs/decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)).
 - **Changed: in a tag picker, Enter takes the option whose name was typed in full before the first row**, over the document's own options too: `Bern`, and not the `Near Bern` above it. Where that one is chosen already, it adds nothing, and no longer the next in the list.
-- **Fixed: a number with a decimal comma is the number that was typed in the builder too**, for React and for Angular: a bound or another number of a question, the width of a column, and the value a condition compares with. `0,5` was written as 5 where the browser was a
-  Chrome set to English, through `0.20.0`. **Look at the numbers of a form that was built so, the whole ones too**: a 5 may have been meant as a half. What was read stands in the box with a point once it is left, as the document and its rules write it
+- **Breaking, if you have words of your own: a text that is no number is refused with how to write one**, "Enter a number, such as 1234.5.", in English, German and French, where it said that this is not the kind of answer the question takes. It has an id of its own, `error.type.number`: until your words have it, a number field says it in English, and yours for `error.type` no longer.
+- **Changed: Angular Material draws a grouped number in its own form field.** The default control drew it. `FormancyNumberEntry` is the box's behaviour for a host's own control.
+- **Breaking, if yours are such: separators with a Latin letter are refused** where a host gives its own for numbers, as a digit and a sign are: with `e` as the decimal one, 1.5 was shown as `1e5`.
+- **Fixed: a number with a decimal comma is the number that was typed in the builder too**, for React and for Angular: a bound or another number of a question, the width of a column, and the value a condition compares with. `0,5` was written as 5, through `0.20.0`,
+  in the browsers that drop the comma in a form. **Look at the numbers of a form that was built so, the whole ones too**: a 5 may have been meant as a half. What was read stands in the box with a point once it is left, as the document and its rules write it
   ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).
 - **Fixed: text that is no number leaves the form with the number it had**, and a sentence under the box says so. It took away the bound the form had. So does a number the form refuses, 21 places or a width of nought, which was dropped without a word. And a rule that compares with a number cannot be added without one: it could, was a comparison with a
   text, and was refused only at the publish.
-- **Fixed: a number with a decimal comma is the number that was typed**, in React, Angular, Material and Vue. `500,50` was stored as 50050 in a Chrome set to English, with nothing said, and in Firefox as no answer, with the sentence that the question needs one. In every release
-  through `0.20.0`, in a number field without `grouping`, `decimals` or a widget. A number field is a text box now, which keeps what is typed. It takes a point or a comma in every form where only one number can be meant, and the digits of a Japanese, an Arabic or a Persian keyboard, shows what it read once it is left, and refuses the
-  rest, `1,234` in an English form or `12abc`. **Look at what was collected** where people write a comma and an amount may be a hundred times too high ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
-- **Changed: that box has no arrows, does not count by the arrow keys or the mouse wheel, and is a `textbox` to a test**, where it was a `spinbutton`. [`MIGRATIONS.md`](MIGRATIONS.md) says what a host may have to change.
-- **Fixed: Enter in a box does what the button does, where the form stands in a `<form>` and no submit button of the host's comes before ours**: it goes on, opens the check, or sends. It did nothing; and in a form with a single box the browser sent it itself: the page was left, and the answer stood in the new page's address. The renderers' own buttons are submit buttons now, and the
-  page stays. A key held down counts once, and whoever turns a page with Enter goes on in its first question. Enter over text in a typeahead or a tag picker that is no answer yet shows its list and sends nothing,
-  and in a typeahead takes the option whose name was typed in full. A form with no button of ours, read-only or with `hideSubmit`, is not mended by that: the guides show the line that stops the browser there.
-- **Changed: a text that is no number is refused with how to write one**, "Enter a number, such as 1234.5.", in English, German and French, where it said that this is not the kind of answer the question takes. A host's own words have a new id for it, `error.type.number`.
-- **Changed: Angular Material draws a grouped number in its own form field.** The default control drew it. `FormancyNumberEntry` is the box's behaviour for a host's own control.
-- **Changed, on formancy.ai: the start page opens on what formancy is for**, one order in a table, in a form and on an invoice. The form is a real one, and what it saves is in the row and on the invoice, its payment code with it. The
+
+### On formancy.ai
+
+- **The start page opens on what formancy is for**, one order in a table, in a form and on an invoice. The form is a real one, and what it saves is in the row and on the invoice, its payment code with it. The
   table is what Formancy Data is for and the invoice what Formancy Report is for, and both say there that they are not free. "Same rules, both ends." is the second section
   ([0324](docs/decisions/0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md)).
-- **Changed, on formancy.ai: the privacy notice names two more settings that the live demo of Formancy Data keeps in the browser**, the list opened last and the language, and says that the language goes to the visitor's server.
-- **Changed, on formancy.ai: the pages of Formancy Report and Formancy Health are read again, at `0.5.0` and `0.3.0`**, every sentence against the release. Health's says that measurements come out of the answers as Observations, and no
+- **The privacy notice names two more settings that the live demo of Formancy Data keeps in the browser**, the list opened last and the language, and says that the language goes to the visitor's server.
+- **The pages of Formancy Report and Formancy Health are read again, at `0.5.0` and `0.3.0`**, every sentence against the release. Health's says that measurements come out of the answers as Observations, and no
   longer that a number somebody types keeps its last nought. Report's says that it reads a Formancy Data server at exactly `0.8.0`, and that an e-invoice may correct an earlier one.
 
 ## 0.20.0 — 2026-12-29

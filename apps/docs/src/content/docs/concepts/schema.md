@@ -252,7 +252,7 @@ ones.
 
 **The control.** A number field is a text box, with or without either property, and not the
 browser's number input, which leaves out a key it does not take and says nothing: `500,50` became
-50050 in an English Chrome, in every release through `0.20.0`
+50050 in an English Chrome, and in a German one on a Windows set to Switzerland, in every release through `0.20.0`
 ([0325](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
 It has no arrows and does not count by the arrow keys, and assistive technology announces a text
 box. Blurred, it shows the answer as the field says; focused, the text being typed, shaped once

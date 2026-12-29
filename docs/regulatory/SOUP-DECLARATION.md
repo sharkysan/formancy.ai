@@ -5,7 +5,7 @@ developed under IEC 62304, and who therefore has to record what this software
 is, what it needs, what it is known to get wrong, and what evidence exists that
 it works. Read [`MDR-CONTEXT.md`](MDR-CONTEXT.md) first.
 
-**This document describes version `0.20.0`.** Everything below is true of that
+**This document describes version `0.21.0`.** Everything below is true of that
 version and of no other. Pin an exact version; a range is not characterised
 software, and neither is `latest`.
 
@@ -17,9 +17,9 @@ software, and neither is `latest`.
 | Supplier | the formancy project (open source) |
 | Licence | Apache-2.0 for every package ([0002](../decisions/0002-apache-2-0.md)) |
 | Source | this repository, in full, including tests |
-| Package version | `0.20.0`, published to npm under the `@formancy` scope |
+| Package version | `0.21.0`, published to npm under the `@formancy` scope |
 | Spec version | `"7"`, **frozen as of 2026-12-18 and first released with 0.15.0** ([0269](../decisions/0269-spec-7-freezes-with-the-rule-kinds-properties-and-calls-it-gained.md)) — the version this release writes and the one this document characterises. Versions `"1"` ([0042](../decisions/0042-freeze-the-spec.md)), `"2"` ([0051](../decisions/0051-spec-2-adds-types.md)), `"3"` ([0088](../decisions/0088-spec-3-freezes-with-four-constructs.md)), `"4"` ([0140](../decisions/0140-spec-4-freezes-with-the-two-types-it-opened-for.md)), `"5"` ([0201](../decisions/0201-spec-5-freezes-with-the-batch-it-opened-for.md)) and `"6"` ([0239](../decisions/0239-spec-6-freezes-with-the-property-it-opened-for.md)) are frozen too and stay readable, so a deployment pinned to any of them is characterising a settled format. No version is open: a construct needing one opens version `"8"`. What each version added, and what freezing one costs, is in [`MIGRATIONS.md`](../../MIGRATIONS.md) |
-| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.20.0 read and write version 7 as 0.15.0 does, so the eight read each other's documents, save one of the kinds refused from 0.18.0 on (*new in 0.18.0*, below) and one with a rule that goes through a list written empty, `[].exists(e, e == 2)`, which only 0.20.0 takes |
+| Development stage | beta. 0.1.0 was the first release and predates spec versioning: it pins documents to version 1 and refuses anything later rather than ignoring the property. 0.2.0 reads version 2; 0.3.0 reads version 3; 0.4.0 reads version 4 and **writes** it by default, so a form authored here is refused by a reader pinned to 0.3.0 — loudly, which is the point. 0.5.0, 0.6.0 and 0.7.0 read and write version 4 as 0.4.0 does, so the four read each other's documents, save one that keys a field or a matrix row `__proto__`, which 0.7.0 refuses ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)). 0.8.0 reads version 5 and **writes** it, so a form authored with its builder is refused by a reader pinned to 0.7.0, as 0.4.0's was by 0.3.0. 0.9.0 to 0.13.0 read and write version 5 as 0.8.0 does, so the six read each other's documents. 0.14.0 reads version 6 and **writes** it for every new form, whether or not a field declares a `precision`, so such a form is refused by a reader pinned to 0.13.0, as 0.8.0's was by 0.7.0. 0.15.0 reads version 7 and **writes** it for every new form, whether or not the form uses anything version 7 adds, so such a form is refused by a reader pinned to 0.14.0, as 0.14.0's was by 0.13.0. 0.16.0 to 0.21.0 read and write version 7 as 0.15.0 does, so the nine read each other's documents, save one of the kinds refused from 0.18.0 on (*new in 0.18.0*, below) and one with a rule that goes through a list written empty, `[].exists(e, e == 2)`, which a reader before 0.20.0 refuses |
 | Integrity | each tarball carries a SLSA v1 provenance attestation issued by GitHub's OIDC identity for the workflow run that built it, plus a registry signature. Verify with `npm audit signatures`. The server image is published to GHCR and **signed by digest**, with the SBOM attached as a CycloneDX attestation — verify with `cosign verify` and `cosign verify-attestation` against the digest rather than the tag, since a tag is mutable. From 0.9.0 the release also attests the image with GitHub's build provenance, verified with `gh attestation verify`; every earlier image carries BuildKit's provenance inside its index and none of GitHub's ([0209](../decisions/0209-the-image-carries-githubs-build-provenance.md)). There is deliberately no `latest`, for the reason this table gives two rows down. The pipeline is described in [`RELEASING.md`](../../RELEASING.md) |
 
 The two version lines are independent and both matter. The package version
@@ -306,19 +306,20 @@ here.
 IEC 62304 §7.1.2 asks for the supplier's published anomaly list.
 [`CHANGELOG.md`](../../CHANGELOG.md) is it: every entry says what changed and why, and the
 defects found by review are named there rather than summarised away. What follows is what a
-manufacturer characterising `0.20.0` needs on one page, with the anomalies of earlier releases
-that `0.5.0` to `0.20.0` fix, so that one still running them knows what it is upgrading away from.
+manufacturer characterising `0.21.0` needs on one page, with the anomalies of earlier releases
+that `0.5.0` to `0.21.0` fix, so that one still running them knows what it is upgrading away from.
 
-**Through `0.20.0` a number typed with a decimal comma can be stored as another number.** In a number field without `grouping`, `decimals` or a widget, in every renderer and from `0.1.0`: a Chrome set to English leaves the comma of `500,50` out, and 50050 is stored, with nothing
-said. So does WebKit as Playwright builds it; Safari itself was not asked. In Chrome it is the language of the browser that decides, and not the form's. Firefox stores no answer, where the page is in a language that writes a point. **Nothing in a stored response tells such a number from one that was meant**: where people who write a comma have filled in such a field, compare the amounts with what they can be.
-On an earlier release from `0.15.0` on, give the field `grouping` or `decimals`: their box keeps the comma, and reads `500,50` where the comma is the form's decimal separator and refuses it where it is not. Before that there is only a `max`, which catches what is above it and nothing else: `5,00` stored as 500 passes one of 1000. Mended after `0.20.0`
+**Through `0.20.0` a number typed with a decimal comma can be stored as another number.** In a number field without `grouping` or `decimals`, a rating or a slider that lacks a bound among them, in every renderer and from `0.1.0`: some browsers leave the comma of `500,50` out, and 50050 is stored, with nothing
+said. Neither the form nor the page decides which. **A Chrome set to English does, and on Windows also a Chrome whose language is that of the region set there, where that region writes a point: a German Chrome on a Windows set to Switzerland.** Measured on 2026-12-29 in Chromium on Windows, set to the
+United States and then to Switzerland; how it is on another system was not asked. WebKit does as Playwright builds it; Safari itself was not asked. Firefox stores no answer, where the page is in a language that writes a point. **Nothing in a stored response tells such a number from one that was meant**: where people who write a comma have filled in such a field, compare the amounts with what they can be.
+On an earlier release from `0.15.0` on, give the field `grouping` or `decimals`: their box keeps the comma, and reads `500,50` where the comma is the form's decimal separator and refuses it where it is not. Before that there is only a `max`, which catches what is above it and nothing else: `5,00` stored as 500 passes one of 1000. Fixed in `0.21.0`
 ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). The builders' own boxes for a number had the same fault, and are mended with it ([0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)). **A form that was built before is not**: compare its bounds, the widths of its columns and the values its rules compare with to what was meant, the whole numbers among them, since a half was stored as 5. Hazard A10a.
 
-**Through `0.20.0` Enter in a box does not send a form that a host has put in a `<form>`**, and where the form has a single box the browser sends it itself and leaves the page: the host is handed nothing, and the answer
-stands in the new page's address, and so in the browser's history and in the log of whatever served it. From `0.1.0`. Mended after `0.20.0`, but where the form has no button of ours, opened read-only or with
+**Through `0.20.0` Enter in a box does not send a form that a host has put in a `<form>`**, unless the host has a submit button of its own in it, and where there is none and the form has a single box the browser sends it itself and leaves the page: the host is handed nothing, and the answer
+stands in the new page's address, and so in the browser's history and in the log of whatever served it. From `0.1.0`. Fixed in `0.21.0`, but where the form has no button of ours, opened read-only or with
 `hideSubmit`: stop the browser's sending on the `<form>`, as the guides do. Hazard B18.
 
-**Through `0.20.0` Enter over a list from a source can take a row that was found for another text.** Where somebody types on and presses Enter before the source has answered, a tag picker takes the first row of the search before, from `0.10.0`, and a typeahead the one that Down went to, from `0.2.0`. The box or the chip names what was taken. Mended after `0.20.0` ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). Hazard A7a.
+**Through `0.20.0` Enter over a list from a source can take a row that was found for another text.** Where somebody types on and presses Enter before the source has answered, a tag picker takes the first row of the search before, from `0.10.0`, and a typeahead the one that Down went to, from `0.2.0`. The box or the chip names what was taken. Fixed in `0.21.0` ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). Hazard A7a.
 
 **Through `0.19.0` a `validate` or a `required` rule whose target is a group decides nothing.** The
 validator accepted such a rule, a publish said nothing of it, and both builders offered it, from the release that has them. The engine put what
@@ -455,7 +456,7 @@ since.** Its Dockerfile named `node:22.12-alpine`, and no release moved it; Node
 22.13.1 on 2025-01-21 and nine more by 22.24.0 on 2026-12-07, by nodejs.org's release index. The
 fixes are Node's, not this package's, so which of them a deployment's use reaches was not
 assessed. `0.15.0`'s image has them, on Node 26.15.0, and has the flaw above in their place; a
-host on an earlier image takes `0.20.0`, or builds the image from its checkout with the newer base
+host on an earlier image takes `0.21.0`, or builds the image from its checkout with the newer base
 ([0257](../decisions/0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md), [0259](../decisions/0259-the-image-runs-an-exact-node-26-the-active-lts-and-the-node-job-runs-the-server-on-it.md)).
 
 **`@formancy/server` `0.14.0`, installed afresh from npm, does not start on Node 22.12 to 22.14,
@@ -873,7 +874,7 @@ Read from the advisories and the server's code, not run:
   something: GHSA-xf8g-mcp2-r5vm, CVE-2026-133326, high. The server's one such hook waits for nothing, so it
   is not reached as far as reading shows.
 
-Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.20.0`.
+Fixed in `0.15.0`, whose image has the flaw of Node 26.15.0 above: a host on an older image takes `0.21.0`.
 What else those images install was not asked for in this way.
 
 **Every published image through `0.16.0` carries semver 7.8.5, a release with a published
@@ -1530,7 +1531,15 @@ engine since `0.7.0` refuses it, so its public read answers `200` and every subm
 stored documents for the key
 ([0185](../decisions/0185-an-answer-is-what-the-value-holds-as-its-own.md)).
 
-**Found while making `0.20.0`, and not changed by it:**
+**Found while making `0.21.0`, and not changed by it:**
+
+- **A thousand and more, typed with the group mark of another language, is stored as one and a bit**: `1,234` in a form whose decimal separator is the comma, and `25.000` in an English one, as Firefox and a Chrome that takes a comma read them before. The box shows what was read once it is
+  left. Hazard A10a.
+- **A code scanner that ends what it types with Enter sends a form that stands in a `<form>`**, or goes to its next page, after the first code, now that Enter does what the button does. A host leaves out the `<form>`. Hazard B18.
+- **A form without a button of ours in a `<form>`**, opened read-only or with `hideSubmit`, is still the browser's to send where it has a single box. Hazard B18.
+- **Over a list from a source that never answers, Enter does nothing** until the text is taken back, and in the moment before a request is on its way nothing says why. Hazard A7a.
+
+**Found while making `0.20.0`, and not changed by it or by `0.21.0`:**
 
 - **`required` on a group or a page asks for nothing**, and neither does a `required` rule about a group, as in every release (*Known anomalies*, the first). Hazard A1.
 - **A rule about a group is not asked where nothing of the group is shown**, and whoever sends a response can answer so that all of it is hidden. A rule that has to hold in any case is about a question that is always
@@ -1540,7 +1549,7 @@ stored documents for the key
 - **A rule that compares a whole group or row with one it writes out**, `address == {"city": "Bern"}`, is neither followed nor refused when a question in the group is renamed or moved, as in every release, and no publish names it: it is
   never true again. Hazard B1a.
 
-**Found while making `0.19.0`, and not changed by it or by `0.20.0`:**
+**Found while making `0.19.0`, and not changed by it or by a release since:**
 
 - **Of two items of an arrangement that are the same in everything**, two codes of one answer for one, the mark can be on the other after one is moved past it, and
   Delete takes that one out. Hazard D25.
@@ -1677,7 +1686,7 @@ stored documents for the key
 - **An adapter that ignores the answers `members` is handed checks a value against its whole
   list**, as before, and nothing tells a deployment that its adapter does. Hazard A7, and
   [0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md).
-- **A number field with `grouping` or `decimals` is a text box**, as every number field without a rating or a slider is after `0.20.0`, with no spinner and no stepping by
+- **A number field with `grouping` or `decimals` is a text box**, as every number field without a rating or a slider is from `0.21.0`, with no spinner and no stepping by
   the arrow keys; a computed value is shown rounded and kept whole; text that is no number is stored
   as typed until it is corrected, and a rule reading it meanwhile errs and fails open; a number said
   in words is written in Latin digits, grouped in threes, in every language; through `0.20.0` Angular Material draws
@@ -1866,7 +1875,21 @@ software has. `signature` and `tagpicker` have since left this list the same way
 field type and a spec 3 widget — and the list is checked rather than read. `apps/docs/src/soup.test.ts` now checks every name in this list against the
 format's own vocabulary, so it cannot happen again in that direction.
 
-### Characterised by this document, and new since 0.19.0
+### Characterised by this document, and new since 0.20.0
+
+`0.21.0` is about what somebody types. No package, route, table or spec version is added or changed, nothing stored converts, no document that `0.20.0` took is refused, and no published range of a dependency moves. The expressions, the validator, the server
+and what the engine works out are those of `0.20.0`: a sentence was added to the engine's words, in three languages, and one description in the format's schema was shortened.
+
+- **A number field is a text box**, in every renderer and under Angular Material, unless it is a rating or a slider that has both its bounds. It takes a point or a comma where only one number can be meant, and refuses the rest with a sentence that shows how to write a number (*Known anomalies*;
+  hazard A10a; [0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). A person meets a box without arrows, and assistive technology says a text box. Checked in Chromium for every change, and tried in Firefox 162 and in WebKit 27.2 as Playwright builds
+  it on 2026-12-29; not in Safari.
+- **Enter in a box of a form that a host has put in a `<form>` does what our button does**, unless a submit button of the host's stands before it: the next page, the check, or sending (*Known anomalies*; hazard B18; 0325). **A manufacturer whose forms stand in one tells whoever fills them in with a scanner**, or takes it away.
+- **Enter over a list from a source takes only what was found for the text typed** (*Known anomalies*; hazard A7a;
+  [0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). In a tag picker the option whose name was typed in full goes before the first row, over the document's own options as well.
+- **The builders' boxes for a number are text boxes too**, and text that is no number, or a number the document refuses, leaves the document with what it had (hazard A10a;
+  [0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)). A builder is an authoring tool, and no respondent is sent to it.
+
+### Characterised by an earlier version of this document, and new in 0.20.0
 
 `0.20.0` is about the rules of a form. No package, route, table or spec version is added or changed, nothing stored converts, and no document that `0.19.0` took is refused. One published range of a runtime
 dependency moves, `@anthropic-ai/sdk` in the server, from `^0.132.1` to `^1.23.0` (*Composition*). **Some responses that `0.19.0` took are refused**: those a `validate` rule about a group says no to.
