@@ -57,5 +57,5 @@ test('the server works a total out again that somebody has changed on the way', 
   expect(at('cheat', 'browser')[4]).toEqual(['total', 'called', '1'])
   expect(at('cheat', 'server')[4]).toEqual(['total', 'called', '790'])
   expect(lineOf(trip('cheat'), 'server').arrives).toBe(true)
-  expect(trip('cheat').said).toBe('The browser was made to say CHF 1. Your server stores CHF 790.')
+  expect(trip('cheat').said).toBe('Changed to CHF 1 in the browser. Your server stores CHF 790.')
 })

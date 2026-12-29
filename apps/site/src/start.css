@@ -55,7 +55,7 @@
 }
 
 .opening h1 {
-  font-size: clamp(2.75rem, 0.6rem + 8vw, 6rem);
+  font-size: clamp(2.75rem, 0.2rem + 8vw, 6rem);
   letter-spacing: -0.04em;
   line-height: 0.98;
 }
@@ -65,7 +65,15 @@
   font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
 }
 
-/* The way in stands beside the sentence where there is room for it, and the plan is on the first screen with both. */
+.opening .onwards {
+  margin-block-start: 0;
+}
+
+.whole {
+  white-space: nowrap;
+}
+
+/* The way in stands beside the sentence where there is room for it, and the three cards are on the first screen with both. */
 @media (min-width: 64rem) {
   .opening {
     display: grid;
@@ -73,7 +81,7 @@
     column-gap: var(--space-12);
   }
 
-  .opening > :is(h1, .line-plan) {
+  .opening > :is(h1, .one-order) {
     grid-column: 1 / -1;
   }
 
@@ -93,6 +101,10 @@
   }
 }
 
+#rules .line-plan {
+  margin-block-start: var(--space-10);
+}
+
 .onwards {
   display: flex;
   flex-wrap: wrap;
@@ -106,6 +118,8 @@
   align-items: center;
   min-height: 3.25rem;
   padding: 0 var(--space-6);
+  /* Its edge where a system draws no grounds. */
+  border: 1px solid transparent;
   border-radius: 12px;
   background: var(--client);
   color: var(--on-client);

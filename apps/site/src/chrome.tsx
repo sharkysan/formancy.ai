@@ -226,6 +226,9 @@ export function SiteFooter(): ReactElement {
           <a href="mailto:info@formancy.ai">Contact</a>
         </li>
         <li>
+          <a href="https://x.com/formancyai">formancy on X</a>
+        </li>
+        <li>
           <a href="/legal/">Legal notice</a>
         </li>
         <li>

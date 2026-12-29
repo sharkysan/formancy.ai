@@ -22,7 +22,7 @@ export function StartCode(): ReactElement {
         <summary>ticket.json, the form itself</summary>
         <Code said="ticket.json">{JSON.stringify(TICKET, null, 2)}</Code>
       </details>
-      <p className="start-from">{`From ${from} on. ticket.json is the conference ticket from the top of the page. Yours comes from the playground: copy what it shows under Schema.`}</p>
+      <p className="start-from">{`From ${from} on. ticket.json is the conference ticket from further up. Yours comes from the playground: copy what it shows under Schema.`}</p>
       <a className="onward" href={guide}>{`Quickstart for ${framework}`}</a>
     </div>
   )

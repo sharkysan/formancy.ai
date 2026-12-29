@@ -10,6 +10,9 @@ later.
 
 ## Unreleased
 
+- **Changed, on formancy.ai: the start page opens on what formancy is for**, one order in a table, in a form and on an invoice. The form is a real one, and what it saves is in the row and on the invoice, its payment code with it. The
+  table is what Formancy Data is for and the invoice what Formancy Report is for, and both say there that they are not free. "Same rules, both ends." is the second section
+  ([0324](docs/decisions/0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md)).
 - **Changed, on formancy.ai: the privacy notice names two more settings that the live demo of Formancy Data keeps in the browser**, the list opened last and the language, and says that the language goes to the visitor's server.
 - **Changed, on formancy.ai: the pages of Formancy Report and Formancy Health are read again, at `0.5.0` and `0.3.0`**, every sentence against the release. Health's says that measurements come out of the answers as Observations, and no
   longer that a number somebody types keeps its last nought. Report's says that it reads a Formancy Data server at exactly `0.8.0`, and that an e-invoice may correct an earlier one.

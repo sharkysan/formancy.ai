@@ -68,7 +68,7 @@ export function LiveBuilder(): ReactElement {
           </FormancyProvider>
         </FormancyArrangeSurface>
       </div>
-      <p className="bench-note">This is the builder itself: two parts of it, at work on the ticket from the top of the page. What you do here stays here.</p>
+      <p className="bench-note">This is the builder itself: two parts of it, at work on the ticket from further up. What you do here stays here.</p>
       <div className="bench-list">
         <FormancyLayoutPane session={session} layout="web" label={String(ARRANGED.title)} />
       </div>

@@ -50,6 +50,7 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://formancy.ai/og.png' } },
+        { tag: 'meta', attrs: { name: 'twitter:site', content: '@formancyai' } },
       ],
       description:
         'A visual form builder for Angular and React. Conditional fields, validation and your own styling. Open source, with an optional self-hosted backend.',

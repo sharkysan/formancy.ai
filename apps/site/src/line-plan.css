@@ -225,9 +225,10 @@
 }
 
 .plan-cell > i {
-  /* Within the line and without a ring: a disc with a rim on a bar is what one takes hold of and slides. */
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
+  /* Within the line and without a ring: a disc with a rim on a bar is what one takes hold of and slides. As wide as the line, on a white band, it cut
+     the line into pieces. */
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
   border-radius: 50%;
   background: #fff;
 }
@@ -412,11 +413,6 @@
     font-size: 1.1875rem;
   }
 
-  .plan-cell > i {
-    inline-size: 0.75rem;
-    block-size: 0.75rem;
-  }
-
   .plan-wrong {
     inline-size: 2.125rem;
     block-size: 2.125rem;
@@ -533,4 +529,10 @@
     background: Highlight;
     color: HighlightText;
   }
+}
+
+/* Nobody sees it arrive by itself any more: it stands under the opening. It runs when somebody is sent through. */
+.plan[data-still] .plan-cell::after,
+.plan[data-still] .plan-cell > * {
+  animation: none;
 }

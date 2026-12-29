@@ -76,15 +76,13 @@ describe('the link preview card', () => {
     expect(card, 'the card and the page disagree about the headline').toBe(page)
   })
 
-  test('and draws what the two engines say of a total somebody changed by hand', () => {
-    // A picture of a plan would go on saying it when the engine no longer did.
+  test('and has the order the page opens on in its three places, and says that two of them are paid for', () => {
+    // On a picture nobody can follow a link to the terms, and beside "open source" two modules read as part of it.
     const { container } = render(<OgCard />)
-    const totals = [...container.querySelectorAll('.plan-cell b')].map((total) => [total.textContent, total.hasAttribute('data-lies')])
-    expect(totals).toEqual([
-      ['1', true],
-      ['790', false],
-      ['790', false],
-    ])
+    const amounts = [...container.querySelectorAll('.one-table [aria-pressed="true"] .one-amount, .one-total strong')].map(({ textContent }) => textContent)
+    expect(amounts).toEqual(['640.00', '640.00'])
+    expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /^Amount/ }).value).toBe('640')
+    expect(container.querySelector('.og-lede')?.textContent).toMatch(/open-source form builder .* paid modules/)
   })
 
   test('and is exactly the size Open Graph asks for', () => {

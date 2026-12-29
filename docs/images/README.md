@@ -25,8 +25,8 @@ A script takes them, from the site served as above:
 node scripts/site-share-pictures.mjs http://localhost:4399
 ```
 
-- **`readme/hero.png`** is the plan the start page opens with, as it opens: on a total that somebody changed, which says most.
-- **`readme/themes.png`** is the start page's form in each theme it offers, side by side, with one set of answers: *Mara Lindqvist*, *mara@example.ch*, the
+- **`readme/hero.png`** is the plan in the start page's second section, as it stands there: on a total that somebody changed, which says most.
+- **`readme/themes.png`** is the start page's form in each theme it offers, side by side, with one set of answers: *Mara Lindqvist*, *mara@example.com*, the
   pass *With workshops*, which has a rule ask for the workshop, and the total worked out from it. Each stands on its theme's own ground, as tall as the
   tallest, so that none looks like the real one and the others like copies.
 - **The share cards**, `apps/site/public/og.png` and `apps/site/public/products/<module>/og.png`, are what a chat app or a search result shows for a link. Each is a **route**

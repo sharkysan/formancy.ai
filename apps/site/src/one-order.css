@@ -1,0 +1,331 @@
+/*
+ * One order three times over (0324): the table behind on the left, the invoice behind on the right, and the form in front of both, as somebody has it
+ * who chose the row and is about to print. On a phone they stand under each other, each under whose it is.
+ */
+.one-order {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.opening .one-order {
+  margin-block-start: var(--space-6);
+}
+
+.one-card {
+  min-width: 0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 1px 0 var(--edge),
+    0 18px 40px rgb(28 25 41 / 12%);
+}
+
+.one-card .one-title {
+  max-width: none;
+  margin: 0;
+  padding: var(--space-6) var(--space-6) var(--space-3);
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.one-title small {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.one-table .one-title small {
+  margin-block-start: var(--space-1);
+}
+
+/* The three are a list in the document, each with whose it is, and lie on the one grid. */
+.one-order > ul,
+.one-order > ul > li {
+  display: contents;
+  list-style: none;
+}
+
+/* ------------------------------------------------------------- whose it is */
+.one-order .one-whose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: none;
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+/* --------------------------------------------------------------- the table */
+.one-table ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.one-table li {
+  border-block-start: 1px solid var(--edge);
+}
+
+.one-table button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0 var(--space-6);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.0625rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.one-table li:last-child button {
+  border-end-start-radius: 18px;
+}
+
+.one-table button:hover {
+  background: color-mix(in srgb, var(--client) 5%, #fff);
+}
+
+.one-table button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--client) 11%, #fff);
+  box-shadow: inset 5px 0 var(--client);
+  font-weight: 600;
+}
+
+.one-table button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* A name somebody made long goes on under itself, and the amount stays where it is. */
+.one-table button > :first-child,
+.one-paper p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.one-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.one-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- the form */
+.one-form {
+  padding: 0 var(--space-6) var(--space-6);
+}
+
+.one-form .one-title {
+  padding: var(--space-6) 0 var(--space-4);
+}
+
+/* The theme's own variables, which a host sets as this page does: its signal and its corners. */
+.one-form[data-formancy-theme='blueprint'] {
+  --fm-signal: var(--client);
+  --fm-radius: 9px;
+  --fm-rule: var(--edge-strong);
+  --fm-paper: #fff;
+}
+
+.one-form .one-send {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: none;
+  /* Two lines of what is said beside the button, so that a save moves nothing. */
+  min-height: 2.75rem;
+  margin: var(--space-5) 0 0;
+}
+
+.one-send button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 var(--space-6);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--client);
+  color: var(--on-client);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.one-send button:hover {
+  background: color-mix(in srgb, var(--client) 86%, black);
+}
+
+.one-said {
+  color: var(--server);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------- the invoice */
+.one-paper p {
+  max-width: none;
+  margin: 0;
+  padding-inline: var(--space-6);
+}
+
+.one-paper .one-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-4) var(--space-6) 0;
+  padding: var(--space-3) 0 0;
+  border-block-start: 2px solid var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.one-pay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+
+.one-paper .one-pay p {
+  flex: 1 1 8rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.one-code {
+  flex: none;
+  width: 9rem;
+}
+
+.one-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.one-order .one-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* Beside the button what is said had two or three lines on a phone, and pushed the invoice down. Its room is there from the start. */
+@media (max-width: 40rem) {
+  .one-form .one-send {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .one-said {
+    flex: 1 1 100%;
+    min-height: 2.8em;
+  }
+}
+
+@media (max-width: 22rem) {
+  .one-said {
+    min-height: 4.2em;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .one-order .one-form,
+  .one-order .one-table {
+    margin-block-end: var(--space-4);
+  }
+}
+
+@media (min-width: 64rem) {
+  .one-order {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 1fr) minmax(0, 10fr) minmax(0, 1fr) minmax(0, 11fr);
+    gap: 0;
+  }
+
+  .one-order .one-whose {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding-block-end: var(--space-3);
+  }
+
+  /* Each from where its card is seen to begin. */
+  .one-whose-table {
+    grid-area: 1 / 1;
+  }
+  .one-whose-form {
+    grid-area: 1 / 2 / 2 / 5;
+  }
+  .one-whose-paper {
+    grid-area: 1 / 5;
+  }
+
+  .one-table {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-block: var(--space-6);
+  }
+
+  /* What stands on it: the form's edge is over the last of the row. */
+  .one-table button {
+    padding-inline-end: calc(var(--space-6) + 2rem);
+  }
+
+  .one-paper {
+    grid-area: 2 / 4 / 3 / 6;
+    margin-block: var(--space-6);
+    padding-inline-start: 2.5rem;
+  }
+
+  .one-form {
+    grid-area: 2 / 2 / 3 / 5;
+    z-index: 1;
+    box-shadow:
+      0 1px 0 var(--edge),
+      0 22px 56px rgb(28 25 41 / 20%);
+  }
+
+  .one-order .one-note {
+    grid-area: 3 / 1 / auto / -1;
+    max-width: none;
+    margin-block-start: var(--space-2);
+  }
+}
+
+/* Shadows and grounds go in forced colours. What is a card, which row is chosen and what a scanner reads have to stay. */
+@media (forced-colors: active) {
+  .one-card {
+    border: 1px solid CanvasText;
+  }
+
+  .one-table button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .one-table button[aria-pressed='true'] small {
+    color: HighlightText;
+  }
+
+  .one-code {
+    forced-color-adjust: none;
+    padding: var(--space-2);
+    background: #fff;
+  }
+}

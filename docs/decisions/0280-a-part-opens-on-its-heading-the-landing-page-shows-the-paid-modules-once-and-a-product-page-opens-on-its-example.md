@@ -1,6 +1,6 @@
 # 0280 — A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0324](0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md): two of the modules are named at the top of the landing page as well
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Supersedes in part:** [0179](0179-the-paid-modules-are-named-as-not-free.md), whose licence
