@@ -4,8 +4,8 @@ import { createFormEngine, parsePath } from '@formancy/core'
 import type { FormEngine, ResumeMigration } from '@formancy/core'
 import { createFormText } from '@formancy/core/words'
 import type { FormText } from '@formancy/core/words'
-import { answerFromText, formatNumberForDisplay, parseNumberEntry, resolveText, resolvedLocale } from '@formancy/spec'
-import type { FormSchema, NumberSeparators, Text } from '@formancy/spec'
+import { answerFromText, resolveText, resolvedLocale } from '@formancy/spec'
+import type { FormSchema, Text } from '@formancy/spec'
 import {
   ACCESSIBILITY_EXCLUSIONS,
   ACCESSIBILITY_TAGS,
@@ -18,7 +18,6 @@ import {
 } from '@formancy/conformance'
 import type {
   AccessibilityViolation,
-  ConformanceFieldDef,
   ConformanceMessage,
   ConformanceSchema,
   JsonValue,
@@ -27,6 +26,7 @@ import type {
   SubmitResult,
 } from '@formancy/conformance'
 import type { HostServices } from './host-services.js'
+import { numberShown, said, typedFor } from './typed-answers.js'
 
 /** What a form says once its button to send it was pressed. */
 export interface SubmitOutcome {
@@ -559,31 +559,6 @@ async function auditRendered(): Promise<readonly AccessibilityViolation[]> {
     helpUrl: violation.helpUrl,
     nodes: violation.nodes.map((node) => node.html),
   }))
-}
-
-/** A value as a person would read it in a message or type it into a control; a string as it is. */
-function said(value: JsonValue): string {
-  return typeof value === 'string' ? value : JSON.stringify(value)
-}
-
-/**
- * What a person types for `value` into its control: a number in the form's separators (0254, 0325),
- * since `String(1.125)` can be another number in a German box, and as `said` writes it everywhere else.
- */
-function typedFor(def: ConformanceFieldDef | undefined, value: JsonValue, separators: NumberSeparators): string {
-  if (value === null) return ''
-  // A slider is the browser's own, and takes a number as it is stored.
-  if (def?.type === 'number' && def.widget !== 'slider' && typeof value === 'number') return formatNumberForDisplay(value, {}, separators)
-  return said(value)
-}
-
-/**
- * A number read off its box as a person reads it, in the form's separators, by the function every
- * box reads an entry with, and as typed where it is no number.
- */
-function numberShown(def: ConformanceFieldDef, raw: string, separators: NumberSeparators): JsonValue {
-  if (raw === '') return null
-  return parseNumberEntry(raw, def, separators) ?? raw
 }
 
 function escapeRegExp(value: string): string {
