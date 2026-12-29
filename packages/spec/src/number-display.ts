@@ -85,15 +85,15 @@ const lookalikes = (separator: string): readonly string[] => LOOKALIKES.find((fa
  *
  * With `.` as both, `1.500` reads as fifteen hundred where one and a half was meant: a different
  * number stored, the one thing this must never do. So the decimal separator is one character and
- * the group one none or one, neither a digit or a sign, and not the same mark, or two a person types
+ * the group one none or one, neither a digit, a letter or a sign, and not the same mark, or two a person types
  * with one key.
  */
 export function checkNumberSeparators(separators: NumberSeparators): NumberSeparators {
   const { group, decimal } = separators
-  const usable = (mark: string): boolean => [...mark].length === 1 && !/[\d+-]/.test(mark)
+  const usable = (mark: string): boolean => [...mark].length === 1 && !/[\d\p{L}+-]/u.test(mark)
   if (!usable(decimal) || (group !== '' && !usable(group)) || lookalikes(group).includes(decimal)) {
     throw new RangeError(
-      `Number separators ${JSON.stringify(separators)} cannot be told apart: give one character for the decimal separator, none or one other for the group separator, and no digit or sign.`,
+      `Number separators ${JSON.stringify(separators)} cannot be told apart: give one character for the decimal separator, none or one other for the group separator, and no digit, letter or sign.`,
     )
   }
   return separators

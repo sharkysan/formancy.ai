@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 import type { FormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
+import { createPageDriver } from '../page-driver.js'
 import type { PageRenderer } from '../page-driver.js'
 import { pageOf, parts } from './page.js'
 
@@ -137,6 +138,14 @@ export function describeScales(renderer: PageRenderer): void {
 
       expect(engine.value()).toEqual({})
       expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('5')
+    })
+
+    // The driver types a number as the form writes one. A track takes no comma: it went to its middle, and a fixture would have held 5 for 2.5.
+    test('is given a number as it is stored by the conformance driver, in a German form too', async () => {
+      const driver = createPageDriver(renderer)
+      await driver.mount(schemaFor('slider', { step: 0.5 }), { locale: 'de' })
+      await driver.fill('score', 2.5)
+      expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('2.5')
     })
 
     test('and records what was dragged to', async () => {

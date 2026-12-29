@@ -572,7 +572,8 @@ function said(value: JsonValue): string {
  */
 function typedFor(def: ConformanceFieldDef | undefined, value: JsonValue, separators: NumberSeparators): string {
   if (value === null) return ''
-  if (def?.type === 'number' && typeof value === 'number') return formatNumberForDisplay(value, {}, separators)
+  // A slider is the browser's own, and takes a number as it is stored.
+  if (def?.type === 'number' && def.widget !== 'slider' && typeof value === 'number') return formatNumberForDisplay(value, {}, separators)
   return said(value)
 }
 

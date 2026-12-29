@@ -449,6 +449,8 @@ describe('checkNumberSeparators', () => {
     { group: ' ', decimal: ' ' },
     { group: '1', decimal: '.' },
     { group: ',', decimal: '-' },
+    // 1.5 would be shown as 1e5, which is a hundred thousand.
+    { group: ',', decimal: 'e' },
     { group: '..', decimal: ',' },
     { group: ',', decimal: '.,' },
   ])('refuses %j', (separators) => {
