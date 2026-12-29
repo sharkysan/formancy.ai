@@ -24,7 +24,7 @@ const check = (): void => {
 
 <template>
   <template v-if="!engine.readOnly">
-    <button v-if="review" type="button" data-formancy-part="check-answers" @click="check">{{ text('review.open') }}</button>
+    <button v-if="review" type="submit" data-formancy-part="check-answers" @click.prevent="check">{{ text('review.open') }}</button>
     <SubmitButton v-else-if="!hideSubmit" :label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="(page) => emit('failed', page)" />
   </template>
 </template>

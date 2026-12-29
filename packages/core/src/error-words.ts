@@ -63,7 +63,9 @@ const WORDED: Record<BuiltInErrorCode, Worded> = {
   invalid: said('error.invalid'),
   check_unavailable: said('error.check_unavailable'),
   too_much: said('error.too_much'),
-  type: said('error.type'),
+  // A number typed as no box can read it is a question of how to write one, so the sentence shows how.
+  type: (def, _, text) =>
+    def?.type === 'number' ? { id: 'error.type.number', values: { number: numberInWords(1234.5, def, text) } } : { id: 'error.type', values: {} },
   option: said('error.option'),
   exclusive: said('error.exclusive'),
   duplicate: said('error.duplicate'),

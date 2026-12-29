@@ -309,6 +309,15 @@ defects found by review are named there rather than summarised away. What follow
 manufacturer characterising `0.20.0` needs on one page, with the anomalies of earlier releases
 that `0.5.0` to `0.20.0` fix, so that one still running them knows what it is upgrading away from.
 
+**Through `0.20.0` a number typed with a decimal comma can be stored as another number.** In a number field without `grouping`, `decimals` or a widget, in every renderer and from `0.1.0`: a Chrome set to English leaves the comma of `500,50` out, and 50050 is stored, with nothing
+said. So does WebKit as Playwright builds it; Safari itself was not asked. In Chrome it is the language of the browser that decides, and not the form's. Firefox stores no answer, where the page is in a language that writes a point. **Nothing in a stored response tells such a number from one that was meant**: where people who write a comma have filled in such a field, compare the amounts with what they can be.
+On an earlier release, give the field `grouping` or `decimals`, whose box refuses it, or a `max`. Mended after `0.20.0`
+([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). The builders' own boxes for a number are not mended: check a bound with places in the document. Hazard A10a.
+
+**Through `0.20.0` Enter in a box does not send a form that a host has put in a `<form>`**, and where the form has a single box the browser sends it itself and leaves the page: the host is handed nothing, and the answer
+stands in the new page's address, and so in the browser's history and in the log of whatever served it. From `0.1.0`. Mended after `0.20.0`, but where the form has no button of ours, opened read-only or with
+`hideSubmit`: stop the browser's sending on the `<form>`, as the guides do. Hazard B18.
+
 **Through `0.19.0` a `validate` or a `required` rule whose target is a group decides nothing.** The
 validator accepted such a rule, a publish said nothing of it, and both builders offered it, from the release that has them. The engine put what
 a rule finds wrong on a question or on a list, and a group is neither, so the response was valid and was stored, whatever

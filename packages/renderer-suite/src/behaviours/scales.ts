@@ -93,7 +93,7 @@ export function describeScales(renderer: PageRenderer): void {
       await mount(schemaFor('rating', { min: undefined, max: undefined }))
 
       expect(screen.queryByRole('radiogroup')).toBeNull()
-      expect(screen.getByRole('spinbutton', { name: /how likely/i }), 'no fallback control').toBeTruthy()
+      expect(screen.getByRole('textbox', { name: /how likely/i }), 'no fallback control').toBeTruthy()
     })
   })
 
@@ -154,7 +154,7 @@ export function describeScales(renderer: PageRenderer): void {
       await mount(schemaFor('slider', { min: undefined, max: undefined }))
 
       expect(screen.queryByRole('slider')).toBeNull()
-      expect(screen.getByRole('spinbutton', { name: /how likely/i })).toBeTruthy()
+      expect(screen.getByRole('textbox', { name: /how likely/i })).toBeTruthy()
     })
   })
 

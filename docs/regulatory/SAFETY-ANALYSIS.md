@@ -1174,6 +1174,19 @@ React's own number box leaves a text alone that means the same number, so its re
 `checkTypedAtPace` in `scripts/number-entry-browser-test.mjs`, which types into both renderers in Chromium at the pace of
 a person. Each failed before, in Angular.
 
+*And a key that the browser leaves out.* Through `0.20.0` a number field with neither `grouping` nor `decimals` was the browser's number input in every renderer, Material's included. Chromium takes a decimal comma there only where the browser itself
+is in a language that writes one, whatever the page and the form are in, and leaves out a key it does not take, as WebKit does. `500,50` typed in an English Chrome was stored as 50050, a hundred times the
+amount, and `12abc` as 12; the box showed the wrong number and nothing was said. Firefox kept the text and handed out nothing, so the answer was stored as none, and a question that has to be answered said that it needs an answer. In Chromium the mouse
+wheel over the box counted the number up or down while it had the focus. Measured on 2026-12-29 in Chromium in four languages, and in Firefox and WebKit.
+
+*Constraint:* a number field is a text box, which keeps every key, in every renderer and under Material. What is typed is read by one function, `parseNumberEntry`: with a point or a comma where only one number can be meant, and otherwise not at all, so that `1,234` in an English form,
+`12abc` and two commas are refused, with a sentence that shows how to write a number. What was read stands in the box once the person leaves it
+([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). Verified by *in a field that says nothing of its look* in `packages/spec/src/number-display.test.ts`, by *a number field with neither* in
+`packages/renderer-suite/src/behaviours/number-field.ts`, run against each renderer, by its twin for Material, and in Chromium by `checkTypedAtPace`. Each failed before.
+
+*Residual of that:* `1,234` meant as a thousand and more in a form whose decimal separator is the comma is stored as 1.234, as it was, and the box shows `1,234` as before. `12,50` typed for `1250` is 12.5, and only the box says so. **The builders' own boxes for a number are the
+browser's still**, so an author with an English Chrome who types `0,5` as a bound writes 5 into the form.
+
 *Residual, and it is the general one:* the cases that existed typed a number at once, or asked only for the end of it. The
 box was right again whenever the next key came before the renderer had drawn, which a test's always does. A control that a
 host writes itself has the same trap, and `[formancyBoxValue]` in place of `[value]` is the way round it.
@@ -1355,9 +1368,9 @@ carry, or for the summary and a read-back outside a form, the document's default
 strictly, in the form's separators — in a field that groups, groups of three after a first that is
 not zero, or none; in one that does not, no group separator at all — with text that is no number
 handed to the engine as typed, which refuses it as `type` rather than storing a guess: `12,5` where
-the decimal separator is `.` is neither 125 nor 12.5, and `0.125` in German is not 125. A sign or
-a decimal separator alone, the first key of a number, is no answer, as it was for the browser's
-number input. Verified by
+the decimal separator is `.` is neither 125 nor 12.5, and `0.125` in German is not 125. A field with neither property shows no
+groups to be mistaken for, and is read more widely (A10a). A sign or
+a decimal separator alone, the first key of a number, is no answer. Verified by
 `packages/spec/src/number-display.test.ts` — rounding on the text (1.005, 1.255, 9.995, a carry
 through the groups), padding that never cuts, the exponent written out, the strict entry, a
 zero-led group and a group in a field that does not group refused — each case failing against a
@@ -1404,8 +1417,8 @@ as it was written, and React drew it as it was. Verified by *is shown with the s
 - **A submission read back outside a form** — the admin, the response summaries — is written with
   the separators of the document's default language, since no host's reach it there.
 - **Text that can never be a number is stored as typed until the person corrects it.** The engine
-  refuses it as `type`, said only by the generic sentence a number field's type error has, which
-  does not say which separator was wrong. Meanwhile a rule reading the field errors on the string
+  refuses it as `type`, with a sentence that shows how to write a number and does not say what was
+  wrong with this one. Meanwhile a rule reading the field errors on the string
   and fails open ([0022](../decisions/0022-fail-open-fail-closed.md)), so a field it hides is shown, and a
   source reading the field through `optionsReads` is handed the string.
 
@@ -2874,7 +2887,20 @@ drew the empty list.
 *Residual:* this is the admin's page. A host that reads responses over HTTP decides for itself what it shows when the server does
 not answer. And responses whose version could not be fetched are shown as they are stored, which is not said to be for that reason.
 
+### B18. A form is sent, or not sent, by the Enter key against what the person expects
 
+*How it arises:* a browser presses the first submit button of a `<form>` for somebody who presses Enter in a box. Through `0.20.0` the renderers' own buttons were none, so Enter did nothing in a form a host had put in a `<form>`. In one with a single
+box, which a browser sends without a button, the browser sent it itself: the page was left, the host was handed nothing, and the answer stood in the new page's address, so in the browser's history and in the log of whatever served it (run in Chromium on 2026-12-29). The person had seen the page do something and could take the answer as sent.
+
+*Constraint:* the buttons that go on, open the check and send are submit buttons, and each stops the browser's own sending, so that Enter does once what the button does: what has to be answered is asked for, the check is not passed over, and a button that adds or removes
+a row is never the one that is pressed ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). Verified by `packages/renderer-suite/src/behaviours/enter-key.ts`, run against each renderer, which
+failed before and fails where the browser's sending is not stopped, and by `checkEnterSends` in `scripts/number-entry-browser-test.mjs`.
+
+*Residual:* **a code scanner that types what it reads ends with Enter as a rule**, and in a `<form>` it sends the form or goes to the next page after the first code, with what is optional left unanswered. The browser cannot tell it from a person. A host whose forms are filled in with one
+leaves out the `<form>`, where Enter does nothing, or asks for the answers to be checked first (`review`).
+**A form without a button of ours**, one opened read-only or with `hideSubmit`, is still the browser's to send where it has a single box and the host has put no button in the `<form>`. The guides stop that on the `<form>` itself, and nothing here can.
+
+---
 
 ### C1. An account's existence is disclosed by a failed login
 

@@ -4,7 +4,7 @@ import { createFormEngine, parsePath } from '@formancy/core'
 import type { FormEngine, ResumeMigration } from '@formancy/core'
 import { createFormText } from '@formancy/core/words'
 import type { FormText } from '@formancy/core/words'
-import { answerFromText, formatNumberForDisplay, parseNumberEntry, resolveText, resolvedLocale, showsNumberDisplay } from '@formancy/spec'
+import { answerFromText, formatNumberForDisplay, parseNumberEntry, resolveText, resolvedLocale } from '@formancy/spec'
 import type { FormSchema, NumberSeparators, Text } from '@formancy/spec'
 import {
   ACCESSIBILITY_EXCLUSIONS,
@@ -47,6 +47,8 @@ export interface FormProps {
 export interface FormToDraw extends HostServices, FormProps {
   /** Whether an error summary stands over it, which is a thing of its own. */
   readonly summary?: boolean
+  /** Whether the host has put it in a `<form>`, where Enter in a box presses the first submit button. */
+  readonly inForm?: boolean
   /** What a draft that came back is told of over it, which is another. */
   readonly notice?: ResumeMigration
   readonly engine: FormEngine
@@ -565,23 +567,21 @@ function said(value: JsonValue): string {
 }
 
 /**
- * What a person types for `value` into its control: a number in the form's separators where its
- * field shows them (0254), since `String(1234.5)` has the wrong decimal separator for a German
- * box, and as `said` writes it everywhere else.
+ * What a person types for `value` into its control: a number in the form's separators (0254, 0325),
+ * since `String(1.125)` can be another number in a German box, and as `said` writes it everywhere else.
  */
 function typedFor(def: ConformanceFieldDef | undefined, value: JsonValue, separators: NumberSeparators): string {
   if (value === null) return ''
-  if (def?.type === 'number' && typeof value === 'number' && showsNumberDisplay(def)) return formatNumberForDisplay(value, {}, separators)
+  if (def?.type === 'number' && typeof value === 'number') return formatNumberForDisplay(value, {}, separators)
   return said(value)
 }
 
 /**
- * A number read off its box as a person reads it: in the form's separators where its field shows
- * them, by the function both boxes read an entry with, and as typed where it is no number.
+ * A number read off its box as a person reads it, in the form's separators, by the function every
+ * box reads an entry with, and as typed where it is no number.
  */
 function numberShown(def: ConformanceFieldDef, raw: string, separators: NumberSeparators): JsonValue {
   if (raw === '') return null
-  if (!showsNumberDisplay(def)) return Number(raw)
   return parseNumberEntry(raw, def, separators) ?? raw
 }
 

@@ -46,20 +46,22 @@ export interface SubmitOutcome {
   imports: [FormancyFieldSlot, FormancyRepeaterSection, FormancyLayout, FormancyReview, FormancyTextPipe, NgTemplateOutlet],
   template: `
     <!-- What ends the form: sending it, or checking the answers first where it asks (0204);
-         nothing, in a form opened read-only, which has nothing to send (0258). -->
+         nothing, in a form opened read-only, which has nothing to send (0258).
+         A submit button, since Enter in a box of the host's form element presses the first one; the
+         browser's own sending, which would leave the page, is stopped (0325). -->
     <ng-template #end>
       @if (!readOnly) {
         @if (review()) {
-          <button type="button" data-formancy-part="check-answers" (click)="check()">{{ 'review.open' | formancyText }}</button>
+          <button type="submit" data-formancy-part="check-answers" (click)="$event.preventDefault(); check()">{{ 'review.open' | formancyText }}</button>
         } @else if (!hideSubmit()) {
-          <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
+          <button type="submit" data-formancy-part="submit" (click)="$event.preventDefault(); onSubmit()">{{ submitText() }}</button>
         }
       }
     </ng-template>
     @if (reviewing()) {
       <formancy-review (changed)="change($event)">
         @if (!hideSubmit()) {
-          <button type="button" data-formancy-part="submit" (click)="onSubmit()">{{ submitText() }}</button>
+          <button type="submit" data-formancy-part="submit" (click)="$event.preventDefault(); onSubmit()">{{ submitText() }}</button>
         }
       </formancy-review>
     } @else if (wizard; as w) {
@@ -92,7 +94,7 @@ export interface SubmitOutcome {
           <button type="button" (click)="w.back()">{{ 'form.back' | formancyText }}</button>
         }
         @if (w.canGoNext()) {
-          <button type="button" (click)="onNext()">{{ 'form.next' | formancyText }}</button>
+          <button type="submit" (click)="$event.preventDefault(); onNext()">{{ 'form.next' | formancyText }}</button>
         } @else {
           <ng-container *ngTemplateOutlet="end" />
         }

@@ -2,9 +2,8 @@ import { NgComponentOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
-import { showsNumberDisplay } from '@formancy/spec'
 import { MaterialFieldBase } from './base.js'
-import { FormancyBoxValue, FormancyCharacterCount, FormancyErrorText } from '@formancy/angular'
+import { FormancyBoxValue, FormancyCharacterCount, FormancyErrorText, FormancyNumberEntry } from '@formancy/angular'
 
 /**
  * The answers typed into a box, drawn in Material's form field: text, a paragraph, a
@@ -131,14 +130,14 @@ export class FormancyMaterialTextareaField extends MaterialFieldBase {
 @Component({
   selector: 'formancy-material-number-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyBoxValue, FormancyErrorText, MatFormFieldModule, MatInputModule, NgComponentOutlet],
+  imports: [FormancyErrorText, FormancyNumberEntry, MatFormFieldModule, MatInputModule, NgComponentOutlet],
   template: `
     @if (plain()) {
       <mat-form-field [attr.data-formancy-field-path]="context.path">
         <mat-label>{{ context.label }}</mat-label>
         <input
           matInput
-          type="number"
+          type="text"
           [id]="control().id"
           [attr.name]="control().name"
           [attr.autocomplete]="field.snapshot().def.autocomplete ?? null"
@@ -149,9 +148,9 @@ export class FormancyMaterialTextareaField extends MaterialFieldBase {
           [errorStateMatcher]="matcher"
           [aria-describedby]="describedBy() ?? ''"
           [attr.aria-busy]="control()['aria-busy']"
-          [formancyBoxValue]="text()"
-          (input)="onInput($event)"
-          (blur)="field.touch()"
+          #entry="formancyNumberEntry"
+          [formancyNumberEntry]="field"
+          [value]="entry.shown()"
         />
         <mat-error [id]="errorId()" [formancyErrorText]="field.snapshot()"></mat-error>
       </mat-form-field>
@@ -167,25 +166,8 @@ export class FormancyMaterialTextareaField extends MaterialFieldBase {
   `,
 })
 export class FormancyMaterialNumberField extends MaterialFieldBase {
-  /**
-   * A rating or a slider is the default control's, and so is a number shown grouped or with
-   * places (0254): Material's number input is the browser's, which cannot show `1,234.50`, and
-   * one box deciding what a grouped entry means is the default's, as a mask's is.
-   */
-  protected readonly plain = computed(() => {
-    const def = this.field.snapshot().def
-    return def.widget === undefined && !showsNumberDisplay(def)
-  })
-
-  protected readonly text = computed(() => {
-    const value = this.field.snapshot().value
-    return typeof value === 'number' ? String(value) : ''
-  })
-
-  protected onInput(event: Event): void {
-    const raw = (event.target as HTMLInputElement).value
-    this.field.setValue(raw === '' ? null : Number(raw))
-  }
+  /** A rating or a slider is the default control's (0132). */
+  protected readonly plain = computed(() => this.field.snapshot().def.widget === undefined)
 }
 
 /**

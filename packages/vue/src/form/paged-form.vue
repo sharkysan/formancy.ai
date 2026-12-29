@@ -35,7 +35,7 @@ const description = computed(() => engine.text(engine.pages()[position.value.pag
   <FieldList :key="position.page" :page="position.page" :layout />
   <div data-formancy-part="wizard-nav">
     <button v-if="position.canGoBack" type="button" @click="back">{{ text('form.back') }}</button>
-    <button v-if="position.canGoNext" type="button" @click="next">{{ text('form.next') }}</button>
+    <button v-if="position.canGoNext" type="submit" @click.prevent="next">{{ text('form.next') }}</button>
     <FormEnd v-else :review :hide-submit :submit-label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="goTo" @review="emit('review')" />
   </div>
 </template>

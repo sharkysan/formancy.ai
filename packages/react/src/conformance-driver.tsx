@@ -43,6 +43,7 @@ export function reactRenderer(): PageRenderer {
       numberSeparators,
       words,
       notice,
+      inForm,
     }) =>
       settle(() => {
         let page = (
@@ -65,7 +66,7 @@ export function reactRenderer(): PageRenderer {
         if (richTextEditor !== undefined) page = <RichTextEditorProvider value={richTextEditor}>{page}</RichTextEditorProvider>
         if (scanner !== undefined) page = <ScannerProvider value={scanner}>{page}</ScannerProvider>
         if (uploader !== undefined) page = <UploaderProvider value={uploader}>{page}</UploaderProvider>
-        render(page)
+        render(inForm === true ? <form>{page}</form> : page)
       }),
   }
 }

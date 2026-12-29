@@ -510,6 +510,20 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A number field is a text box, and Enter sends a form (the release after 0.20.0)
+
+Nothing stored converts and no document changes ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
+
+- **If people who write a decimal comma have filled in your forms, look at the amounts.** Through `0.20.0` a Chrome set to English stored `500,50` as 50050, and so did WebKit, which Safari is built on, in a number field without `grouping`, `decimals` or a widget. Nothing in the
+  response says that it happened: compare with what the amount can be. A `max` would have refused most of them, and does.
+- **If your tests look for a number field by its role**, ask for `textbox` where you asked for `spinbutton`. A selector `input[type="number"]`, in a test or a stylesheet, no longer finds one.
+- **If a number may not be negative, say so with `min: 0`.** A phone offers its digits then, and its full keyboard otherwise, since the one with digits is described as having no minus.
+- **If you have put our form in a `<form>`, Enter in a box now does what our button does**: the next page, the check, or sending. A code scanner that ends with Enter does it too. Take the `<form>` away where that is not wanted. If the
+  same `<form>` holds a submit button of yours that stands after ours, Enter pressed yours and presses ours now; `hideSubmit` leaves ours out.
+- **If you have words of your own for `error.type`**, a number field asks for `error.type.number` instead, with `{number}` for one written as this form writes it.
+- **If your own Angular control for a number uses `[formancyBoxValue]`** on an `<input type="number">`, it has the fault above. `[formancyNumberEntry]` on a text box is what ours do:
+  `<input type="text" #entry="formancyNumberEntry" [formancyNumberEntry]="field" [value]="entry.shown()" />`, in this order.
+
 ## A rule about a whole group is asked (0.20.0)
 
 **If a published form has a `validate` rule whose target is a group, read it again before you upgrade.** A form version is immutable and the engine that reads it is not, so the rule is

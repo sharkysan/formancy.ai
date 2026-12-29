@@ -10,6 +10,14 @@ later.
 
 ## Unreleased
 
+- **Fixed: a number with a decimal comma is the number that was typed**, in React, Angular, Material and Vue. `500,50` was stored as 50050 in a Chrome set to English, with nothing said, and in Firefox as no answer, with the sentence that the question needs one. In every release
+  through `0.20.0`, in a number field without `grouping`, `decimals` or a widget. A number field is a text box now, which keeps what is typed. It takes a point or a comma in every form where only one number can be meant, shows what it read once it is left, and refuses the
+  rest, `1,234` in an English form or `12abc`. **Look at what was collected** where people write a comma and an amount may be a hundred times too high ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
+- **Changed: that box has no arrows, does not count by the arrow keys or the mouse wheel, and is a `textbox` to a test**, where it was a `spinbutton`. [`MIGRATIONS.md`](MIGRATIONS.md) says what a host may have to change.
+- **Fixed: Enter in a box does what the button does, where the form stands in a `<form>`**: it goes on, opens the check, or sends. It did nothing; and in a form with a single box the browser sent it itself: the page was left, and the answer stood in the new page's address. The renderers' own buttons are submit buttons now, and the
+  page stays. A form with no button of ours, read-only or with `hideSubmit`, is not mended by that: the guides show the line that stops the browser there.
+- **Changed: a text that is no number is refused with how to write one**, "Enter a number, such as 1,234.5.", in English, German and French, where it said that this is not the kind of answer the question takes. A host's own words have a new id for it, `error.type.number`.
+- **Changed: Angular Material draws a grouped number in its own form field.** The default control drew it. `FormancyNumberEntry` is the box's behaviour for a host's own control.
 - **Changed, on formancy.ai: the start page opens on what formancy is for**, one order in a table, in a form and on an invoice. The form is a real one, and what it saves is in the row and on the invoice, its payment code with it. The
   table is what Formancy Data is for and the invoice what Formancy Report is for, and both say there that they are not free. "Same rules, both ends." is the second section
   ([0324](docs/decisions/0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md)).

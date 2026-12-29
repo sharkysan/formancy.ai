@@ -5,7 +5,7 @@ import { decimalKeypad, formatNumberForDisplay, parseNumberEntry, plainSelection
 import { useFormText } from '../context.js'
 
 /**
- * The text box of a number shown grouped or with places (0254).
+ * The text box of a number (0254, 0325).
  *
  * Left alone, the answer as the field shows it, with the form's separators; with somebody in it, the text they are typing, which is shaped only
  * when they leave — a box rewritten at every key would turn `1.` into `1` and `1'234` into `1234`. The draft stands only while the answer is the

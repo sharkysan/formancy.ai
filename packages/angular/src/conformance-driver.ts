@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, input, provideZonelessChangeDetection } from '@angular/core'
 import type { Provider } from '@angular/core'
 import type { ComponentFixture } from '@angular/core/testing'
@@ -23,20 +24,27 @@ import {
 @Component({
   selector: 'formancy-tested-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyErrorSummary, FormancyForm, FormancyResumeNotice],
+  imports: [FormancyErrorSummary, FormancyForm, FormancyResumeNotice, NgTemplateOutlet],
   template: `
-    <formancy-resume-notice [migration]="form().notice" [labels]="form().labels ?? {}" />
-    @if (form().summary) {
-      <formancy-error-summary [labels]="form().labels" />
+    <ng-template #page>
+      <formancy-resume-notice [migration]="form().notice" [labels]="form().labels ?? {}" />
+      @if (form().summary) {
+        <formancy-error-summary [labels]="form().labels" />
+      }
+      <formancy-form
+        [layout]="form().layout"
+        [labels]="form().labels"
+        [submitLabel]="form().submitLabel"
+        [review]="form().review ?? false"
+        [hideSubmit]="form().hideSubmit ?? false"
+        (submitted)="form().onSubmit($event)"
+      />
+    </ng-template>
+    @if (form().inForm) {
+      <form><ng-container *ngTemplateOutlet="page" /></form>
+    } @else {
+      <ng-container *ngTemplateOutlet="page" />
     }
-    <formancy-form
-      [layout]="form().layout"
-      [labels]="form().labels"
-      [submitLabel]="form().submitLabel"
-      [review]="form().review ?? false"
-      [hideSubmit]="form().hideSubmit ?? false"
-      (submitted)="form().onSubmit($event)"
-    />
   `,
 })
 class TestedPage {

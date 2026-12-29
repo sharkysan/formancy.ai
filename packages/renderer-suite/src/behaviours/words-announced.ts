@@ -43,6 +43,7 @@ export function describeAnnouncedWords(renderer: PageRenderer): void {
       // More than any rule is handed, and a rule that reads it.
       'error.too_much': { field: { type: 'text' }, value: 'x'.repeat(20_000) },
       'error.type': { field: { type: 'text' }, value: { x: 1 } },
+      'error.type.number': { field: { type: 'number' }, value: '2.500', values: { number: '1.234,5' } },
       'error.option': { field: { type: 'select', options }, value: 'z' },
       'error.duplicate': { field: { type: 'ranking', options }, value: ['a', 'a'] },
       'error.exclusive': { field: { type: 'selectboxes', options: [...options, { value: 'n', label: 'N', exclusive: true }] }, value: ['a', 'n'] },

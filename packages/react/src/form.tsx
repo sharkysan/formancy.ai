@@ -118,7 +118,13 @@ function PagedForm(props: FormancyFormProps) {
           </button>
         ) : null}
         {wizard.canGoNext ? (
-          <button type="button" onClick={() => void wizard.next()}>
+          <button
+            type="submit"
+            onClick={(event) => {
+              event.preventDefault()
+              void wizard.next()
+            }}
+          >
             {text('form.next')}
           </button>
         ) : engine.readOnly ? null : props.review === true ? (

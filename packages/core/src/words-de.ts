@@ -35,6 +35,7 @@ export const FORM_WORDS_DE = {
   'error.check_unavailable': 'Diese Antwort konnte gerade nicht geprüft werden. Versuchen Sie es gleich noch einmal.',
   'error.too_much': 'In diesem Formular steht zu viel, um das hier zu prüfen. Kürzen Sie lange Antworten oder entfernen Sie Zeilen.',
   'error.type': 'Diese Art von Antwort passt nicht zu dieser Frage.',
+  'error.type.number': 'Geben Sie eine Zahl ein, zum Beispiel {number}.',
   'error.option': 'Wählen Sie eine der angebotenen Optionen.',
   'error.exclusive': 'Eine der angekreuzten Antworten kann nur allein gewählt werden.',
   'review.open': 'Antworten prüfen',

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { parseNumberEntry } from '@formancy/spec'
 import type { FieldDef } from '@formancy/spec'
 import { errorSentence } from './error-words.js'
 import type { BuiltInErrorCode } from './error-codes.js'
@@ -16,6 +17,7 @@ import { createFormText } from './words.js'
 const english = createFormText({ locale: 'en' })
 const german = createFormText({ locale: 'de' })
 const french = createFormText({ locale: 'fr' })
+const swiss = createFormText({ locale: 'en', separators: { group: "'", decimal: '.' } })
 
 const text: FieldDef = { key: 'name', type: 'text', minLength: 5, maxLength: 40 }
 
@@ -89,10 +91,20 @@ describe('an error is said, not coded', () => {
     )
   })
 
+  // Somebody who types what the sentence shows them must not be refused again: "1,234" alone is, in an English form.
+  test('a number that is refused is shown one its own box takes', () => {
+    for (const words of [english, german, french, swiss]) {
+      for (const look of [{}, { grouping: false }, { grouping: true }, { decimals: 2 }, { grouping: true, decimals: 0 }]) {
+        const example = /[\d.,’'\s]*\d/.exec(errorSentence(words, { key: 'n', type: 'number', ...look }, 'type'))?.[0] ?? ''
+        expect(parseNumberEntry(example, look, words.separators), JSON.stringify({ look, example })).toBe(1234.5)
+      }
+    }
+    expect(errorSentence(german, { key: 'n', type: 'number' }, 'type')).toBe('Geben Sie eine Zahl ein, zum Beispiel 1.234,5.')
+  })
+
   // One look: a bound is said as the field shows a number, padded to its places and grouped as it
   // says, with the form's separators — never rounded, since a bound is not computed.
   test('a bound is said as its field shows a number', () => {
-    const swiss = createFormText({ locale: 'en', separators: { group: "'", decimal: '.' } })
     expect(errorSentence(swiss, { key: 'n', type: 'number', min: 1500, grouping: true, decimals: 2 }, 'min')).toBe("Enter 1'500.00 or more.")
     expect(errorSentence(english, { key: 'n', type: 'number', min: 1500, grouping: false }, 'min')).toBe('Enter 1500 or more.')
     expect(errorSentence(english, { key: 'n', type: 'number', max: 0.125, decimals: 2 }, 'max')).toBe('Enter 0.125 or less.')

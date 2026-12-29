@@ -98,6 +98,8 @@ export const FORM_WORDS = {
   /** A rule that decides on this answer had too much to look at: a very long answer, or a great many rows (0314). */
   'error.too_much': 'There is too much in this form to check this. Shorten long answers, or remove rows.',
   'error.type': 'This is not the kind of answer this question takes.',
+  /** `{number}` is one as this field's box takes it, with the form's separators (0325). */
+  'error.type.number': 'Enter a number, such as {number}.',
   'error.option': 'Choose one of the options offered.',
   // An option chosen alone or not at all, ticked with others (0199).
   'error.exclusive': 'One of the answers ticked can only be chosen on its own.',

@@ -44,7 +44,7 @@ export function describeReview(renderer: PageRenderer): void {
   /** Next validates the page before moving, which settles after the click. */
   const toLastPage = async () => {
     await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Next' })))
-    await screen.findByRole('spinbutton', { name: 'Nights' })
+    await screen.findByRole('textbox', { name: 'Nights' })
   }
 
   describe('a form whose host sends it', () => {
@@ -122,7 +122,7 @@ export function describeReview(renderer: PageRenderer): void {
       await toLastPage()
       await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Check your answers' })))
       expect(screen.queryByRole('heading', { name: 'Check your answers before you send them' })).toBeNull()
-      expect(screen.getByRole('spinbutton', { name: 'Nights' }).getAttribute('aria-invalid')).toBe('true')
+      expect(screen.getByRole('textbox', { name: 'Nights' }).getAttribute('aria-invalid')).toBe('true')
     })
 
     // "Change" names its question for a screen reader, and lands on that question's control.

@@ -20,9 +20,11 @@ export function SubmitButton({ submitLabel, hideSubmit, onSubmit }: FormancyForm
   if (hideSubmit === true) return null
   return (
     <button
-      type="button"
+      // Enter in a box of the host's `<form>` presses the first submit button. The browser's own sending, which would leave the page, is stopped (0325).
+      type="submit"
       data-formancy-part="submit"
-      onClick={() => {
+      onClick={(event) => {
+        event.preventDefault()
         const outcome = submit()
         onSubmit?.(outcome.ok ? { ok: true, errors: outcome.errors, data: engine.value() } : { ok: false, errors: outcome.errors })
       }}
@@ -64,7 +66,14 @@ export function useReview() {
 export function CheckAnswersButton({ onCheck }: { onCheck: () => void }) {
   const text = useFormText()
   return (
-    <button type="button" data-formancy-part="check-answers" onClick={onCheck}>
+    <button
+      type="submit"
+      data-formancy-part="check-answers"
+      onClick={(event) => {
+        event.preventDefault()
+        onCheck()
+      }}
+    >
       {text('review.open')}
     </button>
   )

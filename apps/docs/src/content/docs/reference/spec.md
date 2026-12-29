@@ -240,7 +240,7 @@ optional · number
 
 optional · boolean
 
-**Digit grouping.** Writes the whole part of the number in groups of three, as 12'345.5 or 12,345.5, with the separators of the reader's locale or the ones the host supplies. Only how the answer is shown and typed: the answer is the same number, and a person may type the groups or leave them out. With grouping or places shown, the field is a text box rather than the browser's number input, so it has no spinner and no stepping by the arrow keys. Not beside a widget, which draws the answer on a scale. Needs spec version 7.
+**Digit grouping.** Writes the whole part of the number in groups of three, as 12'345.5 or 12,345.5, with the separators of the reader's locale or the ones the host supplies. Only how the answer is shown and typed: the answer is the same number, and a person may type the groups or leave them out. Not beside a widget, which draws the answer on a scale. Needs spec version 7.
 
 ##### `decimals`
 

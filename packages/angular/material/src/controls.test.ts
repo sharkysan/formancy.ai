@@ -235,22 +235,8 @@ describe('what Material cannot draw', () => {
     expect(engine.getFieldSnapshot(['a']).value).toBe('14:03:27.415')
   })
 
-  test('a number shown grouped or with places is the default control, and stores the number', async () => {
-    // Material's number input is the browser's, which cannot show 1,234.50; handed back as a
-    // mask and a precision are (0132), so one box decides what a grouped entry means (0254).
-    const engine = await mount({ ...form([{ key: 'a', type: 'number', label: 'A', grouping: true, decimals: 2 }]), specVersion: '7' })
-    const control = screen.getByRole<HTMLInputElement>('textbox', { name: 'A' })
-
-    expect(document.querySelector('mat-form-field')).toBeNull()
-    fireEvent.focus(control)
-    fireEvent.input(control, { target: { value: '1,234.5' } })
-    fireEvent.blur(control)
-    expect(engine.getFieldSnapshot(['a']).value).toBe(1234.5)
-    await waitFor(() => expect(control.value).toBe('1,234.50'))
-  })
-
   test('a number shown grouped asks for the decimal keypad only where it cannot be negative, as the default control does', async () => {
-    // The fallback is the default control, so the keypad is its decision: the decimal one is
+    // The decimal keypad is
     // reported (MDN) to have no minus key on iOS, so a field that may be negative gets none (0254).
     await mount({
       ...form([
@@ -437,13 +423,41 @@ describe('a group of radios and a group of ticks, under the engine’s control i
     ],
   }
 
-  // Material's own box writes the answer back as the browser's does: the minus of a small number was gone before
-  // the next key, and 0.5 stored for -0.5.
+  // One directive says what the box shows and what is typed in it, so a grouped number is Material's box as any other is (0325). It was
+  // the default control's while Material's was the browser's number input, which cannot show 1,234.50.
+  test('a number shown grouped or with places is in a form field too, and stores the number', async () => {
+    const engine = await mount({ ...form([{ key: 'a', type: 'number', label: 'A', grouping: true, decimals: 2 }]), specVersion: '7' })
+    const control = screen.getByRole<HTMLInputElement>('textbox', { name: 'A' })
+
+    expect(control.closest('mat-form-field')).not.toBeNull()
+    fireEvent.focus(control)
+    fireEvent.input(control, { target: { value: '1,234.5' } })
+    fireEvent.blur(control)
+    expect(engine.getFieldSnapshot(['a']).value).toBe(1234.5)
+    await waitFor(() => expect(control.value).toBe('1,234.50'))
+  })
+
+  // An English Chrome dropped the comma of a number typed in Material's box, and 50050 was stored for 500.5. The label stands in an empty
+  // box and over one with something in it: asked before the box was written, it would lie across the number.
+  test('takes a number with a decimal comma, and its label makes room for one that comes from elsewhere', async () => {
+    const engine = await mount(form([{ key: 'a', type: 'number', label: 'A' }]))
+    const control = screen.getByRole<HTMLInputElement>('textbox', { name: 'A' })
+    fireEvent.input(control, { target: { value: '500,50' } })
+    expect(engine.getFieldSnapshot(['a']).value).toBe(500.5)
+    engine.setValue(['a'], null)
+    const label = (): Element | null => document.querySelector('.mdc-floating-label--float-above')
+    await waitFor(() => expect(label()).toBeNull())
+    engine.setValue(['a'], 7)
+    await waitFor(() => expect(control.value).toBe('7'))
+    await waitFor(() => expect(label()).not.toBeNull())
+  })
+
+  // The minus of a small number was gone before the next key once, and 0.5 stored for -0.5.
   test('keeps the sign of a negative decimal as it is typed', async () => {
     const engine = createFormEngine({ schema: form([{ key: 'a', type: 'number', label: 'A' }]) })
     const view = await render(FormancyForm, { providers: [provideZonelessChangeDetection(), provideFormancy(engine), ...provideFormancyMaterial()] })
     await view.fixture.whenStable()
-    const box = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'A' })
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'A' })
     expect(box.closest('mat-form-field')).not.toBeNull()
     for (const text of ['-0', '-0.5']) {
       fireEvent.input(box, { target: { value: text } })

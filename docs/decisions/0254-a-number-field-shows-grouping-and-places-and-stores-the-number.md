@@ -1,6 +1,6 @@
 # 0254 — A number field shows grouping and places, and stores the number
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0325](0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md): every number field is that text box, and what one that says nothing of its look takes
 - **Date:** 2026-12-13
 - **Deciders:** Daniel Bacher
 - **Verified by:**

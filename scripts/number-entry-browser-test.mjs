@@ -34,11 +34,14 @@ const boundaryAt = (box, characters) =>
   }, characters)
 
 /**
- * A box of the browser's own, a key at a time at the pace of a person (hazard A).
+ * A number and a date, a key at a time at the pace of a person (hazard A).
  *
  * Every key makes another answer, and Angular wrote it into the box before the next one: "-0" is minus nought, written
  * "0", so -0.5 was stored as 0.5 with nothing said; and a date with its month taken out is no answer, so the rest of
  * it went. A test that types a number at once, or waits for nothing between two keys, sees neither.
+ *
+ * And the comma of "500,50", which the number input of this Chromium, an English one, drops without a word: 50050 was stored
+ * (0325). jsdom's takes no key away.
  */
 export async function checkTypedAtPace(browser, url, check) {
   console.log('\na number and a date, a key at a time — 1440×900')
@@ -46,8 +49,8 @@ export async function checkTypedAtPace(browser, url, check) {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })).newPage()
     try {
       await openDrawnWith(page, url, renderer)
-      const quantity = page.getByRole('spinbutton', { name: 'Quantity' })
-      for (const typed of ['-0.5', '-0.05', '1.005', '1e5']) {
+      const quantity = page.getByRole('textbox', { name: 'Quantity' })
+      for (const typed of ['-0.5', '-0.05', '1.005', '1e5', '500,50']) {
         await quantity.fill('')
         await quantity.click()
         for (const key of typed) {
@@ -58,6 +61,18 @@ export async function checkTypedAtPace(browser, url, check) {
         const held = await quantity.inputValue()
         check(`${renderer}’s number box keeps ${typed} as it is typed`, held === typed ? null : `it holds ${JSON.stringify(held)}`)
       }
+
+      // The wheel moved a number input's number under a person who only meant to scroll.
+      await quantity.hover()
+      await page.mouse.wheel(0, 40)
+      await page.waitForTimeout(120)
+      await page.keyboard.press('Tab')
+      await page.waitForTimeout(120)
+      const read = await quantity.inputValue()
+      check(
+        `${renderer} reads 500,50 as five hundred and a half, and the wheel leaves it alone`,
+        read === '500.5' ? null : `the box shows ${JSON.stringify(read)}`,
+      )
 
       const date = page.locator('input[type="date"]')
       await date.fill('2027-01-31')
@@ -82,7 +97,7 @@ export async function checkNumberEntry(browser, url, check) {
     try {
       await openDrawnWith(page, url, renderer)
       const box = page.getByRole('textbox', { name: 'Unit price' })
-      const quantity = page.getByRole('spinbutton', { name: 'Quantity' })
+      const quantity = page.getByRole('textbox', { name: 'Quantity' })
       const drawn = await box.count()
       check(`${renderer} draws the grouped price as a text box`, drawn === 1 ? null : `${String(drawn)} text boxes, expected one`)
       if (drawn !== 1) continue
@@ -127,6 +142,39 @@ export async function checkNumberEntry(browser, url, check) {
           : `“${pressed.value}” with the selection from ${String(pressed.start)} to ${String(pressed.end)}`,
       )
       await quantity.click()
+    } finally {
+      await page.close()
+    }
+  }
+}
+
+/**
+ * Enter in a box of a form that stands in a `<form>`: the browser presses the first submit button for it (0325).
+ *
+ * The buttons that send were none, so nothing happened. The shared suite asks the same of each renderer with a keyboard of its own, and
+ * which button Enter presses is the browser's to say.
+ */
+export async function checkEnterSends(browser, url, check) {
+  console.log('\nEnter in a box — 1180×820')
+  for (const renderer of RENDERERS) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } })
+    try {
+      await openDrawnWith(page, url, renderer)
+      await page.evaluate(() => {
+        window.sentByTheBrowser = 0
+        document.addEventListener('submit', () => (window.sentByTheBrowser += 1), true)
+      })
+      const quantity = page.getByRole('textbox', { name: 'Quantity' })
+      const before = await quantity.count()
+      await quantity.focus()
+      await page.keyboard.press('Enter')
+      const summary = page.locator('[data-formancy-part="error-summary"]')
+      await summary.waitFor({ timeout: 5_000 }).catch(() => undefined)
+      check(`${renderer}: Enter asks to send, and what is missing is said`, (await summary.count()) === 1 ? null : 'nothing happened')
+      const after = await quantity.count()
+      check(`${renderer}: Enter adds no row`, after === before ? null : `there were ${String(before)} and are ${String(after)}`)
+      const sent = await page.evaluate(() => window.sentByTheBrowser)
+      check(`${renderer}: the browser sends nothing itself`, sent === 0 ? null : `it sent ${String(sent)} times, or left the page`)
     } finally {
       await page.close()
     }

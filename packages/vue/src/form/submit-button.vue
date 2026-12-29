@@ -24,5 +24,6 @@ const send = (): void => {
 
 <template>
   <!-- The host's word when it gave one, and the form's language's otherwise (0171). -->
-  <button type="button" data-formancy-part="submit" @click="send">{{ label ?? text('form.submit') }}</button>
+  <!-- Enter in a box of the host's <form> presses the first submit button. The browser's own sending, which would leave the page, is stopped (0325). -->
+  <button type="submit" data-formancy-part="submit" @click.prevent="send">{{ label ?? text('form.submit') }}</button>
 </template>
