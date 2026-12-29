@@ -70,7 +70,7 @@ export function PrivacyNotice(): ReactElement {
   return (
     <Notice current="privacy">
       <h1>Privacy notice</h1>
-      <p>Updated 26 December 2026</p>
+      <p>Updated 29 December 2026</p>
       <h2>Who is responsible</h2>
       <p>
         Daniel Bacher, Untertor 17, 8400 Winterthur, Switzerland, <a href="mailto:info@formancy.ai">info@formancy.ai</a>.
@@ -115,10 +115,11 @@ export function PrivacyNotice(): ReactElement {
         request and an hour after it started at the latest, and then everything you changed is gone. Its data is invented, and what you type should be too.
         Signing in sets one cookie, <code>__Secure-formancy-data-demo</code>, which holds a random name for your server and nothing else and goes when you close
         the browser. The page keeps the choices you make on it in your browser&rsquo;s local storage, under keys that start <code>formancy-data-host.</code>:
-        which renderer draws a record, the layout, where its dividers sit, how close together the page is drawn, which page it is, whether the
-        demonstration&rsquo;s controls are shown, and each grid&rsquo;s columns and the list it shows. It keeps nothing you type into a record there, and asks
-        no other site for anything. This is what its repository&rsquo;s guide and code say, as read on 22 November 2026, and on 26 December 2026 for how long a
-        server runs, the cookie and the choices the page keeps.
+        which renderer draws a record, the layout, where its dividers sit, how close together the page is drawn, which page it is, which list you opened last,
+        the language you chose, whether the demonstration&rsquo;s controls are shown, and each grid&rsquo;s columns and the list it shows. It keeps nothing you
+        type into a record there, and asks no other site for anything. The language is also sent to your server with the page&rsquo;s requests. This is what its
+        repository&rsquo;s guide and code say, as read on 22 November 2026, and on 26 December 2026 for how long a server runs, the cookie and the choices the
+        page keeps, and on 29 December 2026 for the list opened last and the language.
       </p>
       <p>
         So that nobody takes every server, one internet connection may have three at a time. To count them, the demonstration makes a code from your IP address
