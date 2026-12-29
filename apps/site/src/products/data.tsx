@@ -12,7 +12,7 @@ import { github } from './product.js'
  * filter over several values, its search as somebody types and a record's next step, with the
  * number alone turned to 0.8.1 of the same day, and to 0.9.0 on 2026-12-27, and on 2026-12-29 at 0.9.1's tag, every sentence, for its
  * count of a list and a form's words in several languages, and for what older sentences said of the packages that only the repository's
- * host page does:
+ * host page does, and on 2026-12-30 at 0.10.0's tag, for forms in Vue and refusals in the person's language:
  * each capability names what its README, `docs/guide/capabilities.md` and the files under
  * `packages/data-core/src` and `packages/data-server/src` do today. Each is said as a buyer
  * would ask it; the guide that `further` links says it in full. What it does not do yet its
@@ -30,19 +30,19 @@ export const DATA: Product = {
   repository: REPOSITORY,
   title: 'Formancy Data: forms over your PostgreSQL or SQL Server',
   description:
-    'Turn an existing PostgreSQL or SQL Server database into forms in your React or Angular app, generated from what an account may do, under your rules.',
+    'Turn an existing PostgreSQL or SQL Server database into forms in your React, Angular or Vue app, generated from what an account may do, under your rules.',
   h1: (
     <>
       Your existing database, <em>as forms in your own application</em>
     </>
   ),
   lede:
-    'Formancy Data turns the tables of your PostgreSQL or SQL Server database into forms inside your React or Angular application. It generates each ' +
+    'Formancy Data turns the tables of your PostgreSQL or SQL Server database into forms inside your React, Angular or Vue application. It generates each ' +
     'form from what the connected account may do, checks your rules on every request, and knows people by the signed token (JWT) your ' +
     'application already issues. You host it.',
   ctas: [
     { label: 'Try the live demo', href: DEMO },
-    { label: 'See generated forms in React and Angular', href: 'https://formancy.ai/data/examples/' },
+    { label: 'See generated forms in React, Angular and Vue', href: 'https://formancy.ai/data/examples/' },
     { label: 'Read the getting-started guide', href: github(REPOSITORY, 'docs/getting-started.md') },
     { label: 'Source on GitHub', href: github(REPOSITORY) },
   ],
@@ -93,7 +93,7 @@ export const DATA: Product = {
       label: 'One form in several languages',
       detail:
         'A published form holds the translations you import, in as many languages as you like. Your application asks for one, and the menu, the ' +
-        'form and a CSV file’s headings come in it.',
+        'form and a CSV file’s headings come in it. What the server refuses can be said in it too, by a function of yours.',
     },
     {
       label: 'Schema changes caught before they break a form',
@@ -116,6 +116,7 @@ export const DATA: Product = {
       { label: 'What it is tested on', href: github(REPOSITORY, 'docs/guide/tested-on.md') },
       { label: 'Its packages', href: github(REPOSITORY, 'docs/guide/packages.md') },
       { label: 'The studio', href: github(REPOSITORY, 'docs/guide/studio.md') },
+      { label: 'In a Vue application', href: github(REPOSITORY, 'docs/guide/vue.md') },
       { label: 'The host page', href: github(REPOSITORY, 'docs/guide/host.md') },
       { label: 'The live demo', href: github(REPOSITORY, 'docs/guide/live-demo.md') },
     ],
@@ -123,7 +124,7 @@ export const DATA: Product = {
   jobs: [
     'Order entry and order lists over the database an ERP or a shop already writes',
     'Customer master data kept by clerks, each tenant seeing only its own rows',
-    'Back-office screens for a SaaS product’s own PostgreSQL, inside the product’s React or Angular app',
+    'Back-office screens for a SaaS product’s own PostgreSQL, inside the product’s React, Angular or Vue app',
     'An order with its lines and deliveries, saved together in one transaction',
     'Status workflows such as draft, placed, shipped, where each move is allowed only to named roles',
     'An “approve” or “ship” button that runs a SQL Server procedure or a PostgreSQL function that returns nothing',
@@ -135,31 +136,31 @@ export const DATA: Product = {
   ],
   whoFor:
     'Teams and software vendors whose data already lives in PostgreSQL or Microsoft SQL Server and whose staff need to list, search, enter and change ' +
-    'it inside their own React or Angular application. They want this without hand-writing a form, an endpoint and a permission check for every ' +
+    'it inside their own React, Angular or Vue application. They want this without hand-writing a form, an endpoint and a permission check for every ' +
     'table, and without the module bringing a schema, users or passwords of its own. The administrator works in the studio. The people filling in ' +
     'forms use your application, signed in with the token it already issues.',
   fits: [
     'formancy — the spec, the engine, the renderers, the builder and the backend — is Apache-2.0 and free, and stays so. Formancy Data depends on ' +
       'its released packages at exact versions and copies none of their code.',
     <>
-      Your application draws each form with formancy’s own renderer, <code>@formancy/react</code> or <code>@formancy/angular</code>, and reads and saves records
-      through Formancy Data’s browser client. The host page in its repository, which the live demo runs, is an example: it draws the lists, tabs and buttons
-      itself, and each record with that renderer. Formancy Data’s server runs as one signed image beside your database. The packages page of its guide, linked
-      above, names each package.
+      Your application draws each form with formancy’s own renderer, <code>@formancy/react</code>, <code>@formancy/angular</code> or <code>@formancy/vue</code>,
+      and reads and saves records through Formancy Data’s browser client. The host page in its repository, which the live demo runs, is an example: it draws the
+      lists, tabs and buttons itself, and each record with formancy’s renderer for React or Angular. Formancy Data’s server runs as one signed image beside your
+      database. The packages page of its guide, linked above, names each package.
     </>,
     <>
       To see formancy on its own first, open the <a href={PLAYGROUND}>playground</a>, or the <a href="/angular-form-builder/">Angular form builder</a>.
     </>,
   ],
   release: {
-    version: '0.9.1',
-    date: '2026-12-29',
+    version: '0.10.0',
+    date: '2026-12-30',
     preview: false,
     said:
       'This page describes that release. The live demo, the examples page and the guides linked on this page follow the repository’s main branch, ' +
       'which can hold work the next release will bring.',
   },
-  readOn: '2026-12-29',
+  readOn: '2026-12-30',
   licence: {
     line: 'Formancy Data Source-Available Licence, Version 1.1, in force from 11 October 2026. Not reviewed by a lawyer.',
     rows: [

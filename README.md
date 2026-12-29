@@ -98,7 +98,7 @@ developer preview.
     <td width="33%" valign="top">
       <a href="https://formancy.ai/products/data/"><img src="./apps/site/public/products/data/og.png" alt="Formancy Data's card on formancy.ai: its name, its headline and its terms, beside three orders in a table and the form for the one selected" width="100%" /></a>
       <p><strong><a href="https://formancy.ai/products/data/">Formancy Data</a></strong></p>
-      <p>Your existing PostgreSQL or SQL Server database, as forms in your own React or Angular application, under your own rules.</p>
+      <p>Your existing PostgreSQL or SQL Server database, as forms in your own React, Angular or Vue application, under your own rules.</p>
       <p><em>Not free · paid in production.</em> Source-available.</p>
     </td>
     <td width="33%" valign="top">
