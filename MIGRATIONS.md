@@ -510,7 +510,7 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
-## A number field is a text box, and Enter sends a form (the release after 0.20.0)
+## A number field is a text box, and Enter sends a form (0.21.0)
 
 Nothing stored converts and no document changes ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
 
@@ -525,7 +525,7 @@ Nothing stored converts and no document changes ([0325](docs/decisions/0325-a-nu
 - **If your own Angular control for a number uses `[formancyBoxValue]`** on an `<input type="number">`, it has the fault above. `[formancyNumberEntry]` on a text box is what ours do:
   `<input type="text" #entry="formancyNumberEntry" [formancyNumberEntry]="field" [value]="entry.shown()" />`, in this order.
 
-## The builder's boxes for a number are text boxes (the release after 0.20.0)
+## The builder's boxes for a number are text boxes (0.21.0)
 
 Nothing stored converts ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).
 
