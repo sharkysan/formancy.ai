@@ -90,7 +90,7 @@ const lookalikes = (separator: string): readonly string[] => LOOKALIKES.find((fa
  */
 export function checkNumberSeparators(separators: NumberSeparators): NumberSeparators {
   const { group, decimal } = separators
-  const usable = (mark: string): boolean => [...mark].length === 1 && !/[\d\p{L}+-]/u.test(mark)
+  const usable = (mark: string): boolean => [...mark].length === 1 && !/[\da-z+-]/i.test(mark)
   if (!usable(decimal) || (group !== '' && !usable(group)) || lookalikes(group).includes(decimal)) {
     throw new RangeError(
       `Number separators ${JSON.stringify(separators)} cannot be told apart: give one character for the decimal separator, none or one other for the group separator, and no digit, letter or sign.`,
@@ -169,6 +169,21 @@ function read(entry: string, decimal: string, groups: readonly string[]): number
 }
 
 /**
+ * An entry with the digits, the minus and the marks of another keyboard as Latin ones: the wide ones a Japanese keyboard types, Arabic and
+ * Persian digits, and a true minus. The browser's number box took them. No other sign that looks like a digit: `5²` is not 52.
+ */
+function inLatin(entry: string): string {
+  return (
+    entry
+      // Each of the three rows of ten begins at a multiple of sixteen.
+      .replace(/[０-９٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16))
+      .replace(/[−－]/g, '-')
+      .replace(/．/g, '.')
+      .replace(/，/g, ',')
+  )
+}
+
+/**
  * An entry in a field that says nothing of its look, whose box shows no groups to go by: the number
  * it is, in whichever way of writing one makes it a number, as long as that is one number. `500,50`
  * is 500.5 in every form and `1,234.50` is 1234.5. `1,234` is 1234 to one reader and 1.234 to the
@@ -209,7 +224,7 @@ function readEitherWay(entry: string, separators: NumberSeparators): number | nu
 export function parseNumberEntry(text: string, display: NumberDisplay, separators: NumberSeparators): number | null | undefined {
   const entry = text.trim()
   if (entry === '') return null
-  if (!showsNumberDisplay(display)) return readEitherWay(entry, separators)
+  if (!showsNumberDisplay(display)) return readEitherWay(inLatin(entry), separators)
   return read(entry, separators.decimal, display.grouping !== true || separators.group === '' ? [] : lookalikes(separators.group))
 }
 

@@ -264,7 +264,8 @@ keypad is described (MDN) as having no minus key on iOS; elsewhere the full keyb
 
 **What is read as a number.** In a field with neither property, a number written with a point or a
 comma, as long as only one can be meant: `500,50` and `500.50` are 500.5 in every form, and
-`1,234.50` and `1'500` are read with their groups. `1,234` can be two numbers. It is 1.234 where the
+`1,234.50` and `1'500` are read with their groups. So are the digits and the
+minus of a Japanese, an Arabic or a Persian keyboard. `1,234` can be two numbers. It is 1.234 where the
 comma is the form's decimal separator, and refused where it is not.
 
 A field with either property is read in the form's separators only. A person may type the groups or

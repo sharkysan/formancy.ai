@@ -258,6 +258,26 @@ describe('parseNumberEntry', () => {
       expect(parseNumberEntry(text, { grouping: false }, separators)).toBe(parsed)
     })
 
+    // The browser's box took these, and what a keyboard of another script types is the same number: Japanese ones write wide digits, Arabic
+    // and Persian ones their own, and a word processor a true minus.
+    test.each([
+      ['１２３', 123],
+      ['１．５', 1.5],
+      ['１，５', 1.5],
+      ['١٢٣', 123],
+      ['۱۲۳', 123],
+      ['−5', -5],
+      ['－５', -5],
+    ])('%s is %s', (text, parsed) => {
+      expect(parseNumberEntry(text, {}, EN)).toBe(parsed)
+      expect(parseNumberEntry(text, {}, DE)).toBe(parsed)
+    })
+
+    // A small digit is a power or a note and part of no number: "5²" is not 52.
+    test.each(['5²', '½', '①', 'Ⅳ'])('%s is no number', (text) => {
+      expect(parseNumberEntry(text, {}, EN)).toBeUndefined()
+    })
+
     // A thousand and more, or one and a bit: the mark of the form's own language is its decimal separator, as it always was, and the other
     // one is neither, since either guess is a number a thousand times the other.
     test.each([
@@ -442,6 +462,11 @@ describe('numberSeparators', () => {
 describe('checkNumberSeparators', () => {
   // A host's separators that cannot be told apart would store a different number: with "." as
   // both, "1.500" reads as fifteen hundred where one and a half was meant.
+  // An apostrophe that Unicode counts as a letter, U+02BC, which a host may group with.
+  test('takes a mark that is a letter to Unicode alone', () => {
+    expect(checkNumberSeparators({ group: 'ʼ', decimal: '.' })).toEqual({ group: 'ʼ', decimal: '.' })
+  })
+
   test.each([
     { group: '.', decimal: '.' },
     { group: ',', decimal: '' },
