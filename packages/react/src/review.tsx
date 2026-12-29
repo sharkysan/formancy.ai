@@ -4,6 +4,7 @@ import type { FormEngine } from '@formancy/core'
 import { answersToReview } from '@formancy/core/words'
 import type { ReviewedAnswer } from '@formancy/core/words'
 import { useFormEngine, useFormText } from './context.js'
+import { EnterButton } from './enter-button.js'
 import type { FormancyFormProps } from './fields/internals.js'
 import { useGoToField } from './go-to-field.js'
 import { useSubmit } from './use-submit.js'
@@ -19,17 +20,16 @@ export function SubmitButton({ submitLabel, hideSubmit, onSubmit }: FormancyForm
   const submit = useSubmit()
   if (hideSubmit === true) return null
   return (
-    <button
-      type="button"
-      data-formancy-part="submit"
-      onClick={() => {
+    <EnterButton
+      part="submit"
+      onPress={() => {
         const outcome = submit()
         onSubmit?.(outcome.ok ? { ok: true, errors: outcome.errors, data: engine.value() } : { ok: false, errors: outcome.errors })
       }}
     >
       {/* The host's word when it gave one, and the form's language's otherwise (0171). */}
       {submitLabel ?? text('form.submit')}
-    </button>
+    </EnterButton>
   )
 }
 
@@ -64,9 +64,9 @@ export function useReview() {
 export function CheckAnswersButton({ onCheck }: { onCheck: () => void }) {
   const text = useFormText()
   return (
-    <button type="button" data-formancy-part="check-answers" onClick={onCheck}>
+    <EnterButton part="check-answers" onPress={onCheck}>
       {text('review.open')}
-    </button>
+    </EnterButton>
   )
 }
 

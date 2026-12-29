@@ -10,7 +10,7 @@ afterEach(cleanup)
 const rows = () => within(screen.getByRole('region', { name: 'Orders' })).getAllByRole('button')
 const row = (customer: string) => rows().find(({ textContent }) => textContent?.startsWith(customer)) as HTMLElement
 const form = () => screen.getByRole('form', { name: /^Order / })
-const amount = () => within(form()).getByRole<HTMLInputElement>('spinbutton', { name: /^Amount/ })
+const amount = () => within(form()).getByRole<HTMLInputElement>('textbox', { name: /^Amount/ })
 const invoice = () => screen.getByRole('region', { name: /^Invoice / })
 const save = () => userEvent.click(within(form()).getByRole('button', { name: 'Save' }))
 /** What is read out, which is what stands beside the button. */

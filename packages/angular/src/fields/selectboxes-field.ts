@@ -203,6 +203,12 @@ export class FormancyTagPickerField extends FieldComponentBase {
       this.add(first.value)
       return
     }
+    // Text that is none of the answers would be left out of what Enter sends (0325).
+    if (event.key === 'Enter' && this.query().trim() !== '') {
+      event.preventDefault()
+      this.open.set(true)
+      return
+    }
     // Backspace on an empty box takes the last chip back.
     const chosen = this.chosen()
     if (event.key === 'Backspace' && this.query() === '' && chosen.length > 0) {

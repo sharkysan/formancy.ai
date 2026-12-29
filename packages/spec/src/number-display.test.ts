@@ -117,8 +117,8 @@ describe('formatNumberForDisplay', () => {
 })
 
 describe('showsNumberDisplay', () => {
-  // The one test both renderers ask before drawing a text box where a number input was: a field
-  // with neither property, or with grouping turned off and nothing else, is the number input it was.
+  // What an entry means and how a sentence says the number both hang on it: a field with neither
+  // property, or with grouping turned off and nothing else, says nothing of its look.
   test.each([
     [{}, false],
     [{ grouping: false }, false],
@@ -215,6 +215,99 @@ describe('parseNumberEntry', () => {
     ['1’234.5', { group: "'", decimal: '.' }, 1234.5],
   ] as const)('%j with %j is %s', (text, separators, parsed) => {
     expect(parseNumberEntry(text, GROUPED, separators)).toBe(parsed)
+  })
+
+  // A field that says nothing of how its number is shown, which has been every number field until spec 7. The browser's own box read it,
+  // and an English Chrome dropped the comma of "500,50" and stored 50050 without a word. A number written either way counts, as long as
+  // only one can be meant.
+  describe('in a field that says nothing of its look', () => {
+    test.each([
+      ['500,50', EN, 500.5],
+      ['500.50', EN, 500.5],
+      ['500,50', DE, 500.5],
+      ['500.50', DE, 500.5],
+      ['-12,5', EN, -12.5],
+      ['0,125', EN, 0.125],
+      ['0.125', DE, 0.125],
+      ['1234,567', EN, 1234.567],
+      // Groups, where a second mark or a second group says which of the two marks they are.
+      ['1,234.50', EN, 1234.5],
+      ['1.234,50', EN, 1234.5],
+      ['1,234.50', DE, 1234.5],
+      ['1,234,567', EN, 1234567],
+      ["1'500", EN, 1500],
+      ['1’500.25', DE, 1500.25],
+      ['1 500', DE, 1500],
+      ['1\u202f500,5', EN, 1500.5],
+      // One mark for the groups and the other for the places, whichever is which here.
+      ["1'234.567", DE, 1234.567],
+      ['1 234.567', DE, 1234.567],
+      ['1 234,567', EN, 1234.567],
+      ['1,234.567', DE, 1234.567],
+      // As the browser's box took them.
+      ['1e5', EN, 100000],
+      ['1.5E-3', DE, 0.0015],
+      ['1,5e3', EN, 1500],
+      ['007', EN, 7],
+      ['.5', DE, 0.5],
+      [',5', EN, 0.5],
+      ['5,', EN, 5],
+      [' 12 ', EN, 12],
+    ] as const)('%j with %j is %s', (text, separators, parsed) => {
+      expect(parseNumberEntry(text, {}, separators)).toBe(parsed)
+      expect(parseNumberEntry(text, { grouping: false }, separators)).toBe(parsed)
+    })
+
+    // A thousand and more, or one and a bit: the mark of the form's own language is its decimal separator, as it always was, and the other
+    // one is neither, since either guess is a number a thousand times the other.
+    test.each([
+      ['1.234', EN, 1.234],
+      ['1,234', DE, 1.234],
+      ['1,234', EN, undefined],
+      ['2.500', DE, undefined],
+      ['-2.500', DE, undefined],
+    ] as const)('%j with %j, which can be two numbers, is %s', (text, separators, parsed) => {
+      expect(parseNumberEntry(text, {}, separators)).toBe(parsed)
+    })
+
+    // Places in groups, as a scientist writes them: with two marks taken for groups in one number, 1.234 567 was a million and more.
+    test.each(['1.234 567', '3.141 592', '3,141 592', '12.345 678', "1'234 567", '1.234,567.8'])('%j is no number, and never one of seven digits', (text) => {
+      for (const separators of [EN, DE, S, { group: ' ', decimal: ',' }]) expect(parseNumberEntry(text, {}, separators)).toBeUndefined()
+    })
+
+    // A mark of the host's own, which its sentences group with.
+    test('takes the group mark the host gave', () => {
+      expect(parseNumberEntry('1_234.5', {}, { group: '_', decimal: '.' })).toBe(1234.5)
+      expect(parseNumberEntry('1_234.5', {}, EN)).toBeUndefined()
+    })
+
+    // Read as the digits in it, each would be a number nobody wrote: Chrome's box made 12 of "12abc" and 1500 of "15'00".
+    test.each(['12abc', "15'00", '1,2,3', '1.2.3', '1e', '1e5,5', 'e5', '0x10', 'NaN', 'Infinity', '--1', '1 2', '9'.repeat(400), '1e999'])(
+      '%j is no number',
+      (text) => {
+        expect(parseNumberEntry(text, {}, EN)).toBeUndefined()
+        expect(parseNumberEntry(text, {}, DE)).toBeUndefined()
+      },
+    )
+
+    test.each(['', '  ', '-', '+', '.', ',', '-,'])('%j is no answer yet', (text) => {
+      expect(parseNumberEntry(text, {}, EN)).toBeNull()
+      expect(parseNumberEntry(text, {}, DE)).toBeNull()
+    })
+
+    // Read at every key. Where a pattern can share the digits out in many ways, a long line of them pasted in stands still for seconds.
+    test('a long line of digits is judged at once', () => {
+      const from = Date.now()
+      for (const end of ['x', 'e', ',5x', '.5x']) expect(parseNumberEntry('0'.repeat(100_000) + end, {}, EN)).toBeUndefined()
+      expect(Date.now() - from).toBeLessThan(1000)
+    })
+
+    // Somebody who goes into the box and out again must not store another number, whatever the separators are.
+    test.each([1.234, 1234, 1234.567, -0.001, 1e21, 1.5e-7, 12.345])('%s shown and read back is itself', (value) => {
+      for (const separators of [EN, DE, S, { group: ' ', decimal: ',' }, { group: ',', decimal: '·' }]) {
+        expect(parseNumberEntry(formatNumberForDisplay(value, {}, separators), {}, separators)).toBe(value)
+      }
+    })
   })
 
   // A number of digits past what a double holds is still a number; past what it can reach at all
@@ -356,6 +449,8 @@ describe('checkNumberSeparators', () => {
     { group: ' ', decimal: ' ' },
     { group: '1', decimal: '.' },
     { group: ',', decimal: '-' },
+    // 1.5 would be shown as 1e5, which is a hundred thousand.
+    { group: ',', decimal: 'e' },
     { group: '..', decimal: ',' },
     { group: ',', decimal: '.,' },
   ])('refuses %j', (separators) => {

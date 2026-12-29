@@ -81,7 +81,7 @@ describe('the link preview card', () => {
     const { container } = render(<OgCard />)
     const amounts = [...container.querySelectorAll('.one-table [aria-pressed="true"] .one-amount, .one-total strong')].map(({ textContent }) => textContent)
     expect(amounts).toEqual(['640.00', '640.00'])
-    expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: /^Amount/ }).value).toBe('640')
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Amount/ }).value).toBe('640')
     expect(container.querySelector('.og-lede')?.textContent).toMatch(/open-source form builder .* paid modules/)
   })
 

@@ -37,15 +37,15 @@ export function vueRenderer(): PageRenderer {
       numberSeparators,
       words,
       notice,
+      inForm,
     }) => {
-      app = createApp({
-        render: () =>
-          h(FormancyProvider, { engine, numberSeparators, words }, () => [
-            h(ResumeNotice, { migration: notice, labels }),
-            summary === true ? h(ErrorSummary, { labels }) : undefined,
-            h(FormancyForm, { onSubmit, layout, labels, submitLabel, review, hideSubmit }),
-          ]),
-      })
+      const page = () =>
+        h(FormancyProvider, { engine, numberSeparators, words }, () => [
+          h(ResumeNotice, { migration: notice, labels }),
+          summary === true ? h(ErrorSummary, { labels }) : undefined,
+          h(FormancyForm, { onSubmit, layout, labels, submitLabel, review, hideSubmit }),
+        ])
+      app = createApp({ render: () => (inForm === true ? h('form', [page()]) : page()) })
       // A warning of Vue's is a fault of the renderer's: a prop nobody declared, a key used twice.
       app.config.warnHandler = (message) => {
         throw new Error(`Vue warns: ${message}`)

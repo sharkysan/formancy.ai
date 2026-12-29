@@ -249,7 +249,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0129](0129-a-row-rule-is-written-in-the-row.md) | A rule on a field in a repeater row is written in the row's scope | accepted |
 | [0130](0130-each-file-is-its-own-upload.md) | Each file is its own upload, and belongs to its row rather than its control | accepted; its words, English here, decided by 0171 |
 | [0131](0131-an-upload-is-scanned-before-it-is-kept.md) | An upload is scanned before it is kept, and refused when it cannot be | accepted |
-| [0132](0132-material-draws-what-it-has-an-equivalent-for.md) | Angular Material draws what it has an equivalent for, and is held to the same fixtures | accepted |
+| [0132](0132-material-draws-what-it-has-an-equivalent-for.md) | Angular Material draws what it has an equivalent for, and is held to the same fixtures | accepted; changed by 0325 |
 | [0133](0133-the-angular-starter-is-the-builder-and-the-form.md) | The Angular starter is the builder and the form, side by side | accepted |
 | [0134](0134-the-versions-it-says-are-the-versions-it-runs.md) | The versions formancy says it supports are the versions it runs | accepted; extended by 0256, which holds the lowest Node to what every package the engine and the server install declares |
 | [0135](0135-a-block-is-a-field-with-its-rules.md) | A block is a field with its rules and its words, and the host keeps it | accepted |
@@ -361,7 +361,8 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md) | A computed rule that cannot be worked out holds nothing | accepted |
 | [0252](0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md) | A list from a source can be told the answers it depends on | accepted; its choice left standing when the answers that narrowed it change superseded in part by 0253 |
 | [0253](0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md) | A choice is cleared when a person changes an answer its list reads | accepted |
-| [0254](0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md) | A number field shows grouping and places, and stores the number | accepted |
+| [0254](0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md) | A number field shows grouping and places, and stores the number | accepted; changed by 0325 |
+| [0325](0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md) | A number is typed in a box of text, and Enter sends a form that stands in a `<form>` | accepted |
 | [0255](0255-a-double-becomes-an-exact-decimal-and-rounding-takes-a-mode.md) | A double becomes an exact decimal, and rounding takes a mode | accepted |
 | [0256](0256-the-lowest-node-is-one-every-package-the-engine-and-the-server-install-declares.md) | The lowest Node is one every package the engine and the server install declares | accepted; the image at the floor superseded by 0257, which runs it on an exact 22 at its digest |
 | [0257](0257-the-image-runs-an-exact-node-22-at-its-digest-the-newest-when-it-was-pinned.md) | The image runs an exact Node 22 at its digest, the newest when it was pinned | accepted; the line and its tie to `verify` superseded by 0259 |

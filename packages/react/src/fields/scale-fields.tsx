@@ -20,7 +20,7 @@ import type { FieldComponentProps } from './internals.js'
  * `min` and `max` are optional on every number field, and making them
  * conditional on a widget would mean a document that stops validating when
  * somebody changes presentation. So a field with no bounds falls back to the
- * ordinary number input rather than drawing a scale of 1–5 or 0–100 that the
+ * ordinary box rather than drawing a scale of 1–5 or 0–100 that the
  * author never wrote. A control that invents its own range is worse than one
  * that is plain.
  */

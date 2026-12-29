@@ -59,7 +59,7 @@ import { checkVueBeside } from './vue-beside-browser-test.mjs'
 import { checkSelectArrow } from './select-arrow-browser-test.mjs'
 import { checkToggleSwitch } from './toggle-browser-test.mjs'
 import { checkTemporalEntry } from './temporal-entry-browser-test.mjs'
-import { checkNumberEntry, checkTypedAtPace } from './number-entry-browser-test.mjs'
+import { checkEnterSends, checkNumberEntry, checkTypedAtPace } from './number-entry-browser-test.mjs'
 import { checkFieldBeside } from './field-beside-browser-test.mjs'
 import { checkPaneSwitchClear } from './pane-switch-browser-test.mjs'
 import { checkViewerSwitch } from './viewer-browser-test.mjs'
@@ -267,6 +267,7 @@ async function run() {
     await checkTemporalEntry(browser, url, check)
     await checkNumberEntry(browser, url, check)
     await checkTypedAtPace(browser, url, check)
+    await checkEnterSends(browser, url, check)
     await checkPaneSwitchClear(browser, url, check)
     await checkViewerSwitch(browser, url, check)
     await checkFieldBeside(browser, url, check)

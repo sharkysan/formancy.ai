@@ -127,6 +127,22 @@ A question the form asks and nobody answered is listed too, as *Not answered*, s
 mistake is seen; one a rule hides or disables is not asked and has no line
 ([0214](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0214-the-review-names-a-question-left-unanswered.md)).
 
+### Enter sends it, in a `<form>`
+
+formancy draws no `<form>` of its own. Put one round it, and Enter in a box does what the button does: it goes to the next page, opens the check, or sends. The page is not left
+([0325](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). From the release after `0.20.0`.
+
+```tsx
+<form noValidate onSubmit={(event) => event.preventDefault()}>
+  <FormancyForm />
+</form>
+```
+
+Stop the browser's own sending on it, as here. Our buttons do, but a form without one, read-only or with your own button outside, is sent by the browser where it has a single box: the page is left,
+and the answer stands in its address.
+
+Leave the `<form>` out where codes are read in with a scanner that types them and ends with Enter: it would send the form.
+
 ### A button of your own that sends it
 
 Where the form stands in a page that saves it, a record with a toolbar for one, leave our button out and send the form with yours. `hideSubmit` is there

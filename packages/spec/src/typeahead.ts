@@ -41,3 +41,13 @@ export function narrowOptionsByLabel<T extends { label: string }>(options: reado
   if (needle === '') return options
   return options.filter((option) => foldForMatch(option.label).includes(needle))
 }
+
+/**
+ * The one option whose label was typed out in full, compared as the list is narrowed; none where two are called the same.
+ * Somebody who has written the name of an option has said which one they mean.
+ */
+export function optionByLabel<T extends { label: string }>(options: readonly T[], typed: string): T | undefined {
+  const called = foldForMatch(typed.trim())
+  const found = options.filter((option) => foldForMatch(option.label) === called)
+  return found.length === 1 ? found[0] : undefined
+}

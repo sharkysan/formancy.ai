@@ -34,7 +34,7 @@ export function describeAutocomplete(renderer: PageRenderer): void {
       expect(screen.getByRole('textbox', { name: 'First name' }).getAttribute('autocomplete')).toBe('given-name')
       expect(screen.getByRole('textbox', { name: 'Street' }).getAttribute('autocomplete')).toBe('street-address')
       expect(screen.getByLabelText('Born').getAttribute('autocomplete')).toBe('bday')
-      expect(screen.getByRole('spinbutton', { name: 'Age' }).getAttribute('autocomplete')).toBe('bday-year')
+      expect(screen.getByRole('textbox', { name: 'Age' }).getAttribute('autocomplete')).toBe('bday-year')
       expect(screen.getByRole('combobox', { name: 'Country' }).getAttribute('autocomplete')).toBe('country')
       // None asked for, none drawn: a browser's own guess is better than a wrong word.
       expect(screen.getByRole('textbox', { name: 'Note' }).hasAttribute('autocomplete')).toBe(false)

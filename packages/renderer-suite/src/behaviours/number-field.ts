@@ -137,10 +137,10 @@ export function describeNumberField(renderer: PageRenderer): void {
       expect(stored(engine) ?? null).toBeNull()
     })
 
-    // `grouping: false` asks for nothing, so the field stays the browser's number input.
-    test('turned off alone, leaves the browser’s number input', async () => {
-      await mount({ grouping: false }, { value: 5 })
-      expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Amount' }).type).toBe('number')
+    // `grouping: false` asks for nothing, so the number is shown as a field that says nothing shows it.
+    test('turned off alone, shows the digits as they are', async () => {
+      await mount({ grouping: false }, { value: 1234.5 })
+      expect(box().value).toBe('1234.5')
     })
   })
 
@@ -273,27 +273,62 @@ export function describeNumberField(renderer: PageRenderer): void {
   })
 
   describe('a number field with neither', () => {
-    // The control every existing form has does not change under it.
-    test('is the browser’s number input, as it was', async () => {
-      await mount({}, { value: 1234.5 })
-      const input = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Amount' })
-      expect(input.type).toBe('number')
-      expect(input.value).toBe('1234.5')
+    // The browser's number box drops what it does not take and says nothing: the comma of "500,50" in an English Chrome, which left 50050 to
+    // be stored. A box of text keeps every key, so what is wrong can be said (0325).
+    test('is a box of text that keeps every key', async () => {
+      const engine = await mount({}, { value: 1234.5 })
+      expect(box().type).toBe('text')
+      expect(box().value).toBe('1234.5')
+      await userEvent.clear(box())
+      await userEvent.type(box(), '500,50')
+      expect(box().value).toBe('500,50')
+      expect(stored(engine)).toBe(500.5)
+    })
+
+    // What was read stands in the box once the person leaves it, for them to see.
+    test('shows the number it read once it is left, with the form’s decimal separator', async () => {
+      const engine = await mount({}, { locale: 'de', separators: null })
+      await userEvent.type(box(), '500.50')
+      await leave(box())
+      expect(box().value).toBe('500,5')
+      expect(stored(engine)).toBe(500.5)
+    })
+
+    // A host that holds an amount to a limit writes over what is typed before the box is drawn: Angular saw the answer it had drawn
+    // last and left the box, which said 1000 while 100 was stored.
+    test('shows what a host makes of it at once', async () => {
+      const engine = await mount({}, { value: 100 })
+      engine.subscribe(() => {
+        if (Number(stored(engine)) > 100) engine.setValue(['amount'], 100)
+      })
+      await enter(box(), '1000')
+      expect(stored(engine)).toBe(100)
+      expect(box().value).toBe('100')
+    })
+
+    // "1,234" is a thousand and more to one reader and one and a bit to the next. Firefox said of it that the question needs an answer,
+    // to somebody looking at the answer they had given.
+    test('refuses what can be two numbers, and says what a number looks like', async () => {
+      const engine = await mount({ required: true })
+      await userEvent.type(box(), '1,234')
+      expect(stored(engine)).toBe('1,234')
+      await leave(box())
+      await settle(() => void engine.validate())
+      expect(box().value).toBe('1,234')
+      expect(document.querySelector('[data-formancy-part="error"]')?.textContent).toBe('Enter a number, such as 1234.5.')
     })
   })
 
   /**
-   * A number with no display of its own, in the browser's number box. Every keystroke is an answer, and a renderer that
-   * writes the answer back into the box writes over what is being typed: at the pace of a person, not of a test that types a
-   * whole number at once. The text is set as a browser reports it, since its number box says nothing of a half-typed number.
+   * A number with no display of its own. Every keystroke is an answer, and a renderer that writes the answer back into the box
+   * writes over what is being typed: at the pace of a person, not of a test that types a whole number at once.
    */
   describe('a plain number, a key at a time', () => {
-    const plain = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Amount' })
     const type = async (...texts: string[]): Promise<string[]> => {
       const shown: string[] = []
       for (const text of texts) {
-        await enter(plain(), text)
-        shown.push(plain().value)
+        await enter(box(), text)
+        shown.push(box().value)
       }
       return shown
     }
@@ -317,11 +352,11 @@ export function describeNumberField(renderer: PageRenderer): void {
     // A box that kept what was typed whatever came would show an answer the form no longer holds.
     test('and still shows an answer that comes from elsewhere', async () => {
       const engine = await mount({}, { value: 5 })
-      expect(plain().value).toBe('5')
+      expect(box().value).toBe('5')
       await settle(() => engine.setValue(['amount'], 7))
-      expect(plain().value).toBe('7')
+      expect(box().value).toBe('7')
       await settle(() => engine.setValue(['amount'], null))
-      expect(plain().value).toBe('')
+      expect(box().value).toBe('')
     })
   })
 }

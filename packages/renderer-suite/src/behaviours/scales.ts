@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 import type { FormEngine } from '@formancy/core'
 import type { FormSchema } from '@formancy/spec'
+import { createPageDriver } from '../page-driver.js'
 import type { PageRenderer } from '../page-driver.js'
 import { pageOf, parts } from './page.js'
 
@@ -93,7 +94,7 @@ export function describeScales(renderer: PageRenderer): void {
       await mount(schemaFor('rating', { min: undefined, max: undefined }))
 
       expect(screen.queryByRole('radiogroup')).toBeNull()
-      expect(screen.getByRole('spinbutton', { name: /how likely/i }), 'no fallback control').toBeTruthy()
+      expect(screen.getByRole('textbox', { name: /how likely/i }), 'no fallback control').toBeTruthy()
     })
   })
 
@@ -139,6 +140,14 @@ export function describeScales(renderer: PageRenderer): void {
       expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('5')
     })
 
+    // The driver types a number as the form writes one. A track takes no comma: it went to its middle, and a fixture would have held 5 for 2.5.
+    test('is given a number as it is stored by the conformance driver, in a German form too', async () => {
+      const driver = createPageDriver(renderer)
+      await driver.mount(schemaFor('slider', { step: 0.5 }), { locale: 'de' })
+      await driver.fill('score', 2.5)
+      expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('2.5')
+    })
+
     test('and records what was dragged to', async () => {
       // A track that shows where it was dragged and tells nobody is a scale answered and sent empty.
       const engine = await mount(schemaFor('slider', { step: 2 }))
@@ -154,7 +163,7 @@ export function describeScales(renderer: PageRenderer): void {
       await mount(schemaFor('slider', { min: undefined, max: undefined }))
 
       expect(screen.queryByRole('slider')).toBeNull()
-      expect(screen.getByRole('spinbutton', { name: /how likely/i })).toBeTruthy()
+      expect(screen.getByRole('textbox', { name: /how likely/i })).toBeTruthy()
     })
   })
 

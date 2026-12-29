@@ -1,6 +1,6 @@
 # 0132 — Angular Material draws what it has an equivalent for, and is held to the same fixtures
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0325](0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md): a grouped number is Material’s box too
 - **Date:** 2026-10-09
 - **Verified by:** `packages/angular/material/src/conformance.test.ts` — the conformance
   fixtures every renderer is held to, through the same Angular driver, with

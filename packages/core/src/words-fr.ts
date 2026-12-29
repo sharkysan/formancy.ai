@@ -32,6 +32,7 @@ export const FORM_WORDS_FR = {
   'error.check_unavailable': "Cette réponse n'a pas pu être vérifiée pour l'instant. Réessayez dans un moment.",
   'error.too_much': 'Ce formulaire contient trop de choses pour vérifier ceci. Raccourcissez les longues réponses ou supprimez des lignes.',
   'error.type': 'Ce type de réponse ne convient pas à cette question.',
+  'error.type.number': 'Saisissez un nombre, par exemple {number}.',
   'error.option': "Choisissez l'une des options proposées.",
   'error.exclusive': "L'une des réponses cochées ne peut être choisie que seule.",
   'review.open': 'Vérifier vos réponses',

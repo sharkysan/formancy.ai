@@ -57,7 +57,7 @@ describe('the rules tab', () => {
     expect(rows()).toEqual(['Row 1 Not required now.'])
 
     const form = screen.getByRole('form', { name: 'React' })
-    const [amount] = within(form).getAllByRole('spinbutton', { name: /Amount|CHF/ })
+    const [amount] = within(form).getAllByRole('textbox', { name: /Amount|CHF/ })
     await user.type(amount!, '1200')
 
     expect(rows()).toEqual(['Row 1 Required now.'])

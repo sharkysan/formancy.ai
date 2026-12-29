@@ -66,7 +66,7 @@ export async function checkSiteLayout(browser, origin, check) {
       await look()
       await order('Muster AG')
       await look()
-      await page.getByRole('spinbutton', { name: /^Amount/ }).fill('99')
+      await page.getByRole('textbox', { name: /^Amount/ }).fill('99')
       await order('Beispiel KG')
       await look()
       await page.getByRole('button', { name: 'Save', exact: true }).click()

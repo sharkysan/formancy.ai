@@ -23,9 +23,8 @@ export interface NumberSeparators {
 export type NumberDisplay = Pick<FieldDef, 'grouping' | 'decimals'>
 
 /**
- * Whether a number field asks to be shown other than as the browser's number input: grouping
- * turned on, or a count of places. `grouping: false` alone asks for nothing. The one question both
- * renderers ask before drawing a text box where a number input was.
+ * Whether a number field says how its number is shown: grouping turned on, or a count of places.
+ * `grouping: false` alone says nothing. What an entry means depends on it, and what a sentence says.
  */
 export function showsNumberDisplay(display: NumberDisplay): boolean {
   return display.grouping === true || display.decimals !== undefined
@@ -86,15 +85,15 @@ const lookalikes = (separator: string): readonly string[] => LOOKALIKES.find((fa
  *
  * With `.` as both, `1.500` reads as fifteen hundred where one and a half was meant: a different
  * number stored, the one thing this must never do. So the decimal separator is one character and
- * the group one none or one, neither a digit or a sign, and not the same mark, or two a person types
+ * the group one none or one, neither a digit, a letter or a sign, and not the same mark, or two a person types
  * with one key.
  */
 export function checkNumberSeparators(separators: NumberSeparators): NumberSeparators {
   const { group, decimal } = separators
-  const usable = (mark: string): boolean => [...mark].length === 1 && !/[\d+-]/.test(mark)
+  const usable = (mark: string): boolean => [...mark].length === 1 && !/[\d\p{L}+-]/u.test(mark)
   if (!usable(decimal) || (group !== '' && !usable(group)) || lookalikes(group).includes(decimal)) {
     throw new RangeError(
-      `Number separators ${JSON.stringify(separators)} cannot be told apart: give one character for the decimal separator, none or one other for the group separator, and no digit or sign.`,
+      `Number separators ${JSON.stringify(separators)} cannot be told apart: give one character for the decimal separator, none or one other for the group separator, and no digit, letter or sign.`,
     )
   }
   return separators
@@ -155,29 +154,63 @@ export function formatNumberForDisplay(value: number, display: NumberDisplay, se
 const escaped = (mark: string): string => mark.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
 
 /**
- * The number a person typed into a field that shows `display`: `null` for an emptied box, and for
- * the first keystroke of a number — a sign, the decimal separator — which are no answer rather
- * than zero; and `undefined` for text that is no number in these separators, which the control
- * hands the engine as typed, for it to refuse as `type`.
- *
- * Strict, so a number other than the one meant is never stored. A group separator stands only in
- * a field that groups, and only between groups of three digits after a first that is not zero, so
- * `1'2` is not twelve and `0.125` in German is not 125; and the other kind of point is no decimal,
- * so with `.` as the decimal separator `12,5` is neither 125 nor 12.5. `decimals` limits nothing
- * typed. A group separator may be typed with the key a keyboard has for it.
+ * An entry read with one decimal separator, and these marks between groups of three; none, and
+ * no group is one. A group stands only after a first that is not zero, so `0.125` is not 125.
  */
-export function parseNumberEntry(text: string, display: NumberDisplay, separators: NumberSeparators): number | null | undefined {
-  const entry = text.trim()
-  if (entry === '') return null
-  const group = display.grouping !== true || separators.group === '' ? undefined : `(?:${lookalikes(separators.group).map(escaped).join('|')})`
+function read(entry: string, decimal: string, groups: readonly string[]): number | null | undefined {
   // A whole part in groups begins with a digit other than zero: "0.125" is no fifteen hundredth.
-  const whole = group === undefined ? String.raw`\d+` : String.raw`[1-9]\d{0,2}(?:${group}\d{3})+|\d+`
-  const match = new RegExp(String.raw`^([+-]?)(${whole})?(?:${escaped(separators.decimal)}(\d*))?$`).exec(entry)
+  const whole = groups.length === 0 ? String.raw`\d+` : String.raw`[1-9]\d{0,2}(?:(?:${groups.map(escaped).join('|')})\d{3})+|\d+`
+  const match = new RegExp(String.raw`^([+-]?)(${whole})?(?:${escaped(decimal)}(\d*))?$`).exec(entry)
   if (match === null) return undefined
   const [, sign = '', integer = '', fraction = ''] = match
   if (integer === '' && fraction === '') return null
   const parsed = Number(`${sign}${integer.replace(/\D/g, '') || '0'}.${fraction}0`)
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/**
+ * An entry in a field that says nothing of its look, whose box shows no groups to go by: the number
+ * it is, in whichever way of writing one makes it a number, as long as that is one number. `500,50`
+ * is 500.5 in every form and `1,234.50` is 1234.5. `1,234` is 1234 to one reader and 1.234 to the
+ * next, so it is the second in a form whose decimal separator is the comma, and no number in
+ * another. With an exponent, as the browser's box took it.
+ */
+function readEitherWay(entry: string, separators: NumberSeparators): number | null | undefined {
+  if (/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)e[+-]?\d+$/i.test(entry)) {
+    const parsed = Number(entry.replace(',', '.'))
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
+  // One mark for the groups of a number, and not the one for its places: with two of them, 1.234 567 would be a million and more.
+  const marks = [['.'], [','], ...LOOKALIKES, lookalikes(separators.group)].filter((family) => !family.includes(''))
+  const readAt = (decimal: string): number | null | undefined =>
+    marks
+      .filter((family) => !family.includes(decimal))
+      .map((family) => read(entry, decimal, family))
+      .find((reading) => reading !== undefined)
+  const readings = new Set(['.', ',', separators.decimal].map(readAt).filter((reading) => reading !== undefined))
+  if (readings.has(null)) return null
+  if (readings.size === 1) return [...readings][0]
+  return entry.includes(separators.decimal) ? readAt(separators.decimal) : undefined
+}
+
+/**
+ * The number a person typed into a field that shows `display`: `null` for an emptied box, and for
+ * the first keystroke of a number — a sign, the decimal separator — which are no answer rather
+ * than zero; and `undefined` for text that is no number, which the control hands the engine as
+ * typed, for it to refuse as `type`.
+ *
+ * Strict, so a number other than the one meant is never stored. In a field that says how its number
+ * is shown, a group separator stands only where it groups, and only between groups of three digits
+ * after a first that is not zero, so `1'2` is not twelve and `0.125` in German is not 125; and the
+ * other kind of point is no decimal, so with `.` as the decimal separator `12,5` is neither 125 nor
+ * 12.5. A field that says nothing takes either, where only one number can be meant (0325).
+ * `decimals` limits nothing typed. A group separator may be typed with the key a keyboard has for it.
+ */
+export function parseNumberEntry(text: string, display: NumberDisplay, separators: NumberSeparators): number | null | undefined {
+  const entry = text.trim()
+  if (entry === '') return null
+  if (!showsNumberDisplay(display)) return readEitherWay(entry, separators)
+  return read(entry, separators.decimal, display.grouping !== true || separators.group === '' ? [] : lookalikes(separators.group))
 }
 
 /**

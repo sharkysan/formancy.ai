@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, signal, viewChild } from '@angular/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 
@@ -312,16 +312,25 @@ export class FormancyTypeaheadSelect extends FieldComponentBase {
     }
 
     if (event.key === 'Enter') {
-      // Only while the list is showing. Otherwise Enter belongs to the form, and a
-      // control that swallowed it would break submitting from the keyboard.
-      if (!this.expanded()) return
-      event.preventDefault()
-      const index = this.activeIndex()
-      if (index === -1) {
-        this.opened.set(false)
+      if (!this.expanded()) {
+        // Enter belongs to the form where the box shows the answer, and a control that swallowed it
+        // would break submitting from the keyboard. Emptied, the answer is none. Text that is no
+        // answer yet would be sent as the one before it, so its list is shown again instead (0325).
+        const typed = this.query()
+        if (typed === null) return
+        if (typed.trim() === '') {
+          this.field.setValue(null)
+          this.setQuery(null)
+          return
+        }
+        event.preventDefault()
+        this.opened.set(true)
         return
       }
-      this.choose(matches[index]!.value)
+      event.preventDefault()
+      const meant = matches[this.activeIndex()] ?? optionByLabel(matches, this.query() ?? '')
+      if (meant === undefined) this.opened.set(false)
+      else this.choose(meant.value)
       return
     }
 

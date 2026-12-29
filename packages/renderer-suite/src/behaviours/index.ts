@@ -28,6 +28,7 @@ import { describeOptionImage } from './option-image.js'
 import { describeMatrix } from './matrix.js'
 import { describeTypedTemporal } from './typed-temporal.js'
 import { describeNumberField } from './number-field.js'
+import { describeEnterKey } from './enter-key.js'
 import { describeExclusiveOption } from './exclusive-option.js'
 import { describeDescription } from './description.js'
 import { describeComputedField } from './computed-field.js'
@@ -104,4 +105,5 @@ export function describeBehaviours(renderer: PageRenderer): void {
   describeFieldPath(renderer)
   describeFormStructure(renderer)
   describeChrome(renderer)
+  describeEnterKey(renderer)
 }

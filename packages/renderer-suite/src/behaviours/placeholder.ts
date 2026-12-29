@@ -32,7 +32,7 @@ export function describePlaceholder(renderer: PageRenderer): void {
       await mount()
       expect(screen.getByRole('textbox', { name: 'Phone' }).getAttribute('placeholder')).toBe('79 123 45 67')
       expect(screen.getByRole('textbox', { name: 'Note' }).getAttribute('placeholder')).toBe('Anything else?')
-      expect(screen.getByRole('spinbutton', { name: 'Quantity' }).getAttribute('placeholder')).toBe('12')
+      expect(screen.getByRole('textbox', { name: 'Quantity' }).getAttribute('placeholder')).toBe('12')
     })
 
     test('is read in the form’s language', async () => {

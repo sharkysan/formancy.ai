@@ -215,8 +215,8 @@ examples, are not rewritten.
 
 ## A number shown grouped, or to a number of places
 
-A `number` field is the browser's number input, which shows `1234.5` whoever reads it. Where its
-readers write numbers otherwise — a price, an amount, a concentration — the field may say how its
+A `number` field shows `1234.5` with the decimal separator of the form's language, and takes a number
+written with a point or a comma. Where its readers write numbers otherwise — a price, an amount, a concentration — the field may say how its
 answer is shown: `grouping`, the whole part in groups of three, and `decimals`, the places after the
 separator, 0 to 20. Spec version 7
 ([0254](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md)).
@@ -250,27 +250,36 @@ host whose readers write numbers otherwise gives them once, for the whole form: 
 Angular and Vue guides. The errors under the field and every number the form says in words use the same
 ones.
 
-**The control.** With either property the field is a text box, not the browser's number input:
-it has no spinner and no stepping by the arrow keys, and assistive technology announces a text
+**The control.** A number field is a text box, with or without either property, and not the
+browser's number input, which leaves out a key it does not take and says nothing: `500,50` became
+50050 in an English Chrome, in every release through `0.20.0`
+([0325](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).
+It has no arrows and does not count by the arrow keys, and assistive technology announces a text
 box. Blurred, it shows the answer as the field says; focused, the text being typed, shaped once
 the person leaves — so `1.` and `1'234` can be typed on the way to `1.05` and `1'234'567`. What
 was selected as it took focus stays selected: a Tab into the box selects the whole answer, so
 typing replaces it, and a click leaves the caret between the digits it was put between. It asks
 a phone for the decimal keypad only where the field's `min` rules a negative out, since that
-keypad is described (MDN) as having no minus key on iOS; elsewhere the full keyboard. Angular
-Material draws such a field with the default control.
+keypad is described (MDN) as having no minus key on iOS; elsewhere the full keyboard.
 
-**What is read as a number.** A person may type the groups or leave them out, in a field that
-groups: groups of three, after a first group that is not zero. A field that does not group takes
-no group separator. Anything else is kept as typed and refused as `type`, with the sentence every
-number field's type error has, never read as some other number: `12,5` where the decimal separator
-is `.` is neither 125 nor 12.5, and `0.125` in a German form is not 125. Until it is corrected, a
-rule reading the field reads text, which fails open, and shows a field it hides. A sign or a
-decimal separator alone, the first key of a number, is no answer yet.
+**What is read as a number.** In a field with neither property, a number written with a point or a
+comma, as long as only one can be meant: `500,50` and `500.50` are 500.5 in every form, and
+`1,234.50` and `1'500` are read with their groups. `1,234` can be two numbers. It is 1.234 where the
+comma is the form's decimal separator, and refused where it is not.
+
+A field with either property is read in the form's separators only. A person may type the groups or
+leave them out, in a field that groups: groups of three, after a first group that is not zero. A
+field that does not group takes no group separator, and `12,5` where the decimal separator is `.` is
+neither 125 nor 12.5.
+
+Anything else is kept as typed and refused as `type`, with a sentence that shows how to write a
+number, never read as some other one. Until it is corrected, a rule reading the field reads text,
+which fails open, and shows a field it hides. A sign or a decimal separator alone, the first key of
+a number, is no answer yet.
 
 **Not beside a widget.** A rating or a slider draws the answer on a scale and writes it out
 nowhere, so `grouping: true` or `decimals` beside one is refused. `grouping: false` asks for
-nothing, and is the browser's number input, as a field with neither is.
+nothing, and is as though it were not there.
 
 ## Formatted text is not HTML
 

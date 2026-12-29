@@ -28,7 +28,7 @@ export { optionsAnswers, optionsReadPath, sameOptionsAnswers } from './options-r
 export type { OptionsAnswers } from './options-reads.js'
 export { datagridColumns } from './datagrid.js'
 export type { DataGridColumnPlan } from './datagrid.js'
-export { foldForMatch, narrowOptionsByLabel } from './typeahead.js'
+export { foldForMatch, narrowOptionsByLabel, optionByLabel } from './typeahead.js'
 export { upgradeSpecVersion } from './upgrade.js'
 export {
   checkNumberSeparators,

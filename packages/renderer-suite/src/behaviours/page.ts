@@ -13,6 +13,7 @@ export const CLOCK = { now: () => 0, today: () => '2026-10-09', random: () => 0.
 export interface Shown extends HostServices, FormProps {
   readonly layout?: string
   readonly summary?: boolean
+  readonly inForm?: boolean
   readonly notice?: NonNullable<FormToDraw['notice']>
   readonly onSubmit?: FormToDraw['onSubmit']
 }

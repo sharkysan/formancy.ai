@@ -35,7 +35,7 @@ afterEach(cleanup)
 
 /** The accessible name of every visible control in the form, sorted. */
 const named = (form: HTMLElement): string[] =>
-  (['textbox', 'checkbox', 'combobox', 'spinbutton'] as const)
+  (['textbox', 'checkbox', 'combobox'] as const)
     .flatMap((role) =>
       within(form)
         .queryAllByRole(role)

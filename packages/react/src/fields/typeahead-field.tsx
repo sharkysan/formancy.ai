@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { optionsStatus } from '@formancy/core/words'
 import { useFormText } from '../context.js'
 import type { FieldBinding } from '../use-field.js'
@@ -121,15 +121,24 @@ export function TypeaheadSelectField({
       return
     }
     if (event.key === 'Enter') {
-      // Only while the list is showing. Otherwise Enter belongs to the form, and
-      // a control that swallowed it would break submitting from the keyboard.
-      if (!expanded) return
-      event.preventDefault()
-      if (activeIndex === -1) {
-        setOpen(false)
+      if (!expanded) {
+        // Enter belongs to the form where the box shows the answer, and a control that swallowed it
+        // would break submitting from the keyboard. Emptied, the answer is none. Text that is no
+        // answer yet would be sent as the one before it, so its list is shown again instead (0325).
+        if (query === null) return
+        if (query.trim() === '') {
+          field.setValue(null)
+          setQuery(null)
+          return
+        }
+        event.preventDefault()
+        setOpen(true)
         return
       }
-      choose(matches[activeIndex]!.value)
+      event.preventDefault()
+      const meant = matches[activeIndex] ?? optionByLabel(matches, query ?? '')
+      if (meant === undefined) setOpen(false)
+      else choose(meant.value)
       return
     }
     if (event.key === 'Escape') {
