@@ -156,6 +156,7 @@ export const BUILDER_MESSAGES_FR = {
   'keys.duplicate.what': 'dupliquer le champ sélectionné',
   'retype.label': 'Type de question',
   'property.refusedNumber': 'Le formulaire n’accepte pas ce nombre ici\u00a0: il garde ce qu’il avait.',
+  'property.needsNumber': 'Le formulaire a besoin d’un nombre ici\u00a0: il garde ce qu’il avait.',
   'property.notANumber': 'Ceci ne se lit pas comme un nombre\u00a0: le formulaire garde ce qu’il avait. Écrivez-le comme 1234.',
   'property.language': 'Les textes affichés ici sont ceux de la langue propre du formulaire, {locale}. Ses autres langues gardent les leurs.',
   'said.duplicated': '{name} dupliqué.',

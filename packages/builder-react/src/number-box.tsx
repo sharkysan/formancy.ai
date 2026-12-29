@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import { numberOffered, numberTyped } from '@formancy/builder-core'
+import { numberOffered, numberProblem } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { decimalKeypad } from '@formancy/spec'
 
@@ -72,7 +72,7 @@ export function NumberBox({
   }, [value, typed, onChange, onRefused])
 
   const shown = typed?.text ?? asText(value)
-  const problem = numberTyped(shown) === undefined ? 'property.notANumber' : typed?.isRefused === true ? 'property.refusedNumber' : undefined
+  const problem = numberProblem(shown, typed?.isRefused === true)
   const described = [describedBy, problem === undefined ? undefined : problemId].filter((name) => name !== undefined).join(' ')
   return (
     <>

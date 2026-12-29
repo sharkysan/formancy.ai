@@ -7,7 +7,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import type { FormSchema } from '@formancy/spec'
-import { FormancyLogicPanel, FormancyPropertyPanel } from './index'
+import { FormancyLayoutPropertyPanel, FormancyLogicPanel, FormancyPropertyPanel } from './index'
 
 /** The boxes of the builder that take a number: a bound, the width of a column, a value to compare with. */
 afterEach(() => {
@@ -36,6 +36,7 @@ const schema: FormSchema = {
       },
     ],
   },
+  layouts: [{ name: 'web', nodes: [{ kind: 'table', columns: 3, children: [{ kind: 'field', path: 'note' }] }] }],
 } as unknown as FormSchema
 
 interface Shown {
@@ -43,9 +44,9 @@ interface Shown {
   readonly user: Pick<ReturnType<typeof userEvent.setup>, 'click' | 'type' | 'clear' | 'tab'>
   readonly settle: (action: () => unknown) => Promise<void>
 }
-const shown = async (component: Type<unknown>, key: string): Promise<Shown> => {
+const shown = async (component: Type<unknown>, inputs: Record<string, unknown>): Promise<Shown> => {
   const session = createBuilderSession(schema)
-  const view = await render(component, { componentInputs: { session, keyPath: [key] }, providers: [provideZonelessChangeDetection()] })
+  const view = await render(component, { componentInputs: { session, ...inputs }, providers: [provideZonelessChangeDetection()] })
   await view.fixture.whenStable()
   const user = userEvent.setup()
   const settle = async (action: () => unknown): Promise<void> => {
@@ -63,8 +64,9 @@ const shown = async (component: Type<unknown>, key: string): Promise<Shown> => {
     },
   }
 }
-const panel = (key: string): Promise<Shown> => shown(FormancyPropertyPanel, key)
-const rules = (): Promise<Shown> => shown(FormancyLogicPanel, 'note')
+const panel = (key: string): Promise<Shown> => shown(FormancyPropertyPanel, { keyPath: [key] })
+const rules = (): Promise<Shown> => shown(FormancyLogicPanel, { keyPath: ['note'] })
+const table = (): Promise<Shown> => shown(FormancyLayoutPropertyPanel, { address: { layout: 'web', path: [0] } })
 
 const field = (session: BuilderSession, key: string): Record<string, unknown> =>
   session.document().model.fields.find((candidate) => candidate.key === key) as unknown as Record<string, unknown>
@@ -132,6 +134,33 @@ describe('a box of the builder that takes a number', () => {
     await user.clear(box)
     await user.type(box, '3')
     expect(field(session, 'qty')['decimals']).toBe(3)
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  // A table has to have a number of columns. "This number" was said of an empty box.
+  test('says of an emptied box that a number is needed, where one is', async () => {
+    const { session, user } = await table()
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Columns' })
+    await user.clear(box)
+    expect(saidOf(box)).toContain('The form needs a number here, so it keeps what it had.')
+    expect(session.document().layouts?.[0]?.nodes[0]).toMatchObject({ columns: 3 })
+    await user.type(box, '4')
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+    expect(session.document().layouts?.[0]?.nodes[0]).toMatchObject({ columns: 4 })
+  })
+
+  // A quick press on Undo leaves the box and changes the form before anything is drawn. Angular took the old number for a refusal of the new.
+  test('shows the number an undo brings back, pressed straight from the box', async () => {
+    const { session, user, settle } = await panel('qty')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Maximum' })
+    await user.type(box, '7')
+    await settle(() => {
+      box.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      box.dispatchEvent(new FocusEvent('blur'))
+      session.undo()
+    })
+    expect(field(session, 'qty')['max']).toBe(500)
+    expect(box.value).toBe('500')
     expect(box.getAttribute('aria-invalid')).toBeNull()
   })
 

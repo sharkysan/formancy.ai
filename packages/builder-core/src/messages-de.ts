@@ -156,6 +156,7 @@ export const BUILDER_MESSAGES_DE = {
   'keys.duplicate.what': 'das fokussierte Feld duplizieren',
   'retype.label': 'Art der Frage',
   'property.refusedNumber': 'Diese Zahl nimmt das Formular hier nicht an, darum behält es, was es hatte.',
+  'property.needsNumber': 'Hier braucht das Formular eine Zahl, darum behält es, was es hatte.',
   'property.notANumber': 'Das lässt sich nicht als Zahl lesen, darum behält das Formular, was es hatte. Schreiben Sie sie wie 1234.',
   'property.language': 'Die Texte hier sind die der eigenen Sprache des Formulars, {locale}. Seine anderen Sprachen behalten, was sie sagen.',
   'said.duplicated': '{name} dupliziert.',

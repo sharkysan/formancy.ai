@@ -21,7 +21,7 @@ with a text, which can never be worked out. It could be added like any other, an
 - **What was read is shown with a point**, once the box is left, in every language the builder speaks. It is how the document writes it and the rule that is shown beside it, and an author who reads `0.5` there would have to know a `0,5`
   above it for the same.
 - **Text that is no number leaves the form with what it had as the typing began, and so does a number the document refuses**, 21 places or a width of nought. Every number on the way is offered to the document, so that the form beside the builder
-  follows, and `1,234` passes through 1.23, and 21 through 2: what was there is put back. Emptying the box takes the number away, as before. A sign alone is the beginning of a number, and forgotten if nothing follows.
+  follows, and `1,234` passes through 1.23, and 21 through 2: what was there is put back. Emptying the box takes the number away, as before, where the document can do without one. A sign alone is the beginning of a number, and forgotten if nothing follows.
 - **A sentence says so as it is typed**, and not once the box is left, when it would move the button that is being pressed. It is named by the box and no live region, since it may come and go within one number.
 - **Once the box is left, a number that was taken is shown as the document writes it**, and a text that was not stays, with its sentence.
 - **A comparison with a number needs one.** The rule cannot be added without it.

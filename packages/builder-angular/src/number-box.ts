@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, input, output, signal, viewChild } from '@angular/core'
 import type { ElementRef } from '@angular/core'
-import { numberOffered, numberTyped } from '@formancy/builder-core'
+import { numberOffered, numberProblem } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { decimalKeypad } from '@formancy/spec'
 import { takeHostOutOfLayout } from './host.js'
@@ -14,8 +14,6 @@ interface Typed {
   /** What was offered to the document for the text. */
   readonly offered: number | undefined
   readonly isRefused: boolean
-  /** The box was left, and gives way to the document's number once that is known to be the one typed. */
-  readonly isLeft: boolean
 }
 
 /**
@@ -60,14 +58,14 @@ export class FormancyNumberBox {
   readonly changed = output<number | undefined>()
 
   private readonly typed = signal<Typed | undefined>(undefined)
+  /** The box was left, and gives way to the document's number once that is known to be the one typed. */
+  private readonly isLeft = signal(false)
 
   protected readonly draft = computed(() => {
     const value = this.value()
     return this.typed()?.text ?? (value === undefined ? '' : String(value))
   })
-  protected readonly problem = computed((): 'property.notANumber' | 'property.refusedNumber' | undefined =>
-    numberTyped(this.draft()) === undefined ? 'property.notANumber' : this.typed()?.isRefused === true ? 'property.refusedNumber' : undefined,
-  )
+  protected readonly problem = computed(() => numberProblem(this.draft(), this.typed()?.isRefused === true))
   protected readonly problemId = computed(() => `${this.boxId()}-problem`)
   protected readonly described = computed(() => {
     const names = [this.describedBy(), this.problem() === undefined ? null : this.problemId()].filter((name) => name !== null)
@@ -94,7 +92,7 @@ export class FormancyNumberBox {
     let drawn: { readonly value?: number | undefined; readonly about?: string; readonly typed?: Typed | undefined } = {}
     // Once the document's number has arrived for the text: keys may come before anything is drawn, and the input is stale until then.
     effect(() => {
-      const [now, value, about] = [this.typed(), this.value(), this.about()]
+      const [now, value, about, isLeft] = [this.typed(), this.value(), this.about(), this.isLeft()]
       const before = drawn
       drawn = { value, about, typed: now }
       if (now === undefined) return
@@ -103,7 +101,7 @@ export class FormancyNumberBox {
       if (about !== before.about) return this.typed.set(undefined)
       if (now.offered === value) {
         // Taken: it gives way to the document's number once the box is left. Text that was not stays, with its sentence.
-        if (now.isLeft && !now.isRefused && numberTyped(now.text) !== undefined) this.typed.set(undefined)
+        if (isLeft && numberProblem(now.text, now.isRefused) === undefined) this.typed.set(undefined)
         return
       }
       // Nothing new was typed, so the number is a change from elsewhere, an undo, and is shown over the text.
@@ -122,11 +120,12 @@ export class FormancyNumberBox {
     const text = (event.target as HTMLInputElement).value
     const before = this.typed() ?? { held: this.value(), offered: this.value() }
     const offered = numberOffered(text, before.held)
-    this.typed.set({ text, held: before.held, offered, isRefused: false, isLeft: false })
+    this.typed.set({ text, held: before.held, offered, isRefused: false })
+    this.isLeft.set(false)
     if (offered !== before.offered) this.changed.emit(offered)
   }
 
   protected leave(): void {
-    this.typed.update((typed) => (typed === undefined ? undefined : { ...typed, isLeft: true }))
+    this.isLeft.set(true)
   }
 }

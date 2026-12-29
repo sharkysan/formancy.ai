@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event'
 import { createBuilderSession } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import type { FormSchema } from '@formancy/spec'
+import { LayoutPropertyPanel } from './layout-property-panel.js'
 import { LogicPanel } from './logic-panel.js'
 import { PropertyPanel } from './property-panel.js'
 
@@ -31,6 +32,7 @@ const schema: FormSchema = {
       },
     ],
   },
+  layouts: [{ name: 'web', nodes: [{ kind: 'table', columns: 3, children: [{ kind: 'field', path: 'note' }] }] }],
 } as unknown as FormSchema
 
 interface Shown {
@@ -44,6 +46,11 @@ const settle = async (action: () => unknown): Promise<void> => {
 const panel = async (key: string): Promise<Shown> => {
   const session = createBuilderSession(schema)
   render(<PropertyPanel session={session} keyPath={[key]} />)
+  return { session, user: userEvent.setup(), settle }
+}
+const table = async (): Promise<Shown> => {
+  const session = createBuilderSession(schema)
+  render(<LayoutPropertyPanel session={session} address={{ layout: 'web', path: [0] }} />)
   return { session, user: userEvent.setup(), settle }
 }
 const rules = async (): Promise<Shown> => {
@@ -118,6 +125,33 @@ describe('a box of the builder that takes a number', () => {
     await user.clear(box)
     await user.type(box, '3')
     expect(field(session, 'qty')['decimals']).toBe(3)
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  // A table has to have a number of columns. "This number" was said of an empty box.
+  test('says of an emptied box that a number is needed, where one is', async () => {
+    const { session, user } = await table()
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Columns' })
+    await user.clear(box)
+    expect(saidOf(box)).toContain('The form needs a number here, so it keeps what it had.')
+    expect(session.document().layouts?.[0]?.nodes[0]).toMatchObject({ columns: 3 })
+    await user.type(box, '4')
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+    expect(session.document().layouts?.[0]?.nodes[0]).toMatchObject({ columns: 4 })
+  })
+
+  // A quick press on Undo leaves the box and changes the form before anything is drawn. Angular took the old number for a refusal of the new.
+  test('shows the number an undo brings back, pressed straight from the box', async () => {
+    const { session, user, settle } = await panel('qty')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Maximum' })
+    await user.type(box, '7')
+    await settle(() => {
+      box.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      box.dispatchEvent(new FocusEvent('blur'))
+      session.undo()
+    })
+    expect(field(session, 'qty')['max']).toBe(500)
+    expect(box.value).toBe('500')
     expect(box.getAttribute('aria-invalid')).toBeNull()
   })
 

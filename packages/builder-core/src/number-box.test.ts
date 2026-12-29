@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { conditionOf } from './condition-draft.js'
 import type { ConditionField } from './condition-draft.js'
 import { draftIsComplete } from './logic.js'
-import { numberOffered, numberTyped } from './number-box.js'
+import { numberOffered, numberProblem, numberTyped } from './number-box.js'
 
 const FIELDS: ConditionField[] = [
   { path: 'amount', label: 'Amount', kind: 'number', options: [] },
@@ -39,6 +39,16 @@ describe('what a box puts into the document', () => {
   })
 
   test('and nothing once it is emptied', () => expect(numberOffered(' ', 500)).toBeUndefined())
+})
+
+describe('what a box says of the text in it', () => {
+  test('is that it is no number, or which one the document wants', () => {
+    expect(numberProblem('1,234', false)).toBe('property.notANumber')
+    expect(numberProblem('21', true)).toBe('property.refusedNumber')
+    expect(numberProblem('', true)).toBe('property.needsNumber')
+    expect(numberProblem('2', false)).toBeUndefined()
+    expect(numberProblem('-', false)).toBeUndefined()
+  })
 })
 
 describe('a number a condition compares with', () => {

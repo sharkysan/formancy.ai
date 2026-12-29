@@ -28,3 +28,10 @@ export function numberOffered(text: string, held: number | undefined): number | 
   if (text.trim() === '') return undefined
   return numberTyped(text) ?? held
 }
+
+/** Which sentence a box says of the text in it, if any: that it is no number, or, where the document refused what it was offered, which of the two it wants. */
+export function numberProblem(text: string, isRefused: boolean): 'property.notANumber' | 'property.refusedNumber' | 'property.needsNumber' | undefined {
+  if (numberTyped(text) === undefined) return 'property.notANumber'
+  if (!isRefused) return undefined
+  return text.trim() === '' ? 'property.needsNumber' : 'property.refusedNumber'
+}
