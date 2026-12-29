@@ -5,7 +5,7 @@ import { github } from './product.js'
 
 /**
  * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`, and
- * again on 2026-12-23 at 0.4.0's tag, every sentence:
+ * again on 2026-12-23 at 0.4.0's tag and on 2026-12-29 at 0.5.0's, every sentence:
  * each capability names what its README and the packages under `packages/` do today, each
  * said as a buyer would ask it. Report's own pages at `/report/<language>/` speak to the
  * searches for each topic; this one is the overview in formancy.ai's room, and links each of
@@ -53,8 +53,9 @@ export const REPORT: Product = {
     {
       label: 'Designers that live in your application',
       detail:
-        'Your users lay out reports in a visual editor built natively for Angular 22 and for React 19, with exact undo and a keyboard path for ' +
-        'every drag. Every expression is checked against your data’s fields before anything prints.',
+        'Your users lay out reports in a visual editor built natively for Angular 22 and for React 19, in English, German or French, with exact undo and a ' +
+        'keyboard path for every drag. Every expression is checked against your data’s fields before anything prints, and a text that reads a value which ' +
+        'may be missing is warned of until it says what prints then.',
     },
     {
       label: 'Exact PDFs, or a clear refusal',
@@ -72,13 +73,14 @@ export const REPORT: Product = {
       label: 'Swiss QR-bill and EPC QR code',
       detail:
         'The QR-bill follows SIX’s implementation guidelines 2.3 and 2.4, and the EPC QR code for a SEPA transfer follows EPC069-12. Account, ' +
-        'reference and texts are checked before the PDF is made, and the amount is the invoice’s exact total.',
+        'reference and texts are checked before the PDF is made, and the amount is exactly what the invoice asks for.',
     },
     {
       label: 'E-invoices: Factur-X / ZUGFeRD and XRechnung 3.0',
       detail:
         'A Factur-X / ZUGFeRD PDF/A-3b carries its EN 16931 XML inside it; an XRechnung 3.0 is the XML your application sends, with a labelled ' +
-        'PDF copy. In CI, Mustang, KoSIT’s validator and veraPDF judge what it writes.',
+        'PDF copy. Either may correct an earlier invoice, which it names, or be the final one after payments on account. In CI, Mustang, KoSIT’s validator ' +
+        'and veraPDF judge its samples.',
     },
     {
       label: 'Bar, line and pie charts',
@@ -108,25 +110,25 @@ export const REPORT: Product = {
     {
       label: 'Your data where it lives',
       detail:
-        'Data comes from your application’s own JSON, from Formancy Data 0.5.0, best-effort, or from a formancy form’s submissions, each read ' +
-        'against the form version that collected it, with its photos and its drawn signature. Your application hands over every image; none is ' +
-        'fetched from an address.',
+        'Data comes from your application’s own JSON, from a Formancy Data server at exactly 0.8.0, best-effort, or from a formancy form’s ' +
+        'submissions, each read against the form version that collected it, with its photos and its drawn signature. Your application hands over every ' +
+        'image; none is fetched from an address.',
     },
   ],
   further: {
-    lede: 'Formancy Report’s own pages, in English, German, French and Italian, say more about most of these, and its repository holds every sample.',
+    lede: 'Formancy Report’s own pages, in English, German, French and Italian, say more about most of these, and its repository holds the samples.',
     links: [
       { label: 'Formancy Report, in four languages', href: PAGES },
       { label: 'The Swiss QR-bill', href: `${PAGES}swiss-qr-bill/` },
       { label: 'The EPC QR code', href: `${PAGES}epc-qr-code/` },
       { label: 'Reports for healthcare', href: `${PAGES}healthcare/` },
       { label: 'Writing an envelope for signing', href: `${github(REPOSITORY, 'docs/getting-started.md')}#8-write-the-quotations-envelope-for-signing` },
-      { label: 'Every sample, as PDF and, where it has one, Word', href: github(REPOSITORY, 'samples/README.md') },
+      { label: 'Every starter, as PDF and, where it has one, Word', href: github(REPOSITORY, 'samples/README.md') },
     ],
   },
   jobs: [
     'Invoices paid by a Swiss QR-bill, in German, French, Italian or English',
-    'Euro invoices with an EPC QR code that a banking app reads for a SEPA transfer',
+    'Euro invoices with an EPC QR code for a SEPA transfer, held to the EPC’s rules',
     'Factur-X / ZUGFeRD e-invoices, and XRechnung 3.0 for German public buyers',
     'Payment reminders with the QR-bill and what is overdue',
     'Quotations and order confirmations with several tables and a first page of their own',
@@ -154,12 +156,12 @@ export const REPORT: Product = {
     </>,
   ],
   release: {
-    version: '0.4.0',
-    date: '2026-12-21',
+    version: '0.5.0',
+    date: '2026-12-26',
     preview: true,
     said: 'A developer preview. The report format is still version 0, a draft: a report written now is not promised to be read by a later release.',
   },
-  readOn: '2026-12-23',
+  readOn: '2026-12-29',
   licence: {
     line: 'Formancy Report Source-Available Licence, Version 1, in force from 14 October 2026. Not reviewed by a lawyer.',
     rows: [

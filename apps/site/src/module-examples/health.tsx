@@ -7,12 +7,12 @@ import './health.css'
  * Formancy Health's demo, drawn for formancy.ai (0242): its synthetic Swiss referral filled in
  * by formancy's renderer, beside the QuestionnaireResponse the packages make of the answers.
  *
- * Read from formancy.ai-health on 2026-11-25, and again on 2026-12-21 at 0.2.0, against which
+ * Read from formancy.ai-health on 2026-11-25, and again on 2026-12-29 at 0.3.0, against which
  * every label, answer, string of JSON and the refusal below still holds. The answers are the
  * demo's starting ones, `demoReferralAnswers` in `scripts/validator/demo-referral.mjs`, under
- * the English labels the demo's form shows (`docs/images/readme/captured.json`, its `demo-form`
- * picture). The JSON is the demo's own bytes for those answers, as the same file captures them
- * for its `demo-changed` picture with only the question's answer changed, cut with "…" and
+ * the English labels the demo's form shows (`docs/images/readme/captured.json`, its
+ * `demo-changed` picture). The JSON is the demo's own bytes for those answers, as the same file captures them
+ * for that picture with only the question's answer changed, cut with "…" and
  * never retyped from memory; the profiles are the ones `packages/health-ch/src/profiles.ts` and
  * `health-questionnaire`'s `SDC_QUESTIONNAIRE_RESPONSE` write. The refusal is the demo's AHV
  * number on purpose, in the words and the code the package states it with.
@@ -67,9 +67,9 @@ const CAPTIONS: Record<Variant, ReactNode> = {
   page: (
     <>
       Formancy Health’s demo: its synthetic Swiss referral, <span lang="de">Zuweisung</span>, filled in by formancy’s renderer, and the QuestionnaireResponse
-      the packages make of those answers, claiming SDC’s and CH ORF’s profiles, cut with “…”. Under it, the refusal the demo shows for an AHV number broken on
-      purpose. Drawn for this page after the demo at formancy.ai/health/; the data is synthetic and has no clinical meaning. The demo runs no validator: in CI,
-      the HL7 FHIR validator judges the synthetic corpus its starting answers come from.
+      the packages make of those answers, claiming SDC’s and CH ORF’s profiles, cut with “…”. Under it, the package’s own refusal of an AHV number broken on
+      purpose, which the demo shows. Drawn for this page after the demo at formancy.ai/health/; the data is synthetic and has no clinical meaning. The demo runs
+      no validator: in CI, the HL7 FHIR validator judges the synthetic corpus its starting answers come from.
     </>
   ),
 }

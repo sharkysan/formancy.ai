@@ -10,6 +10,9 @@ later.
 
 ## Unreleased
 
+- **Changed, on formancy.ai: the pages of Formancy Report and Formancy Health are read again, at `0.5.0` and `0.3.0`**, every sentence against the release. Health's says that measurements come out of the answers as Observations, and no
+  longer that a number somebody types keeps its last nought. Report's says that it reads a Formancy Data server at exactly `0.8.0`, and that an e-invoice may correct an earlier one.
+
 ## 0.20.0 — 2026-12-29
 
 **A minor release; the spec version stays 7.** It is about the rules of a form: a `validate` rule about a whole group is asked, for the first time in any release, and a rule that reads a list's column through the list
