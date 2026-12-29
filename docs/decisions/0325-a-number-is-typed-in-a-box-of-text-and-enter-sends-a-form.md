@@ -12,8 +12,9 @@
 
 ## Context
 
-**A number was stored that nobody typed.** A number field was the browser's `<input type="number">`, which takes a decimal comma in Chromium only where the browser itself speaks a language that writes one, and in Firefox where the page does; the language of the form
-says nothing to either. Typed a key at a time, measured on 2026-12-29 with Playwright's builds on Windows, so WebKit and not Safari:
+**A number was stored that nobody typed.** A number field was the browser's `<input type="number">`. Which decimal mark that takes is decided by neither the page nor the form in Chromium, but by the browser's own language, and on Windows, where the
+region set there has the same language, by how that region writes a number. **So a German Chrome drops the comma as well on a Windows set to Switzerland**, which writes a point, and an English one everywhere. Firefox goes by the language of the page. Typed a key at a time, measured on 2026-12-29
+with Playwright's builds on Windows, so WebKit and not Safari, the German column with Windows set to the United States:
 
 | typed | Chromium in English | Chromium in German | Firefox, page in English | WebKit |
 | --- | --- | --- | --- | --- |
@@ -33,7 +34,8 @@ button, the browser sent it itself: the page was left, the host was handed nothi
 - **A field that says nothing of its look takes a number written either way, where only one can be meant.** `500,50` and `500.50` are 500.5 in every form. So are groups with a second mark or a second group to go by: `1,234.50`, `1'500`.
   `1,234` is a thousand and more to one reader and one and a bit to the next: it is 1.234 in a form whose decimal separator is the comma, as `1.234` is in one whose separator is the point, and in the other form it is
   refused. One mark is for the groups and another for the places, or `1.234 567`, a number of six places to a scientist, would be a million and
-  more. Nothing is left out to make a number.
+  more. Nothing is left out to make a number. The digits, the minus and the marks of a Japanese, an Arabic or a Persian
+  keyboard are what they are on a Latin one, as they were to the browser's box.
 - **What was read stands in the box once the person leaves it**, with the form's decimal separator, for them to see.
 - **A field with `grouping` or `decimals` is read as before**, strictly in the form's separators.
 - **A number field's `type` error says how to write one**: "Enter a number, such as 1234.5.", as its own box shows one, since `25,000` would look like an example with a group in it
