@@ -298,6 +298,7 @@ export class FormancyLogicPanel {
     draftIsComplete({
       kind: this.kind(),
       draft: this.draft(),
+      fields: this.fields(),
       check: this.check(),
       expression: this.expression(),
       option: this.option(),

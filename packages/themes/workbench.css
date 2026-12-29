@@ -594,7 +594,6 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
 }
 
 [data-formancy-part='property'] input[type='text'],
-[data-formancy-part='property'] input[type='number'],
 [data-formancy-part='property'] select {
   font: inherit;
   font-size: 0.8125rem;
@@ -629,6 +628,21 @@ button[data-formancy-part='tree-add']:hover:not(:disabled) {
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--wb-muted);
+}
+
+/* What is wrong with a number that was typed: under its box, and in the red of every other problem here. */
+[data-formancy-part='property-problem'],
+[data-formancy-part='logic-problem'] {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--wb-invalid);
+}
+
+[data-formancy-part='property'] input[aria-invalid='true'],
+[data-formancy-part='logic-comparison'] input[aria-invalid='true'] {
+  border-color: var(--wb-invalid);
 }
 
 [data-formancy-part='property-unsupported'] {

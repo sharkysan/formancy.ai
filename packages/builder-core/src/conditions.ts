@@ -176,7 +176,9 @@ export function celLiteral(value: string | number | boolean | null | undefined):
     // Always a double. CEL does not convert implicitly, and every number a
     // form collects is a double — so `qty > 5` against one is a type error at
     // check time, and `qty > 5.0` is what the author meant.
-    return Number.isInteger(value) ? `${String(value)}.0` : String(value)
+    // One written with an exponent is a double as it stands, and `1e+21.0` is no number at all.
+    const written = String(value)
+    return /^-?\d+$/.test(written) ? `${written}.0` : written
   }
 
   const escaped = value

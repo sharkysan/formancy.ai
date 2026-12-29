@@ -3,6 +3,7 @@ import type { FieldDef, FormSchema } from '@formancy/spec'
 import { answerKindOf, operatorTakesValue, operatorsFor } from './conditions.js'
 import type { AnswerKind, Condition, ConditionGroup, Operator } from './conditions.js'
 import type { BuilderText } from './messages.js'
+import { numberTyped } from './number-box.js'
 import { nameOf } from './tree.js'
 
 /**
@@ -257,7 +258,7 @@ export function isTypedTemporal(field: ConditionField | undefined): field is Con
 }
 
 function narrowed(answer: AnswerKind, text: string): string | number | boolean {
-  if (answer === 'number') return text.trim() !== '' && !Number.isNaN(Number(text)) ? Number(text) : text
+  if (answer === 'number') return numberTyped(text) ?? text
   if (answer === 'boolean') return text === 'true'
   if (answer === 'datetime') return instantOf(text)
   return text

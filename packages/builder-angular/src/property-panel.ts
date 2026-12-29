@@ -18,6 +18,7 @@ import type { BuilderSession, DataGridColumn, EditableProperty, FieldDef, FieldO
 import { takeHostOutOfLayout } from './host.js'
 import { FormancyColumnsEditor } from './columns-editor.js'
 import { onceLeftEmpty } from './left-empty.js'
+import { FormancyNumberBox } from './number-box.js'
 import { FormancyOptionsEditor } from './options-editor.js'
 import { injectBuilderView } from './view.js'
 
@@ -43,7 +44,7 @@ let nextId = 0
 @Component({
   selector: 'formancy-property',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormancyColumnsEditor, FormancyOptionsEditor],
+  imports: [FormancyColumnsEditor, FormancyNumberBox, FormancyOptionsEditor],
   template: `
     @if (property().kind === 'options') {
       <formancy-options-editor
@@ -106,11 +107,21 @@ let nextId = 0
               (input)="onLines($event)"
             ></textarea>
           }
+          @case ('number') {
+            <formancy-builder-number-box
+              [boxId]="id"
+              [value]="asNumber(value())"
+              [minimum]="property().minimum"
+              [describedBy]="hintId()"
+              [text]="text()"
+              (changed)="changed.emit($event)"
+            />
+          }
           @default {
             <input
               [attr.id]="id"
               [attr.aria-describedby]="hintId()"
-              [attr.type]="property().kind === 'number' ? 'number' : 'text'"
+              type="text"
               [value]="draft()"
               (input)="onText($event)"
               (blur)="onLeave($event)"
@@ -161,6 +172,10 @@ export class FormancyProperty {
     return typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''
   }
 
+  protected asNumber(raw: unknown): number | undefined {
+    return typeof raw === 'number' ? raw : undefined
+  }
+
   protected asBoolean(raw: unknown): boolean {
     return typeof raw === 'boolean' ? raw : this.property().default === true
   }
@@ -201,23 +216,15 @@ export class FormancyProperty {
     const raw = (event.target as HTMLInputElement).value
     const property = this.property()
 
-    if (property.kind !== 'number') {
-      // A property the format writes as "a number or a word" — `span` is
-      // `anyOf: [integer, const "all"]` — needs the number handed over AS a
-      // number. Read from the schema, never from the property's name, so the
-      // next one written that way works without anybody remembering this.
-      if (property.numericAlternative === true && /^-?\d+(\.\d+)?$/.test(raw)) {
-        this.offer(raw, Number(raw))
-        return
-      }
-      this.offer(raw, raw === '' ? undefined : raw)
+    // A property the format writes as "a number or a word" — `span` is
+    // `anyOf: [integer, const "all"]` — needs the number handed over AS a
+    // number. Read from the schema, never from the property's name, so the
+    // next one written that way works without anybody remembering this.
+    if (property.numericAlternative === true && /^-?\d+(\.\d+)?$/.test(raw)) {
+      this.offer(raw, Number(raw))
       return
     }
-    // A half-typed number is not a number. Sending NaN would fail validation on
-    // every keystroke of "1e", so an unparseable box reads as cleared until it
-    // parses.
-    const parsed = Number(raw)
-    this.offer(raw, raw === '' || Number.isNaN(parsed) ? undefined : parsed)
+    this.offer(raw, raw === '' ? undefined : raw)
   }
 
   private offer(text: string, parsed: unknown): void {

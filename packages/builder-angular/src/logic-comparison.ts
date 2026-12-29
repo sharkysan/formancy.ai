@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { FormancyTypedTemporalInput } from '@formancy/angular'
-import { comparisonLabel, isTypedTemporal, operatorLabel, operatorTakesValue, operatorsFor } from '@formancy/builder-core'
+import { comparisonLabel, isTypedTemporal, numberTyped, operatorLabel, operatorTakesValue, operatorsFor } from '@formancy/builder-core'
 import type { BuilderText, ConditionField, ConditionRow, Operator } from '@formancy/builder-core'
 import { takeHostOutOfLayout } from './host.js'
 import { BuilderTextPipe } from './text.pipe.js'
 
+let nextId = 0
+
 /** The box a value is typed into, by what the field holds. */
 const INPUT_TYPE: Partial<Record<ConditionField['kind'], string>> = {
-  number: 'number',
   date: 'date',
   time: 'time',
   datetime: 'datetime-local',
@@ -85,6 +86,16 @@ const INPUT_TYPE: Partial<Record<ConditionField['kind'], string>> = {
                 />
               }
             }
+            @case ('number') {
+              <input
+                type="text"
+                [value]="row().text"
+                [attr.aria-invalid]="wrong() ? 'true' : null"
+                [attr.aria-describedby]="wrong() ? problemId : null"
+                (input)="changed.emit({ text: valueOf($event) })"
+                (blur)="leaveNumber($event)"
+              />
+            }
             @default {
               <input
                 [type]="inputType()"
@@ -94,6 +105,10 @@ const INPUT_TYPE: Partial<Record<ConditionField['kind'], string>> = {
             }
           }
         </label>
+      }
+      <!-- Beside the label and not in it, or the sentence would be part of the box's name. -->
+      @if (wrong()) {
+        <p [attr.id]="problemId" data-formancy-part="logic-problem">{{ 'logic.notANumber' | builderText: text() }}</p>
       }
 
       @if (removeLabel(); as name) {
@@ -121,7 +136,7 @@ export class FormancyLogicComparison {
   protected readonly control = computed(() => {
     const kind = this.field()?.kind ?? 'other'
     if (this.typed() !== undefined) return 'typed'
-    return kind === 'choice' || kind === 'list' ? 'choice' : kind === 'boolean' ? 'boolean' : 'box'
+    return kind === 'choice' || kind === 'list' ? 'choice' : kind === 'boolean' || kind === 'number' ? kind : 'box'
   })
   /** A time or a date and time that declares a precision is typed into a mask (0238), not the browser's box. */
   protected readonly typed = computed(() => {
@@ -130,8 +145,19 @@ export class FormancyLogicComparison {
   })
   protected readonly inputType = computed(() => INPUT_TYPE[this.field()?.kind ?? 'other'] ?? 'text')
 
+  protected readonly problemId = `formancy-logic-value-${String((nextId += 1))}`
+  /** Said as it is typed: a sentence that came as the box is left would move the button that is being pressed. */
+  protected readonly wrong = computed(() => this.control() === 'number' && this.takesValue() && numberTyped(this.row().text) === undefined)
+
   constructor() {
     takeHostOutOfLayout()
+  }
+
+  /** As the rule writes it; and a sign alone is no value. */
+  protected leaveNumber(event: Event): void {
+    // Off the box: the row is the one drawn last, and the keys may have come since.
+    const number = numberTyped(this.valueOf(event))
+    if (number !== undefined) this.changed.emit({ text: number === null ? '' : String(number) })
   }
 
   /** Numbered from 1, and only when there is more than one — builder-core decides. */

@@ -359,7 +359,8 @@ open (`conditions.ts`) — and the condition being written, with every edit to i
 fields it may compare at the engine's paths — a rule in a repeater row its own row's too,
 at `items[].qty` (`condition-draft.ts`,
 [0127](../decisions/0127-a-condition-nests-one-level.md),
-[0129](../decisions/0129-a-row-rule-is-written-in-the-row.md)); every rule in words and, given a
+[0129](../decisions/0129-a-row-rule-is-written-in-the-row.md)); what a number typed in one of the builders' boxes is
+(`number-box.ts`, [0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)); every rule in words and, given a
 host's preview answers and clock, why each holds now — row by row for a rule in a repeater
 row, bound as the engine binds the row (`rules-overview.ts`,
 [0128](../decisions/0128-a-form-says-why-a-field-is-hidden.md),

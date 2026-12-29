@@ -1,6 +1,6 @@
 # 0325 — A number is typed in a box of text, and Enter sends a form that stands in a `<form>`
 
-- **Status:** accepted
+- **Status:** accepted; changed by [0326](0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md): the builders' own boxes for a number are boxes of text too
 - **Date:** 2026-12-29
 - **Deciders:** Daniel Bacher
 - **Changes:** [0254](0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md): a field that says neither `grouping` nor `decimals` is a text box too, and so is every number under Angular
@@ -58,7 +58,7 @@ it.
 **Enter sends a form that a host has put in a `<form>`**, from this change on. A scanner that types a code ends it with Enter as a rule, and would send such a form, or go to its next page. What has to be answered is asked for first, as with the button. A host that does not want it leaves out
 the `<form>`. And a form without a button of ours, one opened read-only or with `hideSubmit`, is still the browser's to send where it has a single box: the guides stop that on the host's `<form>`.
 
-**Not mended here:** the builders' own boxes for a number, a bound, a width, a value in a condition, are the browser's still.
+The builders' own boxes for a number, a bound, a width, a value in a condition, were left as they were here, and followed in [0326](0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md).
 
 ## Alternatives considered
 

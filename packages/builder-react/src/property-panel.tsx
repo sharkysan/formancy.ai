@@ -4,6 +4,7 @@ import type { DataGridColumn, FieldDef, FieldOption, FieldType } from '@formancy
 import type { BuilderSession, BuilderText } from '@formancy/builder-core'
 import { ColumnsEditor } from './columns-editor.js'
 import { leftEmpty } from './left-empty.js'
+import { NumberBox } from './number-box.js'
 import { OptionsEditor } from './options-editor.js'
 import { addOtherOption, changeFieldType, propertiesOffered, offersOther, paletteEntries, retypeTargets } from '@formancy/builder-core'
 import type { EditableProperty } from '@formancy/builder-core'
@@ -249,36 +250,37 @@ export function PropertyField({
             </option>
           ))}
         </select>
+      ) : property.kind === 'number' ? (
+        <NumberBox
+          id={id}
+          value={typeof value === 'number' ? value : undefined}
+          minimum={property.minimum}
+          describedBy={shared['aria-describedby']}
+          text={text}
+          onChange={onChange}
+        />
       ) : (
         <input
           {...shared}
-          type={property.kind === 'number' ? 'number' : 'text'}
+          type="text"
           value={draft}
           onBlur={(event) => {
             if (leftEmpty(event)) onLeft(undefined)
           }}
           onChange={(event) => {
             const raw = event.target.value
-            if (property.kind !== 'number') {
-              // A property the format writes as "a number or a word" — `span` is
-              // `anyOf: [integer, const "all"]` — needs the number handed over AS a
-              // number. Measured: the string form is refused outright, so typing a
-              // numeric span used to do nothing and say nothing.
-              //
-              // Read from the schema, never from the property's name, so the next one
-              // written that way works without anybody remembering this.
-              if (property.numericAlternative === true && /^-?\d+(\.\d+)?$/.test(raw)) {
-                offer(raw, Number(raw))
-                return
-              }
-              offer(raw, raw === '' ? undefined : raw)
+            // A property the format writes as "a number or a word" — `span` is
+            // `anyOf: [integer, const "all"]` — needs the number handed over AS a
+            // number. Measured: the string form is refused outright, so typing a
+            // numeric span used to do nothing and say nothing.
+            //
+            // Read from the schema, never from the property's name, so the next one
+            // written that way works without anybody remembering this.
+            if (property.numericAlternative === true && /^-?\d+(\.\d+)?$/.test(raw)) {
+              offer(raw, Number(raw))
               return
             }
-            // A half-typed number is not a number. Sending NaN would fail
-            // validation on every keystroke of "1e", so an unparseable box
-            // reads as cleared until it parses.
-            const parsed = Number(raw)
-            offer(raw, raw === '' || Number.isNaN(parsed) ? undefined : parsed)
+            offer(raw, raw === '' ? undefined : raw)
           }}
         />
       )}

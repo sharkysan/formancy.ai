@@ -1189,8 +1189,9 @@ the decimal one in every form: `1,234e5` is 123400. What was read stands in the 
 `packages/renderer-suite/src/behaviours/number-field.ts`, run against each renderer, by its twin for Material, and in Chromium by `checkTypedAtPace`. Each failed before.
 
 *Residual of that:* a thousand and more, typed with the group mark of another language, is stored as one and a bit: `1,234` in a form whose decimal separator is the comma, which Firefox and a German Chrome read so before and an English Chrome as 1234, and `25.000` in an English form, stored as 25 as in every
-release. The box then says 25, and `1,234` stays as it was typed. `12,50` typed for `1250` is 12.5, and only the box says so. **The builders' own boxes for a number are the
-browser's still**, so an author with an English Chrome who types `0,5` as a bound writes 5 into the form.
+release. The box then says 25, and `1,234` stays as it was typed. `12,50` typed for `1250` is 12.5, and only the box says so. **The builders' own boxes** for a bound, the width of a column and the value of a condition had the same fault, so an author with
+an English Chrome who typed `0,5` wrote 5 into the form, and half a number took a bound away. They are read by the same function from the same release on ([0326](../decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md); verified by `packages/builder-core/src/number-box.test.ts`, and by the same cases in `packages/builder-react/src/number-box.test.tsx` and `packages/builder-angular/src/number-box.test.ts`). **A form that was
+built before is not changed by it**: compare its bounds, the widths of its columns and the values its rules compare with to what was meant, the whole numbers among them, since a half was stored as 5.
 
 *Residual, and it is the general one:* the cases that existed typed a number at once, or asked only for the end of it. The
 box was right again whenever the next key came before the renderer had drawn, which a test's always does. A control that a

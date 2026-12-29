@@ -4,6 +4,7 @@ import type { DataGridColumn, FieldDef } from '@formancy/spec'
 import { createBuilderText } from '@formancy/builder-core'
 import type { BuilderText } from '@formancy/builder-core'
 import { leftEmpty } from './left-empty.js'
+import { NumberBox } from './number-box.js'
 
 /**
  * The editor for a datagrid's columns.
@@ -142,17 +143,16 @@ export function ColumnsEditor({ columns, children, onChange, onLeft, text = ENGL
                   the consumer's design system for them, and no renderer can honour one
                   on a narrow screen. */}
               <label htmlFor={`${id}-width-${String(index)}`}>{text('columns.width')}</label>
-              <input
+              <NumberBox
+                // The rows are told apart by their place, and what is typed is this column's.
+                key={column.field}
                 id={`${id}-width-${String(index)}`}
-                type="number"
-                min={0}
-                step={0.5}
-                value={column.width ?? ''}
-                onChange={(event) =>
-                  replace(index, {
-                    width: event.target.value === '' ? undefined : Number(event.target.value),
-                  })
-                }
+                // The document's, and not this copy's, which has a width that was refused as well.
+                value={columns[index]?.field === column.field ? columns[index].width : column.width}
+                minimum={0}
+                text={text}
+                onChange={(width) => replace(index, { width })}
+                onRefused={() => setDraft([...columns])}
               />
 
               <label htmlFor={`${id}-align-${String(index)}`}>{text('columns.align')}</label>
