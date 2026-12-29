@@ -20,7 +20,7 @@ try {
   const form = page.getByRole('form', { name: 'Vue' })
   await form.getByRole('textbox', { name: 'First name' }).fill('Mara')
   await form.getByRole('textbox', { name: 'Last name' }).fill('Lindqvist')
-  await form.getByRole('textbox', { name: 'Email' }).fill('mara@example.ch')
+  await form.getByRole('textbox', { name: 'Email' }).fill('mara@example.com')
   await form.getByRole('combobox', { name: 'Country' }).selectOption('CH')
   await form.getByRole('textbox', { name: 'Canton' }).fill('Zürich')
   // No ring round a box somebody has just left, and the faces the page is set in.

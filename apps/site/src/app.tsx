@@ -7,6 +7,7 @@ import { DressedForm } from './dressed-form.js'
 import { Licence } from './licence.js'
 import { LinePlan } from './line-plan.js'
 import { Modules } from './modules.js'
+import { OneOrder } from './one-order.js'
 import publishingNarrow from './pictures/publishing-narrow.webp'
 import publishing from './pictures/publishing.webp'
 import { Code, StartCode } from './start-code.js'
@@ -17,10 +18,10 @@ import { Transcript } from './transcript.js'
 /**
  * formancy.ai.
  *
- * The page makes one argument and opens with it: the same engine runs in the browser and on the server, so both come to the same
- * answer. The plan at the top has them do it. What follows is what somebody asks next, in the order they ask it: how a form is built, how it gets into their
- * application, whether it looks like theirs, what happens when the form changes, whether there is one already, where it runs, and what
- * it costs.
+ * It opens on what it is all for: one order in a table, in a form and on an invoice (0324). Then comes what is different about the form in the
+ * middle, that the same engine runs in the browser and on the server, and the plan has the two of them show it. What follows is what somebody asks next,
+ * in the order they ask it: how a form is built, how it gets into their application, whether it looks like theirs, what happens when the form changes,
+ * whether there is one already, where it runs, and what it costs.
  *
  * Violet is the browser and teal is the server, there and nowhere else for ornament.
  */
@@ -35,12 +36,11 @@ export function App(): ReactElement {
 
       <main id="start">
         <section className="band opening">
-          <h1>Same rules, both ends.</h1>
+          <h1>Forms, data, documents.</h1>
           <p className="lede">
-            An open-source form builder. Drag a form together and run it in React, Angular or Vue. One engine checks each answer in the browser and again on
-            your server.
+            <strong>In your own app.</strong> An open-source form builder: drag a form together and run it in React, Angular or Vue. Paid modules go with it:
+            one puts forms over your PostgreSQL or SQL Server database, one prints documents from your data.
           </p>
-          <LinePlan />
           <div className="onwards">
             <a className="press" href={PLAYGROUND}>
               Open the playground
@@ -49,18 +49,27 @@ export function App(): ReactElement {
               Read the documentation
             </a>
             <p className="terms">
-              Free and open source, Apache-2.0. <a href="#run">Beta</a>.
+              formancy is free and open source, <span className="whole">Apache-2.0</span>. <a href="#run">Beta</a>.
             </p>
           </div>
+          <OneOrder />
         </section>
 
-        <section className="band sheet" id="build">
+        <section className="band sheet" id="rules">
+          <div className="split">
+            <h2>Same rules, both ends.</h2>
+            <p>One engine checks each answer in the browser and again on your server. Send somebody through the form and compare the two lines.</p>
+          </div>
+          <LinePlan />
+        </section>
+
+        <section className="band" id="build">
           <div className="split">
             <h2>Build it by dragging.</h2>
             <p>
               Drag a question to its place, and the form follows. The keyboard has the same moves. What comes out is a JSON file, which you show on a page of
               your own: formancy hosts no forms. The builder comes with the server, and as a component for your own React or{' '}
-              <a href="/angular-form-builder/">Angular</a> application. For Vue there is no builder yet: build the form in one of these, and Vue draws it.
+              <a href="/angular-form-builder/">Angular</a> application. There is no builder for Vue: build the form in one of these, and Vue draws it.
             </p>
           </div>
           <BuildByDragging />
@@ -69,7 +78,7 @@ export function App(): ReactElement {
           </a>
         </section>
 
-        <section className="band split" id="frameworks">
+        <section className="band sheet split" id="frameworks">
           <div>
             <h2>One form in React, Angular or Vue.</h2>
             <p>
@@ -84,18 +93,18 @@ export function App(): ReactElement {
           <StartCode />
         </section>
 
-        <section className="band sheet split" id="looks">
+        <section className="band split" id="looks">
           <div>
             <h2>It looks like your product.</h2>
             <p>
-              Start with one of four themes, or draw every field with components of your own. This is the conference ticket from the top of the page. Fill it
-              in, and give it another dress.
+              Start with one of four themes, or draw every field with components of your own. This is the conference ticket from further up. Fill it in, and
+              give it another dress.
             </p>
           </div>
           <DressedForm />
         </section>
 
-        <section className="band" id="changes">
+        <section className="band sheet" id="changes">
           <div className="split">
             <h2>See what a change does before it is out.</h2>
             <p>
@@ -115,7 +124,7 @@ export function App(): ReactElement {
           </picture>
         </section>
 
-        <section className="band sheet" id="templates">
+        <section className="band" id="templates">
           <h2>{`${String(__TEMPLATES__)} forms to start from.`}</h2>
           <p>
             Each is written in English, German and French, and comes with examples that check its rules. Open one and change what does not fit. The playground
@@ -127,7 +136,7 @@ export function App(): ReactElement {
           </a>
         </section>
 
-        <section className="band split" id="run">
+        <section className="band sheet split" id="run">
           <div>
             <h2>On your own server.</h2>
             <p>
@@ -151,7 +160,7 @@ export function App(): ReactElement {
           </div>
         </section>
 
-        <section className="band sheet split" id="agents">
+        <section className="band split" id="agents">
           <div>
             <h2>Let your coding agent write it.</h2>
             <p>
@@ -163,15 +172,15 @@ export function App(): ReactElement {
           <Transcript />
         </section>
 
-        <section className="band" id="modules">
+        <section className="band sheet" id="modules">
           <Modules />
         </section>
 
-        <section className="band sheet" id="licence">
+        <section className="band" id="licence">
           <Licence />
         </section>
 
-        <section className="band closing" id="start-now">
+        <section className="band sheet closing" id="start-now">
           <h2>Try it with a form of yours.</h2>
           <div className="onwards">
             <a className="press" href={PLAYGROUND}>

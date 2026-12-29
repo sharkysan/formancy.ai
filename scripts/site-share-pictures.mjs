@@ -35,17 +35,19 @@ try {
   await hero.getByRole('button', { name: 'Changes the total' }).click()
   await hero.evaluate(() => document.activeElement?.blur())
   await hero.mouse.move(0, 0)
+  // In the page's own measure, whatever the press has scrolled it to.
+  await hero.evaluate(() => scrollTo(0, 0))
   const plan = await hero.locator('.line-plan').boundingBox()
   const clip = { x: Math.floor(plan.x) - 32, y: Math.floor(plan.y) - 20, width: Math.ceil(plan.width) + 64, height: Math.ceil(plan.height) + 48 }
-  await hero.addStyleTag({ content: '.opening > :not(.line-plan){visibility:hidden}' })
-  await keep('docs/images/readme/hero.png', await hero.screenshot({ clip }))
+  await hero.addStyleTag({ content: '#rules > :not(.line-plan),.bar{visibility:hidden}' })
+  await keep('docs/images/readme/hero.png', await hero.screenshot({ clip, fullPage: true }))
   await hero.close()
 
   // One form with one set of answers in each theme the page offers it in, beside each other.
   const dressed = await open('/', { width: 1240, height: 1100 }, 2)
   const form = dressed.getByRole('form', { name: 'Conference ticket' })
   await form.getByRole('textbox', { name: 'Name' }).fill('Mara Lindqvist')
-  await form.getByRole('textbox', { name: 'Email' }).fill('mara@example.ch')
+  await form.getByRole('textbox', { name: 'Email' }).fill('mara@example.com')
   await form.getByRole('radio', { name: 'With workshops' }).check()
   await form.getByRole('combobox', { name: 'Workshop' }).selectOption({ label: 'Accessible forms' })
   await dressed.addStyleTag({ content: '.bar{display:none!important}.dressed-sheet{inline-size:420px;border-radius:0!important}' })

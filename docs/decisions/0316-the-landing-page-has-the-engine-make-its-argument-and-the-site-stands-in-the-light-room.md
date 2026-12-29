@@ -1,6 +1,7 @@
 # 0316 — The landing page has the engine make its argument, and the site stands in the light room
 
-- **Status:** accepted; changed by [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md): the plan opens on the total somebody changed
+- **Status:** accepted; changed by [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md): the plan opens on the total somebody changed; and by
+  [0324](0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md): the plan is the second thing on the page
 - **Date:** 2026-12-26
 - **Deciders:** Daniel Bacher
 - **Supersedes:** [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md): there is no running

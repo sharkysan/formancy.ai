@@ -78,11 +78,12 @@ record whose only enforcement is "we remember" says so plainly.
 | [0244](0244-reports-example-draws-its-samples-own-swiss-qr-code-encoded-as-report-encodes-it.md) | Formancy Report's example draws its sample's own Swiss QR Code, encoded as Report encodes it | accepted |
 | [0245](0245-a-product-page-says-what-its-module-makes-and-does-and-leaves-what-it-does-not-do-yet-to-the-modules-own-pages.md) | A product page says what its module makes and does, and leaves what it does not do yet to the module's own pages | accepted; its *Status* across the page amended by 0280, which puts it in the hero's offer |
 | [0275](0275-the-readme-names-the-paid-modules-after-its-pitch-and-sends-a-buyer-only-to-their-product-pages.md) | The README names the paid modules right after its pitch, and sends a buyer only to their product pages | accepted |
-| [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted |
+| [0280](0280-a-part-opens-on-its-heading-the-landing-page-shows-the-paid-modules-once-and-a-product-page-opens-on-its-example.md) | A part of the site opens on its heading, the landing page shows the paid modules once, and a product page opens on what its module makes | accepted; changed by 0324 |
 | [0282](0282-the-running-submission-steps-aside-where-it-would-cover-something-and-no-band-keeps-a-lane-for-it.md) | The running submission steps aside where it would cover something, and no band keeps a lane for it | superseded by 0316 |
-| [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md) | The landing page has the engine make its argument, and the site stands in the light room | accepted; changed by 0320 |
+| [0316](0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md) | The landing page has the engine make its argument, and the site stands in the light room | accepted; changed by 0320 and 0324 |
 | [0320](0320-the-bar-has-what-everybody-looks-for-and-the-builder-is-shown-by-a-drag.md) | The bar has what everybody looks for, and the builder is shown by a drag | accepted; changed by 0321 |
 | [0321](0321-the-footer-has-a-quickstart-for-each-framework-and-leaves-the-name-to-one-page.md) | The footer has a quickstart for each framework, and leaves the name to one page | accepted |
+| [0324](0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md) | The landing page opens on one order in a table, a form and an invoice, and the rules at both ends come second | accepted |
 
 ### Architecture
 

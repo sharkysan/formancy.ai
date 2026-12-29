@@ -12,12 +12,12 @@ import { modulesOfRuns, readQr } from './testing/read-qr.js'
 afterEach(cleanup)
 
 describe('the page is a document first', () => {
-  test('one heading level one, and it is the argument', () => {
+  test('one heading level one, and it is what formancy is for', () => {
     render(<App />)
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
-    expect(headings[0]?.textContent).toBe('Same rules, both ends.')
+    expect(headings[0]?.textContent).toBe('Forms, data, documents.')
   })
 
   test('a skip link, for a page this long', () => {
@@ -87,11 +87,14 @@ describe('the page is a document first', () => {
     // its demonstration (0242), so a link to `/products/<module>/` is a link to a module
     // too, however it is spelled, and is held beside its terms like the rest. The licence
     // section no longer lists the three again under the cards (0280): its paragraph says
-    // they are not free and where to ask, and links none of them, so the cards' and the
-    // footer's are all the links there are, and a list brought back fails here.
+    // they are not free and where to ask, and links none of them, so the opening's, the
+    // cards' and the footer's are all the links there are, and a list brought back fails here.
     render(<App />)
 
     const offered = [
+      // The opening's, each over what the module is for (0324).
+      '/products/data/',
+      '/products/report/',
       // The modules' section's.
       '/products/data/',
       'https://formancy.ai/data/demo/',

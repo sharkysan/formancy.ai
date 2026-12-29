@@ -96,7 +96,7 @@ export const TRIPS: readonly [Trip, ...Trip[]] = [
     case: 'Changes the total',
     answers: VERA,
     claims: 1,
-    said: 'The browser was made to say CHF 1. Your server stores CHF 790.',
+    said: 'Changed to CHF 1 in the browser. Your server stores CHF 790.',
   },
   { id: 'full', case: 'Books workshops', answers: VERA, said: 'Both ask every question and work out the same total.' },
   { id: 'day', case: 'Conference only', answers: { ...VERA, pass: 'day' }, said: 'Both skip the workshop, because nobody is asked for one.' },

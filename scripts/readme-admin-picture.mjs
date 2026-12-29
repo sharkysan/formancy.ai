@@ -108,7 +108,7 @@ const conference = {
   ],
 }
 
-const somebody = { 'attendee.first': 'Mara', 'attendee.last': 'Lindqvist', 'attendee.email': 'mara@example.ch' }
+const somebody = { 'attendee.first': 'Mara', 'attendee.last': 'Lindqvist', 'attendee.email': 'mara@example.com' }
 const examples = {
   scenarios: [
     { name: 'the conference pass costs 490', changes: { ...somebody, pass: 'conference' }, valid: true, values: { total: 490 }, visible: { workshops: false } },
@@ -163,7 +163,7 @@ try {
   for (const [label, answer] of [
     [/^First name/, 'Mara'],
     [/^Last name/, 'Lindqvist'],
-    [/^Work email/, 'mara@example.ch'],
+    [/^Work email/, 'mara@example.com'],
     [/^Company/, 'Lindqvist & Partner'],
   ]) {
     await sheet.getByLabel(label).first().fill(answer)

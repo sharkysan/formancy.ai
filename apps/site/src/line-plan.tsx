@@ -35,7 +35,7 @@ export function LinePlan(): ReactElement {
       </p>
 
       {/* Drawn anew with each trip, so the trains leave again. */}
-      <Plan key={nth} trip={trip} />
+      <Plan key={nth} trip={trip} still={nth === 0} />
       <PlanInWords trip={trip} />
       <p className="plan-note">The real engine works this out twice on this page: as your browser runs it, and as your server would.</p>
     </div>
@@ -43,14 +43,14 @@ export function LinePlan(): ReactElement {
 }
 
 /** One trip as the two engines have it. Hidden from who does not see it: the sentence beside it says what it shows. */
-export function Plan({ trip }: { trip: Trip }): ReactElement {
+function Plan({ trip, still }: { trip: Trip; still: boolean }): ReactElement {
   const lines = useMemo(() => [lineOf(trip, 'browser'), lineOf(trip, 'server')] as const, [trip])
   const [browser, server] = lines
   // Where the two differ, the browser's is the one that is wrong.
   const lies = browser.stops.at(-1)?.value !== server.stops.at(-1)?.value
 
   return (
-    <div className="plan" aria-hidden="true">
+    <div className="plan" aria-hidden="true" data-still={still || undefined}>
       {server.stops.map((stop, index) => (
         <span key={stop.key} className="plan-name" data-stop={index} data-passed={stop.state === 'passed' || undefined}>
           {stop.label}

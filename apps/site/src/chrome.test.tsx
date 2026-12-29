@@ -155,6 +155,25 @@ describe('both pages', () => {
 })
 
 describe('the footer', () => {
+  test('links the account on X that every page of the site names as its own, and loads nothing of it', () => {
+    // One handle, written in ten files: a page left with another's would credit a stranger with every link somebody shares.
+    render(<SiteFooter />)
+    const account = screen.getByRole('link', { name: 'formancy on X' }).getAttribute('href')
+    expect(account).toBe('https://x.com/formancyai')
+    const pages = Object.entries(
+      import.meta.glob<string>(['../**/index.html', '../../playground/index.html', '!../dist/**', '!../node_modules/**'], {
+        eager: true,
+        query: '?raw',
+        import: 'default',
+      }),
+    )
+    expect(pages.length).toBeGreaterThan(7)
+    for (const [page, html] of pages) {
+      expect(/name="twitter:site" content="@([^"]+)"/.exec(html)?.[1], page).toBe(account?.split('/').at(-1))
+      expect(html, `${page} is sent something of X's`).not.toMatch(/(?:src|href)="https:\/\/[^"]*(?:x|twitter|twimg)\.com/)
+    }
+  })
+
   test('states the version the workspace is actually on, not a version shaped like one', () => {
     /*
      * The first thing an integrator compares against what they have installed,

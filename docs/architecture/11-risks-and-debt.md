@@ -619,5 +619,5 @@ which publishes keeps the file name and the environment npm is told. A release a
 signs anything and says for which packages npm refuses
 ([0318](../decisions/0318-npm-is-asked-to-take-the-releases-own-identity-and-what-signs-pushes-and-publishes-is-a-job-each.md)); before a tag, nothing here reads it.
 
-Every release up to `0.19.0` was published with the token instead, a kind npm targets 2027-02-28 to
+Every release up to `0.20.0` was published with the token instead, a kind npm targets 2027-02-28 to
 stop taking for direct publishing. A release after that, with no trust set, publishes nothing.

@@ -5,6 +5,7 @@
  *
  * - **The plan holds the page still** (0316). Each press on it says another sentence, one line long or up to three, and what stands under it is
  *   where somebody presses next. At five widths, the part under the plan stands where it stood, whoever is sent through.
+ * - **And so does the order it opens on** (0324). What is said beside its button had a line on a laptop and three on a phone.
  * - **The builder on the start page is one** (0320). It comes after the page, for a window that can drag, and a question dropped at another's side stands
  *   beside it. What is under it stands where it stood, before it came and after the drop. A phone is not sent it, and has the pictures, as has
  *   whoever runs no script.
@@ -55,6 +56,28 @@ export async function checkSiteLayout(browser, origin, check) {
           : new Set(stood).size === 1
             ? null
             : `it stood at ${stood.join(', ')}`,
+      )
+
+      // And under the order the page opens on, whatever is said beside its button (0324): one line, or two when something was not saved.
+      const order = (customer) => page.getByRole('button', { name: new RegExp(`^${customer}`) }).click()
+      const under = []
+      const look = async () =>
+        under.push(await page.evaluate(() => Math.round((document.querySelector('.one-note')?.getBoundingClientRect().top ?? NaN) + window.scrollY)))
+      await look()
+      await order('Muster AG')
+      await look()
+      await page.getByRole('spinbutton', { name: /^Amount/ }).fill('99')
+      await order('Beispiel KG')
+      await look()
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await look()
+      check(
+        `at ${String(width)} pixels what stands under the order stays where it is, whichever is chosen and saved`,
+        under.some(Number.isNaN)
+          ? 'no order with something under it, so nothing was measured'
+          : new Set(under).size === 1
+            ? null
+            : `it stood at ${under.join(', ')}`,
       )
     } finally {
       await page.close()

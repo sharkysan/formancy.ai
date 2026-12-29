@@ -619,7 +619,9 @@ demo whose logic does not fire is the documented-but-inert failure in the one
 place a visitor would take it for the product.
 
 The website is listed here rather than left out of the architecture because it
-takes a real dependency on `@formancy/core` and `@formancy/react`. The landing page opens on a plan of one form, `src/line-plan.tsx`: a stop for each question of a
+takes a real dependency on `@formancy/core` and `@formancy/react`. The landing page opens on one order in a table, a form and an invoice, `src/one-order.tsx`: the form is drawn by
+`@formancy/react`, and what it takes is in the other two, which are drawn for the page
+([0324](../decisions/0324-the-landing-page-opens-on-one-order-in-a-table-a-form-and-an-invoice.md)). Then comes a plan of one form, `src/line-plan.tsx`: a stop for each question of a
 conference ticket, once for the browser's engine and once for the server's, and four people somebody can send through it. What it draws is what
 `createFormEngine` says in each mode, read by `src/ticket.ts`, and the same document is there to be filled in further down, in the four themes
 ([0316](../decisions/0316-the-landing-page-has-the-engine-make-its-argument-and-the-site-stands-in-the-light-room.md),
