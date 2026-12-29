@@ -102,7 +102,8 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
   const add = (value: string): void => {
     // In the options' own order, and an exclusive option alone (0199): the core's, as the
     // list of ticks below and both of Angular's are.
-    field.setValue(ticked(field.def, chosen, value, true))
+    // One that is chosen already stays where it is among them.
+    if (!chosen.includes(value)) field.setValue(ticked(field.def, chosen, value, true))
     setQuery('')
     setOpen(false)
   }
@@ -186,8 +187,10 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
               }
               if (event.key === 'Enter' && expanded) {
                 event.preventDefault()
-                // The option whose name was typed in full, or the first that was found for the text: a row of the search before is neither (0327).
-                const meant = optionByLabel(matches, query) ?? (remote?.isCurrent === false ? undefined : matches[0])
+                // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
+                if (remote?.isCurrent === false) return
+                // The option whose name was typed in full, which may be chosen already and in no row, or the first.
+                const meant = optionByLabel(options, query) ?? matches[0]
                 if (meant !== undefined) add(meant.value)
                 return
               }

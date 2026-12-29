@@ -933,8 +933,8 @@ tick boxes by *says what its list leaves out, in a select's words* in
 decides it.
 
 *And rows that are for another text.* The rows of the search before stay on the screen until the source has answered for what was typed since. Through `0.20.0` Enter took one of them: the first in a tag picker, from `0.10.0`, and in a typeahead the one that Down had gone to, from
-`0.3.0`. Somebody who typed `land` and pressed Enter at once had Aarau in the form, found for `a` before. The box or the chip names it, and nothing says that it is not what was typed (run in all three renderers on 2026-12-29). *Constraint:* Enter takes a row only where the rows
-were found for the text in the box, and an option whose name was typed in full; until then it does nothing, and does not send the form ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). Verified by
+`0.2.0`. Somebody who typed `land` and pressed Enter at once had Aarau in the form, found for `a` before. The box or the chip names it, and nothing says that it is not what was typed (run in all three renderers on 2026-12-29). *Constraint:* where a text is typed, Enter takes a
+row only once the rows are there that were found for it, and until then does nothing and does not send the form ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). Verified by
 `packages/renderer-suite/src/behaviours/enter-while-searching.ts`, run against each renderer.
 
 *Residual:*

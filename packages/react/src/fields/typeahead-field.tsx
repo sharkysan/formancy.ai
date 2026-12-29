@@ -136,11 +136,12 @@ export function TypeaheadSelectField({
         return
       }
       event.preventDefault()
-      // A row of the search before is on the screen until the source has answered, and is not what was typed (0327).
-      const isFound = sourced.remote?.isCurrent !== false
-      const meant = (isFound ? matches[activeIndex] : undefined) ?? optionByLabel(matches, query ?? '')
-      if (meant !== undefined) choose(meant.value)
-      else if (isFound) setOpen(false)
+      // A row of the search before is on the screen until the source has answered, and is for another text than the one typed (0327).
+      // Where nothing is typed, there is nothing the rows could be wrong for.
+      if (sourced.remote?.isCurrent === false && (query ?? '').trim() !== '') return
+      const meant = matches[activeIndex] ?? optionByLabel(matches, query ?? '')
+      if (meant === undefined) setOpen(false)
+      else choose(meant.value)
       return
     }
     if (event.key === 'Escape') {

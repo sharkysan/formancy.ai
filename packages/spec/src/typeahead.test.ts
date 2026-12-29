@@ -152,9 +152,18 @@ describe('an option typed out in full', () => {
     expect(optionByLabel([TOWN, ZURICH], ' zurich ')).toBe(ZURICH)
   })
 
+  // Two that differ by an accent are two people, and the one that is written so is the one that is meant.
+  test('is the one written just so, where another differs by an accent or a capital', () => {
+    const [plain, accented] = [{ label: 'Muller' }, { label: 'Müller' }]
+    expect(optionByLabel([plain, accented], 'Müller')).toBe(accented)
+    expect(optionByLabel([plain, accented], 'Muller')).toBe(plain)
+    expect(optionByLabel([plain, accented], 'muller')).toBeUndefined()
+  })
+
   // The first of two that are called the same is a guess, and half a name is no name.
   test('is none where two are called so, or none is', () => {
-    expect(optionByLabel([ZURICH, { label: 'ZURICH' }], 'Zürich')).toBeUndefined()
+    expect(optionByLabel([ZURICH, { label: 'ZURICH' }], 'zürich')).toBeUndefined()
+    expect(optionByLabel([ZURICH, { label: 'Zürich' }], 'Zürich')).toBeUndefined()
     expect(optionByLabel([ZURICH, TOWN], 'Zür')).toBeUndefined()
     expect(optionByLabel([ZURICH], '')).toBeUndefined()
   })

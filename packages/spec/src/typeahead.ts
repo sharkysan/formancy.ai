@@ -43,11 +43,11 @@ export function narrowOptionsByLabel<T extends { label: string }>(options: reado
 }
 
 /**
- * The one option whose label was typed out in full, compared as the list is narrowed; none where two are called the same.
- * Somebody who has written the name of an option has said which one they mean.
+ * The one option whose label was typed out in full: written just so, or else compared as the list is narrowed; none where two are
+ * called the same. Somebody who has written the name of an option has said which one they mean.
  */
 export function optionByLabel<T extends { label: string }>(options: readonly T[], typed: string): T | undefined {
-  const called = foldForMatch(typed.trim())
-  const found = options.filter((option) => foldForMatch(option.label) === called)
-  return found.length === 1 ? found[0] : undefined
+  const name = typed.trim()
+  const only = (found: readonly T[]): T | undefined => (found.length === 1 ? found[0] : undefined)
+  return only(options.filter((option) => option.label === name)) ?? only(options.filter((option) => foldForMatch(option.label) === foldForMatch(name)))
 }

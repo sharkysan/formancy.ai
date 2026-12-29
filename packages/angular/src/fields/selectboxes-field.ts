@@ -183,7 +183,8 @@ export class FormancyTagPickerField extends FieldComponentBase {
   protected add(value: string): void {
     // The options' own order, and an exclusive option alone: the core's one function, as the
     // React binding's (0199).
-    this.field.setValue(ticked(this.field.snapshot().def, this.chosen(), value, true))
+    // One that is chosen already stays where it is among them.
+    if (!this.chosen().includes(value)) this.field.setValue(ticked(this.field.snapshot().def, this.chosen(), value, true))
     this.query.set('')
     this.open.set(false)
   }
@@ -199,9 +200,10 @@ export class FormancyTagPickerField extends FieldComponentBase {
     }
     if (event.key === 'Enter' && this.expanded()) {
       event.preventDefault()
-      // The option whose name was typed in full, or the first that was found for the text: a row of the search before is neither (0327).
-      const isFound = !this.remote.sourced() || this.remote.isCurrent()
-      const meant = optionByLabel(this.matches(), this.query()) ?? (isFound ? this.matches()[0] : undefined)
+      // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
+      if (this.remote.sourced() && !this.remote.isCurrent()) return
+      // The option whose name was typed in full, which may be chosen already and in no row, or the first.
+      const meant = optionByLabel(this.offered(), this.query()) ?? this.matches()[0]
       if (meant !== undefined) this.add(meant.value)
       return
     }

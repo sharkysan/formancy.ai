@@ -261,7 +261,7 @@ short. An open list with nothing in it and nothing else to say says *No options 
 
 **Enter waits for the rows.** Those of the search before stay in the list until the source has
 answered for what was typed since. Until then Enter takes none of them, in a typeahead and in a tag
-picker, and does not send the form; an option whose name was typed in full it takes at once
+picker, whichever is marked, and does not send the form
 ([0327](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)).
 Through `0.20.0` it took one of the old rows. A click takes the row that is clicked.
 

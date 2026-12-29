@@ -328,11 +328,12 @@ export class FormancyTypeaheadSelect extends FieldComponentBase {
         return
       }
       event.preventDefault()
-      // A row of the search before is on the screen until the source has answered, and is not what was typed (0327).
-      const isFound = !this.remote.sourced() || this.remote.isCurrent()
-      const meant = (isFound ? matches[this.activeIndex()] : undefined) ?? optionByLabel(matches, this.query() ?? '')
-      if (meant !== undefined) this.choose(meant.value)
-      else if (isFound) this.opened.set(false)
+      // A row of the search before is on the screen until the source has answered, and is for another text than the one typed (0327).
+      // Where nothing is typed, there is nothing the rows could be wrong for.
+      if (this.remote.sourced() && !this.remote.isCurrent() && (this.query() ?? '').trim() !== '') return
+      const meant = matches[this.activeIndex()] ?? optionByLabel(matches, this.query() ?? '')
+      if (meant === undefined) this.opened.set(false)
+      else this.choose(meant.value)
       return
     }
 

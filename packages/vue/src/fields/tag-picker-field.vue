@@ -45,7 +45,8 @@ const said = computed(() =>
 )
 
 const add = (value: string): void => {
-  setValue(ticked(field.value.def, chosen.value, value, true))
+  // One that is chosen already stays where it is among them.
+  if (!chosen.value.includes(value)) setValue(ticked(field.value.def, chosen.value, value, true))
   query.value = ''
   open.value = false
 }
@@ -59,8 +60,10 @@ const press = (event: KeyboardEvent): void => {
   if (event.key === 'Escape') open.value = false
   else if (event.key === 'Enter' && expanded.value) {
     event.preventDefault()
-    // The option whose name was typed in full, or the first that was found for the text: a row of the search before is neither (0327).
-    const meant = optionByLabel(matches.value, query.value) ?? (remote.value?.isCurrent === false ? undefined : matches.value[0])
+    // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
+    if (remote.value?.isCurrent === false) return
+    // The option whose name was typed in full, which may be chosen already and in no row, or the first.
+    const meant = optionByLabel(options.value, query.value) ?? matches.value[0]
     if (meant !== undefined) add(meant.value)
   } else if (event.key === 'Enter' && query.value.trim() !== '') {
     // Text that is none of the answers would be left out of what Enter sends (0325).
