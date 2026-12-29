@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useFormEngine, useFormText } from '../context.js'
+import { focusPage } from '../focus-control.js'
 import type { SubmitOutcome } from '../fields/registry.js'
 import { useWizard } from '../use-wizard.js'
+import EnterButton from './enter-button.vue'
 import FieldList from './field-list.vue'
 import FormEnd from './form-end.vue'
 
@@ -22,6 +24,13 @@ const steps = computed(() => {
     .filter(({ skipped }) => !skipped)
 })
 const description = computed(() => engine.text(engine.pages()[position.value.page]?.def.description))
+
+// Whoever pressed Enter in a box goes on typing on the next page: theirs went with its page.
+const turn = async (typedIn: HTMLFormElement | null): Promise<void> => {
+  if (!(await next()) || typedIn === null) return
+  await nextTick()
+  await focusPage(typedIn)
+}
 </script>
 
 <template>
@@ -35,7 +44,7 @@ const description = computed(() => engine.text(engine.pages()[position.value.pag
   <FieldList :key="position.page" :page="position.page" :layout />
   <div data-formancy-part="wizard-nav">
     <button v-if="position.canGoBack" type="button" @click="back">{{ text('form.back') }}</button>
-    <button v-if="position.canGoNext" type="submit" @click.prevent="next">{{ text('form.next') }}</button>
+    <EnterButton v-if="position.canGoNext" @press="turn">{{ text('form.next') }}</EnterButton>
     <FormEnd v-else :review :hide-submit :submit-label="submitLabel" @submit="(outcome) => emit('submit', outcome)" @failed="goTo" @review="emit('review')" />
   </div>
 </template>

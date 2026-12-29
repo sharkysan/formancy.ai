@@ -61,6 +61,10 @@ const press = (event: KeyboardEvent): void => {
   else if (event.key === 'Enter' && expanded.value && first !== undefined) {
     event.preventDefault()
     add(first.value)
+  } else if (event.key === 'Enter' && query.value.trim() !== '') {
+    // Text that is none of the answers would be left out of what Enter sends (0325).
+    event.preventDefault()
+    open.value = true
   } else if (event.key === 'Backspace' && query.value === '' && last !== undefined) remove(last)
 }
 const leave = (): void => {

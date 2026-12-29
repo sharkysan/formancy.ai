@@ -312,9 +312,21 @@ export class FormancyTypeaheadSelect extends FieldComponentBase {
     }
 
     if (event.key === 'Enter') {
-      // Only while the list is showing. Otherwise Enter belongs to the form, and a
-      // control that swallowed it would break submitting from the keyboard.
-      if (!this.expanded()) return
+      if (!this.expanded()) {
+        // Enter belongs to the form where the box shows the answer, and a control that swallowed it
+        // would break submitting from the keyboard. Emptied, the answer is none. Text that is no
+        // answer yet would be sent as the one before it, so its list is shown again instead (0325).
+        const typed = this.query()
+        if (typed === null) return
+        if (typed.trim() === '') {
+          this.field.setValue(null)
+          this.setQuery(null)
+          return
+        }
+        event.preventDefault()
+        this.opened.set(true)
+        return
+      }
       event.preventDefault()
       const index = this.activeIndex()
       if (index === -1) {

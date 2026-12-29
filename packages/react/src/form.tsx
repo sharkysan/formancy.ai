@@ -7,6 +7,8 @@ import { LayoutTree } from './layout.js'
 import { useFormEngine, useFormText } from './context.js'
 import { useField } from './use-field.js'
 import { useRepeater } from './use-repeater.js'
+import { EnterButton } from './enter-button.js'
+import { focusPage } from './focus-control.js'
 import { focusRow } from './focus-row.js'
 import type { RowFocus } from './focus-row.js'
 import { CheckAnswersButton, Review, SubmitButton, useReview } from './review.js'
@@ -81,6 +83,12 @@ function PagedForm(props: FormancyFormProps) {
   const text = useFormText()
   const wizard = useWizard()
   const review = useReview()
+  // The form of the box Enter was pressed in, until the page it asked for is drawn.
+  const turned = useRef<HTMLFormElement | null>(null)
+  useEffect(() => {
+    if (turned.current !== null) focusPage(turned.current)
+    turned.current = null
+  }, [wizard.page])
   // The live pages, with the index they have in the form kept beside them: a
   // form that named a step Next never reaches reads as a broken button rather
   // than as a page that does not apply, and `aria-current` has to compare
@@ -118,15 +126,17 @@ function PagedForm(props: FormancyFormProps) {
           </button>
         ) : null}
         {wizard.canGoNext ? (
-          <button
-            type="submit"
-            onClick={(event) => {
-              event.preventDefault()
-              void wizard.next()
+          <EnterButton
+            onPress={(typedIn) => {
+              turned.current = typedIn
+              // Refused, the page stays, and whatever turns it later was not this Enter.
+              void wizard.next().then((moved) => {
+                if (!moved) turned.current = null
+              })
             }}
           >
             {text('form.next')}
-          </button>
+          </EnterButton>
         ) : engine.readOnly ? null : props.review === true ? (
           <CheckAnswersButton onCheck={review.check} />
         ) : (

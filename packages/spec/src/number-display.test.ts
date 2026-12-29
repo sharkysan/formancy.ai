@@ -239,9 +239,15 @@ describe('parseNumberEntry', () => {
       ['1’500.25', DE, 1500.25],
       ['1 500', DE, 1500],
       ['1\u202f500,5', EN, 1500.5],
+      // One mark for the groups and the other for the places, whichever is which here.
+      ["1'234.567", DE, 1234.567],
+      ['1 234.567', DE, 1234.567],
+      ['1 234,567', EN, 1234.567],
+      ['1,234.567', DE, 1234.567],
       // As the browser's box took them.
       ['1e5', EN, 100000],
       ['1.5E-3', DE, 0.0015],
+      ['1,5e3', EN, 1500],
       ['007', EN, 7],
       ['.5', DE, 0.5],
       [',5', EN, 0.5],
@@ -264,6 +270,17 @@ describe('parseNumberEntry', () => {
       expect(parseNumberEntry(text, {}, separators)).toBe(parsed)
     })
 
+    // Places in groups, as a scientist writes them: with two marks taken for groups in one number, 1.234 567 was a million and more.
+    test.each(['1.234 567', '3.141 592', '3,141 592', '12.345 678', "1'234 567", '1.234,567.8'])('%j is no number, and never one of seven digits', (text) => {
+      for (const separators of [EN, DE, S, { group: ' ', decimal: ',' }]) expect(parseNumberEntry(text, {}, separators)).toBeUndefined()
+    })
+
+    // A mark of the host's own, which its sentences group with.
+    test('takes the group mark the host gave', () => {
+      expect(parseNumberEntry('1_234.5', {}, { group: '_', decimal: '.' })).toBe(1234.5)
+      expect(parseNumberEntry('1_234.5', {}, EN)).toBeUndefined()
+    })
+
     // Read as the digits in it, each would be a number nobody wrote: Chrome's box made 12 of "12abc" and 1500 of "15'00".
     test.each(['12abc', "15'00", '1,2,3', '1.2.3', '1e', '1e5,5', 'e5', '0x10', 'NaN', 'Infinity', '--1', '1 2', '9'.repeat(400), '1e999'])(
       '%j is no number',
@@ -276,6 +293,13 @@ describe('parseNumberEntry', () => {
     test.each(['', '  ', '-', '+', '.', ',', '-,'])('%j is no answer yet', (text) => {
       expect(parseNumberEntry(text, {}, EN)).toBeNull()
       expect(parseNumberEntry(text, {}, DE)).toBeNull()
+    })
+
+    // Read at every key. Where a pattern can share the digits out in many ways, a long line of them pasted in stands still for seconds.
+    test('a long line of digits is judged at once', () => {
+      const from = Date.now()
+      for (const end of ['x', 'e', ',5x', '.5x']) expect(parseNumberEntry('0'.repeat(100_000) + end, {}, EN)).toBeUndefined()
+      expect(Date.now() - from).toBeLessThan(1000)
     })
 
     // Somebody who goes into the box and out again must not store another number, whatever the separators are.

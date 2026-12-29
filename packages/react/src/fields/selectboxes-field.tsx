@@ -189,6 +189,12 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
                 add(matches[0].value)
                 return
               }
+              // Text that is none of the answers would be left out of what Enter sends (0325).
+              if (event.key === 'Enter' && query.trim() !== '') {
+                event.preventDefault()
+                setOpen(true)
+                return
+              }
               // Backspace on an empty box takes the last chip back, which is what
               // every tag picker does and what fingers expect.
               if (event.key === 'Backspace' && query === '' && chosen.length > 0) {

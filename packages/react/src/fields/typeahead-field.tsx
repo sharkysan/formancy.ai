@@ -121,9 +121,20 @@ export function TypeaheadSelectField({
       return
     }
     if (event.key === 'Enter') {
-      // Only while the list is showing. Otherwise Enter belongs to the form, and
-      // a control that swallowed it would break submitting from the keyboard.
-      if (!expanded) return
+      if (!expanded) {
+        // Enter belongs to the form where the box shows the answer, and a control that swallowed it
+        // would break submitting from the keyboard. Emptied, the answer is none. Text that is no
+        // answer yet would be sent as the one before it, so its list is shown again instead (0325).
+        if (query === null) return
+        if (query.trim() === '') {
+          field.setValue(null)
+          setQuery(null)
+          return
+        }
+        event.preventDefault()
+        setOpen(true)
+        return
+      }
       event.preventDefault()
       if (activeIndex === -1) {
         setOpen(false)

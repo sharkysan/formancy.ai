@@ -176,14 +176,17 @@ function read(entry: string, decimal: string, groups: readonly string[]): number
  * another. With an exponent, as the browser's box took it.
  */
 function readEitherWay(entry: string, separators: NumberSeparators): number | null | undefined {
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i.test(entry)) return Number.isFinite(Number(entry)) ? Number(entry) : undefined
-  const marks = ['.', ',', ...LOOKALIKES.flat()]
+  if (/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)e[+-]?\d+$/i.test(entry)) {
+    const parsed = Number(entry.replace(',', '.'))
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
+  // One mark for the groups of a number, and not the one for its places: with two of them, 1.234 567 would be a million and more.
+  const marks = [['.'], [','], ...LOOKALIKES, lookalikes(separators.group)].filter((family) => !family.includes(''))
   const readAt = (decimal: string): number | null | undefined =>
-    read(
-      entry,
-      decimal,
-      marks.filter((mark) => mark !== decimal),
-    )
+    marks
+      .filter((family) => !family.includes(decimal))
+      .map((family) => read(entry, decimal, family))
+      .find((reading) => reading !== undefined)
   const readings = new Set(['.', ',', separators.decimal].map(readAt).filter((reading) => reading !== undefined))
   if (readings.has(null)) return null
   if (readings.size === 1) return [...readings][0]

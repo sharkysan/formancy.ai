@@ -294,6 +294,18 @@ export function describeNumberField(renderer: PageRenderer): void {
       expect(stored(engine)).toBe(500.5)
     })
 
+    // A host that holds an amount to a limit writes over what is typed before the box is drawn: Angular saw the answer it had drawn
+    // last and left the box, which said 1000 while 100 was stored.
+    test('shows what a host makes of it at once', async () => {
+      const engine = await mount({}, { value: 100 })
+      engine.subscribe(() => {
+        if (Number(stored(engine)) > 100) engine.setValue(['amount'], 100)
+      })
+      await enter(box(), '1000')
+      expect(stored(engine)).toBe(100)
+      expect(box().value).toBe('100')
+    })
+
     // "1,234" is a thousand and more to one reader and one and a bit to the next. Firefox said of it that the question needs an answer,
     // to somebody looking at the answer they had given.
     test('refuses what can be two numbers, and says what a number looks like', async () => {
@@ -303,7 +315,7 @@ export function describeNumberField(renderer: PageRenderer): void {
       await leave(box())
       await settle(() => void engine.validate())
       expect(box().value).toBe('1,234')
-      expect(document.querySelector('[data-formancy-part="error"]')?.textContent).toBe("Enter a number, such as 1'234.5.")
+      expect(document.querySelector('[data-formancy-part="error"]')?.textContent).toBe('Enter a number, such as 1234.5.')
     })
   })
 

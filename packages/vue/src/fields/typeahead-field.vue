@@ -103,6 +103,15 @@ const press = (event: KeyboardEvent): void => {
     if (row === undefined) opened.value = false
     else choose(row.value)
   }
+  // Text that is no answer yet would be sent as the one before it, so its list is shown again. Emptied, the answer is none, and Enter is the form's (0325).
+  else if (key === 'Enter' && query.value !== null) {
+    if (query.value.trim() === '') {
+      setValue(null)
+      query.value = null
+      return
+    }
+    opened.value = true
+  }
   // "Never mind this list", and not "delete what I chose": what was typed goes, and the answer stays.
   else if (key === 'Escape' && (open.value || query.value !== null)) close()
   else return

@@ -175,6 +175,24 @@ export async function checkEnterSends(browser, url, check) {
       check(`${renderer}: Enter adds no row`, after === before ? null : `there were ${String(before)} and are ${String(after)}`)
       const sent = await page.evaluate(() => window.sentByTheBrowser)
       check(`${renderer}: the browser sends nothing itself`, sent === 0 ? null : `it sent ${String(sent)} times, or left the page`)
+
+      // Counted and kept from the form, whose refusal would take the focus, and the rest of the presses with it.
+      await page.evaluate(() => {
+        window.pressed = 0
+        const count = (event) => {
+          if (!event.target.closest('[type="submit"]')) return
+          window.pressed += 1
+          event.preventDefault()
+          event.stopImmediatePropagation()
+        }
+        document.addEventListener('click', count, true)
+      })
+      await quantity.focus()
+      // Playwright's second and third press without a release are a key held down.
+      for (let press = 0; press < 3; press += 1) await page.keyboard.down('Enter')
+      await page.keyboard.up('Enter')
+      const pressed = await page.evaluate(() => window.pressed)
+      check(`${renderer}: Enter held down counts once`, pressed === 1 ? null : `it counted ${String(pressed)} times`)
     } finally {
       await page.close()
     }

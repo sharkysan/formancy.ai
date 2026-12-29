@@ -1,4 +1,4 @@
-import { formatMasked, MOST_ROWS, temporalEntryMask, temporalExample } from '@formancy/spec'
+import { formatMasked, formatNumberForDisplay, MOST_ROWS, temporalEntryMask, temporalExample } from '@formancy/spec'
 import type { FieldDef } from '@formancy/spec'
 import { numberInWords } from './answers-in-words.js'
 import type { BuiltInErrorCode } from './error-codes.js'
@@ -63,9 +63,11 @@ const WORDED: Record<BuiltInErrorCode, Worded> = {
   invalid: said('error.invalid'),
   check_unavailable: said('error.check_unavailable'),
   too_much: said('error.too_much'),
-  // A number typed as no box can read it is a question of how to write one, so the sentence shows how.
+  // A number typed as no box can read it is a question of how to write one, so the sentence shows one as this box does.
   type: (def, _, text) =>
-    def?.type === 'number' ? { id: 'error.type.number', values: { number: numberInWords(1234.5, def, text) } } : { id: 'error.type', values: {} },
+    def?.type === 'number'
+      ? { id: 'error.type.number', values: { number: formatNumberForDisplay(1234.5, def, text.separators) } }
+      : { id: 'error.type', values: {} },
   option: said('error.option'),
   exclusive: said('error.exclusive'),
   duplicate: said('error.duplicate'),

@@ -32,12 +32,16 @@ button, the browser sent it itself: the page was left, the host was handed nothi
 - **Every number field is the text box of 0254**, in the three renderers and under Material. The text typed is kept, so what is wrong with it can be said.
 - **A field that says nothing of its look takes a number written either way, where only one can be meant.** `500,50` and `500.50` are 500.5 in every form. So are groups with a second mark or a second group to go by: `1,234.50`, `1'500`.
   `1,234` is a thousand and more to one reader and one and a bit to the next: it is 1.234 in a form whose decimal separator is the comma, as `1.234` is in one whose separator is the point, and in the other form it is
-  refused. Letters are never left out to make a number.
+  refused. One mark is for the groups and another for the places, or `1.234 567`, a number of six places to a scientist, would be a million and
+  more. Nothing is left out to make a number.
 - **What was read stands in the box once the person leaves it**, with the form's decimal separator, for them to see.
 - **A field with `grouping` or `decimals` is read as before**, strictly in the form's separators.
-- **A number field's `type` error says how to write one**: "Enter a number, such as 1,234.5."
+- **A number field's `type` error says how to write one**: "Enter a number, such as 1234.5.", as its own box shows one, since `25,000` would look like an example with a group in it
 - **The buttons that send, go on and open the check are submit buttons**, and their click stops the browser's own sending. So Enter does in a `<form>` what the button does, and nothing leaves the page. The renderers
   draw no `<form>` of their own: whether there is one is the host's to say, and a form cannot stand in a form.
+- **Enter sends nothing that the box does not show.** A press on the button leaves the box first, which puts a typeahead back to the answer it holds, and Enter does not. So over text that is no answer yet, in a typeahead or a tag
+  picker, it shows the list instead. An emptied typeahead is no answer, as when it is left.
+- **A key held down counts once**, and a page turned by Enter puts the person in its first box, since theirs went with the page before.
 - **In Angular the box is a directive**, `FormancyNumberEntry`, since the default control's box and Material's are one. A host's own number control can use it.
 
 ## Consequences
@@ -45,6 +49,8 @@ button, the browser sent it itself: the page was left, the host was handed nothi
 **What it costs.** The box has no arrows and does not count by the arrow keys, and assistive technology says a text box and no longer a spin button. Where a field has no `min`, or one below nought, a phone offers its full keyboard, on which the digits
 are a key further away; with a `min` of nought or more it offers digits. A host's test or stylesheet that looks for `spinbutton` or `input[type="number"]` finds nothing. `1,234` typed in an English form is refused, where an English Chrome made 1234 of
 it.
+
+**A few numbers are read otherwise than an English Chrome read them.** `1,234` in a form whose decimal separator is the comma was 1234 there and is 1.234 now, as Firefox and a German Chrome read it.
 
 **Enter sends a form that a host has put in a `<form>`**, from this change on. A scanner that types a code ends it with Enter as a rule, and would send such a form, or go to its next page. What has to be answered is asked for first, as with the button. A host that does not want it leaves out
 the `<form>`. And a form without a button of ours, one opened read-only or with `hideSubmit`, is still the browser's to send where it has a single box: the guides stop that on the host's `<form>`.

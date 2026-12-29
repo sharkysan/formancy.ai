@@ -198,7 +198,7 @@ export const STARTER_SCHEMA = {
       // widget's commonest use and needs no type of its own — 0 to 10 inclusive is
       // eleven options, and the off-by-one that makes a scale run 1 to 10 drops the
       // answer somebody meant. Bounds are not optional in practice: without them
-      // there is no scale to draw and the control falls back to a number input, so
+      // there is no scale to draw and the control falls back to a number's box, so
       // a demo without them would show the fallback and teach nothing.
       {
         key: 'recommend',

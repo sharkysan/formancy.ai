@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/dom'
+import { fireEvent, screen } from '@testing-library/dom'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { FormSchema } from '@formancy/spec'
@@ -88,6 +88,87 @@ export function describeEnterKey(renderer: PageRenderer): void {
       expect(screen.queryByRole('heading', { name: /Check your answers/ })).not.toBeNull()
       expect(onSubmit).not.toHaveBeenCalled()
       expect(left).not.toHaveBeenCalled()
+    })
+
+    // Where the box was goes with the page, and the focus with it to nowhere: whoever types on would type into nothing.
+    test('turning the page puts the person in its first box', async () => {
+      await draw(paged, { inForm: true })
+      await enterIn('Name')
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'City' }))
+    })
+
+    // A box that takes the focus from somebody who presses buttons opens the keyboard of a phone over the page.
+    test('and a press on the button does not', async () => {
+      await draw(paged, { inForm: true })
+      const next = screen.getByRole('button', { name: 'Next' })
+      next.focus()
+      await settle(() => userEvent.click(next))
+      expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'City' }))
+    })
+
+    // A key that is held down is pressed again and again: one Enter sent a form three times, or went through its pages to the end.
+    test('held down, counts once', async () => {
+      await draw(form([NAME, CITY]), { inForm: true })
+      const box = screen.getByRole('textbox', { name: 'Name' })
+      expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(true)
+      expect(fireEvent.keyDown(box, { key: 'Enter', repeat: true })).toBe(false)
+      expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Submit' }), { key: 'Enter', repeat: true })).toBe(false)
+      // Its own keys are left alone.
+      expect(fireEvent.keyDown(box, { key: 'a', repeat: true })).toBe(true)
+    })
+  })
+
+  /**
+   * A press on the button leaves the box first, which puts it back to the answer it holds; Enter does not. So the form was sent with an
+   * answer while the box said something else.
+   */
+  describe('Enter over text that is no answer yet', () => {
+    const OPTIONS = [
+      { value: 'ch', label: 'Switzerland' },
+      { value: 'de', label: 'Germany' },
+    ]
+    const COUNTRY = { key: 'country', type: 'select', label: 'Country', widget: 'typeahead', options: OPTIONS }
+    const COUNTRIES = { key: 'countries', type: 'selectboxes', label: 'Countries', widget: 'tagpicker', options: OPTIONS }
+    const picking = (fields: unknown[]): FormSchema => ({ ...form(fields), specVersion: '3' })
+    const enter = (): Promise<void> => settle(() => userEvent.keyboard('{Enter}'))
+
+    test('sends nothing while a typeahead says what it does not hold, and the answer once it is let go', async () => {
+      const onSubmit = vi.fn()
+      await draw(picking([COUNTRY, NAME]), { inForm: true, initialValue: { country: 'ch' }, onSubmit })
+      const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Country' })
+      await settle(() => userEvent.clear(box))
+      await settle(() => userEvent.type(box, 'Austria'))
+      await enter()
+      await enter()
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(box.value).toBe('Austria')
+      await settle(() => userEvent.keyboard('{Escape}'))
+      expect(box.value).toBe('Switzerland')
+      await enter()
+      expect(onSubmit.mock.calls).toEqual([[expect.objectContaining({ data: { country: 'ch' } })]])
+    })
+
+    // Emptied is an answer: none. The first Enter puts the list away that is open over the empty box.
+    test('sends no answer for a typeahead that was emptied', async () => {
+      const onSubmit = vi.fn()
+      await draw(picking([COUNTRY, NAME]), { inForm: true, initialValue: { country: 'ch' }, onSubmit })
+      await settle(() => userEvent.clear(screen.getByRole('combobox', { name: 'Country' })))
+      await enter()
+      await enter()
+      expect(onSubmit.mock.calls).toEqual([[expect.objectContaining({ data: { country: null } })]])
+    })
+
+    test('sends nothing while a tag picker has text that is no option', async () => {
+      const onSubmit = vi.fn()
+      await draw(picking([COUNTRIES, NAME]), { inForm: true, onSubmit })
+      const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Countries' })
+      await settle(() => userEvent.type(box, 'Austria'))
+      await enter()
+      expect(onSubmit).not.toHaveBeenCalled()
+      await settle(() => userEvent.clear(box))
+      await settle(() => userEvent.keyboard('{Escape}'))
+      await enter()
+      expect(onSubmit).toHaveBeenCalledTimes(1)
     })
   })
 }

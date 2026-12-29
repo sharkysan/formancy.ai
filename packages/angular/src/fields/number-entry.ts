@@ -126,6 +126,9 @@ export class FormancyNumberEntry {
     const wrote = answer === undefined ? text : answer
     this.draft.set({ text, wrote })
     this.formancyNumberEntry().setValue(wrote)
+    // A host that writes over what was typed, back to the answer drawn last, changes nothing that a binding looks at.
+    const shown = this.shown()
+    if (this.box.value !== shown) this.box.value = shown
   }
 
   /** Shaped as the field shows it once the person leaves, and touched; nothing is written. */

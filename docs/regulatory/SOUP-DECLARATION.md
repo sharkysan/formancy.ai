@@ -311,7 +311,7 @@ that `0.5.0` to `0.20.0` fix, so that one still running them knows what it is up
 
 **Through `0.20.0` a number typed with a decimal comma can be stored as another number.** In a number field without `grouping`, `decimals` or a widget, in every renderer and from `0.1.0`: a Chrome set to English leaves the comma of `500,50` out, and 50050 is stored, with nothing
 said. So does WebKit as Playwright builds it; Safari itself was not asked. In Chrome it is the language of the browser that decides, and not the form's. Firefox stores no answer, where the page is in a language that writes a point. **Nothing in a stored response tells such a number from one that was meant**: where people who write a comma have filled in such a field, compare the amounts with what they can be.
-On an earlier release, give the field `grouping` or `decimals`, whose box refuses it, or a `max`. Mended after `0.20.0`
+On an earlier release, give the field a `max`, or, from `0.15.0`, `grouping` or `decimals`: their box keeps the comma, and reads it where it is the form's decimal separator and refuses it where it is not. Mended after `0.20.0`
 ([0325](../decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)). The builders' own boxes for a number are not mended: check a bound with places in the document. Hazard A10a.
 
 **Through `0.20.0` Enter in a box does not send a form that a host has put in a `<form>`**, and where the form has a single box the browser sends it itself and leaves the page: the host is handed nothing, and the answer
@@ -1675,10 +1675,10 @@ stored documents for the key
 - **An adapter that ignores the answers `members` is handed checks a value against its whole
   list**, as before, and nothing tells a deployment that its adapter does. Hazard A7, and
   [0252](../decisions/0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md).
-- **A number field with `grouping` or `decimals` is a text box**, with no spinner and no stepping by
+- **A number field with `grouping` or `decimals` is a text box**, as every number field is after `0.20.0`, with no spinner and no stepping by
   the arrow keys; a computed value is shown rounded and kept whole; text that is no number is stored
   as typed until it is corrected, and a rule reading it meanwhile errs and fails open; a number said
-  in words is written in Latin digits, grouped in threes, in every language; Angular Material draws
+  in words is written in Latin digits, grouped in threes, in every language; through `0.20.0` Angular Material draws
   such a field with the default control; and `diffSchemas` reports a change to either property as a
   field changed. Hazard A13, and
   [0254](../decisions/0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md).

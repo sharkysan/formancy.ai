@@ -99,7 +99,10 @@ describe('an error is said, not coded', () => {
         expect(parseNumberEntry(example, look, words.separators), JSON.stringify({ look, example })).toBe(1234.5)
       }
     }
-    expect(errorSentence(german, { key: 'n', type: 'number' }, 'type')).toBe('Geben Sie eine Zahl ein, zum Beispiel 1.234,5.')
+    expect(errorSentence(german, { key: 'n', type: 'number' }, 'type')).toBe('Geben Sie eine Zahl ein, zum Beispiel 1234,5.')
+    // As its box shows one, and not grouped as a sentence groups a number: "25,000" is refused, and would read as though it were what is asked for.
+    expect(errorSentence(english, { key: 'n', type: 'number' }, 'type')).toBe('Enter a number, such as 1234.5.')
+    expect(errorSentence(english, { key: 'n', type: 'number', grouping: true }, 'type')).toBe('Enter a number, such as 1,234.5.')
   })
 
   // One look: a bound is said as the field shows a number, padded to its places and grouped as it

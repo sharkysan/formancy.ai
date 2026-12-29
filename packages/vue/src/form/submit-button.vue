@@ -3,6 +3,7 @@ import { parsePath } from '@formancy/core'
 import { useFormEngine, useFormText } from '../context.js'
 import type { SubmitOutcome } from '../fields/registry.js'
 import { useSubmit } from '../use-submit.js'
+import EnterButton from './enter-button.vue'
 
 defineProps<{ label?: string | undefined }>()
 const emit = defineEmits<{
@@ -24,6 +25,5 @@ const send = (): void => {
 
 <template>
   <!-- The host's word when it gave one, and the form's language's otherwise (0171). -->
-  <!-- Enter in a box of the host's <form> presses the first submit button. The browser's own sending, which would leave the page, is stopped (0325). -->
-  <button type="submit" data-formancy-part="submit" @click.prevent="send">{{ label ?? text('form.submit') }}</button>
+  <EnterButton data-formancy-part="submit" @press="send">{{ label ?? text('form.submit') }}</EnterButton>
 </template>

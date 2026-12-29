@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, output, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, booleanAttribute, computed, inject, input, output, signal } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
 import { parsePath } from '@formancy/core'
 import type { FieldDef, LayoutNode } from '@formancy/spec'
+import { FormancyEnterButton } from './enter-button.js'
+import { focusPage } from './focus-control.js'
 import { injectSubmit } from './submit.js'
 import { injectWizard } from './wizard.js'
 import type { WizardBinding } from './wizard.js'
@@ -43,25 +45,23 @@ export interface SubmitOutcome {
     { provide: FORMANCY_FIELD_ADDITION, useFactory: () => inject(FormancyForm).fieldAddition },
     { provide: FORMANCY_FIELD_BESIDE, useFactory: () => inject(FormancyForm).fieldBeside },
   ],
-  imports: [FormancyFieldSlot, FormancyRepeaterSection, FormancyLayout, FormancyReview, FormancyTextPipe, NgTemplateOutlet],
+  imports: [FormancyEnterButton, FormancyFieldSlot, FormancyRepeaterSection, FormancyLayout, FormancyReview, FormancyTextPipe, NgTemplateOutlet],
   template: `
     <!-- What ends the form: sending it, or checking the answers first where it asks (0204);
-         nothing, in a form opened read-only, which has nothing to send (0258).
-         A submit button, since Enter in a box of the host's form element presses the first one; the
-         browser's own sending, which would leave the page, is stopped (0325). -->
+         nothing, in a form opened read-only, which has nothing to send (0258). -->
     <ng-template #end>
       @if (!readOnly) {
         @if (review()) {
-          <button type="submit" data-formancy-part="check-answers" (click)="$event.preventDefault(); check()">{{ 'review.open' | formancyText }}</button>
+          <button data-formancy-part="check-answers" (formancyEnter)="check()">{{ 'review.open' | formancyText }}</button>
         } @else if (!hideSubmit()) {
-          <button type="submit" data-formancy-part="submit" (click)="$event.preventDefault(); onSubmit()">{{ submitText() }}</button>
+          <button data-formancy-part="submit" (formancyEnter)="onSubmit()">{{ submitText() }}</button>
         }
       }
     </ng-template>
     @if (reviewing()) {
       <formancy-review (changed)="change($event)">
         @if (!hideSubmit()) {
-          <button type="submit" data-formancy-part="submit" (click)="$event.preventDefault(); onSubmit()">{{ submitText() }}</button>
+          <button data-formancy-part="submit" (formancyEnter)="onSubmit()">{{ submitText() }}</button>
         }
       </formancy-review>
     } @else if (wizard; as w) {
@@ -94,7 +94,7 @@ export interface SubmitOutcome {
           <button type="button" (click)="w.back()">{{ 'form.back' | formancyText }}</button>
         }
         @if (w.canGoNext()) {
-          <button type="submit" (click)="$event.preventDefault(); onNext()">{{ 'form.next' | formancyText }}</button>
+          <button (formancyEnter)="onNext($event)">{{ 'form.next' | formancyText }}</button>
         } @else {
           <ng-container *ngTemplateOutlet="end" />
         }
@@ -116,6 +116,7 @@ export interface SubmitOutcome {
 export class FormancyForm {
   private readonly engine = injectEngine()
   private readonly submit = injectSubmit()
+  private readonly injector = inject(Injector)
 
   protected readonly wizard: WizardBinding | undefined = this.engine.wizard() === undefined ? undefined : injectWizard()
 
@@ -216,8 +217,9 @@ export class FormancyForm {
     return this.engine.text(page.def.label) ?? page.key
   }
 
-  protected onNext(): void {
-    void this.wizard?.next()
+  /** Whoever pressed Enter in a box goes on typing on the next page: theirs went with its page. */
+  protected async onNext(typedIn: HTMLFormElement | null): Promise<void> {
+    if ((await this.wizard?.next()) === true && typedIn !== null) afterNextRender(() => focusPage(typedIn), { injector: this.injector })
   }
 
   /** Validate everything as a send would; open the review only when nothing is wrong. */

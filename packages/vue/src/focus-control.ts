@@ -17,3 +17,14 @@ export async function focusControl(control: HTMLElement | null): Promise<void> {
     control.querySelector<HTMLElement>('input, select, textarea, button, [data-formancy-part$="-unavailable"]')?.focus()
   }
 }
+
+/**
+ * Put a person who turned the page with Enter in a box into the first box of the new one, since theirs has gone with its page. A page with
+ * nothing to fill in has the button that goes on.
+ */
+export function focusPage(form: HTMLFormElement): Promise<void> {
+  return focusControl(
+    form.querySelector<HTMLElement>('[data-formancy-field-path] :is(input, select, textarea, button):not(:disabled)') ??
+      form.querySelector<HTMLElement>('[type="submit"]'),
+  )
+}
