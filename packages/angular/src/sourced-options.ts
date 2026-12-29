@@ -331,7 +331,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     rows: computed(() => (current() ? rows() : NONE)),
     named: named.asReadonly(),
     busy: busy.asReadonly(),
-    isCurrent: computed(() => current() && rowsQuery()?.trim() === query().trim()),
+    isCurrent: computed(() => current() && rowsQuery() === query()),
     failed: failed.asReadonly(),
     completeness: computed(() => (current() ? completeness() : COMPLETE)),
     // `computed`, not a bare arrow: the template reads these, and a plain function

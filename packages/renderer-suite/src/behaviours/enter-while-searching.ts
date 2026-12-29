@@ -80,6 +80,14 @@ export function describeEnterWhileSearching(renderer: PageRenderer): void {
       expect(engine.value()).toEqual({})
     })
 
+    // The source is asked with the text as it is, and is free to find something else for it.
+    test('nor for a text that differs by a blank', async () => {
+      const engine = await mount('selectboxes', 'tagpicker')
+      await typeOver('land', ['Bern-Land'], 'land ')
+      expect(await press('Enter')).toBe(false)
+      expect(engine.value()).toEqual({})
+    })
+
     // Typed out in full, too: what a list leaves out, a second one of the same name, is known only once it is the list for that name.
     test('nor the option whose name was typed in full, before the rows for it are there', async () => {
       const engine = await mount('selectboxes', 'tagpicker')

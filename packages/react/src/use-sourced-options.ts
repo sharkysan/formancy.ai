@@ -345,7 +345,7 @@ export function useSourcedOptions(
     remote: {
       unavailable: source === undefined,
       busy,
-      isCurrent: current && rowsQuery?.trim() === query.trim(),
+      isCurrent: current && rowsQuery === query,
       failed,
       needs: minQueryLength,
       completeness: current ? completeness : COMPLETE,

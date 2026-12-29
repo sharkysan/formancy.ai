@@ -215,7 +215,7 @@ export function useSourcedOptions(
         : {
             unavailable: source.value === undefined,
             busy: busy.value,
-            isCurrent: current.value.query?.trim() === toValue(query).trim(),
+            isCurrent: current.value.query === toValue(query),
             failed: failed.value,
             needs: minQueryLength.value,
             completeness: current.value.completeness,
