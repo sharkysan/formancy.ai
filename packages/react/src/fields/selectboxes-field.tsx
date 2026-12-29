@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionToTag } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import { useSourcedOptions } from '../use-sourced-options.js'
@@ -102,7 +102,8 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
   const add = (value: string): void => {
     // In the options' own order, and an exclusive option alone (0199): the core's, as the
     // list of ticks below and both of Angular's are.
-    field.setValue(ticked(field.def, chosen, value, true))
+    // One that is chosen already stays where it is among them.
+    if (!chosen.includes(value)) field.setValue(ticked(field.def, chosen, value, true))
     setQuery('')
     setOpen(false)
   }
@@ -184,15 +185,14 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
                 setOpen(false)
                 return
               }
-              if (event.key === 'Enter' && expanded && matches[0] !== undefined) {
+              if (event.key === 'Enter' && (expanded || query.trim() !== '')) {
+                // Never the form's: text that is none of the answers would be left out of what it sends (0325).
                 event.preventDefault()
-                add(matches[0].value)
-                return
-              }
-              // Text that is none of the answers would be left out of what Enter sends (0325).
-              if (event.key === 'Enter' && query.trim() !== '') {
-                event.preventDefault()
-                setOpen(true)
+                if (!open) setOpen(true)
+                // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
+                if (!open || remote?.isCurrent === false) return
+                const meant = optionToTag(options, matches, query)
+                if (meant !== undefined) add(meant.value)
                 return
               }
               // Backspace on an empty box takes the last chip back, which is what

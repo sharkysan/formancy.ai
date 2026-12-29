@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { foldForMatch, narrowOptionsByLabel, optionByLabel } from './typeahead.js'
+import { foldForMatch, narrowOptionsByLabel, optionByLabel, optionToTag } from './typeahead.js'
 
 /**
  * Narrowing a list of options by what somebody typed.
@@ -152,10 +152,46 @@ describe('an option typed out in full', () => {
     expect(optionByLabel([TOWN, ZURICH], ' zurich ')).toBe(ZURICH)
   })
 
+  // Two that differ by an accent are two people, and the one that is written so is the one that is meant.
+  test('is the one written just so, where another differs by an accent or a capital', () => {
+    const [plain, accented] = [{ label: 'Muller' }, { label: 'Müller' }]
+    expect(optionByLabel([plain, accented], 'Müller')).toBe(accented)
+    expect(optionByLabel([plain, accented], 'Muller')).toBe(plain)
+    expect(optionByLabel([plain, accented], 'muller')).toBeUndefined()
+  })
+
   // The first of two that are called the same is a guess, and half a name is no name.
   test('is none where two are called so, or none is', () => {
-    expect(optionByLabel([ZURICH, { label: 'ZURICH' }], 'Zürich')).toBeUndefined()
+    expect(optionByLabel([ZURICH, { label: 'ZURICH' }], 'zürich')).toBeUndefined()
+    expect(optionByLabel([ZURICH, { label: 'Zürich' }], 'Zürich')).toBeUndefined()
     expect(optionByLabel([ZURICH, TOWN], 'Zür')).toBeUndefined()
     expect(optionByLabel([ZURICH], '')).toBeUndefined()
+  })
+})
+
+describe('what Enter takes in a tag picker', () => {
+  const [DOCTOR, FIRST, SECOND] = [
+    { value: '0', label: 'Dr Anna Meier' },
+    { value: '1', label: 'Anna Meier' },
+    { value: '2', label: 'Anna Meier' },
+  ] as const
+  const ALL = [DOCTOR, FIRST, SECOND]
+
+  // The first row has the name in its own, and is somebody else.
+  test('is one that is called what was typed, before the first row', () => {
+    expect(optionToTag([DOCTOR, FIRST], [DOCTOR, FIRST], 'anna meier')).toBe(FIRST)
+    expect(optionToTag(ALL, ALL, 'Anna Meier')).toBe(FIRST)
+    expect(optionToTag(ALL, [DOCTOR, SECOND], 'Anna Meier')).toBe(SECOND)
+  })
+
+  // Chosen already, it is in no row, and the row that is left is not what was typed.
+  test('is the one that is chosen already, where that is the one that was typed', () => {
+    expect(optionToTag([DOCTOR, FIRST], [DOCTOR], 'Anna Meier')).toBe(FIRST)
+  })
+
+  test('and the first row for part of a name, or none', () => {
+    expect(optionToTag(ALL, ALL, 'meier')).toBe(DOCTOR)
+    expect(optionToTag(ALL, ALL, '')).toBe(DOCTOR)
+    expect(optionToTag(ALL, [], 'x')).toBeUndefined()
   })
 })

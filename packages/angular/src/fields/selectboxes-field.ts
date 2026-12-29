@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core'
 import { ticked } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionToTag } from '@formancy/spec'
 import { FormancyTextPipe, injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 import { FormancyErrorText } from './error-text.js'
@@ -183,7 +183,8 @@ export class FormancyTagPickerField extends FieldComponentBase {
   protected add(value: string): void {
     // The options' own order, and an exclusive option alone: the core's one function, as the
     // React binding's (0199).
-    this.field.setValue(ticked(this.field.snapshot().def, this.chosen(), value, true))
+    // One that is chosen already stays where it is among them.
+    if (!this.chosen().includes(value)) this.field.setValue(ticked(this.field.snapshot().def, this.chosen(), value, true))
     this.query.set('')
     this.open.set(false)
   }
@@ -197,16 +198,15 @@ export class FormancyTagPickerField extends FieldComponentBase {
       this.open.set(false)
       return
     }
-    const first = this.matches()[0]
-    if (event.key === 'Enter' && this.expanded() && first !== undefined) {
+    if (event.key === 'Enter' && (this.expanded() || this.query().trim() !== '')) {
+      // Never the form's: text that is none of the answers would be left out of what it sends (0325).
       event.preventDefault()
-      this.add(first.value)
-      return
-    }
-    // Text that is none of the answers would be left out of what Enter sends (0325).
-    if (event.key === 'Enter' && this.query().trim() !== '') {
-      event.preventDefault()
+      const isOpen = this.open()
       this.open.set(true)
+      // Rows of the search before are for another text, and there is nothing to take until its own are there (0327).
+      if (!isOpen || (this.remote.sourced() && !this.remote.isCurrent())) return
+      const meant = optionToTag(this.offered(), this.matches(), this.query())
+      if (meant !== undefined) this.add(meant.value)
       return
     }
     // Backspace on an empty box takes the last chip back.

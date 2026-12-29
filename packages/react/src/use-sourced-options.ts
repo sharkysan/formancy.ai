@@ -51,6 +51,11 @@ export interface RemoteState {
   /** A request is in flight, and the control says `aria-busy` rather than disabling. */
   busy: boolean
   /**
+   * The rows were found for the text in the box now, and not for one before it: those stay on the screen until the source has answered,
+   * and Enter takes none of them (0327).
+   */
+  isCurrent: boolean
+  /**
    * The last request failed. Its own flag, so a theme's `data-state` is read off the
    * state and not off the sentence — which keyed on English prose, and would have
    * stopped matching the day the sentence was said in German (0171).
@@ -149,6 +154,8 @@ export function useSourcedOptions(
   // keeps them through its search, since they still answer what the list is narrowed by.
   const [rowsFor, setRowsFor] = useState(answers)
   const current = sameOptionsAnswers(rowsFor, answers)
+  // And the text they were asked for with, which the box may have gone on from.
+  const [rowsQuery, setRowsQuery] = useState<string>()
 
   /*
    * The search. Debounced, and superseded by aborting rather than by ignoring: a
@@ -177,9 +184,16 @@ export function useSourcedOptions(
       return
     }
 
+    // Whatever a search comes to, no rows among it, is for the text it was made for.
+    const settle = (found: readonly RemoteOption[], left: RemoteCompleteness): void => {
+      setRows(found)
+      setCompleteness(left)
+      setRowsFor(answers)
+      setRowsQuery(query)
+    }
+
     if (query.trim().length < minQueryLength) {
-      setRows([])
-      setCompleteness(COMPLETE)
+      settle([], COMPLETE)
       setBusy(false)
       return
     }
@@ -211,20 +225,16 @@ export function useSourcedOptions(
           const accepted = acceptRemoteAnswer(answer)
           if (accepted === undefined) {
             setFailed(true)
-            setRows([])
-            setCompleteness(COMPLETE)
+            settle([], COMPLETE)
             return
           }
-          const settled = capRemoteAnswer(accepted, maxRows)
-          setRows(settled.shown)
-          setCompleteness(settled.completeness)
-          setRowsFor(answers)
+          const { shown, completeness: left } = capRemoteAnswer(accepted, maxRows)
+          settle(shown, left)
         })
         .catch(() => {
           if (generation !== asked.current) return
           setFailed(true)
-          setRows([])
-          setCompleteness(COMPLETE)
+          settle([], COMPLETE)
         })
         .finally(() => {
           if (generation === asked.current) setBusy(false)
@@ -335,6 +345,7 @@ export function useSourcedOptions(
     remote: {
       unavailable: source === undefined,
       busy,
+      isCurrent: current && rowsQuery === query,
       failed,
       needs: minQueryLength,
       completeness: current ? completeness : COMPLETE,

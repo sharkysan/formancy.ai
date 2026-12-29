@@ -31,6 +31,11 @@ export interface SourcedOptionsState {
   /** A request is in flight. The control says `aria-busy`; it never disables itself. */
   busy: Signal<boolean>
   /**
+   * The rows were found for the text in the box now, and not for one before it: those stay on the screen until the source has answered,
+   * and Enter takes none of them (0327).
+   */
+  isCurrent: Signal<boolean>
+  /**
    * The last request failed, or its answer was refused. Its own signal, so a theme's
    * `data-state` is read off the state and not off the sentence — which keyed on English
    * prose, and would have stopped matching the day the sentence was said in German (0171).
@@ -154,6 +159,8 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
    */
   const rowsFor = signal(answers())
   const current = computed(() => sameOptionsAnswers(rowsFor(), answers()))
+  /** And the text they were asked for with, which the box may have gone on from. */
+  const rowsQuery = signal<string | undefined>(undefined)
 
   const source = computed(() => {
     const name = sourceName()
@@ -176,13 +183,6 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     for (const controller of labelRequests) controller.abort()
     labelRequests.clear()
   })
-
-  /** A failed or refused answer: nothing to offer, and nothing it said still stands. */
-  const fail = (): void => {
-    failed.set(true)
-    rows.set([])
-    completeness.set(COMPLETE)
-  }
 
   // The search, debounced and superseded by ABORTING rather than by ignoring: a
   // request nobody wants any more is one a host should be able to cancel, and the
@@ -216,9 +216,21 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     const minQueryLength = resolver.minQueryLength ?? MIN_QUERY
     const maxRows = resolver.maxRows ?? MAX_ROWS
 
+    // Whatever a search comes to, no rows among it, is for the text it was made for.
+    const settle = (found: readonly RemoteOption[], left: RemoteCompleteness): void => {
+      rows.set(found)
+      completeness.set(left)
+      rowsFor.set(told)
+      rowsQuery.set(text)
+    }
+    /** A failed or refused answer: nothing to offer, and nothing it said still stands. */
+    const fail = (): void => {
+      failed.set(true)
+      settle([], COMPLETE)
+    }
+
     if (text.trim().length < minQueryLength) {
-      rows.set([])
-      completeness.set(COMPLETE)
+      settle([], COMPLETE)
       busy.set(false)
       return
     }
@@ -250,10 +262,8 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
             fail()
             return
           }
-          const result = capRemoteAnswer(accepted, maxRows)
-          rows.set(result.shown)
-          completeness.set(result.completeness)
-          rowsFor.set(told)
+          const { shown, completeness: left } = capRemoteAnswer(accepted, maxRows)
+          settle(shown, left)
         })
         .catch(() => {
           if (mine === generation) fail()
@@ -321,6 +331,7 @@ export function injectSourcedOptions(inputs: SourcedOptionsInputs): SourcedOptio
     rows: computed(() => (current() ? rows() : NONE)),
     named: named.asReadonly(),
     busy: busy.asReadonly(),
+    isCurrent: computed(() => current() && rowsQuery() === query()),
     failed: failed.asReadonly(),
     completeness: computed(() => (current() ? completeness() : COMPLETE)),
     // `computed`, not a bare arrow: the template reads these, and a plain function
