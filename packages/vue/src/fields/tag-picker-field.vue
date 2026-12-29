@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import { useSourcedOptions } from '../use-sourced-options.js'
@@ -55,12 +55,13 @@ const type = (event: Event): void => {
   open.value = true
 }
 const press = (event: KeyboardEvent): void => {
-  const first = matches.value[0]
   const last = chosen.value.at(-1)
   if (event.key === 'Escape') open.value = false
-  else if (event.key === 'Enter' && expanded.value && first !== undefined) {
+  else if (event.key === 'Enter' && expanded.value) {
     event.preventDefault()
-    add(first.value)
+    // The option whose name was typed in full, or the first that was found for the text: a row of the search before is neither (0327).
+    const meant = optionByLabel(matches.value, query.value) ?? (remote.value?.isCurrent === false ? undefined : matches.value[0])
+    if (meant !== undefined) add(meant.value)
   } else if (event.key === 'Enter' && query.value.trim() !== '') {
     // Text that is none of the answers would be left out of what Enter sends (0325).
     event.preventDefault()

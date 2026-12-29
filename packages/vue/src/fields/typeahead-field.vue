@@ -99,9 +99,11 @@ const press = (event: KeyboardEvent): void => {
   // The list's keys while it is open, and otherwise the caret's, and the form's.
   else if ((key === 'Home' || key === 'End') && expanded.value) active.value = (key === 'Home' ? matches.value[0]! : matches.value.at(-1)!).value
   else if (key === 'Enter' && expanded.value) {
-    const row = matches.value[activeIndex.value] ?? optionByLabel(matches.value, query.value ?? '')
-    if (row === undefined) opened.value = false
-    else choose(row.value)
+    // A row of the search before is on the screen until the source has answered, and is not what was typed (0327).
+    const isFound = remote.value?.isCurrent !== false
+    const row = (isFound ? matches.value[activeIndex.value] : undefined) ?? optionByLabel(matches.value, query.value ?? '')
+    if (row !== undefined) choose(row.value)
+    else if (isFound) opened.value = false
   }
   // Text that is no answer yet would be sent as the one before it, so its list is shown again. Emptied, the answer is none, and Enter is the form's (0325).
   else if (key === 'Enter' && query.value !== null) {

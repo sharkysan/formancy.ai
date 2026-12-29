@@ -10,6 +10,9 @@ later.
 
 ## Unreleased
 
+- **Fixed: Enter in a typeahead or a tag picker over a source takes what was typed**, in React, Angular and Vue. The rows of the search before stay on the screen until the source has answered, and Enter took one of them: Aarau, found for `a`, for somebody who
+  had typed `land` by then. In a tag picker from `0.10.0`; in a typeahead from `0.3.0`, with Down and Enter right after the typing. It takes a row only once the rows are there for the text in the box, and an option whose name was typed in full at once
+  ([0327](docs/decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). A test that types into one and chooses with the keys at once has to wait for the rows.
 - **Fixed: a number with a decimal comma is the number that was typed in the builder too**, for React and for Angular: a bound or another number of a question, the width of a column, and the value a condition compares with. `0,5` was written as 5 where the browser was a
   Chrome set to English, through `0.20.0`. **Look at the numbers of a form that was built so, the whole ones too**: a 5 may have been meant as a half. What was read stands in the box with a point once it is left, as the document and its rules write it
   ([0326](docs/decisions/0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md)).

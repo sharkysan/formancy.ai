@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core'
 import { ticked } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { FormancyTextPipe, injectFormText } from '../text.js'
 import { FieldComponentBase, FormancyFieldShell } from './field-shell.js'
 import { FormancyErrorText } from './error-text.js'
@@ -197,10 +197,12 @@ export class FormancyTagPickerField extends FieldComponentBase {
       this.open.set(false)
       return
     }
-    const first = this.matches()[0]
-    if (event.key === 'Enter' && this.expanded() && first !== undefined) {
+    if (event.key === 'Enter' && this.expanded()) {
       event.preventDefault()
-      this.add(first.value)
+      // The option whose name was typed in full, or the first that was found for the text: a row of the search before is neither (0327).
+      const isFound = !this.remote.sourced() || this.remote.isCurrent()
+      const meant = optionByLabel(this.matches(), this.query()) ?? (isFound ? this.matches()[0] : undefined)
+      if (meant !== undefined) this.add(meant.value)
       return
     }
     // Text that is none of the answers would be left out of what Enter sends (0325).

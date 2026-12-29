@@ -318,7 +318,7 @@ On an earlier release from `0.15.0` on, give the field `grouping` or `decimals`:
 stands in the new page's address, and so in the browser's history and in the log of whatever served it. From `0.1.0`. Mended after `0.20.0`, but where the form has no button of ours, opened read-only or with
 `hideSubmit`: stop the browser's sending on the `<form>`, as the guides do. Hazard B18.
 
-**From `0.10.0` Enter in a tag picker over a source can take a row of the search before**, where somebody types on and presses Enter before the source has answered. The chip names what was taken. Not mended yet. Hazard A7a.
+**Through `0.20.0` Enter over a list from a source can take a row that was found for another text.** Where somebody types on and presses Enter before the source has answered, a tag picker takes the first row of the search before, from `0.10.0`, and a typeahead the one that Down went to, from `0.3.0`. The box or the chip names what was taken. Mended after `0.20.0` ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). Hazard A7a.
 
 **Through `0.19.0` a `validate` or a `required` rule whose target is a group decides nothing.** The
 validator accepted such a rule, a publish said nothing of it, and both builders offered it, from the release that has them. The engine put what

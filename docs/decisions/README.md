@@ -361,6 +361,7 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0251](0251-a-computed-rule-that-cannot-be-worked-out-holds-nothing.md) | A computed rule that cannot be worked out holds nothing | accepted |
 | [0252](0252-a-list-from-a-source-can-be-told-the-answers-it-depends-on.md) | A list from a source can be told the answers it depends on | accepted; its choice left standing when the answers that narrowed it change superseded in part by 0253 |
 | [0253](0253-a-choice-is-cleared-when-a-person-changes-an-answer-its-list-reads.md) | A choice is cleared when a person changes an answer its list reads | accepted |
+| [0327](0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md) | Enter takes only a row that was found for the text in the box | accepted |
 | [0254](0254-a-number-field-shows-grouping-and-places-and-stores-the-number.md) | A number field shows grouping and places, and stores the number | accepted; changed by 0325 |
 | [0325](0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md) | A number is typed in a box of text, and Enter sends a form that stands in a `<form>` | accepted; changed by 0326 |
 | [0326](0326-a-number-in-the-builder-is-written-with-a-point-and-what-is-none-changes-nothing.md) | A number in the builder is written with a point, and text that is none changes nothing | accepted |

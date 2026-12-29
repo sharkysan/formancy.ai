@@ -259,6 +259,12 @@ is in flight. Success says nothing — the list and the active option are the fe
 Closed — after a choice, after Escape — it says only what typing fixes: a failure, or a query too
 short. An open list with nothing in it and nothing else to say says *No options match*.
 
+**Enter waits for the rows.** Those of the search before stay in the list until the source has
+answered for what was typed since. Until then Enter takes none of them, in a typeahead and in a tag
+picker, and does not send the form; an option whose name was typed in full it takes at once
+([0327](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)).
+Through `0.20.0` it took one of the old rows. A click takes the row that is clicked.
+
 **A plain select says it while it is enabled.** It has no "list opened" anybody could listen for,
 and nowhere to type, so its sentences ask nobody to type. Over a source with a minimum it never
 asks, since its question is always the empty one.

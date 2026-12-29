@@ -932,11 +932,13 @@ tick boxes by *says what its list leaves out, in a select's words* in
 `sourced-ticks.ts` beside it, written after the change and passing at once, since `optionsStatus`
 decides it.
 
+*And rows that are for another text.* The rows of the search before stay on the screen until the source has answered for what was typed since. Through `0.20.0` Enter took one of them: the first in a tag picker, from `0.10.0`, and in a typeahead the one that Down had gone to, from
+`0.3.0`. Somebody who typed `land` and pressed Enter at once had Aarau in the form, found for `a` before. The box or the chip names it, and nothing says that it is not what was typed (run in all three renderers on 2026-12-29). *Constraint:* Enter takes a row only where the rows
+were found for the text in the box, and an option whose name was typed in full; until then it does nothing, and does not send the form ([0327](../decisions/0327-enter-takes-only-a-row-that-was-found-for-the-text-in-the-box.md)). Verified by
+`packages/renderer-suite/src/behaviours/enter-while-searching.ts`, run against each renderer.
+
 *Residual:*
 
-- **Enter in a tag picker over a source can take a row of the search before.** The rows stay until the source has answered for what was typed since, and Enter takes the first of them: `a` typed, its
-  rows waited for, `Bern` typed and Enter pressed at once stores Aarau (run in React on 2026-12-29, and read in the other renderers). From `0.10.0`, and not mended yet. The chip names what was taken. A typeahead is not
-  affected: it takes a row that was gone to with the arrow keys, or whose name was typed.
 - **The control believes the source.** A page that says `more: false` when more rows match, or a
   source that drops a row without counting it, is the silently partial list again, and nothing
   here can detect it. A deployment's source is part of the device's own verification.

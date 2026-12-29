@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ticked, withoutWithdrawn } from '@formancy/core'
 import { optionsStatus } from '@formancy/core/words'
-import { narrowOptionsByLabel } from '@formancy/spec'
+import { narrowOptionsByLabel, optionByLabel } from '@formancy/spec'
 import { useFormText } from '../context.js'
 import { useField } from '../use-field.js'
 import { useSourcedOptions } from '../use-sourced-options.js'
@@ -184,9 +184,11 @@ export function TagPickerField({ path, label }: FieldComponentProps) {
                 setOpen(false)
                 return
               }
-              if (event.key === 'Enter' && expanded && matches[0] !== undefined) {
+              if (event.key === 'Enter' && expanded) {
                 event.preventDefault()
-                add(matches[0].value)
+                // The option whose name was typed in full, or the first that was found for the text: a row of the search before is neither (0327).
+                const meant = optionByLabel(matches, query) ?? (remote?.isCurrent === false ? undefined : matches[0])
+                if (meant !== undefined) add(meant.value)
                 return
               }
               // Text that is none of the answers would be left out of what Enter sends (0325).

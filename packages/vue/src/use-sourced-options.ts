@@ -15,6 +15,8 @@ export interface RemoteState {
   readonly unavailable: boolean
   /** A request is in flight, which the control says with `aria-busy` rather than by disabling. */
   readonly busy: boolean
+  /** The rows were found for the text in the box now, and not for one before it: those stay on the screen until the source has answered, and Enter takes none of them (0327). */
+  readonly isCurrent: boolean
   /** The last request failed. Its own flag, so a theme's `data-state` is read off the state and not off a sentence (0171). */
   readonly failed: boolean
   /** How many characters are needed before anything is asked. */
@@ -39,13 +41,14 @@ const DEBOUNCE_MS = 250
 const MAX_ROWS = 50
 const COMPLETE: RemoteCompleteness = { kind: 'complete' }
 
-/** What a search came to: its rows, what they leave out, and the answers they were asked for with. */
+/** What a search came to: its rows, what they leave out, and the answers and the text they were asked for with. */
 interface Found {
   readonly rows: readonly RemoteOption[]
   readonly completeness: RemoteCompleteness
   readonly answers: OptionsAnswers | undefined
+  readonly query: string | undefined
 }
-const NOTHING: Found = { rows: [], completeness: COMPLETE, answers: undefined }
+const NOTHING: Found = { rows: [], completeness: COMPLETE, answers: undefined, query: undefined }
 
 /** Asks inside a promise, so a source that throws at once fails as one that rejects does. */
 const ask = (source: OptionsSource, request: OptionsRequest): Promise<RemoteOptionsAnswer> => new Promise((settle) => settle(source.resolve(request)))
@@ -116,8 +119,10 @@ export function useSourcedOptions(
         found.value = { ...found.value, completeness: COMPLETE }
         return
       }
+      // Whatever a search comes to, no rows among it, is for the text it was made for.
+      const nothing: Found = { ...NOTHING, answers: told, query: words }
       if (words.trim().length < minQueryLength.value) {
-        found.value = NOTHING
+        found.value = nothing
         return
       }
 
@@ -129,11 +134,11 @@ export function useSourcedOptions(
         busy.value = false
         failed.value = accepted === undefined
         if (accepted === undefined) {
-          found.value = NOTHING
+          found.value = nothing
           return
         }
         const { shown, completeness } = capRemoteAnswer(accepted, maxRows.value)
-        found.value = { rows: shown, completeness, answers: told }
+        found.value = { rows: shown, completeness, answers: told, query: words }
       }
       const timer = setTimeout(() => {
         // Busy only once a request is on its way, so nothing is announced at every key.
@@ -210,6 +215,7 @@ export function useSourcedOptions(
         : {
             unavailable: source.value === undefined,
             busy: busy.value,
+            isCurrent: current.value.query?.trim() === toValue(query).trim(),
             failed: failed.value,
             needs: minQueryLength.value,
             completeness: current.value.completeness,
