@@ -13,6 +13,8 @@ interface Typed {
   readonly held: number | undefined
   /** What was offered to the document for the text. */
   readonly offered: number | undefined
+  /** What the document can hold where it refused that: what it held, and every number offered on the way. */
+  readonly passed: readonly (number | undefined)[]
   readonly isRefused: boolean
 }
 
@@ -104,9 +106,9 @@ export class FormancyNumberBox {
         if (isLeft && numberProblem(now.text, now.isRefused) === undefined) this.typed.set(undefined)
         return
       }
-      // Nothing new was typed, so the number is a change from elsewhere, an undo, and is shown over the text.
-      if (!isTyped) {
-        if (value !== before.value) this.typed.set(undefined)
+      // A number that is none of ours is a change from elsewhere, and so is any where nothing new was typed, an undo: it is shown over the text.
+      if (!isTyped || !now.passed.includes(value)) {
+        if (isTyped || value !== before.value) this.typed.set(undefined)
         return
       }
       const back: Typed = { ...now, offered: now.held, isRefused: true }
@@ -118,9 +120,9 @@ export class FormancyNumberBox {
 
   protected type(event: Event): void {
     const text = (event.target as HTMLInputElement).value
-    const before = this.typed() ?? { held: this.value(), offered: this.value() }
+    const before = this.typed() ?? { held: this.value(), offered: this.value(), passed: [] }
     const offered = numberOffered(text, before.held)
-    this.typed.set({ text, held: before.held, offered, isRefused: false })
+    this.typed.set({ text, held: before.held, offered, passed: [...before.passed, before.offered], isRefused: false })
     this.isLeft.set(false)
     if (offered !== before.offered) this.changed.emit(offered)
   }

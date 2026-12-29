@@ -93,7 +93,7 @@ const INPUT_TYPE: Partial<Record<ConditionField['kind'], string>> = {
                 [attr.aria-invalid]="wrong() ? 'true' : null"
                 [attr.aria-describedby]="wrong() ? problemId : null"
                 (input)="changed.emit({ text: valueOf($event) })"
-                (blur)="leaveNumber()"
+                (blur)="leaveNumber($event)"
               />
             }
             @default {
@@ -154,8 +154,9 @@ export class FormancyLogicComparison {
   }
 
   /** As the rule writes it; and a sign alone is no value. */
-  protected leaveNumber(): void {
-    const number = numberTyped(this.row().text)
+  protected leaveNumber(event: Event): void {
+    // Off the box: the row is the one drawn last, and the keys may have come since.
+    const number = numberTyped(this.valueOf(event))
     if (number !== undefined) this.changed.emit({ text: number === null ? '' : String(number) })
   }
 

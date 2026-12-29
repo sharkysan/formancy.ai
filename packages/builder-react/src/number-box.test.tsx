@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { createBuilderSession } from '@formancy/builder-core'
+import { createBuilderSession, offerFieldWords } from '@formancy/builder-core'
 import type { BuilderSession } from '@formancy/builder-core'
 import type { FormSchema } from '@formancy/spec'
 import { LayoutPropertyPanel } from './layout-property-panel.js'
@@ -57,6 +57,12 @@ const rules = async (): Promise<Shown> => {
   const session = createBuilderSession(schema)
   render(<LogicPanel session={session} keyPath={['note']} />)
   return { session, user: userEvent.setup(), settle }
+}
+
+/** A text as the browser writes it, past the setter a framework may have put on the box: the test library's own events have each one drawn. */
+const write = (box: HTMLInputElement, text: string): void => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, text)
+  box.dispatchEvent(new InputEvent('input', { bubbles: true }))
 }
 
 const field = (session: BuilderSession, key: string): Record<string, unknown> =>
@@ -159,15 +165,7 @@ describe('a box of the builder that takes a number', () => {
   test('puts it back too where the keys come before anything is drawn', async () => {
     const { session, settle } = await panel('qty')
     const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Maximum' })
-    // As the browser tells it, since the test library's own events have each one drawn. Past the setter a framework may have put on the box.
-    const write = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    const type = (...texts: string[]) =>
-      settle(() =>
-        texts.forEach((value) => {
-          write.call(box, value)
-          box.dispatchEvent(new InputEvent('input', { bubbles: true }))
-        }),
-      )
+    const type = (...texts: string[]) => settle(() => texts.forEach((text) => write(box, text)))
     await type('1', '1,', '1,2', '1,23', '1,234')
     expect(field(session, 'qty')['max']).toBe(500)
     expect(box.getAttribute('aria-invalid')).toBe('true')
@@ -177,8 +175,7 @@ describe('a box of the builder that takes a number', () => {
     await type('500')
     await settle(leave)
     await settle(() => {
-      write.call(box, '-')
-      box.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      write(box, '-')
       leave()
     })
     expect(box.value).toBe('500')
@@ -227,6 +224,33 @@ describe('a box of the builder that takes a number', () => {
     expect(more).toEqual([])
     expect(box?.value).toBe('')
     expect(box?.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  // Keys and Tab before anything is drawn: Angular read the text it had drawn last as the box was left, and the rule was written without the number, or with another.
+  test('compares with the number typed where the box is left before anything is drawn', async () => {
+    const { session, user, settle } = await rules()
+    await user.click(screen.getByRole('button', { name: 'Add a rule' }))
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' })
+    await settle(() => {
+      write(box, '0,5')
+      box.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      box.dispatchEvent(new FocusEvent('blur'))
+    })
+    expect(box.value).toBe('0.5')
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    expect(session.document().logic?.rules[0]?.cel).toContain('0.5')
+  })
+
+  // The form was changed by somebody else in the same moment: what it had before is not to be put over that.
+  test('leaves alone what comes from elsewhere before the number typed is drawn', async () => {
+    const { session, settle } = await panel('qty')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Maximum' })
+    await settle(() => {
+      write(box, '300')
+      offerFieldWords(session, ['qty'], 'max', 800)
+    })
+    expect(field(session, 'qty')['max']).toBe(800)
+    expect(box.value).toBe('800')
   })
 
   test('compares with the number typed, and adds no rule without one', async () => {
