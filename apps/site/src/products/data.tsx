@@ -22,7 +22,8 @@ import { github } from './product.js'
  */
 
 const REPOSITORY = 'formancy.ai-data'
-const DEMO = 'https://formancy.ai/data/demo/'
+/** In English, as this page is: without `lang` the demo goes by the browser. The slash stands before the `?`, or nothing is found. */
+const DEMO = 'https://formancy.ai/data/demo/?lang=en'
 
 export const DATA: Product = {
   page: 'data',

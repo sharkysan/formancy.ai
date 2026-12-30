@@ -175,6 +175,19 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     for (const link of demo) expect(link.closest('#makes'), 'it is not under the example').not.toBeNull()
   })
 
+  test('opens each demonstration that goes by the browser in English, as the page is', () => {
+    // A German browser went from this page to a German demonstration. The three take the language of
+    // the link before the browser's; what has an address for each language is linked by that.
+    render(<ProductPage product={product} />)
+
+    const demos = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => /formancy\.ai\/(data\/demo|report|health)\/(\?|#|$)/.test(href))
+    expect(demos.length, 'the page links no demonstration').toBeGreaterThan(0)
+    for (const href of demos) expect(href).toMatch(/\/\?lang=en$/)
+  })
+
   test('says beside every link to the module that it is not free', () => {
     /*
      * The failure this prevents is 0179's: a link to a module under another licence, reached

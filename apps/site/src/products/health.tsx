@@ -22,7 +22,8 @@ import { HL7_MARK, github } from './product.js'
  */
 
 const REPOSITORY = 'formancy.ai-health'
-const DEMO = 'https://formancy.ai/health/'
+/** In English, as this page is: without `lang` the demo goes by the browser. */
+const DEMO = 'https://formancy.ai/health/?lang=en'
 const README = github(REPOSITORY, 'README.md')
 
 export const HEALTH: Product = {

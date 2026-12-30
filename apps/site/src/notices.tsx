@@ -99,10 +99,10 @@ export function PrivacyNotice(): ReactElement {
       </p>
       <h2>The product demonstrations</h2>
       <p>
-        The demonstrations of <a href="/data/examples/">Formancy Data</a>, <a href="/report/">Formancy Report</a> and <a href="/health/">Formancy Health</a> are
-        built in their own repositories, whose browser checks hold that a demonstration asks no other site for anything. They run in your browser. Read from the
-        live site on 4 November 2026: none of them sets a cookie or uses your browser&rsquo;s storage, and none sends what you type anywhere, since its code
-        requests nothing but its own files.
+        The demonstrations of <a href="/data/examples/">Formancy Data</a>, <a href="/report/?lang=en">Formancy Report</a> and{' '}
+        <a href="/health/?lang=en">Formancy Health</a> are built in their own repositories, whose browser checks hold that a demonstration asks no other site
+        for anything. They run in your browser. Read from the live site on 4 November 2026: none of them sets a cookie or uses your browser&rsquo;s storage, and
+        none sends what you type anywhere, since its code requests nothing but its own files.
       </p>
       <p>
         <a href="/report/en/">Formancy Report&rsquo;s product pages</a>, in English, German, French and Italian, are pages of text. Read from the live site on
@@ -116,16 +116,16 @@ export function PrivacyNotice(): ReactElement {
         <code>formancy-demo-</code>.
       </p>
       <p>
-        <a href="/data/demo/">The live demo of Formancy Data</a> works otherwise. When you sign in, it starts a server and a database of your own on Cloudflare,
-        and what you type there is sent to that server. Cloudflare holds it there until the server stops, up to about seven and a half minutes after your last
-        request and an hour after it started at the latest, and then everything you changed is gone. Its data is invented, and what you type should be too.
-        Signing in sets one cookie, <code>__Secure-formancy-data-demo</code>, which holds a random name for your server and nothing else and goes when you close
-        the browser. The page keeps the choices you make on it in your browser&rsquo;s local storage, under keys that start <code>formancy-data-host.</code>:
-        which renderer draws a record, the layout, where its dividers sit, how close together the page is drawn, which page it is, which list you opened last,
-        the language you chose, whether the demonstration&rsquo;s controls are shown, and each grid&rsquo;s columns and the list it shows. It keeps nothing you
-        type into a record there, and asks no other site for anything. The language is also sent to your server with the page&rsquo;s requests. This is what its
-        repository&rsquo;s guide and code say, as read on 22 November 2026, and on 26 December 2026 for how long a server runs, the cookie and the choices the
-        page keeps, and on 29 December 2026 for the list opened last and the language.
+        <a href="/data/demo/?lang=en">The live demo of Formancy Data</a> works otherwise. When you sign in, it starts a server and a database of your own on
+        Cloudflare, and what you type there is sent to that server. Cloudflare holds it there until the server stops, up to about seven and a half minutes after
+        your last request and an hour after it started at the latest, and then everything you changed is gone. Its data is invented, and what you type should be
+        too. Signing in sets one cookie, <code>__Secure-formancy-data-demo</code>, which holds a random name for your server and nothing else and goes when you
+        close the browser. The page keeps the choices you make on it in your browser&rsquo;s local storage, under keys that start{' '}
+        <code>formancy-data-host.</code>: which renderer draws a record, the layout, where its dividers sit, how close together the page is drawn, which page it
+        is, which list you opened last, the language you chose, whether the demonstration&rsquo;s controls are shown, and each grid&rsquo;s columns and the list
+        it shows. It keeps nothing you type into a record there, and asks no other site for anything. The language is also sent to your server with the
+        page&rsquo;s requests. This is what its repository&rsquo;s guide and code say, as read on 22 November 2026, and on 26 December 2026 for how long a
+        server runs, the cookie and the choices the page keeps, and on 29 December 2026 for the list opened last and the language.
       </p>
       <p>
         So that nobody takes every server, one internet connection may have three at a time. To count them, the demonstration makes a code from your IP address
