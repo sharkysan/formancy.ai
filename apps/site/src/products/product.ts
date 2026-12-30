@@ -46,7 +46,8 @@ export interface Product {
   readonly lede: string
   /** The first two are drawn as buttons, the demo first; the rest as links beside them. */
   readonly ctas: readonly Link[]
-  readonly example: { readonly figure: ReactElement; readonly real: Link }
+  /** `next` is what another paid module makes of the example, linked under it in a group named by that module's terms. */
+  readonly example: { readonly figure: ReactElement; readonly real: Link; readonly next?: { readonly name: string; readonly link: Link } }
   /** What it does: each the benefit first, then at most a short sentence on how; the module's own pages say the rest. */
   readonly capabilities: ReadonlyArray<{ readonly label: string; readonly detail: string }>
   /** Where the module's own pages say more, each linked by its topic. */

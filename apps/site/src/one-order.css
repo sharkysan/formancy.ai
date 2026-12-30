@@ -235,6 +235,10 @@
   margin: 0;
 }
 
+.one-order .one-demo a {
+  font-weight: 500;
+}
+
 /* Beside the button what is said had two or three lines on a phone, and pushed the invoice down. Its room is there from the start. */
 @media (max-width: 40rem) {
   .one-form .one-send {
@@ -317,7 +321,7 @@
 
   .one-order .one-demo {
     grid-area: 4 / 1 / auto / -1;
-    margin-block-start: var(--space-2);
+    margin-block-start: var(--space-4);
   }
 }
 

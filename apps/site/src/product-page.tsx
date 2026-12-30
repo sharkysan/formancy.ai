@@ -94,6 +94,14 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
                 <span className="terms-pill">{TERMS}</span>
               </p>
             </Offer>
+            {product.example.next !== undefined && (
+              <Offer name={product.example.next.name} className="product-real">
+                <p>
+                  <a href={product.example.next.link.href}>{product.example.next.link.label}</a>
+                  <span className="terms-pill">{TERMS}</span>
+                </p>
+              </Offer>
+            )}
           </div>
         </section>
 

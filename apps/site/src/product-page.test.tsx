@@ -165,6 +165,16 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     expect(main.querySelectorAll('#not-yet')).toHaveLength(0)
   })
 
+  test('shows what another module makes of the example under the example, and not further down', () => {
+    // Whoever decides on a trial sees the orders and the live demo there. In a part below, the
+    // step from an order to its invoice stood after two paragraphs on packages (0242).
+    render(<ProductPage product={product} />)
+
+    const demo = screen.queryAllByRole('link').filter((link) => link.getAttribute('href') === product.example.next?.link.href)
+    expect(demo).toHaveLength(product.example.next === undefined ? 0 : 1)
+    for (const link of demo) expect(link.closest('#makes'), 'it is not under the example').not.toBeNull()
+  })
+
   test('says beside every link to the module that it is not free', () => {
     /*
      * The failure this prevents is 0179's: a link to a module under another licence, reached
