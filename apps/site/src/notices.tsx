@@ -70,7 +70,7 @@ export function PrivacyNotice(): ReactElement {
   return (
     <Notice current="privacy">
       <h1>Privacy notice</h1>
-      <p>Updated 29 December 2026</p>
+      <p>Updated 30 December 2026</p>
       <h2>Who is responsible</h2>
       <p>
         Daniel Bacher, Untertor 17, 8400 Winterthur, Switzerland, <a href="mailto:info@formancy.ai">info@formancy.ai</a>.
@@ -108,6 +108,12 @@ export function PrivacyNotice(): ReactElement {
         <a href="/report/en/">Formancy Report&rsquo;s product pages</a>, in English, German, French and Italian, are pages of text. Read from the live site on
         22 November 2026: they set no cookie, their content security policy lets them load nothing but Formancy Report&rsquo;s own files on formancy.ai, and
         their code keeps nothing in your browser.
+      </p>
+      <p>
+        The demo <a href="/report/demo/en/">&ldquo;From order to invoice&rdquo;</a> of Formancy Report works with the live demo of Formancy Data, described
+        below. When you press its button, it signs in there, and what you type is sent to that server. Until you close the tab, it keeps in your browser&rsquo;s
+        session storage that you opened a copy, the invoices you made and the year&rsquo;s figures before them, under keys that start{' '}
+        <code>formancy-demo-</code>.
       </p>
       <p>
         <a href="/data/demo/">The live demo of Formancy Data</a> works otherwise. When you sign in, it starts a server and a database of your own on Cloudflare,
