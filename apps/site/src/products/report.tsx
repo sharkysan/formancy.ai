@@ -37,7 +37,7 @@ export const REPORT: Product = {
   // The Studio, then the files it makes: a visitor already on a page about Report is sent to
   // its output next, and Report's own pages in four languages wait among the links.
   ctas: [
-    { label: 'Try it in the Studio', href: 'https://formancy.ai/report/' },
+    { label: 'Try it in the Studio', href: 'https://formancy.ai/report/?lang=en' },
     { label: 'Download the sample PDFs and Word files', href: github(REPOSITORY, 'samples/README.md') },
     { label: 'See an order in a real database become an invoice, with Formancy Data', href: 'https://formancy.ai/report/demo/en/' },
     { label: 'Its own pages, in English, German, French and Italian', href: PAGES },

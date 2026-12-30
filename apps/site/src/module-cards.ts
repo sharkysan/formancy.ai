@@ -21,7 +21,7 @@ export const CARDS = [
     chips: ['PostgreSQL · SQL Server', 'Your rules on every request', 'Lookups and child records', 'CSV, bulk changes, actions'],
     links: [
       { label: 'What Formancy Data does', href: '/products/data/' },
-      { label: 'Try the live demo', href: 'https://formancy.ai/data/demo/' },
+      { label: 'Try the live demo', href: 'https://formancy.ai/data/demo/?lang=en' },
     ],
   },
   {
@@ -32,7 +32,7 @@ export const CARDS = [
     chips: ['PDF and Word', 'Swiss QR-bill · EPC QR code', 'Factur-X · XRechnung', 'Charts'],
     links: [
       { label: 'What Formancy Report does', href: '/products/report/' },
-      { label: 'Try it in the Studio', href: 'https://formancy.ai/report/' },
+      { label: 'Try it in the Studio', href: 'https://formancy.ai/report/?lang=en' },
     ],
   },
   {
@@ -47,7 +47,7 @@ export const CARDS = [
     chips: ['HL7® FHIR® R4', 'SDC Questionnaire', 'CH Core · CH ORF', 'PDF in a DocumentReference'],
     links: [
       { label: 'What Formancy Health does', href: '/products/health/' },
-      { label: 'Try the demo', href: 'https://formancy.ai/health/' },
+      { label: 'Try the demo', href: 'https://formancy.ai/health/?lang=en' },
     ],
     mark: HL7_MARK,
   },

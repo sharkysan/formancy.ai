@@ -99,11 +99,11 @@ describe('the page is a document first', () => {
       'https://formancy.ai/report/demo/en/',
       // The modules' section's.
       '/products/data/',
-      'https://formancy.ai/data/demo/',
+      'https://formancy.ai/data/demo/?lang=en',
       '/products/report/',
-      'https://formancy.ai/report/',
+      'https://formancy.ai/report/?lang=en',
       '/products/health/',
-      'https://formancy.ai/health/',
+      'https://formancy.ai/health/?lang=en',
       // The footer's, each to its product page.
       '/products/data/',
       '/products/report/',
