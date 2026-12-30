@@ -17,7 +17,7 @@ export const CARDS = [
     id: 'data',
     name: 'Formancy Data',
     subheading: 'Forms over the database you already run',
-    promise: 'Your existing PostgreSQL or SQL Server database, as forms in your own React or Angular application, under your own rules.',
+    promise: 'Your existing PostgreSQL or SQL Server database, as forms in your own React, Angular or Vue application, under your own rules.',
     chips: ['PostgreSQL · SQL Server', 'Your rules on every request', 'Lookups and child records', 'CSV, bulk changes, actions'],
     links: [
       { label: 'What Formancy Data does', href: '/products/data/' },

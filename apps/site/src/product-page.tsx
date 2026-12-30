@@ -119,7 +119,7 @@ export function ProductPage({ product }: { product: Product }): ReactElement {
           </Offer>
         </Part>
 
-        <Part id="jobs" title="What teams use it for">
+        <Part id="jobs" title="What it is for">
           <ul className="product-jobs">
             {product.jobs.map((job, index) => (
               // A fixed list drawn once, so its place is its identity.

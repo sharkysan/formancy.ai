@@ -21,7 +21,7 @@ import type { Page } from '../chrome.js'
  * The day the landing page's cards are as of. Each thing a card says is on its module's product page too, which was read from the module's
  * repository on its own `readOn` (0273), so the cards are as of the oldest of the three; `product-page.test.tsx` holds this to it.
  */
-export const READ_ON = '2026-12-25'
+export const READ_ON = '2026-12-29'
 
 /** HL7's own sentence, as Formancy Health's NOTICE quotes it, owed by every page that names HL7 or FHIR. */
 export const HL7_MARK =

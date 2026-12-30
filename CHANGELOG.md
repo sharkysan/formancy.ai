@@ -10,6 +10,10 @@ later.
 
 ## Unreleased
 
+- **Changed, on formancy.ai: the product pages of Formancy Report and Formancy Data name 0.6.0 and 0.10.0**, released on 2026-12-29 and 2026-12-30, and every sentence of the two was read against a release's tag, Data's at 0.9.1 and what 0.10.0 changed after it. New on them: an address that stands in an envelope's window and an account changed
+  once, for Report; forms in a Vue application, a list that is counted and one form in several languages, for Data. The landing page and the README name Vue for Data too. Some sentences said more than the module does and are put right: a form over a database changes a record only where the row has a version, lists and tabs are drawn by the application and not by a package,
+  and the server refuses what a change breaks in the form's own table. *What teams use it for* is *What it is for* on all three pages, since no team is known here to use one yet.
+
 ## 0.21.0 — 2026-12-29
 
 **A minor release; the spec version stays 7.** It is about what somebody types: a number with a decimal comma, Enter, and a name in a list that is searched for. In each, the form could hold something else than what was typed, and say nothing. No package, route or table is new,

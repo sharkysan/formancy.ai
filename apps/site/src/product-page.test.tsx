@@ -129,7 +129,7 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
     expect(parts).toEqual([
       wordsOf(product.h1),
       'What it does',
-      'What teams use it for',
+      'What it is for',
       'Who it is for',
       'How it fits with formancy',
       'Terms',
@@ -143,7 +143,7 @@ describe.each(PAGES)('the product page of %s', (_, product, html) => {
       wordsOf(product.h1),
       'What it does',
       ...product.capabilities.map((capability) => capability.label),
-      'What teams use it for',
+      'What it is for',
       'Who it is for',
       'How it fits with formancy',
       'Terms',
