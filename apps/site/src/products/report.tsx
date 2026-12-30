@@ -38,6 +38,7 @@ export const REPORT: Product = {
   ctas: [
     { label: 'Try it in the Studio', href: 'https://formancy.ai/report/' },
     { label: 'Download the sample PDFs and Word files', href: github(REPOSITORY, 'samples/README.md') },
+    { label: 'See an order in a Formancy Data database become an invoice', href: 'https://formancy.ai/report/demo/en/' },
     { label: 'Its own pages, in English, German, French and Italian', href: PAGES },
     { label: 'Read the getting-started guide', href: github(REPOSITORY, 'docs/getting-started.md') },
     { label: 'Source on GitHub', href: github(REPOSITORY) },

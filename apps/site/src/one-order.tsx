@@ -75,6 +75,11 @@ export function OneOrder(): ReactElement {
         The form is a real one. The table and the invoice are mock-ups made for this page, and not the modules themselves. Reading an order from your database
         and saving it back is Formancy Data’s part.
       </p>
+      {/* The same over the modules themselves. A paragraph with its terms, as each link to a module has them (0179). */}
+      <p className="one-demo">
+        <a href="https://formancy.ai/report/demo/en/">Try it with a real database: from order to invoice</a>
+        <span className="terms-pill">{TERMS}</span>
+      </p>
     </div>
   )
 }

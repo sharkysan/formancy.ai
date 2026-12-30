@@ -95,6 +95,8 @@ describe('the page is a document first', () => {
       // The opening's, each over what the module is for (0324).
       '/products/data/',
       '/products/report/',
+      // The demonstration of the two together, under the opening's three cards.
+      'https://formancy.ai/report/demo/en/',
       // The modules' section's.
       '/products/data/',
       'https://formancy.ai/data/demo/',
@@ -115,7 +117,7 @@ describe('the page is a document first', () => {
     expect(paid.map((link) => link.getAttribute('href')).sort()).toEqual([...offered].sort())
 
     for (const link of paid) {
-      const item = link.closest('li')
+      const item = link.closest('li, .one-demo')
       expect(item, `${link.getAttribute('href') ?? ''} is not in a module's item`).not.toBeNull()
       expect(item?.textContent, `${link.getAttribute('href') ?? ''} has no terms beside it`).toMatch(/not free/i)
       expect(item?.textContent).toMatch(/paid in production/i)
