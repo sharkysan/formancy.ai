@@ -10,6 +10,7 @@ later.
 
 ## Unreleased
 
+- **Fixed, on formancy.ai: an address of a paid module without its slash, with something after a `?`, leads to the page.** `/data/demo?lang=en` was a 404, and so was a link a newsletter hangs a parameter on; so were `/data/examples?…`, `/report?…` and `/health?…`. What follows the `?` is kept.
 - **Fixed, on formancy.ai: the demonstrations of the paid modules open in English from its pages**, which are in English alone. With a German browser the live demo of Formancy Data, the Studio of Formancy Report and the demo of Formancy Health opened in German. The links say `?lang=en`, which the three take before the browser's language.
 - **Added, on formancy.ai: links to the demo "From order to invoice"**, from the landing page's opening and from the product pages of Formancy Data and Formancy Report. It does with a real database what the opening shows with two mock-ups: an order that is changed becomes a printed invoice.
 - **Changed, on formancy.ai: Formancy Report's product page names 0.7.0**, released on 2026-12-30, which reads from a Formancy Data 0.10.0 server where 0.6.0 asked for 0.8.0.
