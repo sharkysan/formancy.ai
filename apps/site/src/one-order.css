@@ -226,6 +226,19 @@
   font-size: 1rem;
 }
 
+/* The demonstration of the two modules together, and its terms on the same line where there is room. */
+.one-order .one-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.one-order .one-demo a {
+  font-weight: 500;
+}
+
 /* Beside the button what is said had two or three lines on a phone, and pushed the invoice down. Its room is there from the start. */
 @media (max-width: 40rem) {
   .one-form .one-send {
@@ -304,6 +317,11 @@
     grid-area: 3 / 1 / auto / -1;
     max-width: none;
     margin-block-start: var(--space-2);
+  }
+
+  .one-order .one-demo {
+    grid-area: 4 / 1 / auto / -1;
+    margin-block-start: var(--space-4);
   }
 }
 

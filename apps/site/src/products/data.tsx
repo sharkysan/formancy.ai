@@ -49,6 +49,10 @@ export const DATA: Product = {
   example: {
     figure: <DataExample variant="page" />,
     real: { label: 'Try the live demo: the real server and PostgreSQL, over sample data', href: DEMO },
+    next: {
+      name: 'Formancy Report',
+      link: { label: 'Turn an order into an invoice, printed by Formancy Report', href: 'https://formancy.ai/report/demo/en/' },
+    },
   },
   capabilities: [
     {

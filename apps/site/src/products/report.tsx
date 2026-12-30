@@ -5,7 +5,8 @@ import { github } from './product.js'
 
 /**
  * `/products/report/` (0242), read from formancy.ai-report on 2026-11-25 at 0.3.0's `main`, and
- * again on 2026-12-23 at 0.4.0's tag and on 2026-12-29 at 0.5.0's and, the day it came out, at 0.6.0's, every sentence:
+ * again on 2026-12-23 at 0.4.0's tag and on 2026-12-29 at 0.5.0's and, the day it came out, at 0.6.0's, every sentence, and on 2026-12-30 at 0.7.0's for
+ * the Formancy Data it reads, its notes saying that nothing else a report is or prints has changed:
  * each capability names what its README and the packages under `packages/` do today, each
  * said as a buyer would ask it. Report's own pages at `/report/<language>/` speak to the
  * searches for each topic; this one is the overview in formancy.ai's room, and links each of
@@ -38,6 +39,7 @@ export const REPORT: Product = {
   ctas: [
     { label: 'Try it in the Studio', href: 'https://formancy.ai/report/' },
     { label: 'Download the sample PDFs and Word files', href: github(REPOSITORY, 'samples/README.md') },
+    { label: 'See an order in a real database become an invoice, with Formancy Data', href: 'https://formancy.ai/report/demo/en/' },
     { label: 'Its own pages, in English, German, French and Italian', href: PAGES },
     { label: 'Read the getting-started guide', href: github(REPOSITORY, 'docs/getting-started.md') },
     { label: 'Source on GitHub', href: github(REPOSITORY) },
@@ -123,7 +125,7 @@ export const REPORT: Product = {
     {
       label: 'Your data where it lives',
       detail:
-        'Data comes from your application’s own JSON, from a Formancy Data 0.8.0 server, that release only, read page by page and not at one moment, ' +
+        'Data comes from your application’s own JSON, from a Formancy Data 0.10.0 server, that release only, read page by page and not at one moment, ' +
         'or from a formancy form’s submissions, each read against the form version that collected it, with its photos and its drawn signature. Your ' +
         'application hands over every image; none is fetched from an address.',
     },
@@ -168,12 +170,12 @@ export const REPORT: Product = {
     </>,
   ],
   release: {
-    version: '0.6.0',
-    date: '2026-12-29',
+    version: '0.7.0',
+    date: '2026-12-30',
     preview: true,
     said: 'A developer preview. The report format is still version 0, a draft: a report written now is not promised to be read by a later release.',
   },
-  readOn: '2026-12-29',
+  readOn: '2026-12-30',
   licence: {
     line: 'Formancy Report Source-Available Licence, Version 1, in force from 14 October 2026. Not reviewed by a lawyer.',
     rows: [

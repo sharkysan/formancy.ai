@@ -10,6 +10,8 @@ later.
 
 ## Unreleased
 
+- **Added, on formancy.ai: links to the demo "From order to invoice"**, from the landing page's opening and from the product pages of Formancy Data and Formancy Report. It does with a real database what the opening shows with two mock-ups: an order that is changed becomes a printed invoice.
+- **Changed, on formancy.ai: Formancy Report's product page names 0.7.0**, released on 2026-12-30, which reads from a Formancy Data 0.10.0 server where 0.6.0 asked for 0.8.0.
 - **Changed, on formancy.ai: the privacy notice names Formancy Report's demo "From order to invoice"**, which the notice left out while it said that Report's demonstration sends and keeps nothing. That is so of the Studio. The demo signs in to the live demo of Formancy Data, sends what is typed there, and keeps in the
   browser's session storage, until the tab is closed, that a copy was opened, the invoices made and the year's figures before them. Read in its code at 0.6.0 and tried on the live site on 2026-12-30.
 - **Changed, on formancy.ai: the product pages of Formancy Report and Formancy Data name 0.6.0 and 0.10.0**, released on 2026-12-29 and 2026-12-30, and every sentence of the two was read against a release's tag, Data's at 0.9.1 and what 0.10.0 changed after it. New on them: an address that stands in an envelope's window and an account changed
