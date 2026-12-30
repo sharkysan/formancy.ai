@@ -1,0 +1,7 @@
+# The paid modules' pages, which Workers of their own serve at these addresses. Their routes take the
+# address without its slash only where no query follows, so /data/demo?lang=en comes here instead.
+# What follows the `?` is kept. Held by apps/docs/src/site-redirects.test.ts.
+/data/demo /data/demo/ 307
+/data/examples /data/examples/ 307
+/report /report/ 307
+/health /health/ 307

@@ -197,7 +197,9 @@ read: a content security policy for each section of the site, each admitting tha
 section's own files and what it was measured to need, and on every response `nosniff`,
 no referrer, no camera, microphone or location, and `no-transform`
 ([0234](./docs/decisions/0234-the-website-is-served-under-a-policy-for-each-section.md)).
-Another host has to send the same headers its own way. `pnpm test:browser` serves the site
+Another host has to send the same headers its own way, and the redirects of
+`apps/site/public/_redirects`, which send an address of a paid module without its slash on to
+the page. `pnpm test:browser` serves the site
 under them and fails on anything they refuse. Nothing reads what the live site sends, so
 read a response after a deploy:
 
