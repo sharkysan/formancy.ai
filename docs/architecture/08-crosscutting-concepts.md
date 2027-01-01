@@ -600,7 +600,7 @@ rest):
   in: `createPostgresStorage` is exported over a pool a host makes. The server's start,
   `openDatabase`, refuses before anything connects an address giving the level, or the rate limits'
   counter's `statement_timeout`, another value than the one it asks for
-  ([0330](../decisions/0330-an-address-that-names-another-isolation-or-timeout-is-refused-on-postgres-js-4-4.md)).
+  ([0331](../decisions/0331-an-address-that-names-another-isolation-or-timeout-is-refused-on-postgres-js-4-4.md)).
 - **The server checks at start**, before it makes the schema, that a connection did start at
   `read committed`, and refuses to start otherwise: something can set the level after the request,
   for each connection — a connection pooler that drops a startup parameter it does not know, a login

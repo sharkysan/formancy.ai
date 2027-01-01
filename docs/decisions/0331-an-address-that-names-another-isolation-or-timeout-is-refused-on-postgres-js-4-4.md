@@ -1,4 +1,4 @@
-# 0330 — An address that names another isolation or timeout is refused on postgres.js 4.4
+# 0331 — An address that names another isolation or timeout is refused on postgres.js 4.4
 
 - **Status:** accepted; 0267's check reading only the driver's merge superseded in part
 - **Date:** 2027-01-01
