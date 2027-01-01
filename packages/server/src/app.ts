@@ -13,7 +13,7 @@ import { identityRoutes } from './routes/identities.js'
 import Fastify from 'fastify'
 import type { FileStore } from './file-store.js'
 import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit'
-import { limited } from './rate-limits.js'
+import { fallingBack, limited } from './rate-limits.js'
 import type { FastifyInstance, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify'
 import {
   authenticateApiKey,
@@ -230,7 +230,9 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
     global: false, // opted into per route: the management plane is authenticated
     max: submissionLimit.max,
     timeWindow: submissionLimit.timeWindowMs,
-    ...(options.rateLimitStore === undefined ? {} : { store: options.rateLimitStore }),
+    // Around the store it was given: when that store cannot count, a public limit still
+    // has a budget in this process, and a login or the model still refuses.
+    ...(options.rateLimitStore === undefined ? {} : { store: fallingBack(options.rateLimitStore) }),
   })
 
   const deps: ServerDeps = {

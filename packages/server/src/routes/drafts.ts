@@ -65,7 +65,7 @@ export async function draftRoutes(
     {
       // Unauthenticated, like the submission route, and every call hands out a
       // key. Cheap per call, but nothing should be free on the public plane.
-      config: { rateLimit: limited(limit, 'admit') },
+      config: { rateLimit: limited(limit, 'fallback') },
     },
     async (request, reply) => {
       if (await refused(request)) return reply.code(403).send({ error: 'forbidden' })
@@ -90,7 +90,7 @@ export async function draftRoutes(
       // route used to be described as "the one unauthenticated write in the
       // product"; that stopped being true when drafts were exposed here, and
       // nobody moved the limit across.
-      config: { rateLimit: limited(limit, 'admit') },
+      config: { rateLimit: limited(limit, 'fallback') },
     },
     async (request, reply) => {
       const { path, draftId } = request.params as { path: string; draftId: string }
@@ -114,7 +114,7 @@ export async function draftRoutes(
       // Limited because this is where a token would be tried one after another.
       // An HMAC is not realistically guessable, but limiting the write and
       // leaving the guess surface open is not a position worth defending.
-      config: { rateLimit: limited(limit, 'admit') },
+      config: { rateLimit: limited(limit, 'fallback') },
     },
     async (request, reply) => {
       const { path, draftId } = request.params as { path: string; draftId: string }

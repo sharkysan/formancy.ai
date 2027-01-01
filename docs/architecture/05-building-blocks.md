@@ -803,7 +803,7 @@ storage's, and the plugin's in-memory store the second implementation, which `cr
 in when given none
 ([0170](../decisions/0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md)).
 `server/rate-limits.ts` holds `limited`, which every route's limit is written with, so none can
-be written without saying whether it admits or refuses when it cannot be counted.
+be written without saying whether it falls back to this process or refuses when it cannot be counted.
 
 The deployment's model is the newest family, and the port is the point of it
 ([0165](../decisions/0165-a-deployments-model-is-asked-through-its-server.md)).

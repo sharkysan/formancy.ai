@@ -12,6 +12,8 @@ import type { AppOptions } from './app.js'
 import type { DeploymentModel } from './routes/model.js'
 import type { FileStore } from './file-store.js'
 import { createPostgresRateLimitStore } from './postgres-rate-limits.js'
+import { fallingBack } from './rate-limits.js'
+import type { DeclaredLimit } from './rate-limits.js'
 import { createServerLog } from './server-log.js'
 import type { LogSink } from './server-log.js'
 
@@ -219,15 +221,23 @@ describe('the limits the routes register', () => {
     // name for the window, and the plugin does not read it: one route passed it and silently
     // took the global window instead. And a limit that does not say whether it admits or
     // refuses when its counter fails gets the plugin's default — an error, a 500 carrying
-    // whatever the store said — which nobody chose (0170).
+    // whatever the store said — which nobody chose (0170). skipOnError stays false: a
+    // fallback that skipped would drop the limit, which is the failure the fallback is for.
     const { limits } = await built(createMemoryStorage(), {})
 
-    const unsaid = limits.filter(({ rateLimit }) => typeof rateLimit.skipOnError !== 'boolean').map(({ method, url }) => `${method} ${url}`)
+    const unsaid = limits
+      .filter(({ rateLimit }) => {
+        const declared = rateLimit as DeclaredLimit
+        return declared.whenUncounted !== 'fallback' && declared.whenUncounted !== 'refuse'
+      })
+      .map(({ method, url }) => `${method} ${url}`)
+    const skipped = limits.filter(({ rateLimit }) => rateLimit.skipOnError !== false).map(({ method, url }) => `${method} ${url}`)
     const misnamed = limits
       .filter(({ rateLimit }) => typeof rateLimit.timeWindow !== 'number' || 'timeWindowMs' in rateLimit)
       .map(({ method, url }) => `${method} ${url}`)
 
     expect(unsaid).toEqual([])
+    expect(skipped).toEqual([])
     expect(misnamed).toEqual([])
   })
 })
@@ -254,9 +264,9 @@ describe('every limit', () => {
     expect(uncounted).toEqual([])
   })
 
-  test('does what it says when its counter cannot answer: admits uncounted, or refuses with 503', async () => {
+  test('does what it says when its counter cannot answer: falls back, or refuses with 503', async () => {
     // Read from each limit's own declaration, so this holds whichever way a route decides. A
-    // route that says it admits and refuses anyway is an outage of that route whenever the
+    // route that says it falls back and refuses anyway is an outage of that route whenever the
     // database is; one that says it refuses and admits anyway is a limit that switches off
     // whenever somebody can make the database slow.
     const storage = createMemoryStorage()
@@ -266,10 +276,10 @@ describe('every limit', () => {
     const wrong: string[] = []
     for (const limit of limits) {
       const response = await reach(app, limit, token)
-      // Unsaid is the plugin's default, which is not to skip: the store's error, as a 500.
-      const admits = limit.rateLimit.skipOnError === true
+      // Unsaid is neither declaration: the store's error, as a 500, or a skip that drops the limit.
+      const fallsBack = (limit.rateLimit as DeclaredLimit).whenUncounted === 'fallback'
       const refused = response.statusCode === 503
-      if (refused === admits) wrong.push(`${limit.method} ${limit.url}: ${response.statusCode}`)
+      if (refused === fallsBack) wrong.push(`${limit.method} ${limit.url}: ${response.statusCode}`)
     }
 
     expect(limits.length).toBeGreaterThan(0)
@@ -278,10 +288,11 @@ describe('every limit', () => {
 })
 
 describe('when the counter cannot answer', () => {
-  test('a respondent is admitted, uncounted', async () => {
+  test('a respondent is admitted, counted in this process', async () => {
     // Every public route needs the database for its own work, so when the database is down it
     // fails on its own and refusing first adds nothing; when only the counter fails, refusing
-    // would make a fault in the defence an outage of every form (0170).
+    // would make a fault in the defence an outage of every form (0170). The budget is kept
+    // in this process so that admitting is not dropping the limit.
     const { app } = await built(createMemoryStorage(), { rateLimitStore: unreachable() })
 
     const response = await app.inject({
@@ -291,14 +302,41 @@ describe('when the counter cannot answer', () => {
       payload: {},
     })
 
-    // The form does not exist: the request reached the route, past the limit.
+    // The form does not exist: the request reached the route, still counted.
     expect(response.statusCode).toBe(404)
   })
 
-  test('a file’s bytes are admitted uncounted, as the offer that made a place for them is', async () => {
+  test('a public write over its budget is refused while the counter cannot answer', async () => {
+    // A store that errors used to admit every public write, so a flood that slowed the
+    // database past the bound switched the limit off — the load the limit exists for.
+    // Forms stay reachable; the budget does not go away. Counted here in this process,
+    // because the shared counter is the thing that failed.
+    const { app } = await built(createMemoryStorage(), {
+      submissionRateLimit: { max: 1, timeWindowMs: 60_000 },
+      rateLimitStore: unreachable(),
+    })
+
+    const first = await app.inject({
+      method: 'POST',
+      url: '/f/contact-us/submissions',
+      headers: { 'x-formancy-schema-hash': 'whatever' },
+      payload: {},
+    })
+    const second = await app.inject({
+      method: 'POST',
+      url: '/f/contact-us/submissions',
+      headers: { 'x-formancy-schema-hash': 'whatever' },
+      payload: {},
+    })
+
+    expect(first.statusCode).toBe(404)
+    expect(second.statusCode).toBe(429)
+  })
+
+  test('a file’s bytes are admitted, counted in this process, as the offer that made a place for them is', async () => {
     // Refusing the bytes while their offer goes through would accept every file a respondent
     // picks and then refuse it: every file field would fail for as long as the counter does —
-    // the outage of every form with one that admitting exists to prevent — and the route needs
+    // the outage of every form with one that the fallback exists to prevent — and the route needs
     // the database for the file's row anyway, so with the database down it fails on its own.
     const { app } = await built(createMemoryStorage(), { fileStore: unreached(), rateLimitStore: unreachable() })
 
@@ -309,9 +347,31 @@ describe('when the counter cannot answer', () => {
       payload: Buffer.from('%PDF-1.4'),
     })
 
-    // The form does not exist: the request reached the route, past the limit.
+    // The form does not exist: the request reached the route, still counted.
     expect(response.statusCode).toBe(404)
     expect(response.json()).toEqual({ error: 'unknown_form' })
+  })
+
+  test('a file’s bytes over their budget are refused while the counter cannot answer', async () => {
+    // The bytes are read whole before the route can refuse them. Admitting every attempt
+    // while the counter is down is the same unbounded burst as a submission, and the body
+    // is larger.
+    const { app } = await built(createMemoryStorage(), {
+      fileStore: unreached(),
+      submissionRateLimit: { max: 1, timeWindowMs: 60_000 },
+      rateLimitStore: unreachable(),
+    })
+
+    const send = () =>
+      app.inject({
+        method: 'PUT',
+        url: `/f/contact-us/files/${randomUUID()}`,
+        headers: { 'content-type': 'application/pdf' },
+        payload: Buffer.from('%PDF-1.4'),
+      })
+
+    expect((await send()).statusCode).toBe(404)
+    expect((await send()).statusCode).toBe(429)
   })
 
   test('a login is refused, and the answer says nothing about the database', async () => {
@@ -349,7 +409,7 @@ describe('when the counter cannot answer', () => {
   })
 
   test('the operator is told once, in the log, by what failed and never its words', async () => {
-    // Admitting uncounted is silent to the respondent by design, so the log says it — once
+    // Falling back is silent to the respondent by design, so the log says it — once
     // when the counter stops answering, rather than a line per request that buries everything
     // else while the database is down. Through the log's rule, as everything else the process
     // says is (C3): the driver's own sentence names the database's address, and a line printed
@@ -456,5 +516,53 @@ describe("an address giving the counter's connections other values than they are
     ]
     for (const query of queries) counters.push(createPostgresRateLimitStore(`${address}${query}`))
     expect(counters).toHaveLength(queries.length)
+  })
+})
+
+describe('the fallback store', () => {
+  /** A store whose every count fails at once, so the wrapper is what is under test. */
+  function failing(): FastifyRateLimitStoreCtor {
+    class Failing implements FastifyRateLimitStore {
+      incr(_key: string, callback: (error: Error | null, result?: { current: number; ttl: number }) => void): void {
+        callback(new Error('down'))
+      }
+      child(): FastifyRateLimitStore {
+        return new Failing()
+      }
+    }
+    return Failing
+  }
+
+  function count(store: FastifyRateLimitStore, key: string, windowMs = 60_000): Promise<{ current: number; ttl: number }> {
+    return new Promise((resolve, reject) => {
+      store.incr(
+        key,
+        (error, result) => {
+          if (error !== null || result === undefined) reject(error ?? new Error('no count'))
+          else resolve(result)
+        },
+        windowMs,
+        30,
+      )
+    })
+  }
+
+  test('a thousand ended windows do not keep a later count from landing', async () => {
+    // The fallback map grows by one entry per route and client. Once a thousand are held, a
+    // new key drops those whose window has ended, so a flood from many addresses cannot keep
+    // every key for the life of the process — and that drop must not throw, or the request
+    // that triggered it would fail instead of being counted.
+    const Store = fallingBack(failing())
+    const root = new Store({})
+    const store = root.child({
+      routeInfo: { method: 'POST', url: '/f/:path/submissions' },
+      whenUncounted: 'fallback',
+    } as unknown as Parameters<FastifyRateLimitStore['child']>[0])
+
+    for (let n = 0; n < 1_000; n++) await count(store, `k${n}`, 20)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    const next = await count(store, 'later', 20)
+
+    expect(next.current).toBe(1)
   })
 })

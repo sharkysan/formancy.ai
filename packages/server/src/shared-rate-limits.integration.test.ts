@@ -307,10 +307,10 @@ describe('the window', () => {
 })
 
 describe('a counter slower than its bound', () => {
-  test('admits a respondent, refuses a login, and tells the operator when it starts and stops', async () => {
+  test('counts a respondent in this process, refuses a login, and tells the operator when it starts and stops', async () => {
     // The table held by somebody else's lock is a database that answers everything except the
     // counter, slowly. The bound is what a request waits before its limit decides without a
-    // count: the public plane goes on, login does not (0170).
+    // shared count: the public plane goes on, counted in this process, login does not (0170).
     const said = events()
     const options = { bootstrapAdmin: ADMIN, submissionRateLimit: { max: 1, timeWindowMs: 60_000 } }
     const a = await replica(options, { timeoutMs: 300, log: said.log })
@@ -319,8 +319,8 @@ describe('a counter slower than its bound', () => {
     try {
       const started = Date.now()
       expect(await submit(a)).toBe(404)
-      // A second one is admitted too: nothing is being counted.
-      expect(await submit(a)).toBe(404)
+      // A second one is refused: the fallback still keeps the budget.
+      expect(await submit(a)).toBe(429)
       const login = await a.inject({ method: 'POST', url: '/auth/login', payload: ADMIN })
       expect(login.statusCode).toBe(503)
       expect(Date.now() - started).toBeLessThan(5_000)
@@ -329,10 +329,30 @@ describe('a counter slower than its bound', () => {
       // Whatever failed above, the lock goes: held, it would stop every case after this one.
       await unlock()
     }
-    // Counting again. Whether or not a count abandoned under the lock lands once it goes, the
-    // client is over its budget of one within two more.
+    // Counting again in the shared table. The fallback does not write there, so a late
+    // count or a fresh window may admit one more; within two the client is over its
+    // budget of one.
     await vi.waitFor(async () => expect(await submit(a)).toBe(429))
     expect(said.written()).toEqual(['ratelimit.unanswered', 'ratelimit.answering'])
+  })
+
+  test('while the shared counter is locked, each replica spends its own fallback budget', async () => {
+    // The fallback is in the process, not in the table. Two replicas therefore allow twice
+    // the budget until the shared counter answers — the cost of keeping forms reachable
+    // without dropping the limit.
+    const options = { submissionRateLimit: { max: 1, timeWindowMs: 60_000 } }
+    const a = await replica(options, { timeoutMs: 300 })
+    const b = await replica(options, { timeoutMs: 300 })
+    const unlock = await lockTheCounter()
+
+    try {
+      expect(await submit(a)).toBe(404)
+      expect(await submit(a)).toBe(429)
+      expect(await submit(b)).toBe(404)
+      expect(await submit(b)).toBe(429)
+    } finally {
+      await unlock()
+    }
   })
 
   test('holds none of the connections the rest of the server queries on', async () => {
@@ -340,7 +360,7 @@ describe('a counter slower than its bound', () => {
     // connection waited for the lock too. With more limited requests than storage has
     // connections, every query after them — a form's read, which no limit counts, included —
     // waited behind a count nobody was waiting for any more: the whole server stopped
-    // answering, which is the outage admitting uncounted exists to prevent (0170).
+    // answering, which is the outage the fallback exists to prevent (0170).
     const storageConnections = connection().options.max
     const a = await replica({ submissionRateLimit: { max: 1_000, timeWindowMs: 60_000 } }, { timeoutMs: 300 })
     const unlock = await lockTheCounter()
@@ -353,7 +373,7 @@ describe('a counter slower than its bound', () => {
         a.inject({ method: 'GET', url: '/f/no-such-form' }).then((response) => response.statusCode),
       )
 
-      // Each admitted uncounted, and the form's read answered: there is no such form.
+      // Each admitted within its fallback budget, and the form's read answered: there is no such form.
       expect({ submissions, read }).toEqual({ submissions: clients.map(() => 404), read: 404 })
     } finally {
       await unlock()
@@ -395,7 +415,7 @@ describe('a counter slower than its bound', () => {
     const unlock = await lockTheCounter()
 
     try {
-      // Each within the bound, uncounted: one waiting to be sent gives up there, as one sent does.
+      // Each within the bound, counted in this process: one waiting to be sent gives up there, as one sent does.
       const answers = await within(5_000, Promise.all(Array.from({ length: attempts }, () => submit(a))))
       expect(answers).toEqual(Array.from({ length: attempts }, () => 404))
     } finally {
@@ -467,7 +487,7 @@ describe('the table', () => {
 
   test('counts nothing for a role without its grants, and the log says why by its code', async () => {
     // MIGRATIONS.md asks a role granted table by table for four privileges on this table. Without
-    // them every count fails — every sign-in refused, the public plane uncounted — and the line
+    // them every count fails — every sign-in refused, the public plane counted in this process — and the line
     // that says so is the operator's one clue: PostgreSQL's code for it, never its words.
     await sql`DROP ROLE IF EXISTS counter_without_grants`
     await sql`CREATE ROLE counter_without_grants LOGIN PASSWORD 'without-grants'`

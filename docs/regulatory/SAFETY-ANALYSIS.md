@@ -2924,15 +2924,19 @@ Login is limited to 10 attempts per IP per minute and submission to 30, both
 counting attempts rather than successes, and every limit is counted in the
 database the replicas share, so it is the limit it says however many replicas
 answer. While that count cannot be had within a second, a login is **refused**
-with a `503` rather than admitted uncounted: guessing is what this limit is for
+with a `503` rather than counted in the process: guessing is what this limit is for
 ([0170](../decisions/0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md)).
+A public limit in the same situation is counted in the process
+([0330](../decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)).
 `shared-rate-limits.integration.test.ts` holds the login limit shared by two
 replicas on real PostgreSQL, and `rate-limit-store.test.ts` the refusal.
 
 *Residual:* a distributed attacker with many addresses is not meaningfully
 slowed by either limit. An embedding that calls `createApp` without the shared
 store counts per process, as every deployment did before 0170, so behind N
-replicas it permits N times what it says. The refusal that keeps guessing
+replicas it permits N times what it says. While the shared counter cannot
+answer, a public limit is counted per process too, so N replicas then permit N
+times what they say until it answers again (0330). The refusal that keeps guessing
 limited while the count cannot be had also keeps everybody else out: nobody can
 sign in then, and anonymous load that slows the database is enough (D19).
 The address counted is the socket's unless `FORMANCY_TRUST_PROXY` names a proxy
@@ -3269,10 +3273,10 @@ keyed by IP. That was a second residual when this hazard was first written up an
 is no longer one: a draft write is a database row per request and reachable
 without an account, and the limiter was only ever pointed at submissions because
 they used to be the only unauthenticated write. Like every limit on the public
-plane they are counted in the database the replicas share, and **admitted
-uncounted** while that count cannot be had within a second — so while the counter
-fails, guessing at a draft's token is not limited at all, and the HMAC is what
-holds ([0170](../decisions/0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md);
+plane they are counted in the database the replicas share, and **counted in
+the process** while that count cannot be had within a second — so while the counter
+fails, guessing at a draft's token is limited per process, and the HMAC is what
+holds across replicas ([0330](../decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md);
 `rate-limit-store.test.ts` holds every public limit to it).
 
 ### C6. Opening a form tells a third party who opened it
@@ -5496,9 +5500,10 @@ everybody; to the operator, one line in the request log.
 storage's pool. At most thirty-two counts are sent at once; one still waiting to be sent at the
 bound is dropped unsent, and one sent is ended by the database at the bound, through those
 connections' `statement_timeout`. A count not had within a second is decided by the route's own
-declaration: submissions, drafts, challenges, file offers and a file's bytes are admitted
-uncounted, so forms go on being opened and submitted; a sign-in and a request to the model are
-refused with a `503`.
+declaration: submissions, drafts, challenges, file offers and a file's bytes are counted
+in the process, so forms go on being opened and submitted and the budget is not dropped; a sign-in and a request to the model are
+refused with a `503`
+([0330](../decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)).
 `shared-rate-limits.integration.test.ts` locks the table and holds that more submissions than
 storage has connections are each admitted within the bound and that a form's read still answers —
 red against the first version — that a count abandoned under the lock is ended by the database,
@@ -5547,12 +5552,14 @@ already signed in, and an operator cannot sign in to the admin; sessions already
 working. Anonymous load is enough to cause it: a flood on the public plane that slows the database
 past the bound refuses every sign-in for as long as it lasts, where before 0170 a slow database
 made a sign-in slow (`rate-limit-store.test.ts`, *a login is refused, and the answer says nothing
-about the database*). Meanwhile the public plane has no limit (C1, C5), and each limited request
+about the database*). Meanwhile the public plane is counted per process (C1, C5): N replicas
+allow N times the budget, and a client refused by the fallback may be admitted again when the
+shared counter answers, because those counts were not written to the table. Each limited request
 waits up to a second first. The counter's four connections count against the database's own limit
 on connections; where `max_connections` leaves no room for them, the counter cannot connect and
 every limit behaves as though it could not answer — a refused connection is what
-`rate-limit-store.test.ts` counts over. **The log does not count what went uncounted**: a request
-admitted without a count has an ordinary request line, and the one event says when that began, not
+`rate-limit-store.test.ts` counts over. **The log does not count fallback requests**: a request
+counted in the process has an ordinary request line, and the one event says when that began, not
 how many followed. With `FORMANCY_LOG_LEVEL` at `off` or `fatal`, nothing says it at all.
 
 ---

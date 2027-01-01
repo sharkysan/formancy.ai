@@ -94,7 +94,7 @@ export async function submissionRoutes(
       // limit is the right one. The point of a proof of work is that the
       // ATTACKER pays; handing out unlimited puzzles for free is the one part
       // of it that costs us instead.
-      config: { rateLimit: limited(submissionLimit, 'admit') },
+      config: { rateLimit: limited(submissionLimit, 'fallback') },
     },
     async (request, reply) => {
       if (challengeSecret === undefined) {
@@ -124,7 +124,7 @@ export async function submissionRoutes(
       // one: drafts write too, and are limited the same way. Keyed by IP, which
       // is the only identity an anonymous submitter has — behind a proxy, only
       // once `trustProxy` names it; until then it is the proxy's.
-      config: { rateLimit: limited(submissionLimit, 'admit') },
+      config: { rateLimit: limited(submissionLimit, 'fallback') },
     },
     async (request, reply) => {
       const { path } = request.params as { path: string }

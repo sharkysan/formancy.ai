@@ -510,6 +510,10 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## A public rate limit falls back to the process when the shared counter cannot answer (unreleased)
+
+Nothing stored converts. While the PostgreSQL counter does not answer within a second, submissions, drafts, challenges, file offers and a file's bytes are counted in the process that answered, against the same budget, and the request over it is `429`. Through 0.21.0 those requests went through uncounted. Login and the model route still answer `503` `RATE_LIMIT_UNAVAILABLE`. The fallback is per process: several replicas each have their own budget until the shared counter answers. `ratelimit.unanswered` still says once that the shared count is gone.
+
 ## The challenge is on for a start of the image, and prices a draft and a file offer (unreleased)
 
 **Compose.** Both compose files refuse to start without `FORMANCY_CHALLENGE_SECRET`. Put a secret of at least 32 characters in `.env`, as you put `FORMANCY_AUTH_SECRET`. Through 0.21.0 the variable was optional and Compose passed it through only when set.
@@ -1887,7 +1891,9 @@ fresh window. If you grant the application's role privileges table by table, it 
 `INSERT`, `UPDATE` and `DELETE` on `rate_limit_counters`; without them every count fails, nobody
 can sign in, and the public plane has no limit. **Each server process opens four connections
 more**, the counter's own, beside the up to ten its storage opens: a database whose
-`max_connections` was sized to the server's ten a replica needs fourteen.
+`max_connections` was sized to the server's ten a replica needs fourteen. From the unreleased
+change above, a missing grant still refuses a sign-in, and the public plane is counted per process
+instead.
 
 **If you call `createApp` yourself**, rather than running the server, open the counter with
 `const rateLimits = createPostgresRateLimitStore(databaseUrl)`, pass
@@ -1903,7 +1909,9 @@ N times what it says. The table comes from `bootstrapSchema`, as the others do.
 with `{ "code": "RATE_LIMIT_UNAVAILABLE", "message": … }` when the request could not be counted
 against its limit within a second; nothing was checked and nothing was asked, and trying again is
 the remedy. The admin says so. The public routes never answer it: while the count cannot be had,
-they go through uncounted.
+they go through uncounted. From the unreleased change above, they are counted in that process
+instead
+([0330](docs/decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)).
 
 ## A response is sent with the token its form was handed out with (0.5.0)
 

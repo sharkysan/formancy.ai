@@ -2560,10 +2560,13 @@ Still from 0.2.0 and unchanged:
   `0.21.0` it was asked only of a submission, and it was off unless
   `FORMANCY_CHALLENGE_SECRET` was set. The rate limiter's default store is per process, so it is wrong behind
   more than one replica — stated here because it is silent. Fixed in `0.5.0`: every limit
-  counts in the PostgreSQL the replicas share, a public limit admits uncounted and a login or
-  a model request is refused while that count cannot be had
+  counts in the PostgreSQL the replicas share
   ([0170](../decisions/0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md));
-  see the changelog.
+  see the changelog. From `0.5.0` through `0.21.0` a public limit admitted uncounted while
+  that count could not be had, and a login or a model request was refused. After `0.21.0` a
+  public limit that cannot have the shared count is counted in the process instead, and
+  login and the model still refuse
+  ([0330](../decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)).
 - **Drafts carry their own key** ([0062](../decisions/0062-a-draft-carries-its-own-key.md)).
   A draft written under 0.1.0 cannot be resumed, because no token was ever minted for it.
 - **`optionsSource`**: a select whose answers come from the deployment rather than the

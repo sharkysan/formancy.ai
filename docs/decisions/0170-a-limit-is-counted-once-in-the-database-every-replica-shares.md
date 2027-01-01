@@ -5,7 +5,9 @@
   level as they start, so two counts of one key at once are both counted whatever the database's
   default, and refusing to start on an address giving that level or the `statement_timeout` this
   record bounds a count by another value, by
-  [0267](0267-the-servers-connections-start-at-read-committed.md)
+  [0267](0267-the-servers-connections-start-at-read-committed.md); its *admitted,
+  uncounted* for the public plane superseded in part by
+  [0330](0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)
 - **Date:** 2026-10-10
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server/src/shared-rate-limits.integration.test.ts`, on real
