@@ -67,7 +67,7 @@ describe('local users', () => {
     const bad = await authenticateLocal(deps, { email: 'admin@b.ch', password: 'wrong' })
     const ghost = await authenticateLocal(deps, { email: 'ghost@b.ch', password: 'correct horse' })
 
-    expect(good).toMatchObject({ ok: true, actor: { kind: 'user', role: 'admin' } })
+    expect(good).toMatchObject({ ok: true, actor: { kind: 'user', role: 'admin' }, credentialsVersion: 0 })
     // A wrong password and an unknown email must be indistinguishable — the
     // difference is a user-enumeration oracle.
     expect(bad).toEqual({ ok: false })
@@ -238,7 +238,25 @@ describe('ending a key or an account', () => {
     expect(await changeUserPassword(deps, 'nobody', 'a-new-password')).toEqual({ ok: false, kind: 'unknown' })
     expect(await changeUserPassword(deps, editor.id, 'a-new-password')).toEqual({ ok: true })
     expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'correct horse' })).toEqual({ ok: false })
-    expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'a-new-password' })).toMatchObject({ ok: true })
+    expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'a-new-password' })).toMatchObject({
+      ok: true,
+      credentialsVersion: 2,
+    })
+  })
+
+  test('a disable timestamp bumps the credentials version every time it is written', async () => {
+    // Memory storage is the second implementation Storage is read beside. A
+    // second disable that left the version where it was would disagree with
+    // PostgreSQL and with MIGRATIONS.md, and a session test against memory
+    // would pass for the wrong reason.
+    const created = await createLocalUser(deps, { email: 'editor@b.ch', password: 'correct horse', role: 'editor' })
+    if (!created.ok) throw new Error('create failed')
+    await deps.storage.setUserDisabled(created.id, deps.nowIso())
+    expect((await deps.storage.getUserById(created.id))?.credentialsVersion).toBe(1)
+    await deps.storage.setUserDisabled(created.id, deps.nowIso())
+    expect((await deps.storage.getUserById(created.id))?.credentialsVersion).toBe(2)
+    await deps.storage.setUserDisabled(created.id, null)
+    expect((await deps.storage.getUserById(created.id))?.credentialsVersion).toBe(2)
   })
 })
 

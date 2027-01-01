@@ -179,6 +179,42 @@ describe('user accounts', () => {
     expect(JSON.stringify(entry)).not.toContain('editor-password-2')
   })
 
+  test('a login issues the credentials version whose password it verified, not a later reload', async () => {
+    // authenticateLocal reads the account, then the handler awaited the audit
+    // row and looked the account up again. A password change in between
+    // attached the new version to a session minted with the old password, and
+    // that session survived the change.
+    storage = createMemoryStorage()
+    const inner = storage.getUserByEmail.bind(storage)
+    let race = false
+    storage.getUserByEmail = async (email) => {
+      const user = await inner(email)
+      if (race && email === 'editor@test.ch' && user !== undefined) {
+        race = false
+        // getUserByEmail on memory storage hands back the live record, so the
+        // snapshot has to be copied before the password change mutates it.
+        const snapshot = { ...user }
+        await storage.setUserPassword(user.id, user.passwordHash)
+        return snapshot
+      }
+      return user
+    }
+    app = await createApp(storage, { authSecret: SECRET, bootstrapAdmin: ROOT })
+    const login = await app.inject({ method: 'POST', url: '/auth/login', payload: ROOT })
+    const asAdmin = { authorization: `Bearer ${login.json<{ token: string }>().token}` }
+    await app.inject({
+      method: 'POST',
+      url: '/users',
+      headers: asAdmin,
+      payload: { email: 'editor@test.ch', password: 'editor-password-1', role: 'editor' },
+    })
+    race = true
+    const session = await loginAs('editor@test.ch', 'editor-password-1')
+    expect(session.status).toBe(200)
+    expect((await storage.getUserByEmail('editor@test.ch'))?.credentialsVersion).toBe(1)
+    expect((await app.inject({ method: 'GET', url: '/forms', headers: { authorization: `Bearer ${session.token}` } })).statusCode).toBe(401)
+  })
+
   test('a session uses the role the account has now, not the one the token was issued with', async () => {
     // Lowering a role in the table left the old permission in the JWT for the
     // rest of its fifteen minutes. The next request has to read the record.
@@ -227,6 +263,7 @@ describe('user accounts', () => {
     })
     const { id } = created.json<{ id: string }>()
     expect((await app!.inject({ method: 'PUT', url: `/users/${id}/password`, headers: asAdmin, payload: {} })).statusCode).toBe(400)
+    expect((await app!.inject({ method: 'PUT', url: `/users/${id}/password`, headers: asAdmin })).statusCode).toBe(400)
     expect((await app!.inject({ method: 'PUT', url: `/users/${id}/password`, headers: asAdmin, payload: { password: 'short' } })).statusCode).toBe(422)
     expect((await loginAs('editor@test.ch', 'editor-password-1')).status).toBe(200)
     expect((await storage.listAudit(20)).some((entry) => entry.action === 'user.password.changed')).toBe(false)

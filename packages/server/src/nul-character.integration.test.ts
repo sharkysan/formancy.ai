@@ -151,6 +151,7 @@ const WELL_FORMED: Record<string, () => Record<string, unknown>> = {
   'POST /users/:id/disable': () => ({}),
   'POST /users/:id/enable': () => ({}),
   'PUT /users/:id/password': () => ({ password: 'long-enough-password' }),
+  'DELETE /api-keys/:id': () => ({}),
   'POST /forms': () => ({ path: 'another-form', schema }),
   'POST /forms/preview': () => ({ path: 'another-form', schema }),
   'PUT /f/:path/access': () => ({ submit: 'public', allowedOrigins: ['https://example.ch'] }),

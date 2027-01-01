@@ -65,8 +65,8 @@ export async function identityRoutes(
 
   app.put('/users/:id/password', { preHandler: requires('user.create') }, async (request, reply) => {
     const { id } = request.params as { id: string }
-    const body = request.body as { password?: unknown } | null
-    if (body === null || typeof body.password !== 'string') {
+    const body = request.body as { password?: unknown } | null | undefined
+    if (body == null || typeof body.password !== 'string') {
       return reply.code(400).send({ error: 'bad_request', message: 'Body needs { password }.' })
     }
     const outcome = await changeUserPassword(authDeps, id, body.password)

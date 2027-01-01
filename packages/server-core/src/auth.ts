@@ -53,6 +53,9 @@ export async function createLocalUser(deps: AuthDeps, input: { email: string; pa
 
 export type AuthOutcome = { ok: true; actor: Actor } | { ok: false }
 
+/** A local login, with the credentials version of the snapshot whose password was verified. */
+export type LocalAuthOutcome = { ok: true; actor: Actor; credentialsVersion: number } | { ok: false }
+
 /**
  * What an email nobody has is checked against: a hash no password was made into, made once for the deployment's dependencies, which a server has one of.
  *
@@ -76,14 +79,16 @@ function decoyOf(deps: AuthDeps): Promise<string> {
  * be a user-enumeration oracle. The decoy is asked for before anybody is looked
  * up, so the login that makes it is the first one, whoever's it is.
  */
-export async function authenticateLocal(deps: AuthDeps, input: { email: string; password: string }): Promise<AuthOutcome> {
+export async function authenticateLocal(deps: AuthDeps, input: { email: string; password: string }): Promise<LocalAuthOutcome> {
   const decoy = await decoyOf(deps)
   const user = await deps.storage.getUserByEmail(input.email)
   const verified = await deps.verifySecret(input.password, user?.passwordHash ?? decoy)
   // A disabled account answers as a wrong password does, after the same verification,
   // so a login is not a way to learn that an address is registered and locked.
   if (user === undefined || !verified || user.disabledAt !== null) return { ok: false }
-  return { ok: true, actor: { kind: 'user', id: user.id, role: user.role } }
+  // The version of this snapshot, not a later reload: a password change between
+  // the two would otherwise mint a session that survives the change.
+  return { ok: true, actor: { kind: 'user', id: user.id, role: user.role }, credentialsVersion: user.credentialsVersion }
 }
 
 /**

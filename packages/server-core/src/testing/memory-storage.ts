@@ -343,8 +343,9 @@ export function createMemoryStorage(): Storage {
       const user = users.get(id)
       if (user === undefined) return false
       // A disable ends every session the account holds, including one that
-      // would otherwise work again after a later enable.
-      if (disabledAt !== null && user.disabledAt === null) user.credentialsVersion += 1
+      // would otherwise work again after a later enable. Every timestamp write
+      // bumps, as PostgreSQL and MIGRATIONS.md do; enable only clears the flag.
+      if (disabledAt !== null) user.credentialsVersion += 1
       user.disabledAt = disabledAt
       return true
     },

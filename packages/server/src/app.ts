@@ -335,8 +335,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
         actorKind: 'user',
         actorId: outcome.actor.id,
       })
-      const user = await storage.getUserByEmail(body.email)
-      return reply.send({ token: await sessions.issue(outcome.actor, user?.credentialsVersion ?? 0), role: outcome.actor.role })
+      return reply.send({ token: await sessions.issue(outcome.actor, outcome.credentialsVersion), role: outcome.actor.role })
     },
   )
 

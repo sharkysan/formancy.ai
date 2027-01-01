@@ -78,7 +78,7 @@ export {
   listUsers,
   revokeApiKey,
 } from './auth.js'
-export type { Action, Actor, AuthDeps, AuthOutcome, IdentityChange, ListedApiKey, ListedUser, Role } from './auth.js'
+export type { Action, Actor, AuthDeps, AuthOutcome, IdentityChange, ListedApiKey, ListedUser, LocalAuthOutcome, Role } from './auth.js'
 export { mayDraft } from './access.js'
 export { isIpLiteral, isPrivateAddress } from './address.js'
 export { EVENT_ID_HEADER, MAX_ATTEMPTS, SIGNATURE_HEADER, deliveryHeaders, retryDelayMs, signBody, signedPayload, verifySignature } from './webhook.js'
