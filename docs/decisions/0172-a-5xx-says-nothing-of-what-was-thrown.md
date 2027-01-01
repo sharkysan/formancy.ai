@@ -4,7 +4,9 @@
   [0173](0173-a-nul-character-names-nothing-and-a-body-with-one-is-refused.md); an error thrown
   while a reply's headers were written, which reached its client past the hook, and a fault
   answered under a 4xx, which kept its words, decided by
-  [0175](0175-a-name-goes-into-a-header-encoded.md)
+  [0175](0175-a-name-goes-into-a-header-encoded.md); a file's bytes admitted
+  uncounted when the counter cannot answer, superseded in part by
+  [0330](0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)
 - **Date:** 2026-10-11
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/server/src/error-replies.test.ts` — a database error whose message is

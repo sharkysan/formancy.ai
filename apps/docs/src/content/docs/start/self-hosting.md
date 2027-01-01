@@ -322,11 +322,14 @@ storage opens, so allow fourteen a replica in PostgreSQL's `max_connections`. Th
 that a counter which cannot answer — somebody holding a lock on its table — holds up only the
 limited requests, each by a second at most, and the rest of the server answers as before.
 
-**When the database does not answer within a second**, a limit decides without a count:
+**When the database does not answer within a second**, a limit decides without a shared count:
 
-- **Submissions, drafts, challenges, file offers and a file's bytes go through, uncounted.** Each
+- **Submissions, drafts, challenges, file offers and a file's bytes are counted in that process.** Each
   needs the database for its own work, so with the database down they fail anyway; with only the
-  counter failing, refusing them would take every form down.
+  counter failing, refusing them would take every form down. The budget is the same one; it is
+  kept per process of the image, so several replicas each have their own until the shared counter
+  answers. The local window starts empty, so a client that already spent the shared budget may
+  spend it again until that local window ends.
 - **A sign-in and a request to the model are refused**, with `503` and the code
   `RATE_LIMIT_UNAVAILABLE`, because guessing passwords and spending your key are what those two
   limits are for. Sessions already signed in keep working; the admin says the server did not
@@ -340,13 +343,13 @@ its `code` — `RATE_LIMIT_TIMEOUT` when the database did not answer within the 
 `ECONNREFUSED` when nothing was listening, PostgreSQL's SQLSTATE when it refused, `42501` for a
 missing grant — and never by its message, which names the database's address. A sign-in or a
 request to the model refused for want of a count is written on its route with its `503` and the
-code `RATE_LIMIT_UNAVAILABLE`; a request admitted uncounted is written as it always is, and
-nothing on its line says it was not counted. With `FORMANCY_LOG_LEVEL=off`, nothing says any of
+code `RATE_LIMIT_UNAVAILABLE`; a public request counted in the fallback is written as it always is, and
+nothing on its line says the shared counter was not used. With `FORMANCY_LOG_LEVEL=off`, nothing says any of
 it.
 
 **If you grant the application's role privileges table by table**, it needs `SELECT`, `INSERT`,
 `UPDATE` and `DELETE` on `rate_limit_counters`. Without them every count fails: nobody can sign
-in, and the public plane has no limit at all.
+in, and the public plane is counted in that process rather than in the table.
 
 **Replicas started at once take turns making the schema.** Every start makes the schema, or brings
 a database from an earlier release to this one, behind one lock every start waits on, so two

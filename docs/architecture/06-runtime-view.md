@@ -801,7 +801,7 @@ request ──▶ replica A or replica B, the same either way
      ┌────────┴──────────┬──────────────────────────────────────────────┐
      ▼                   ▼                                              ▼
    within max          over max                     no answer within a second, or an error
-   ──▶ the route       ──▶ 429, Retry-After         ├─ declared admit: the public plane ──▶ the route, uncounted
+   ──▶ the route       ──▶ 429, Retry-After         ├─ declared fallback: the public plane ──▶ counted in this process
                                                      └─ declared refuse: login, model ──▶ 503 RATE_LIMIT_UNAVAILABLE
                                                      the log says so once, ratelimit.unanswered, and
                                                      ratelimit.answering when it answers again
@@ -817,8 +817,10 @@ the first two. The window is the plugin's — fixed, from a key's first request 
 database's clock rather than on each process's
 ([0170](../decisions/0170-a-limit-is-counted-once-in-the-database-every-replica-shares.md)).
 
-**A count that does not come back is decided without.** Each route's limit says, through
-`limited`, whether it admits or refuses then; the error a refusing route sends says nothing about
+**A count that does not come back is decided without the shared store.** Each route's limit says, through
+`limited`, whether it falls back to a count in this process or refuses then
+([0330](../decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md));
+the error a refusing route sends says nothing about
 the database. A count abandoned at the bound is not cancelled. One already sent is ended by the
 database once it runs, by the `statement_timeout` of the counter's connections, unless it finishes
 first — and then it lands late, which no more than the thirty-two sent at once can do.
@@ -828,7 +830,7 @@ pool storage queries on: a count waiting for a lock holds its connection, and a 
 it on that connection waits for the lock too, so on storage's pool a lock on the counter's table
 stopped every route. `shared-rate-limits.integration.test.ts` locks the table, sends more
 submissions than storage has connections, and asserts each is admitted within the bound and a
-form's read answers.
+form's read answers; with a budget of one, the second submission on one replica is `429`.
 
 ## 6.16 A field's answers from a source
 

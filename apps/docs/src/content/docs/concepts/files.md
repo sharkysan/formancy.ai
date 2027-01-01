@@ -190,9 +190,9 @@ alone takes any body as bytes; no other route is handed them.
 **As often as an offer, from one address.** Sending the bytes is limited as
 offering a file is: thirty a minute per address, counted apart from the offers,
 and answered `429` past that before a byte of the body is read — an offer makes
-a place for a file, not one attempt at it. While the server cannot count, both
-go through uncounted
-([0172](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0172-a-5xx-says-nothing-of-what-was-thrown.md)).
+a place for a file, not one attempt at it. While the server cannot count in the
+shared table, both are counted in that process
+([0330](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0330-a-public-limit-falls-back-to-the-process-when-the-shared-counter-cannot-answer.md)).
 A file's address with an id the server never hands out — one that is not a
 uuid — is `404 unknown_file`, as a file that is not there is.
 

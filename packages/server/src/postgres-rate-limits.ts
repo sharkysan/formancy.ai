@@ -199,7 +199,9 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
         (error: unknown) => {
           if (answering) {
             answering = false
-            // Until it answers, each limit admits uncounted or refuses with a 503, as it declares.
+            // Until it answers, each public limit counts in this process and a login or the
+            // model refuses with a 503, as it declares. The line is the operator's signal
+            // that the shared count is gone and the fallback is in use.
             log?.error({ event: 'ratelimit.unanswered', err: error })
           }
           callback(uncounted())

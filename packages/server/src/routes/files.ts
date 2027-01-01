@@ -73,7 +73,7 @@ export async function fileRoutes(
   app.post(
     '/f/:path/files',
     {
-      config: { rateLimit: limited(submissionLimit, 'admit') },
+      config: { rateLimit: limited(submissionLimit, 'fallback') },
     },
     async (request, reply) => {
       if (fileStore === undefined) {
@@ -193,10 +193,10 @@ export async function fileRoutes(
         // attempt at it, and every attempt is read whole — up to the deployment's ceiling on a
         // file — before the route can refuse it, and one that matches its offer is scanned. The
         // offer's budget, counted apart from the offers, so a respondent may send each file they
-        // offered. Admitted uncounted, as the offer is: refusing the bytes of a file whose offer
-        // went through would fail every file field while the counter does, and the route needs
-        // the database for the file's row anyway.
-        config: { rateLimit: limited(submissionLimit, 'admit') },
+        // offered. Counted in this process when the shared counter cannot answer, as the offer
+        // is: refusing the bytes of a file whose offer went through would fail every file field
+        // while the counter does, and admitting them uncounted would drop the limit.
+        config: { rateLimit: limited(submissionLimit, 'fallback') },
       },
       async (request, reply) => {
         if (fileStore === undefined) return reply.code(501).send({ error: 'uploads_unavailable' })

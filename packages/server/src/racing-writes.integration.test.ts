@@ -32,7 +32,7 @@ import type { InFlight } from './testing/in-flight.js'
  * once the wait is over: PostgreSQL tests the write's condition again against the row the other
  * committed, and an `ON CONFLICT` finds the row the other inserted. At `REPEATABLE READ` and
  * `SERIALIZABLE` it does neither: it refuses the write that waited with `40001`, so the request
- * answers `500`, a limit refuses or admits uncounted, and a background pass fails. A database or
+ * answers `500`, a limit refuses or falls back to this process, and a background pass fails. A database or
  * a role can make either level the default without anybody reading the adapters; the server's
  * connections ask for `READ COMMITTED` as they start, and these cases are what that is for.
  *
@@ -1036,7 +1036,7 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
       // One client's two requests to one route at once — a page loading, a double press. The upsert
       // takes the row's lock, so the second waits for the first. At the stricter levels it was
       // refused 40001 after the wait, and its limit decided without a count: a sign-in refused 503,
-      // a submission let through uncounted.
+      // a submission let through uncounted, through 0.14.0.
       const counting = createPostgresRateLimitStore(address(), { timeoutMs: 10_000 })
       try {
         const store = new counting.store({})
