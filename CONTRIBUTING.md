@@ -125,6 +125,8 @@ docker compose up -d postgres           # Postgres on :5439
 
 DATABASE_URL=postgres://formancy:formancy@127.0.0.1:5439/formancy \
   pnpm --filter @formancy/server dev    # API on :4380
+# FORMANCY_CHALLENGE_SECRET unset: an ephemeral one is generated, the challenge
+# is on, and the server warns. Set it if a restart should keep unsolved puzzles.
 
 pnpm --filter @formancy/admin dev       # admin on :4382 (proxies /api)
 pnpm --filter @formancy/playground dev  # playground on :4381

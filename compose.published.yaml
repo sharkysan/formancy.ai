@@ -66,14 +66,11 @@ services:
       FORMANCY_ADMIN_EMAIL: ${FORMANCY_ADMIN_EMAIL:?set it in .env — see .env.example}
       FORMANCY_ADMIN_PASSWORD: ${FORMANCY_ADMIN_PASSWORD:?set it in .env — see .env.example}
 
-      # Passed through only if you set it, which is why there is no `${...}` here.
-      # The challenge is opt-in and the server refuses to start on a secret
-      # shorter than 32 characters — so `${FORMANCY_CHALLENGE_SECRET:-}`, the
-      # obvious spelling, resolves to the empty string when unset and takes the
-      # whole deployment down for everybody who did not want a challenge.
-      # Measured both: a bare key reads `.env` when it is there and leaves the
-      # variable genuinely absent when it is not.
-      FORMANCY_CHALLENGE_SECRET:
+      # Compose cannot know which forms an operator will open, so it refuses
+      # to start without the secret, as it refuses without the signing key.
+      # `:?` stops with this message; `${VAR:-}` would hand the server an
+      # empty string, which it refuses as too short.
+      FORMANCY_CHALLENGE_SECRET: ${FORMANCY_CHALLENGE_SECRET:?set it in .env — see .env.example}
       # An S3-compatible object store instead of the volume below, for a
       # deployment with more than one replica. Bare keys, so each is passed
       # through only when it is set: the endpoint being unset is how the server

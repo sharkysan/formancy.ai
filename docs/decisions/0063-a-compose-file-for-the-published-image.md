@@ -1,12 +1,13 @@
 # 0063 — A compose file for the published image, and no default version
 
-- **Status:** accepted
+- **Status:** accepted; its bare-key spelling of the challenge secret superseded in part by [0329](0329-the-challenge-is-on-for-a-public-form.md)
 - **Date:** 2026-09-26
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/server/src/compose.test.ts` (4 cases: every variable
-  `.env.example` documents is passed through by both compose files, the optional
-  challenge secret uses the spelling that leaves it absent rather than empty when
-  unset, and a secret is mandatory in both files or in neither) and
+- **Verified by:** `packages/server/src/compose.test.ts` (every variable
+  `.env.example` documents is passed through by both compose files, both refuse
+  to start without `FORMANCY_CHALLENGE_SECRET`, and a secret is mandatory in both
+  files or in neither; the optional bare-key spelling of that secret was superseded
+  in part by [0329](0329-the-challenge-is-on-for-a-public-form.md)) and
   `packages/server/src/release-image.test.ts` (5 cases on the published file: it
   names the image the release pushes, refuses to run without a pinned version,
   does not build, keeps the secrets mandatory, and does not publish the database

@@ -11,7 +11,7 @@ import '@formancy/themes/blueprint.css'
 import './admin.css'
 import { Mark } from './mark.js'
 import { FormWorkspace } from './workspace.js'
-import { currentToken, fetchForms, fetchModel, onSessionEnded, sessionHolder, setToken } from './api.js'
+import { currentToken, fetchChallengeStatus, fetchForms, fetchModel, onSessionEnded, sessionHolder, setToken } from './api.js'
 import { forgetDrafts } from './fill-pane.js'
 import type { FormListEntry, ServerModel } from './api.js'
 
@@ -44,6 +44,9 @@ export function App() {
   const wasAt = useRef<Element | null>(null)
   // Whether the server has a model for the builders, asked once per sign-in (0165).
   const [model, setModel] = useState<ServerModel | undefined>(undefined)
+  // Whether the proof-of-work challenge is on, asked once per sign-in. Undefined when this
+  // admin cannot know: a server older than the route, or a viewer refused the answer.
+  const [challengeOn, setChallengeOn] = useState<boolean | undefined>(undefined)
 
   const add = (form: Omit<OpenForm, 'key'>): number => {
     keys.current += 1
@@ -117,6 +120,9 @@ export function App() {
     void fetchModel()
       .then(setModel)
       .catch(() => setModel(undefined))
+    void fetchChallengeStatus()
+      .then(setChallengeOn)
+      .catch(() => setChallengeOn(undefined))
   }, [signedIn])
 
   const signIn = (
@@ -197,6 +203,7 @@ export function App() {
               </button>
             </li>
           </ul>
+          {challengeOn === undefined ? null : <p className="wb-nav-note">Proof-of-work challenge: {challengeOn ? 'on' : 'off'}</p>}
         </nav>
         <main>
           {open === undefined ? (

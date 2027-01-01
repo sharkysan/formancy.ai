@@ -3074,7 +3074,7 @@ seventh — postgres.js printing each notice the database sent, as a whole objec
 output, several on every start — found by running the server for this change; notices now go to
 the log by their code. What the process still writes outside the rule: a few fixed sentences at
 startup — that it is listening, which model it asks, that it generated an ephemeral
-`FORMANCY_AUTH_SECRET` — and an error that stops it, which Node prints as it prints any: a
+`FORMANCY_AUTH_SECRET` or `FORMANCY_CHALLENGE_SECRET` — and an error that stops it, which Node prints as it prints any: a
 setting refused at startup, `DATABASE_URL` missing, a database it cannot reach at start. Those
 carry configuration rather than anything a request sent.
 
@@ -3243,6 +3243,9 @@ so the reply cannot be used to discover which ids exist.
 
 *Constraint, from `0.18.0`:* a draft is begun only by whoever may send the form, by the same rule
 ([0315](../decisions/0315-a-response-is-kept-as-the-answers-to-its-form.md); `packages/server/src/draft-access.test.ts`).
+
+*Constraint, unreleased:* when the challenge is on, an anonymous start of a draft spends a solved challenge; a later save or read stays bound to the draft's key
+([0329](../decisions/0329-the-challenge-is-on-for-a-public-form.md); `packages/server/src/public-challenge.test.ts`). Through 0.21.0 a draft could be begun without one, and the puzzle priced only the submission.
 
 *Residual:* **the token does not expire, and the draft's lifetime does not bound
 it.** A save is accepted under any key the server signed, whether or not a draft is

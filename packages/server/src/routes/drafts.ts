@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { mayDraft, resumeDraft, saveDraft, startDraft } from '@formancy/server-core'
 import type { Actor, ServerDeps } from '@formancy/server-core'
+import { checkChallenge } from '../challenge-check.js'
 import { limited } from '../rate-limits.js'
 import type { Budget } from '../rate-limits.js'
 import { rolesOfSender } from '../sender-roles.js'
@@ -20,11 +21,14 @@ export async function draftRoutes(
   app: FastifyInstance,
   {
     deps,
+    challengeSecret,
     limit,
     actorOf,
     senderRoles,
   }: {
     deps: ServerDeps
+    /** Absent, the challenge is off: a draft is begun without one. */
+    challengeSecret: string | undefined
     limit: Budget
     actorOf: (request: FastifyRequest) => Promise<Actor | undefined>
     /** Absent, a resumed draft goes out without roles, as a form read does (0263). */
@@ -66,6 +70,13 @@ export async function draftRoutes(
     async (request, reply) => {
       if (await refused(request)) return reply.code(403).send({ error: 'forbidden' })
       const { path } = request.params as { path: string }
+      // A draft is a row kept for a month. When the challenge is on, an
+      // anonymous start pays for it; a later save or read stays bound to the
+      // key this start hands out. Somebody signed in skips, as on a submission.
+      if (challengeSecret !== undefined && (await actorOf(request)) === undefined) {
+        const refusal = await checkChallenge(deps, challengeSecret, path, request)
+        if (refusal !== undefined) return reply.code(400).send(refusal)
+      }
       const started = await startDraft(deps, { path })
       if (started === undefined) return reply.code(404).send({ error: 'unknown_form' })
       return reply.code(201).send(started)

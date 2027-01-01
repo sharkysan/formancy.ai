@@ -2,7 +2,8 @@
 
 - **Status:** accepted; its sweeper started whether or not the deployment hands out challenges, by
   [0268](0268-what-the-server-runs-beside-its-routes-is-started-by-one-function.md); signed whole and for one form
-  by [0310](0310-a-challenge-is-signed-whole-for-one-form.md)
+  by [0310](0310-a-challenge-is-signed-whole-for-one-form.md); its *Unset is a supported state* as it applied to a
+  start of the image superseded in part by [0329](0329-the-challenge-is-on-for-a-public-form.md)
 - **Date:** 2026-09-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** `packages/challenge/src/challenge.test.ts` (14 cases: the

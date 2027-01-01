@@ -199,17 +199,19 @@ describe('.env.example and the compose files', () => {
     }
   })
 
-  test('make the optional challenge secret absent rather than empty when unset', () => {
-    // Measured before it was written, because the obvious spelling is wrong.
-    // `${FORMANCY_CHALLENGE_SECRET:-}` resolves to the empty string when unset,
-    // which is `!== undefined` to the server, which then refuses to start on a
-    // secret shorter than 32 characters -- taking down every deployment that
-    // never wanted a challenge. A bare key reads `.env` when the value is there
-    // and leaves the variable genuinely absent when it is not; `docker compose
-    // run` in an alpine container printed ABSENT rather than an empty value.
+  test('refuse to start without the challenge secret, as they refuse without the signing key', () => {
+    // Through 0.21.0 the challenge was optional, and both files passed it
+    // through only when set. A compose deployment is the documented way to run
+    // the product, and a public form on it was defended by the rate limits, an
+    // optional origin allowlist and a body cap. Compose cannot know which forms
+    // an operator will open, so it refuses to start without the secret, the
+    // same way it refuses without `FORMANCY_AUTH_SECRET`. `${VAR:-}` would
+    // resolve to the empty string, which the server refuses as too short; `:?`
+    // stops compose with a message naming the variable.
     for (const file of composeFiles) {
-      expect(serverService(file).environment['FORMANCY_CHALLENGE_SECRET'], file).toBeNull()
-      expect(containerEnvironment(file, following()), file).not.toHaveProperty('FORMANCY_CHALLENGE_SECRET')
+      const value = serverService(file).environment['FORMANCY_CHALLENGE_SECRET']
+      expect(value, file).toMatch(/^\$\{FORMANCY_CHALLENGE_SECRET:\?/)
+      expect(() => interpolate(value ?? '', {}), file).toThrow(RequiredMissing)
     }
   })
 

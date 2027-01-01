@@ -163,7 +163,9 @@ they arrive, which is what a second replica needs.
 ## What is refused, and where
 
 **At the offer, before a byte is sent.** The field's `accept` list, its
-`maxFileSize`, and the deployment's ceiling. A browser's file picker filter is
+`maxFileSize`, and the deployment's ceiling. When the proof-of-work challenge is on, an
+anonymous offer also needs a solved one in `x-formancy-challenge`; somebody signed in skips
+it. The bytes stay bound to the offer. A browser's file picker filter is
 a convenience for the person filling the form in, and nothing at all to
 somebody posting to the endpoint directly. A size that is not a whole number of
 bytes — a fraction, a negative — is refused there too; zero is a size. A name

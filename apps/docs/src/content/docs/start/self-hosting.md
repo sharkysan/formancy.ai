@@ -6,7 +6,7 @@ description: Run the formancy backend locally with Docker and Postgres, and walk
 :::caution[Beta, and not for a public deployment]
 This backend has authentication, role-based authorization, per-IP rate limiting, a
 per-form origin allowlist, a request body cap, file uploads, drafts that carry their own
-key, audit logging and an opt-in proof-of-work challenge
+key, audit logging and a proof-of-work challenge
 (`FORMANCY_CHALLENGE_SECRET`, below), and it scans every upload before keeping it when you
 run ClamAV (`FORMANCY_CLAMD_HOST`, below). Every form is handed out with a token, so that a
 response sent twice is stored once ([submit](#submit-public), below) — which stops a
@@ -89,7 +89,10 @@ FORMANCY_ADMIN_PASSWORD=a-long-first-password \
 ```
 
 The server creates its own tables on first start, so there is no migration step
-to run before you can try it.
+to run before you can try it. `FORMANCY_CHALLENGE_SECRET` is unset in that command:
+the server generates an ephemeral one, warns, and the challenge is on. Set it the
+same way as `FORMANCY_AUTH_SECRET` if a restart should keep the puzzles a form
+was handed. Both compose files refuse to start without it in `.env`.
 
 :::note[Why port 5439?]
 `5432` is taken on a great many developer machines by a locally installed
@@ -112,7 +115,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 | `FORMANCY_DRAFT_LIFETIME_DAYS` | no | How many days a saved draft is kept after its last save, holding the files it names. Defaults to 30. After that it is answered as a draft that is not there, the [draft sweeper](#drafts-public) deletes it within the hour, and its files are collected a day later. A whole number from 1 to 36500, or the server does not start. A draft already saved keeps the expiry its last save gave it: the setting applies from each draft's next save ([0271](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0271-a-saved-draft-holds-its-files-and-a-draft-expires.md)). |
 | `FORMANCY_CLAMD_HOST` | no | A ClamAV daemon asked about every upload before its bytes are kept. Unset means nothing is scanned; set, a file is refused when clamd finds something **or cannot be reached** — see [Files](/docs/concepts/files/#scanning-what-is-uploaded). |
 | `FORMANCY_CLAMD_PORT` / `..._MAX_BYTES` | no | clamd's port, 3310 by default, and its `StreamMaxLength`, 100 MiB by default. A larger file is refused before it is sent. |
-| `FORMANCY_CHALLENGE_SECRET` | no | Turns the proof-of-work challenge on for anonymous submissions; ≥ 32 characters. Unset means public forms are defended by the rate limits, the origin allowlist and the body cap alone. Separate from `FORMANCY_AUTH_SECRET` so that rotating one does not cost everybody their session. |
+| `FORMANCY_CHALLENGE_SECRET` | in production | Signs the proof-of-work challenge; ≥ 32 characters. Both compose files refuse to start without it. If unset, an ephemeral one is generated, the challenge is on, and a restart asks everybody filling in a form to solve a new puzzle — the server warns when it does this. An anonymous submission, the start of a draft and a file offer each need a solved one; a later draft write and a file's bytes stay bound to the draft's key and the offer. Separate from `FORMANCY_AUTH_SECRET` so that rotating one does not cost everybody their session. A host that embeds `createApp` and whose forms all require a session may leave `challengeSecret` out. |
 | `FORMANCY_TRUST_PROXY` | behind a proxy | The reverse proxies whose `X-Forwarded-For` names the client: an address, or a comma-separated list of addresses and CIDR ranges. Unset trusts none, so behind a proxy every respondent shares one rate-limit budget. Name the proxy's own address, not the compose network's range: the range holds the gateway Docker forwards published ports from — see [behind a reverse proxy](#behind-a-reverse-proxy). |
 | `FORMANCY_MODEL_PROVIDER` | no | `anthropic`, `openai` or `xai`: a model for the builders, asked through this server so its key never reaches a browser. With it, the two below are required; without it, neither may be set, and a half configuration stops the server at startup. See [a model for the builders](#a-model-for-the-builders). |
 | `FORMANCY_MODEL_API_KEY` / `FORMANCY_MODEL` | with the provider | The provider's key, and the model as the provider's documentation names it. There is no default model. |
@@ -575,16 +578,31 @@ resumed draft of one carries them too, and says `no-store` as this reply does. S
 response as the same person who read the form — the replay asks again, and judges by its own
 answer. A form that does not ask, and every form on the image, has no `roles` in either reply.
 
+### The challenge (public)
+
+On the image the proof-of-work challenge is on. An anonymous submission, the start of a
+draft and a file offer each need a solved one. Somebody signed in skips it. Ask for one:
+
+```bash
+curl localhost:4380/f/contact-us/challenge
+# → 200 {"algorithm":"SHA-256","salt":"…","challenge":"…","maxNumber":…,"signature":"…"}
+```
+
+Solve it with `@formancy/challenge`'s `solveChallenge`, and send the solution as base64 JSON
+in `x-formancy-challenge`. Each solution is good for one anonymous write. A later save of a
+draft stays bound to the draft's key; a file's bytes, to the offer.
+
 ### Submit (public)
 
 The client must declare the schema hash it actually rendered, and — when nobody is signed
-in — send back the token the form came with:
+in — send back the token the form came with, and a solved challenge:
 
 ```bash
 curl -X POST localhost:4380/f/contact-us/submissions \
   -H 'content-type: application/json' \
   -H 'x-formancy-schema-hash: 52b5…' \
   -H 'x-formancy-submission-token: 0193…a1.8f2c…' \
+  -H 'x-formancy-challenge: c29sdmVk…' \
   -d '{"email":"someone@example.com"}'
 # → 201 {"id":"0193…a1","data":{"email":"someone@example.com"}}
 ```
@@ -639,7 +657,8 @@ The server picks a draft's id and signs it; the key comes back once, with the to
 response is later sent with:
 
 ```bash
-curl -X POST localhost:4380/f/contact-us/drafts
+curl -X POST localhost:4380/f/contact-us/drafts \
+  -H 'x-formancy-challenge: c29sdmVk…'
 # → 201 {"draftId":"0193…d1","token":"5e0a…","submissionToken":"0193…d1.77b1…"}
 
 curl -X PUT localhost:4380/f/contact-us/drafts/0193…d1 \
@@ -739,11 +758,12 @@ end a session, and it still ends every draft and every form's submission token.
 | `GET` | `/f/:path/submissions/export.csv` | management | `submission.export` |
 | `GET` | `/f/:path/summary` | management | `submission.read` |
 | `GET` | `/f/:path` | public | — (hands out a `submissionToken`) |
-| `GET` | `/f/:path/challenge` | public | — (404 when `FORMANCY_CHALLENGE_SECRET` is unset) |
-| `POST` | `/f/:path/submissions` | public | — (anonymous: `x-formancy-submission-token`) |
-| `POST` | `/f/:path/drafts` | public | — (same gate as submitting; hands out a draft's key and its `submissionToken`) |
+| `GET` | `/challenge` | management | `form.read` (`{ enabled }`) |
+| `GET` | `/f/:path/challenge` | public | — (404 when `createApp` was given no `challengeSecret`; the image always has one) |
+| `POST` | `/f/:path/submissions` | public | — (anonymous: `x-formancy-submission-token`, and a solved challenge when the challenge is on) |
+| `POST` | `/f/:path/drafts` | public | — (same gate as submitting, the challenge among it; hands out a draft's key and its `submissionToken`) |
 | `PUT` `GET` | `/f/:path/drafts/:draftId` | public | — (`x-formancy-draft-token`) |
-| `POST` | `/f/:path/files` | public | — (same gate as submitting) |
+| `POST` | `/f/:path/files` | public | — (same gate as submitting, the challenge among it) |
 | `PUT` | `/f/:path/files/:fileId` | public | — (the address the offer returned) |
 | `GET` | `/f/:path/files/:fileId` | management | `submission.read` |
 | `PUT` `GET` | `/f/:path/examples` | management | `form.publish` |
@@ -912,8 +932,8 @@ them, and a file's bytes are not looked at
 
 `FORMANCY_LOG_LEVEL` sets how much is written; `off` writes none of it. A few plain sentences
 at startup — that the server is listening, which model it asks, that it generated an ephemeral
-`FORMANCY_AUTH_SECRET` — are not part of the log and are written whatever the level, and so is
-an error that stops the server.
+`FORMANCY_AUTH_SECRET` or `FORMANCY_CHALLENGE_SECRET` — are not part of the log and are written
+whatever the level, and so is an error that stops the server.
 
 ## The audit log
 

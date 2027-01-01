@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { adminDirectoryFrom } from './admin-settings.js'
 import { createApp } from './app.js'
+import { challengeSecretFrom } from './challenge-settings.js'
 import { openDatabase } from './open-database.js'
 import { startBackgroundWork } from './background-work.js'
 import { createLocalFileStore } from './file-store.js'
@@ -108,23 +109,25 @@ if (!Number.isFinite(clamdMaxBytes) || clamdMaxBytes <= 0) {
 const scanner = clamdHost === undefined || clamdHost === '' ? undefined : createClamdScanner({ host: clamdHost, port: clamdPort, maxBytes: clamdMaxBytes })
 
 /**
- * Turns the proof-of-work challenge on for anonymous submissions.
+ * Signs the proof-of-work challenge, which is on for every start of this image.
  *
- * Unset is a supported state rather than a misconfiguration: a deployment
- * whose forms all require a session has no anonymous surface to protect, and
- * the challenge route says so with a 404 rather than failing. A deployment
- * with public forms should set it — the other layers are rate limits, an
- * origin allowlist and a body cap, all of which an attacker with a few
- * addresses walks past.
+ * Unset, an ephemeral secret is generated, as `FORMANCY_AUTH_SECRET` is: a
+ * checkout tried with `pnpm --filter @formancy/server dev` still starts, and
+ * the challenge is on. Compose refuses to start without the variable, so a
+ * deployment's secret survives a restart. A secret shorter than 32 characters
+ * is refused.
  *
  * Separate from FORMANCY_AUTH_SECRET so that rotating one does not invalidate
  * the other: rotating this one costs an unsolved puzzle, rotating that one
  * costs everybody their session.
  */
-const challengeSecret = process.env['FORMANCY_CHALLENGE_SECRET']
-if (challengeSecret !== undefined && challengeSecret.length < 32) {
-  throw new Error('FORMANCY_CHALLENGE_SECRET must be at least 32 characters, or unset.')
+const challenge = challengeSecretFrom(process.env, () => randomBytes(33).toString('base64url'))
+if (challenge.ephemeral) {
+  console.warn(
+    'FORMANCY_CHALLENGE_SECRET is not set: generated an ephemeral one, so the proof-of-work challenge is on, and a restart asks everybody filling in a form to solve a new puzzle.',
+  )
 }
+const challengeSecret = challenge.secret
 
 /**
  * The reverse proxies whose X-Forwarded-For names the client. Unset trusts none,
@@ -153,7 +156,7 @@ const app = await createApp(storage, {
   rateLimitStore: rateLimits.store,
   ...(adminEmail !== undefined && adminPassword !== undefined ? { bootstrapAdmin: { email: adminEmail, password: adminPassword } } : {}),
   ...(fileStore === undefined ? {} : { fileStore }),
-  ...(challengeSecret === undefined ? {} : { challengeSecret }),
+  challengeSecret,
   ...(scanner === undefined ? {} : { scanner }),
   ...(trustProxy === undefined ? {} : { trustProxy }),
   ...(model === undefined ? {} : { model }),

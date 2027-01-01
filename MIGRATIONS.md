@@ -510,6 +510,16 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## The challenge is on for a start of the image, and prices a draft and a file offer (unreleased)
+
+**Compose.** Both compose files refuse to start without `FORMANCY_CHALLENGE_SECRET`. Put a secret of at least 32 characters in `.env`, as you put `FORMANCY_AUTH_SECRET`. Through 0.21.0 the variable was optional and Compose passed it through only when set.
+
+**The image without Compose.** A start with the variable unset generates an ephemeral secret, warns, and the challenge is on. A restart asks everybody filling in a form to solve a new puzzle. Set the variable if that should not happen. Through 0.21.0 an unset variable left the challenge off.
+
+**A client of the public plane.** When the challenge is on, an anonymous `POST /f/:path/drafts` and an anonymous `POST /f/:path/files` need a solved challenge in `x-formancy-challenge`, as an anonymous submission does. Ask `GET /f/:path/challenge`, solve it, and send it. Each solution is good for one anonymous write. A later `PUT` or `GET` of the draft stays bound to the draft's key; the `PUT` of a file's bytes, to the offer. Somebody signed in skips the challenge. A host that embeds `createApp` without `challengeSecret` leaves the challenge off, as before.
+
+**The admin.** `GET /challenge` answers `{ "enabled": true }` or `{ "enabled": false }` to somebody who may read forms. The admin says which.
+
 ## Users can be disabled, and a session is judged against the account (unreleased)
 
 **The database.** `users` gains a nullable `disabled_at timestamptz` and a `credentials_version integer NOT NULL DEFAULT 0`, which the server adds on start with `ADD COLUMN IF NOT EXISTS`. There is nothing to run and nothing to backfill: every existing account stays enabled, at version 0. A session token issued before this change carries no version and is read as 0, so it keeps working until it expires, unless the account is disabled or its password is changed.
