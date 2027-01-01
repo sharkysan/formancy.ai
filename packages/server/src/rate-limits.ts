@@ -13,8 +13,8 @@ export interface Budget {
  * - `fallback`: the request is counted in this process and the same budget applied. For a
  *   route a respondent reaches, where refusing would make a fault in the counter an outage
  *   of every form, and admitting uncounted would drop the limit for the load it exists for.
- *   The count is coarse: one budget per process, so N replicas allow N times what they say
- *   until the shared counter answers again.
+ *   The count is coarse: one budget per app instance, so N replicas allow N times what they
+ *   say until the shared counter answers again. The image runs one app in a process.
  * - `refuse`: a 503. For a limit that is what stands between somebody and a thing worth
  *   having — guesses at a password, or the operator's money at a model's provider.
  */
@@ -42,13 +42,16 @@ export function limited(budget: Budget, whenUncounted: WhenUncounted): DeclaredL
 /**
  * The store `createApp` hands the plugin, around the one it was given.
  *
- * When that store cannot count, a public limit still has a budget: this process keeps one.
+ * When that store cannot count, a public limit still has a budget: this app keeps one.
  * A login and the model still refuse, because guessing and spending are what those limits
  * are for. Applied only around a store the app was given — with none, the plugin already
  * counts in the process, and there is nothing to fall back from.
  */
 export function fallingBack(inner: FastifyRateLimitStoreCtor): FastifyRateLimitStoreCtor {
-  const windows = new Map<string, { current: number; started: number; windowMs: number }>()
+  const windows: FallbackWindows = {
+    held: new Map(),
+    nextExpiry: Number.POSITIVE_INFINITY,
+  }
 
   class FallbackStore implements FastifyRateLimitStore {
     readonly #inner: FastifyRateLimitStore
@@ -99,16 +102,19 @@ export function fallingBack(inner: FastifyRateLimitStoreCtor): FastifyRateLimitS
   }
 }
 
+interface FallbackWindows {
+  readonly held: Map<string, { current: number; started: number; windowMs: number }>
+  nextExpiry: number
+}
+
 /** A fixed window in this process, as the plugin's own store keeps one: from the key's first request. */
-function countHere(
-  windows: Map<string, { current: number; started: number; windowMs: number }>,
-  key: string,
-  timeWindow: number,
-): { current: number; ttl: number } {
+function countHere(windows: FallbackWindows, key: string, timeWindow: number): { current: number; ttl: number } {
   const now = Date.now()
-  const held = windows.get(key)
+  const held = windows.held.get(key)
   if (held === undefined || held.started + held.windowMs <= now) {
-    windows.set(key, { current: 1, started: now, windowMs: timeWindow })
+    const ends = now + timeWindow
+    windows.held.set(key, { current: 1, started: now, windowMs: timeWindow })
+    if (ends < windows.nextExpiry) windows.nextExpiry = ends
     forgetEnded(windows, now)
     return { current: 1, ttl: timeWindow }
   }
@@ -118,11 +124,16 @@ function countHere(
 
 /**
  * Drop windows that have ended, so a flood from many addresses cannot keep every key for
- * the life of the process. Only when a new key arrives: a live key is still counted.
+ * the life of the process. Only when a new key arrives and the earliest window may have
+ * ended: scanning every live window on every new key is work that grows with the flood,
+ * and a live window is still counted without that scan.
  */
-function forgetEnded(windows: Map<string, { current: number; started: number; windowMs: number }>, now: number): void {
-  if (windows.size < 1_000) return
-  for (const [key, held] of windows) {
-    if (held.started + held.windowMs <= now) windows.delete(key)
+function forgetEnded(windows: FallbackWindows, now: number): void {
+  if (windows.held.size < 1_000 || now < windows.nextExpiry) return
+  windows.nextExpiry = Number.POSITIVE_INFINITY
+  for (const [key, held] of windows.held) {
+    const ends = held.started + held.windowMs
+    if (ends <= now) windows.held.delete(key)
+    else if (ends < windows.nextExpiry) windows.nextExpiry = ends
   }
 }

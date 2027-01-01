@@ -331,9 +331,13 @@ describe('a counter slower than its bound', () => {
     }
     // Counting again in the shared table. The fallback does not write there, so a late
     // count or a fresh window may admit one more; within two the client is over its
-    // budget of one.
-    await vi.waitFor(async () => expect(await submit(a)).toBe(429))
-    expect(said.written()).toEqual(['ratelimit.unanswered', 'ratelimit.answering'])
+    // budget of one. A 429 alone does not show recovery: while the counter is still
+    // slow the exhausted fallback answers 429 too, and ratelimit.answering has not
+    // been written yet.
+    await vi.waitFor(async () => {
+      expect(await submit(a)).toBe(429)
+      expect(said.written()).toEqual(['ratelimit.unanswered', 'ratelimit.answering'])
+    })
   })
 
   test('while the shared counter is locked, each replica spends its own fallback budget', async () => {

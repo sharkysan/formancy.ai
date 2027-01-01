@@ -3,7 +3,7 @@
 - **Status:** accepted; 0170's *admitted, uncounted* for the public plane, and 0172's the same for a file's bytes, superseded in part
 - **Date:** 2027-01-01
 - **Deciders:** Daniel Bacher
-- **Verified by:** `packages/server/src/rate-limit-store.test.ts` (*a public write over its budget is refused while the counter cannot answer*, *a file's bytes over their budget are refused while the counter cannot answer*, *a respondent is admitted, counted in this process*, *a login is refused*, *the model is refused*, *the operator is told once*, *a thousand ended windows do not keep a later count from landing*); `packages/server/src/shared-rate-limits.integration.test.ts` (*counts a respondent in this process*, *each replica spends its own fallback budget*). The two over-budget cases failed on the code through 0.21.0 with `404` where they expect `429`.
+- **Verified by:** `packages/server/src/rate-limit-store.test.ts` (*a public write over its budget is refused while the counter cannot answer*, *a file's bytes over their budget are refused while the counter cannot answer*, *a respondent is admitted, counted in this process*, *a login is refused*, *the model is refused*, *the operator is told once*, *a thousand ended windows do not keep a later count from landing*, *a live fallback window is still counted after a thousand others are held*); `packages/server/src/shared-rate-limits.integration.test.ts` (*counts a respondent in this process*, *each replica spends its own fallback budget*). The two over-budget cases failed on the code through 0.21.0 with `404` where they expect `429`.
 
 ## Context
 
@@ -25,13 +25,13 @@ An embedding that calls `createApp` without a store already counts in the proces
 
 ## Consequences
 
-**The fallback is per process.** Two replicas allow twice the budget until the shared counter answers. Sticky sessions at the proxy would narrow that and are not assumed. A flood that can reach N replicas gets N times the public budget for as long as the counter is down, which is coarser than the shared count and still a bound.
+**The fallback is per app instance.** `createApp` keeps one map for the store it wraps. The image runs one app in a process, so that is one budget a process; two replicas allow twice the budget until the shared counter answers. An embedding that starts several apps in one process has one budget each. Sticky sessions at the proxy would narrow the replica cost and are not assumed. A flood that can reach N replicas gets N times the public budget for as long as the counter is down, which is coarser than the shared count and still a bound.
 
-**The fallback window is this process's clock**, not the database's. Replicas that cannot share a count also do not share a window's end.
+**The fallback window starts empty, and it is this process's clock**, not the database's. A client that spent the shared budget just before the counter failed can spend the same budget again in that app, because the local window does not inherit the shared count. Replicas that cannot share a count also do not share a window's end.
 
 **When the shared counter answers again, the fallback is not consulted.** Counts taken in the process were not written to `rate_limit_counters`. A client refused by the fallback may be admitted until they spend the shared budget, unless a count abandoned at the bound landed late. The shared window is the one that matters again.
 
-**The map of fallback windows lives for the process.** A new key, once a thousand are held, drops those whose window has ended. A flood from many addresses still grows it by one entry per route and client until those windows end.
+**The map of fallback windows lives for the app.** A new key, once a thousand are held and the earliest window may have ended, drops those whose window has ended. A scan of every live window on every new key is not done: that work grows with a flood of distinct clients, and a live window is still counted without it. A flood from many addresses still grows the map by one entry per route and client until those windows end.
 
 **Each limited request still waits up to the bound** before the fallback counts it. Login and the model still refuse after that wait. Nobody can sign in while the counter cannot answer (D19).
 

@@ -512,7 +512,7 @@ again.
 
 ## A public rate limit falls back to the process when the shared counter cannot answer (unreleased)
 
-Nothing stored converts. While the PostgreSQL counter does not answer within a second, submissions, drafts, challenges, file offers and a file's bytes are counted in the process that answered, against the same budget, and the request over it is `429`. Through 0.21.0 those requests went through uncounted. Login and the model route still answer `503` `RATE_LIMIT_UNAVAILABLE`. The fallback is per process: several replicas each have their own budget until the shared counter answers. `ratelimit.unanswered` still says once that the shared count is gone.
+Nothing stored converts. While the PostgreSQL counter does not answer within a second, submissions, drafts, challenges, file offers and a file's bytes are counted in the process that answered, against the same budget, and the request over it is `429`. Through 0.21.0 those requests went through uncounted. Login and the model route still answer `503` `RATE_LIMIT_UNAVAILABLE`. The fallback is per app instance: the image runs one app in a process, so several replicas each have their own budget until the shared counter answers. The local window starts empty, so a client that already spent the shared budget may spend it again until that window ends. `ratelimit.unanswered` still says once that the shared count is gone.
 
 ## The challenge is on for a start of the image, and prices a draft and a file offer (unreleased)
 

@@ -565,4 +565,20 @@ describe('the fallback store', () => {
 
     expect(next.current).toBe(1)
   })
+
+  test('a live fallback window is still counted after a thousand others are held', async () => {
+    // Once a thousand windows are held, a new key may drop those that have ended. Dropping a
+    // live one would start that client again at one, so a client already over the budget
+    // would be admitted while the shared counter cannot answer.
+    const Store = fallingBack(failing())
+    const root = new Store({})
+    const store = root.child({
+      routeInfo: { method: 'POST', url: '/f/:path/submissions' },
+      whenUncounted: 'fallback',
+    } as unknown as Parameters<FastifyRateLimitStore['child']>[0])
+
+    expect((await count(store, 'kept')).current).toBe(1)
+    for (let n = 0; n < 1_000; n++) await count(store, `other${n}`)
+    expect((await count(store, 'kept')).current).toBe(2)
+  })
 })

@@ -327,7 +327,9 @@ limited requests, each by a second at most, and the rest of the server answers a
 - **Submissions, drafts, challenges, file offers and a file's bytes are counted in that process.** Each
   needs the database for its own work, so with the database down they fail anyway; with only the
   counter failing, refusing them would take every form down. The budget is the same one; it is
-  kept per process, so several replicas each have their own until the shared counter answers.
+  kept per process of the image, so several replicas each have their own until the shared counter
+  answers. The local window starts empty, so a client that already spent the shared budget may
+  spend it again until that local window ends.
 - **A sign-in and a request to the model are refused**, with `503` and the code
   `RATE_LIMIT_UNAVAILABLE`, because guessing passwords and spending your key are what those two
   limits are for. Sessions already signed in keep working; the admin says the server did not
@@ -347,7 +349,7 @@ it.
 
 **If you grant the application's role privileges table by table**, it needs `SELECT`, `INSERT`,
 `UPDATE` and `DELETE` on `rate_limit_counters`. Without them every count fails: nobody can sign
-in, and the public plane is counted per process rather than in the table.
+in, and the public plane is counted in that process rather than in the table.
 
 **Replicas started at once take turns making the schema.** Every start makes the schema, or brings
 a database from an earlier release to this one, behind one lock every start waits on, so two

@@ -77,7 +77,7 @@ separately in your UI and the formancy backend.
 > recorded, with what each costs, as debt in
 > [arc42 §11.2](./docs/architecture/11-risks-and-debt.md) and as residual risk in the
 > [safety analysis](./docs/regulatory/SAFETY-ANALYSIS.md). Among it: while its rate-limit
-> counter cannot answer, the public plane is counted per process rather than once across
+> counter cannot answer, the public plane is counted in that app rather than once across
 > replicas, and nobody can sign in; a limit per
 > address does not slow anybody with many addresses; and webhooks want a single replica, as the
 > [deployment view](./docs/architecture/07-deployment-view.md#operational-notes-a-self-hoster-needs)
