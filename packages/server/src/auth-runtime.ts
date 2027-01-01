@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2'
 import { SignJWT, jwtVerify } from 'jose'
-import type { Actor } from '@formancy/server-core'
+import { actorFromSession } from '@formancy/server-core'
+import type { Actor, Storage } from '@formancy/server-core'
 
 /**
  * The real cryptography, confined to the composition root: argon2id for
@@ -39,19 +40,19 @@ export function realRandomToken(): string {
 const TOKEN_LIFETIME = '15m'
 
 export interface SessionTokens {
-  issue(actor: Actor): Promise<string>
+  issue(actor: Actor, credentialsVersion?: number): Promise<string>
   verify(token: string): Promise<Actor | undefined>
 }
 
-export function createSessionTokens(secret: string): SessionTokens {
+export function createSessionTokens(secret: string, storage: Pick<Storage, 'getUserById'>): SessionTokens {
   if (secret.length < 32) {
     throw new Error('FORMANCY_AUTH_SECRET must be at least 32 characters. Generate one: openssl rand -base64 33')
   }
   const key = new TextEncoder().encode(secret)
 
   return {
-    async issue(actor) {
-      return new SignJWT({ role: actor.role, kind: actor.kind })
+    async issue(actor, credentialsVersion = 0) {
+      return new SignJWT({ role: actor.role, kind: actor.kind, cv: credentialsVersion })
         .setProtectedHeader({ alg: 'HS256' })
         .setSubject(actor.id)
         .setIssuedAt()
@@ -64,10 +65,16 @@ export function createSessionTokens(secret: string): SessionTokens {
         const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] })
         const role = payload['role']
         const kind = payload['kind']
-        if (typeof payload.sub !== 'string' || (role !== 'admin' && role !== 'editor' && role !== 'viewer') || (kind !== 'user' && kind !== 'apiKey')) {
+        if (typeof payload.sub !== 'string' || (role !== 'admin' && role !== 'editor' && role !== 'viewer') || kind !== 'user') {
           return undefined
         }
-        return { id: payload.sub, role, kind }
+        const claimedVersion = payload['cv']
+        // A token issued before the version existed is 0, the default on every
+        // existing account. A later disable or password change moves the row.
+        const credentialsVersion = typeof claimedVersion === 'number' && Number.isInteger(claimedVersion) ? claimedVersion : 0
+        // Signature and shape first; then the record, so a role in the payload
+        // cannot outlive the one the account has now (0328).
+        return actorFromSession(storage, { id: payload.sub, credentialsVersion })
       } catch {
         return undefined
       }

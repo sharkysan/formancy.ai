@@ -1744,8 +1744,10 @@ before it is judged, failed with the replay asking first.
   says so, and nothing enforces it.
 - **The management roles answered as form roles give a form's role to whoever holds a
   permission.** A function answering `[actor.role]` makes the reviewer's form the editor's, who may
-  also publish forms and export every response, and a session keeps the role it was issued with for
-  its fifteen minutes. The image does not do this; it names no roles and refuses such forms (0263).
+  also publish forms and export every response. A session is judged against the user record on
+  each request, so a role lowered there takes effect at once; the token still lives fifteen
+  minutes ([0328](../decisions/0328-an-admin-can-end-a-key-or-an-account-without-sql.md)). The
+  image does not do this; it names no roles and refuses such forms (0263).
 - **A sender whose identity changes between reading and sending is shown one form and judged by
   another.** The server's view when the response arrives wins, and is the one stored; the person
   learns of it from a `422` naming a field, or from a computed value stored otherwise than drawn.
@@ -2943,7 +2945,14 @@ connections from.
 ### C2. A submission is read by someone not entitled to it
 
 *Constraint:* one table-driven `can(actor, action, resource)` function; the
-management plane requires authentication and the public plane is separate. A
+management plane requires authentication and the public plane is separate.
+A session token is verified and then judged against the user record: the role
+is the account's now, a disabled or missing account is nobody, and a password
+change or a disable ends the sessions issued before it. An admin revokes an
+API key, disables an account and changes a password through the product, each
+audited; a revoked key fails on the next request
+([0328](../decisions/0328-an-admin-can-end-a-key-or-an-account-without-sql.md)).
+Held by `identity-lifecycle.test.ts` and `auth.test.ts`. A
 form is **private until opened**, and an origin allowlist — when set — is
 matched exactly, with a missing `Origin` header refused
 ([0044](../decisions/0044-access-outside-the-document.md)). The server reads

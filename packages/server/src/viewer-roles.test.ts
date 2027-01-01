@@ -482,7 +482,11 @@ describe('a server given senderRoles', () => {
     // browser can write. Taken from any of them, anybody could give themselves any form.
     const { app, asAdmin, reviewerId } = await serve(fromDirectory)
     await publish(app, asAdmin, 'review', review)
-    const forged = await createSessionTokens('another-secret-that-is-long-enough-to-sign').issue({ kind: 'user', id: reviewerId, role: 'admin' })
+    const forged = await createSessionTokens('another-secret-that-is-long-enough-to-sign', createMemoryStorage()).issue({
+      kind: 'user',
+      id: reviewerId,
+      role: 'admin',
+    })
     const claims = { authorization: `Bearer ${forged}`, 'x-formancy-roles': 'reviewer', 'x-formancy-sender-roles': '["reviewer"]' }
 
     expect((await read(app, 'review', claims)).roles).toEqual([])

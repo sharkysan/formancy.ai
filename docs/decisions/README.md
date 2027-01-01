@@ -139,6 +139,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0029](0029-rest-and-openapi.md) | REST with OpenAPI, not tRPC and not GraphQL | accepted |
 | [0030](0030-never-trust-client-state.md) | Recompute every derived value on the server | accepted; a value sent for a computed field it could not recompute, which it stored as sent, decided by 0181 |
 | [0031](0031-enumeration-resistant-login.md) | Make a failed login indistinguishable from an unknown user | accepted |
+| [0328](0328-an-admin-can-end-a-key-or-an-account-without-sql.md) | End a key or an account without SQL, and judge a session against the account as it is now | accepted |
 | [0032](0032-csv-formula-neutralisation.md) | Neutralise formulas in exported CSV | accepted |
 | [0044](0044-access-outside-the-document.md) | Who may submit is a property of the deployment, not of the document | accepted; its check on the access, which a database first made by `0.1.0` never had, given to every database by 0274 |
 | [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226; extended by 0312 |

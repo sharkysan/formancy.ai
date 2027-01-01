@@ -332,11 +332,42 @@ export function createMemoryStorage(): Storage {
 
     getUserByEmail: async (email) => [...users.values()].find((user) => user.email === email),
 
+    getUserById: async (id) => {
+      const user = users.get(id)
+      return user === undefined ? undefined : { ...user }
+    },
+
+    listUsers: async () => [...users.values()].map((user) => ({ ...user })),
+
+    setUserDisabled: async (id, disabledAt) => {
+      const user = users.get(id)
+      if (user === undefined) return false
+      // A disable ends every session the account holds, including one that
+      // would otherwise work again after a later enable. Every timestamp write
+      // bumps, as PostgreSQL and MIGRATIONS.md do; enable only clears the flag.
+      if (disabledAt !== null) user.credentialsVersion += 1
+      user.disabledAt = disabledAt
+      return true
+    },
+
+    setUserPassword: async (id, passwordHash) => {
+      const user = users.get(id)
+      if (user === undefined) return false
+      user.passwordHash = passwordHash
+      user.credentialsVersion += 1
+      return true
+    },
+
     insertApiKey: async (record) => {
       apiKeys.set(record.id, { ...record })
     },
 
     listApiKeys: async () => [...apiKeys.values()].map((key) => ({ ...key })),
+
+    getApiKey: async (id) => {
+      const key = apiKeys.get(id)
+      return key === undefined ? undefined : { ...key }
+    },
 
     findApiKeysByPrefix: async (prefix) => [...apiKeys.values()].filter((key) => key.prefix === prefix),
 

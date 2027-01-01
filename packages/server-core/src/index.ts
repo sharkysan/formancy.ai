@@ -61,10 +61,24 @@ export type {
   Storage,
   SubmissionPlace,
   SubmissionRecord,
+  UserRecord,
 } from './ports.js'
 export { createMemoryStorage } from './testing/memory-storage.js'
-export { authenticateApiKey, authenticateLocal, can, createApiKey, createLocalUser } from './auth.js'
-export type { Action, Actor, AuthDeps, AuthOutcome, Role } from './auth.js'
+export {
+  actorFromSession,
+  authenticateApiKey,
+  authenticateLocal,
+  can,
+  changeUserPassword,
+  createApiKey,
+  createLocalUser,
+  disableUser,
+  enableUser,
+  listApiKeys,
+  listUsers,
+  revokeApiKey,
+} from './auth.js'
+export type { Action, Actor, AuthDeps, AuthOutcome, IdentityChange, ListedApiKey, ListedUser, LocalAuthOutcome, Role } from './auth.js'
 export { mayDraft } from './access.js'
 export { isIpLiteral, isPrivateAddress } from './address.js'
 export { EVENT_ID_HEADER, MAX_ATTEMPTS, SIGNATURE_HEADER, deliveryHeaders, retryDelayMs, signBody, signedPayload, verifySignature } from './webhook.js'

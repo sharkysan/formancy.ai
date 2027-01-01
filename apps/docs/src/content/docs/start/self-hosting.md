@@ -102,7 +102,7 @@ wrong database — a confusing ten minutes. The compose file maps 5439 instead.
 | Variable | Required | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Postgres connection string. The database's or the role's default isolation level may be any: each of the server's connections asks for `READ COMMITTED` as it starts. The server refuses to start, before it connects, if the query string gives `default_transaction_isolation` or `statement_timeout` a value other than the one its connections ask for — take it out, and set it on the database or the role if you need it. It also asks one connection at start what level it started at, and refuses to start if that is not `read committed`. Behind a connection pooler, which no release was run against: one that drops a startup parameter it does not know leaves the connections at the database's default, which that check catches at start; one that refuses such a parameter refuses the connection, and the error is the pooler's. Keeping the database's or the role's default at `READ COMMITTED` holds whatever the pooler does ([0267](https://github.com/sharkysan/formancy.ai/blob/main/docs/decisions/0267-the-servers-connections-start-at-read-committed.md)). |
-| `FORMANCY_AUTH_SECRET` | in production | Signs session tokens, every draft's key and the token every form is handed out with; ≥ 32 characters. If unset, an ephemeral one is generated, and every restart ends every session, loses every draft and refuses once the response of everybody filling in a form — the server warns when it does this. Changing it does the same. |
+| `FORMANCY_AUTH_SECRET` | in production | Signs session tokens, every draft's key and the token every form is handed out with; ≥ 32 characters. If unset, an ephemeral one is generated, and every restart ends every session, loses every draft and refuses once the response of everybody filling in a form — the server warns when it does this. Changing it does the same. A leaked API key is not ended by rotating it: revoke the key. A compromised password is ended by changing it, or by disabling the account. |
 | `FORMANCY_ADMIN_EMAIL` / `..._PASSWORD` | first run | Creates an admin with this email at a start, if no user has it. It changes nothing for a user who has, the password neither, and another email makes another admin, so leave both as they are. |
 | `FORMANCY_FILES_DIR` | no | Where uploaded bytes go on local disk. Unset — or empty — means this deployment accepts no files, which is a supported state — see [Files](/docs/concepts/files/). One replica only. Both compose files set it to their volume unless `.env` says otherwise. |
 | `FORMANCY_S3_ENDPOINT` | no | An S3-compatible object store instead of a directory, which is what more than one replica needs. Setting it makes the four below required and refuses a non-empty `FORMANCY_FILES_DIR` alongside it. Empty is unset. |
@@ -378,7 +378,8 @@ log in or to give up.
 | --- | --- | --- | --- |
 | read forms, read submissions | ✅ | ✅ | ✅ |
 | publish forms, open and close them to the public, export CSV | | ✅ | ✅ |
-| create users and API keys | | | ✅ |
+| create, list, disable and re-enable users, change a password | | | ✅ |
+| create, list and revoke API keys | | | ✅ |
 
 An action nobody has been granted is denied. Permissions are granted by
 presence, never by omission.
@@ -696,14 +697,39 @@ curl -X POST localhost:4380/api-keys \
 That response is the only time the secret exists in full: storage keeps a prefix
 for lookup and a hash for verification. Present it as `x-formancy-api-key`.
 
+### Users and keys after they exist
+
+```bash
+curl -H "authorization: Bearer $TOKEN" localhost:4380/users
+curl -H "authorization: Bearer $TOKEN" localhost:4380/api-keys
+```
+
+A leaked key is revoked with `DELETE /api-keys/:id`. A compromised account is
+disabled with `POST /users/:id/disable`, and enabled again with
+`POST /users/:id/enable`. A password is replaced with `PUT /users/:id/password`
+and `{ "password": "…" }`. Each of those is audited. The last enabled admin
+cannot be disabled.
+
+A revoked key and a disabled account stop working on the next request. So does
+a session issued before a disable or a password change: the token is checked
+against the user record, not only against its signature, and still lives
+fifteen minutes. Rotating `FORMANCY_AUTH_SECRET` is no longer the only way to
+end a session, and it still ends every draft and every form's submission token.
+
 ## Endpoint summary
 
 | Method | Path | Plane | Permission |
 | --- | --- | --- | --- |
 | `POST` | `/auth/login` | public | — |
 | `POST` | `/users` | management | `user.create` |
+| `GET` | `/users` | management | `user.create` |
+| `POST` | `/users/:id/disable` | management | `user.create` |
+| `POST` | `/users/:id/enable` | management | `user.create` |
+| `PUT` | `/users/:id/password` | management | `user.create` |
 | `GET` | `/audit` | management | `user.create` (100 entries, or `limit`, at most 500) |
 | `POST` | `/api-keys` | management | `apiKey.create` |
+| `GET` | `/api-keys` | management | `apiKey.create` |
+| `DELETE` | `/api-keys/:id` | management | `apiKey.create` |
 | `POST` | `/forms` | management | `form.publish` (optional `x-formancy-schema-hash`) |
 | `POST` | `/forms/preview` | management | `form.publish` (as `/forms`, and publishes nothing) |
 | `GET` | `/forms` | management | `form.read` |

@@ -9,6 +9,7 @@ import { draftRoutes } from './routes/drafts.js'
 import { modelRoutes } from './routes/model.js'
 import type { DeploymentModel } from './routes/model.js'
 import { submissionRoutes } from './routes/submissions.js'
+import { identityRoutes } from './routes/identities.js'
 import Fastify from 'fastify'
 import type { FileStore } from './file-store.js'
 import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit'
@@ -18,7 +19,6 @@ import {
   authenticateApiKey,
   authenticateLocal,
   can,
-  createApiKey,
   createLocalUser,
   exportCsv,
   listForms,
@@ -260,7 +260,7 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
     ...realSecretHashing(),
   }
 
-  const sessions = createSessionTokens(options.authSecret)
+  const sessions = createSessionTokens(options.authSecret, storage)
 
   if (options.bootstrapAdmin !== undefined) {
     const alreadyThere = await storage.getUserByEmail(options.bootstrapAdmin.email)
@@ -335,39 +335,11 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
         actorKind: 'user',
         actorId: outcome.actor.id,
       })
-      return reply.send({ token: await sessions.issue(outcome.actor), role: outcome.actor.role })
+      return reply.send({ token: await sessions.issue(outcome.actor, outcome.credentialsVersion), role: outcome.actor.role })
     },
   )
 
-  app.post('/users', { preHandler: requires('user.create') }, async (request, reply) => {
-    const body = request.body as { email?: unknown; password?: unknown; role?: unknown } | null
-    if (
-      body === null ||
-      typeof body.email !== 'string' ||
-      typeof body.password !== 'string' ||
-      (body.role !== 'admin' && body.role !== 'editor' && body.role !== 'viewer')
-    ) {
-      return reply.code(400).send({ error: 'bad_request', message: 'Body needs { email, password, role }.' })
-    }
-    const outcome = await createLocalUser(authDeps, {
-      email: body.email,
-      password: body.password,
-      role: body.role,
-    })
-    if (!outcome.ok) return reply.code(422).send({ error: 'rejected', message: outcome.message })
-    return reply.code(201).send({ id: outcome.id })
-  })
-
-  app.post('/api-keys', { preHandler: requires('apiKey.create') }, async (request, reply) => {
-    const body = request.body as { name?: unknown; role?: unknown } | null
-    if (body === null || typeof body.name !== 'string' || (body.role !== 'admin' && body.role !== 'editor' && body.role !== 'viewer')) {
-      return reply.code(400).send({ error: 'bad_request', message: 'Body needs { name, role }.' })
-    }
-    const outcome = await createApiKey(authDeps, { name: body.name, role: body.role })
-    if (!outcome.ok) return reply.code(422).send({ error: 'rejected', message: outcome.message })
-    // The one and only time the secret exists in full outside a hash.
-    return reply.code(201).send({ id: outcome.id, secret: outcome.secret })
-  })
+  await app.register(identityRoutes, { authDeps, requires, audit })
 
   // -------------------------------------------------------------- management
 
