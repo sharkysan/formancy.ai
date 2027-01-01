@@ -107,7 +107,7 @@ not separately assessing `@formancy/spec`.
 | `@formancy/angular` | `tslib ^2.8.0`, `uqr ^0.1.3` (Angular Material and its CDK are optional peers, for `/material` only; Angular is a peer) |
 | `@formancy/vue` | `uqr ^0.1.3` (from `0.18.0`; Vue is a peer) |
 | `@formancy/server-core` | `@noble/hashes ^2.4.0`, `recheck ^4.5.0` |
-| `@formancy/server` | `@anthropic-ai/sdk ^1.23.0`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^3.4.11`, `undici ^8.14.1` |
+| `@formancy/server` | `@anthropic-ai/sdk ^1.23.0`, `@fastify/rate-limit ^11.2.0`, `@node-rs/argon2 ^2.2.1`, `drizzle-orm ^0.45.2`, `fastify ^5.12.5`, `jose ^6.2.12`, `openai ^7.31.0`, `postgres ^4.3.0`, `undici ^8.14.1` |
 | `@formancy/mcp` | `@modelcontextprotocol/sdk ^1.30.1`, `zod ^4.6.5` |
 | `@formancy/cli` | none |
 | `@formancy/themes` | none (CSS only) |
