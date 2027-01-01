@@ -1892,8 +1892,8 @@ fresh window. If you grant the application's role privileges table by table, it 
 can sign in, and the public plane has no limit. **Each server process opens four connections
 more**, the counter's own, beside the up to ten its storage opens: a database whose
 `max_connections` was sized to the server's ten a replica needs fourteen. From the unreleased
-change above, a missing grant still refuses a sign-in, and the public plane is counted per process
-instead.
+change above, a missing grant still refuses a sign-in, and the public plane is counted in that app
+instead. The image runs one app in a process.
 
 **If you call `createApp` yourself**, rather than running the server, open the counter with
 `const rateLimits = createPostgresRateLimitStore(databaseUrl)`, pass
