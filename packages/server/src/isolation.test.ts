@@ -10,16 +10,18 @@ import { createPostgresStorage } from './postgres-storage.js'
  * waited on commits, and the level is set as each connection starts — so a pool that does not set
  * it, or whose address replaces it, runs every write at whatever the database or the role says,
  * and at `REPEATABLE READ` or `SERIALIZABLE` two requests meeting on a row are a `500`. Checked on
- * the driver's own merge of the options and the address, without a database: postgres.js connects
- * lazily. What PostgreSQL does with the parameter is `isolation.integration.test.ts`'s.
+ * the driver's merge of the options and the address, and on the address itself, without a database:
+ * postgres.js connects lazily. 4.4.0 keeps a connection option over the same key in the query, so
+ * the merge alone would take a pool whose address still names another level. What PostgreSQL does
+ * with the parameter is `isolation.integration.test.ts`'s.
  */
 const address = 'postgres://formancy:a-database-password@127.0.0.1:1/formancy'
 const pools: postgres.Sql[] = []
 
-function pool(url: string, connection?: Record<string, string>): postgres.Sql {
+function pool(url: string, connection?: Record<string, string>): { sql: postgres.Sql; url: string } {
   const made = postgres(url, connection === undefined ? { max: 1 } : { max: 1, connection })
   pools.push(made)
-  return made
+  return { sql: made, url }
 }
 
 afterAll(async () => {
@@ -27,9 +29,9 @@ afterAll(async () => {
 })
 
 /** What the storage threw when it was made over `sql`, or nothing. */
-function refusalOver(sql: postgres.Sql): string | undefined {
+function refusalOver(made: { sql: postgres.Sql; url: string }): string | undefined {
   try {
-    createPostgresStorage(sql)
+    createPostgresStorage(made.sql, made.url)
     return undefined
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
@@ -60,9 +62,10 @@ describe('the pool the storage is given', () => {
     ['as the pool names it', '?default_transaction_isolation=serializable', 'serializable'],
     ['in capitals, which PostgreSQL reads as the same name and takes the later of', '?DEFAULT_TRANSACTION_ISOLATION=repeatable%20read', 'repeatable read'],
   ])('is refused when its address replaces the level, named %s — by the name, never the address', (_, query, level) => {
-    // postgres.js lays an address's own parameters over its caller's, so the pool would start each
-    // connection at the level the address said, silently. The merge keeps no query string, so the
-    // refusal names both places the level can come from.
+    // 4.3.0 lays an address's own parameters over its caller's, so the pool would start each
+    // connection at the level the address said. 4.4.0 keeps the caller's option when the query
+    // names the same key, and still lays a name in other capitals beside it. The merge keeps no
+    // query string, so the refusal names both places the level can come from.
     const refusal = refusalOver(pool(`${address}${query}`, SESSIONS_AT_READ_COMMITTED))
     expect(refusal).toContain(`default_transaction_isolation '${level}'`)
     expect(refusal).toContain("its address's query string")

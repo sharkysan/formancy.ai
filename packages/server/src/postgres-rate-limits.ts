@@ -102,7 +102,7 @@ export function createPostgresRateLimitStore(databaseUrl: string, options: Postg
     // By their code, as storage's are, rather than printed whole by the driver.
     onnotice: databaseNotices(log),
   })
-  refuseAnAddressOverriding(sql, connection, "the rate limits' counter")
+  refuseAnAddressOverriding(sql, connection, "the rate limits' counter", databaseUrl)
 
   // Whether the last count was answered: said when it changes, not once a request.
   let answering = true

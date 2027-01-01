@@ -5510,13 +5510,14 @@ waited on the other's row was refused `40001`, and decided as one the counter co
 `0.14.0` (0267). `racing-writes.integration.test.ts` connects the counter as a role at each level,
 and holds that both counts land and that a sweep meeting a count does not fail — each red at the two
 stricter levels before. **An address giving either parameter another value is refused at start**:
-postgres.js lays the parameters of an address's own query string over the ones the counter names, so
+postgres.js 3 laid the parameters of an address's own query string over the ones the counter names, so
 a `statement_timeout` in `DATABASE_URL` undid the bound above and a `default_transaction_isolation`
-there the level, silently, from `0.5.0` through `0.14.0`, read from the code. The counter now reads
-the driver's own merge as it is made, before the server connects, and refuses an address giving
-either another value, in any case, with a line naming the parameter and not the address; one giving
-the same value, written the same way, starts — `1s` for the counter's `1000` is refused, though
-PostgreSQL reads them as one. `rate-limit-store.test.ts` holds each spelling and that an address
+there the level, silently, from `0.5.0` through `0.14.0`, read from the code. 4.3.0 still lays them
+that way; 4.4.0 keeps a connection option over the same key in the query, and still sends a name in
+other capitals beside it. The counter reads the driver's merge and the address as it is made, before
+the server connects, and refuses an address giving either another value, in any case, with a line
+naming the parameter and not the address; one giving the same value, written the same way, starts —
+`1s` for the counter's `1000` is refused, though PostgreSQL reads them as one (0331). `rate-limit-store.test.ts` holds each spelling and that an address
 naming neither, or the same values, starts, and failed before; `open-database.test.ts` holds that the
 server's start refuses it before anything connects, and failed with the counter made after the
 schema. An address's `options` is not refused: PostgreSQL applies it before the parameters, which

@@ -3,7 +3,7 @@ import { openDatabase } from './open-database.js'
 
 /**
  * The server's start on a database's address, refused before it connects when the address would
- * change what its connections ask for (0170, 0267).
+ * change what its connections ask for (0170, 0267, 0331).
  *
  * Nothing listens on the address, so a start that got as far as connecting fails with the
  * driver's `ECONNREFUSED`, and one refused first fails with the refusal: which of the two came back
