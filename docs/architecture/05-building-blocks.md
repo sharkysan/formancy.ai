@@ -762,7 +762,11 @@ checks again, bounded by what `files.size` can record.
 same way. Webhook health and delivery replay went to `server/routes/deliveries.ts` when
 `app.ts` needed room to say which proxy it believes. That setting, `FORMANCY_TRUST_PROXY`, is
 read by `server/trust-proxy.ts` rather than inline in `main.ts`, because its refusals are the
-part worth testing and `main.ts` is a composition root no test imports.
+part worth testing and `main.ts` is a composition root no test imports. The challenge secret
+is read the same way, by `server/challenge-settings.ts`: unset, an ephemeral one is generated
+so the image starts with the challenge on, and `challenge-settings.test.ts` holds that.
+`server/challenge-check.ts` is the spend-once check the submission, the start of a draft and
+a file offer share.
 Submitting followed when the token a response is sent with needed room
 ([0169](../decisions/0169-a-response-is-stored-once.md)): `server/routes/submissions.ts` reads
 a form, mints its challenge and takes its submissions, and `server-core/submitting.ts` holds

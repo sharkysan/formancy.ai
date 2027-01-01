@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { createMemoryStorage } from '@formancy/server-core'
+import { createMemoryStorage, solveChallenge } from '@formancy/server-core'
+import type { Challenge } from '@formancy/server-core'
 import { createApp } from './app.js'
 
 /**
@@ -16,8 +17,21 @@ import { createApp } from './app.js'
 const PAGE = readFileSync(join(import.meta.dirname, '../../../apps/docs/src/content/docs/start/self-hosting.md'), 'utf8')
 const ROOT = { email: 'root@example.com', password: 'a-long-first-password' }
 
+const CHALLENGE_SECRET = 'a-challenge-secret-long-enough-to-sign-with'
 const serve = (): Promise<FastifyInstance> =>
-  createApp(createMemoryStorage(), { authSecret: 'a-test-secret-that-is-long-enough-to-sign', bootstrapAdmin: ROOT })
+  createApp(createMemoryStorage(), {
+    authSecret: 'a-test-secret-that-is-long-enough-to-sign',
+    bootstrapAdmin: ROOT,
+    // The image always has one: Compose refuses to start without it, and a start without it generates one.
+    challengeSecret: CHALLENGE_SECRET,
+  })
+
+async function solved(app: FastifyInstance, path: string): Promise<string> {
+  const minted = await app.inject({ method: 'GET', url: `/f/${path}/challenge` })
+  const challenge = minted.json<Challenge>()
+  const number = await solveChallenge(challenge)
+  return Buffer.from(JSON.stringify({ ...challenge, number })).toString('base64')
+}
 
 interface Shown {
   readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
@@ -60,10 +74,16 @@ test('the walk through the API is answered as the page says, request by request'
   const requests = walk()
   expect(requests.length, 'the walk was not found').toBeGreaterThan(8)
   for (const { method, url, headers, body, status } of requests) {
+    const sent = Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, filled(value)]))
+    // An anonymous write on the image needs a solved challenge. The page shows the header; this fills it.
+    const form = /^\/f\/([^/]+)\/(submissions|drafts|files)$/.exec(filled(url))
+    if (method === 'POST' && form?.[1] !== undefined && sent['authorization'] === undefined && sent['x-formancy-challenge'] !== undefined) {
+      sent['x-formancy-challenge'] = await solved(app, form[1])
+    }
     const response = await app.inject({
       method,
       url: filled(url),
-      headers: Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, filled(value)])),
+      headers: sent,
       ...(body === undefined ? {} : { payload: filled(body) }),
     })
     const said = `${method} ${url}: ${response.body.slice(0, 200)}`

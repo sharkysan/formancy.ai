@@ -71,7 +71,7 @@ separately in your UI and the formancy backend.
 >
 > **formancy's own server is not ready for a public deployment.** It has authentication,
 > role-based authorization, rate limits counted once across replicas, an audit log, a
-> proof-of-work challenge for anonymous submissions, and a token every form is handed out with,
+> proof-of-work challenge for anonymous submissions, drafts and file offers, and a token every form is handed out with,
 > so that a response sent twice is stored once
 > ([0169](./docs/decisions/0169-a-response-is-stored-once.md)). What it knowingly lacks is
 > recorded, with what each costs, as debt in
@@ -390,8 +390,9 @@ secrets**:
 
 ```bash
 cp .env.example .env
-# then fill in FORMANCY_AUTH_SECRET, FORMANCY_ADMIN_EMAIL and
-# FORMANCY_ADMIN_PASSWORD — .env.example has a one-line generator
+# then fill in FORMANCY_AUTH_SECRET, FORMANCY_CHALLENGE_SECRET,
+# FORMANCY_ADMIN_EMAIL and FORMANCY_ADMIN_PASSWORD —
+# .env.example has a one-line generator
 ```
 
 There are no defaults, here or in the image. A form platform that boots with a

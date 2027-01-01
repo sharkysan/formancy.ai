@@ -60,11 +60,13 @@ export interface AppOptions {
   /**
    * Turns the proof-of-work challenge on, and signs the challenges it mints.
    *
-   * Absent means anonymous submissions are defended by the rate limits, the
-   * origin allowlist and the body cap alone. That is a supported state rather
-   * than a broken one — a deployment whose forms all require a session has
-   * no anonymous surface to protect — and the challenge route says so with a
-   * 404 rather than failing.
+   * Absent means anonymous submissions, the start of a draft and a file offer
+   * are defended by the rate limits, the origin allowlist and the body cap
+   * alone. The image always passes one: Compose refuses to start without
+   * `FORMANCY_CHALLENGE_SECRET`, and a start without it generates an ephemeral
+   * secret. This option stays optional so a host whose forms all require a
+   * session can leave the challenge off, and the challenge route then says so
+   * with a 404 rather than failing.
    */
   challengeSecret?: string
   /**
@@ -376,6 +378,13 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   const modelLimit = options.modelRateLimit ?? { max: 10, timeWindowMs: 60_000 }
   await app.register(modelRoutes, { model: options.model, requires, audit, limit: modelLimit })
 
+  // Whether the challenge is on, for somebody signed in: an operator who cannot
+  // see it cannot tell a public form the puzzle defends from one the rate
+  // limits defend alone. Not said to a visitor.
+  app.get('/challenge', { preHandler: requires('form.read') }, async (_request, reply) => {
+    return reply.send({ enabled: challengeSecret !== undefined })
+  })
+
   app.get('/forms', { preHandler: requires('form.read') }, async (_request, reply) => {
     return reply.send({ forms: await listForms(deps) })
   })
@@ -461,11 +470,11 @@ export async function createApp(storage: Storage, options: AppOptions): Promise<
   await app.register(submissionRoutes, { deps, challengeSecret, limit: submissionLimit, actorOf, senderRoles })
 
   // A respondent's drafts, each behind the key only its starter holds: a family of their own.
-  await app.register(draftRoutes, { deps, limit: submissionLimit, actorOf, senderRoles })
+  await app.register(draftRoutes, { deps, challengeSecret, limit: submissionLimit, actorOf, senderRoles })
 
   // Offering a file, receiving its bytes and serving it back: a route family of
   // their own, which is the seam this file's size budget names.
-  await app.register(fileRoutes, { deps, fileStore, maxFileBytes, limit: submissionLimit, actorOf })
+  await app.register(fileRoutes, { deps, fileStore, maxFileBytes, challengeSecret, limit: submissionLimit, actorOf })
 
   if (options.adminDirectory !== undefined) await app.register(adminRoutes, { directory: options.adminDirectory })
 

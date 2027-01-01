@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify'
 import { offerUpload, resolveForm, screenUpload } from '@formancy/server-core'
 import type { Actor, FileRecord, ServerDeps } from '@formancy/server-core'
+import { checkChallenge } from '../challenge-check.js'
 import type { FileStore } from '../file-store.js'
 import { attachment } from '../header-values.js'
 import { limited } from '../rate-limits.js'
@@ -46,12 +47,15 @@ export async function fileRoutes(
     deps,
     fileStore,
     maxFileBytes,
+    challengeSecret,
     limit,
     actorOf,
   }: {
     deps: ServerDeps
     fileStore: FileStore | undefined
     maxFileBytes: number
+    /** Absent, the challenge is off: a file is offered without one. */
+    challengeSecret: string | undefined
     limit: Budget
     actorOf: (request: FastifyRequest) => Promise<Actor | undefined>
   },
@@ -120,6 +124,16 @@ export async function fileRoutes(
           error: 'too_large',
           message: `This deployment accepts files up to ${String(maxFileBytes)} bytes.`,
         })
+      }
+
+      // An offer is a row, and a place the collector holds. When the challenge
+      // is on, an anonymous offer pays for it; the bytes stay bound to the
+      // offer. Somebody signed in skips, as on a submission. After the size
+      // check, so a file this deployment will not take is refused as too large
+      // rather than as an unsolved puzzle.
+      if (challengeSecret !== undefined && actor === undefined) {
+        const refusal = await checkChallenge(deps, challengeSecret, path, request)
+        if (refusal !== undefined) return reply.code(400).send(refusal)
       }
 
       const outcome = await offerUpload(

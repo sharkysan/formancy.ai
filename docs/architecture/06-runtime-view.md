@@ -59,6 +59,7 @@ engine validates (UX only)
 POST /f/contact-us/submissions
   X-Formancy-Schema-Hash: abc…  ───▶  anonymous and the challenge on? solved and unspent?
   X-Formancy-Submission-Token          │      otherwise 400 challenge_*  (spends the challenge)
+  X-Formancy-Challenge                 │      (the same check on POST …/drafts and POST …/files)
   { answers }                          ▼
                                   may this caller submit? (private until opened, origins)
                                        │      otherwise 403

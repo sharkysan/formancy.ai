@@ -445,6 +445,21 @@ export async function fetchModel(): Promise<ServerModel | undefined> {
 }
 
 /**
+ * Whether the proof-of-work challenge is on.
+ *
+ * `undefined` when this admin cannot know: a `404` from a server before the
+ * route, a viewer's `403`, or any answer that does not say `enabled` as a
+ * boolean. Reading any 200 as "on" would tell an operator the puzzle is on
+ * when it is not.
+ */
+export async function fetchChallengeStatus(): Promise<boolean | undefined> {
+  const response = await authed(`${BASE}/challenge`)
+  if (!response.ok) return undefined
+  const body = (await response.json().catch(() => ({}))) as { enabled?: unknown }
+  return typeof body.enabled === 'boolean' ? body.enabled : undefined
+}
+
+/**
  * The builders' model, asked through this server, which holds the key (0165).
  *
  * One `AskModel` for every pane. The kind of request is read from the briefing the run

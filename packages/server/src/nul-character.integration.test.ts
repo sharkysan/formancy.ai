@@ -108,7 +108,8 @@ beforeAll(async () => {
   const published = await app.inject({ method: 'POST', url: '/forms', headers: admin, payload: { path: 'contact-us', schema } })
   expect(published.statusCode).toBe(201)
   await app.inject({ method: 'PUT', url: '/f/contact-us/access', headers: admin, payload: { submit: 'public' } })
-  draft = (await app.inject({ method: 'POST', url: '/f/contact-us/drafts' })).json<typeof draft>()
+  // Signed in: the challenge is on, and an anonymous start would need a solved one.
+  draft = (await app.inject({ method: 'POST', url: '/f/contact-us/drafts', headers: admin })).json<typeof draft>()
 
   carried = {
     ...admin,

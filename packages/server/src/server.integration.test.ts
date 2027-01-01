@@ -2986,7 +2986,12 @@ describe('what reaches the log', () => {
       // What the form is handed out with (0169) is a secret the server hands back, like a draft's key.
       carry(read.json<{ submissionToken: string }>().submissionToken)
 
-      const draft = (await send({ method: 'POST', url: `/f/${path}/drafts` })).json<{
+      const solvedFor = async (): Promise<string> => {
+        const minted = await send({ method: 'GET', url: `/f/${path}/challenge` })
+        const challenge = minted.json<{ salt: string; challenge: string; maxNumber: number; signature: string }>()
+        return Buffer.from(JSON.stringify({ ...challenge, number: await solveChallenge(challenge) })).toString('base64')
+      }
+      const draft = (await send({ method: 'POST', url: `/f/${path}/drafts`, headers: { 'x-formancy-challenge': await solvedFor() } })).json<{
         draftId: string
         token: string
         submissionToken: string
@@ -3011,6 +3016,7 @@ describe('what reaches the log', () => {
       const offered = await send({
         method: 'POST',
         url: `/f/${path}/files`,
+        headers: { 'x-formancy-challenge': await solvedFor() },
         payload: { field: 'evidence', name: planted.fileName, size: bytes.byteLength, contentType: 'application/pdf' },
       })
       expect(offered.statusCode).toBe(201)

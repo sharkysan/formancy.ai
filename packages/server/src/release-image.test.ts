@@ -283,7 +283,7 @@ describe('the published compose file', () => {
   test('keeps the secrets mandatory, as the source compose file does', () => {
     // The easiest mistake in a second copy of a compose file is relaxing what
     // the first one refused to default.
-    for (const required of ['FORMANCY_AUTH_SECRET', 'FORMANCY_ADMIN_EMAIL', 'FORMANCY_ADMIN_PASSWORD']) {
+    for (const required of ['FORMANCY_AUTH_SECRET', 'FORMANCY_ADMIN_EMAIL', 'FORMANCY_ADMIN_PASSWORD', 'FORMANCY_CHALLENGE_SECRET']) {
       expect(compose).toContain(`${required}: \${${required}:?`)
     }
   })

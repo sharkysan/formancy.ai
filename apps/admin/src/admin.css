@@ -170,6 +170,12 @@ body {
   color: var(--muted);
 }
 
+.wb-nav-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
 .wb-nav ul {
   gap: 0.25rem;
 }

@@ -140,6 +140,7 @@ record whose only enforcement is "we remember" says so plainly.
 | [0030](0030-never-trust-client-state.md) | Recompute every derived value on the server | accepted; a value sent for a computed field it could not recompute, which it stored as sent, decided by 0181 |
 | [0031](0031-enumeration-resistant-login.md) | Make a failed login indistinguishable from an unknown user | accepted |
 | [0328](0328-an-admin-can-end-a-key-or-an-account-without-sql.md) | End a key or an account without SQL, and judge a session against the account as it is now | accepted |
+| [0329](0329-the-challenge-is-on-for-a-public-form.md) | The challenge is on for a public form, and it prices a draft and a file offer | accepted |
 | [0032](0032-csv-formula-neutralisation.md) | Neutralise formulas in exported CSV | accepted |
 | [0044](0044-access-outside-the-document.md) | Who may submit is a property of the deployment, not of the document | accepted; its check on the access, which a database first made by `0.1.0` never had, given to every database by 0274 |
 | [0045](0045-reject-backtracking-patterns.md) | Refuse a pattern that can be made to backtrack | accepted; analysed without the `u` the engine runs it with until 0226; extended by 0312 |
@@ -177,11 +178,11 @@ Decision numbers are global across this index, not per section; 0041–0053 and
 | [0056](0056-agents-get-the-checks.md) | An agent gets the checks, not just the API | accepted |
 | [0057](0057-the-audit-log-records-reads.md) | The audit log records reads, and never the data | accepted; extended by 0279, which made a change of access, appended after the fact and not named here, commit its row with it |
 | [0058](0058-a-breaker-per-destination.md) | A breaker per destination, and a way to replay what died | accepted |
-| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268; signed whole and for one form, by 0310 |
+| [0059](0059-proof-of-work-not-a-captcha.md) | Proof of work, not a captcha service | accepted; its sweeper started whether or not challenges are handed out, by 0268; signed whole and for one form, by 0310; its *Unset is a supported state* as it applied to a start of the image superseded in part by 0329 |
 | [0060](0060-documentation-is-checked.md) | Documentation claims are checked by tests, not by care | accepted |
 | [0061](0061-tiptap-over-the-closed-grammar.md) | A TipTap editor over the closed grammar, not instead of it | accepted; the editor told what changes after it is made by 0304 |
 | [0062](0062-a-draft-carries-its-own-key.md) | A draft carries its own key | accepted; the draft sweeper it named as the token's bound, which did not exist, delivered by 0271 — a bound on what the token reads, not on what it writes |
-| [0063](0063-a-compose-file-for-the-published-image.md) | A compose file for the published image, and no default version | accepted |
+| [0063](0063-a-compose-file-for-the-published-image.md) | A compose file for the published image, and no default version | accepted; its bare-key spelling of the challenge secret superseded in part by 0329 |
 | [0064](0064-an-object-store-behind-the-same-interface.md) | An object store behind the same interface, and our own signer | accepted |
 | [0065](0065-a-widget-is-authored-not-registered.md) | A widget is authored, not registered | accepted |
 | [0066](0066-a-widget-may-be-configured.md) | A widget may be configured, and `datagrid` stays one | accepted |
