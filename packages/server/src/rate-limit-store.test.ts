@@ -415,11 +415,13 @@ describe('when the counter cannot answer', () => {
 })
 
 describe("an address giving the counter's connections other values than they are given", () => {
-  // postgres.js lays the parameters of an address's own query string over the ones the counter
-  // names, so either written into DATABASE_URL would reach the counter and nothing would say so:
-  // the level would refuse two counts of one key at once (0267), and the timeout would stop
-  // ending a count abandoned at the bound, so it went on holding one of four connections (0170).
-  // Refused as the counter is made: postgres.js connects lazily, so no database is needed here.
+  // 4.3.0 lays the parameters of an address's own query string over the ones the counter names, so
+  // either written into DATABASE_URL would reach the counter and nothing would say so: the level
+  // would refuse two counts of one key at once (0267), and the timeout would stop ending a count
+  // abandoned at the bound, so it went on holding one of four connections (0170). 4.4.0 keeps the
+  // counter's option when the query names the same key; the address is still refused, because
+  // `^4.3.0` still admits 4.3.0. Refused as the counter is made: postgres.js connects lazily, so
+  // no database is needed here.
   const address = 'postgres://formancy:a-database-password@127.0.0.1:1/formancy'
 
   test.each([

@@ -20,8 +20,8 @@ const ROWS_DELETED_AT_ONCE = 5_000
  * level the pool's connections start at, so it throws as it is made, before it connects, when
  * they do not ask for that one (0267).
  */
-export function createPostgresStorage(sql: postgres.Sql): Storage {
-  refuseAPoolNotAtReadCommitted(sql)
+export function createPostgresStorage(sql: postgres.Sql, address?: string): Storage {
+  refuseAPoolNotAtReadCommitted(sql, address)
   const db = drizzle(sql)
 
   return {

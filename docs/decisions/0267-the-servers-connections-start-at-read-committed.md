@@ -1,6 +1,6 @@
 # 0267 — The server's connections start at `READ COMMITTED`, so a database's default level changes no answer
 
-- **Status:** accepted
+- **Status:** accepted; its check reading only the driver's merge, which followed postgres.js laying an address's query over the connection parameters, superseded in part by 0330
 - **Date:** 2026-12-17
 - **Extends:** [0266](0266-a-publish-moves-a-form-only-from-the-version-it-read.md), which named the
   level on a publish's transaction and left the adapter's other writes at the session's, and whose

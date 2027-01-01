@@ -48,8 +48,8 @@ export async function openDatabase(databaseUrl: string, options: OpenDatabaseOpt
   const log = options.log === undefined ? undefined : createServerLog(options.log.sink, options.log.level)
   const sql = postgres(databaseUrl, { connection: SESSIONS_AT_READ_COMMITTED, onnotice: databaseNotices(log) })
   // Before anything connects: postgres.js connects lazily, and neither of these needs it to.
-  refuseAnAddressOverriding(sql, SESSIONS_AT_READ_COMMITTED, 'the storage')
-  const storage = createPostgresStorage(sql)
+  refuseAnAddressOverriding(sql, SESSIONS_AT_READ_COMMITTED, 'the storage', databaseUrl)
+  const storage = createPostgresStorage(sql, databaseUrl)
   // Every limit counts in the database, so behind any number of replicas it is the limit it says
   // rather than that many times it; on connections of its own, so a counter that cannot answer
   // holds none of the ones storage queries on. No setting turns it off (0170). It says in the log

@@ -26,16 +26,41 @@ const LEVEL = 'default_transaction_isolation'
 const ASKED = SESSIONS_AT_READ_COMMITTED[LEVEL]
 
 /**
+ * The query postgres.js reads from an address, as `parseUrl` reads it: the search parameters of
+ * the tail after `://`. 4.4.0 keeps a `connection` option when the query names the same key, so
+ * the merge `sql.options.connection` is no longer the address; 4.3.0 still lays the query over
+ * the option, and a name in other capitals is a different key on both.
+ */
+function addressQuery(address: string): URLSearchParams {
+  const marker = address.indexOf('://')
+  if (marker === -1) return new URLSearchParams()
+  const rest = address.slice(marker + 3)
+  const end = rest.search(/[/?]/)
+  return new URL(`postgres://x${end === -1 ? '' : rest.slice(end)}`).searchParams
+}
+
+/** The address query's value for `name`, in any capitals, when it is not `asked` as written. */
+function addressGivesOther(address: string, name: string, asked: string): string | undefined {
+  for (const [key, value] of addressQuery(address)) {
+    if (key.toLowerCase() === name && value.toLowerCase() !== asked.toLowerCase()) return value
+  }
+  return undefined
+}
+
+/**
  * Throws unless every connection `sql` opens asks for `read committed`, which every write the
  * storage makes is argued from: by the parameter's name, never the address, which carries the
  * database's password. Settled as the pool is handed over, without a connection.
  *
  * A pool asking for another level asks for it in the parameters it was made with or in its
- * address's query string, which postgres.js lays over them, and the merge keeps no query string to
- * tell the two apart, so this names both. `refuseAnAddressOverriding`, for a pool whose maker knows
- * what it gave, names the address.
+ * address's query string. The merge `sql.options.connection` is what 4.4.0 will send: a
+ * `connection` option outranks the same key in the query, and a name in other capitals is still
+ * laid beside it. The merge keeps no query string, so this names both places the level can come
+ * from. When the address is known, a query that names another level is refused even where 4.4.0
+ * would keep the option: 4.3.0, still in `^4.3.0`, would let that query replace it.
+ * `refuseAnAddressOverriding`, for a pool whose maker knows what it gave, names the address.
  */
-export function refuseAPoolNotAtReadCommitted(sql: postgres.Sql): void {
+export function refuseAPoolNotAtReadCommitted(sql: postgres.Sql, address?: string): void {
   // Every spelling: postgres.js sends each, and PostgreSQL reads them as one name and takes the later.
   const asked = Object.entries(sql.options.connection)
     .filter(([name]) => name.toLowerCase() === LEVEL)
@@ -45,19 +70,20 @@ export function refuseAPoolNotAtReadCommitted(sql: postgres.Sql): void {
       `The pool the storage was given does not ask for ${LEVEL}, so its connections would start at whatever the database or the role says, and every write the storage makes is argued from ${ASKED}. Merge SESSIONS_AT_READ_COMMITTED, exported beside the storage, into the pool's connection parameters: postgres(address, { connection: { ...yours, ...SESSIONS_AT_READ_COMMITTED } }).`,
     )
   }
-  const other = asked.find((value) => value !== ASKED)
+  const other = asked.find((value) => value !== ASKED) ?? (address === undefined ? undefined : addressGivesOther(address, LEVEL, ASKED)?.toLowerCase())
   if (other !== undefined) {
     throw new Error(
-      `The pool the storage was given asks for ${LEVEL} '${other}', and every write the storage makes is argued from '${ASKED}'. It is named either in the connection parameters the pool was made with or in its address's query string, which postgres.js lays over them: take it out of both, and merge SESSIONS_AT_READ_COMMITTED into the parameters.`,
+      `The pool the storage was given asks for ${LEVEL} '${other}', and every write the storage makes is argued from '${ASKED}'. It is named either in the connection parameters the pool was made with or in its address's query string: take it out of both, and merge SESSIONS_AT_READ_COMMITTED into the parameters.`,
     )
   }
 }
 
 /**
- * Throws unless every connection `sql` opens sends each of `given` with the value given, where
- * `given` is what its maker handed postgres.js: a difference can then only be the address's own
- * query string, which postgres.js lays over the parameters its caller names, so this names the
- * address — the parameter, never the address itself. `whose` is what the connections are for.
+ * Throws unless the address leaves each of `given` as its maker handed it to postgres.js.
+ * `given` is what those connections ask for. The merge `sql.options.connection` is what the
+ * installed driver will send: 4.4.0 keeps the option when the query names the same key, and
+ * 4.3.0 lays the query over it. Either way an address that names another value is refused, by
+ * the parameter, never the address itself. `whose` is what the connections are for.
  * Values are compared as written, in any case: `1s` for a `statement_timeout` of 1000 is refused,
  * though PostgreSQL would read them as one.
  *
@@ -65,12 +91,16 @@ export function refuseAPoolNotAtReadCommitted(sql: postgres.Sql): void {
  * `options` is not one of them: PostgreSQL applies it before the parameters, which outrank it
  * (`isolation.integration.test.ts`).
  */
-export function refuseAnAddressOverriding(sql: postgres.Sql, given: Readonly<Record<string, string | number>>, whose: string): void {
+export function refuseAnAddressOverriding(sql: postgres.Sql, given: Readonly<Record<string, string | number>>, whose: string, address: string): void {
   const sent = Object.entries(sql.options.connection)
   for (const [name, value] of Object.entries(given)) {
-    if (sent.some(([key, set]) => key.toLowerCase() === name && String(set).toLowerCase() !== String(value).toLowerCase())) {
+    const asked = String(value)
+    const replaced =
+      sent.some(([key, set]) => key.toLowerCase() === name && String(set).toLowerCase() !== asked.toLowerCase()) ||
+      addressGivesOther(address, name, asked) !== undefined
+    if (replaced) {
       throw new Error(
-        `The database's address gives ${name} a value other than the one ${whose}'s connections ask for, or the same value written another way, and postgres.js would let it replace theirs. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
+        `The database's address gives ${name} a value other than the one ${whose}'s connections ask for, or the same value written another way. Take it out of the address; set it on the database or the role if the rest of the server needs it.`,
       )
     }
   }

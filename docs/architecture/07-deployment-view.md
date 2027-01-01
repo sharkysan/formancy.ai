@@ -134,8 +134,10 @@ form is not publicly submittable unless it says so.
   set on the server, the database or the role, so sessions defaulting to
   `REPEATABLE READ` or `SERIALIZABLE` change no answer. A `DATABASE_URL` whose
   query string gives `default_transaction_isolation` or `statement_timeout` a
-  value other than the server's is refused before the server connects, because
-  postgres.js would let it replace what the server's connections ask for. The
+  value other than the server's is refused before the server connects. postgres.js
+  4.3.0 would let that query replace what the connections ask for; 4.4.0 keeps the
+  connection option over the same key. The refusal reads the address either way
+  ([0330](../decisions/0330-an-address-that-names-another-isolation-or-timeout-is-refused-on-postgres-js-4-4.md)). The
   server asks one connection at start what level it started at, and refuses to
   start when that is not `read committed`. A pooler that drops a startup
   parameter it does not know leaves the connections at the database's default,
