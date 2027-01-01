@@ -937,8 +937,8 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
   })
 
   test('a key two hosts revoke at once is revoked, and neither fails', async () => {
-    // Nothing in the server revokes a key yet; the port is public, and a host revoking one through it
-    // twice at once — a double press — met 40001 at the stricter levels.
+    // A host revoking one through the port twice at once — a double press, or
+    // two replicas answering `DELETE /api-keys/:id` — met 40001 at the stricter levels.
     const id = randomUUID()
     await base.insertApiKey({
       id,
@@ -983,7 +983,15 @@ describe.each(LEVELS)("two requests writing one row at once, the deployment's se
     // race the level does not decide; what is held here is that it stays the same refusal at each,
     // a taken address rather than a database that refused. It answered 23505 at all three before
     // the server asked for the level, too: this is the exception's description, not a fix's test.
-    const anAccount = (email: string) => ({ id: randomUUID(), email, passwordHash: 'hash', role: 'editor' as const, createdAt: new Date().toISOString() })
+    const anAccount = (email: string) => ({
+      id: randomUUID(),
+      email,
+      passwordHash: 'hash',
+      role: 'editor' as const,
+      createdAt: new Date().toISOString(),
+      disabledAt: null,
+      credentialsVersion: 0,
+    })
 
     test('is refused on the email once the other commits, the same refusal at every level', async () => {
       // A level that turned the taken address into a 40001 would answer a second account for one

@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { Role, Storage } from '@formancy/server-core'
-import { fitsText } from './column-values.js'
+import { fitsText, isUuid } from './column-values.js'
 import { apiKeys, users } from './db.js'
 
 /**
@@ -15,7 +15,20 @@ import { apiKeys, users } from './db.js'
  */
 export function identitiesStorage(
   db: PostgresJsDatabase,
-): Pick<Storage, 'insertUser' | 'getUserByEmail' | 'insertApiKey' | 'listApiKeys' | 'findApiKeysByPrefix' | 'revokeApiKey'> {
+): Pick<
+  Storage,
+  | 'insertUser'
+  | 'getUserByEmail'
+  | 'getUserById'
+  | 'listUsers'
+  | 'setUserDisabled'
+  | 'setUserPassword'
+  | 'insertApiKey'
+  | 'listApiKeys'
+  | 'getApiKey'
+  | 'findApiKeysByPrefix'
+  | 'revokeApiKey'
+> {
   return {
     async insertUser(record) {
       // Unique by email: one made for the same address at once waits on this one, then fails.
@@ -25,6 +38,8 @@ export function identitiesStorage(
         passwordHash: record.passwordHash,
         role: record.role,
         createdAt: new Date(record.createdAt),
+        disabledAt: record.disabledAt === null ? null : new Date(record.disabledAt),
+        credentialsVersion: record.credentialsVersion,
       })
     },
 
@@ -33,14 +48,48 @@ export function identitiesStorage(
       if (!fitsText(email)) return undefined
       const rows = await db.select().from(users).where(eq(users.email, email)).limit(1)
       const row = rows[0]
-      if (row === undefined) return undefined
-      return {
-        id: row.id,
-        email: row.email,
-        passwordHash: row.passwordHash,
-        role: row.role as Role,
-        createdAt: row.createdAt.toISOString(),
-      }
+      return row === undefined ? undefined : toUserRecord(row)
+    },
+
+    async getUserById(id) {
+      // An id from a URL or a token: one a uuid column cannot hold is no user (0172).
+      if (!isUuid(id)) return undefined
+      const rows = await db.select().from(users).where(eq(users.id, id)).limit(1)
+      const row = rows[0]
+      return row === undefined ? undefined : toUserRecord(row)
+    },
+
+    async listUsers() {
+      const rows = await db.select().from(users)
+      return rows.map(toUserRecord)
+    },
+
+    async setUserDisabled(id, disabledAt) {
+      if (!isUuid(id)) return false
+      const updated = await db
+        .update(users)
+        .set({
+          disabledAt: disabledAt === null ? null : new Date(disabledAt),
+          // Only a disable bumps the version: enable must not revive a token issued before it,
+          // and must not end a session issued after it either.
+          ...(disabledAt === null ? {} : { credentialsVersion: sql`${users.credentialsVersion} + 1` }),
+        })
+        .where(eq(users.id, id))
+        .returning({ id: users.id })
+      return updated.length > 0
+    },
+
+    async setUserPassword(id, passwordHash) {
+      if (!isUuid(id)) return false
+      const updated = await db
+        .update(users)
+        .set({
+          passwordHash,
+          credentialsVersion: sql`${users.credentialsVersion} + 1`,
+        })
+        .where(eq(users.id, id))
+        .returning({ id: users.id })
+      return updated.length > 0
     },
 
     async insertApiKey(record) {
@@ -60,6 +109,13 @@ export function identitiesStorage(
       return rows.map(toApiKeyRecord)
     },
 
+    async getApiKey(id) {
+      if (!isUuid(id)) return undefined
+      const rows = await db.select().from(apiKeys).where(eq(apiKeys.id, id)).limit(1)
+      const row = rows[0]
+      return row === undefined ? undefined : toApiKeyRecord(row)
+    },
+
     async findApiKeysByPrefix(prefix) {
       // From a header, as anybody wrote it.
       if (!fitsText(prefix)) return []
@@ -73,6 +129,18 @@ export function identitiesStorage(
         .set({ revokedAt: new Date(atIso) })
         .where(eq(apiKeys.id, id))
     },
+  }
+}
+
+function toUserRecord(row: typeof users.$inferSelect) {
+  return {
+    id: row.id,
+    email: row.email,
+    passwordHash: row.passwordHash,
+    role: row.role as Role,
+    createdAt: row.createdAt.toISOString(),
+    disabledAt: row.disabledAt === null ? null : row.disabledAt.toISOString(),
+    credentialsVersion: row.credentialsVersion,
   }
 }
 

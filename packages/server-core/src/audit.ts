@@ -37,6 +37,9 @@ export const AUDIT_ACTIONS = [
   'submission.exported',
   'file.downloaded',
   'user.created',
+  'user.disabled',
+  'user.enabled',
+  'user.password.changed',
   'apiKey.created',
   'apiKey.revoked',
   // Somebody decided a dead delivery should go after all. Recorded because it

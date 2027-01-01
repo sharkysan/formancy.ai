@@ -61,6 +61,14 @@ export interface UserRecord {
   passwordHash: string
   role: Role
   createdAt: string
+  /** When an admin disabled the account, or null while it may sign in. */
+  disabledAt: string | null
+  /**
+   * Bumped when the password changes or the account is disabled, so a session
+   * issued under the previous value is refused on the next request rather than
+   * living out its fifteen minutes.
+   */
+  credentialsVersion: number
 }
 
 export interface ApiKeyRecord {
@@ -237,7 +245,7 @@ export interface Storage {
   /**
    * The form at this path, or `undefined` for a path no form has — one holding a character this
    * storage cannot keep included, such as a NUL in PostgreSQL's `text`. It arrives from a URL, as
-   * anybody wrote it, so it is an unknown form and never an error. `getDraft`, `getUserByEmail`
+   * anybody wrote it, so it is an unknown form and never an error. `getDraft`, `getUserByEmail`, `getUserById`
    * and `findApiKeysByPrefix` find none the same way: what they look up arrives from a request too.
    */
   getFormByPath(path: string): Promise<FormRecord | undefined>
@@ -526,8 +534,24 @@ export interface Storage {
   deleteExpiredDrafts(nowIso: string): Promise<number>
   insertUser(record: UserRecord): Promise<void>
   getUserByEmail(email: string): Promise<UserRecord | undefined>
+  /** As `getUserByEmail`: `undefined` for an id no user has, whatever its shape, since it arrives from a URL or a token. */
+  getUserById(id: string): Promise<UserRecord | undefined>
+  listUsers(): Promise<UserRecord[]>
+  /**
+   * Disable or re-enable an account. Disabling also bumps `credentialsVersion`, so a
+   * session issued before it stays refused after a later enable. Returns false when no
+   * user has the id.
+   */
+  setUserDisabled(id: string, disabledAt: string | null): Promise<boolean>
+  /**
+   * Replace the password hash and bump `credentialsVersion`, so sessions issued under
+   * the old password are refused. Returns false when no user has the id.
+   */
+  setUserPassword(id: string, passwordHash: string): Promise<boolean>
   insertApiKey(record: ApiKeyRecord): Promise<void>
   listApiKeys(): Promise<ApiKeyRecord[]>
+  /** As `getUserById`: `undefined` for an id no key has, since it arrives from a URL. */
+  getApiKey(id: string): Promise<ApiKeyRecord | undefined>
   findApiKeysByPrefix(prefix: string): Promise<ApiKeyRecord[]>
   revokeApiKey(id: string, atIso: string): Promise<void>
 }

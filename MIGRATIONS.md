@@ -510,6 +510,14 @@ again.
   ([0086](docs/decisions/0086-a-check-is-named-and-answered-elsewhere.md)), because a CEL
   expression is synchronous by construction.
 
+## Users can be disabled, and a session is judged against the account (unreleased)
+
+**The database.** `users` gains a nullable `disabled_at timestamptz` and a `credentials_version integer NOT NULL DEFAULT 0`, which the server adds on start with `ADD COLUMN IF NOT EXISTS`. There is nothing to run and nothing to backfill: every existing account stays enabled, at version 0. A session token issued before this change carries no version and is read as 0, so it keeps working until it expires, unless the account is disabled or its password is changed.
+
+**If you implement `Storage` yourself**, `UserRecord` has `disabledAt` and `credentialsVersion`. Add `getUserById`, `listUsers`, `setUserDisabled`, `setUserPassword` and `getApiKey`. `setUserDisabled` with a time bumps `credentialsVersion`; with `null` it only clears `disabled_at`. `setUserPassword` writes the hash and bumps the version. `createMemoryStorage` is a second implementation to read beside yours.
+
+**A client may see new routes.** `GET /users`, `POST /users/:id/disable`, `POST /users/:id/enable`, `PUT /users/:id/password`, `GET /api-keys` and `DELETE /api-keys/:id`, each needing an admin. A session whose account was disabled, deleted, or whose credentials version moved, is `401` on the next request.
+
 ## A number field is a text box, and Enter sends a form (0.21.0)
 
 Nothing stored converts and no document changes ([0325](docs/decisions/0325-a-number-is-typed-in-a-box-of-text-and-enter-sends-a-form.md)).

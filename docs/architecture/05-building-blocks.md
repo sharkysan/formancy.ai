@@ -728,13 +728,17 @@ change what is missing.
 ### `@formancy/server-core` and `@formancy/server`
 
 `server-core` holds the use cases — publish, resolve, submit with replay, list,
-export, save and resume drafts, keep a form's examples, authenticate, authorise — and contains **no
+export, save and resume drafts, keep a form's examples, authenticate, authorise,
+and end a key or an account — and contains **no
 HTTP types at all**. Storage arrives through a ports interface, which also
 gives the tests an in-memory implementation.
 
 `server` holds Fastify routes in two planes, the PostgreSQL adapter, the schema
 including the immutability trigger, and the auth runtime (argon2id via
-`@node-rs/argon2`, sessions via `jose`).
+`@node-rs/argon2`, sessions via `jose`). A session token is verified there and
+then judged against the user record (`actorFromSession`): the role, the
+disabled flag and the credentials version are the row's, not the payload's
+([0328](../decisions/0328-an-admin-can-end-a-key-or-an-account-without-sql.md)).
 
 Both sides are split **one use-case family per file**, and what forced it was
 the size budget rather than taste: `use-cases.ts` and `app.ts` were where
@@ -869,7 +873,8 @@ hook on the root instance before any route
 ([0173](../decisions/0173-a-nul-character-names-nothing-and-a-body-with-one-is-refused.md)). The
 storage's users and API keys moved to `server/postgres-identities.ts` when that check would have
 taken `postgres-storage.ts` past the size budget: who may sign in changes for its own reason, as a
-form's examples do. `server/isolation.ts` holds the level every connection the server writes on asks
+form's examples do. The identity routes — listing, creating, revoking, disabling, changing a
+password — are `server/routes/identities.ts`, one family, registered from `app.ts`. `server/isolation.ts` holds the level every connection the server writes on asks
 for as it starts, `SESSIONS_AT_READ_COMMITTED`; the refusals of a pool that does not ask for it and
 of an address that would replace what a pool asks for, which `postgres-storage.ts`,
 `postgres-rate-limits.ts` and `open-database.ts` make before anything connects; and

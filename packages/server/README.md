@@ -25,7 +25,9 @@ sending needs none once the form is opened with `PUT /f/:path/access`: a new one
 takes responses only from people who are signed in. The
 management plane (publish, catalog, submissions, export, users, keys) requires a
 session token or an API key. `401` means you have no identity; `403` means you
-have one that lacks the permission.
+have one that lacks the permission. An admin lists and revokes keys, disables
+an account and changes a password; a session is judged against the user record
+on each request, and still lives fifteen minutes.
 
 ## Tests
 

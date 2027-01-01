@@ -1,6 +1,19 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createMemoryStorage } from './testing/memory-storage.js'
-import { authenticateApiKey, authenticateLocal, can, createApiKey, createLocalUser } from './auth.js'
+import {
+  actorFromSession,
+  authenticateApiKey,
+  authenticateLocal,
+  can,
+  changeUserPassword,
+  createApiKey,
+  createLocalUser,
+  disableUser,
+  enableUser,
+  listApiKeys,
+  listUsers,
+  revokeApiKey,
+} from './auth.js'
 import type { AuthDeps } from './auth.js'
 
 function djb2(text: string): string {
@@ -27,6 +40,13 @@ beforeEach(() => {
 })
 
 describe('local users', () => {
+  test('a short password is refused, so an account is not stored with one', async () => {
+    // The minimum is the only bar a password has. Without it, disable and a
+    // change would still leave a one-character secret able to sign in.
+    expect(await createLocalUser(deps, { email: 'short@b.ch', password: 'short', role: 'editor' })).toMatchObject({ ok: false })
+    expect(await deps.storage.getUserByEmail('short@b.ch')).toBeUndefined()
+  })
+
   test('creating a user stores a HASH, never the password', async () => {
     const user = await createLocalUser(deps, {
       email: 'admin@b.ch',
@@ -87,6 +107,45 @@ describe('local users', () => {
     expect(await authenticateLocal(deps, { email: 'admin@b.ch', password: 'correct horse' })).toMatchObject({ ok: true })
   })
 
+  test('a disabled account does not sign in, even with the right password', async () => {
+    // Without this, disable would stop sessions and leave the password able to mint a new one.
+    const created = await createLocalUser(deps, { email: 'admin@b.ch', password: 'correct horse', role: 'admin' })
+    if (!created.ok) throw new Error('create failed')
+    await deps.storage.setUserDisabled(created.id, deps.nowIso())
+
+    expect(await authenticateLocal(deps, { email: 'admin@b.ch', password: 'correct horse' })).toEqual({ ok: false })
+  })
+
+  test('a session is the account as it is now: missing, disabled, or a version that moved is nobody', async () => {
+    // Without this the JWT payload was the actor for fifteen minutes, so a disable, a password
+    // change or a lowered role took effect only when the token expired.
+    const created = await createLocalUser(deps, { email: 'editor@b.ch', password: 'correct horse', role: 'editor' })
+    if (!created.ok) throw new Error('create failed')
+    const user = await deps.storage.getUserById(created.id)
+    if (user === undefined) throw new Error('user missing')
+
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 0 })).toEqual({
+      kind: 'user',
+      id: created.id,
+      role: 'editor',
+    })
+    expect(await actorFromSession(deps.storage, { id: 'nobody', credentialsVersion: 0 })).toBeUndefined()
+
+    await deps.storage.insertUser({ ...user, role: 'viewer' })
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 0 })).toMatchObject({ role: 'viewer' })
+
+    await deps.storage.setUserPassword(created.id, user.passwordHash)
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 0 })).toBeUndefined()
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 1 })).toMatchObject({ role: 'viewer' })
+
+    await deps.storage.setUserDisabled(created.id, deps.nowIso())
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 1 })).toBeUndefined()
+    await deps.storage.setUserDisabled(created.id, null)
+    // Enable must not revive a token issued before the disable.
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 1 })).toBeUndefined()
+    expect(await actorFromSession(deps.storage, { id: created.id, credentialsVersion: 2 })).toMatchObject({ role: 'viewer' })
+  })
+
   test('a second user with the same email is refused', async () => {
     await createLocalUser(deps, { email: 'a@b.ch', password: 'x'.repeat(12), role: 'editor' })
     const second = await createLocalUser(deps, { email: 'a@b.ch', password: 'y'.repeat(12), role: 'viewer' })
@@ -126,6 +185,60 @@ describe('api keys', () => {
     await deps.storage.revokeApiKey(rows[0]!.id, deps.nowIso())
 
     expect(await authenticateApiKey(deps, created.secret)).toEqual({ ok: false })
+  })
+})
+
+describe('ending a key or an account', () => {
+  test('lists carry no hash, and revoke, disable and a password change do what they say', async () => {
+    // Without these, an operator listed and revoked only in SQL, and a list that
+    // returned the hash would leak what storage is for keeping.
+    const admin = await createLocalUser(deps, { email: 'admin@b.ch', password: 'correct horse', role: 'admin' })
+    const editor = await createLocalUser(deps, { email: 'editor@b.ch', password: 'correct horse', role: 'editor' })
+    const key = await createApiKey(deps, { name: 'ci', role: 'editor' })
+    if (!admin.ok || !editor.ok || !key.ok) throw new Error('setup failed')
+
+    const users = await listUsers(deps.storage)
+    expect(users.map((user) => user.email)).toEqual(['admin@b.ch', 'editor@b.ch'])
+    expect(JSON.stringify(users)).not.toMatch(/passwordHash|correct horse/)
+
+    await deps.storage.insertApiKey({
+      id: 'id-later',
+      name: 'later',
+      prefix: 'fmc_laterxxx',
+      secretHash: 'not-the-secret',
+      role: 'viewer',
+      createdAt: '2026-09-21T12:00:00Z',
+      revokedAt: null,
+    })
+    const keys = await listApiKeys(deps.storage)
+    expect(keys.map((row) => row.id)).toEqual([key.id, 'id-later'])
+    expect(keys[0]).toEqual(expect.objectContaining({ id: key.id, name: 'ci', revokedAt: null }))
+    expect(JSON.stringify(keys)).not.toContain(key.secret)
+    expect(JSON.stringify(keys)).not.toMatch(/secretHash/)
+
+    expect(await revokeApiKey(deps, 'nobody')).toEqual({ ok: false, kind: 'unknown' })
+    expect(await revokeApiKey(deps, key.id)).toEqual({ ok: true })
+    expect(await authenticateApiKey(deps, key.secret)).toEqual({ ok: false })
+    expect(await revokeApiKey(deps, key.id)).toEqual({ ok: true })
+
+    expect(await disableUser(deps, admin.id)).toEqual({
+      ok: false,
+      kind: 'rejected',
+      message: 'The last enabled admin cannot be disabled.',
+    })
+    expect(await disableUser(deps, editor.id)).toEqual({ ok: true })
+    expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'correct horse' })).toEqual({ ok: false })
+    expect(await disableUser(deps, editor.id)).toEqual({ ok: true })
+    expect(await enableUser(deps, editor.id)).toEqual({ ok: true })
+    expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'correct horse' })).toMatchObject({ ok: true })
+    expect(await enableUser(deps, 'nobody')).toEqual({ ok: false, kind: 'unknown' })
+    expect(await disableUser(deps, 'nobody')).toEqual({ ok: false, kind: 'unknown' })
+
+    expect(await changeUserPassword(deps, editor.id, 'short')).toMatchObject({ ok: false, kind: 'rejected' })
+    expect(await changeUserPassword(deps, 'nobody', 'a-new-password')).toEqual({ ok: false, kind: 'unknown' })
+    expect(await changeUserPassword(deps, editor.id, 'a-new-password')).toEqual({ ok: true })
+    expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'correct horse' })).toEqual({ ok: false })
+    expect(await authenticateLocal(deps, { email: 'editor@b.ch', password: 'a-new-password' })).toMatchObject({ ok: true })
   })
 })
 

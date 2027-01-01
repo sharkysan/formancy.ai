@@ -1239,3 +1239,36 @@ a table's lock past its statement, or meets a live replica's request half-way th
 The upgrade a release makes once, 0271's, is a `BEGIN` on that same connection — never `sql.begin`,
 which would take another of the pool's, outside the lock.
 
+## 6.24 Ending a session, a key, or an account
+
+```
+admin                  server                         users / api_keys
+─────                  ──────                         ────────────────
+DELETE /api-keys/:id   revokeApiKey  ───────────────▶  revoked_at set
+                       audit apiKey.revoked
+next request with key  authenticateApiKey skips revokedAt  → 401
+
+POST /users/:id/disable
+                       disableUser  ────────────────▶  disabled_at set,
+                                                       credentials_version + 1
+                       audit user.disabled
+next login             authenticateLocal refuses
+next request with JWT  verify signature, load user  → 401
+
+PUT /users/:id/password
+                       changeUserPassword ──────────▶  hash replaced,
+                                                       credentials_version + 1
+                       audit user.password.changed
+next request with JWT  version no longer matches     → 401
+
+any management request with a session
+                       jwtVerify, then actorFromSession
+                       role, disabled, version from the row
+```
+
+The token still lives fifteen minutes. What changed is that those minutes are
+not trusted past the record
+([0328](../decisions/0328-an-admin-can-end-a-key-or-an-account-without-sql.md)).
+Rotating `FORMANCY_AUTH_SECRET` still ends every session, and still ends every
+draft and submission token; it never ended an API key.
+

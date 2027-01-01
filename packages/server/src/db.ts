@@ -47,6 +47,8 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   role: text('role').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  credentialsVersion: integer('credentials_version').notNull().default(0),
 })
 
 export const apiKeys = pgTable('api_keys', {
@@ -397,6 +399,10 @@ async function makeSchema(sql: postgres.ISql): Promise<void> {
       role text NOT NULL,
       created_at timestamptz NOT NULL
     )`
+  // A database from before disable and session invalidation gains the columns
+  // on start: every existing account stays enabled, at credentials version 0.
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled_at timestamptz`
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS credentials_version integer NOT NULL DEFAULT 0`
   await sql`
     CREATE TABLE IF NOT EXISTS api_keys (
       id uuid PRIMARY KEY,

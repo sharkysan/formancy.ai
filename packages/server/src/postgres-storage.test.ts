@@ -31,6 +31,8 @@ describe('an id that is not a uuid', () => {
     // pass the case above.
     await expect(storage.getFile(randomUUID())).rejects.toThrow()
     await expect(storage.getDelivery(randomUUID())).rejects.toThrow()
+    await expect(storage.getUserById(randomUUID())).rejects.toThrow()
+    await expect(storage.getApiKey(randomUUID())).rejects.toThrow()
   })
 })
 
@@ -41,6 +43,8 @@ describe('a value with a NUL character in it', () => {
     // which no limit counts; an API key's prefix in a header; a draft's id in a URL.
     await expect(storage.getFormByPath('contact\u0000-us')).resolves.toBeUndefined()
     await expect(storage.getUserByEmail('root@test.ch\u0000')).resolves.toBeUndefined()
+    await expect(storage.getUserById('not-a-user-id')).resolves.toBeUndefined()
+    await expect(storage.getApiKey('not-a-key-id')).resolves.toBeUndefined()
     await expect(storage.findApiKeysByPrefix('fmc_\u0000abcdefg')).resolves.toEqual([])
     await expect(storage.getDraft(randomUUID(), 'draft\u0000')).resolves.toBeUndefined()
   })
